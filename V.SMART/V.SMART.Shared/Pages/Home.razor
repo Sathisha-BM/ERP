@@ -1,45 +1,265 @@
 ﻿@page "/"
 @inject NavigationManager Nav
 
-<PageTitle>Home</PageTitle>
+<PageTitle>ERP Home — Business Suite</PageTitle>
 
-<div class="row mt-4">
-    <div class="col-12">
-    </div>
+<div class="erp-wrapper">
 
-    <div class="col-12">
-        <div class="card mt-3">
-            <div class="card-body">
+    <!-- Ambient orbs -->
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+
+    <!-- ─── HERO ─── -->
+    <div class="hero-glass mb-5">
+        <div class="row align-items-center g-4">
+
+            <div class="col-lg-8">
+
+                <div class="d-flex align-items-center gap-3 mb-4">
+                    <div class="brand-logo">
+                        <i class="bi bi-grid-1x2-fill"></i>
+                    </div>
+                    <div>
+                        <h1 class="brand-title mb-1">Enterprise ERP</h1>
+                        <p class="brand-sub mb-0">V.Smart Manufacturing · Inventory · HR · Accounts · Analytics</p>
+                    </div>
+                </div>
+
                 <AuthorizeView>
-                    <NotAuthorized>
-                        <span>
-                            You are not logged in.
-                            <a class="fw-bold text-primary" style="cursor:pointer"
-                               @onclick="GoLogin">click here</a> to login.
-                        </span>
-                    </NotAuthorized>
 
                     <Authorized>
-                        <span>
-                            Logged in as <b>@context.User.Identity?.Name</b>.
-                            <a class="text-danger" style="cursor:pointer"
-                               @onclick="GoLogout">Click here</a> to logout.
-                        </span>
+                        <div class="user-glass-card">
+                            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+                                <div class="d-flex align-items-center gap-3">
+                                    <div class="user-avatar-circle">
+                                        @(context.User.Identity?.Name?.Length > 0
+                                                                                ? context.User.Identity.Name.Substring(0, 1).ToUpper()
+                                                                                : "U")
+                                    </div>
+                                    <div>
+                                        <div class="user-greeting">Welcome back</div>
+                                        <div class="user-name">@context.User.Identity?.Name</div>
+                                    </div>
+                                </div>
+                                <button class="btn-glass-danger" @onclick="GoLogout">
+                                    <i class="bi bi-box-arrow-right me-2"></i>Logout
+                                </button>
+                            </div>
+                        </div>
                     </Authorized>
+
+                    <NotAuthorized>
+                        <div class="user-glass-card">
+                            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+                                <div>
+                                    <div class="user-greeting">Authentication Required</div>
+                                    <div class="user-name">Please login to continue</div>
+                                </div>
+                                <button class="btn-glass-primary" @onclick="GoLogin">
+                                    <i class="bi bi-box-arrow-in-right me-2"></i>Sign In
+                                </button>
+                            </div>
+                        </div>
+                    </NotAuthorized>
+
                 </AuthorizeView>
+            </div>
+
+            <div class="col-lg-4 d-none d-lg-flex justify-content-center">
+                <div class="hero-decoration">
+                    <i class="bi bi-cpu-fill"></i>
+                </div>
             </div>
         </div>
     </div>
+
+    <!-- ─── MODULE CARDS (Authorized) ─── -->
+    <AuthorizeView Roles="Administrator,ERPAdmin,User">
+
+        <Authorized>
+
+            <div class="section-eyebrow mb-2">Business Modules</div>
+            <h2 class="section-heading mb-4">Select a Module</h2>
+
+            <div class="row g-4">
+
+                <!-- Dashboard -->
+                <div class="col-12 col-sm-6 col-xl-3">
+                    <div class="module-card" @onclick='() => Nav.NavigateTo("/dashboard")'>
+                        <div class="module-icon-wrap" style="--icon-hue: 217;">
+                            <i class="bi bi-speedometer2"></i>
+                        </div>
+                        <div class="module-shine"></div>
+                        <h5 class="module-title">Dashboard</h5>
+                        <p class="module-desc">Real-time business analytics and KPIs</p>
+                        <div class="module-arrow"><i class="bi bi-arrow-right-short"></i></div>
+                    </div>
+                </div>
+
+                <!-- Master -->
+                <div class="col-12 col-sm-6 col-xl-3">
+                    <div class="module-card" @onclick='() => Nav.NavigateTo("/master-home")'>
+                        <div class="module-icon-wrap" style="--icon-hue: 195;">
+                            <i class="bi bi-database-fill"></i>
+                        </div>
+                        <div class="module-shine"></div>
+                        <h5 class="module-title">Master</h5>
+                        <p class="module-desc">Inventory, HR, accounts and admin configuration</p>
+                        <div class="module-arrow"><i class="bi bi-arrow-right-short"></i></div>
+                    </div>
+                </div>
+
+                <!-- Sales -->
+                <div class="col-12 col-sm-6 col-xl-3">
+                    <div class="module-card" @onclick='() => Nav.NavigateTo("/sales-home")'>
+                        <div class="module-icon-wrap" style="--icon-hue: 142;">
+                            <i class="bi bi-cart-check-fill"></i>
+                        </div>
+                        <div class="module-shine"></div>
+                        <h5 class="module-title">Sales</h5>
+                        <p class="module-desc">Leads, quotations, invoices and customer orders</p>
+                        <div class="module-arrow"><i class="bi bi-arrow-right-short"></i></div>
+                    </div>
+                </div>
+
+                <!-- Purchase -->
+                <div class="col-12 col-sm-6 col-xl-3">
+                    <div class="module-card" @onclick='() => Nav.NavigateTo("/purchase-home")'>
+                        <div class="module-icon-wrap" style="--icon-hue: 38;">
+                            <i class="bi bi-bag-check-fill"></i>
+                        </div>
+                        <div class="module-shine"></div>
+                        <h5 class="module-title">Out Sourcing</h5>
+                        <p class="module-desc">Vendor management and procurement flow</p>
+                        <div class="module-arrow"><i class="bi bi-arrow-right-short"></i></div>
+                    </div>
+                </div>
+
+                <!-- Production -->
+                <div class="col-12 col-sm-6 col-xl-3">
+                    <div class="module-card" @onclick='() => Nav.NavigateTo("/production-home")'>
+                        <div class="module-icon-wrap" style="--icon-hue: 355;">
+                            <i class="bi bi-gear-wide-connected"></i>
+                        </div>
+                        <div class="module-shine"></div>
+                        <h5 class="module-title">Production</h5>
+                        <p class="module-desc">Shop floor and manufacturing operations</p>
+                        <div class="module-arrow"><i class="bi bi-arrow-right-short"></i></div>
+                    </div>
+                </div>
+
+                <!-- Planning -->
+                <div class="col-12 col-sm-6 col-xl-3">
+                    <div class="module-card" @onclick='() => Nav.NavigateTo("/planning-home")'>
+                        <div class="module-icon-wrap" style="--icon-hue: 270;">
+                            <i class="bi bi-calendar2-week-fill"></i>
+                        </div>
+                        <div class="module-shine"></div>
+                        <h5 class="module-title">Planning</h5>
+                        <p class="module-desc">Job cards, route cards and material requirements</p>
+                        <div class="module-arrow"><i class="bi bi-arrow-right-short"></i></div>
+                    </div>
+                </div>
+
+                <!-- Inventory -->
+                <div class="col-12 col-sm-6 col-xl-3">
+                    <div class="module-card" @onclick='() => Nav.NavigateTo("/inventory-home")'>
+                        <div class="module-icon-wrap" style="--icon-hue: 175;">
+                            <i class="bi bi-box-seam-fill"></i>
+                        </div>
+                        <div class="module-shine"></div>
+                        <h5 class="module-title">Inventory</h5>
+                        <p class="module-desc">Stock, warehouse and material tracking</p>
+                        <div class="module-arrow"><i class="bi bi-arrow-right-short"></i></div>
+                    </div>
+                </div>
+
+                <!-- Inspection / QC -->
+                <div class="col-12 col-sm-6 col-xl-3">
+                    <div class="module-card" @onclick='() => Nav.NavigateTo("/qc-home")'>
+                        <div class="module-icon-wrap" style="--icon-hue: 120;">
+                            <i class="bi bi-patch-check-fill"></i>
+                        </div>
+                        <div class="module-shine"></div>
+                        <h5 class="module-title">Inspection / QC</h5>
+                        <p class="module-desc">Final inspection, GRN checks and defect tracking</p>
+                        <div class="module-arrow"><i class="bi bi-arrow-right-short"></i></div>
+                    </div>
+                </div>
+
+                <!-- Maintenance -->
+                <div class="col-12 col-sm-6 col-xl-3">
+                    <div class="module-card" @onclick='() => Nav.NavigateTo("/maintenance-home")'>
+                        <div class="module-icon-wrap" style="--icon-hue: 25;">
+                            <i class="bi bi-tools"></i>
+                        </div>
+                        <div class="module-shine"></div>
+                        <h5 class="module-title">Maintenance</h5>
+                        <p class="module-desc">Machines, calibration and breakdown management</p>
+                        <div class="module-arrow"><i class="bi bi-arrow-right-short"></i></div>
+                    </div>
+                </div>
+
+                <!-- HR -->
+                <div class="col-12 col-sm-6 col-xl-3">
+                    <div class="module-card" @onclick='() => Nav.NavigateTo("/hr-home")'>
+                        <div class="module-icon-wrap" style="--icon-hue: 330;">
+                            <i class="bi bi-people-fill"></i>
+                        </div>
+                        <div class="module-shine"></div>
+                        <h5 class="module-title">Human Resource</h5>
+                        <p class="module-desc">Employees, leave and attendance management</p>
+                        <div class="module-arrow"><i class="bi bi-arrow-right-short"></i></div>
+                    </div>
+                </div>
+
+                <!-- Accounts -->
+                <div class="col-12 col-sm-6 col-xl-3">
+                    <div class="module-card" @onclick='() => Nav.NavigateTo("/accounts-home")'>
+                        <div class="module-icon-wrap" style="--icon-hue: 155;">
+                            <i class="bi bi-cash-stack"></i>
+                        </div>
+                        <div class="module-shine"></div>
+                        <h5 class="module-title">Cash Flow</h5>
+                        <p class="module-desc">Payments, receipts and bank transactions</p>
+                        <div class="module-arrow"><i class="bi bi-arrow-right-short"></i></div>
+                    </div>
+                </div>
+
+                <!-- Reports -->
+                <div class="col-12 col-sm-6 col-xl-3">
+                    <div class="module-card" @onclick='() => Nav.NavigateTo("/reports-home")'>
+                        <div class="module-icon-wrap" style="--icon-hue: 217;">
+                            <i class="bi bi-bar-chart-fill"></i>
+                        </div>
+                        <div class="module-shine"></div>
+                        <h5 class="module-title">Reports</h5>
+                        <p class="module-desc">Business analytics, sales track and DC reports</p>
+                        <div class="module-arrow"><i class="bi bi-arrow-right-short"></i></div>
+                    </div>
+                </div>
+
+            </div>
+
+        </Authorized>
+
+        <NotAuthorized>
+            <div class="notauth-card">
+                <div class="notauth-icon"><i class="bi bi-shield-lock-fill"></i></div>
+                <h4 class="notauth-title">Access Restricted</h4>
+                <p class="notauth-desc">You need to be logged in with proper permissions to view business modules.</p>
+                <button class="btn-glass-primary" @onclick="GoLogin">
+                    <i class="bi bi-box-arrow-in-right me-2"></i>Login Now
+                </button>
+            </div>
+        </NotAuthorized>
+
+    </AuthorizeView>
+
 </div>
 
 @code {
-    private void GoLogin()
-    {
-        Nav.NavigateTo("/login");
-    }
-
-    private void GoLogout()
-    {
-        Nav.NavigateTo("/logout", true);
-    }
+    private void GoLogin() => Nav.NavigateTo("/login");
+    private void GoLogout() => Nav.NavigateTo("/logout", true);
 }

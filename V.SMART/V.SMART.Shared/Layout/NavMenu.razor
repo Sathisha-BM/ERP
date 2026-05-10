@@ -9,16 +9,17 @@
 
     <div class="vs-nav-scroll">
         <MudNavMenu Class="vs-nav-menu">
+
             <MudNavLink Href="/" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.Home">
                 Home
             </MudNavLink>
 
-            @* <MudNavLink Href="/dashboard"
+            <MudNavLink Href="/dashboard"
                         Match="NavLinkMatch.All"
-                        Icon="@Icons.Material.Filled.Home">
+                        Icon="@Icons.Material.Filled.SpaceDashboard">
                 Dashboard
             </MudNavLink>
-         *@
+
             <AuthorizeView Roles="Administrator,ERPAdmin,User">
                 <Authorized>
                     <MudNavGroup Title="Master" Icon="@Icons.Material.Filled.MenuBook">

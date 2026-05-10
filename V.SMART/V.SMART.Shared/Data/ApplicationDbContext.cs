@@ -942,7 +942,9 @@ namespace V.SMART.Shared.Data
                 new Screens { Id = 106, ScreenCode = 106, ScreenName = "Payments", IsPrintRequired = false },
                 new Screens { Id = 107, ScreenCode = 107, ScreenName = "Advaceadjustment", IsPrintRequired = false },
                 new Screens { Id = 108, ScreenCode = 108, ScreenName = "Receipts", IsPrintRequired = false },
-                new Screens { Id = 109, ScreenCode = 109, ScreenName = "Fundtransactions", IsPrintRequired = false }
+                new Screens { Id = 109, ScreenCode = 109, ScreenName = "Fundtransactions", IsPrintRequired = false },
+
+                new Screens { Id = 110, ScreenCode = 110, ScreenName = "Dashbord", IsPrintRequired = false }
 
             );
 

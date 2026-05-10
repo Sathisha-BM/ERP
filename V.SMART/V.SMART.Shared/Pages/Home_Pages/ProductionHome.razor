@@ -1,0 +1,90 @@
+﻿@* ══════════════════════════════════════════════
+   ProductionHome.razor — @page "/production-home"
+   ══════════════════════════════════════════════ *@
+@page "/production-home"
+@inject NavigationManager Nav
+
+<PageTitle>Production — ERP Suite</PageTitle>
+
+<div class="erp-wrapper">
+    <div class="orb orb-1" style="background:hsl(355,80%,60%);"></div>
+    <div class="orb orb-2" style="background:hsl(38,80%,60%);"></div>
+    <div class="orb orb-3" style="background:hsl(142,70%,55%);"></div>
+
+    <nav class="erp-breadcrumb mb-4">
+        <a @onclick='() => Nav.NavigateTo("/")' class="bc-link"><i class="bi bi-house-fill me-1"></i>Home</a>
+        <span class="bc-sep"><i class="bi bi-chevron-right"></i></span>
+        <span class="bc-active">Production</span>
+    </nav>
+
+    <div class="page-header-glass mb-5">
+        <div class="d-flex align-items-center gap-3">
+            <div class="page-header-icon" style="background:linear-gradient(135deg,hsl(355,70%,48%),hsl(15,80%,48%));">
+                <i class="bi bi-gear-wide-connected"></i>
+            </div>
+            <div>
+                <h1 class="page-header-title mb-1">Production / Shop Floor</h1>
+                <p class="page-header-sub mb-0">Assembly, component and daily production log</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-12"><div class="group-label-divider"><span>Assembly</span></div></div>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="link-card" @onclick='() => Nav.NavigateTo("/productionIssueList")'>
+                <div class="link-dot" style="background:hsl(355,65%,48%);"></div>
+                <div class="link-card-body"><div class="link-title">Jobcard Material Issue Note</div><div class="link-path">/productionIssueList</div></div>
+                <i class="bi bi-arrow-right-short link-arr"></i>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="link-card" @onclick='() => Nav.NavigateTo("/productionReturnAssyList")'>
+                <div class="link-dot" style="background:hsl(355,65%,48%);"></div>
+                <div class="link-card-body"><div class="link-title">Goods Received Note</div><div class="link-path">/productionReturnAssyList</div></div>
+                <i class="bi bi-arrow-right-short link-arr"></i>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="link-card" @onclick='() => Nav.NavigateTo("/productionAssySCNList")'>
+                <div class="link-dot" style="background:hsl(355,65%,48%);"></div>
+                <div class="link-card-body"><div class="link-title">Store Credit Note</div><div class="link-path">/productionAssySCNList</div></div>
+                <i class="bi bi-arrow-right-short link-arr"></i>
+            </div>
+        </div>
+
+        <div class="col-12"><div class="group-label-divider"><span>Component</span></div></div>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="link-card" @onclick='() => Nav.NavigateTo("/productionCompIssueList")'>
+                <div class="link-dot" style="background:hsl(38,80%,48%);"></div>
+                <div class="link-card-body"><div class="link-title">Product Material Issue Note</div><div class="link-path">/productionCompIssueList</div></div>
+                <i class="bi bi-arrow-right-short link-arr"></i>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="link-card" @onclick='() => Nav.NavigateTo("/productionCompReturnList")'>
+                <div class="link-dot" style="background:hsl(38,80%,48%);"></div>
+                <div class="link-card-body"><div class="link-title">Goods Received Note</div><div class="link-path">/productionCompReturnList</div></div>
+                <i class="bi bi-arrow-right-short link-arr"></i>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="link-card" @onclick='() => Nav.NavigateTo("/productionCompSCNList")'>
+                <div class="link-dot" style="background:hsl(38,80%,48%);"></div>
+                <div class="link-card-body"><div class="link-title">Store Credit Note</div><div class="link-path">/productionCompSCNList</div></div>
+                <i class="bi bi-arrow-right-short link-arr"></i>
+            </div>
+        </div>
+
+        <div class="col-12"><div class="group-label-divider"><span>Logs</span></div></div>
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="link-card" @onclick='() => Nav.NavigateTo("/productionLogList")'>
+                <div class="link-dot" style="background:hsl(142,65%,42%);"></div>
+                <div class="link-card-body"><div class="link-title">Daily Production Log</div><div class="link-path">/productionLogList</div></div>
+                <i class="bi bi-arrow-right-short link-arr"></i>
+            </div>
+        </div>
+    </div>
+</div>

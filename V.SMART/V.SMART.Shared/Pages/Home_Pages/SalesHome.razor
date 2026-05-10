@@ -1,0 +1,215 @@
+﻿@page "/sales-home"
+@inject NavigationManager Nav
+
+<PageTitle>Sales — ERP Suite</PageTitle>
+
+<div class="erp-wrapper">
+
+    <div class="orb orb-1" style="background:hsl(142,70%,55%);"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3" style="background:hsl(195,80%,55%);"></div>
+
+    <nav class="erp-breadcrumb mb-4">
+        <a @onclick='() => Nav.NavigateTo("/")' class="bc-link">
+            <i class="bi bi-house-fill me-1"></i>Home
+        </a>
+        <span class="bc-sep"><i class="bi bi-chevron-right"></i></span>
+        <span class="bc-active">Sales</span>
+    </nav>
+
+    <div class="page-header-glass mb-5">
+        <div class="d-flex align-items-center gap-3">
+            <div class="page-header-icon" style="background:linear-gradient(135deg,hsl(142,65%,42%),hsl(160,70%,42%));">
+                <i class="bi bi-cart-check-fill"></i>
+            </div>
+            <div>
+                <h1 class="page-header-title mb-1">Sales Management</h1>
+                <p class="page-header-sub mb-0">Leads, quotations, orders and invoicing</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+
+        <!-- CRM & Leads -->
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="link-card" @onclick='() => Nav.NavigateTo("/Leads")'>
+                <div class="link-dot" style="background:hsl(142,65%,42%);"></div>
+                <div class="link-card-body">
+                    <div class="link-title">Leads</div>
+                    <div class="link-path">/Leads</div>
+                </div>
+                <i class="bi bi-arrow-right-short link-arr"></i>
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="link-card" @onclick='() => Nav.NavigateTo("/enquirySales")'>
+                <div class="link-dot" style="background:hsl(142,65%,42%);"></div>
+                <div class="link-card-body">
+                    <div class="link-title">Customer Enquiry</div>
+                    <div class="link-path">/enquirySales</div>
+                </div>
+                <i class="bi bi-arrow-right-short link-arr"></i>
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="link-card" @onclick='() => Nav.NavigateTo("/enquiryFeasibility")'>
+                <div class="link-dot" style="background:hsl(142,65%,42%);"></div>
+                <div class="link-card-body">
+                    <div class="link-title">Enquiry Feasibility Study</div>
+                    <div class="link-path">/enquiryFeasibility</div>
+                </div>
+                <i class="bi bi-arrow-right-short link-arr"></i>
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="link-card" @onclick='() => Nav.NavigateTo("/mfgQuoteList")'>
+                <div class="link-dot" style="background:hsl(142,65%,42%);"></div>
+                <div class="link-card-body">
+                    <div class="link-title">Quotation</div>
+                    <div class="link-path">/mfgQuoteList</div>
+                </div>
+                <i class="bi bi-arrow-right-short link-arr"></i>
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="link-card" @onclick='() => Nav.NavigateTo("/mfgPOList")'>
+                <div class="link-dot" style="background:hsl(142,65%,42%);"></div>
+                <div class="link-card-body">
+                    <div class="link-title">Customer Sales Order</div>
+                    <div class="link-path">/mfgPOList</div>
+                </div>
+                <i class="bi bi-arrow-right-short link-arr"></i>
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="link-card" @onclick='() => Nav.NavigateTo("/contractReviewCheckList")'>
+                <div class="link-dot" style="background:hsl(142,65%,42%);"></div>
+                <div class="link-card-body">
+                    <div class="link-title">Contract Review Check</div>
+                    <div class="link-path">/contractReviewCheckList</div>
+                </div>
+                <i class="bi bi-arrow-right-short link-arr"></i>
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="link-card" @onclick='() => Nav.NavigateTo("/PerformaInvList")'>
+                <div class="link-dot" style="background:hsl(142,65%,42%);"></div>
+                <div class="link-card-body">
+                    <div class="link-title">Proforma Invoice</div>
+                    <div class="link-path">/PerformaInvList</div>
+                </div>
+                <i class="bi bi-arrow-right-short link-arr"></i>
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="link-card" @onclick='() => Nav.NavigateTo("/creditNoteList")'>
+                <div class="link-dot" style="background:hsl(142,65%,42%);"></div>
+                <div class="link-card-body">
+                    <div class="link-title">Credit Note</div>
+                    <div class="link-path">/creditNoteList</div>
+                </div>
+                <i class="bi bi-arrow-right-short link-arr"></i>
+            </div>
+        </div>
+
+        <!-- Manufacturing Work group label -->
+        <div class="col-12">
+            <div class="group-label-divider">
+                <span>Manufacturing Work</span>
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="link-card" @onclick='() => Nav.NavigateTo("/mfgDcList")'>
+                <div class="link-dot" style="background:hsl(195,70%,42%);"></div>
+                <div class="link-card-body">
+                    <div class="link-title">Delivery Challan</div>
+                    <div class="link-path">/mfgDcList</div>
+                </div>
+                <i class="bi bi-arrow-right-short link-arr"></i>
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="link-card" @onclick='() => Nav.NavigateTo("/mfgInvList")'>
+                <div class="link-dot" style="background:hsl(195,70%,42%);"></div>
+                <div class="link-card-body">
+                    <div class="link-title">Domestic Tax Invoice</div>
+                    <div class="link-path">/mfgInvList</div>
+                </div>
+                <i class="bi bi-arrow-right-short link-arr"></i>
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="link-card" @onclick='() => Nav.NavigateTo("/expInvList")'>
+                <div class="link-dot" style="background:hsl(195,70%,42%);"></div>
+                <div class="link-card-body">
+                    <div class="link-title">Export Invoice</div>
+                    <div class="link-path">/expInvList</div>
+                </div>
+                <i class="bi bi-arrow-right-short link-arr"></i>
+            </div>
+        </div>
+
+        <!-- Labour Work group label -->
+        <div class="col-12">
+            <div class="group-label-divider">
+                <span>Labour Work</span>
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="link-card" @onclick='() => Nav.NavigateTo("/labourGRNList")'>
+                <div class="link-dot" style="background:hsl(38,80%,48%);"></div>
+                <div class="link-card-body">
+                    <div class="link-title">Goods Received Note cum DC</div>
+                    <div class="link-path">/labourGRNList</div>
+                </div>
+                <i class="bi bi-arrow-right-short link-arr"></i>
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="link-card" @onclick='() => Nav.NavigateTo("/labourSCNList")'>
+                <div class="link-dot" style="background:hsl(38,80%,48%);"></div>
+                <div class="link-card-body">
+                    <div class="link-title">Store Credit Note</div>
+                    <div class="link-path">/labourSCNList</div>
+                </div>
+                <i class="bi bi-arrow-right-short link-arr"></i>
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="link-card" @onclick='() => Nav.NavigateTo("/labourDcoutgoingList")'>
+                <div class="link-dot" style="background:hsl(38,80%,48%);"></div>
+                <div class="link-card-body">
+                    <div class="link-title">Delivery Challan</div>
+                    <div class="link-path">/labourDcoutgoingList</div>
+                </div>
+                <i class="bi bi-arrow-right-short link-arr"></i>
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="link-card" @onclick='() => Nav.NavigateTo("/LabourInvoiceList")'>
+                <div class="link-dot" style="background:hsl(38,80%,48%);"></div>
+                <div class="link-card-body">
+                    <div class="link-title">Labour Invoice</div>
+                    <div class="link-path">/LabourInvoiceList</div>
+                </div>
+                <i class="bi bi-arrow-right-short link-arr"></i>
+            </div>
+        </div>
+
+    </div>
+</div>

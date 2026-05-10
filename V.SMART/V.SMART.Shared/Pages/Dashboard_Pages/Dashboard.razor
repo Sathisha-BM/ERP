@@ -1,422 +1,602 @@
-﻿
-@page "/dashboard"
+﻿@page "/dashboard"
 @using ApexCharts
 
-
+@inherits BaseUserRightsComponent
 
 @inject NavigationManager Nav
+@inject ILoggingService LoggingService
 
 <PageTitle>ERP Dashboard</PageTitle>
 
-<div class="container-fluid dashboard-page py-3">
-    <div class="row g-3">
-        <div class="col-12">
-            <div class="hero-card d-flex justify-content-between align-items-center">
-                <div>
-                    <h2 class="mb-1">Welcome Back</h2>
-                    <p class="mb-0 text-muted">Enterprise overview for today</p>
-                </div>
-                <button class="btn btn-primary">+ New Order</button>
-            </div>
-        </div>
+<div class="@($"erp-root {(isDark ? "dark" : "light")}")">
 
-        <div class="col-md-6 col-xl-3">
-            <div class="kpi-card">
-                <span>Sales Today</span>
-                <h3>₹4,82,000</h3>
-            </div>
-        </div>
-        <div class="col-md-6 col-xl-3">
-            <div class="kpi-card">
-                <span>Pending Orders</span>
-                <h3>126</h3>
-            </div>
-        </div>
-        <div class="col-md-6 col-xl-3">
-            <div class="kpi-card">
-                <span>Stock Value</span>
-                <h3>₹18.4 Cr</h3>
-            </div>
-        </div>
-        <div class="col-md-6 col-xl-3">
-            <div class="kpi-card">
-                <span>Receivables</span>
-                <h3>₹9.2 Cr</h3>
-            </div>
-        </div>
+    <!-- Background Orbs -->
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
 
-        <div class="col-lg-8">
-            <div class="chart-card">
-                <h5>Sales Trend</h5>
-                <ApexChart TItem="SalesPoint" Height="320" Title="">
-                    <ApexPointSeries TItem="SalesPoint" Items="sales" Name="Sales" XValue="@(e => e.Month)" YValue="@(e => e.Value)" />
-                </ApexChart>
-            </div>
-        </div>
+    <div class="container-fluid py-3 px-3 px-xl-4 position-relative">
+        <div class="row g-3">
 
-        <div class="col-lg-4">
-            <div class="chart-card">
-                <h5>Low Stock Alerts</h5>
-                <ul class="list-group list-group-flush">
-                    <li class="list-group-item">Item A - 4 Qty</li>
-                    <li class="list-group-item">Item B - 2 Qty</li>
-                    <li class="list-group-item">Item C - 1 Qty</li>
-                    <li class="list-group-item">Item D - 7 Qty</li>
-                </ul>
+            <!-- TOP NAV -->
+            <div class="col-12">
+                <nav class="glass-nav d-flex align-items-center gap-1 px-2 px-md-3">
+                    @foreach (var tab in topTabs)
+                    {
+                        <a href="#" class="@($"erp-tab{(activeTopTab == tab ? " active" : "")}")"
+                           @onclick="() => activeTopTab = tab" @onclick:preventDefault>
+                            <i class="@($"bi {tabIcons[tab]} me-1")"></i>@tab
+                        </a>
+                    }
+                    <div class="ms-auto d-flex align-items-center gap-2">
+                        <button class="glass-icon-btn pos-rel" title="Notifications">
+                            <i class="bi bi-bell"></i>
+                            <span class="notif-dot"></span>
+                        </button>
+                        <button class="theme-toggle glass-icon-btn" @onclick="ToggleTheme" title="Toggle Theme">
+                            <i class="@($"bi {(isDark ? "bi-sun-fill" : "bi-moon-stars-fill")}")"></i>
+                        </button>
+                        <div class="glass-avatar">AK</div>
+                    </div>
+                </nav>
             </div>
-        </div>
 
-        <div class="col-12">
-            <div class="table-card">
-                <h5>Recent Transactions</h5>
-                <div class="table-responsive">
-                    <table class="table align-middle">
-                        <thead>
-                            <tr>
-                                <th>Doc No</th>
-                                <th>Party</th>
-                                <th>Date</th>
-                                <th>Amount</th>
-                                <th>Status</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td>SO-1001</td>
-                                <td>ABC Pvt Ltd</td>
-                                <td>25-Apr-2026</td>
-                                <td>₹48,000</td>
-                                <td><span class="badge bg-success">Done</span></td>
-                            </tr>
-                            <tr>
-                                <td>PO-2031</td>
-                                <td>Vendor One</td>
-                                <td>25-Apr-2026</td>
-                                <td>₹1,22,000</td>
-                                <td><span class="badge bg-warning text-dark">Pending</span></td>
-                            </tr>
-                        </tbody>
-                    </table>
+            <!-- HERO -->
+            <div class="col-12">
+                <div class="glass-hero d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-3">
+                    <div>
+                        <div class="hero-eyebrow"><i class="bi bi-building me-1"></i>Enterprise Resource Planning</div>
+                        <h1 class="hero-title mb-1">Welcome Back, Admin</h1>
+                        <p class="hero-sub mb-0">
+                            <i class="bi bi-clock me-1 opacity-50"></i>
+                            Real-time overview &mdash; <span class="hero-date">@DateTime.Now.ToString("dddd, MMMM d, yyyy")</span>
+                        </p>
+                    </div>
+                    <div class="d-flex gap-2 flex-wrap">
+                        <button class="btn btn-glass-outline"><i class="bi bi-download me-1"></i>Export</button>
+                        <button class="btn btn-glass-outline"><i class="bi bi-printer me-1"></i>Print</button>
+                        <button class="btn btn-glass-primary"><i class="bi bi-plus-lg me-1"></i>New Order</button>
+                    </div>
                 </div>
             </div>
+
+            <!-- PERIOD FILTER -->
+            <div class="col-12">
+
+                <div class="glass-pill-bar d-flex align-items-center flex-wrap gap-2">
+
+                    <!-- LABEL -->
+                    <span class="period-label">
+                        <i class="bi bi-calendar3 me-1"></i>
+                        Period:
+                    </span>
+
+                    <!-- PREDEFINED PERIODS -->
+                    @foreach (var p in periods)
+                    {
+                        <button class="@($"period-pill {(activePeriod == p ? "active" : "")}")"
+                                @onclick="() => SetPeriod(p)">
+
+                            @if (activePeriod == p)
+                            {
+                                <i class="bi bi-check2-circle me-1"></i>
+                            }
+
+                            @p
+                        </button>
+                    }
+
+                    <!-- CUSTOM RANGE -->
+                    <div class="custom-range-wrap d-flex align-items-center gap-2">
+
+                        <div class="date-box">
+                            <i class="bi bi-calendar-event"></i>
+
+                            <input type="date"
+                                   class="glass-date"
+                                   @bind="fromDate" />
+                        </div>
+
+                        <span class="range-separator">
+                            to
+                        </span>
+
+                        <div class="date-box">
+                            <i class="bi bi-calendar-event"></i>
+
+                            <input type="date"
+                                   class="glass-date"
+                                   @bind="toDate" />
+                        </div>
+
+                        <button class="btn btn-sm btn-glass-primary"
+                                @onclick="ApplyCustomRange">
+
+                            <i class="bi bi-check2 me-1"></i>
+                            Apply
+                        </button>
+
+                    </div>
+
+                    <!-- RIGHT ACTIONS -->
+                    <div class="ms-auto d-flex gap-2">
+
+                        <button class="glass-icon-btn" title="Analytics">
+                            <i class="bi bi-graph-up-arrow"></i>
+                        </button>
+
+                        <button class="glass-icon-btn" title="Fullscreen">
+                            <i class="bi bi-arrows-fullscreen"></i>
+                        </button>
+
+                        <button class="glass-icon-btn" title="Settings">
+                            <i class="bi bi-sliders"></i>
+                        </button>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- SUMMARY CARDS SCROLL -->
+            <div class="col-12">
+                <div class="summary-track">
+                    @foreach (var card in summaryCards)
+                    {
+                        <div class="glass-summary-card" style="--acc:@card.Accent">
+                            <div class="gsc-head">
+                                <div class="gsc-icon"><i class="@($"bi {card.Icon}")"></i></div>
+                                <h6 class="gsc-title">@card.Title</h6>
+                            </div>
+                            @foreach (var row in card.Rows)
+                            {
+                                <div class="@($"gsc-row{(row.IsTotal ? " total" : "")}")">
+                                    <span>@row.Label</span>
+                                    <strong>@(periodData[activePeriod][card.Title].TryGetValue(row.Key, out var v) ? v : row.Value)</strong>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <!-- ════════════════════════
+                 OVERVIEW TAB
+            ════════════════════════ -->
+            @if (activeTopTab == "Overview")
+            {
+                <div class="col-lg-8">
+                    <div class="glass-card h-100">
+                        <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                            <div>
+                                <h5 class="gc-title mb-0">Sales Trend</h5>
+                                <small class="gc-sub">@activePeriod data</small>
+                            </div>
+                            <div class="d-flex gap-2">
+                                <button class="btn btn-sm btn-glass-outline">Monthly</button>
+                                <button class="btn btn-sm btn-glass-primary">Weekly</button>
+                            </div>
+                        </div>
+                        <ApexChart TItem="ChartPoint" Height="290" Title="" Options="lineOptions">
+                            <ApexPointSeries TItem="ChartPoint" Items="CurrentSales" Name="Sales"
+                                             XValue="@(e => e.Label)" YValue="@(e => e.Value)" />
+                        </ApexChart>
+                    </div>
+                </div>
+                <div class="col-lg-4">
+                    <div class="glass-card h-100">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <div>
+                                <h5 class="gc-title mb-0">Business Split</h5>
+                                <small class="gc-sub">By category</small>
+                            </div>
+                            <button class="glass-icon-btn"><i class="bi bi-pie-chart-fill"></i></button>
+                        </div>
+                        <ApexChart TItem="BusinessData" Height="290" Title="" Options="donutOptions">
+                            <ApexPointSeries TItem="BusinessData" Items="businessData" Name="Amount"
+                                             SeriesType="SeriesType.Donut"
+                                             XValue="@(e => e.Category)" YValue="@(e => e.Value)" />
+                        </ApexChart>
+                    </div>
+                </div>
+                <!-- Transactions Table -->
+                <div class="col-12">
+                    <div class="glass-card">
+                        <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                            <h5 class="gc-title mb-0">Recent Transactions</h5>
+                            <div class="d-flex gap-2 flex-wrap">
+                                <div class="input-group input-group-sm glass-search" style="max-width:200px">
+                                    <span class="input-group-text"><i class="bi bi-search"></i></span>
+                                    <input type="text" class="form-control" placeholder="Search…"
+                                           @bind="searchQuery" @bind:event="oninput" />
+                                </div>
+                                <button class="btn btn-sm btn-glass-outline"><i class="bi bi-funnel me-1"></i>Filter</button>
+                                <button class="btn btn-sm btn-glass-outline"><i class="bi bi-download me-1"></i>CSV</button>
+                            </div>
+                        </div>
+
+                        <div class="table-responsive">
+                            <table class="table align-middle glass-table mb-0">
+                                <thead>
+                                    <tr><th>Doc No</th><th>Party</th><th>Type</th><th>Date</th><th>Amount</th><th>Status</th><th></th></tr>
+                                </thead>
+                                <tbody class="custom-size">
+                                    @foreach (var tx in FilteredTransactions)
+                                    {
+                                        <tr>
+                                            <td><span class="doc-chip">@tx.DocNo</span></td>
+                                            <td>
+                                                <div class="d-flex align-items-center gap-2">
+                                                    <div class="party-av">@tx.Party[0]</div>
+                                                    <span>@tx.Party</span>
+                                                </div>
+                                            </td>
+                                            <td><span class="type-badge">@tx.Type</span></td>
+                                            <td class="text-muted small">@tx.Date</td>
+                                            <td class="fw-semibold">@tx.Amount</td>
+                                            <td><span class="@($"status-badge {tx.StatusClass}")">@tx.Status</span></td>
+                                            <td><button class="glass-icon-btn-sm"><i class="bi bi-three-dots"></i></button></td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center mt-3 flex-wrap gap-2">
+                            <small class="text-muted">Showing @FilteredTransactions.Count() of @CurrentTransactions.Count</small>
+                            <nav>
+                                <ul class="pagination pagination-sm mb-0 glass-pagination">
+                                    <li class="page-item disabled"><a class="page-link" href="#">&laquo;</a></li>
+                                    <li class="page-item active"><a class="page-link" href="#">1</a></li>
+                                    <li class="page-item"><a class="page-link" href="#">2</a></li>
+                                    <li class="page-item"><a class="page-link" href="#">3</a></li>
+                                    <li class="page-item"><a class="page-link" href="#">&raquo;</a></li>
+                                </ul>
+                            </nav>
+                        </div>
+                    </div>
+                </div>
+            }
+
+            <!-- ════════════════════════
+                 PRODUCTION TAB
+            ════════════════════════ -->
+            @if (activeTopTab == "Production")
+            {
+                <div class="col-12">
+                    <div class="glass-card">
+                        <h5 class="gc-title mb-3"><i class="bi bi-gear-fill me-2" style="color:#f59e0b"></i>Production Overview</h5>
+                        <div class="row g-3">
+                            @foreach (var s in productionStats)
+                            {
+                                <div class="col-6 col-md-3">
+                                    <div class="stat-mini" style="--sc:@s.Color">
+                                        <div class="stat-mini-icon"><i class="@($"bi {s.Icon}")"></i></div>
+                                        <div class="stat-mini-val">@s.Value</div>
+                                        <div class="stat-mini-lbl">@s.Label</div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-8">
+                    <div class="glass-card h-100">
+                        <h5 class="gc-title mb-3">Production Output</h5>
+                        <ApexChart TItem="ChartPoint" Height="290" Title="" Options="barOptions">
+                            <ApexPointSeries TItem="ChartPoint" Items="productionChart" Name="Units"
+                                             SeriesType="SeriesType.Bar"
+                                             XValue="@(e => e.Label)" YValue="@(e => e.Value)" />
+                        </ApexChart>
+                    </div>
+                </div>
+                <div class="col-lg-4">
+                    <div class="glass-card h-100">
+                        <h5 class="gc-title mb-3"><i class="bi bi-list-check me-2" style="color:#10b981"></i>Work Orders</h5>
+                        <ul class="list-group list-group-flush erp-list">
+                            @foreach (var wo in workOrders)
+                            {
+                                <li class="list-group-item erp-list-item d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <div class="fw-semibold small">@wo.Id</div>
+                                        <div style="font-size:11px;color:var(--text-sub)">@wo.Product</div>
+                                    </div>
+                                    <span class="@($"status-badge {wo.StatusClass}")">@wo.Status</span>
+                                </li>
+                            }
+                        </ul>
+                    </div>
+                </div>
+            }
+
+            <!-- ════════════════════════
+                 INVENTORY TAB
+            ════════════════════════ -->
+            @if (activeTopTab == "Inventory")
+            {
+                <div class="col-lg-8">
+                    <div class="glass-card h-100">
+                        <h5 class="gc-title mb-3"><i class="bi bi-boxes me-2" style="color:#2563eb"></i>Inventory Levels</h5>
+                        <ApexChart TItem="ChartPoint" Height="290" Title="" Options="barOptions">
+                            <ApexPointSeries TItem="ChartPoint" Items="inventoryChart" Name="Stock"
+                                             SeriesType="SeriesType.Bar"
+                                             XValue="@(e => e.Label)" YValue="@(e => e.Value)" />
+                        </ApexChart>
+                    </div>
+                </div>
+                <div class="col-lg-4">
+                    <div class="glass-card h-100">
+                        <h5 class="gc-title mb-3">
+                            <i class="bi bi-exclamation-circle-fill text-warning me-2"></i>Low Stock Alerts
+                        </h5>
+                        <ul class="list-group list-group-flush erp-list">
+                            @foreach (var item in stockItems)
+                            {
+                                <li class="list-group-item erp-list-item d-flex justify-content-between align-items-center">
+                                    <span><i class="bi bi-box me-2 text-muted"></i>@item.Name</span>
+                                    <span class="badge @(item.Qty <= 2 ? "bg-danger" : item.Qty <= 5 ? "bg-warning text-dark" : "bg-secondary") rounded-pill">
+                                        @item.Qty Qty
+                                    </span>
+                                </li>
+                            }
+                        </ul>
+                        <div class="mt-3">
+                            <a href="#" class="btn btn-sm btn-glass-outline w-100">View All Inventory</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12">
+                    <div class="glass-card">
+                        <h5 class="gc-title mb-3">Inventory Transactions</h5>
+                        <div class="table-responsive">
+                            <table class="table align-middle glass-table mb-0">
+                                <thead>
+                                    <tr><th>Code</th><th>Item Name</th><th>Category</th><th>In</th><th>Out</th><th>Balance</th><th>Location</th></tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var inv in inventoryItems)
+                                    {
+                                        <tr>
+                                            <td><span class="doc-chip">@inv.Code</span></td>
+                                            <td>@inv.Name</td>
+                                            <td><span class="type-badge">@inv.Category</span></td>
+                                            <td class="text-success fw-semibold">+@inv.In</td>
+                                            <td class="text-danger fw-semibold">-@inv.Out</td>
+                                            <td class="fw-bold">@inv.Balance</td>
+                                            <td class="text-muted small">@inv.Location</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            }
+
+            <!-- ════════════════════════
+                 FINANCE TAB
+            ════════════════════════ -->
+            @if (activeTopTab == "Finance")
+            {
+                <div class="col-12">
+                    <div class="glass-card">
+                        <div class="row g-3">
+                            @foreach (var f in financeStats)
+                            {
+                                <div class="col-6 col-md-3">
+                                    <div class="stat-mini" style="--sc:@f.Color">
+                                        <div class="stat-mini-icon"><i class="@($"bi {f.Icon}")"></i></div>
+                                        <div class="stat-mini-val">@f.Value</div>
+                                        <div class="stat-mini-lbl">@f.Label</div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="glass-card h-100">
+                        <h5 class="gc-title mb-3"><i class="bi bi-cash-coin me-2" style="color:#10b981"></i>Cash Flow</h5>
+                        <ApexChart TItem="ChartPoint" Height="270" Title="" Options="lineOptions">
+                            <ApexPointSeries TItem="ChartPoint" Items="cashflowIn" Name="Inflow" XValue="@(e => e.Label)" YValue="@(e => e.Value)" />
+                            <ApexPointSeries TItem="ChartPoint" Items="cashflowOut" Name="Outflow" XValue="@(e => e.Label)" YValue="@(e => e.Value)" />
+                        </ApexChart>
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="glass-card h-100">
+                        <h5 class="gc-title mb-3"><i class="bi bi-pie-chart me-2" style="color:#7c3aed"></i>Expense Breakdown</h5>
+                        <ApexChart TItem="BusinessData" Height="270" Title="" Options="donutOptions">
+                            <ApexPointSeries TItem="BusinessData" Items="expenseData" Name="Amount"
+                                             SeriesType="SeriesType.Donut"
+                                             XValue="@(e => e.Category)" YValue="@(e => e.Value)" />
+                        </ApexChart>
+                    </div>
+                </div>
+            }
+
+            <!-- ════════════════════════
+                 HR TAB
+            ════════════════════════ -->
+            @if (activeTopTab == "HR")
+            {
+                <div class="col-lg-4">
+                    <div class="glass-card h-100">
+                        <h5 class="gc-title mb-3"><i class="bi bi-people-fill me-2" style="color:#2563eb"></i>Workforce</h5>
+                        <ApexChart TItem="BusinessData" Height="260" Title="" Options="donutOptions">
+                            <ApexPointSeries TItem="BusinessData" Items="hrData" Name="Count"
+                                             SeriesType="SeriesType.Donut"
+                                             XValue="@(e => e.Category)" YValue="@(e => e.Value)" />
+                        </ApexChart>
+                    </div>
+                </div>
+                <div class="col-lg-8">
+                    <div class="glass-card h-100">
+                        <h5 class="gc-title mb-3"><i class="bi bi-calendar-check me-2" style="color:#f59e0b"></i>Attendance This Week</h5>
+                        <ApexChart TItem="ChartPoint" Height="260" Title="" Options="barOptions">
+                            <ApexPointSeries TItem="ChartPoint" Items="attendanceChart" Name="Present %"
+                                             SeriesType="SeriesType.Bar"
+                                             XValue="@(e => e.Label)" YValue="@(e => e.Value)" />
+                        </ApexChart>
+                    </div>
+                </div>
+                <div class="col-12">
+                    <div class="glass-card">
+                        <h5 class="gc-title mb-3">Employee Directory</h5>
+                        <div class="table-responsive">
+                            <table class="table align-middle glass-table mb-0">
+                                <thead>
+                                    <tr><th>Employee</th><th>Department</th><th>Role</th><th>Status</th><th>Attendance</th></tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var emp in employees)
+                                    {
+                                        <tr>
+                                            <td>
+                                                <div class="d-flex align-items-center gap-2">
+                                                    <div class="party-av">@emp.Name[0]</div>
+                                                    <span>@emp.Name</span>
+                                                </div>
+                                            </td>
+                                            <td><span class="type-badge">@emp.Dept</span></td>
+                                            <td class="text-muted small">@emp.Role</td>
+                                            <td><span class="@($"status-badge {emp.StatusClass}")">@emp.Status</span></td>
+                                            <td>
+                                                <div class="d-flex align-items-center gap-2">
+                                                    <div class="progress flex-grow-1 att-bar">
+                                                        <div class="progress-bar att-fill" style="width:@emp.Attendance%" role="progressbar"></div>
+                                                    </div>
+                                                    <small>@emp.Attendance%</small>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            }
+
+            <!-- ════════════════════════
+                 SALES TAB
+            ════════════════════════ -->
+            @if (activeTopTab == "Sales")
+            {
+                <div class="col-lg-8">
+                    <div class="glass-card h-100">
+                        <h5 class="gc-title mb-3"><i class="bi bi-bar-chart-line me-2" style="color:#0891b2"></i>Sales vs Target</h5>
+                        <ApexChart TItem="ChartPoint" Height="290" Title="" Options="lineOptions">
+                            <ApexPointSeries TItem="ChartPoint" Items="CurrentSales" Name="Revenue" XValue="@(e => e.Label)" YValue="@(e => e.Value)" />
+                            <ApexPointSeries TItem="ChartPoint" Items="salesTarget" Name="Target" XValue="@(e => e.Label)" YValue="@(e => e.Value)" />
+                        </ApexChart>
+                    </div>
+                </div>
+                <div class="col-lg-4">
+                    <div class="glass-card h-100">
+                        <h5 class="gc-title mb-3">Top Customers</h5>
+                        <ul class="list-group list-group-flush erp-list">
+                            @foreach (var c in topCustomers)
+                            {
+                                <li class="list-group-item erp-list-item d-flex justify-content-between align-items-center">
+                                    <div class="d-flex align-items-center gap-2">
+                                        <div class="party-av sm-av">@c.Name[0]</div>
+                                        <div>
+                                            <div class="small fw-semibold">@c.Name</div>
+                                            <div style="font-size:11px;color:var(--text-sub)">@c.Orders orders</div>
+                                        </div>
+                                    </div>
+                                    <span class="fw-bold small">@c.Revenue</span>
+                                </li>
+                            }
+                        </ul>
+                    </div>
+                </div>
+                <div class="col-12">
+                    <div class="glass-card">
+                        <h5 class="gc-title mb-3">Sales Orders</h5>
+                        <div class="table-responsive">
+                            <table class="table align-middle glass-table mb-0">
+                                <thead>
+                                    <tr><th>SO No</th><th>Customer</th><th>Product</th><th>Qty</th><th>Value</th><th>Delivery</th><th>Status</th></tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var so in salesOrders)
+                                    {
+                                        <tr>
+                                            <td><span class="doc-chip">@so.No</span></td>
+                                            <td>
+                                                <div class="d-flex align-items-center gap-2">
+                                                    <div class="party-av">@so.Customer[0]</div>
+                                                    <span>@so.Customer</span>
+                                                </div>
+                                            </td>
+                                            <td class="text-muted small">@so.Product</td>
+                                            <td class="fw-semibold">@so.Qty</td>
+                                            <td class="fw-bold">@so.Value</td>
+                                            <td class="text-muted small">@so.Delivery</td>
+                                            <td><span class="@($"status-badge {so.StatusClass}")">@so.Status</span></td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            }
+
         </div>
     </div>
 </div>
 
-@code {
-    public class SalesPoint
-    {
-        public string Month { get; set; } = "";
-        public decimal Value { get; set; }
-    }
-
-    List<SalesPoint> sales = new()
-    {
-        new() { Month = "Jan", Value = 12 },
-        new() { Month = "Feb", Value = 18 },
-        new() { Month = "Mar", Value = 15 },
-        new() { Month = "Apr", Value = 24 },
-        new() { Month = "May", Value = 28 },
-        new() { Month = "Jun", Value = 34 },
-    };
-}
-
-
-@* @page "/dashboard"
-
-@using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IDashboardService
-@using V.SMART.Shared.ViewModels.DashboadrViewModel
-
-@inject IDashboardService DashboardService
-
-<PageTitle>Dashboard</PageTitle>
-
-@if (isProcessing)
-{
-    <ProcessingOverlay Visible="true" Message="Loading Dashboard..." />
-}
-
-<div class="container-fluid py-4 dashboard-wrapper">
-
-    <!-- HEADER -->
-    <div class="row align-items-center mb-4 g-3">
-        <div class="col-lg-8">
-            <h2 class="fw-bold text-gradient mb-1">ERP Dashboard</h2>
-            <p class="text-muted mb-0">Live business insights and management overview</p>
-        </div>
-
-        <div class="col-lg-4 text-lg-end">
-            <button class="btn btn-primary px-4 py-2 rounded-3 shadow-sm"
-                    @onclick="LoadData">
-                Refresh
-            </button>
-        </div>
-    </div>
-
-    <!-- ===================================================== -->
-    <!-- CUSTOMER MANAGEMENT -->
-    <!-- ===================================================== -->
-
-    <div class="dashboard-section mb-5">
-
-        <div class="section-title">
-            <i class="bi bi-people-fill me-2"></i> Customer Management
-        </div>
-
-        <div class="row g-4">
-
-            <div class="col-md-3">
-                <div class="card card-blue h-100 border-0 shadow-sm">
-                    <div class="card-body">
-                        <div class="small opacity-75">Total Customers</div>
-                        <h2 class="fw-bold">@summary.TotalCustomers</h2>
-                    </div>
-                </div>
-            </div>
-
-            <div class="col-md-3">
-                <div class="card card-green h-100 border-0 shadow-sm">
-                    <div class="card-body">
-                        <div class="small opacity-75">Active Customers</div>
-                        <h2 class="fw-bold">@summary.ActiveCustomers</h2>
-                    </div>
-                </div>
-            </div>
-
-            <div class="col-sm-3">
-                <div class="card card-red h-100 border-0 shadow-sm">
-                    <div class="card-body">
-                        <div class="small opacity-75">Inactive Customers</div>
-                        <h2 class="fw-bold">@summary.InActiveCustomers</h2>
-                    </div>
-                </div>
-            </div>
-
-        </div>
-
-        <div class="card border-0 shadow-sm mt-4">
-            <div class="card-header bg-white fw-bold">
-                Last Saved Customers
-            </div>
-
-            <div class="card-body">
-                <ul class="list-group list-group-flush">
-                    @foreach (var item in summary.LastCustomers)
-                    {
-                        <li class="list-group-item d-flex justify-content-between">
-                            <span>@item.CustName</span>
-                            <small class="text-muted">@item.CustAddr</small>
-                        </li>
-                    }
-                </ul>
-            </div>
-        </div>
-
-    </div>
-
-    <!-- ===================================================== -->
-    <!-- VENDOR MANAGEMENT -->
-    <!-- ===================================================== -->
-
-    <div class="dashboard-section mb-5">
-
-        <div class="section-title">
-            <i class="bi bi-truck me-2"></i> Vendor Management
-        </div>
-
-        <div class="row g-4">
-
-            <div class="col-lg-4 col-md-6">
-                <div class="card card-purple h-100 border-0 shadow-sm">
-                    <div class="card-body">
-                        <div class="small opacity-75">Total Vendors</div>
-                        <h2 class="fw-bold">@summary.TotalVendors</h2>
-                    </div>
-                </div>
-            </div>
-
-            <div class="col-lg-4 col-md-6">
-                <div class="card card-green h-100 border-0 shadow-sm">
-                    <div class="card-body">
-                        <div class="small opacity-75">Active Vendors</div>
-                        <h2 class="fw-bold">@summary.ActiveVendors</h2>
-                    </div>
-                </div>
-            </div>
-
-            <div class="col-lg-4 col-md-6">
-                <div class="card card-red h-100 border-0 shadow-sm">
-                    <div class="card-body">
-                        <div class="small opacity-75">Inactive Vendors</div>
-                        <h2 class="fw-bold">@summary.InActiveVendors</h2>
-                    </div>
-                </div>
-            </div>
-
-        </div>
-
-        <div class="card border-0 shadow-sm mt-4">
-            <div class="card-header bg-white fw-bold">
-                Last Saved Vendors
-            </div>
-
-            <div class="card-body">
-                <ul class="list-group list-group-flush">
-                    @foreach (var item in summary.LastVendors)
-                    {
-                        <li class="list-group-item d-flex justify-content-between">
-                            <span>@item.VendorName</span>
-                            <small class="text-muted">@item.VendorAddress</small>
-                        </li>
-                    }
-                </ul>
-            </div>
-        </div>
-
-    </div>
-
-    <!-- ===================================================== -->
-    <!-- ITEM MANAGEMENT -->
-    <!-- ===================================================== -->
-
-    <div class="dashboard-section mb-5">
-
-        <div class="section-title">
-            <i class="bi bi-box-seam me-2"></i> Item Management
-        </div>
-
-        <div class="row g-4">
-
-            <div class="col-lg-4 col-md-6">
-                <div class="card card-warning h-100 border-0 shadow-sm">
-                    <div class="card-body">
-                        <div class="small opacity-75">Total Items</div>
-                        <h2 class="fw-bold">@summary.TotalItems</h2>
-                    </div>
-                </div>
-            </div>
-
-            <div class="col-lg-4 col-md-6">
-                <div class="card card-green h-100 border-0 shadow-sm">
-                    <div class="card-body">
-                        <div class="small opacity-75">Active Items</div>
-                        <h2 class="fw-bold">@summary.ActiveItems</h2>
-                    </div>
-                </div>
-            </div>
-
-            <div class="col-lg-4 col-md-6">
-                <div class="card card-red h-100 border-0 shadow-sm">
-                    <div class="card-body">
-                        <div class="small opacity-75">Inactive Items</div>
-                        <h2 class="fw-bold">@summary.InActiveItems</h2>
-                    </div>
-                </div>
-            </div>
-
-        </div>
-
-        <div class="card border-0 shadow-sm mt-4">
-            <div class="card-header bg-white fw-bold">
-                Last Saved Items
-            </div>
-
-            <div class="card-body">
-                <ul class="list-group list-group-flush">
-                    @foreach (var item in summary.LastItems)
-                    {
-                        <li class="list-group-item d-flex justify-content-between">
-                            <span>@item.ItemCode</span>
-                            <small class="text-muted">@item.ItemName</small>
-                        </li>
-                    }
-                </ul>
-            </div>
-        </div>
-
-    </div>
-
-</div>
-
-
-
-<style>
-    .dashboard-wrapper {
-        background: #f8fafc;
-        min-height: 100vh;
-    }
-
-    .text-gradient {
-        background: linear-gradient(90deg,#0d6efd,#6610f2);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-    }
-
-    .section-title {
-        font-size: 1.3rem;
-        font-weight: 700;
-        margin-bottom: 18px;
-        color: #1e293b;
-    }
-
-    .card {
-        border-radius: 18px;
-        transition: .3s;
-    }
-
-        .card:hover {
-            transform: translateY(-4px);
-        }
-
-    .card-blue {
-        background: linear-gradient(135deg,#0d6efd,#3b82f6);
-        color: white;
-    }
-
-    .card-green {
-        background: linear-gradient(135deg,#198754,#22c55e);
-        color: white;
-    }
-
-    .card-red {
-        background: linear-gradient(135deg,#dc3545,#ef4444);
-        color: white;
-    }
-
-    .card-purple {
-        background: linear-gradient(135deg,#6f42c1,#8b5cf6);
-        color: white;
-    }
-
-    .card-warning {
-        background: linear-gradient(135deg,#f59e0b,#facc15);
-        color: #111;
-    }
-
-    .btn-primary {
-        background: linear-gradient(90deg,#0d6efd,#6610f2);
-        border: none;
-    }
-</style>
 
 @code {
 
-    private DashBordSummaryVM summary = new();
+    protected override string ScreenName => "Dashbord";
     private bool isProcessing = true;
 
-    protected override async Task OnInitializedAsync()
-    {
-        await LoadData();
-    }
+    // ──── Theme ──────────────────────────────────────────────
+    private bool isDark = false;
+    private void ToggleTheme() => isDark = !isDark;
 
-    private async Task LoadData()
+    //------- From Date To date -----
+    private DateTime? fromDate = DateTime.Today.AddDays(-7);
+    private DateTime? toDate = DateTime.Today;
+    private string activePeriod = "This Week";
+
+    // ──── Tabs & Periods ─────────────────────────────────────
+    private string activeTopTab = "Overview";
+    private string searchQuery = "";
+
+    private string[] topTabs = { "Overview", "Production", "Inventory", "Finance", "HR", "Sales" };
+
+    private List<string> periods = new()
+    {
+        "Today",
+        "This Week",
+        "This Month",
+        "Quarter",
+        "Year",
+        "Custom"
+    };
+
+    #region Initialization
+
+    protected override async Task OnInitializedAsync()
     {
         try
         {
             isProcessing = true;
-            StateHasChanged();
-
-            summary = await DashboardService.GetSummaryAsync();
+            await LoadRightsAsync();
+            if (!CanView)
+            {
+                Nav.NavigateTo("/access-denied");
+                return;
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "OnInitializedAsync failed.");
         }
         finally
         {
@@ -424,4 +604,465 @@
             StateHasChanged();
         }
     }
-} *@
+
+    #endregion Initialization
+
+
+    public string GetPeriodValue(string cardTitle, string rowKey, string defaultValue)
+    {
+        // Check period exists
+        if (!periodData.ContainsKey(activePeriod))
+            return defaultValue;
+
+        // Check card exists
+        if (!periodData[activePeriod].ContainsKey(cardTitle))
+            return defaultValue;
+
+        // Check row exists
+        if (!periodData[activePeriod][cardTitle].ContainsKey(rowKey))
+            return defaultValue;
+
+        return periodData[activePeriod][cardTitle][rowKey];
+    }
+
+    Dictionary<string, string> tabIcons = new()
+    {
+        ["Overview"] = "bi-grid-fill",
+        ["Production"] = "bi-gear-fill",
+        ["Inventory"] = "bi-boxes",
+        ["Finance"] = "bi-cash-coin",
+        ["HR"] = "bi-people-fill",
+        ["Sales"] = "bi-bar-chart-line-fill",
+    };
+
+    // ──── KPI ────────────────────────────────────────────────
+    record KpiSet(string Revenue, string Invoices, string PendingBills, string POs);
+
+    Dictionary<string, KpiSet> kpiByPeriod = new()
+    {
+        ["Today"] = new("₹1.2L", "12", "3", "18"),
+        ["This Week"] = new("₹8.4L", "67", "11", "92"),
+        ["This Month"] = new("₹34.4Cr", "114", "23", "223"),
+        ["Quarter"] = new("₹1.02Cr", "412", "87", "671"),
+        ["year"] = new("₹1.44", "85", "883", "88"),
+        ["Custom"] = new("₹.02Cr", "555", "85", "855"),
+    };
+    KpiSet CurrentKpi => kpiByPeriod[activePeriod];
+
+    // ──── Period-aware summary card data ─────────────────────
+    Dictionary<string, Dictionary<string, Dictionary<string, string>>> periodData = new()
+    {
+        ["Today"] = new()
+        {
+            ["Payment"] = new() { ["v1"] = "0", ["v2"] = "₹4,250", ["v3"] = "3", ["v4"] = "₹82,000" },
+            ["Receipt"] = new() { ["v1"] = "1", ["v2"] = "₹9,100", ["v3"] = "14", ["v4"] = "₹4,32,000" },
+            ["Sales Enquiry & Quote"] = new() { ["v1"] = "2", ["v2"] = "5", ["v3"] = "5", ["v4"] = "₹55,000" },
+            ["Sales & Labour"] = new() { ["v1"] = "8", ["v2"] = "₹12,80,000", ["v3"] = "4", ["v4"] = "₹9,40,000" },
+            ["Purchase & SubCon"] = new() { ["v1"] = "11", ["v2"] = "₹4,20,000", ["v3"] = "1", ["v4"] = "₹80,000" },
+            ["Export"] = new() { ["v1"] = "3", ["v2"] = "₹6,50,000", ["v3"] = "1", ["v4"] = "₹1,20,000" },
+        },
+        ["This Week"] = new()
+        {
+            ["Payment"] = new() { ["v1"] = "2", ["v2"] = "₹18,200", ["v3"] = "10", ["v4"] = "₹2,80,000" },
+            ["Receipt"] = new() { ["v1"] = "3", ["v2"] = "₹31,000", ["v3"] = "52", ["v4"] = "₹18,50,000" },
+            ["Sales Enquiry & Quote"] = new() { ["v1"] = "9", ["v2"] = "20", ["v3"] = "20", ["v4"] = "₹1,95,000" },
+            ["Sales & Labour"] = new() { ["v1"] = "54", ["v2"] = "₹2,10,00,000", ["v3"] = "28", ["v4"] = "₹80,00,000" },
+            ["Purchase & SubCon"] = new() { ["v1"] = "68", ["v2"] = "₹32,00,000", ["v3"] = "7", ["v4"] = "₹1,80,000" },
+            ["Export"] = new() { ["v1"] = "14", ["v2"] = "₹38,00,000", ["v3"] = "5", ["v4"] = "₹7,20,000" },
+        },
+        ["This Month"] = new()
+        {
+            ["Payment"] = new() { ["v1"] = "4", ["v2"] = "₹27,359", ["v3"] = "23", ["v4"] = "₹6,10,647" },
+            ["Receipt"] = new() { ["v1"] = "4", ["v2"] = "₹51,487", ["v3"] = "107", ["v4"] = "₹3,44,43,029" },
+            ["Sales Enquiry & Quote"] = new() { ["v1"] = "18", ["v2"] = "41", ["v3"] = "41", ["v4"] = "₹4,28,321" },
+            ["Sales & Labour"] = new() { ["v1"] = "223", ["v2"] = "₹8,56,50,402", ["v3"] = "114", ["v4"] = "₹3,44,55,103" },
+            ["Purchase & SubCon"] = new() { ["v1"] = "274", ["v2"] = "₹1,26,67,392", ["v3"] = "27", ["v4"] = "₹7,26,115" },
+            ["Export"] = new() { ["v1"] = "274", ["v2"] = "₹1,26,67,392", ["v3"] = "27", ["v4"] = "₹7,26,115" },
+        },
+        ["Quarter"] = new()
+        {
+            ["Payment"] = new() { ["v1"] = "14", ["v2"] = "₹92,000", ["v3"] = "87", ["v4"] = "₹22,40,000" },
+            ["Receipt"] = new() { ["v1"] = "18", ["v2"] = "₹1,82,000", ["v3"] = "390", ["v4"] = "₹9,20,00,000" },
+            ["Sales Enquiry & Quote"] = new() { ["v1"] = "72", ["v2"] = "150", ["v3"] = "160", ["v4"] = "₹18,50,000" },
+            ["Sales & Labour"] = new() { ["v1"] = "890", ["v2"] = "₹32,00,00,000", ["v3"] = "450", ["v4"] = "₹14,00,00,000" },
+            ["Purchase & SubCon"] = new() { ["v1"] = "1102", ["v2"] = "₹5,00,00,000", ["v3"] = "120", ["v4"] = "₹32,00,000" },
+            ["Export"] = new() { ["v1"] = "1102", ["v2"] = "₹5,00,00,000", ["v3"] = "120", ["v4"] = "₹32,00,000" },
+        },
+
+        ["Year"] = new()
+        {
+            ["Payment"] = new() { ["v1"] = "14", ["v2"] = "₹92,000", ["v3"] = "87", ["v4"] = "₹22,40,000" },
+            ["Receipt"] = new() { ["v1"] = "18", ["v2"] = "₹1,82,000", ["v3"] = "390", ["v4"] = "₹9,20,00,000" },
+            ["Sales Enquiry & Quote"] = new() { ["v1"] = "72", ["v2"] = "150", ["v3"] = "160", ["v4"] = "₹18,50,000" },
+            ["Sales & Labour"] = new() { ["v1"] = "890", ["v2"] = "₹32,00,00,000", ["v3"] = "450", ["v4"] = "₹14,00,00,000" },
+            ["Purchase & SubCon"] = new() { ["v1"] = "1102", ["v2"] = "₹5,00,00,000", ["v3"] = "120", ["v4"] = "₹32,00,000" },
+            ["Export"] = new() { ["v1"] = "1102", ["v2"] = "₹5,00,00,000", ["v3"] = "120", ["v4"] = "₹32,00,000" },
+        },
+
+        ["Custom"] = new()
+        {
+            ["Payment"] = new() { ["v1"] = "14", ["v2"] = "₹92,000", ["v3"] = "87", ["v4"] = "₹22,40,000" },
+            ["Receipt"] = new() { ["v1"] = "18", ["v2"] = "₹1,82,000", ["v3"] = "390", ["v4"] = "₹9,20,00,000" },
+            ["Sales Enquiry & Quote"] = new() { ["v1"] = "72", ["v2"] = "150", ["v3"] = "160", ["v4"] = "₹18,50,000" },
+            ["Sales & Labour"] = new() { ["v1"] = "890", ["v2"] = "₹32,00,00,000", ["v3"] = "450", ["v4"] = "₹14,00,00,000" },
+            ["Purchase & SubCon"] = new() { ["v1"] = "1102", ["v2"] = "₹5,00,00,000", ["v3"] = "120", ["v4"] = "₹32,00,000" },
+            ["Export"] = new() { ["v1"] = "1102", ["v2"] = "₹5,00,00,000", ["v3"] = "120", ["v4"] = "₹32,00,000" },
+        },
+    };
+
+    private void SetPeriod(string p)
+    {
+        activePeriod = p;
+
+        switch (p)
+        {
+            case "Today":
+                fromDate = DateTime.Today;
+                toDate = DateTime.Today;
+                break;
+
+            case "This Week":
+                fromDate = DateTime.Today.AddDays(-7);
+                toDate = DateTime.Today;
+                break;
+
+            case "This Month":
+                fromDate = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
+                toDate = DateTime.Today;
+                break;
+
+            case "Quarter":
+                fromDate = DateTime.Today.AddMonths(-3);
+                toDate = DateTime.Today;
+                break;
+
+            case "Year":
+                fromDate = new DateTime(DateTime.Today.Year, 1, 1);
+                toDate = DateTime.Today;
+                break;
+
+        }
+
+        StateHasChanged();
+    }
+
+    private void ApplyCustomRange()
+    {
+        activePeriod = "Custom";
+        StateHasChanged();
+    }
+
+    // ──── Summary card definitions ───────────────────────────
+    record SummaryRow(string Label, string Key, string Value, bool IsTotal = false);
+    record SummaryCardDef(string Title, string Icon, string Accent, List<SummaryRow> Rows);
+
+    List<SummaryCardDef> summaryCards = new()
+    {
+        new("Payment",               "bi-wallet2",        "#7c3aed", new() {
+            new("No of Expense",     "v1","4"),   new("Total Expense",     "v2","₹27,359"),
+            new("Pending Invoices",  "v3","23"),  new("Pending Amount",    "v4","₹6,10,647",true),
+        }),
+        new("Receipt",               "bi-receipt-cutoff", "#ef4444", new() {
+            new("No of Income",      "v1","4"),   new("Total Income",      "v2","₹51,487"),
+            new("Pending Invoices",  "v3","107"), new("Pending Amount",    "v4","₹3,44,43,029",true),
+        }),
+        new("Sales Enquiry & Quote", "bi-chat-quote",     "#2563eb", new() {
+            new("No of Enquiries",   "v1","18"),  new("Pending Enquiries", "v2","41"),
+            new("No of Quotations",  "v3","41"),  new("Quote Total",       "v4","₹4,28,321",true),
+        }),
+        new("Sales & Labour",        "bi-bar-chart-line", "#0891b2", new() {
+            new("No Of POs",         "v1","223"), new("PO Total Value",    "v2","₹8,56,50,402"),
+            new("No Of Invoices",    "v3","114"), new("Invoice Total",     "v4","₹3,44,55,103",true),
+        }),
+        new("Purchase & SubCon",     "bi-box-seam",       "#16a34a", new() {
+            new("No Of POs",         "v1","274"), new("PO Total Value",    "v2","₹1,26,67,392"),
+            new("No Of Invoices",    "v3","27"),  new("Invoice Total",     "v4","₹7,26,115",true),
+        }),
+        new("Export",                "bi-airplane",       "#f59e0b", new() {
+            new("No Of POs",         "v1","274"), new("PO Total Value",    "v2","₹1,26,67,392"),
+            new("No Of Invoices",    "v3","27"),  new("Invoice Total",     "v4","₹7,26,115",true),
+        }),
+    };
+
+    // ──── Chart models ───────────────────────────────────────
+    public class ChartPoint { public string Label { get; set; } = ""; public decimal Value { get; set; } }
+    public class BusinessData { public string Category { get; set; } = ""; public decimal Value { get; set; } }
+
+    // ──── Sales trend by period ──────────────────────────────
+    Dictionary<string, List<ChartPoint>> salesByPeriod = new()
+    {
+        ["Today"] = new() { new() { Label = "9am", Value = 2 }, new() { Label = "11am", Value = 4 }, new() { Label = "1pm", Value = 3 }, new() { Label = "3pm", Value = 6 }, new() { Label = "5pm", Value = 5 } },
+        ["This Week"] = new() { new() { Label = "Mon", Value = 12 }, new() { Label = "Tue", Value = 18 }, new() { Label = "Wed", Value = 15 }, new() { Label = "Thu", Value = 24 }, new() { Label = "Fri", Value = 28 }, new() { Label = "Sat", Value = 20 } },
+        ["This Month"] = new() { new() { Label = "W1", Value = 48 }, new() { Label = "W2", Value = 62 }, new() { Label = "W3", Value = 55 }, new() { Label = "W4", Value = 80 } },
+        ["Quarter"] = new() { new() { Label = "Jan", Value = 120 }, new() { Label = "Feb", Value = 180 }, new() { Label = "Mar", Value = 150 }, new() { Label = "Apr", Value = 240 } },
+        ["Year"] = new() { new() { Label = "Jan", Value = 120 }, new() { Label = "Feb", Value = 180 }, new() { Label = "Mar", Value = 150 }, new() { Label = "Apr", Value = 240 } },
+        ["Custom"] = new() { new() { Label = "Jan", Value = 120 }, new() { Label = "Feb", Value = 180 }, new() { Label = "Mar", Value = 150 }, new() { Label = "Apr", Value = 240 } },
+    };
+    List<ChartPoint> CurrentSales => salesByPeriod[activePeriod];
+
+    // ──── Transactions by period ─────────────────────────────
+    Dictionary<string, List<TxRow>> transactionsByPeriod = new()
+    {
+        ["Today"] = new()
+        {
+            new("SO-1010","ABC Pvt Ltd",   "Sales",   "Today 10:30am","₹12,000",  "Done",   "done"),
+            new("PO-2050","Vendor One",    "Purchase","Today 9:00am", "₹8,500",   "Pending","pending"),
+        },
+        ["This Week"] = new()
+        {
+            new("SO-1001","ABC Pvt Ltd",   "Sales",   "25-Apr-2026","₹48,000",   "Done",   "done"),
+            new("PO-2031","Vendor One",    "Purchase","25-Apr-2026","₹1,22,000", "Pending","pending"),
+            new("SO-1002","XYZ Corp",      "Sales",   "24-Apr-2026","₹89,500",   "Done",   "done"),
+            new("EX-0055","Global Exports","Export",  "23-Apr-2026","₹2,34,000", "Pending","pending"),
+            new("PO-2032","Supplier Two",  "Purchase","22-Apr-2026","₹67,200",   "Done",   "done"),
+        },
+        ["This Month"] = new()
+        {
+            new("SO-1001","ABC Pvt Ltd",   "Sales",   "25-Apr-2026","₹48,000",   "Done",   "done"),
+            new("PO-2031","Vendor One",    "Purchase","20-Apr-2026","₹1,22,000", "Pending","pending"),
+            new("SO-1002","XYZ Corp",      "Sales",   "18-Apr-2026","₹89,500",   "Done",   "done"),
+            new("EX-0055","Global Exports","Export",  "15-Apr-2026","₹2,34,000", "Pending","pending"),
+            new("PO-2032","Supplier Two",  "Purchase","10-Apr-2026","₹67,200",   "Done",   "done"),
+            new("SO-1009","Delta Corp",    "Sales",   "05-Apr-2026","₹1,05,000", "Done",   "done"),
+        },
+        ["Quarter"] = new()
+        {
+            new("SO-0900","Mega Corp",     "Sales",   "Jan 15","₹4,80,000",  "Done",   "done"),
+            new("PO-1900","Bulk Vendors",  "Purchase","Feb 02","₹9,20,000",  "Pending","pending"),
+            new("SO-0901","Alpha Ltd",     "Sales",   "Mar 10","₹2,40,000",  "Done",   "done"),
+        },
+        ["Year"] = new()
+        {
+            new("SO-0900","Mega Corp",     "Sales",   "Jan 15","₹4,80,000",  "Done",   "done"),
+            new("PO-1900","Bulk Vendors",  "Purchase","Feb 02","₹9,20,000",  "Pending","pending"),
+            new("SO-0901","Alpha Ltd",     "Sales",   "Mar 10","₹2,40,000",  "Done",   "done"),
+        },
+        ["Custom"] = new()
+        {
+            new("SO-0900","Mega Corp",     "Sales",   "Jan 15","₹4,80,000",  "Done",   "done"),
+            new("PO-1900","Bulk Vendors",  "Purchase","Feb 02","₹9,20,000",  "Pending","pending"),
+            new("SO-0901","Alpha Ltd",     "Sales",   "Mar 10","₹2,40,000",  "Done",   "done"),
+        },
+    };
+    record TxRow(string DocNo, string Party, string Type, string Date, string Amount, string Status, string StatusClass);
+
+    List<TxRow> CurrentTransactions => transactionsByPeriod[activePeriod];
+    IEnumerable<TxRow> FilteredTransactions =>
+        string.IsNullOrWhiteSpace(searchQuery)
+        ? CurrentTransactions
+        : CurrentTransactions.Where(t =>
+            t.DocNo.Contains(searchQuery, StringComparison.OrdinalIgnoreCase) ||
+            t.Party.Contains(searchQuery, StringComparison.OrdinalIgnoreCase) ||
+            t.Type.Contains(searchQuery, StringComparison.OrdinalIgnoreCase));
+
+    // ──── Chart options ──────────────────────────────────────
+    ApexChartOptions<ChartPoint> lineOptions = new()
+    {
+        Chart = new Chart
+        {
+            Toolbar = new Toolbar
+            {
+                Show = false
+            },
+
+            Zoom = new Zoom
+            {
+                Enabled = false
+            }
+        },
+
+        Stroke = new Stroke
+        {
+            Curve = Curve.Smooth,
+            Width = new List<double> { 3 }
+        },
+
+        Fill = new Fill
+        {
+            Type = FillType.Gradient,
+
+            Gradient = new FillGradient
+            {
+                ShadeIntensity = 1,
+
+                OpacityFrom = new Opacity(0.4),
+
+                OpacityTo = new Opacity(0.05),
+
+                Stops = new List<double> { 0, 100 }
+            }
+        },
+
+        Grid = new Grid
+        {
+            BorderColor = "rgba(148,163,184,0.15)"
+        },
+
+        Xaxis = new XAxis
+        {
+            Labels = new XAxisLabels
+            {
+                Style = new AxisLabelStyle
+                {
+                    Colors = new List<string>
+                {
+                    "#94a3b8"
+                }
+                }
+            }
+        },
+
+        Yaxis = new List<YAxis>
+    {
+        new()
+        {
+            Labels = new YAxisLabels
+            {
+                Style = new AxisLabelStyle
+                {
+                    Colors = new List<string>
+                    {
+                        "#94a3b8"
+                    }
+                }
+            }
+        }
+    }
+    };
+    ApexChartOptions<ChartPoint> barOptions = new()
+    {
+        Chart = new Chart { Toolbar = new Toolbar { Show = false } },
+        Grid = new Grid { BorderColor = "rgba(148,163,184,0.15)" },
+        Xaxis = new XAxis { Labels = new XAxisLabels { Style = new AxisLabelStyle { Colors = "#94a3b8" } } },
+        Yaxis = new List<YAxis> { new() { Labels = new YAxisLabels { Style = new AxisLabelStyle { Colors = "#94a3b8" } } } },
+        PlotOptions = new PlotOptions { Bar = new PlotOptionsBar { BorderRadius = 6 } },
+    };
+    ApexChartOptions<BusinessData> donutOptions = new()
+    {
+        Chart = new Chart { Type = ChartType.Donut, Toolbar = new Toolbar { Show = false } },
+        Legend = new Legend { Position = LegendPosition.Bottom },
+        DataLabels = new DataLabels { Enabled = true },
+        Stroke = new Stroke { Width = 2 },
+        PlotOptions = new PlotOptions { Pie = new PlotOptionsPie { Donut = new PlotOptionsDonut { Size = "65%" } } },
+    };
+
+    List<BusinessData> businessData = new()
+    {
+        new(){Category="Purchase",Value=12667392},new(){Category="Sales",Value=34455103},
+        new(){Category="Labour",Value=85650402}, new(){Category="SubCon",Value=726115},
+        new(){Category="Invoice",Value=610647},  new(){Category="Export",Value=428321},
+    };
+
+    // ──── Production ─────────────────────────────────────────
+    record StatMini(string Label, string Value, string Icon, string Color);
+    List<StatMini> productionStats = new()
+    {
+        new("Work Orders","142","bi-clipboard-check","#7c3aed"),
+        new("Completed",  "98", "bi-check-circle",   "#16a34a"),
+        new("In Progress","31", "bi-arrow-repeat",   "#f59e0b"),
+        new("On Hold",    "13", "bi-pause-circle",   "#ef4444"),
+    };
+    List<ChartPoint> productionChart = new()
+    {
+        new(){Label="Jan",Value=320},new(){Label="Feb",Value=410},new(){Label="Mar",Value=380},
+        new(){Label="Apr",Value=520},new(){Label="May",Value=480},new(){Label="Jun",Value=600},
+    };
+    record WorkOrder(string Id, string Product, string Status, string StatusClass);
+    List<WorkOrder> workOrders = new()
+    {
+        new("WO-0011","Steel Frame Batch A","Completed", "done"),
+        new("WO-0012","Pipe Assembly",      "In Progress","pending"),
+        new("WO-0013","Control Panel",      "In Progress","pending"),
+        new("WO-0014","Motor Housing",      "On Hold",    "failed"),
+        new("WO-0015","Sheet Metal Parts",  "Completed",  "done"),
+    };
+
+    // ──── Inventory ──────────────────────────────────────────
+    List<ChartPoint> inventoryChart = new()
+    {
+        new(){Label="Steel",Value=840},new(){Label="Copper",Value=320},
+        new(){Label="Plastic",Value=1200},new(){Label="Rubber",Value=560},new(){Label="Aluminium",Value=420},
+    };
+    record StockItem(string Name, int Qty);
+    List<StockItem> stockItems = new()
+    {
+        new("Item A",4),new("Item B",2),new("Item C",1),new("Item D",7),new("Item E",3),
+    };
+    record InventoryItem(string Code, string Name, string Category, int In, int Out, int Balance, string Location);
+    List<InventoryItem> inventoryItems = new()
+    {
+        new("RM-001","Steel Rods",   "Raw Material", 200,150,50, "Warehouse A"),
+        new("RM-002","Copper Wire",  "Raw Material", 100,80, 20, "Warehouse B"),
+        new("FG-010","Control Panel","Finished Goods",50, 45,5,  "Dispatch Bay"),
+        new("SC-003","Rubber Gaskets","Sub Component",500,420,80,"Store 2"),
+        new("FG-011","Motor Housing","Finished Goods",30, 28,2,  "Dispatch Bay"),
+    };
+
+    // ──── Finance ────────────────────────────────────────────
+    List<ChartPoint> cashflowIn = new()
+    {
+        new(){Label="Jan",Value=45},new(){Label="Feb",Value=62},new(){Label="Mar",Value=58},
+        new(){Label="Apr",Value=80},new(){Label="May",Value=72},new(){Label="Jun",Value=95},
+    };
+    List<ChartPoint> cashflowOut = new()
+    {
+        new(){Label="Jan",Value=38},new(){Label="Feb",Value=45},new(){Label="Mar",Value=40},
+        new(){Label="Apr",Value=55},new(){Label="May",Value=48},new(){Label="Jun",Value=62},
+    };
+    List<BusinessData> expenseData = new()
+    {
+        new(){Category="Salaries",Value=42},new(){Category="Materials",Value=28},
+        new(){Category="Logistics",Value=15},new(){Category="Overheads",Value=10},new(){Category="Other",Value=5},
+    };
+    List<StatMini> financeStats = new()
+    {
+        new("Net Profit",   "₹12.4L","bi-graph-up",          "#16a34a"),
+        new("Total Expense","₹9.1L", "bi-graph-down",        "#ef4444"),
+        new("AR Pending",   "₹3.4Cr","bi-clock-history",     "#f59e0b"),
+        new("AP Pending",   "₹6.1L", "bi-exclamation-circle","#7c3aed"),
+    };
+
+    // ──── HR ─────────────────────────────────────────────────
+    List<BusinessData> hrData = new()
+    {
+        new(){Category="Engineering",Value=42},new(){Category="Sales",Value=18},
+        new(){Category="Finance",Value=12},    new(){Category="HR",Value=8},
+        new(){Category="Operations",Value=20},
+    };
+    List<ChartPoint> attendanceChart = new()
+    {
+        new(){Label="Mon",Value=96},new(){Label="Tue",Value=94},new(){Label="Wed",Value=98},
+        new(){Label="Thu",Value=92},new(){Label="Fri",Value=89},
+    };
+    record Employee(string Name, string Dept, string Role, string Status, string StatusClass, int Attendance);
+    List<Employee> employees = new()
+    {
+        new("Arjun Kumar",  "Engineering","Lead Engineer",  "Active",  "done",   97),
+        new("Priya Sharma", "Finance",    "Accountant",     "Active",  "done",   94),
+        new("Ravi Patel",   "Sales",      "Sales Executive","Active",  "done",   88),
+        new("Meena Nair",   "HR",         "HR Manager",     "Active",  "done",   100),
+        new("Suresh Das",   "Operations", "Supervisor",     "On Leave","pending",72),
+    };
+
+    // ──── Sales ──────────────────────────────────────────────
+    List<ChartPoint> salesTarget = new()
+    {
+        new(){Label="Mon",Value=20},new(){Label="Tue",Value=22},new(){Label="Wed",Value=20},
+        new(){Label="Thu",Value=25},new(){Label="Fri",Value=28},new(){Label="Sat",Value=22},
+    };
+    record Customer(string Name, int Orders, string Revenue);
+    List<Customer> topCustomers = new()
+    {
+        new("ABC Pvt Ltd",    34,"₹1.2Cr"),new("XYZ Corp",     28,"₹89L"),
+        new("Delta Mfg",      22,"₹72L"),  new("Mega Industries",18,"₹58L"),
+        new("Alpha Exports",  14,"₹42L"),
+    };
+    record SalesOrder(string No, string Customer, string Product, int Qty, string Value, string Delivery, string Status, string StatusClass);
+    List<SalesOrder> salesOrders = new()
+    {
+        new("SO-1001","ABC Pvt Ltd",   "Steel Frame",      50, "₹48,000", "30-Apr-2026","Shipped",    "done"),
+        new("SO-1002","XYZ Corp",      "Control Panel",    20, "₹89,500", "02-May-2026","Processing", "pending"),
+        new("SO-1003","Delta Mfg",     "Motor Housing",    35, "₹1,05,000","05-May-2026","Confirmed",  "pending"),
+        new("SO-1004","Global Exports","Copper Wire Spl",  100,"₹2,34,000","10-May-2026","Shipped",    "done"),
+    };
+}

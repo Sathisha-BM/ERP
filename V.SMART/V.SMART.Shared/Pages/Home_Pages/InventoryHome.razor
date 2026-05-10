@@ -1,0 +1,49 @@
+﻿@page "/inventory-home"
+@inject NavigationManager Nav
+<PageTitle>Inventory — ERP Suite</PageTitle>
+<div class="erp-wrapper">
+    <div class="orb orb-1" style="background:hsl(175,70%,52%);"></div>
+    <div class="orb orb-2" style="background:hsl(270,60%,58%);"></div>
+    <div class="orb orb-3"></div>
+    <nav class="erp-breadcrumb mb-4">
+        <a @onclick='() => Nav.NavigateTo("/")' class="bc-link"><i class="bi bi-house-fill me-1"></i>Home</a>
+        <span class="bc-sep"><i class="bi bi-chevron-right"></i></span>
+        <span class="bc-active">Inventory / Stock</span>
+    </nav>
+    <div class="page-header-glass mb-5">
+        <div class="d-flex align-items-center gap-3">
+            <div class="page-header-icon" style="background:linear-gradient(135deg,hsl(175,65%,38%),hsl(160,70%,40%));">
+                <i class="bi bi-box-seam-fill"></i>
+            </div>
+            <div>
+                <h1 class="page-header-title mb-1">Inventory / Stock</h1>
+                <p class="page-header-sub mb-0">Stock position, transfers, issue and inter-store movements</p>
+            </div>
+        </div>
+    </div>
+    <div class="row g-4">
+        @foreach (var item in _links)
+        {
+            var href = item.Href; var label = item.Label;
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="link-card" @onclick='() => Nav.NavigateTo("/" + href)'>
+                    <div class="link-dot" style="background:hsl(175,65%,42%);"></div>
+                    <div class="link-card-body"><div class="link-title">@label</div><div class="link-path">/@href</div></div>
+                    <i class="bi bi-arrow-right-short link-arr"></i>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+@code {
+    private readonly (string Href, string Label)[] _links = {
+        ("stockPosition",        "Stock Position (Internal)"),
+        ("stockPositionWip",     "Stock Position with WIP"),
+        ("scnGenList",           "Stock Transfer Note"),
+        ("minIssList",           "Consumable Issue Note"),
+        ("tcIssueList",          "Tool Crib Issue Note"),
+        ("tcReturnList",         "Tool Crib Return Note"),
+        ("storeIntertransList",  "Inter Store Transfer"),
+        ("bomPRScn",             "BOM to Indent / STN"),
+    };
+}

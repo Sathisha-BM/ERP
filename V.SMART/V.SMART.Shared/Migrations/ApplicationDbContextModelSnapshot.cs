@@ -6280,6 +6280,9 @@ namespace V.SMART.Shared.Migrations
                     b.Property<string>("ProcessType")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("Standard")
+                        .HasColumnType("nvarchar(max)");
+
                     b.HasKey("ProcessId");
 
                     b.ToTable("Process");
@@ -8278,6 +8281,13 @@ namespace V.SMART.Shared.Migrations
                             IsPrintRequired = false,
                             ScreenCode = 109,
                             ScreenName = "Fundtransactions"
+                        },
+                        new
+                        {
+                            Id = 110,
+                            IsPrintRequired = false,
+                            ScreenCode = 110,
+                            ScreenName = "Dashbord"
                         });
                 });
 
@@ -17243,6 +17253,164 @@ namespace V.SMART.Shared.Migrations
                     b.ToTable("Correspondences");
                 });
 
+            modelBuilder.Entity("V.SMART.Shared.ViewModels.ReportViewModel.CreditNoteListViewModel.CreditNoteListVM", b =>
+                {
+                    b.Property<decimal>("CDQty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("CrDrUnitPrice")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime>("CreditDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreditNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("CreditNoteStatus")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Customer")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("HSNCode")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ItemCode")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ItemName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ItemRemarks")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ItemSpecification")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("MeasureUnit")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("Qty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("RefInvDt")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("RefInvNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("RefLabInvDt")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("RefLabInvNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("RefPoDt")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("RefPoNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("RejectQty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Remarks")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("ReworkQty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<long>("SlNo")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Type")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.ToTable((string)null);
+
+                    b.ToView(null, (string)null);
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.ViewModels.ReportViewModel.DebitNoteListViewModel.DebitNoteListVM", b =>
+                {
+                    b.Property<decimal>("CDQty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("CrDrUnitPrice")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime>("DebitDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DebitNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("DebitNoteStatus")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("HSNCode")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ItemCode")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ItemName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ItemRemarks")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ItemSpecification")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("MeasureUnit")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("Qty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("RefInvDt")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("RefInvNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("RefPoDt")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("RefPoNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("RefSubConInvDt")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("RefSubConInvNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("RejectQty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Remarks")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("ReworkQty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<long>("SlNo")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Type")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("VendorSupplier")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.ToTable((string)null);
+
+                    b.ToView(null, (string)null);
+                });
+
             modelBuilder.Entity("V.SMART.Shared.ViewModels.ReportViewModel.GRNPendingVM.LabourDcOutgoingStatusVM", b =>
                 {
                     b.Property<decimal>("BalQty")
@@ -18399,6 +18567,152 @@ namespace V.SMART.Shared.Migrations
                     b.ToView(null, (string)null);
                 });
 
+            modelBuilder.Entity("V.SMART.Shared.ViewModels.ReportViewModel.PurchaseGRNStatusViewModel.PurchaseGRNStatusVM", b =>
+                {
+                    b.Property<decimal>("BalQty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime>("GRNDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("GRNNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("GRNStatus")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("HSNCode")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ItemCode")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ItemName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ItemRemarks")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ItemSpecification")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("MeasureUnit")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("Qty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("RefDcDt")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("RefDcNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("RefInvDt")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("RefInvNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("RefPoDt")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("RefPoNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Remarks")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<long>("SlNo")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Type")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("UnitPrice")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("VendorSupplier")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.ToTable((string)null);
+
+                    b.ToView(null, (string)null);
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.ViewModels.ReportViewModel.PurchaseSCNStatusViewModel.PurchaseSCNStatusVM", b =>
+                {
+                    b.Property<decimal>("BalQty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("HSNCode")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ItemCode")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ItemName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ItemRemarks")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ItemSpecification")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("MeasureUnit")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("Qty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("RefGRNDt")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("RefGRNNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("RefPoDt")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("RefPoNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("RejectBalQty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("RejectQty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Remarks")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("RewQty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime>("SCNDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("SCNNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("SCNStatus")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<long>("SlNo")
+                        .HasColumnType("bigint");
+
+                    b.Property<decimal>("UnitPrice")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("VendorSupplier")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.ToTable((string)null);
+
+                    b.ToView(null, (string)null);
+                });
+
             modelBuilder.Entity("V.SMART.Shared.ViewModels.ReportViewModel.PurchaseStatusVM.PurchaseInvoiceStatusVM", b =>
                 {
                     b.Property<decimal>("BalQty")
@@ -18684,6 +18998,110 @@ namespace V.SMART.Shared.Migrations
 
                     b.Property<decimal>("UnitPrice")
                         .HasColumnType("decimal(18,2)");
+
+                    b.ToTable((string)null);
+
+                    b.ToView(null, (string)null);
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.ViewModels.ReportViewModel.ToolCribIssueStatusViewModel.ToolCribIssueStatusVM", b =>
+                {
+                    b.Property<decimal>("BalQty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("HSNCode")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ItemCode")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ItemName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ItemRemarks")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ItemSpecification")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("MeasureUnit")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("QtyOut")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Remarks")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<long>("SlNo")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("TCIssueDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("TCIssueNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("TCIssueStatus")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("UnitPrice")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.ToTable((string)null);
+
+                    b.ToView(null, (string)null);
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.ViewModels.ReportViewModel.ToolCribReturnStatusViewModel.ToolCribReturnStatusVM", b =>
+                {
+                    b.Property<string>("HSNCode")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ItemCode")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ItemName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ItemRemarks")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ItemSpecification")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("MeasureUnit")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("QtyOut")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("RejectQty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("RejectRemark")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Remarks")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("ReworkQty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("ReworkRemark")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<long>("SlNo")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("TCReturnDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("TCReturnNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("TCReturnStatus")
+                        .HasColumnType("nvarchar(max)");
 
                     b.ToTable((string)null);
 

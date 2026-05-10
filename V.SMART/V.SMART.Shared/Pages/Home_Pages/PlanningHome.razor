@@ -1,0 +1,51 @@
+﻿@page "/planning-home"
+@inject NavigationManager Nav
+<PageTitle>Planning — ERP Suite</PageTitle>
+<div class="erp-wrapper">
+    <div class="orb orb-1" style="background:hsl(270,70%,62%);"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3" style="background:hsl(195,70%,55%);"></div>
+    <nav class="erp-breadcrumb mb-4">
+        <a @onclick='() => Nav.NavigateTo("/")' class="bc-link"><i class="bi bi-house-fill me-1"></i>Home</a>
+        <span class="bc-sep"><i class="bi bi-chevron-right"></i></span>
+        <span class="bc-active">Planning</span>
+    </nav>
+    <div class="page-header-glass mb-5">
+        <div class="d-flex align-items-center gap-3">
+            <div class="page-header-icon" style="background:linear-gradient(135deg,hsl(270,65%,52%),hsl(250,70%,55%));">
+                <i class="bi bi-calendar2-week-fill"></i>
+            </div>
+            <div>
+                <h1 class="page-header-title mb-1">Planning</h1>
+                <p class="page-header-sub mb-0">Job cards, route cards and material requirement analysis</p>
+            </div>
+        </div>
+    </div>
+    <div class="row g-4">
+        @foreach (var item in _planningLinks)
+        {
+            var href = item.Href;
+            var label = item.Label;
+            <div class="col-12 col-sm-6 col-xl-4">
+                <div class="link-card" @onclick='() => Nav.NavigateTo("/" + href)'>
+                    <div class="link-dot" style="background:hsl(270,65%,55%);"></div>
+                    <div class="link-card-body">
+                        <div class="link-title">@label</div>
+                        <div class="link-path">/@href</div>
+                    </div>
+                    <i class="bi bi-arrow-right-short link-arr"></i>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+@code {
+    private readonly (string Href, string Label)[] _planningLinks = {
+        ("approval",               "Authorisation"),
+        ("jobOrderList",           "Job Card"),
+        ("rcReleaseList",          "Route Card Release"),
+        ("routeCardList",          "Route Card"),
+        ("materialReqAnalysis",    "Material Requirement Analysis"),
+        ("assemblyReqAnalysis",    "Assembly Requirement Analysis"),
+    };
+}

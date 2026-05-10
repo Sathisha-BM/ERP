@@ -1,0 +1,70 @@
+﻿@page "/admin-master"
+@inject NavigationManager Nav
+
+<PageTitle>Admin Master — ERP Suite</PageTitle>
+
+<div class="erp-wrapper">
+
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+
+    <nav class="erp-breadcrumb mb-4">
+        <a @onclick='() => Nav.NavigateTo("/")' class="bc-link">
+            <i class="bi bi-house-fill me-1"></i>Home
+        </a>
+        <span class="bc-sep"><i class="bi bi-chevron-right"></i></span>
+        <a @onclick='() => Nav.NavigateTo("/master-home")' class="bc-link">Master</a>
+        <span class="bc-sep"><i class="bi bi-chevron-right"></i></span>
+        <span class="bc-active">Admin Master</span>
+    </nav>
+
+    <div class="page-header-glass mb-5">
+        <div class="d-flex align-items-center gap-3">
+            <div class="page-header-icon">
+                <i class="bi bi-shield-shaded"></i>
+            </div>
+            <div>
+                <h1 class="page-header-title mb-1">Admin Master</h1>
+                <p class="page-header-sub mb-0">User accounts, access rights and authority levels</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3">
+
+        <div class="col-12 col-sm-6 col-xl-4">
+            <div class="link-card" @onclick='() => Nav.NavigateTo("/user")'>
+                <div class="link-dot"></div>
+                <div class="link-card-body">
+                    <div class="link-title">User Master</div>
+                    <div class="link-path">/user</div>
+                </div>
+                <i class="bi bi-arrow-right-short link-arr"></i>
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-4">
+            <div class="link-card" @onclick='() => Nav.NavigateTo("/userRights")'>
+                <div class="link-dot"></div>
+                <div class="link-card-body">
+                    <div class="link-title">User Rights Master</div>
+                    <div class="link-path">/userRights</div>
+                </div>
+                <i class="bi bi-arrow-right-short link-arr"></i>
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-4">
+            <div class="link-card" @onclick='() => Nav.NavigateTo("/userLevelAuthorization")'>
+                <div class="link-dot"></div>
+                <div class="link-card-body">
+                    <div class="link-title">Authority Manage Master</div>
+                    <div class="link-path">/userLevelAuthorization</div>
+                </div>
+                <i class="bi bi-arrow-right-short link-arr"></i>
+            </div>
+        </div>
+
+    </div>
+</div>

@@ -1,0 +1,145 @@
+﻿@page "/master-home"
+@inject NavigationManager Nav
+
+<PageTitle>Master — ERP Suite</PageTitle>
+
+<div class="erp-wrapper">
+
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+
+    <!-- Breadcrumb -->
+    <nav class="erp-breadcrumb mb-4">
+        <a @onclick='() => Nav.NavigateTo("/")' class="bc-link">
+            <i class="bi bi-house-fill me-1"></i>Home
+        </a>
+        <span class="bc-sep"><i class="bi bi-chevron-right"></i></span>
+        <span class="bc-active">Master</span>
+    </nav>
+
+    <!-- Page Header -->
+    <div class="page-header-glass mb-5">
+        <div class="d-flex align-items-center gap-3">
+            <div class="page-header-icon">
+                <i class="bi bi-database-fill"></i>
+            </div>
+            <div>
+                <h1 class="page-header-title mb-1">Master Configuration</h1>
+                <p class="page-header-sub mb-0">Admin, Inventory, General, Account, HR and Settings masters</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+
+        <!-- Admin Master -->
+        <div class="col-12 col-sm-6 col-xl-4">
+            <div class="sub-module-card" @onclick='() => Nav.NavigateTo("/admin-master")'>
+                <div class="sub-module-icon-wrap" style="--icon-hue:217;">
+                    <i class="bi bi-shield-shaded"></i>
+                </div>
+                <div class="module-shine"></div>
+                <h5 class="module-title">Admin Master</h5>
+                <p class="module-desc">User accounts, rights and authority management</p>
+                <ul class="sub-preview-list">
+                    <li>User Master</li>
+                    <li>User Rights Master</li>
+                    <li>Authority Manage Master</li>
+                </ul>
+                <div class="module-arrow"><i class="bi bi-arrow-right-short"></i></div>
+            </div>
+        </div>
+
+        <!-- Inventory Master -->
+        <div class="col-12 col-sm-6 col-xl-4">
+            <div class="sub-module-card" @onclick='() => Nav.NavigateTo("/inventory-master")'>
+                <div class="sub-module-icon-wrap" style="--icon-hue:175;">
+                    <i class="bi bi-boxes"></i>
+                </div>
+                <div class="module-shine"></div>
+                <h5 class="module-title">Inventory Master</h5>
+                <p class="module-desc">Categories, materials, BOM and cost estimation</p>
+                <ul class="sub-preview-list">
+                    <li>Category / UOM / Stores</li>
+                    <li>Material & Item Master</li>
+                    <li>BOM &amp; Process Master</li>
+                </ul>
+                <div class="module-arrow"><i class="bi bi-arrow-right-short"></i></div>
+            </div>
+        </div>
+
+        <!-- General Master -->
+        <div class="col-12 col-sm-6 col-xl-4">
+            <div class="sub-module-card" @onclick='() => Nav.NavigateTo("/general-master")'>
+                <div class="sub-module-icon-wrap" style="--icon-hue:270;">
+                    <i class="bi bi-sliders"></i>
+                </div>
+                <div class="module-shine"></div>
+                <h5 class="module-title">General Master</h5>
+                <p class="module-desc">Customer, vendor, machine and terms configuration</p>
+                <ul class="sub-preview-list">
+                    <li>Customer &amp; Vendor Master</li>
+                    <li>Machine Master</li>
+                    <li>States &amp; Contract Review</li>
+                </ul>
+                <div class="module-arrow"><i class="bi bi-arrow-right-short"></i></div>
+            </div>
+        </div>
+
+        <!-- Account Master -->
+        <div class="col-12 col-sm-6 col-xl-4">
+            <div class="sub-module-card" @onclick='() => Nav.NavigateTo("/account-master")'>
+                <div class="sub-module-icon-wrap" style="--icon-hue:38;">
+                    <i class="bi bi-bank2"></i>
+                </div>
+                <div class="module-shine"></div>
+                <h5 class="module-title">Account Master</h5>
+                <p class="module-desc">Expense, income, bank, currency and cost centre</p>
+                <ul class="sub-preview-list">
+                    <li>Expense &amp; Income Master</li>
+                    <li>Bank &amp; Currency Master</li>
+                    <li>Cost Centre &amp; Project Type</li>
+                </ul>
+                <div class="module-arrow"><i class="bi bi-arrow-right-short"></i></div>
+            </div>
+        </div>
+
+        <!-- HR Master -->
+        <div class="col-12 col-sm-6 col-xl-4">
+            <div class="sub-module-card" @onclick='() => Nav.NavigateTo("/hr-master")'>
+                <div class="sub-module-icon-wrap" style="--icon-hue:330;">
+                    <i class="bi bi-person-lines-fill"></i>
+                </div>
+                <div class="module-shine"></div>
+                <h5 class="module-title">HR Master</h5>
+                <p class="module-desc">Employees, holidays, leave and shift allocation</p>
+                <ul class="sub-preview-list">
+                    <li>Employee &amp; Holiday Master</li>
+                    <li>Leave &amp; Allocation Master</li>
+                    <li>Shift Allocation Master</li>
+                </ul>
+                <div class="module-arrow"><i class="bi bi-arrow-right-short"></i></div>
+            </div>
+        </div>
+
+        <!-- Settings Master -->
+        <div class="col-12 col-sm-6 col-xl-4">
+            <div class="sub-module-card" @onclick='() => Nav.NavigateTo("/settings-master")'>
+                <div class="sub-module-icon-wrap" style="--icon-hue:355;">
+                    <i class="bi bi-gear-fill"></i>
+                </div>
+                <div class="module-shine"></div>
+                <h5 class="module-title">Settings Master</h5>
+                <p class="module-desc">Screen management and general application settings</p>
+                <ul class="sub-preview-list">
+                    <li>Screen Manage Master</li>
+                    <li>General Setting Master</li>
+                    <li>My Company Details</li>
+                </ul>
+                <div class="module-arrow"><i class="bi bi-arrow-right-short"></i></div>
+            </div>
+        </div>
+
+    </div>
+</div>
