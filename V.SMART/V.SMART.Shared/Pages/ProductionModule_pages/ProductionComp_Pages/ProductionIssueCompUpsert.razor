@@ -36,7 +36,7 @@
               OnSelectedItems="OnPoSelectedAsync">
 </DetailsModal>
 
-<DetailsModal Title="Job Order Details"
+<DetailsModal Title="Route Card Details"
               Columns="@RcColumns"
               ColumnFields="@RcFields"
               HiddenColumns="@RcHiddenColumns"
@@ -2145,6 +2145,10 @@ else
                             ProjectNo = item.GetValueOrDefault("CostCenter")?.ToString() ?? "",
                             IsEditable = true
                         });
+
+                        //IsBOM True 
+
+
                 }
             }
 

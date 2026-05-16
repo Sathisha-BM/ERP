@@ -590,7 +590,7 @@ else
                                                 <div class="col-md-2">
                                                     <input type="text"
                                                            class="form-control form-control-sm"
-                                                           @bind="ProductionLogVMs.InspectNo" />
+                                                           @bind-value="ProductionLogVMs.InspectNo" readonly/>
                                                 </div>
                                             </div>
 
@@ -1097,6 +1097,12 @@ else
                     await _js.ToastrWarning("Some transactions have already been made for this log. Changes are not allowed.");
                     return;
                 }
+
+                if (ProductionLogVMs.IsQcRequired && (ProductionLogVMs.InspectNo==null || ProductionLogVMs.InspectNo==""))
+                {
+                    await _js.ToastrWarning("Inspection is Mandatory for this Process");
+                    return;
+                }
             }
 
             // Save
@@ -1465,6 +1471,8 @@ else
         ProductionLogVMs.CostId = rcData.CostId;
         ProductionLogVMs.CostCenterName = rcData.CostCenterName;
 
+        //QC
+        ProductionLogVMs.IsQcRequired = rcData.IsQcRequired;
 
        
         // =============================

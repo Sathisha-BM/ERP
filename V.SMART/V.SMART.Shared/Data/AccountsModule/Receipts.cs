@@ -16,7 +16,7 @@ namespace IQSMART.Shared.Data.AccountsModule
         public int ReceiptId { get; set; }
         public string? ReceiptNo { get; set; }
         public string? Suffix { get; set; }
-        public DateTime ReceiptDate { get; set; } = DateTime.Today;
+        public DateTime ReceiptDate { get; set; } = DateTime.Now;
         public DateTime ReceiptDateNow { get; set; } = DateTime.Now;
         public int? IncomeCode { get; set; }
 

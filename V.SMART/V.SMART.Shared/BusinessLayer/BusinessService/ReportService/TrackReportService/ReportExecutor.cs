@@ -1,9 +1,10 @@
-﻿using System;
+﻿using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
+using System;
 using System.Collections.Generic;
+
 using System.Linq;
 using System.Threading.Tasks;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Data.SqlClient;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService;
 using V.SMART.Shared.Data;
 
@@ -17,18 +18,18 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ReportService.TrackReport
         {
             _context = context;
         }
-
-        public async Task<List<T>> ExecuteAsync<T>(string procedureName, params SqlParameter[] parameters) where T : class
+        public async Task<List<T>> ExecuteAsync<T>(string procedureName,params SqlParameter[] parameters) where T : class
         {
             try
             {
-                // Build SQL
-                string sql = $"EXEC {procedureName}";
+                _context.Database.SetCommandTimeout(300);
+
+                string sql = $"EXEC dbo.{procedureName}";
 
                 if (parameters != null && parameters.Length > 0)
                 {
                     sql += " " + string.Join(", ",
-                        parameters.Select(x => x.ParameterName));
+                        parameters.Select(p => p.ParameterName));
                 }
 
                 return await _context
@@ -44,5 +45,44 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ReportService.TrackReport
                     ex);
             }
         }
+        //public async Task<List<T>> ExecuteAsync<T>(string procedureName, params SqlParameter[] parameters) where T : class
+        //{
+        //    try
+        //    {
+        //        // Build SQL
+        //        _context.Database.SetCommandTimeout(300);
+        //        int skip = 0;
+        //        int take = 100;
+
+        //        string sql = $"EXEC {procedureName}";
+
+        //        if (parameters != null && parameters.Length > 0)
+        //        {
+        //            sql += " " + string.Join(", ",
+        //                parameters.Select(x => x.ParameterName));
+        //        }
+
+        //        //return await _context
+        //        //    .Set<T>()
+        //        //    .FromSqlRaw(sql, parameters)
+        //        //    .AsNoTracking()
+        //        //    .ToListAsync();
+        //        return await _context
+        //            .Set<T>()
+        //            .FromSqlRaw(
+        //                $"EXEC {procedureName} @parameters,@Skip, @Take",
+        //                new SqlParameter("@parameters", parameters),
+        //                new SqlParameter("@Skip", skip),
+        //                new SqlParameter("@Take", take))
+        //            .AsNoTracking()
+        //            .ToListAsync();
+        //    }
+        //    catch (Exception ex)
+        //    {
+        //        throw new Exception(
+        //            $"Error while executing procedure: {procedureName}",
+        //            ex);
+        //    }
+        // }
     }
 }

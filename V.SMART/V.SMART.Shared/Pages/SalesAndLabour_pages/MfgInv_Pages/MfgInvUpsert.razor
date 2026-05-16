@@ -3006,11 +3006,11 @@ else
                 }
             }
 
-            if(!string.IsNullOrEmpty(MfgInvVMs.ACKNO) && !string.IsNullOrEmpty(MfgInvVMs.IRNNo))
-            {
-                 await _js.ToastrWarning("Cannot delete this invoice. E-Invoice already exists for this invoice or its items.");
-                 return;
-            }
+            // if(!string.IsNullOrEmpty(MfgInvVMs.ACKNO) && !string.IsNullOrEmpty(MfgInvVMs.IRNNo))
+            // {
+            //      await _js.ToastrWarning("Cannot delete this invoice. E-Invoice already exists for this invoice or its items.");
+            //      return;
+            // }
 
 
             if(MfgInvVMs.IsCancel)

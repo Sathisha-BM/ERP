@@ -1606,5 +1606,22 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
             }
 
         }
+
+        public async Task<bool> IsDocumentUploaded(int invId)
+        {
+            try
+            {
+                return await _unitOfWork.Correspondances.GetQueryable()
+                    .AnyAsync(c =>
+                        c.ReferenceType == "Purchase Invoice" &&
+                        c.DocumentType == "Correspondence" &&
+                        c.ReferenceId == invId);
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Error in IsDocumentUploaded()");
+                return false;
+            }
+        }
     }
 }

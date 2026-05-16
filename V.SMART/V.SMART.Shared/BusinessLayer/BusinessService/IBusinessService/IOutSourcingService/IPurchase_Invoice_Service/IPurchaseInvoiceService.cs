@@ -99,5 +99,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<bool> HasAnyItemOrInvoiceDebitNoteAsync(int RefSubInvId);
 
         Task<List<PurchaseInvoiceStatusVM>> GetPurchaseInvoicePendingListAsync(string status);
+
+        Task<bool> IsDocumentUploaded(int invId);
     }
 }

@@ -1292,11 +1292,13 @@ else
 
                 // Auto fill Qty
                 subitem.Qty = qty;
+                subitem.BalQty = qty;
             }
             else
             {
                 subitem.DNQty = 0;
                 subitem.Qty = 0;
+                subitem.BalQty = 0;
             }
         }
         catch (Exception ex)

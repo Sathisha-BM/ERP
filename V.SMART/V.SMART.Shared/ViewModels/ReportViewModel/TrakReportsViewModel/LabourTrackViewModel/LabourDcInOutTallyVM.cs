@@ -24,7 +24,7 @@ namespace V.SMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel.LabourT
         // Item Details
         public string? ItemCode_In { get; set; }
         public string? ItemName { get; set; }
-        public string? UOM { get; set; }
+        public string? MeasureUnit { get; set; }
         public string? HSNCode { get; set; }
 
         // Incoming Qty
@@ -48,9 +48,16 @@ namespace V.SMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel.LabourT
         public string? DcDate { get; set; }
         public decimal Qty_Out { get; set; }
 
+        ////OutItem
+        //public string? ItemCode_Out { get; set; }
+        //public string? ItemName_Out { get; set; }
+        //public string? MeasureUnit_Out { get; set; }
+        //public string? HSNCode_Out { get; set; }
+
         // Invoice
         public string? InvoiceNo { get; set; }
         public string? InvDate { get; set; }
         public decimal Qty { get; set; }
+        public string? BatchNo { get; set; }
     }
 }

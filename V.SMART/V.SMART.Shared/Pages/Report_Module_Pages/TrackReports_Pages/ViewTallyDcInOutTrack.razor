@@ -1,8 +1,9 @@
 ﻿@page "/dc-inout-report"
 @using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService
+@using V.SMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel.LabourTrackViewModel
 
 
-@* @inherits BaseUserRightsComponent *@
+@inherits BaseUserRightsComponent
 
 @inject ILoggingService LoggingService
 @inject CurrentUserService CurrentUserService
@@ -11,6 +12,15 @@
 @inject NavigationManager _navigation
 @inject IExcelTemplateService excelTemplateService
 @inject IViewTallyDCInOutTrackService _tallyTrack
+@inject ExcelExportService ExcelExportService
+
+<BsModal OnModalConfirmation="confirmation_Click"
+         ButtonBootstrapStyle="@(confirmation != "Export" ? "btn-danger" : btnColor)"
+         ButtonText="@(confirmation != "Export" ? "Delete" : btnText)"
+         Title="@(confirmation != "Export"
+                                        ? "Are you sure you want to delete this Labour Dc In_Out?"
+                                        : ModalTitle)">
+</BsModal>
 
 @if (isProcessing)
 {
@@ -223,6 +233,366 @@ else
 
                 </div>
 
+                @if ((CustomerViewTallyInOut != null && CustomerViewTallyInOut.Any()) || (SupplierViewTallyInOut != null && SupplierViewTallyInOut.Any()))
+                {
+                    <div class="col-12 mt-3 mb-2">
+                        <div class="card shadow-sm border-1" style="background: linear-gradient(135deg, #f9f9f9, #ffffff); border: 1px solid #e0e6ed;">
+
+                            <div class="card-header bg-primary-subtle text-dark">
+
+                                <div class="d-flex justify-content-between align-items-center">
+
+                                    <span class="fw-bold fs-6">Tally Dc Item Details</span>
+
+                                    <div class="col-6 col-md-2" title="Show / Hide Table Columns">
+                                        <ColumnMenu Columns="@(Topic != "SubContract" ? CustomerColumns : SupplierColumns)"
+                                                    ScreenName="@ScreenName"
+                                                    UserId="@UserName"
+                                                    MaxVisible=int.MaxValue
+                                                    OnChanged="HandleColumnChange" />
+                                    </div>
+
+                                    <div class="col-md-2">
+                                        <button class="btn btn-outline-primary btn-sm shadow-sm w-100 w-md-auto"
+                                                @onclick="HandleExport" title="Export Report to Excel">
+                                            <i class="bi bi-printer me-1"></i> Print
+                                        </button>
+                                    </div>
+
+                                    <div class="input-group" style="max-width: 250px;">
+                                        <span class="input-group-text bg-white border-end-0">
+                                            <i class="bi bi-search text-muted"></i>
+                                        </span>
+
+                                        <input type="text"
+                                               class="form-control border-start-0"
+                                               placeholder="Search here..."
+                                               value="@searchText"
+                                               @oninput="OnInputChanged"
+                                               title="Filter data by Labour Track, Customer Name, ItemCode, HSN, UOM..." />
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                            <div class="card-body p-2">
+
+                               @*  <div class="table-responsive" style="overflow-x:auto;"> *@
+                                <div class="table-responsive border rounded" style="max-height:600px; overflow-x:auto; overflow-y:auto;">
+
+                                    <table class="table table-bordered table-sm mb-0 align-middle"
+                                           style="min-width:1900px; white-space:nowrap;">
+
+                                        <thead class="custom-blue text-center align-middle sticky-top" ">
+
+                                            <tr>
+                                                @if (Topic == "Sales")
+                                                {
+                                                    @foreach (var col in CustomerColumns.Where(x => x.IsVisible))
+                                                    {
+                                                        <th style="min-width:@col.Width;">
+                                                            @col.Title
+                                                        </th>
+                                                    }
+                                                    
+                                                }else if (Topic == "SubContract")
+                                                {
+                                                    @foreach (var col in SupplierColumns.Where(x => x.IsVisible))
+                                                    {
+                                                        <th style="min-width:@col.Width;">
+                                                            @col.Title
+                                                        </th>
+                                                    }
+                                                }
+                                                
+
+                                            </tr>
+
+                                        </thead>
+                                        <tbody class="custom-size">
+
+                                            @if (Topic == "Sales")
+                                            {
+                                                @foreach (var row in FilteredTallyInOutCustomerData)
+                                                {
+                                                    <tr>
+
+                                                        @foreach (var col in CustomerColumns.Where(x => x.IsVisible))
+                                                        {
+                                                            <td class="@col.Align">
+
+                                                                @switch (col.Field)
+                                                                {
+                                                                    case "SlNo":
+                                                                        @row.SlNo
+                                                                        break;
+
+                                                                    case "Customer":
+                                                                        @row.Customer
+                                                                        break;
+
+                                                                    case "GRNNo":
+                                                                        @row.GRNNo
+                                                                        break;
+
+                                                                    case "GRNDate":
+                                                                        @row.GRNDate
+                                                                        break;
+
+                                                                    case "RefDcNo":
+                                                                        @row.RefDcNo
+                                                                        break;
+
+                                                                    case "RefDcDate":
+                                                                        @row.RefDcDate
+                                                                        break;
+
+                                                                    case "BatchNo":
+                                                                        @row.BatchNo
+                                                                        break;
+
+                                                                    case "ItemCode_In":
+                                                                        @row.ItemCode_In
+                                                                        break;
+
+                                                                    case "ItemName":
+                                                                        @row.ItemName
+                                                                        break;
+
+                                                                    case "MeasureUnit":
+                                                                        @row.MeasureUnit
+                                                                        break;
+
+                                                                    case "HSNCode":
+                                                                        @row.HSNCode
+                                                                        break;
+
+                                                                    case "ReceivedQty":
+                                                                        @row.ReceivedQty
+                                                                        break;
+
+                                                                    case "BalQty":
+                                                                        @row.BalQty
+                                                                        break;
+
+                                                                    case "SCNNo":
+                                                                        @row.SCNNo
+                                                                        break;
+
+                                                                    case "SCNDate":
+                                                                        @row.SCNDate
+                                                                        break;
+
+                                                                    case "WOPQty":
+                                                                        @row.WOPQty
+                                                                        break;
+
+                                                                    case "RejQty":
+                                                                        @row.RejQty
+                                                                        break;
+
+                                                                    case "RewQty":
+                                                                        @row.RewQty
+                                                                        break;
+
+                                                                    case "PONo":
+                                                                        @row.PONo
+                                                                        break;
+
+                                                                    case "PODate":
+                                                                        @row.PODate
+                                                                        break;
+
+                                                                    case "DcNoOut":
+                                                                        @row.DcNoOut
+                                                                        break;
+
+                                                                    case "DcDate":
+                                                                        @row.DcDate
+                                                                        break;
+
+                                                                    case "Qty_Out":
+                                                                        @row.Qty_Out
+                                                                        break;
+
+                                                         @*            case "ItemCode_Out":
+                                                                        @row.ItemCode_Out
+                                                                        break;
+
+                                                                    case "ItemName_Out":
+                                                                        @row.ItemName_Out
+                                                                        break;
+
+                                                                    case "MeasureUnit_Out":
+                                                                        @row.MeasureUnit_Out
+                                                                        break;
+
+                                                                    case "HSNCode_Out":
+                                                                        @row.HSNCode_Out
+                                                                        break; *@
+
+                                                                    case "InvoiceNo":
+                                                                        @row.InvoiceNo
+                                                                        break;
+
+                                                                    case "InvDate":
+                                                                        @row.InvDate
+                                                                        break;
+
+                                                                    case "Qty":
+                                                                        @row.Qty
+                                                                        break;
+                                                                }
+
+                                                            </td>
+                                                        }
+
+                                                    </tr>
+                                                }
+
+                                            }else if (Topic == "SubContract")
+                                            {
+                                                @foreach (var row in FilteredTallyInOutSupplierData)
+                                                {
+                                                    <tr>
+
+                                                        @foreach (var col in SupplierColumns.Where(x => x.IsVisible))
+                                                        {
+                                                            <td class="@col.Align">
+
+                                                                @switch (col.Field)
+                                                                {
+                                                                    case "SlNo":
+                                                                        @row.SlNo
+                                                                        break;
+
+                                                                    case "Supplier":
+                                                                        @row.Supplier
+                                                                        break;
+
+                                                                    case "DcNo":
+                                                                        @row.DcNo
+                                                                        break;
+
+                                                                    case "DcDate":
+                                                                        @row.DcDate
+                                                                        break;
+
+                                                                    case "ItemCodeOut":
+                                                                        @row.ItemCodeOut
+                                                                        break;
+
+                                                                    case "ItemName":
+                                                                        @row.ItemName
+                                                                        break;
+
+                                                                    case "MeasureUnit":
+                                                                        @row.MeasureUnit
+                                                                        break;
+
+                                                                    case "HSNCode":
+                                                                        @row.HSNCode
+                                                                        break;
+
+                                                                    case "QtyOut":
+                                                                        @row.QtyOut
+                                                                        break;
+
+                                                                    case "BalQty":
+                                                                        @row.BalQty
+                                                                        break;
+
+                                                                    case "GRNNo":
+                                                                        @row.GRNNo
+                                                                        break;
+
+                                                                    case "GRNDate":
+                                                                        @row.GRNDate
+                                                                        break;
+
+                                                                    case "RefDcNo":
+                                                                        @row.RefDcNo
+                                                                        break;
+
+                                                                    case "RefDcDate":
+                                                                        @row.RefDcDate
+                                                                        break;
+
+                                                                    case "QtyIn":
+                                                                        @row.QtyIn
+                                                                        break;
+
+                                                                    case "SCNNo":
+                                                                        @row.SCNNo
+                                                                        break;
+
+                                                                    case "SCNDate":
+                                                                        @row.SCNDate
+                                                                        break;
+
+                                                                    case "WOPQty":
+                                                                        @row.WOPQty
+                                                                        break;
+
+                                                                    case "RejQty":
+                                                                        @row.RejQty
+                                                                        break;
+
+                                                                    case "RewQty":
+                                                                        @row.RewQty
+                                                                        break;
+
+                                                                    case "RefPoNo":
+                                                                        @row.RefPoNo
+                                                                        break;
+
+                                                                    case "RefPoDate":
+                                                                        @row.RefPoDate
+                                                                        break;
+
+                                                                    case "InvoiceNo":
+                                                                        @row.InvoiceNo
+                                                                        break;
+
+                                                                    case "InvoiceDate":
+                                                                        @row.InvoiceDate
+                                                                        break;
+
+                                                                    case "InvQty":
+                                                                        @row.InvQty
+                                                                        break;
+                                                                }
+
+                                                            </td>
+                                                        }
+
+                                                    </tr>
+                                                }
+                                            }
+
+
+                                        </tbody>
+                                        
+
+                                    </table>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <div class="alert alert-warning mt-3">
+                        No records found.
+                    </div>
+                }
+
+
+
             </div>
         </div>
     </div>
@@ -233,7 +603,7 @@ else
 {
     #region === Screen Configuration ===
 
-    //protected override string ScreenName => "ViewTallyDc-In-Out";
+    protected override string ScreenName => "ViewTallyDc-In-Out";
 
     private bool isProcessing = true;
     private bool preferencesLoaded = false;
@@ -242,11 +612,13 @@ else
     private DateTime ToDate = DateTime.Today;
 
     private string Topic = "Sales";
-
+    private string searchText = string.Empty;
 
     public List<CustomerVM> Customers { get; set; } = new();
     public List<VendorVM> Suppliers { get; set; } = new();
     public List<ItemVM> Items { get; set; } = new();
+    public List<LabourDcInOutTallyVM> CustomerViewTallyInOut { get; set; } = new();
+    public List<SubContractDcInOutVM> SupplierViewTallyInOut { get; set; } = new();
 
     private int SelectedCustId { get; set; }
     private int SelectedSupplierCode { get; set; }
@@ -267,6 +639,18 @@ else
     public List<ItemVM> AllCustomerItems { get; set; } = new();
     public List<ItemVM> AllSupplierItems { get; set; } = new();
 
+    public List<GridColumn> CustomerColumns { get; set; } = new();
+    public List<GridColumn> SupplierColumns { get; set; } = new();
+    private string? UserName;
+
+
+    private string ModalTitle = string.Empty;
+    private string btnText = string.Empty;
+    private string confirmation = "";
+    private string btnColor = string.Empty;
+    private bool showCancelReasonBox = false;
+    public string? cancelReason { get; set; }
+
     private List<PageHeader.BreadcrumbItem> ViewDcInOutBreadcrumbs = new()
     {
         new PageHeader.BreadcrumbItem { Text = "Reports" },
@@ -280,14 +664,16 @@ else
     {
         try
         {
-            // await LoadRightsAsync();
+            await LoadRightsAsync();
 
-            // if (!CanView)
-            // {
-            //     _navigation.NavigateTo("/access-denied");
-            //     return;
-            // }
+            if (!CanView)
+            {
+                _navigation.NavigateTo("/access-denied");
+                return;
+            }
             await OnTopicChanged("Sales");
+            await InitializeColumns(IsHidden);
+            UserName = await CurrentUserService.GetUsernameAsync();
 
         }
         catch (Exception ex)
@@ -297,6 +683,163 @@ else
         finally
         {
             isProcessing = false;
+        }
+    }
+
+    public async Task InitializeColumns(bool Hidden)
+    {
+        try
+        {
+            if (Topic == "Sales")
+            {
+                CustomerColumns = new List<GridColumn>
+                {
+                    new() { Title="Sl No.", Field="SlNo", Width="60px", IsVisible = true },
+
+                    new() { Title="Customer", Field="Customer", Width="220px", Align="text-start", IsVisible = true },
+
+                    new() { Title="GRN No.", Field="GRNNo", Width="120px", IsVisible = true },
+
+                    new() { Title="GRN Date", Field="GRNDate", Width="120px" , IsVisible = true},
+
+                    new() { Title="Ref DC No.", Field="RefDcNo", Width="130px", IsVisible = true },
+
+                    new() { Title="Ref DC Date", Field="RefDcDate", Width="130px" , IsVisible = true},
+
+                    new() { Title="Batch No.", Field="BatchNo", Width="100px" },
+
+                    new() { Title="Item Code", Field="ItemCode_In", Width="150px", Align="text-start", IsVisible = true },
+
+                    new() { Title="Item Name", Field="ItemName", Width="250px", Align="text-start", IsVisible = true },
+
+                    new() { Title="UOM", Field="MeasureUnit", Width="80px", IsVisible = true },
+
+                    new() { Title="HSN Code", Field="HSNCode", Width="120px" },
+
+                    new() { Title="Received Qty", Field="ReceivedQty", Width="120px", Align="text-end", IsVisible = true },
+
+                    new() { Title="Bal Qty", Field="BalQty", Width="100px", Align="text-end", IsVisible = true },
+
+                    new() { Title="SCN No.", Field="SCNNo", Width="120px" },
+
+                    new() { Title="SCN Date", Field="SCNDate", Width="120px" },
+
+                    new() { Title="WOP Qty", Field="WOPQty", Width="100px", Align="text-end" },
+
+                    new() { Title="Rej Qty", Field="RejQty", Width="100px", Align="text-end" },
+
+                    new() { Title="Rew Qty", Field="RewQty", Width="100px", Align="text-end" },
+
+                    new() { Title="PO No.", Field="PONo", Width="120px" },
+
+                    new() { Title="PO Date", Field="PODate", Width="120px" },
+
+                    new() { Title="DC Out No.", Field="DcNoOut", Width="120px" },
+
+                    new() { Title="DC Date", Field="DcDate", Width="120px" },
+
+                    new() { Title="Qty Out", Field="Qty_Out", Width="100px", Align="text-end" },
+
+
+                    // new() { Title="Item Code_Out", Field="ItemCode_Out", Width="150px", Align="text-start", IsVisible = true },
+
+                    // new() { Title="Item Name_Out", Field="ItemName_Out", Width="250px", Align="text-start", IsVisible = true },
+
+                    // new() { Title="UOM_Out", Field="MeasureUnit_Out", Width="80px", IsVisible = true },
+
+                    // new() { Title="HSN Code_Out", Field="HSNCode_Out", Width="120px" },
+
+
+                    new() { Title="Invoice No.", Field="InvoiceNo", Width="130px" },
+
+                    new() { Title="Invoice Date", Field="InvDate", Width="130px" },
+
+                    new() { Title="Invoice Qty", Field="Qty", Width="120px", Align="text-end" },
+                };
+            }
+            else if(Topic == "SubContract")
+            {
+                SupplierColumns = new List<GridColumn>
+                {
+                    new() { Title="Sl No.", Field="SlNo", Width="60px", IsVisible = true },
+
+                    new() { Title="Supplier", Field="Supplier", Width="220px", Align="text-start", IsVisible = true },
+
+                    new() { Title="Dc No.", Field="DcNo", Width="120px", IsVisible = true },
+
+                    new() { Title="Dc Date", Field="DcDate", Width="120px" , IsVisible = true},
+
+                    new() { Title="Item Code Out", Field="ItemCodeOut", Width="150px", Align="text-start", IsVisible = true },
+
+                    new() { Title="Item Name", Field="ItemName", Width="250px", Align="text-start", IsVisible = true },
+
+                    new() { Title="UOM", Field="MeasureUnit", Width="80px", IsVisible = true },
+
+                    new() { Title="HSN Code", Field="HSNCode", Width="120px" },
+
+                    new() { Title="Qty Out", Field="QtyOut", Width="120px", Align="text-end", IsVisible = true },
+
+                    new() { Title="Bal Qty", Field="BalQty", Width="100px", Align="text-end", IsVisible = true },
+
+                    new() { Title="GRN No.", Field="GRNNo", Width="120px" },
+
+                    new() { Title="GRN Date", Field="GRNDate", Width="120px" },
+
+                    new() { Title="Ref DC No.", Field="RefDcNo", Width="130px", IsVisible = true },
+
+                    new() { Title="Ref DC Date", Field="RefDcDate", Width="130px" , IsVisible = true},
+
+                    new() { Title="Qty In", Field="QtyIn", Width="100px", Align="text-end" },
+
+                    new() { Title="SCN No.", Field="SCNNo", Width="120px" },
+
+                    new() { Title="SCN Date", Field="SCNDate", Width="120px" },
+
+                    new() { Title="WOP Qty", Field="WOPQty", Width="100px", Align="text-end" },
+
+                    new() { Title="Rej Qty", Field="RejQty", Width="100px", Align="text-end" },
+
+                    new() { Title="Rew Qty", Field="RewQty", Width="100px", Align="text-end" },
+
+                    new() { Title="PO No.", Field="PONo", Width="120px" },
+
+                    new() { Title="PO Date", Field="PODate", Width="120px" },
+
+
+                    new() { Title="Invoice No.", Field="InvoiceNo", Width="130px" },
+
+                    new() { Title="Invoice Date", Field="InvoiceDate", Width="130px" },
+
+                    new() { Title="Invoice Qty", Field="InvQty", Width="120px", Align="text-end" },
+                };
+            }
+
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error in InitializeColumns()");
+        }
+    }
+
+    private async Task HandleColumnChange(List<GridColumn> updated)
+    {
+        try
+        {
+            if (Topic == "Sales")
+            {
+                CustomerColumns = updated;
+
+            }else if(Topic == "SubContract")
+            {
+                SupplierColumns = updated;
+            }
+
+
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "An error occurred while handling the ViewDcTallyInOut HandleColumnChange() Method");
         }
     }
 
@@ -319,6 +862,146 @@ else
         string.IsNullOrWhiteSpace(itemSearch) ||
         s.ItemCode.Contains(itemSearch, StringComparison.OrdinalIgnoreCase)
     );
+
+
+    IEnumerable<LabourDcInOutTallyVM> FilteredTallyInOutCustomerData =>
+    CustomerViewTallyInOut?
+    .Where(s =>
+       string.IsNullOrWhiteSpace(searchText) ||
+
+       (!string.IsNullOrEmpty(s.ItemCode_In) &&
+        s.ItemCode_In.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
+
+       (!string.IsNullOrEmpty(s.ItemName) &&
+        s.ItemName.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
+
+       (!string.IsNullOrEmpty(s.HSNCode) &&
+        s.HSNCode.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
+
+       (!string.IsNullOrEmpty(s.MeasureUnit) &&
+        s.MeasureUnit.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
+
+       (!string.IsNullOrEmpty(s.Customer) &&
+        s.Customer.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
+
+       (!string.IsNullOrEmpty(s.GRNNo) &&
+        s.GRNNo.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
+
+       (!string.IsNullOrEmpty(s.GRNDate) &&
+        s.GRNDate.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
+
+       (!string.IsNullOrEmpty(s.RefDcNo) &&
+        s.RefDcNo.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
+
+       (!string.IsNullOrEmpty(s.RefDcDate) &&
+        s.RefDcDate.Contains(searchText, StringComparison.OrdinalIgnoreCase))||
+
+       (!string.IsNullOrEmpty(s.SCNNo) &&
+        s.SCNNo.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
+
+       (!string.IsNullOrEmpty(s.SCNDate) &&
+        s.SCNDate.Contains(searchText, StringComparison.OrdinalIgnoreCase))||
+
+
+       (!string.IsNullOrEmpty(s.PONo) &&
+        s.PONo.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
+
+       (!string.IsNullOrEmpty(s.PODate) &&
+        s.PODate.Contains(searchText, StringComparison.OrdinalIgnoreCase))||
+
+
+       (!string.IsNullOrEmpty(s.DcNoOut) &&
+        s.DcNoOut.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
+
+       (!string.IsNullOrEmpty(s.DcDate) &&
+        s.DcDate.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
+
+
+       (!string.IsNullOrEmpty(s.InvoiceNo) &&
+        s.InvoiceNo.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
+
+       (!string.IsNullOrEmpty(s.InvDate) &&
+        s.InvDate.Contains(searchText, StringComparison.OrdinalIgnoreCase)) 
+
+
+        //  (!string.IsNullOrEmpty(s.ItemCode_Out) &&
+        // s.ItemCode_Out.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
+
+        // (!string.IsNullOrEmpty(s.ItemName_Out) &&
+        // s.ItemName_Out.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
+
+        // (!string.IsNullOrEmpty(s.HSNCode_Out) &&
+        // s.HSNCode_Out.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
+
+        // (!string.IsNullOrEmpty(s.MeasureUnit_Out) &&
+        // s.MeasureUnit_Out.Contains(searchText, StringComparison.OrdinalIgnoreCase))
+
+        )
+        ?? Enumerable.Empty<LabourDcInOutTallyVM>();
+
+
+    IEnumerable<SubContractDcInOutVM> FilteredTallyInOutSupplierData =>
+    SupplierViewTallyInOut?
+    .Where(s =>
+    string.IsNullOrWhiteSpace(searchText) ||
+
+    (!string.IsNullOrEmpty(s.ItemCodeOut) &&
+    s.ItemCodeOut.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
+
+    (!string.IsNullOrEmpty(s.ItemName) &&
+    s.ItemName.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
+
+    (!string.IsNullOrEmpty(s.HSNCode) &&
+    s.HSNCode.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
+
+    (!string.IsNullOrEmpty(s.MeasureUnit) &&
+    s.MeasureUnit.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
+
+    (!string.IsNullOrEmpty(s.Supplier) &&
+    s.Supplier.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
+
+    (!string.IsNullOrEmpty(s.GRNNo) &&
+    s.GRNNo.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
+
+    (!string.IsNullOrEmpty(s.GRNDate) &&
+    s.GRNDate.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
+
+    (!string.IsNullOrEmpty(s.RefDcNo) &&
+    s.RefDcNo.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
+
+    (!string.IsNullOrEmpty(s.RefDcDate) &&
+    s.RefDcDate.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
+
+    (!string.IsNullOrEmpty(s.SCNNo) &&
+    s.SCNNo.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
+
+    (!string.IsNullOrEmpty(s.SCNDate) &&
+    s.SCNDate.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
+
+
+    (!string.IsNullOrEmpty(s.RefPoNo) &&
+    s.RefPoNo.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
+
+    (!string.IsNullOrEmpty(s.RefPoDate) &&
+    s.RefPoDate.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
+
+
+    (!string.IsNullOrEmpty(s.DcNo) &&
+    s.DcNo.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
+
+    (!string.IsNullOrEmpty(s.DcDate) &&
+    s.DcDate.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
+
+
+    (!string.IsNullOrEmpty(s.InvoiceNo) &&
+    s.InvoiceNo.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
+
+    (!string.IsNullOrEmpty(s.InvoiceDate) &&
+    s.InvoiceDate.Contains(searchText, StringComparison.OrdinalIgnoreCase))
+    )
+    ?? Enumerable.Empty<SubContractDcInOutVM>();
+
+
     #endregion
 
     public async Task LoadParties()
@@ -329,10 +1012,22 @@ else
             if (Topic == "Sales")
             {
                 Customers = await _tallyTrack.GetCustomersByDate(FromDate, ToDate);
+                if (Customers == null || !Customers.Any())
+                {
+                    await _JS.ToastrWarning($"No Data view between {FromDate} and {ToDate}");
+                    return;
+                }
+
             }
             else if (Topic == "SubContract")
             {
                 Suppliers = await _tallyTrack.GetSupplierByDate(FromDate, ToDate);
+
+                if (Suppliers == null || !Suppliers.Any())
+                {
+                    await _JS.ToastrWarning($"No Data view between {FromDate} and {ToDate}");
+                    return;
+                }
             }
 
         }
@@ -424,41 +1119,16 @@ else
 
             SelectedItem = item;
             SelectedItemId = item.ItemId;
-            // StockItemVMs = await _stockPosition.GetStockDynamicAsync(SelectedStoreId, SelectedCategoryCode, SelectedItemId);
-
-            // if (StockItemVMs != null && StockItemVMs.Count > 0)
-            // {
-            //     StockItemVMs = StockItemVMs
-            //                 .GroupBy(x => new { x.ItemId, x.ItemCode, x.ItemName })
-            //                 .Select(g => new StockAddVM
-            //                 {
-            //                     ItemId = g.Key.ItemId,
-            //                     ItemCode = g.Key.ItemCode,
-            //                     ItemName = g.Key.ItemName,
-            //                     Specification = g.First().Specification,
-            //                     BalQty = g.Sum(x => x.BalQty),
-            //                     MeasureUnit = g.First().MeasureUnit,
-            //                     HSNCode = g.First().HSNCode,
-            //                     UnitPrice = g.First().UnitPrice,
-            //                     Category = g.First().Category,
-            //                     AddStoreName = g.First().AddStoreName,
-            //                     ScreenName = g.First().ScreenName,
-            //                     RefNo = g.First().RefNo,
-            //                     RefDate = g.First().RefDate,
-            //                     AddedBy = g.First().AddedBy,
-            //                     AddDate = g.First().AddDate
-
-            //                 })
-            //                 .ToList();
-
-            //     int i = 1;
-            //     foreach (var dcSub in StockItemVMs.Where(q => q.ItemId > 0))
-            //     {
-            //         attachmentCounts[dcSub.ItemId] =
-            //             await _stockPosition.GetCorrespondenceAttachmentsCountAsync(dcSub.ItemId, "Item");
-            //         dcSub.SlNo = i++;
-            //     }
-            // }
+            CustomerViewTallyInOut.Clear();
+            SupplierViewTallyInOut.Clear();
+            if (Topic == "Sales")
+            {
+                CustomerViewTallyInOut = await _tallyTrack.GetViewTallyDcInOutByCustomerAsync(FromDate, ToDate, SelectedCustId, SelectedItemId);
+            }
+            else
+            {
+                SupplierViewTallyInOut = await _tallyTrack.GetViewTallyDcInOutBySupplierAsync(FromDate, ToDate, SelectedSupplierCode, SelectedItemId);
+            }
 
 
         }
@@ -495,6 +1165,23 @@ else
         if (string.IsNullOrWhiteSpace(itemSearch))
             return;
     }
+    private async Task OnInputChanged(ChangeEventArgs e)
+    {
+        searchText = e.Value?.ToString() ?? "";
+
+        if (string.IsNullOrWhiteSpace(searchText))
+            return;
+
+        if (CustomerViewTallyInOut is null || !CustomerViewTallyInOut.Any() && Topic=="Sales")
+        {
+            await _JS.ToastrWarning("No data available to search.");
+            return;
+        }else if (SupplierViewTallyInOut is null || !SupplierViewTallyInOut.Any() && Topic=="SubContract")
+        {
+            await _JS.ToastrWarning("No data available to search.");
+            return;
+        }
+    }
 
     private async Task OnTopicChanged(string value)
     {
@@ -502,12 +1189,15 @@ else
 
         Customers.Clear();
         Suppliers.Clear();
+        CustomerViewTallyInOut.Clear();
+        SupplierViewTallyInOut.Clear();
 
         SelectedCustomer = null;
         SelectedSupplier = null;
 
         await LoadParties();
 
+        await InitializeColumns(IsHidden);
 
         await InvokeAsync(StateHasChanged);
     }
@@ -517,5 +1207,124 @@ else
         await LoadParties();
     }
 
+    private async Task HandleExport()
+    {
+
+
+        ModalTitle = "Are you sure you want to export data to Excel?";
+        btnColor = "btn-success";
+        btnText = "Yes";
+        confirmation = "Export";
+        await _JS.InvokeVoidAsync("ShowConfirmationModal");
+    }
+    private async Task ExportToExcel(bool isConfirm)
+    {
+        try
+        {
+            isProcessing = true;
+            await _JS.InvokeVoidAsync("HideConfirmationModal");
+            if (!isConfirm) return;
+
+            List<Dictionary<string, object>> exportData = new();
+
+            if (Topic == "Sales")
+            {
+                if (FilteredTallyInOutCustomerData != null
+                    && FilteredTallyInOutCustomerData.Any())
+                {
+                    exportData = GetExportData(
+                        FilteredTallyInOutCustomerData.ToList());
+                }
+            }
+            else if (Topic == "SubContract")
+            {
+                if (FilteredTallyInOutSupplierData != null
+                    && FilteredTallyInOutSupplierData.Any())
+                {
+                    exportData = GetExportData(
+                        FilteredTallyInOutSupplierData.ToList());
+                }
+            }
+
+            if (!exportData.Any())
+                return;
+
+            var bytes = await ExcelExportService.ExportPendingListToExcel(exportData, "ViewDcTally_In_Out", "ViewDcTally_In_Out List");
+
+            var base64 = Convert.ToBase64String(bytes);
+
+            await _JS.DownloadExcelAsync(base64, "ViewDcTally_In_Out.xlsx");
+
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex,
+                "Error in LabourDc_In_Out (Dc's)");
+            await _JS.ToastrError("Error while exporting LabourDc_In_Out!");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+
+    private async Task confirmation_Click(bool isConfirmed)
+    {
+        try
+        {
+            await _JS.InvokeVoidAsync("HideConfirmationModal");
+
+            if (isConfirmed && confirmation == "Export")
+            {
+                await ExportToExcel(isConfirmed);
+                confirmation = "";
+            }
+
+        }
+        catch (Exception ex)
+        {
+
+            await LoggingService.LogDeveloperError(ex, "An error occurred while handling the Export TallyDC In_Out Data confirmation_Click() method");
+            await _JS.ToastrError("An error occurred while handling the TallyDC In_Out Data  confirmation_Click() method");
+        }
+    }
+
+    private List<Dictionary<string, object>> GetExportData<T>(List<T> data)
+    {
+        return data
+        .Select(row =>
+        {
+            var dict = new Dictionary<string, object>();
+
+            if (Topic == "Sales")
+            {
+                foreach (var col in CustomerColumns.Where(x => x.IsVisible))
+                {
+                    var prop = typeof(T).GetProperty(col.Field);
+
+                    if (prop != null)
+                    {
+                        dict[col.Title] = prop.GetValue(row);
+                    }
+                }
+            }
+            else if (Topic == "SubContract")
+            {
+                foreach (var col in SupplierColumns.Where(x => x.IsVisible))
+                {
+                    var prop = typeof(T).GetProperty(col.Field);
+
+                    if (prop != null)
+                    {
+                        dict[col.Title] = prop.GetValue(row);
+                    }
+                }
+            }
+
+            return dict;
+        })
+        .ToList();
+    }
 
 }

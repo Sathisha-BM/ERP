@@ -23,11 +23,11 @@
                 Home
             </MudNavLink>
 
-            <MudNavLink Href="/dashboard"
+@*             <MudNavLink Href="/dashboard"
                         Match="NavLinkMatch.All"
                         Icon="@Icons.Material.Filled.SpaceDashboard">
                 Dashboard
-            </MudNavLink>
+            </MudNavLink> *@
 
             <AuthorizeView Roles="Administrator,ERPAdmin,User">
                 <Authorized>
@@ -222,6 +222,16 @@
                                 Tally DC Inwards & Outwards
                             </MudNavLink>
                         </MudNavGroup>
+
+                        <MudNavGroup Title="Analysis Reports" Icon="@Icons.Material.Filled.EventNote">
+                            <MudNavLink Href="StockLedger">Stock Ledger</MudNavLink>
+                            <MudNavLink Href="StockAnalysis">Stock Analysis</MudNavLink>
+                        </MudNavGroup>
+
+                        <MudNavGroup Title="Po Pending Report" Icon=@Icons.Material.Filled.PendingActions">
+                            <MudNavLink Href="SalesPoPending">Po Pending List</MudNavLink>
+                        </MudNavGroup>
+
                     </MudNavGroup>
 
                     <MudNavLink Href="instantSearch" Icon="@Icons.Material.Filled.ManageSearch">

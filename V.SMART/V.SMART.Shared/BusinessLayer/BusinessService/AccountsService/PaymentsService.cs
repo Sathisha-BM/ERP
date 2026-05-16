@@ -986,6 +986,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.AccountsService
                                 if (inv.Balance < 0)
                                     inv.Balance = 0;
 
+                                inv.InvTally = inv.Balance == 0;
+
                                 await _unitOfWork.PurchaseInvoices.UpdateAsync(inv);
                             }
                             break;
@@ -1013,6 +1015,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.AccountsService
                                 if (inv.Balance < 0)
                                     inv.Balance = 0;
 
+                                inv.InvTally = inv.Balance == 0;
                                 await _unitOfWork.SubConInvs.UpdateAsync(inv);
                             }
                             break;

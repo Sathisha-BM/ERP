@@ -18,7 +18,7 @@ namespace IQSMART.Shared.Data.AccountsModule
         public int PaymentId { get; set; }
         public string? PaymentNo { get; set; }
         public string Suffix { get; set; }
-        public DateTime PaymentDate { get; set; } = DateTime.Today;
+        public DateTime PaymentDate { get; set; } = DateTime.Now;
         public DateTime PaymentDateNow { get; set; } = DateTime.Now;
         public int? ExpenseCode { get; set; } 
 

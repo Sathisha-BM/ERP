@@ -5,6 +5,7 @@ using DocumentFormat.OpenXml.Office2016.Drawing.ChartDrawing;
 using IQSMART.Shared.BusinessLayer.BusinessService.AccountsService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IAccountsService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IDebitNote_Service;
+using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService;
 using IQSMART.Shared.BusinessLayer.BusinessService.MasterService.AccountsService;
 using IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.DebitNote_Service;
 using IQSMART.Shared.Repository.AccountsRepository;
@@ -45,6 +46,7 @@ using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcing
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPlanningService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProductionService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPurchaseService;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.IAnalysisReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesService.IEnquiryFesibility;
@@ -75,6 +77,7 @@ using V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubContrac
 using V.SMART.Shared.BusinessLayer.BusinessService.PlanningService;
 using V.SMART.Shared.BusinessLayer.BusinessService.ProductionService;
 using V.SMART.Shared.BusinessLayer.BusinessService.PurchaseService;
+using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.AnalysisReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.TrackReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.SalesService;
 using V.SMART.Shared.BusinessLayer.BusinessService.SalesService.EnqiryFeasibility;
@@ -515,15 +518,17 @@ builder.Services.AddScoped<UserSession>();
 
 // Report Service
 builder.Services.AddScoped<IReportExecutor, ReportExecutor>();
-
-
 builder.Services.AddScoped<ILabourTrackRepository, LabourTrackRepository>();
-
 
 // Track Reports Service
 builder.Services.AddScoped<ILabourTrackReportService, LabourTrackReportService>();
 builder.Services.AddScoped<ISalesTrackReportService, SalesTrackReportService>();
 builder.Services.AddScoped<IViewTallyDCInOutTrackService, ViewTallyDCInOutTrackService>();
+builder.Services.AddScoped<IPoPendingServices, PoPendingServices>();
+
+//Stock Analysis
+builder.Services.AddScoped<IStockLedgerReportService, StockLedgerReportService>();
+builder.Services.AddScoped<IStockAnalysisService, StockAnalysisService>();
 
 //Accounts Service
 

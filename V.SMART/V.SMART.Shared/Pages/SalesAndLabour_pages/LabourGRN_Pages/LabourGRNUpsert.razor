@@ -1180,8 +1180,8 @@ else
     private string MasterModalTitle = "";
     private bool IsLabourCost { get; set; } = false;
     private bool IsLabourMaterial { get; set; } = false;
- 
-     private bool IsBatchNoRequired { get; set; } = false;   
+
+    private bool IsBatchNoRequired { get; set; } = false;   
 
     // Visible Column Titles
     private List<string> PoColumns = new()
@@ -1275,7 +1275,7 @@ else
             screenCode = await _grnService.GetScreenCodeByScreenNameAsync(ScreenName);
             IsLabourCost = await _CostingService.IsLabourChargesDisplayEnabledAsync();
             IsLabourMaterial = await _CostingService.IsLabourMaterialValidateEnabledAsync();
-             IsBatchNoRequired = await _grnService.BatchNoOption();
+            IsBatchNoRequired = await _grnService.BatchNoOption();
 
             if (GRNId.HasValue)
             {
@@ -1565,30 +1565,47 @@ else
 
     #region Quantity Handlers
 
-        private async Task OnDCQtyChanged(ChangeEventArgs e, LabourGRNSubVM subitem)
+    private async Task OnDCQtyChanged(ChangeEventArgs e, LabourGRNSubVM subitem)
+    {
+        try
         {
-            try
+            if (decimal.TryParse(e.Value?.ToString(), out decimal qty))
             {
-                if (decimal.TryParse(e.Value?.ToString(), out decimal qty))
-                {
-                    subitem.DCQty = qty;
+                subitem.DCQty = qty;
 
-                    // Auto fill Qty
-                    subitem.Qty = qty;
-                }
-                else
+                // Auto fill Qty
+                subitem.Qty = qty;
+                subitem.BalQty = qty;
+
+                // GROUP SYNC LOGIC (ADD THIS PART)  $$ Important For manual &&
+                if (LabourGRNVMs.IsOutItemSameAsInItem && subitem.GroupId.HasValue)
                 {
-                    subitem.DCQty = 0;
-                    subitem.Qty = 0;
+                    var groupItems = LabourGRNVMs.LabourGRNSubVMs
+                        .Where(x => x.GroupId == subitem.GroupId && x != subitem && x.TransType == "Out")
+                        .ToList();
+
+                    foreach (var item in groupItems)
+                    {
+                        item.Qty = subitem.Qty;
+                        item.BalQty = subitem.BalQty;
+                        item.DCQty = subitem.DCQty;
+                    }
                 }
             }
-            catch (Exception ex)
+            else
             {
-                await LoggingService.LogDeveloperError(ex, $"In OnDCQtyChanged()");
-                await _JS.ToastrError("Failed to apply item selection  in OnDCQtyChanged Please try again.");
+                subitem.DCQty = 0;
+                subitem.Qty = 0;
+                subitem.BalQty = 0;
             }
-           
+            }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"In OnDCQtyChanged()");
+            await _JS.ToastrError("Failed to apply item selection  in OnDCQtyChanged Please try again.");
         }
+           
+    }
     private async Task OnQtyOutChange(ChangeEventArgs e, LabourGRNSubVM SubVM)
     {
         try
@@ -2919,6 +2936,7 @@ else
 
             Qty = parentVm.Qty,
             BalQty = parentVm.Qty,
+            POBalQty=parentVm.POBalQty,
             DCQty = parentVm.Qty,
 
             UnitPrice = parentVm.UnitPrice,

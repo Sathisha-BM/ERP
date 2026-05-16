@@ -17,6 +17,7 @@ using System.Text;
 using System.Threading.Tasks;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService;
 using V.SMART.Shared.Data;
+using V.SMART.Shared.Data.Master.Company_Module;
 using V.SMART.Shared.Repository.IRepository;
 using V.SMART.Shared.Services;
 using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
@@ -52,6 +53,9 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.AccountsService
             => await _commonService.SearchCustomersAsync(searchText);
         public async Task<CustomerVM?> GetCustomerByIdAsync(int Custid)
            => await _commonService.GetCustomerByIdAsync(Custid);
+
+        public async Task<Companydetails?> GetCompanyDetailsAsync()
+            => await _commonService.GetCompanyDetailsAsync();
 
         #region payment module
 
@@ -982,7 +986,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.AccountsService
 
                                 if (inv.Balance < 0)
                                     inv.Balance = 0;
-
+                                inv.InvTally = inv.Balance == 0;
                                 await _unitOfWork.MfgInvs.UpdateAsync(inv);
                             }
                             break;
@@ -1007,6 +1011,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.AccountsService
                                 if (inv.Balance < 0)
                                     inv.Balance = 0;
 
+                                inv.LabInvTally = inv.Balance == 0;
                                 await _unitOfWork.LabInvs.UpdateAsync(inv);
                             }
                             break;

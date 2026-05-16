@@ -6,5 +6,8 @@
         public string Field { get; set; }
         public bool IsVisible { get; set; } = false;
         public bool IsDate { get; set; } = false;
+
+        public string Width { get; set; } = "120px";
+        public string Align { get; set; } = "text-center";
     }
 }

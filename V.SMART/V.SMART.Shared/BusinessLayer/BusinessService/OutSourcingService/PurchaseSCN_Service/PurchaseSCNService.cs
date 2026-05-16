@@ -716,14 +716,14 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                 await _unitOfWork.PurchaseSCNSubs.DeleteAsync(sub.SCNSubId);
                 await _unitOfWork.SaveAsync();
 
+                var totQty = (sub.AcceptQty + sub.RejectQty + sub.ReworkQty);
                 if (sub.RefGRNSubId > 0)
                 {
-                    await AdjustGRNSubBalanceAsync(sub.RefGRNSubId, (sub.AcceptQty + sub.RejectQty + sub.ReworkQty), 0, "SCN Deletion");
+                    await AdjustGRNSubBalanceAsync(sub.RefGRNSubId, totQty, 0, "SCN Deletion");
                 }
 
                 // For Rejection And rework Stock Adjustment
-                if (sub.RefPoSubId.GetValueOrDefault() > 0 &&
-                    sub.RefGRNSubId.GetValueOrDefault() > 0)
+                if (sub.RefPoSubId.GetValueOrDefault() > 0 && sub.RefGRNSubId.GetValueOrDefault() > 0)
                 {
                     await AdjustGrnRejectAndPoBalanceAsync(sub.RefGRNSubId, sub.RefPoSubId, sub.RejectQty,0, "Purchase SCN Rejected Deletion");
                 }
@@ -741,10 +741,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
 
                     changes.AppendLine($"Child Added - ItemCode: {subVM.ItemCode}, Qty: {subVM.AcceptQty}");
 
+
                     if (subVM.RefGRNSubId.GetValueOrDefault() > 0)
                     {
-                        await AdjustGRNSubBalanceAsync(subVM.RefGRNSubId, 0, 
-                            (subVM.AcceptQty.GetValueOrDefault() + subVM.RejectQty.GetValueOrDefault() + subVM.ReworkQty.GetValueOrDefault()), "SCN Creation");
+                        var totQty = (subVM.AcceptQty.GetValueOrDefault() + subVM.RejectQty.GetValueOrDefault() + subVM.ReworkQty.GetValueOrDefault());
+                        await AdjustGRNSubBalanceAsync(subVM.RefGRNSubId, 0,totQty, "SCN Creation");
                     }
 
                     // For Rejection And rework Stock Adjustment
@@ -758,29 +759,29 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                     if (subVM.AcceptQty.GetValueOrDefault() > 0)
                     {
                         await _stockManager.IssueOrUpdateStockAsync(subVM.ItemId.Value, existingSCN.StoreIssId.Value, subVM.AcceptQty.GetValueOrDefault(),
-                            subVM.UnitPrice.GetValueOrDefault(), subVM.BatchNo, screenCode, subVM.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, allowMultipleIssue: true);
+                            subVM.UnitPrice.GetValueOrDefault(), subVM.BatchNo, screenCode, newSub.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, allowMultipleIssue: true);
 
                         await _stockManager.AddOrUpdateStockAsync(subVM.ItemId.Value, existingSCN.AddStoreId.Value, subVM.QtyConvert, subVM.UnitPrice.GetValueOrDefault(),
-                                                                             subVM.BatchNo, screenCode, subVM.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, null, allowMultipleAdd: true);
+                                                                             subVM.BatchNo, screenCode, newSub.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, null, allowMultipleAdd: true);
                     }
 
                     if (subVM.RejectQty.GetValueOrDefault() > 0)
                     {
                         await _stockManager.IssueOrUpdateStockAsync(subVM.ItemId.Value, existingSCN.StoreIssId.Value, subVM.RejectQty.GetValueOrDefault(),
-                            subVM.UnitPrice.GetValueOrDefault(), subVM.BatchNo, screenCode, subVM.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, allowMultipleIssue: true);
+                            subVM.UnitPrice.GetValueOrDefault(), subVM.BatchNo, screenCode, newSub.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, allowMultipleIssue: true);
 
                         await _stockManager.AddOrUpdateStockAsync(subVM.ItemId.Value, 6, subVM.RejectQty.Value, subVM.UnitPrice.GetValueOrDefault(),
-                                                                    subVM.BatchNo, screenCode, subVM.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, null, allowMultipleAdd: true);
+                                                                    subVM.BatchNo, screenCode, newSub.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, null, allowMultipleAdd: true);
 
                     }
 
                     if (subVM.ReworkQty.GetValueOrDefault() > 0)
                     {
                         await _stockManager.IssueOrUpdateStockAsync(subVM.ItemId.Value, existingSCN.StoreIssId.Value, subVM.ReworkQty.GetValueOrDefault(),
-                            subVM.UnitPrice.GetValueOrDefault(), subVM.BatchNo, screenCode, subVM.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, allowMultipleIssue: true);
+                            subVM.UnitPrice.GetValueOrDefault(), subVM.BatchNo, screenCode, newSub.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, allowMultipleIssue: true);
 
                         await _stockManager.AddOrUpdateStockAsync(subVM.ItemId.Value, 7, subVM.ReworkQty.GetValueOrDefault(), subVM.UnitPrice.GetValueOrDefault(),
-                                                                    subVM.BatchNo, screenCode, subVM.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, null, allowMultipleAdd: true);
+                                                                    subVM.BatchNo, screenCode, newSub.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, null, allowMultipleAdd: true);
                     }
                 }
                 else

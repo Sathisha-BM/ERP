@@ -108,7 +108,7 @@ namespace V.SMART.Shared.ViewModels.MfgAndlabourViewModel.LabourGRN_VM
             if (BalQty < 0)
                 yield return new ValidationResult("BalQty cannot be negative.", new[] { nameof(BalQty) });
 
-            if (BalQty > Qty)
+            if (BalQty > Qty) 
                 yield return new ValidationResult("BalQty cannot exceed Qty.", new[] { nameof(BalQty) });
 
             // Conditional DCQty validation

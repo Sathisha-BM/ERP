@@ -186,6 +186,20 @@ else
                                                 <PropertyColumn Title="Shipping Contact No" Property="@(c => c.ShippingContactNo)" />
                                                 break;
 
+                                            case "CorrespondenceStatus":
+                                                <TemplateColumn Title="Correspondence Status">
+                                                    @if (UploadStatus.ContainsKey(context.InvId)
+                                                                                && UploadStatus[context.InvId])
+                                                    {
+                                                        <span class="badge bg-success">Uploaded</span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="badge bg-warning text-dark">Not Uploaded</span>
+                                                    }
+                                                </TemplateColumn>
+                                                break;
+
                                             // ===== ITEM SUMMARY =====
                                             case "NoOfItems":
                                                 <PropertyColumn Title="No Of Items" Property="@(c => c.NoOfItems)" />
@@ -466,6 +480,8 @@ else
     private bool showCancelReasonBox = false;
     public string? cancelReason { get; set; }
 
+    private Dictionary<int, bool> UploadStatus = new();
+
     // Instant Search filter parameter
 
     [Parameter,SupplyParameterFromQuery] public string? Filter { get; set; }
@@ -533,6 +549,11 @@ else
 
             PurchaseInvoiceVMs = result.invVms;
             totalItems = result.TotalCount;
+
+            foreach (var item in PurchaseInvoiceVMs)
+            {
+                UploadStatus[item.InvId] = await purchaseInvService.IsDocumentUploaded(item.InvId);
+            }
         }
         catch (Exception ex)
         {
@@ -574,6 +595,8 @@ else
                 new() { Title = "Shipping Address", Field = "ShippingAddress", IsVisible = false },
                 new() { Title = "Shipping GSTIN", Field = "ShippingGstin", IsVisible = false },
                 new() { Title = "Shipping Contact No", Field = "ShippingContactNo", IsVisible = false },
+
+                new() { Title = "Correspondence Status", Field = "CorrespondenceStatus", IsVisible = false },
 
                 new() { Title = "No Of Items", Field = "NoOfItems", IsVisible = true },
                 new() { Title = "Total Qty", Field = "TotalQty", IsVisible = false },

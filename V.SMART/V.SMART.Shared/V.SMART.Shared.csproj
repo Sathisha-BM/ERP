@@ -67,10 +67,12 @@
     <Folder Include="BusinessLayer\BusinessService\IBusinessService\IInspectionService\" />
     <Folder Include="Data\Inspection\DefectInfo\" />
     <Folder Include="Pages\Inspection_Pages\" />
+    <Folder Include="Pages\Report_Module_Pages\PoPending_Pages\" />
     <Folder Include="Repository\InspectionRepository\" />
     <Folder Include="Repository\IRepository\IInspectionRepository\" />
     <Folder Include="Services\IService\" />
     <Folder Include="ViewModels\InspectionViewModel\" />
+    <Folder Include="ViewModels\ReportViewModel\TrakReportsViewModel\PoPendingModel\" />
     <Folder Include="wwwroot\templates\default\" />
     <Folder Include="wwwroot\templates\acucom.bhargavisofttech.co.in\" />
   </ItemGroup>

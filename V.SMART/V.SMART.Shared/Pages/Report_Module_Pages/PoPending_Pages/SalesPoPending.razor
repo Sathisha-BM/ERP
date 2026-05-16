@@ -1,0 +1,624 @@
+﻿
+@page "/SalesPoPending"
+@rendermode InteractiveServer
+
+@using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService
+@using IQSMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel
+
+@inject IPoPendingServices PoPendingServices
+@inject IJSRuntime _JS
+@inject IExcelTemplateService excelTemplateService
+
+<PageTitle>Sales / Purchase PO Pending</PageTitle>
+
+<style>
+
+    body {
+        background: #eef2f7;
+    }
+
+    .section-box {
+        background: #f8f9fa;
+        padding: 18px;
+        border: 1px solid #e5e7eb;
+        height: 100%;
+    }
+
+    .form-select,
+    .form-control {
+        height: 48px;
+        
+        border: 1px solid #ced4da;
+        font-size: 14px;
+    }
+
+        .form-select:focus,
+        .form-control:focus {
+            border-color: #0d6efd;
+            box-shadow: 0 0 0 0.2rem rgba(13,110,253,.15);
+        }
+
+    .input-group-text {
+      
+        background: white;
+    }
+
+    .form-check-input {
+        cursor: pointer;
+        width: 3rem;
+        height: 1.5rem;
+    }
+
+    .table th {
+        white-space: nowrap;
+        font-size: 14px;
+    }
+
+    .table td {
+        vertical-align: middle;
+        font-size: 14px;
+    }
+
+    .table thead {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+    }
+
+    .table-responsive {
+        max-height: 600px;
+        border-radius: 16px;
+    }
+
+    .export-btn {
+        height: 48px;
+    
+        font-weight: 600;
+    }
+
+    .search-label-space {
+        visibility: hidden;
+    }
+
+    @@media(max-width:768px) {
+
+        .section-box {
+            padding: 15px;
+        }
+    }
+
+    .due-red {
+        background-color: red !important;
+        color: white !important;
+        font-weight: bold;
+    }
+
+</style>
+
+<div class="container-fluid px-2 px-md-4 mt-4">
+
+    <div class="card shadow-sm border-1">
+
+        <PageHeader TitleText="PO Pending List"
+                    TitleIcon="bi bi-receipt-cutoff"
+                    Breadcrumbs="@PoBreadcrumbs" />
+
+        <div class="card-body p-4">
+
+            <!-- TOP FILTER SECTION -->
+            <div class="row g-3 align-items-stretch mb-4">
+
+                <!-- TYPE -->
+                <div class="col-xl-2 col-lg-3 col-md-6">
+
+                    <div class="section-box d-flex flex-column justify-content-center h-100">
+
+                        <label class="fw-bold mb-3">
+                            Choose Type
+                        </label>
+
+                        <div class="d-flex align-items-center justify-content-center gap-3">
+
+                            <span class="fw-semibold text-primary">
+                                Sales
+                            </span>
+
+                            <div class="form-check form-switch m-0">
+
+                                <input class="form-check-input"
+                                       type="checkbox"
+                                       @bind="IsPurchase" />
+
+                            </div>
+
+                            <span class="fw-semibold text-success">
+                                Purchase
+                            </span>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <!-- CUSTOMER / VENDOR -->
+                <div class="col-xl-3 col-lg-3 col-md-6">
+
+                    <div class="section-box h-100">
+
+                        <label class="fw-bold mb-3">
+                            @ComboLabel
+                        </label>
+
+                        <select class="form-select"
+                                @onchange="OnCustomerChanged"
+                                value="@SelectedId">
+
+                            <option value="0">@AllText</option>
+
+                            @foreach (var item in ComboList)
+                            {
+                                <option value="@item.Id">
+                                    @item.Name
+                                </option>
+                            }
+
+                        </select>
+
+                    </div>
+
+                </div>
+
+                <!-- DUE DAYS -->
+                <div class="col-xl-2 col-lg-2 col-md-4">
+
+                    <div class="section-box h-100">
+
+                        <label class="fw-bold mb-3">
+                            Due Days
+                        </label>
+
+                        <InputNumber class="form-control"
+                                     @bind-Value="NoOfDays" />
+
+                    </div>
+
+                </div>
+
+                <!-- SEARCH -->
+                <div class="col-xl-3 col-lg-3 col-md-5">
+
+                    <div class="section-box h-100">
+
+                        <label class="fw-bold mb-3">
+                            Search
+                        </label>
+
+                        <div class="input-group">
+
+                            <span class="input-group-text">
+                                <i class="bi bi-search"></i>
+                            </span>
+
+                            <InputText type="text"
+                                       class="form-control"
+                                       placeholder="Search here..."
+                                       @bind-Value="searchText"
+                                       @oninput="e => searchText = e.Value?.ToString()" />
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <!-- EXPORT -->
+                <div class="col-xl-2 col-lg-1 col-md-3">
+
+                    <div class="section-box h-100 d-flex align-items-end">
+
+                        <button class="btn btn-primary w-100 export-btn"
+                                @onclick="OnPrintPendingTrack"
+                                disabled="@isProcessing">
+
+                            @if (isProcessing)
+                            {
+                                <span>
+                                    <span class="spinner-border spinner-border-sm me-1"></span>
+                                    Exporting...
+                                </span>
+                            }
+                            else
+                            {
+                                <span>
+                                    <i class="bi bi-file-earmark-excel me-1"></i>
+                                    Export
+                                </span>
+                            }
+
+                        </button>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- TABLE -->
+            @if (FilteredPoPendingDetails.Any())
+            {
+                <div class="table-responsive mt-4 shadow-sm">
+
+                    <table class="table table-bordered table-hover align-middle mb-0">
+
+                        <thead class="custom-blue">
+
+                            <tr>
+                                <th>Name</th>
+                                <th>PO No.</th>
+                                <th>PO Date</th>
+                                <th>Item Code</th>
+                                <th>Item Name</th>
+                                <th class="text-end">Qty</th>
+                                <th class="text-end">Unit Price</th>
+                                <th class="text-end">Balance Amount</th>
+                                <th class="text-end">Bal Qty</th>
+                                <th class="text-end">Stock Qty</th>
+                                <th>Due Date</th>
+                                <th>HSN Code</th>
+                            </tr>
+
+                        </thead>
+
+                        <tbody>
+
+                            @foreach (var item in FilteredPoPendingDetails)
+                            {
+                                <tr>
+
+                                    <td>@item.Name</td>
+
+                                    <td>@item.PoNo</td>
+
+                                    <td>
+                                        @item.PoDate.ToString("dd-MM-yyyy")
+                                    </td>
+
+                                    <td>@item.ItemCode</td>
+
+                                    <td>@item.ItemName</td>
+
+                                    <td class="text-end">
+                                        @item.Qty
+                                    </td>
+
+                                    <td class="text-end">
+                                        @item.UnitPrice.ToString("0.00")
+                                    </td>
+
+                                    <td class="text-end fw-bold text-primary">
+                                        @item.BalanceAmount.ToString("0.00")
+                                    </td>
+
+                                    <td class="text-end">
+                                        @item.BalQty
+                                    </td>
+
+                                    <td class="text-end">
+                                        @item.StockQty
+                                    </td>
+
+                                    <td class="@GetDueDateClass(item.DueDate)">
+
+                                        @item.DueDate.ToString("dd-MM-yyyy")
+
+                                    </td>
+
+                                    <td>@item.HSNCode</td>
+
+                                </tr>
+                            }
+
+                        </tbody>
+
+                    <tfoot class="table-warning fw-bold">
+
+                        <tr>
+
+                            <td colspan="7" class="text-end">
+                                Total Balance Amount :
+                            </td>
+
+                            <td class="text-end text-danger fw-bold">
+
+                                @(FilteredPoPendingDetails
+                                .Sum(x => x.BalanceAmount)
+                                .ToString("0.00"))
+
+                            </td>
+
+                                <td colspan="4"></td>
+
+                            </tr>
+
+                        </tfoot>
+
+                    </table>
+
+                </div>
+            }
+            else
+            {
+                <div class="alert alert-warning mt-4 rounded-4 shadow-sm">
+
+                    <i class="bi bi-exclamation-triangle me-2"></i>
+                    No records found.
+
+                </div>
+            }
+
+        </div>
+        
+    </div>
+
+</div>
+
+@code {
+
+    private const string Sales = "Sales";
+    private const string Purchase = "Purchase";
+
+    private string selectedType = Sales;
+
+    private int SelectedId = 0;
+
+    private bool isProcessing = false;
+
+    private bool isPurchase = false;
+
+    private string searchText = string.Empty;
+
+    private List<ComboModelVM> ComboList = new();
+
+    private List<PoPendingDetailsVM> PoPendingDetailsVMs = new();
+
+    bool IsPurchase
+    {
+        get => isPurchase;
+        set
+        {
+            if (isPurchase != value)
+            {
+                isPurchase = value;
+
+                SelectedType = isPurchase
+                    ? Purchase
+                    : Sales;
+
+                _ = OnTypeChanged();
+            }
+        }
+    }
+
+    string SelectedType
+    {
+        get => selectedType;
+        set => selectedType = value;
+    }
+
+    private string ComboLabel =>
+        SelectedType == Sales
+        ? "Select Customer"
+        : "Select Vendor";
+
+    private string AllText =>
+        SelectedType == Sales
+        ? "All Customers"
+        : "All Vendors";
+
+    // SEARCH FILTER
+    private IEnumerable<PoPendingDetailsVM> FilteredPoPendingDetails
+    {
+        get
+        {
+            if (string.IsNullOrWhiteSpace(searchText))
+                return PoPendingDetailsVMs;
+
+            return PoPendingDetailsVMs.Where(x =>
+
+                (!string.IsNullOrEmpty(x.Name) &&
+                 x.Name.Contains(searchText,
+                 StringComparison.OrdinalIgnoreCase))
+
+                ||
+
+                (!string.IsNullOrEmpty(x.ItemCode) &&
+                 x.ItemCode.Contains(searchText,
+                 StringComparison.OrdinalIgnoreCase))
+
+                ||
+
+                (!string.IsNullOrEmpty(x.ItemName) &&
+                 x.ItemName.Contains(searchText,
+                 StringComparison.OrdinalIgnoreCase))
+
+                ||
+
+                (!string.IsNullOrEmpty(x.PoNo) &&
+                 x.PoNo.Contains(searchText,
+                 StringComparison.OrdinalIgnoreCase))
+            );
+        }
+    }
+
+    private List<PageHeader.BreadcrumbItem> PoBreadcrumbs = new()
+    {
+        new PageHeader.BreadcrumbItem
+        {
+            Text = "Report"
+        },
+
+        new PageHeader.BreadcrumbItem
+        {
+            Text = "Sales / Purchase PO Pending",
+            IsLast = true
+        }
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadCombo();
+    }
+
+    // TYPE CHANGE
+    private async Task OnTypeChanged()
+    {
+        try
+        {
+            SelectedId = 0;
+
+            PoPendingDetailsVMs.Clear();
+
+            await LoadCombo();
+
+            StateHasChanged();
+        }
+        catch (Exception)
+        {
+            throw;
+        }
+    }
+
+    // LOAD DROPDOWN
+    private async Task LoadCombo()
+    {
+        try
+        {
+            if (SelectedType == Sales)
+                ComboList =
+                    await PoPendingServices.GetCustomerList(0);
+            else
+                ComboList =
+                    await PoPendingServices.GetVendorList(0);
+
+            StateHasChanged();
+        }
+        catch (Exception)
+        {
+            throw;
+        }
+    }
+
+    private async Task OnCustomerChanged(ChangeEventArgs e)
+    {
+        try
+        {
+            SelectedId = Convert.ToInt32(e.Value);
+
+            // Auto display 7 days
+            NoOfDays = 7;
+
+            PoPendingDetailsVMs =
+                await PoPendingServices.GetPoPendingDetails(
+                    SelectedType,
+                    SelectedId
+                );
+
+            StateHasChanged();
+        }
+        catch (Exception)
+        {
+            throw;
+        }
+    }
+
+    private double NoOfDays = 7;
+
+    private string GetDueDateClass(DateTime dueDate)
+    {
+        try
+        {
+            // Passed due days
+            int totalDays =
+                (DateTime.Today - dueDate.Date).Days;
+
+            // Highlight overdue rows
+            if (totalDays >= NoOfDays && NoOfDays > 0)
+            {
+                return "due-red";
+            }
+
+            return "";
+        }
+        catch
+        {
+            return "";
+        }
+    }
+
+
+    // EXPORT
+    private async Task OnPrintPendingTrack()
+    {
+        try
+        {
+            isProcessing = true;
+
+            if (PoPendingDetailsVMs == null || !PoPendingDetailsVMs.Any())
+            {
+                await _JS.ToastrWarning("No records available to export.");
+                return;
+            }
+
+            string[] headers =
+            {
+                "Name",
+                "PO No",
+                "PO Date",
+                "Item Code",
+                "Item Name",
+                "Qty",
+                "Bal Qty",
+                "Stock Qty",
+                "Due Date",
+                "HSN Code"
+            };
+
+            var exportData = PoPendingDetailsVMs
+                .Select(x => new
+                {
+                    x.Name,
+                    x.PoNo,
+                    PODate = x.PoDate.ToString("dd-MM-yyyy"),
+                    x.ItemCode,
+                    x.ItemName,
+                    x.Qty,
+                    x.BalQty,
+                    x.StockQty,
+                    DueDate = x.DueDate.ToString("dd-MM-yyyy"),
+                    x.HSNCode
+                })
+                .ToList<object>();
+
+            var fileBytes =
+                await excelTemplateService.CreateTemplateAsync(
+                    sheetName: "PO Pending Track",
+                    headers: headers,
+                    sampleData: exportData
+                );
+
+            var base64 =
+                Convert.ToBase64String(fileBytes);
+
+            await _JS.InvokeVoidAsync("downloadExcelFile",base64,"PoPendingTrack.xlsx");
+        }
+        catch (Exception)
+        {
+            await _JS.ToastrError("Export failed." );
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+}

@@ -1,7 +1,7 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<Report ScriptLanguage="CSharp" ReportInfo.Created="03/28/2026 13:02:19" ReportInfo.Modified="05/07/2026 17:35:02" ReportInfo.CreatorVersion="2026.1.4.0">
+<Report ScriptLanguage="CSharp" ReportInfo.Created="03/28/2026 13:02:19" ReportInfo.Modified="05/09/2026 14:15:16" ReportInfo.CreatorVersion="2026.1.4.0">
   <Dictionary>
-    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlq2C5rfBekhIxQouaddX4EjwAuvpzuVmLRp+80E8RE0yTkKI0fWgP2Pm+sp6F6gh3UFbtHHaCtxsB6PV9V34e+z2vZaCbJj6lOSuezYKL/XyRLcpSyE3GFN5waJ8R9ts/lHuZ2FevEq3Q+QXvwWndfv8NMAlk/9UqdAaONIbbmTbmcy31S0AG+eo161mvtBK6T5tfog2e9u8i2jjGQUUGkyxTpH9T28lzAwnXmTWRi/Ng=">
+    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlq2C5rfBekhIxQouaddX4EjwAuvpzuVmLRp+80E8RE0yTkKI0fWgP2Pm+sp6F6gh3UFbtHHaCtxsB6PV9V34e+z2vZaCbJj6lOSuezYKL/XyRLcpSyE3GFN5waJ8R9ts/lHuZ2FevEq3Q+QXvwWndfv8NMAlk/9UqdAaONIbbmTbmcy31S0AG+eo161mvtBK6T5tfog2e9u8i2jjGQUUGky+J7RlwEIhsMFWTUa6T7qAc=">
       <ProcedureDataSource Name="Sp_Print_CompanyDetails" DataType="System.Int32" Enabled="true" TableName="Sp_Print_CompanyDetails" SelectCommand="Sp_Print_CompanyDetails">
         <Column Name="CompanyName" DataType="System.String"/>
         <Column Name="RegisteredAddress" DataType="System.String"/>
@@ -153,7 +153,7 @@
           </TableCell>
         </TableRow>
       </TableObject>
-      <TextObject Name="Text52" Left="202.45" Top="57.15" Width="327.95" Height="28.35" Text="Documented Information – Quality" HorzAlign="Center" Font="Arial, 12pt, style=Bold"/>
+      <TextObject Name="Text52" Left="202.45" Top="57.15" Width="327.95" Height="28.35" Text="Title :- Incoming  Inspection Report" HorzAlign="Center" Font="Arial, 12pt, style=Bold"/>
       <TextObject Name="Text53" Left="4.45" Top="106.95" Width="127" Height="18.9" Text="Customer Name : " Font="Arial, 10pt, style=Bold"/>
       <LineObject Name="Line23" Left="190" Top="38.35" Width="340.2"/>
       <TextObject Name="Text55" Left="121.1" Top="107.5" Width="400.25" Height="18.9" Text="[Sp_Print_LabourSCN.CustName]" Font="Arial, 10pt"/>

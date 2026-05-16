@@ -1,9 +1,10 @@
 ﻿using ClosedXML.Excel;
-using V.SMART.Shared.Services;
 using System.Data;
-using static System.Runtime.InteropServices.JavaScript.JSType;
-using V.SMART.Shared.Data.Master.Company_Module;
+using System.Reflection;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService;
+using V.SMART.Shared.Data.Master.Company_Module;
+using V.SMART.Shared.Services;
+using static System.Runtime.InteropServices.JavaScript.JSType;
 
 public class ExcelExportService
 {
@@ -180,34 +181,92 @@ public class ExcelExportService
         }
     }
 
+    //private DataTable ToDataTable<T>(List<T> items)
+    //{
+    //    try
+    //    {
+    //        var table = new DataTable(typeof(T).Name);
+    //        var props = typeof(T).GetProperties();
+
+    //        foreach (var prop in props)
+    //        {
+    //            table.Columns.Add(prop.Name, Nullable.GetUnderlyingType(prop.PropertyType) ?? prop.PropertyType);
+    //        }
+
+    //        foreach (var item in items)
+    //        {
+    //            var values = new object[props.Length];
+    //            for (int i = 0; i < props.Length; i++)
+    //            {
+    //                values[i] = props[i].GetValue(item, null);
+    //            }
+    //            table.Rows.Add(values);
+    //        }
+
+    //        return table;
+    //    }
+    //    catch (Exception ex)
+    //    {
+    //        _logger.LogDeveloperError(ex, "Error in ExcelExportService on ToDataTable method");
+    //        return null;
+    //    }
+    //}
+
     private DataTable ToDataTable<T>(List<T> items)
     {
-        try
-        {
-            var table = new DataTable(typeof(T).Name);
-            var props = typeof(T).GetProperties();
+        DataTable dataTable = new DataTable();
 
-            foreach (var prop in props)
+        if (items == null || !items.Any())
+            return dataTable;
+
+        if (items.First() is Dictionary<string, object>)
+        {
+            var dictItems = items
+                .Cast<Dictionary<string, object>>()
+                .ToList();
+
+            // CREATE COLUMNS
+            foreach (var key in dictItems.First().Keys)
             {
-                table.Columns.Add(prop.Name, Nullable.GetUnderlyingType(prop.PropertyType) ?? prop.PropertyType);
+                dataTable.Columns.Add(key);
             }
 
-            foreach (var item in items)
+            // CREATE ROWS
+            foreach (var dict in dictItems)
             {
-                var values = new object[props.Length];
-                for (int i = 0; i < props.Length; i++)
+                var row = dataTable.NewRow();
+
+                foreach (var key in dict.Keys)
                 {
-                    values[i] = props[i].GetValue(item, null);
+                    row[key] = dict[key] ?? DBNull.Value;
                 }
-                table.Rows.Add(values);
+
+                dataTable.Rows.Add(row);
             }
 
-            return table;
+            return dataTable;
         }
-        catch (Exception ex)
+
+       
+        PropertyInfo[] properties = typeof(T).GetProperties();
+
+        foreach (PropertyInfo prop in properties)
         {
-            _logger.LogDeveloperError(ex, "Error in ExcelExportService on ToDataTable method");
-            return null;
+            Type colType = Nullable.GetUnderlyingType(prop.PropertyType)
+                           ?? prop.PropertyType;
+
+            dataTable.Columns.Add(prop.Name, colType);
         }
+
+        foreach (T item in items)
+        {
+            var values = properties
+                .Select(p => p.GetValue(item) ?? DBNull.Value)
+                .ToArray();
+
+            dataTable.Rows.Add(values);
+        }
+
+        return dataTable;
     }
 }

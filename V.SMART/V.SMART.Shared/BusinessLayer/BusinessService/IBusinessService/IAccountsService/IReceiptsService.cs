@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.Data.Master.Company_Module;
 using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
 
 namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IAccountsService
@@ -35,6 +36,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IAccount
         ///////////////adavacnce//////////////
         Task<List<PartyVM>> GetVendorsByPurchaseTypeAdvacnceAsync(string type, string paymentType);
         Task<List<PartyVM>> GetCustomerByReceiptTypeAdvacnceAsync(string type, string paymentType);
+        Task<Companydetails?> GetCompanyDetailsAsync();
 
     }
 }

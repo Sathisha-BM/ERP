@@ -170,15 +170,17 @@
 
         /// SNS<summary>
         [Precision(18, 3)]
-        [Range(0, 100, ErrorMessage = "LabourPricePerHour must be between 0 and 100")]
+    
+        [Range(0, (double)decimal.MaxValue, ErrorMessage = "LabourPricePerHour must be a non-negative value.")]
         public decimal LabourPricePerHour { get; set; } = 0;
 
         [Precision(18, 3)]
-        [Range(0, 100, ErrorMessage = "LabourPricePerHour must be between 0 and 100")]
+        [Range(0, (double)decimal.MaxValue, ErrorMessage = "CycleTime must be a non-negative value.")]
         public decimal CycleTime { get; set; } = 60;
 
         [Precision(18, 3)]
-        [Range(0, 100, ErrorMessage = "LabourTimeMinutes must be between 0 and 100")]
+      
+        [Range(0, (double)decimal.MaxValue, ErrorMessage = "LabourTimeMinutes must be a non-negative value.")]
         public decimal LabourTimeMinutes { get; set; } = 0;
 
 
@@ -191,7 +193,8 @@
         public decimal AssemblyPrice { get; set; } = 0;
         public bool IsLabourItem { get; set; } = false;
 
-        [Range(0, 100, ErrorMessage = "HandlingCharges must be between 0 and 100%.")]
+    
+        [Range(0, (double)decimal.MaxValue, ErrorMessage = "HandlingCharges must be a non-negative value.")]
         public decimal HandlingCharges { get; set; } = 0;
 
         [Precision(18, 3)]

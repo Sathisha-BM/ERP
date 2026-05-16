@@ -2496,14 +2496,15 @@ else
                     return;
                 }
             }
-            if (!IsEinvoiceCancelRequired)
-            {
-                if (!string.IsNullOrEmpty(LabourInvoiceVM.ACKNO) && !string.IsNullOrEmpty(LabourInvoiceVM.IRNNo))
-                {
-                    await _js.ToastrWarning("Cannot delete this invoice. E-Invoice already exists for this invoice or its items.");
-                    return;
-                }
-            }
+
+            // if (!IsEinvoiceCancelRequired)
+            // {
+            //     if (!string.IsNullOrEmpty(LabourInvoiceVM.ACKNO) && !string.IsNullOrEmpty(LabourInvoiceVM.IRNNo))
+            //     {
+            //         await _js.ToastrWarning("Cannot delete this invoice. E-Invoice already exists for this invoice or its items.");
+            //         return;
+            //     }
+            // }
 
             if(LabourInvoiceVM.InvCancel)
             {

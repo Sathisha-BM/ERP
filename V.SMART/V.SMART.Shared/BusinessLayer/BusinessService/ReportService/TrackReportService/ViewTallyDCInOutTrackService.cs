@@ -1,4 +1,5 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -10,6 +11,7 @@ using V.SMART.Shared.Repository.IRepository;
 using V.SMART.Shared.Services;
 using V.SMART.Shared.ViewModels;
 using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
+using V.SMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel.LabourTrackViewModel;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.ReportService.TrackReportService
 {
@@ -113,7 +115,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ReportService.TrackReport
                         on gs.ItemId equals i.ItemId
 
                     where
-                        gs.TransType == "Out" && g.GRNDate.Date >= fromDate.Date
+                        gs.TransType == "In" && g.GRNDate.Date >= fromDate.Date
                                               && g.GRNDate.Date <= toDate.Date
                                               && (custId == 0 || g.CustId == custId)
 
@@ -153,7 +155,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ReportService.TrackReport
                         on gs.ItemId equals i.ItemId
 
                     where
-                        gs.TransType == "In" && g.DcDate.Date >= fromDate.Date
+                        gs.TransType == "Out" && g.DcDate.Date >= fromDate.Date
                                              && g.DcDate.Date <= toDate.Date
                                              && (g.VendorCode==0 || VendorCode== VendorCode)
 
@@ -175,6 +177,64 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ReportService.TrackReport
             {
                 await _logs.LogDeveloperError(ex, $"Failed to load GetItemsBySupplier");
                 return null;
+            }
+        }
+        public async Task<List<LabourDcInOutTallyVM>> GetViewTallyDcInOutByCustomerAsync(DateTime fromDate, DateTime toDate, int? custId, int? itemId)
+        {
+            try
+            {
+                var result = await _report.ExecuteAsync<LabourDcInOutTallyVM>(
+                    "Sp_GetLabourDcInOutTrack",
+
+                    new SqlParameter("@FromDate", fromDate),
+
+                    new SqlParameter("@ToDate", toDate),
+
+                    new SqlParameter("@CustId",
+                        custId.HasValue ? custId : 0),
+
+                    new SqlParameter("@ItemId",
+                        itemId.HasValue ? itemId : 0)
+                );
+
+                return result.ToList();
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(
+                    ex,
+                    "Failed to load GetViewTallyDcInOutAsync");
+
+                return new List<LabourDcInOutTallyVM>();
+            }
+        }
+        public async Task<List<SubContractDcInOutVM>> GetViewTallyDcInOutBySupplierAsync(DateTime fromDate, DateTime toDate, int? SupplyId, int? itemId)
+        {
+            try
+            {
+                var result = await _report.ExecuteAsync<SubContractDcInOutVM>(
+                    "Sp_GetSubContractDcInOutTrack",
+
+                    new SqlParameter("@FromDate", fromDate),
+
+                    new SqlParameter("@ToDate", toDate),
+
+                    new SqlParameter("@SupplyId",
+                        SupplyId.HasValue ? SupplyId : 0),
+
+                    new SqlParameter("@ItemId",
+                        itemId.HasValue ? itemId : 0)
+                );
+
+                return result.ToList();
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(
+                    ex,
+                    "Failed to load GetViewTallyDcInOutBySupplierAsync");
+
+                return new List<SubContractDcInOutVM>();
             }
         }
     }

@@ -1,5 +1,6 @@
 ﻿using IQSMART.Shared.Data.AccountsModule;
 using IQSMART.Shared.Data.OutSourcing.Debit_Note;
+using IQSMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel;
 using Microsoft.EntityFrameworkCore;
 using System.Reflection.Emit;
 using V.SMART.Shared.Data.Configuration;
@@ -72,6 +73,7 @@ using V.SMART.Shared.Data.SalesAndLabour_Module.SalesQuotation;
 using V.SMART.Shared.Data.Utilities;
 using V.SMART.Shared.Data.Utilities.Correspondence;
 using V.SMART.Shared.Pages.Report_Module_Pages.TrackReports_Pages;
+using V.SMART.Shared.ViewModels.ReportViewModel.AnalysisReportViewModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.CreditNoteListViewModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.DebitNoteListViewModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.GRNPendingVM;
@@ -356,6 +358,7 @@ namespace V.SMART.Shared.Data
         public DbSet<ReceiptsSub> ReceiptsSub { get; set; }
 
 
+        public DbSet<PoPendingDetailsVM> PoPendingDetailsVM { get; set; }
         protected override void OnModelCreating(ModelBuilder builder)
         {
 
@@ -761,6 +764,34 @@ namespace V.SMART.Shared.Data
                 entity.HasNoKey();
                 entity.ToView(null); // query type only
             });
+            builder.Entity<StockLedgerReportVM>(entity =>
+            {
+                entity.HasNoKey();
+                entity.ToView(null); // query type only
+            });
+            builder.Entity<StockAnalysisVM>(entity =>
+            {
+                entity.HasNoKey();
+                entity.ToView(null); // query type only
+            });
+            builder.Entity<LabourDcInOutTallyVM>(entity =>
+            {
+                entity.HasNoKey();
+                entity.ToView(null); // query type only
+            });
+            builder.Entity<SubContractDcInOutVM>(entity =>
+            {
+                entity.HasNoKey();
+                entity.ToView(null); // query type only
+            });
+
+            builder.Entity<ComboModelVM>().HasNoKey();
+
+            builder.Entity<PoPendingDetailsVM>(entity =>
+            {
+                entity.HasNoKey();
+                entity.ToView(null);
+            });
 
 
             //Accounts
@@ -945,7 +976,10 @@ namespace V.SMART.Shared.Data
                 new Screens { Id = 108, ScreenCode = 108, ScreenName = "Receipts", IsPrintRequired = false },
                 new Screens { Id = 109, ScreenCode = 109, ScreenName = "Fundtransactions", IsPrintRequired = false },
 
-                new Screens { Id = 110, ScreenCode = 110, ScreenName = "Dashbord", IsPrintRequired = false }
+                new Screens { Id = 110, ScreenCode = 110, ScreenName = "Dashbord", IsPrintRequired = false },
+                new Screens { Id = 111, ScreenCode = 111, ScreenName = "Stock Ledger", IsPrintRequired = false },
+                new Screens { Id = 112, ScreenCode = 112, ScreenName = "Stock Analysis", IsPrintRequired = false },
+                new Screens { Id = 113, ScreenCode = 113, ScreenName = "ViewTallyDc-In-Out", IsPrintRequired = false }
 
             );
 
@@ -1224,6 +1258,15 @@ namespace V.SMART.Shared.Data
                     Display = "Process Selection",
                     Topic = "Need Process Selection Option",
                     Description = "When enabled, the system will provide an option in Labour Invoice to select process for recording process information.",
+                    Required = false
+                },
+                new ScreenManagement
+                {
+                    Id = 28,
+                    ScreenName = "Process",
+                    Display = "process Type Selection",
+                    Topic = "Need Process Type Selection Option",
+                    Description = "When enabled, a process selection textbox (Single, Multiple, Special, Standard) will be shown in the Process Screen for recording process details.",
                     Required = false
                 }
 

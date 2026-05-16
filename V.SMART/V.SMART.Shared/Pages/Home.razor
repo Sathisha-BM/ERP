@@ -1,6 +1,58 @@
 ﻿@page "/"
 @inject NavigationManager Nav
 
+<PageTitle>Home</PageTitle>
+
+<div class="row mt-4">
+    <div class="col-12">
+    </div>
+
+    <div class="col-12">
+        <div class="card mt-3">
+            <div class="card-body">
+                <AuthorizeView>
+                    <NotAuthorized>
+                        <span>
+                            You are not logged in.
+                            <a class="fw-bold text-primary" style="cursor:pointer"
+                               @onclick="GoLogin">click here</a> to login.
+                        </span>
+                    </NotAuthorized>
+
+                    <Authorized>
+                        <span>
+                            Logged in as <b>@context.User.Identity?.Name</b>.
+                            <a class="text-danger" style="cursor:pointer"
+                               @onclick="GoLogout">Click here</a> to logout.
+                        </span>
+                    </Authorized>
+                </AuthorizeView>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private void GoLogin()
+    {
+        Nav.NavigateTo("/login");
+    }
+
+    private void GoLogout()
+    {
+        Nav.NavigateTo("/logout", true);
+    }
+}
+
+
+
+
+@* // Do not Reove The Comented Code *@
+
+
+@* @page "/"
+@inject NavigationManager Nav
+
 <PageTitle>ERP Home — Business Suite</PageTitle>
 
 <div class="erp-wrapper">
@@ -263,3 +315,4 @@
     private void GoLogin() => Nav.NavigateTo("/login");
     private void GoLogout() => Nav.NavigateTo("/logout", true);
 }
+ *@

@@ -1026,7 +1026,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                         else
                         {
                             await _stockManagerService.IssueOrUpdateStockAsync(subVM.ItemId.Value, existingDc.IssueStoreId.Value, (subVM.Qty ?? 0), subVM.UnitPrice.Value,
-                                "", screenCode, subVM.DcSubId, existingDc.DcNo, existingDc.DcDate, null, false);
+                                "", screenCode, newSub.DcSubId, existingDc.DcNo, existingDc.DcDate, null, false);
                         }
                     }
                     else
