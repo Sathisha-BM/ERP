@@ -1,90 +1,319 @@
-﻿@* ══════════════════════════════════════════════
-   ProductionHome.razor — @page "/production-home"
-   ══════════════════════════════════════════════ *@
-@page "/production-home"
+﻿@page "/production-home"
 @inject NavigationManager Nav
+@inject ThemeStateService ThemeStateService
 
 <PageTitle>Production — ERP Suite</PageTitle>
 
-<div class="erp-wrapper">
-    <div class="orb orb-1" style="background:hsl(355,80%,60%);"></div>
-    <div class="orb orb-2" style="background:hsl(38,80%,60%);"></div>
-    <div class="orb orb-3" style="background:hsl(142,70%,55%);"></div>
+<div class="erp-wrapper @(isDark ? "dark" : "light")">
 
+    <!-- Ambient Orbs -->
+    <div class="erp-orb erp-orb-1"></div>
+    <div class="erp-orb erp-orb-2"></div>
+    <div class="erp-orb erp-orb-3"></div>
+
+    <!-- Breadcrumb -->
     <nav class="erp-breadcrumb mb-4">
-        <a @onclick='() => Nav.NavigateTo("/")' class="bc-link"><i class="bi bi-house-fill me-1"></i>Home</a>
-        <span class="bc-sep"><i class="bi bi-chevron-right"></i></span>
-        <span class="bc-active">Production</span>
+
+        <a class="erp-bc-link" @onclick='() => Nav.NavigateTo("/")'>
+            <i class="bi bi-house-fill me-1"></i>Home
+        </a>
+
+        <span class="erp-bc-sep">
+            <i class="bi bi-chevron-right"></i>
+        </span>
+
+        <span class="erp-bc-active">
+            Production
+        </span>
+
     </nav>
 
-    <div class="page-header-glass mb-5">
-        <div class="d-flex align-items-center gap-3">
-            <div class="page-header-icon" style="background:linear-gradient(135deg,hsl(355,70%,48%),hsl(15,80%,48%));">
+    <!-- Hero -->
+    <div class="erp-page-header mb-4">
+        <div class="erp-page-header-left">
+
+            <div class="erp-page-icon erp-icon-red">
                 <i class="bi bi-gear-wide-connected"></i>
             </div>
+
             <div>
-                <h1 class="page-header-title mb-1">Production / Shop Floor</h1>
-                <p class="page-header-sub mb-0">Assembly, component and daily production log</p>
+                <h1 class="erp-page-title">
+                    Production / Shop Floor
+                </h1>
+
+                <p class="erp-page-sub mb-0">
+                    Assembly · Component · Material Issue · Production Tracking
+                </p>
             </div>
+
         </div>
     </div>
 
+    <!-- ASSEMBLY -->
+    <div class="row g-4 mb-4">
+
+        <div class="col-12">
+            <div class="erp-group-divider">
+                <span>Assembly</span>
+            </div>
+        </div>
+
+        @foreach (var item in _assembly)
+        {
+            <div class="col-12 col-sm-6 col-xl-4">
+
+                <div class="erp-module-card position-relative"
+                     @onclick='() => Nav.NavigateTo("/" + item.CardHref)'>
+
+                    <!-- TOP RIGHT BUTTON -->
+                    <button class="erp-card-top-btn"
+                            @onclick:stopPropagation="true"
+                            @onclick='() => Nav.NavigateTo("/" + item.ButtonHref)'>
+
+                        Add
+
+                    </button>
+
+                    <!-- ICON -->
+                    <div class="erp-module-icon @item.Color">
+                        <i class="@item.Icon"></i>
+                    </div>
+
+                    <div class="erp-module-shine"></div>
+
+                    <!-- TITLE -->
+                    <h5 class="erp-module-title">
+                        @item.Label
+                    </h5>
+
+                    <!-- DESCRIPTION -->
+                    <p class="erp-module-desc">
+                        @item.Desc
+                    </p>
+
+                    <!-- ARROW -->
+                    <div class="erp-module-arrow">
+                        <i class="bi bi-arrow-right-short"></i>
+                    </div>
+
+                </div>
+
+            </div>
+        }
+
+    </div>
+
+    <!-- COMPONENT -->
+    <div class="row g-4 mb-4">
+
+        <div class="col-12">
+            <div class="erp-group-divider">
+                <span>Component</span>
+            </div>
+        </div>
+
+        @foreach (var item in _component)
+        {
+            <div class="col-12 col-sm-6 col-xl-4">
+
+                <div class="erp-module-card position-relative"
+                     @onclick='() => Nav.NavigateTo("/" + item.CardHref)'>
+
+                    <button class="erp-card-top-btn"
+                            @onclick:stopPropagation="true"
+                            @onclick='() => Nav.NavigateTo("/" + item.ButtonHref)'>
+
+                        Add
+
+                    </button>
+
+                    <div class="erp-module-icon @item.Color">
+                        <i class="@item.Icon"></i>
+                    </div>
+
+                    <div class="erp-module-shine"></div>
+
+                    <h5 class="erp-module-title">
+                        @item.Label
+                    </h5>
+
+                    <p class="erp-module-desc">
+                        @item.Desc
+                    </p>
+
+                    <div class="erp-module-arrow">
+                        <i class="bi bi-arrow-right-short"></i>
+                    </div>
+
+                </div>
+
+            </div>
+        }
+
+    </div>
+
+    <!-- LOGS -->
     <div class="row g-4">
-        <div class="col-12"><div class="group-label-divider"><span>Assembly</span></div></div>
 
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="link-card" @onclick='() => Nav.NavigateTo("/productionIssueList")'>
-                <div class="link-dot" style="background:hsl(355,65%,48%);"></div>
-                <div class="link-card-body"><div class="link-title">Jobcard Material Issue Note</div><div class="link-path">/productionIssueList</div></div>
-                <i class="bi bi-arrow-right-short link-arr"></i>
-            </div>
-        </div>
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="link-card" @onclick='() => Nav.NavigateTo("/productionReturnAssyList")'>
-                <div class="link-dot" style="background:hsl(355,65%,48%);"></div>
-                <div class="link-card-body"><div class="link-title">Goods Received Note</div><div class="link-path">/productionReturnAssyList</div></div>
-                <i class="bi bi-arrow-right-short link-arr"></i>
-            </div>
-        </div>
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="link-card" @onclick='() => Nav.NavigateTo("/productionAssySCNList")'>
-                <div class="link-dot" style="background:hsl(355,65%,48%);"></div>
-                <div class="link-card-body"><div class="link-title">Store Credit Note</div><div class="link-path">/productionAssySCNList</div></div>
-                <i class="bi bi-arrow-right-short link-arr"></i>
+        <div class="col-12">
+            <div class="erp-group-divider">
+                <span>Logs</span>
             </div>
         </div>
 
-        <div class="col-12"><div class="group-label-divider"><span>Component</span></div></div>
+        @foreach (var item in _logs)
+        {
+            <div class="col-12 col-sm-6 col-xl-4">
 
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="link-card" @onclick='() => Nav.NavigateTo("/productionCompIssueList")'>
-                <div class="link-dot" style="background:hsl(38,80%,48%);"></div>
-                <div class="link-card-body"><div class="link-title">Product Material Issue Note</div><div class="link-path">/productionCompIssueList</div></div>
-                <i class="bi bi-arrow-right-short link-arr"></i>
-            </div>
-        </div>
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="link-card" @onclick='() => Nav.NavigateTo("/productionCompReturnList")'>
-                <div class="link-dot" style="background:hsl(38,80%,48%);"></div>
-                <div class="link-card-body"><div class="link-title">Goods Received Note</div><div class="link-path">/productionCompReturnList</div></div>
-                <i class="bi bi-arrow-right-short link-arr"></i>
-            </div>
-        </div>
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="link-card" @onclick='() => Nav.NavigateTo("/productionCompSCNList")'>
-                <div class="link-dot" style="background:hsl(38,80%,48%);"></div>
-                <div class="link-card-body"><div class="link-title">Store Credit Note</div><div class="link-path">/productionCompSCNList</div></div>
-                <i class="bi bi-arrow-right-short link-arr"></i>
-            </div>
-        </div>
+                <div class="erp-module-card position-relative"
+                     @onclick='() => Nav.NavigateTo("/" + item.CardHref)'>
 
-        <div class="col-12"><div class="group-label-divider"><span>Logs</span></div></div>
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="link-card" @onclick='() => Nav.NavigateTo("/productionLogList")'>
-                <div class="link-dot" style="background:hsl(142,65%,42%);"></div>
-                <div class="link-card-body"><div class="link-title">Daily Production Log</div><div class="link-path">/productionLogList</div></div>
-                <i class="bi bi-arrow-right-short link-arr"></i>
+                    <button class="erp-card-top-btn"
+                            @onclick:stopPropagation="true"
+                            @onclick='() => Nav.NavigateTo("/" + item.ButtonHref)'>
+
+                        Add
+
+                    </button>
+
+                    <div class="erp-module-icon @item.Color">
+                        <i class="@item.Icon"></i>
+                    </div>
+
+                    <div class="erp-module-shine"></div>
+
+                    <h5 class="erp-module-title">
+                        @item.Label
+                    </h5>
+
+                    <p class="erp-module-desc">
+                        @item.Desc
+                    </p>
+
+                    <div class="erp-module-arrow">
+                        <i class="bi bi-arrow-right-short"></i>
+                    </div>
+
+                </div>
+
             </div>
-        </div>
+        }
+
     </div>
+
 </div>
+
+@code {
+
+    private bool isDark;
+
+    protected override void OnInitialized()
+    {
+        isDark = ThemeStateService.IsDarkMode;
+        ThemeStateService.OnChange += ThemeChanged;
+    }
+
+    private void ThemeChanged()
+    {
+        isDark = ThemeStateService.IsDarkMode;
+        InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        ThemeStateService.OnChange -= ThemeChanged;
+    }
+
+    private readonly (
+        string CardHref,
+        string ButtonHref,
+        string Label,
+        string Desc,
+        string Icon,
+        string Color
+    )[] _assembly =
+    {
+        (
+            "productionIssueList",
+            "productionIssue",
+            "Jobcard Material Issue",
+            "Issue materials for assembly job cards",
+            "bi bi-box-arrow-up-right",
+            "ic-red"
+        ),
+
+        (
+            "productionReturnAssyList",
+            "productionReturnAssy",
+            "Goods Received Note",
+            "Track assembly production receipts",
+            "bi bi-box-seam-fill",
+            "ic-cyan"
+        ),
+
+        (
+            "productionAssySCNList",
+            "productionAssySCN",
+            "Store Credit Note",
+            "Manage assembly return credit notes",
+            "bi bi-journal-check",
+            "ic-purple"
+        ),
+    };
+
+    private readonly (
+        string CardHref,
+        string ButtonHref,
+        string Label,
+        string Desc,
+        string Icon,
+        string Color
+    )[] _component =
+    {
+        (
+            "productionCompIssueList",
+            "productionCompIssue",
+            "Product Material Issue",
+            "Issue materials for component production",
+            "bi bi-tools",
+            "ic-orange"
+        ),
+
+        (
+            "productionCompReturnList",
+            "productionCompReturn",
+            "Goods Received Note",
+            "Track component production inward entries",
+            "bi bi-box-fill",
+            "ic-green"
+        ),
+
+        (
+            "productionCompSCNList",
+            "productionCompSCN",
+            "Store Credit Note",
+            "Maintain component production credits",
+            "bi bi-file-earmark-minus-fill",
+            "ic-pink"
+        ),
+    };
+
+    private readonly (
+        string CardHref,
+        string ButtonHref,
+        string Label,
+        string Desc,
+        string Icon,
+        string Color
+    )[] _logs =
+    {
+        (
+            "productionLogList",
+            "productionLog",
+            "Daily Production Log",
+            "Monitor and record day-to-day production activity",
+            "bi bi-clipboard-data-fill",
+            "ic-teal"
+        ),
+    };
+}

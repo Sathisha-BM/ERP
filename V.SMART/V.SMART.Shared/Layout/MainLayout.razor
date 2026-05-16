@@ -7,15 +7,19 @@
 @inject AuthenticationStateProvider AuthStateProvider
 @inject IUserThemePreferenceService UserThemePreferenceService
 
-
 <MudThemeProvider Theme="@MyTheme" @bind-IsDarkMode="_isDarkMode" />
 <MudPopoverProvider />
 <MudDialogProvider />
 <MudSnackbarProvider />
 
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+<div class="orb orb-3"></div>
+
 <MudLayout Class="@($"vs-layout {(_isDarkMode ? "mud-theme-dark" : "")}")">
 
     <MudAppBar Elevation="0" Dense="true" Class="vs-appbar">
+
         <MudIconButton Icon="@Icons.Material.Filled.Menu"
                        Size="Size.Medium"
                        Color="Color.Inherit"
@@ -34,16 +38,16 @@
                          Variant="Variant.Outlined"
                          Size="Size.Small"
                          Class="vs-header-chip">
-                  
-                        Bhargavi Soft-Tech Pvt Ltd
-                    
+                    Bhargavi Soft-Tech Pvt Ltd
                 </MudChip>
             </div>
         </div>
 
         <MudSpacer />
 
-        <MudIconButton Icon="@(_isDarkMode? Icons.Material.Filled.LightMode : Icons.Material.Filled.DarkMode)"
+        <MudIconButton Icon="@(_isDarkMode
+                                                        ? Icons.Material.Filled.LightMode
+                                                        : Icons.Material.Filled.DarkMode)"
                        Color="Color.Inherit"
                        Size="Size.Medium"
                        Class="me-2 vs-theme-toggle"
@@ -56,27 +60,37 @@
                  Class="vs-header-chip">
             V.SMART
         </MudChip>
+
     </MudAppBar>
 
+    <!-- EDGE HOVER ZONE -->
+    <div class="vs-edge-hover-zone" @onmouseover="EdgeMouseOver"></div>
+
+    <!-- DRAWER -->
     <MudDrawer @bind-Open="_drawerOpen"
                ClipMode="DrawerClipMode.Always"
                Elevation="0"
                Width="300px"
-               Class="vs-drawer">
+               Class="vs-drawer"
+               @onmouseover="DrawerMouseOver"
+               @onmouseout="DrawerMouseOut">
         <NavMenu />
     </MudDrawer>
 
+    <!-- MAIN -->
     <MudMainContent Class="vs-main">
         <div class="vs-content-shell">
             @Body
         </div>
     </MudMainContent>
+
 </MudLayout>
 
 @code {
 
     private bool _drawerOpen = false;
     private bool _isDarkMode = false;
+    private bool _mouseOverDrawer = false;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -86,14 +100,12 @@
             ThemeStateService.SetTheme(_isDarkMode);
             StateHasChanged();
 
-            await UserThemePreferenceService
-                .SyncThemeFromDatabaseAsync(
-                    value =>
-                    {
-                        _isDarkMode = value;
-                        ThemeStateService.SetTheme(value);
-                        InvokeAsync(StateHasChanged);
-                    });
+            await UserThemePreferenceService.SyncThemeFromDatabaseAsync(value =>
+            {
+                _isDarkMode = value;
+                ThemeStateService.SetTheme(value);
+                InvokeAsync(StateHasChanged);
+            });
         }
     }
 
@@ -103,9 +115,9 @@
         {
             Primary = "#14b8a6",
             Secondary = "#7c3aed",
-            AppbarBackground = "#1a4e6e",   // deep navy — matches CSS gradient base
+            AppbarBackground = "#1a4e6e",
             AppbarText = "#ffffff",
-            DrawerBackground = "#1a3f62",   // deep navy sidebar base
+            DrawerBackground = "#1a3f62",
             DrawerText = "#ffffff",
             Surface = "#ffffff",
             Background = "#eaf0f8",
@@ -115,16 +127,15 @@
             DrawerIcon = "rgba(255,255,255,0.55)",
             ActionDefault = "#64748b"
         },
-
         PaletteDark = new PaletteDark()
         {
             Primary = "#14b8a6",
             Secondary = "#a78bfa",
             Background = "#0a0f1e",
             Surface = "#111827",
-            AppbarBackground = "#0d1526",   // dark base; CSS glass layer sits on top
+            AppbarBackground = "#0d1526",
             AppbarText = "#f1f5f9",
-            DrawerBackground = "#080c1a",   // dark sidebar base
+            DrawerBackground = "#080c1a",
             DrawerText = "#e2e8f0",
             TextPrimary = "#f1f5f9",
             TextSecondary = "#94a3b8",
@@ -134,9 +145,25 @@
         }
     };
 
-    private void DrawerToggle()
+    private void DrawerToggle() => _drawerOpen = !_drawerOpen;
+    private void EdgeMouseOver() => _drawerOpen = true;
+
+    private async void DrawerMouseOver()
     {
-        _drawerOpen = !_drawerOpen;
+        _mouseOverDrawer = true;
+        _drawerOpen = true;
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async void DrawerMouseOut()
+    {
+        _mouseOverDrawer = false;
+        await Task.Delay(300);
+        if (!_mouseOverDrawer)
+        {
+            _drawerOpen = false;
+            await InvokeAsync(StateHasChanged);
+        }
     }
 
     private async Task ToggleTheme()

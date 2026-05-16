@@ -2,6 +2,10 @@
 
 <div class="vs-nav-shell">
 
+    <div class="erp-orb erp-orb-1"></div>
+    <div class="erp-orb erp-orb-2"></div>
+    <div class="erp-orb erp-orb-3"></div>
+
     <!-- ── Sidebar Header ── -->
     <div class="vs-nav-header">
         <div class="vs-nav-header-inner">
@@ -23,18 +27,13 @@
                 Home
             </MudNavLink>
 
-@*             <MudNavLink Href="/dashboard"
-                        Match="NavLinkMatch.All"
-                        Icon="@Icons.Material.Filled.SpaceDashboard">
-                Dashboard
-            </MudNavLink> *@
-
             <AuthorizeView Roles="Administrator,ERPAdmin,User">
                 <Authorized>
 
                     <div class="vs-nav-section-label">Core Modules</div>
 
                     <MudNavGroup Title="Master" Icon="@Icons.Material.Filled.MenuBook">
+
                         <MudNavGroup Title="Admin Master" Icon="@Icons.Material.Filled.AdminPanelSettings">
                             <MudNavLink Href="user">User Master</MudNavLink>
                             <MudNavLink Href="userRights">User Rights Master</MudNavLink>
@@ -62,7 +61,7 @@
                             <MudNavLink Href="customer">Customer Master</MudNavLink>
                             <MudNavLink Href="vendor">Vendor Master</MudNavLink>
                             <MudNavLink Href="machineList">Machine Master</MudNavLink>
-                            <MudNavLink Href="terms-and-conditions">Terms & Conditions Master</MudNavLink>
+                            <MudNavLink Href="terms-and-conditions">Terms &amp; Conditions Master</MudNavLink>
                             <MudNavLink Href="state">States Master</MudNavLink>
                             <MudNavLink Href="master-upload">Master Upload</MudNavLink>
                             <MudNavLink Href="contractReviewMasterList">Contract Review Master</MudNavLink>
@@ -94,6 +93,7 @@
                         <MudNavLink Href="myCompany" Icon="@Icons.Material.Filled.Business">
                             My Company Details
                         </MudNavLink>
+
                     </MudNavGroup>
 
                     <div class="vs-nav-section-label">Operations</div>
@@ -163,7 +163,7 @@
                         <MudNavLink Href="assemblyReqAnalysis">Assembly Requirement Analysis</MudNavLink>
                     </MudNavGroup>
 
-                    <div class="vs-nav-section-label">Warehouse & QC</div>
+                    <div class="vs-nav-section-label">Warehouse &amp; QC</div>
 
                     <MudNavGroup Title="Inventory / Stock" Icon="@Icons.Material.Filled.Warehouse">
                         <MudNavLink Href="stockPosition">Stock Position (Internal)</MudNavLink>
@@ -187,10 +187,10 @@
                         <MudNavLink Href="MaintenanceSchedule">Machine Maintenance Schedule</MudNavLink>
                         <MudNavLink Href="MaintenanceProcess">Machine Maintenance Process</MudNavLink>
                         <MudNavLink Href="BreakdownMaintenance">Machine Breakdown Maintenance</MudNavLink>
-                        <MudNavLink Href="CalibrationMaintenance">Gauges Calibration History & Maintenance</MudNavLink>
+                        <MudNavLink Href="CalibrationMaintenance">Gauges Calibration History &amp; Maintenance</MudNavLink>
                     </MudNavGroup>
 
-                    <div class="vs-nav-section-label">People & Finance</div>
+                    <div class="vs-nav-section-label">People &amp; Finance</div>
 
                     <MudNavGroup Title="Human Resource" Icon="@Icons.Material.Filled.People">
                         <MudNavLink Href="leaveApplication">Leave Application</MudNavLink>
@@ -212,26 +212,17 @@
 
                     <MudNavGroup Title="Reports" Icon="@Icons.Material.Filled.MenuBook">
                         <MudNavGroup Title="Track Reports" Icon="@Icons.Material.Filled.AdminPanelSettings">
-                            <MudNavLink Href="SalesTrack" Icon="@Icons.Material.Filled.ShowChart">
-                                Sales Track
-                            </MudNavLink>
-                            <MudNavLink Href="labourTrack" Icon="@Icons.Material.Filled.Engineering">
-                                Labour Track
-                            </MudNavLink>
-                            <MudNavLink Href="dc-inout-report" Icon="@Icons.Material.Filled.Engineering">
-                                Tally DC Inwards & Outwards
-                            </MudNavLink>
+                            <MudNavLink Href="SalesTrack" Icon="@Icons.Material.Filled.ShowChart">Sales Track</MudNavLink>
+                            <MudNavLink Href="labourTrack" Icon="@Icons.Material.Filled.Engineering">Labour Track</MudNavLink>
+                            <MudNavLink Href="dc-inout-report" Icon="@Icons.Material.Filled.Engineering">Tally DC Inwards &amp; Outwards</MudNavLink>
                         </MudNavGroup>
-
                         <MudNavGroup Title="Analysis Reports" Icon="@Icons.Material.Filled.EventNote">
                             <MudNavLink Href="StockLedger">Stock Ledger</MudNavLink>
                             <MudNavLink Href="StockAnalysis">Stock Analysis</MudNavLink>
                         </MudNavGroup>
-
-                        <MudNavGroup Title="Po Pending Report" Icon=@Icons.Material.Filled.PendingActions">
+                        <MudNavGroup Title="Po Pending Report" Icon="@Icons.Material.Filled.PendingActions">
                             <MudNavLink Href="SalesPoPending">Po Pending List</MudNavLink>
                         </MudNavGroup>
-
                     </MudNavGroup>
 
                     <MudNavLink Href="instantSearch" Icon="@Icons.Material.Filled.ManageSearch">
@@ -241,10 +232,9 @@
                 </Authorized>
 
                 <NotAuthorized>
-                    <MudNavLink Href="login" Icon="@Icons.Material.Filled.Login">
-                        Login
-                    </MudNavLink>
+                    <MudNavLink Href="login" Icon="@Icons.Material.Filled.Login">Login</MudNavLink>
                 </NotAuthorized>
+
             </AuthorizeView>
 
         </MudNavMenu>

@@ -1,70 +1,157 @@
 ﻿@page "/admin-master"
 @inject NavigationManager Nav
+@inject ThemeStateService ThemeStateService
 
 <PageTitle>Admin Master — ERP Suite</PageTitle>
 
-<div class="erp-wrapper">
+<div class="erp-wrapper @(isDark ? "dark" : "light")">
 
-    <div class="orb orb-1"></div>
-    <div class="orb orb-2"></div>
-    <div class="orb orb-3"></div>
+    <!-- Ambient Orbs -->
+    <div class="erp-orb erp-orb-1"></div>
+    <div class="erp-orb erp-orb-2"></div>
+    <div class="erp-orb erp-orb-3"></div>
 
+    <!-- Breadcrumb -->
     <nav class="erp-breadcrumb mb-4">
-        <a @onclick='() => Nav.NavigateTo("/")' class="bc-link">
+        <a class="erp-bc-link" @onclick='() => Nav.NavigateTo("/")'>
             <i class="bi bi-house-fill me-1"></i>Home
         </a>
-        <span class="bc-sep"><i class="bi bi-chevron-right"></i></span>
-        <a @onclick='() => Nav.NavigateTo("/master-home")' class="bc-link">Master</a>
-        <span class="bc-sep"><i class="bi bi-chevron-right"></i></span>
-        <span class="bc-active">Admin Master</span>
+
+        <span class="erp-bc-sep">
+            <i class="bi bi-chevron-right"></i>
+        </span>
+
+        <a class="erp-bc-link" @onclick='() => Nav.NavigateTo("/master-home")'>
+            Master
+        </a>
+
+        <span class="erp-bc-sep">
+            <i class="bi bi-chevron-right"></i>
+        </span>
+
+        <span class="erp-bc-active">
+            Admin Master
+        </span>
     </nav>
 
-    <div class="page-header-glass mb-5">
-        <div class="d-flex align-items-center gap-3">
-            <div class="page-header-icon">
-                <i class="bi bi-shield-shaded"></i>
-            </div>
+    <!-- Hero -->
+     <div class="erp-page-header mb-4">
+        <div class="erp-page-header-left">
+            <div class="erp-page-icon erp-icon-green"><i class="bi bi-shield-lock-fill"></i></div>
             <div>
-                <h1 class="page-header-title mb-1">Admin Master</h1>
-                <p class="page-header-sub mb-0">User accounts, access rights and authority levels</p>
+                <h1 class="erp-page-title"> Admin Master</h1>
+                <p class="erp-page-sub mb-0"> User management · Access control · Authorization setup</p>
             </div>
         </div>
     </div>
 
-    <div class="row g-3">
 
-        <div class="col-12 col-sm-6 col-xl-4">
-            <div class="link-card" @onclick='() => Nav.NavigateTo("/user")'>
-                <div class="link-dot"></div>
-                <div class="link-card-body">
-                    <div class="link-title">User Master</div>
-                    <div class="link-path">/user</div>
-                </div>
-                <i class="bi bi-arrow-right-short link-arr"></i>
-            </div>
-        </div>
+    <!-- Cards -->
+    <div class="row g-4">
 
-        <div class="col-12 col-sm-6 col-xl-4">
-            <div class="link-card" @onclick='() => Nav.NavigateTo("/userRights")'>
-                <div class="link-dot"></div>
-                <div class="link-card-body">
-                    <div class="link-title">User Rights Master</div>
-                    <div class="link-path">/userRights</div>
-                </div>
-                <i class="bi bi-arrow-right-short link-arr"></i>
-            </div>
-        </div>
+        @foreach (var item in _links)
+        {
+            <div class="col-12 col-sm-6 col-xl-4">
 
-        <div class="col-12 col-sm-6 col-xl-4">
-            <div class="link-card" @onclick='() => Nav.NavigateTo("/userLevelAuthorization")'>
-                <div class="link-dot"></div>
-                <div class="link-card-body">
-                    <div class="link-title">Authority Manage Master</div>
-                    <div class="link-path">/userLevelAuthorization</div>
+                <!-- CARD CLICK -->
+                <div class="erp-module-card position-relative"
+                     @onclick='() => Nav.NavigateTo("/" + item.CardHref)'>
+
+                    <!-- TOP RIGHT BUTTON -->
+                    <button class="erp-card-top-btn"
+                            @onclick:stopPropagation="true"
+                            @onclick='() => Nav.NavigateTo("/" + item.ButtonHref)'>
+
+                        Add
+
+                    </button>
+
+                    <!-- ICON -->
+                    <div class="erp-module-icon @item.Color">
+                        <i class="@item.Icon"></i>
+                    </div>
+
+                    <div class="erp-module-shine"></div>
+
+                    <!-- TITLE -->
+                    <h5 class="erp-module-title">
+                        @item.Label
+                    </h5>
+
+                    <!-- DESCRIPTION -->
+                    <p class="erp-module-desc">
+                        @item.Desc
+                    </p>
+
+                    <!-- ARROW -->
+                    <div class="erp-module-arrow">
+                        <i class="bi bi-arrow-right-short"></i>
+                    </div>
+
                 </div>
-                <i class="bi bi-arrow-right-short link-arr"></i>
+
             </div>
-        </div>
+        }
 
     </div>
+
 </div>
+
+@code {
+
+    private bool isDark;
+
+    protected override void OnInitialized()
+    {
+        isDark = ThemeStateService.IsDarkMode;
+        ThemeStateService.OnChange += ThemeChanged;
+    }
+
+    private void ThemeChanged()
+    {
+        isDark = ThemeStateService.IsDarkMode;
+        InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        ThemeStateService.OnChange -= ThemeChanged;
+    }
+
+    private readonly (
+    string CardHref,
+    string ButtonHref,
+    string Label,
+    string Desc,
+    string Icon,
+    string Color
+        )[] _links =
+        {
+            (
+                "user-list",
+                "user",
+                "User Master",
+                "Create and manage ERP application users",
+                "bi bi-person-fill",
+                "ic-indigo"
+            ),
+
+            (
+                "user-rights-list",
+                "userRights",
+                "User Rights",
+                "Configure permissions and screen access",
+                "bi bi-shield-check",
+                "ic-cyan"
+            ),
+
+            (
+                "authorization-list",
+                "userLevelAuthorization",
+                "Authority Management",
+                "Manage approval hierarchy and authorization",
+                "bi bi-diagram-3-fill",
+                "ic-purple"
+            ),
+        };
+}

@@ -1,193 +1,373 @@
 ﻿@page "/purchase-home"
 @inject NavigationManager Nav
+@inject ThemeStateService ThemeStateService
 
 <PageTitle>Out Sourcing — ERP Suite</PageTitle>
 
-<div class="erp-wrapper">
+<div class="erp-wrapper @(isDark ? "dark" : "light")">
 
-    <div class="orb orb-1" style="background:hsl(38,80%,60%);"></div>
-    <div class="orb orb-2" style="background:hsl(195,70%,55%);"></div>
-    <div class="orb orb-3"></div>
+    <!-- Ambient Orbs -->
+    <div class="erp-orb erp-orb-1"></div>
+    <div class="erp-orb erp-orb-2"></div>
+    <div class="erp-orb erp-orb-3"></div>
 
+    <!-- Breadcrumb -->
     <nav class="erp-breadcrumb mb-4">
-        <a @onclick='() => Nav.NavigateTo("/")' class="bc-link">
+
+        <a class="erp-bc-link" @onclick='() => Nav.NavigateTo("/")'>
             <i class="bi bi-house-fill me-1"></i>Home
         </a>
-        <span class="bc-sep"><i class="bi bi-chevron-right"></i></span>
-        <span class="bc-active">Out Sourcing</span>
+
+        <span class="erp-bc-sep">
+            <i class="bi bi-chevron-right"></i>
+        </span>
+
+        <span class="erp-bc-active">
+            Out Sourcing
+        </span>
+
     </nav>
 
-    <div class="page-header-glass mb-5">
-        <div class="d-flex align-items-center gap-3">
-            <div class="page-header-icon" style="background:linear-gradient(135deg,hsl(38,80%,50%),hsl(25,85%,50%));">
+    <!-- Hero -->
+    <div class="erp-page-header mb-4">
+        <div class="erp-page-header-left">
+
+            <div class="erp-page-icon erp-icon-amber">
                 <i class="bi bi-bag-check-fill"></i>
             </div>
+
             <div>
-                <h1 class="page-header-title mb-1">Out Sourcing</h1>
-                <p class="page-header-sub mb-0">Purchase, sub-contract and vendor management</p>
+                <h1 class="erp-page-title">
+                    Out Sourcing
+                </h1>
+
+                <p class="erp-page-sub mb-0">
+                    Purchase · Procurement · Vendor · Sub Contract Management
+                </p>
             </div>
+
         </div>
     </div>
 
+    <!-- PROCUREMENT -->
+    <div class="row g-4 mb-4">
+
+        <div class="col-12">
+            <div class="erp-group-divider">
+                <span>Procurement</span>
+            </div>
+        </div>
+
+        @foreach (var item in _procurement)
+        {
+            <div class="col-12 col-sm-6 col-xl-4">
+
+                <div class="erp-module-card position-relative"
+                     @onclick='() => Nav.NavigateTo("/" + item.CardHref)'>
+
+                    <!-- TOP RIGHT BUTTON -->
+                    <button class="erp-card-top-btn"
+                            @onclick:stopPropagation="true"
+                            @onclick='() => Nav.NavigateTo("/" + item.ButtonHref)'>
+
+                        Add
+
+                    </button>
+
+                    <!-- ICON -->
+                    <div class="erp-module-icon @item.Color">
+                        <i class="@item.Icon"></i>
+                    </div>
+
+                    <div class="erp-module-shine"></div>
+
+                    <!-- TITLE -->
+                    <h5 class="erp-module-title">
+                        @item.Label
+                    </h5>
+
+                    <!-- DESCRIPTION -->
+                    <p class="erp-module-desc">
+                        @item.Desc
+                    </p>
+
+                    <!-- ARROW -->
+                    <div class="erp-module-arrow">
+                        <i class="bi bi-arrow-right-short"></i>
+                    </div>
+
+                </div>
+
+            </div>
+        }
+
+    </div>
+
+    <!-- PURCHASE -->
+    <div class="row g-4 mb-4">
+
+        <div class="col-12">
+            <div class="erp-group-divider">
+                <span>Purchase</span>
+            </div>
+        </div>
+
+        @foreach (var item in _purchase)
+        {
+            <div class="col-12 col-sm-6 col-xl-4">
+
+                <div class="erp-module-card position-relative"
+                     @onclick='() => Nav.NavigateTo("/" + item.CardHref)'>
+
+                    <button class="erp-card-top-btn"
+                            @onclick:stopPropagation="true"
+                            @onclick='() => Nav.NavigateTo("/" + item.ButtonHref)'>
+
+                        Add
+
+                    </button>
+
+                    <div class="erp-module-icon @item.Color">
+                        <i class="@item.Icon"></i>
+                    </div>
+
+                    <div class="erp-module-shine"></div>
+
+                    <h5 class="erp-module-title">
+                        @item.Label
+                    </h5>
+
+                    <p class="erp-module-desc">
+                        @item.Desc
+                    </p>
+
+                    <div class="erp-module-arrow">
+                        <i class="bi bi-arrow-right-short"></i>
+                    </div>
+
+                </div>
+
+            </div>
+        }
+
+    </div>
+
+    <!-- SUB CONTRACT -->
     <div class="row g-4">
 
-        <!-- Procurement Group -->
         <div class="col-12">
-            <div class="group-label-divider"><span>Procurement</span></div>
-        </div>
-
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="link-card" @onclick='() => Nav.NavigateTo("/materialRequisitionList")'>
-                <div class="link-dot" style="background:hsl(38,80%,48%);"></div>
-                <div class="link-card-body">
-                    <div class="link-title">Material Requisition / Indent</div>
-                    <div class="link-path">/materialRequisitionList</div>
-                </div>
-                <i class="bi bi-arrow-right-short link-arr"></i>
+            <div class="erp-group-divider">
+                <span>Sub Contract</span>
             </div>
         </div>
 
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="link-card" @onclick='() => Nav.NavigateTo("/EnquiryPurchase")'>
-                <div class="link-dot" style="background:hsl(38,80%,48%);"></div>
-                <div class="link-card-body">
-                    <div class="link-title">Enquiry</div>
-                    <div class="link-path">/EnquiryPurchase</div>
+        @foreach (var item in _subcon)
+        {
+            <div class="col-12 col-sm-6 col-xl-4">
+
+                <div class="erp-module-card position-relative"
+                     @onclick='() => Nav.NavigateTo("/" + item.CardHref)'>
+
+                    <button class="erp-card-top-btn"
+                            @onclick:stopPropagation="true"
+                            @onclick='() => Nav.NavigateTo("/" + item.ButtonHref)'>
+
+                        Add
+
+                    </button>
+
+                    <div class="erp-module-icon @item.Color">
+                        <i class="@item.Icon"></i>
+                    </div>
+
+                    <div class="erp-module-shine"></div>
+
+                    <h5 class="erp-module-title">
+                        @item.Label
+                    </h5>
+
+                    <p class="erp-module-desc">
+                        @item.Desc
+                    </p>
+
+                    <div class="erp-module-arrow">
+                        <i class="bi bi-arrow-right-short"></i>
+                    </div>
+
                 </div>
-                <i class="bi bi-arrow-right-short link-arr"></i>
+
             </div>
-        </div>
-
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="link-card" @onclick='() => Nav.NavigateTo("/purchaseQuoteList")'>
-                <div class="link-dot" style="background:hsl(38,80%,48%);"></div>
-                <div class="link-card-body">
-                    <div class="link-title">Vendor Quotation</div>
-                    <div class="link-path">/purchaseQuoteList</div>
-                </div>
-                <i class="bi bi-arrow-right-short link-arr"></i>
-            </div>
-        </div>
-
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="link-card" @onclick='() => Nav.NavigateTo("/rate-comparison")'>
-                <div class="link-dot" style="background:hsl(38,80%,48%);"></div>
-                <div class="link-card-body">
-                    <div class="link-title">Price Comparison</div>
-                    <div class="link-path">/rate-comparison</div>
-                </div>
-                <i class="bi bi-arrow-right-short link-arr"></i>
-            </div>
-        </div>
-
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="link-card" @onclick='() => Nav.NavigateTo("/PurchPOList")'>
-                <div class="link-dot" style="background:hsl(38,80%,48%);"></div>
-                <div class="link-card-body">
-                    <div class="link-title">Purchase Order</div>
-                    <div class="link-path">/PurchPOList</div>
-                </div>
-                <i class="bi bi-arrow-right-short link-arr"></i>
-            </div>
-        </div>
-
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="link-card" @onclick='() => Nav.NavigateTo("/debitNoteList")'>
-                <div class="link-dot" style="background:hsl(38,80%,48%);"></div>
-                <div class="link-card-body">
-                    <div class="link-title">Debit Note</div>
-                    <div class="link-path">/debitNoteList</div>
-                </div>
-                <i class="bi bi-arrow-right-short link-arr"></i>
-            </div>
-        </div>
-
-        <!-- Purchase -->
-        <div class="col-12">
-            <div class="group-label-divider"><span>Purchase</span></div>
-        </div>
-
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="link-card" @onclick='() => Nav.NavigateTo("/purchaseGRNList")'>
-                <div class="link-dot" style="background:hsl(195,70%,42%);"></div>
-                <div class="link-card-body">
-                    <div class="link-title">Goods Received Note</div>
-                    <div class="link-path">/purchaseGRNList</div>
-                </div>
-                <i class="bi bi-arrow-right-short link-arr"></i>
-            </div>
-        </div>
-
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="link-card" @onclick='() => Nav.NavigateTo("/purchaseSCNList")'>
-                <div class="link-dot" style="background:hsl(195,70%,42%);"></div>
-                <div class="link-card-body">
-                    <div class="link-title">Store Credit Note</div>
-                    <div class="link-path">/purchaseSCNList</div>
-                </div>
-                <i class="bi bi-arrow-right-short link-arr"></i>
-            </div>
-        </div>
-
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="link-card" @onclick='() => Nav.NavigateTo("/purchaseInvoiceList")'>
-                <div class="link-dot" style="background:hsl(195,70%,42%);"></div>
-                <div class="link-card-body">
-                    <div class="link-title">Tax Invoice</div>
-                    <div class="link-path">/purchaseInvoiceList</div>
-                </div>
-                <i class="bi bi-arrow-right-short link-arr"></i>
-            </div>
-        </div>
-
-        <!-- Sub Contract -->
-        <div class="col-12">
-            <div class="group-label-divider"><span>Sub Contract</span></div>
-        </div>
-
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="link-card" @onclick='() => Nav.NavigateTo("/subConDcOutList")'>
-                <div class="link-dot" style="background:hsl(270,65%,55%);"></div>
-                <div class="link-card-body">
-                    <div class="link-title">Delivery Challan</div>
-                    <div class="link-path">/subConDcOutList</div>
-                </div>
-                <i class="bi bi-arrow-right-short link-arr"></i>
-            </div>
-        </div>
-
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="link-card" @onclick='() => Nav.NavigateTo("/subConGrnList")'>
-                <div class="link-dot" style="background:hsl(270,65%,55%);"></div>
-                <div class="link-card-body">
-                    <div class="link-title">Goods Received Note</div>
-                    <div class="link-path">/subConGrnList</div>
-                </div>
-                <i class="bi bi-arrow-right-short link-arr"></i>
-            </div>
-        </div>
-
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="link-card" @onclick='() => Nav.NavigateTo("/subConScnList")'>
-                <div class="link-dot" style="background:hsl(270,65%,55%);"></div>
-                <div class="link-card-body">
-                    <div class="link-title">Store Credit Note</div>
-                    <div class="link-path">/subConScnList</div>
-                </div>
-                <i class="bi bi-arrow-right-short link-arr"></i>
-            </div>
-        </div>
-
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="link-card" @onclick='() => Nav.NavigateTo("/subConInvList")'>
-                <div class="link-dot" style="background:hsl(270,65%,55%);"></div>
-                <div class="link-card-body">
-                    <div class="link-title">Tax Invoice</div>
-                    <div class="link-path">/subConInvList</div>
-                </div>
-                <i class="bi bi-arrow-right-short link-arr"></i>
-            </div>
-        </div>
+        }
 
     </div>
+
 </div>
+
+@code {
+
+    private bool isDark;
+
+    protected override void OnInitialized()
+    {
+        isDark = ThemeStateService.IsDarkMode;
+        ThemeStateService.OnChange += ThemeChanged;
+    }
+
+    private void ThemeChanged()
+    {
+        isDark = ThemeStateService.IsDarkMode;
+        InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        ThemeStateService.OnChange -= ThemeChanged;
+    }
+
+    private readonly (
+        string CardHref,
+        string ButtonHref,
+        string Label,
+        string Desc,
+        string Icon,
+        string Color
+    )[] _procurement =
+    {
+        (
+            "materialRequisitionList",
+            "materialRequisition",
+            "Material Requisition",
+            "Create and track material indent requests",
+            "bi bi-card-checklist",
+            "ic-amber"
+        ),
+
+        (
+            "EnquiryPurchase",
+            "EnquiryPurchase",
+            "Purchase Enquiry",
+            "Manage supplier and purchase enquiries",
+            "bi bi-chat-left-dots-fill",
+            "ic-cyan"
+        ),
+
+        (
+            "purchaseQuoteList",
+            "purchaseQuote",
+            "Vendor Quotation",
+            "Handle supplier quotations and pricing",
+            "bi bi-receipt-cutoff",
+            "ic-purple"
+        ),
+
+        (
+            "rate-comparison",
+            "rate-comparison",
+            "Price Comparison",
+            "Compare vendor rates and quotations",
+            "bi bi-bar-chart-fill",
+            "ic-green"
+        ),
+
+        (
+            "PurchPOList",
+            "PurchPO",
+            "Purchase Order",
+            "Generate and manage purchase orders",
+            "bi bi-bag-check-fill",
+            "ic-indigo"
+        ),
+
+        (
+            "debitNoteList",
+            "debitNote",
+            "Debit Note",
+            "Manage supplier debit adjustments",
+            "bi bi-cash-coin",
+            "ic-red"
+        ),
+    };
+
+    private readonly (
+        string CardHref,
+        string ButtonHref,
+        string Label,
+        string Desc,
+        string Icon,
+        string Color
+    )[] _purchase =
+    {
+        (
+            "purchaseGRNList",
+            "purchaseGRN",
+            "Goods Received Note",
+            "Track incoming purchased goods",
+            "bi bi-box-seam-fill",
+            "ic-cyan"
+        ),
+
+        (
+            "purchaseSCNList",
+            "purchaseSCN",
+            "Store Credit Note",
+            "Manage purchase return credit notes",
+            "bi bi-journal-check",
+            "ic-pink"
+        ),
+
+        (
+            "purchaseInvoiceList",
+            "purchaseInvoice",
+            "Tax Invoice",
+            "Create and process purchase invoices",
+            "bi bi-file-earmark-text-fill",
+            "ic-green"
+        ),
+    };
+
+    private readonly (
+        string CardHref,
+        string ButtonHref,
+        string Label,
+        string Desc,
+        string Icon,
+        string Color
+    )[] _subcon =
+    {
+        (
+            "subConDcOutList",
+            "subConDcOut",
+            "Delivery Challan",
+            "Manage subcontract outward challans",
+            "bi bi-truck",
+            "ic-purple"
+        ),
+
+        (
+            "subConGrnList",
+            "subConGrn",
+            "Goods Received Note",
+            "Track subcontract inward receipts",
+            "bi bi-box-arrow-in-down",
+            "ic-cyan"
+        ),
+
+        (
+            "subConScnList",
+            "subConScn",
+            "Store Credit Note",
+            "Maintain subcontract store credits",
+            "bi bi-journal-medical",
+            "ic-pink"
+        ),
+
+        (
+            "subConInvList",
+            "subConInv",
+            "Tax Invoice",
+            "Handle subcontractor invoice processing",
+            "bi bi-file-earmark-ruled-fill",
+            "ic-indigo"
+        ),
+    };
+}

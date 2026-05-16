@@ -1,61 +1,118 @@
 ﻿@page "/reports-home"
 @inject NavigationManager Nav
+@inject ThemeStateService ThemeStateService
+
 <PageTitle>Reports — ERP Suite</PageTitle>
-<div class="erp-wrapper">
-    <div class="orb orb-1" style="background:hsl(217,80%,62%);"></div>
-    <div class="orb orb-2" style="background:hsl(270,65%,60%);"></div>
-    <div class="orb orb-3" style="background:hsl(142,65%,52%);"></div>
+
+<div class="erp-wrapper @(isDark ? "dark" : "light")">
+
+    <div class="erp-orb erp-orb-1"></div>
+    <div class="erp-orb erp-orb-2"></div>
+    <div class="erp-orb erp-orb-3"></div>
+
     <nav class="erp-breadcrumb mb-4">
-        <a @onclick='() => Nav.NavigateTo("/")' class="bc-link"><i class="bi bi-house-fill me-1"></i>Home</a>
-        <span class="bc-sep"><i class="bi bi-chevron-right"></i></span>
-        <span class="bc-active">Reports</span>
+        <a class="erp-bc-link" @onclick='() => Nav.NavigateTo("/")'><i class="bi bi-house-fill me-1"></i>Home</a>
+        <span class="erp-bc-sep"><i class="bi bi-chevron-right"></i></span>
+        <span class="erp-bc-active">Reports</span>
     </nav>
-    <div class="page-header-glass mb-5">
-        <div class="d-flex align-items-center gap-3">
-            <div class="page-header-icon" style="background:linear-gradient(135deg,hsl(217,70%,50%),hsl(234,70%,52%));">
-                <i class="bi bi-bar-chart-fill"></i>
-            </div>
+
+    <div class="erp-page-header mb-4">
+        <div class="erp-page-header-left">
+            <div class="erp-page-icon erp-icon-blue"><i class="bi bi-bar-chart-fill"></i></div>
             <div>
-                <h1 class="page-header-title mb-1">Reports</h1>
-                <p class="page-header-sub mb-0">Sales track, labour track and DC inward/outward reports</p>
+                <h1 class="erp-page-title">Reports</h1>
+                <p class="erp-page-sub mb-0">Sales track, labour track and DC inward/outward reports</p>
             </div>
         </div>
     </div>
-    <div class="row g-4">
-        <div class="col-12"><div class="group-label-divider"><span>Track Reports</span></div></div>
-        @foreach (var item in _links)
+
+    <div class="row g-3">
+
+        <div class="col-12"><div class="erp-group-divider"><span>Track Reports</span></div></div>
+
+        @foreach (var item in _track)
         {
             var href = item.Href; var label = item.Label;
             <div class="col-12 col-sm-6 col-xl-4">
-                <div class="link-card" @onclick='() => Nav.NavigateTo("/" + href)'>
-                    <div class="link-dot" style="background:hsl(217,65%,50%);"></div>
-                    <div class="link-card-body"><div class="link-title">@label</div><div class="link-path">/@href</div></div>
-                    <i class="bi bi-arrow-right-short link-arr"></i>
+                <div class="erp-link-card" @onclick='() => Nav.NavigateTo("/" + href)'>
+                    <div class="erp-link-dot dot-blue"></div>
+                    <div class="erp-link-body">
+                        <div class="erp-link-title">@label</div>
+                        <div class="erp-link-path">/@href</div>
+                    </div>
+                    <i class="bi bi-arrow-right-short erp-link-arr"></i>
                 </div>
             </div>
         }
 
-        <div class="col-12"><div class="group-label-divider"><span>Utilities</span></div></div>
-        <div class="col-12 col-sm-6 col-xl-4">
-            <div class="link-card" @onclick='() => Nav.NavigateTo("/correspondenceList")'>
-                <div class="link-dot" style="background:hsl(270,65%,55%);"></div>
-                <div class="link-card-body"><div class="link-title">Correspondence</div><div class="link-path">/correspondenceList</div></div>
-                <i class="bi bi-arrow-right-short link-arr"></i>
+        <div class="col-12"><div class="erp-group-divider"><span>Analysis Reports</span></div></div>
+
+        @foreach (var item in _analysis)
+        {
+            var href = item.Href; var label = item.Label;
+            <div class="col-12 col-sm-6 col-xl-4">
+                <div class="erp-link-card" @onclick='() => Nav.NavigateTo("/" + href)'>
+                    <div class="erp-link-dot dot-purple"></div>
+                    <div class="erp-link-body">
+                        <div class="erp-link-title">@label</div>
+                        <div class="erp-link-path">/@href</div>
+                    </div>
+                    <i class="bi bi-arrow-right-short erp-link-arr"></i>
+                </div>
             </div>
-        </div>
-        <div class="col-12 col-sm-6 col-xl-4">
-            <div class="link-card" @onclick='() => Nav.NavigateTo("/instantSearch")'>
-                <div class="link-dot" style="background:hsl(270,65%,55%);"></div>
-                <div class="link-card-body"><div class="link-title">Instant Search</div><div class="link-path">/instantSearch</div></div>
-                <i class="bi bi-arrow-right-short link-arr"></i>
+        }
+
+        <div class="col-12"><div class="erp-group-divider"><span>Utilities</span></div></div>
+
+        @foreach (var item in _utilities)
+        {
+            var href = item.Href; var label = item.Label;
+            <div class="col-12 col-sm-6 col-xl-4">
+                <div class="erp-link-card" @onclick='() => Nav.NavigateTo("/" + href)'>
+                    <div class="erp-link-dot dot-cyan"></div>
+                    <div class="erp-link-body">
+                        <div class="erp-link-title">@label</div>
+                        <div class="erp-link-path">/@href</div>
+                    </div>
+                    <i class="bi bi-arrow-right-short erp-link-arr"></i>
+                </div>
             </div>
-        </div>
+        }
+
     </div>
 </div>
+
 @code {
-    private readonly (string Href, string Label)[] _links = {
+    private bool isDark;
+
+    protected override void OnInitialized()
+    {
+        isDark = ThemeStateService.IsDarkMode;
+        ThemeStateService.OnChange += ThemeChanged;
+    }
+
+    private void ThemeChanged()
+    {
+        isDark = ThemeStateService.IsDarkMode;
+        InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose() => ThemeStateService.OnChange -= ThemeChanged;
+
+    private readonly (string Href, string Label)[] _track = {
         ("SalesTrack",      "Sales Track"),
         ("labourTrack",     "Labour Track"),
         ("dc-inout-report", "Tally DC Inwards & Outwards"),
+    };
+
+    private readonly (string Href, string Label)[] _analysis = {
+        ("StockLedger",    "Stock Ledger"),
+        ("StockAnalysis",  "Stock Analysis"),
+        ("SalesPoPending", "PO Pending List"),
+    };
+
+    private readonly (string Href, string Label)[] _utilities = {
+        ("correspondenceList", "Correspondence"),
+        ("instantSearch",      "Instant Search"),
     };
 }
