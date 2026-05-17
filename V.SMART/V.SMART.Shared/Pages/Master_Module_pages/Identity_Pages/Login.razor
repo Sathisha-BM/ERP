@@ -11,65 +11,193 @@
 
 @if (isProcessing)
 {
-    <ProcessingOverlay Visible="@isProcessing" Message="Please wait..." />
+    <div class="login-loading-overlay">
+        <div class="login-spinner-ring"></div>
+        <p class="login-loading-text">Authenticating...</p>
+    </div>
 }
 else
 {
-    <EditForm Model="LoginModel" OnValidSubmit="HandleLogin">
-        <DataAnnotationsValidator />
-        <ValidationSummary />
+    <div class="login-page-wrapper">
 
-        <div class="container d-flex justify-content-center align-items-center min-vh-100">
-            <div class="card shadow-lg border-0" style="max-width: 900px; width: 100%;">
-                <div class="row g-0">
+        <!-- Animated Background Orbs -->
+        <div class="login-orb login-orb-1"></div>
+        <div class="login-orb login-orb-2"></div>
+        <div class="login-orb login-orb-3"></div>
+        <div class="login-orb login-orb-4"></div>
 
-                    <!-- Left side - image -->
-                    <div class="col-md-5 d-none d-md-flex align-items-center justify-content-center">
-                        <img src="/_content/V.SMART.Shared/images/BSPLLOGO.jpg"
-                             class="img-fluid rounded"
-                             alt="Login Illustration"
-                             style="max-width: 80%; max-height: 80%; object-fit: contain;" />
+        <!-- Floating Particles -->
+        <div class="login-particles">
+            @for (int i = 1; i <= 12; i++)
+            {
+                <div class="login-particle login-particle-@i"></div>
+            }
+        </div>
+
+        <div class="login-container">
+
+            <!-- LEFT PANEL — ERP Module Showcase -->
+            <div class="login-left">
+                <div class="login-left-header">
+                    <div class="login-logo-badge">
+                        <i class="bi bi-grid-1x2-fill"></i>
                     </div>
+                    <div>
+                        <div class="login-left-brand">V.SMART ERP</div>
+                        <div class="login-left-tagline">Bhargavi Soft-Tech Pvt. Ltd.</div>
+                    </div>
+                </div>
 
-                    <!-- Right side - form -->
-                    <div class="col-md-6 p-5">
-                        <h3 class="text-center mb-4 text-primary">Welcome Back</h3>
+                <h2 class="login-left-headline">
+                    One Platform.<br />
+                    <span class="login-left-accent">Infinite Possibilities.</span>
+                </h2>
+                <p class="login-left-subtext">
+                    Manufacturing · Inventory · HR · Accounts · Analytics — all unified.
+                </p>
 
-                        <div class="mb-3">
-                            <label class="form-label">Username</label>
-                            <InputText class="form-control" @bind-Value="LoginModel.UserName" />
-                            <ValidationMessage For="@(() => LoginModel.UserName)" />
-                        </div>
+                <!-- ERP Module Cards Grid -->
+                <div class="login-module-grid">
+                    <div class="login-mod-card login-mod-blue">
+                        <i class="bi bi-bag-check-fill"></i>
+                        <span>Purchase &amp; SubContract</span>
+                    </div>
+                    <div class="login-mod-card login-mod-teal">
+                        <i class="bi bi-calendar2-week-fill"></i>
+                        <span>Route Card &amp; Planning</span>
+                    </div>
+                    <div class="login-mod-card login-mod-purple">
+                        <i class="bi bi-gear-wide-connected"></i>
+                        <span>Production &amp; Job Order</span>
+                    </div>
+                    <div class="login-mod-card login-mod-pink">
+                        <i class="bi bi-people-fill"></i>
+                        <span>HRMS &amp; Payroll</span>
+                    </div>
+                    <div class="login-mod-card login-mod-green">
+                        <i class="bi bi-cash-stack"></i>
+                        <span>Accounts &amp; Finance</span>
+                    </div>
+                    <div class="login-mod-card login-mod-orange">
+                        <i class="bi bi-bar-chart-fill"></i>
+                        <span>Reports &amp; Analytics</span>
+                    </div>
+                </div>
 
-                        <div class="mb-4">
-                            <label class="form-label">Password</label>
-                            <InputText type="password" class="form-control" @bind-Value="LoginModel.Password" />
-                            <ValidationMessage For="@(() => LoginModel.Password)" />
-                        </div>
-
-                        <button class="btn btn-primary w-100" type="submit">Login</button>
-
-                        <!-- Register link -->
-                        <div class="text-center mt-3">
-                            <span>Don't have an account?</span>
-                            <a href="/register" class="text-decoration-none text-primary fw-semibold"> Register here</a>
-                        </div>
-
+                <!-- Floating stat pills -->
+                <div class="login-stat-row">
+                    <div class="login-stat-pill">
+                        <i class="bi bi-shield-check"></i>
+                        <span>ISO Compliant</span>
+                    </div>
+                    <div class="login-stat-pill">
+                        <i class="bi bi-lightning-charge-fill"></i>
+                        <span>Real-Time Sync</span>
+                    </div>
+                    <div class="login-stat-pill">
+                        <i class="bi bi-cloud-check-fill"></i>
+                        <span>Cloud Ready</span>
                     </div>
                 </div>
             </div>
+
+            <!-- RIGHT PANEL — Login Form -->
+            <div class="login-right">
+                <div class="login-card glass-card">
+
+                    <!-- Top logo for mobile -->
+                    <div class="login-card-top-logo d-md-none">
+                        <i class="bi bi-grid-1x2-fill"></i>
+                        <span>V.SMART</span>
+                    </div>
+
+                    <div class="login-card-icon">
+                        <i class="bi bi-person-lock"></i>
+                    </div>
+
+                    <h3 class="login-card-title">Welcome Back</h3>
+                    <p class="login-card-subtitle">Sign in to your ERP dashboard</p>
+
+                    <EditForm Model="LoginModel" OnValidSubmit="HandleLogin">
+                        <DataAnnotationsValidator />
+
+                        <div class="login-field-group">
+                            <label class="login-label">
+                                <i class="bi bi-person-fill"></i>
+                                Username
+                            </label>
+                            <div class="login-input-wrap">
+                                <InputText class="login-input" @bind-Value="LoginModel.UserName" placeholder="Enter your username" />
+                                <div class="login-input-glow"></div>
+                            </div>
+                            <ValidationMessage For="@(() => LoginModel.UserName)" class="login-val-msg" />
+                        </div>
+
+                        <div class="login-field-group">
+                            <label class="login-label">
+                                <i class="bi bi-lock-fill"></i>
+                                Password
+                            </label>
+                            <div class="login-input-wrap">
+                                <InputText type="@(showPass ? "text" : "password")" class="login-input login-input-pass" @bind-Value="LoginModel.Password" placeholder="Enter your password" />
+                                <button type="button" class="login-pass-toggle" @onclick="TogglePassword" tabindex="-1">
+                                    <i class="bi @(showPass ? "bi-eye-slash-fill" : "bi-eye-fill")"></i>
+                                </button>
+                                <div class="login-input-glow"></div>
+                            </div>
+                            <ValidationMessage For="@(() => LoginModel.Password)" class="login-val-msg" />
+                        </div>
+
+                        <button class="login-btn" type="submit">
+                            <span class="login-btn-text">Sign In</span>
+                            <i class="bi bi-arrow-right-short login-btn-icon"></i>
+                            <div class="login-btn-shine"></div>
+                        </button>
+
+                    </EditForm>
+
+                    <div class="login-divider">
+                        <span>or</span>
+                    </div>
+
+                    <div class="login-footer-links">
+                        <a href="/register" class="login-link">
+                            <i class="bi bi-person-plus-fill"></i>
+                            Request Access
+                        </a>
+                        <a href="mailto:contactbspl@bhargavigroup.com" class="login-link">
+                            <i class="bi bi-headset"></i>
+                            Support
+                        </a>
+                    </div>
+
+                    <!-- Decorative corner accents -->
+                    <div class="login-card-corner login-card-corner-tl"></div>
+                    <div class="login-card-corner login-card-corner-br"></div>
+                </div>
+
+                <!-- Company info strip -->
+                <div class="login-company-strip">
+                    <i class="bi bi-geo-alt-fill"></i>
+                    Whitefield, Bangalore · contactbspl@bhargavigroup.com
+                </div>
+            </div>
+
         </div>
-    </EditForm>
+    </div>
 }
 
 @code {
     private bool isProcessing { get; set; } = true;
+    private bool showPass { get; set; } = false;
     private LoginModel LoginModel { get; set; } = new();
 
     protected override async Task OnInitializedAsync()
     {
         isProcessing = false;
     }
+
+    private void TogglePassword() => showPass = !showPass;
 
     private async Task HandleLogin()
     {
@@ -98,8 +226,7 @@ else
             {
                 customAuth.MarkUserAsAuthenticated(user.UserName, user.UserId, user.Role.ToString());
             }
-            
-            // Allocate all screen rights to Administrator on login
+
             if (user.UserId == 1)
             {
                 await LoggingService.LogDeveloperInfo($"[UserRights] Administrator login detected. Syncing rights for UserId: {user.UserId}.");
@@ -107,9 +234,7 @@ else
             }
 
             await _js.InvokeVoidAsync("toastr.success", "Login successful!");
-
             await LoggingService.LogDeveloperInfo($"User logged in successfully: {LoginModel.UserName}");
-
             _nav.NavigateTo("/");
         }
         catch (Exception ex)
@@ -122,7 +247,4 @@ else
             isProcessing = false;
         }
     }
-
-
-
 }
