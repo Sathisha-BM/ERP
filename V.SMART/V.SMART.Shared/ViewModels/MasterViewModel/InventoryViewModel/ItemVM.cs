@@ -203,6 +203,8 @@ namespace V.SMART.Shared.ViewModels
         [Range(0, int.MaxValue, ErrorMessage = "Delivery Days cannot be negative.")]
         public int? DeliveryDays { get; set; }
 
+        public string? AssignedCustomerName { get; set; }
+
         /// </summary>
 
 

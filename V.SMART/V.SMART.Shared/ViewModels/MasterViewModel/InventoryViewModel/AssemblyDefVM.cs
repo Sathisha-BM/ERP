@@ -76,6 +76,8 @@ namespace V.SMART.Shared.ViewModels.MasterViewModel.InventoryViewModel
         public DateTime? ModifiedDate { get; set; }
 
         public bool IsEditable { get; set; }
+        public bool? IsBOM { get; set; }
+        public decimal? BomStockQty { get; set; }
 
         //sns
 

@@ -25,6 +25,11 @@ namespace V.SMART.Shared.Mappings.ProductionMappingProfile.ProductionIssueCompMa
                             ? src.ComponentRouteCardSub.RouteCard.RCNo + "" + src.ComponentRouteCardSub.RouteCard.Suffix
                             : string.Empty))
 
+               .ForMember(dest => dest.IsBOM,
+                    opt => opt.MapFrom(src =>
+                        src.ComponentRouteCardSub != null &&
+                        src.ComponentRouteCardSub.IsBOM))
+
                 .ForMember(dest => dest.RcDate,
                     opt => opt.MapFrom(src =>
                         src.ComponentRouteCardSub.RouteCard != null

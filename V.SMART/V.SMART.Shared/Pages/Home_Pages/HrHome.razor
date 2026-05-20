@@ -60,19 +60,24 @@
 
         @foreach (var item in _links)
         {
-            <div class="col-12 col-sm-6 col-xl-4">
+            <div class="col-12 col-sm-6 col-xl-3">
 
                 <div class="erp-module-card position-relative"
                      @onclick='() => Nav.NavigateTo("/" + item.CardHref)'>
 
-                    <!-- TOP RIGHT BUTTON -->
-                    <button class="erp-card-top-btn"
-                            @onclick:stopPropagation="true"
-                            @onclick='() => Nav.NavigateTo("/" + item.ButtonHref)'>
+                    <!-- ADD BUTTON -->
+                    @if (!string.IsNullOrWhiteSpace(item.ButtonHref))
+                    {
+                        <button class="erp-card-top-btn"
+                                @onclick:stopPropagation="true"
+                                @onclick='() => Nav.NavigateTo("/" + item.ButtonHref)'>
 
-                        Open
+                            <i class="bi bi-plus-circle-fill me-1"></i>
+                            Add
 
-                    </button>
+                        </button>
+                    }
+
 
                     <!-- ICON -->
                     <div class="erp-module-icon @item.Color">
@@ -137,7 +142,7 @@
     {
         (
             "leaveApplication",
-            "leaveApplication",
+            "leaveApplication/create",
             "Leave Application",
             "Apply and manage employee leave requests",
             "bi bi-calendar2-check-fill",

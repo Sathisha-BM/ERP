@@ -69,7 +69,7 @@
                     <button class="erp-card-top-btn"
                             @onclick:stopPropagation="true"
                             @onclick='() => Nav.NavigateTo("/" + item.ButtonHref)'>
-
+                        <i class="bi bi-plus-circle-fill me-1"></i>
                         Add
 
                     </button>
@@ -122,7 +122,7 @@
                     <button class="erp-card-top-btn"
                             @onclick:stopPropagation="true"
                             @onclick='() => Nav.NavigateTo("/" + item.ButtonHref)'>
-
+                        <i class="bi bi-plus-circle-fill me-1"></i>
                         Add
 
                     </button>
@@ -171,7 +171,7 @@
                     <button class="erp-card-top-btn"
                             @onclick:stopPropagation="true"
                             @onclick='() => Nav.NavigateTo("/" + item.ButtonHref)'>
-
+                        <i class="bi bi-plus-circle-fill me-1"></i>
                         Add
 
                     </button>
@@ -235,7 +235,7 @@
     {
         (
             "productionIssueList",
-            "productionIssue",
+            "productionIssueAssy/create",
             "Jobcard Material Issue",
             "Issue materials for assembly job cards",
             "bi bi-box-arrow-up-right",
@@ -244,7 +244,7 @@
 
         (
             "productionReturnAssyList",
-            "productionReturnAssy",
+            "productionReturnAssy/create",
             "Goods Received Note",
             "Track assembly production receipts",
             "bi bi-box-seam-fill",
@@ -253,7 +253,7 @@
 
         (
             "productionAssySCNList",
-            "productionAssySCN",
+            "productionAssyScn/create",
             "Store Credit Note",
             "Manage assembly return credit notes",
             "bi bi-journal-check",
@@ -272,7 +272,7 @@
     {
         (
             "productionCompIssueList",
-            "productionCompIssue",
+            "ProductionIssueComp/create",
             "Product Material Issue",
             "Issue materials for component production",
             "bi bi-tools",
@@ -281,7 +281,7 @@
 
         (
             "productionCompReturnList",
-            "productionCompReturn",
+            "productionReturnComp/create",
             "Goods Received Note",
             "Track component production inward entries",
             "bi bi-box-fill",
@@ -290,7 +290,7 @@
 
         (
             "productionCompSCNList",
-            "productionCompSCN",
+            "productionCompScn/create",
             "Store Credit Note",
             "Maintain component production credits",
             "bi bi-file-earmark-minus-fill",
@@ -309,7 +309,7 @@
     {
         (
             "productionLogList",
-            "productionLog",
+            "productionLog/create",
             "Daily Production Log",
             "Monitor and record day-to-day production activity",
             "bi bi-clipboard-data-fill",

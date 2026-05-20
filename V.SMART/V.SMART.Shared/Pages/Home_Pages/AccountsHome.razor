@@ -66,13 +66,16 @@
                      @onclick='() => Nav.NavigateTo("/" + item.CardHref)'>
 
                     <!-- TOP RIGHT BUTTON -->
-                    <button class="erp-card-top-btn"
-                            @onclick:stopPropagation="true"
-                            @onclick='() => Nav.NavigateTo("/" + item.ButtonHref)'>
+                    @if (!string.IsNullOrWhiteSpace(item.ButtonHref))
+                    {
+                        <button class="erp-card-top-btn"
+                                @onclick:stopPropagation="true"
+                                @onclick='() => Nav.NavigateTo("/" + item.ButtonHref)'>
 
-                        Open
-
-                    </button>
+                            <i class="bi bi-plus-circle-fill me-1"></i>
+                            Add
+                        </button>
+                    }
 
                     <!-- ICON -->
                     <div class="erp-module-icon @item.Color">
@@ -137,7 +140,7 @@
     {
         (
             "PaymentList",
-            "Payment",
+            "Payments/Create",
             "Payments",
             "Manage supplier and operational payment entries",
             "bi bi-cash-coin",
@@ -146,7 +149,7 @@
 
         (
             "ReceiptList",
-            "Receipt",
+            "Receipts/Create",
             "Receipts",
             "Track incoming customer and account receipts",
             "bi bi-wallet2",
@@ -155,7 +158,7 @@
 
         (
             "AdvanceAdjustmentList",
-            "AdvanceAdjustment",
+            "AdvanceAdjustment/Create",
             "Advance Adjustment",
             "Adjust and reconcile advance payments",
             "bi bi-arrow-left-right",
@@ -164,7 +167,7 @@
 
         (
             "serviceBills",
-            "serviceBill",
+            "serviceBills",
             "Service Bills",
             "Manage service invoices and billing records",
             "bi bi-receipt-cutoff",
@@ -173,7 +176,7 @@
 
         (
             "Fundtransactions",
-            "Fundtransactions",
+            "",
             "Bank Transactions",
             "Monitor banking and fund transfer activities",
             "bi bi-bank2",

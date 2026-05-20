@@ -2886,7 +2886,7 @@ else
 
             // ✅ Generate Excel
             var fileBytes = await excelTemplateService.CreateTemplateAsync(
-                sheetName: "Po Track",
+                sheetName: "Sales Track",
                 headers: headers,
                 sampleData: exportData
             );
@@ -2896,7 +2896,7 @@ else
             await _JS.InvokeVoidAsync(
                 "downloadExcelFile",
                 base64,
-                "PoTrack.xlsx"
+                "SalesTrack.xlsx"
             );
 
             await _JS.ToastrSuccess("Pending Track exported successfully.");

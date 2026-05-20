@@ -324,7 +324,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
             {
                 return await _unitOfWork.RouteCardSubs
                     .GetQueryable()
-                    .Where(j => j.BalQty > 0)
+                    .Where(j => j.IssuedQty > 0)
                     .CountAsync();
             }
             catch (Exception ex)
@@ -897,6 +897,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                             await RollbackTracksAddIssueQtyAsync(sub.ReturnSubId);
                         }
 
+                        if (sub.RefRcSubId.GetValueOrDefault()>0)
+                        {
+                            await AdjustRcBalanceAsync(sub.RefRcSubId.GetValueOrDefault(), sub.Qty ?? 0, 0, "Production Return comp Delete");
+                        }
+
                         //await AdjustJobOrderBalanceAsync(sub.RefJobOrderId, sub.QtyReturned ?? 0, 0, "Production Return Assy Delete");
                     }
                     else
@@ -906,7 +911,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
 
                         //await AdjustMfgPoSubItemBalanceAsync(sub.RefJobOrderId.Value, sub.ItemId.Value, sub.QtyReturned ?? 0, 0, "Production Return Assy Delete");
                     }
-                    //await DeleteStockAddAsync(sub.ReturnSubId, sub.ItemId.Value, screenCode, productionReturnAssy.ReturnNo);
+                    await DeleteStockAddAsync(sub.ReturnSubId, sub.ItemId.Value, screenCode, productionReturnComp.ReturnNo);
 
                     if (sub.RefPoSubId > 0)
                     {
@@ -1825,44 +1830,78 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
             }
 
             decimal rmRequiredQty = qtyReturned * utility;
+            
+            //var issueSubs = await _unitOfWork.ProductionIssueCompSubs
+            //    .GetQueryable()
+            //    .Where(x =>
+            //        x.IssueId.HasValue &&
+            //        issueIds.Contains(x.IssueId.Value) &&
+            //        x.ItemId == RcSubData.ItemIdOut &&
+            //        (x.BalQty ?? 0) > 0
+            //        && x.TransType == "Out")
+            //    .OrderBy(x => x.IssueSubId)
+            //    .ToListAsync();
 
-            var issueSubs = await _unitOfWork.ProductionIssueCompSubs
+            var query = _unitOfWork.ProductionIssueCompSubs
                 .GetQueryable()
                 .Where(x =>
                     x.IssueId.HasValue &&
                     issueIds.Contains(x.IssueId.Value) &&
-                    x.ItemId == RcSubData.ItemIdOut &&
-                    (x.BalQty ?? 0) > 0
-                    && x.TransType == "Out")
+                    (x.BalQty ?? 0) > 0 &&
+                    x.TransType == "Out");
+
+            if (!RcSubData.IsBOM)
+            {
+                query = query.Where(x => x.ItemId == RcSubData.ItemIdOut);
+            }
+
+            var issueSubs = await query
                 .OrderBy(x => x.IssueSubId)
                 .ToListAsync();
 
+
+            decimal availableQty = 0;
+            decimal consumeQty = 0;
             foreach (var issueSub in issueSubs)
             {
-                if (rmRequiredQty <= 0)
-                    break;
-
-                decimal availableQty = issueSub.BalQty ?? 0;
-                decimal consumeQty = Math.Min(availableQty, rmRequiredQty);
-
-                if (consumeQty <= 0)
-                    continue;
-
-                var track = new ProductionReturnCompTrack
+                if (!RcSubData.IsBOM)
                 {
-                    RefReturnSubId = returnSubId,
-                    RefIssueSubId = issueSub.IssueSubId,
-                    RefRcSubId = refRcSubId,
+                    if (rmRequiredQty <= 0)
+                        break;
 
-                    ItemIdIn = itemId,
-                    QtyIn = qtyReturned,
+                    availableQty = issueSub.BalQty ?? 0;
+                    consumeQty = Math.Min(availableQty, rmRequiredQty);
 
-                    ItemIdOut = RcSubData.ItemIdOut,
-                    QtyOut = consumeQty,
+                    if (consumeQty <= 0)
+                        continue;
+                }
+                else
+                {
+                    if (rmRequiredQty <= 0)
+                        rmRequiredQty= issueSub.BalQty ?? 0;
 
-                    CreatedBy = currentUser,
-                    CreatedDate = now
-                };
+                    availableQty = issueSub.BalQty ?? 0;
+                    consumeQty = Math.Min(availableQty, rmRequiredQty);
+
+                    if (consumeQty <= 0)
+                        continue;
+                }
+
+                    var track = new ProductionReturnCompTrack
+                    {
+                        RefReturnSubId = returnSubId,
+                        RefIssueSubId = issueSub.IssueSubId,
+                        RefRcSubId = refRcSubId,
+
+                        ItemIdIn = itemId,
+                        QtyIn = qtyReturned,
+
+                        ItemIdOut = RcSubData.ItemIdOut,
+                        QtyOut = consumeQty,
+
+                        CreatedBy = currentUser,
+                        CreatedDate = now
+                    };
 
                 await _unitOfWork.ProductionReturnCompTracks.CreateAsync(track);
                 await _unitOfWork.SaveAsync();
@@ -2187,5 +2226,112 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
             }
         }
 
+        private async Task AdjustRcBalanceAsync(int? refRcSubId, decimal oldQty, decimal newQty, string context)
+        {
+            try
+            {
+                if (!refRcSubId.HasValue || refRcSubId == 0)
+                    return;
+
+                var routeCardSub = await _unitOfWork.RouteCardSubs.GetAsync(refRcSubId.Value);
+                if (routeCardSub == null)
+                    return;
+
+                if (oldQty > 0)
+                {
+                    routeCardSub.IssuedQty += oldQty;
+                    routeCardSub.WipQty -= oldQty;
+                }
+
+                if (newQty > routeCardSub.IssuedQty)
+                    throw new InvalidOperationException($"{context}: Qty cannot exceed Route Card Item Balance Qty.");
+
+                if (newQty > 0)
+                {
+                    routeCardSub.IssuedQty -= newQty;
+                    routeCardSub.WipQty += newQty;
+                }
+
+                routeCardSub.ProcessStatus = await GetProcessStatusAsync(routeCardSub);
+
+                await _unitOfWork.RouteCardSubs.UpdateAsync(routeCardSub);
+                await _unitOfWork.SaveAsync();
+            }
+            catch (InvalidOperationException ex)
+            {
+                await _logs.LogDeveloperError(ex, $"[AdjustRcBalanceAsync] RouteCard validation failed | Context: {context} | RcSubId: {refRcSubId}");
+                throw;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"[AdjustRcBalanceAsync] Unexpected error while adjusting RouteCard balance | Context: {context} | RcSubId: {refRcSubId}");
+                throw new InvalidOperationException("Failed to adjust Route Card balance. Please contact support.");
+            }
+        }
+        private async Task<byte> GetProcessStatusAsync(RouteCardSub routeCardProcess)
+        {
+            try
+            {
+                if (routeCardProcess == null)
+                    throw new ArgumentNullException(nameof(routeCardProcess));
+
+                decimal balQty = routeCardProcess.BalQty;
+
+                decimal accQty = routeCardProcess.AccQty;
+                decimal rejQty = routeCardProcess.RejQty;
+                decimal rewQty = routeCardProcess.RewQty;
+
+                decimal issuedQty = routeCardProcess.IssuedQty;
+
+                decimal usedQty = accQty + rejQty + rewQty;
+                decimal compareQty = 0;
+
+                // =========================
+                // DETERMINE COMPARISON QTY
+                // =========================
+                if (routeCardProcess.SeqNo == 1)
+                {
+                    compareQty = routeCardProcess.RouteCard.RcQty;
+                }
+                else
+                {
+                    int? prevSeqNo = await GetEffectivePreviousSeqNoAsync(routeCardProcess.RCId, routeCardProcess.SeqNo.Value);
+
+                    if (prevSeqNo == null)
+                        return 0;
+
+                    compareQty = await GetPrevSeqMinNextQtyAsync(routeCardProcess.RCId, prevSeqNo.Value);
+                }
+
+                // Completed
+                if (usedQty == compareQty && compareQty > 0 && balQty == 0)
+                    return 3;
+
+                // Partially Completed
+                if ((rejQty > 0 || rewQty > 0) && balQty > 0)
+                    return 2;
+
+                // In Progress
+                if ((usedQty > 0 || issuedQty > 0) && balQty > 0)
+                    return 1;
+
+                // Not Started
+                return 0;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(
+                    ex,
+                    $"Failed to calculate Process Status | RCId: {routeCardProcess?.RCId}, " +
+                    $"SeqNo: {routeCardProcess?.SeqNo}, " +
+                    $"IssuedQty: {routeCardProcess?.IssuedQty}, " +
+                    $"AccQty: {routeCardProcess?.AccQty}, " +
+                    $"RejQty: {routeCardProcess?.RejQty}, " +
+                    $"RewQty: {routeCardProcess?.RewQty}"
+                );
+
+                throw new InvalidOperationException("Failed to calculate process status. Please try again.", ex);
+            }
+        }
     }
 }

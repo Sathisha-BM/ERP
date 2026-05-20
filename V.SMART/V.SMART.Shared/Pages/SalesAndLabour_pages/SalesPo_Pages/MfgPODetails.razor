@@ -335,15 +335,21 @@ else
             @if (isOtherScreen == false)
             {
                 <div class="d-flex gap-2 justify-content-end">
-                    <a href="/mfgPOList" class="btn btn-outline-secondary">
-                        <i class="bi bi-arrow-left-circle"></i> Back To List
+                    
+                    <a href="@($"/mfgPOList?currentPage={currentPage}")" class="btn btn-secondary w-100 rounded-3" disabled="@isProcessing">
+                        <i class="bi bi-arrow-bar-left me-1"></i> Back To List
                     </a>
+
                     <a href="@($"/MfgPO/update/{PoId}")" class="btn btn-outline-primary">
                         <i class="bi bi-pencil-square"></i> Modify
                     </a>
+
+
                     <button class="btn btn-outline-success" onclick="window.print()">
                         <i class="bi bi-printer"></i> Print
                     </button>
+
+
                 </div>
             }
         </div>
@@ -369,6 +375,11 @@ else
     private string refQuoteNosDisplay = "N/A";
     private string refQuoteDatesDisplay = "N/A";
     private int Decimalplaces { get; set; } = 2;
+
+
+    //Sathish
+    [SupplyParameterFromQuery]
+    public int currentPage { get; set; } = 1;
 
     private string FormatDecimal(decimal? value)
     {

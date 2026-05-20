@@ -784,7 +784,8 @@ else
                             @if (!isModelVisible)
                             {
                                 <div class="col-md-3">
-                                    <a href="/vendor" class="btn btn-secondary w-100" disabled="@isProcessing">
+                                    
+                                    <a href="@($"/vendor?currentPage={currentPage}")" class="btn btn-secondary w-100 rounded-3" disabled="@isProcessing">
                                         <i class="bi bi-arrow-bar-left me-1"></i> Back To List
                                     </a>
                                 </div>
@@ -813,6 +814,9 @@ else
     public bool isModelVisible { get; set; }
     [Parameter] public EventCallback OnClose { get; set; }
 
+    //Sathish
+    [SupplyParameterFromQuery]
+    public int currentPage { get; set; } = 1;
 
     private bool isProcessing = true;
     private Vendor Vendor { get; set; } = new Vendor();

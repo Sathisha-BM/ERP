@@ -65,14 +65,18 @@
                 <div class="erp-module-card position-relative"
                      @onclick='() => Nav.NavigateTo("/" + item.CardHref)'>
 
-                    <!-- TOP RIGHT BUTTON -->
-                    <button class="erp-card-top-btn"
-                            @onclick:stopPropagation="true"
-                            @onclick='() => Nav.NavigateTo("/" + item.ButtonHref)'>
+                    <!-- ADD BUTTON -->
+                    @if (!string.IsNullOrWhiteSpace(item.ButtonHref))
+                    {
+                        <button class="erp-card-top-btn"
+                                @onclick:stopPropagation="true"
+                                @onclick='() => Nav.NavigateTo("/" + item.ButtonHref)'>
 
-                        Open
+                            <i class="bi bi-plus-circle-fill me-1"></i>
+                            Add
 
-                    </button>
+                        </button>
+                    }
 
                     <!-- ICON -->
                     <div class="erp-module-icon @item.Color">
@@ -137,7 +141,7 @@
     {
         (
             "MasterInspection",
-            "MasterInspection",
+            "MasterInspection/create",
             "Inspection Master",
             "Manage inspection standards and quality parameters",
             "bi bi-clipboard-check-fill",
@@ -146,7 +150,7 @@
 
         (
             "DefectInfo",
-            "DefectInfo",
+            "DefectInfo/create",
             "Defects Master",
             "Maintain defect categories and QC issue tracking",
             "bi bi-exclamation-triangle-fill",
@@ -155,7 +159,7 @@
 
         (
             "FinalInspection",
-            "FinalInspection",
+            "FinalInspection/create",
             "Final Inspection",
             "Perform final quality verification before dispatch",
             "bi bi-patch-check-fill",
@@ -164,7 +168,7 @@
 
         (
             "IncomingInspection",
-            "IncomingInspection",
+            "IncomingInspection/create",
             "GRN Inspection",
             "Inspect incoming materials and GRN entries",
             "bi bi-box-seam-fill",

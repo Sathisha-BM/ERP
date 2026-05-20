@@ -69,7 +69,7 @@
                     <button class="erp-card-top-btn"
                             @onclick:stopPropagation="true"
                             @onclick='() => Nav.NavigateTo("/" + item.ButtonHref)'>
-
+                        <i class="bi bi-plus-circle-fill me-1"></i>
                         Add
 
                     </button>
@@ -137,7 +137,7 @@
     {
         (
             "approval",
-            "approval",
+            "",
             "Authorisation",
             "Manage planning approvals and workflow authorisation",
             "bi bi-shield-check",
@@ -146,7 +146,7 @@
 
         (
             "jobOrderList",
-            "jobOrder",
+            "jobOrder/create",
             "Job Card",
             "Create and monitor production job cards",
             "bi bi-journal-text",
@@ -155,7 +155,7 @@
 
         (
             "rcReleaseList",
-            "rcRelease",
+            "rcRelease/create",
             "Route Card Release",
             "Release route cards for production processing",
             "bi bi-send-check-fill",
@@ -164,7 +164,7 @@
 
         (
             "routeCardList",
-            "routeCard",
+            "routeCard/create",
             "Route Card",
             "Track production routing and operation stages",
             "bi bi-diagram-3-fill",
@@ -173,7 +173,7 @@
 
         (
             "materialReqAnalysis",
-            "materialReqAnalysis",
+            "",
             "Material Requirement Analysis",
             "Analyze material demand and shortages",
             "bi bi-bar-chart-line-fill",
@@ -182,7 +182,7 @@
 
         (
             "assemblyReqAnalysis",
-            "assemblyReqAnalysis",
+            "",
             "Assembly Requirement Analysis",
             "Review assembly planning and requirements",
             "bi bi-boxes",

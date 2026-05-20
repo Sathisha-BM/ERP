@@ -660,9 +660,10 @@ else
                             }
                             @if (!isCustModelVisible)
                             {
+                                       
 
                                 <div class="col-md-3">
-                                    <a href="/customer" class="btn btn-secondary w-100" disabled="@isProcessing">
+                                    <a href="@($"/customer?currentPage={currentPage}")" class="btn btn-secondary w-100 rounded-3" disabled="@isProcessing">
                                         <i class="bi bi-arrow-bar-left me-1"></i> Back To List
                                     </a>
                                 </div>
@@ -702,6 +703,9 @@ else
 
     private bool HasMfgDcForCustomer { get; set; } = false;
 
+    //Sathish
+    [SupplyParameterFromQuery]
+    public int currentPage { get; set; } = 1;
 
     private string activeTab = "";
     private void SetTab(string tab) => activeTab = tab;

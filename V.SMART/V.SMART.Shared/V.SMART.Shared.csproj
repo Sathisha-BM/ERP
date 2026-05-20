@@ -13,7 +13,7 @@
         <None Include="wwwroot\bootstrap\bootstrap.min.css.map" />
         <None Include="wwwroot\favicon.png" />
         <None Include="wwwroot\images\authorize-denied.jpg" />
-        <None Include="wwwroot\images\BSPLLOGO.jpg" />
+        <None Include="wwwroot\images\bspllogo.jpg" />
         <None Include="wwwroot\images\BSPLLOGOANIMATED.gif" />
         <None Include="wwwroot\images\loading.gif" />
         <None Include="wwwroot\images\logout.jpg" />

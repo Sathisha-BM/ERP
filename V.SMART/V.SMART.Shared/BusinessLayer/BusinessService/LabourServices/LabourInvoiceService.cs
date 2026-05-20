@@ -539,9 +539,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
 
             try
             {
-                if (subitem.RefDcSubId > 0) // persisted subitem
+                if (subitem.LabInvSubId > 0) // persisted subitem
                 {
-                    var entity = await _unitOfWork.LabInvSubs.GetAsync(subitem.RefDcSubId ?? 0);
+                    var entity = await _unitOfWork.LabInvSubs.GetAsync(subitem.LabInvSubId);
                     if (entity == null)
                         throw new InvalidOperationException("Sub item not found.");
 

@@ -239,10 +239,16 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                     await DeleteStockIssueAndTrackAsync(sub.SCNSubId, sub.ItemId, screenCode);
                     await DeleteStockAddAsync(sub.SCNSubId, sub.ItemId, screenCode);
 
+                    var totQty = sub.AccQty + sub.RejQty + sub.RewQty;
                     if (sub.RefReturnSubId > 0)
                     {
-                        var totQty = sub.AccQty + sub.RejQty + sub.RewQty;
+                        
                         await AdjustReturnCompBalanceAsync(sub.RefReturnSubId, totQty, 0, "Production SCN Assembly delete");
+                    }
+
+                    if (sub.RcSubId.GetValueOrDefault()>0)
+                    {
+                        await AdjustRcBalanceAsync(sub.RcSubId, totQty, 0, "Production SCN Assembly delete");
                     }
                 }
 
@@ -1140,5 +1146,49 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
             }
         }
 
+
+        private async Task AdjustRcBalanceAsync(int? refRcSubId, decimal oldQty, decimal newQty, string context)
+        {
+            try
+            {
+                if (!refRcSubId.HasValue || refRcSubId == 0)
+                    return;
+
+                var routeCardSub = await _unitOfWork.RouteCardSubs.GetAsync(refRcSubId.Value);
+                if (routeCardSub == null)
+                    return;
+
+                if (oldQty > 0)
+                {
+                    routeCardSub.WipQty += oldQty;
+                    routeCardSub.AccQty -= oldQty;
+                }
+
+                if (newQty > routeCardSub.WipQty)
+                    throw new InvalidOperationException($"{context}: Qty cannot exceed Route Card Item Work in Progress Qty.");
+
+                if (newQty > 0)
+                {
+                    routeCardSub.WipQty -= newQty;
+                    routeCardSub.AccQty += newQty;
+                }
+
+               // routeCardSub.ProcessStatus = await GetProcessStatusAsync(routeCardSub);
+
+                await _unitOfWork.RouteCardSubs.UpdateAsync(routeCardSub);
+                await _unitOfWork.SaveAsync();
+            }
+            catch (InvalidOperationException ex)
+            {
+                await _logs.LogDeveloperError(ex, $"[AdjustRcBalanceAsync] RouteCard validation failed | Context: {context} | RcSubId: {refRcSubId}");
+                throw;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"[AdjustRcBalanceAsync] Unexpected error while adjusting RouteCard balance | Context: {context} | RcSubId: {refRcSubId}");
+                throw new InvalidOperationException("Failed to adjust Route Card balance. Please contact support.");
+            }
+        }
+        
     }
 }

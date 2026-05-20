@@ -989,11 +989,11 @@ else
                                     @if(!isModelVisible)
                                     {
                                        <div class="col-12 col-md-6 col-lg-3">
-                                            <a href="/itemList" class="btn btn-secondary w-100 d-flex align-items-center justify-content-center" disabled="@isProcessing">
-                                                <i class="bi bi-arrow-left-circle me-2"></i>
-                                                Back to List
+                                            <a href="@($"/itemList?currentPage={currentPage}")" class="btn btn-secondary w-100 d-flex align-items-center justify-content-center" disabled="@isProcessing">
+                                                <i class="bi bi-arrow-left-circle me-2"></i> Back To List
                                             </a>
                                        </div>
+
                                     }
                                 
 
@@ -2067,6 +2067,10 @@ else
 
     [Parameter] 
     public EventCallback OnClose { get; set; }
+
+    //Sathish
+    [SupplyParameterFromQuery]
+    public int currentPage { get; set; } = 1;
 
     // Modal properties
     private string ModalTitle = string.Empty;

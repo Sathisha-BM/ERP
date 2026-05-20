@@ -70,6 +70,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterS
         Task DeleteItemAsync(int itemId);
         Task<(List<Item> Items, int TotalCount)> GetPagedItemsAsync(int pageNumber, int pageSize, string searchTerm);
 
+        Task<string> GetAssignedCustomer(int itemId);
+
     }
 
 }

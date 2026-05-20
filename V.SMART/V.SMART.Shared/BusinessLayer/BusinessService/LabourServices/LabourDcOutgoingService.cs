@@ -4758,7 +4758,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                             {
 
                                 await _stockManagerService.IssueOrUpdateStockAsync(subVM.ItemId, existingDc.StoreIssId ?? 0, subVM.BalQty,
-                                  subVM.UnitPrice ?? 0, subVM.BatchNo, screenCode, subVM.DcSubId, existingDc.DcNo, existingDc.DcDate);
+                                  subVM.UnitPrice ?? 0, subVM.BatchNo, screenCode, newSub.DcSubId, existingDc.DcNo, existingDc.DcDate);
 
                             }
 

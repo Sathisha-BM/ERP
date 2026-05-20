@@ -1,4 +1,5 @@
-﻿@page "/MfgPO/create/{CustId:int}"
+﻿@page "/MfgPO/create"
+@page "/MfgPO/create/{CustId:int}"
 @page "/MfgPO/update/{PoId:int}"
 
 @using V.SMART.Shared.Services.ReportViewer
@@ -1648,12 +1649,11 @@ else
                                 </button>
                             </div>
 
-                            <div>
-                                <a href="/mfgPOList" class="btn btn-secondary w-100 rounded-3">
+                            <div class="col-4 col-md-3 mt-3">
+                                <a href="@($"/mfgPOList?currentPage={currentPage}")" class="btn btn-secondary w-100 rounded-3" disabled="@isProcessing">
                                     <i class="bi bi-arrow-bar-left me-1"></i> Back To List
                                 </a>
                             </div>
-
 
                         </div>
                   @*       <div class="row g-3">
@@ -1734,6 +1734,11 @@ else
     protected override string ScreenName => "Sales Order";
 
     private string? pdfBase64;
+
+
+    //Sathish
+    [SupplyParameterFromQuery]
+    public int currentPage { get; set; } = 1;
 
     [Parameter] public int? PoId { get; set; }
     [Parameter] public int CustId { get; set; }

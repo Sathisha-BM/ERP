@@ -58,13 +58,15 @@
                      @onclick='() => Nav.NavigateTo("/" + item.CardHref)'>
 
                     <!-- TOP RIGHT BUTTON -->
-                    <button class="erp-card-top-btn"
-                            @onclick:stopPropagation="true"
-                            @onclick='() => Nav.NavigateTo("/" + item.ButtonHref)'>
-
-                        Add
-
-                    </button>
+                    @if (!string.IsNullOrWhiteSpace(item.ButtonHref))
+                    {
+                        <button class="erp-card-top-btn"
+                                @onclick:stopPropagation="true"
+                                @onclick='() => Nav.NavigateTo("/" + item.ButtonHref)'>
+                            <i class="bi bi-plus-circle-fill me-1"></i>
+                            Add
+                        </button>
+                    }
 
                     <!-- ICON -->
                     <div class="erp-module-icon @item.Color">
@@ -128,8 +130,8 @@
         )[] _links =
         {
             (
-                "user-list",
                 "user",
+                "user/create",
                 "User Master",
                 "Create and manage ERP application users",
                 "bi bi-person-fill",
@@ -137,8 +139,8 @@
             ),
 
             (
-                "user-rights-list",
                 "userRights",
+                "",
                 "User Rights",
                 "Configure permissions and screen access",
                 "bi bi-shield-check",
@@ -146,8 +148,8 @@
             ),
 
             (
-                "authorization-list",
                 "userLevelAuthorization",
+                "userLevelAuthorization/create",
                 "Authority Management",
                 "Manage approval hierarchy and authorization",
                 "bi bi-diagram-3-fill",

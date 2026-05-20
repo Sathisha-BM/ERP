@@ -277,6 +277,10 @@ else
                                                 <PropertyColumn Title="Batch No" Property="@(c => c.BatchNo)" />
                                                 break;
 
+                                            case "AssignedCustomerName":
+                                                <PropertyColumn Title="Assigned Customer Name" Property="@(c => c.AssignedCustomerName)" />
+                                                break;
+
                                             // Rates
                                             case "Rate":
                                                 <PropertyColumn Title="Rate" Property="@(c => c.Rate)" />
@@ -354,7 +358,7 @@ else
 
                                     @if (CanEdit)
                                     {
-                                        <a href="@($"item/update/{c.ItemId}")"
+                                        <a href="@($"item/update/{c.ItemId}?currentPage={currentPage}")"
                                            class="btn btn-sm btn-outline-primary"
                                            title="Edit">
                                             <i class="bi bi-pencil-square"></i>
@@ -433,7 +437,7 @@ else
     private bool showCancelReasonBox = false;
     public string? cancelReason { get; set; }
 
-    private int currentPage = 1;
+
     private int totalItems;
     private int pageSize { get; set; } = 10;
     private int totalPages => (int)Math.Ceiling((double)totalItems / pageSize);
@@ -441,6 +445,10 @@ else
     public List<GridColumn> Columns { get; set; } = new();
 
     private Dictionary<int, int> attachmentCounts = new();
+
+    //Sathish
+    [SupplyParameterFromQuery]
+    public int currentPage { get; set; } = 1;
 
     // Instant Search filter parameter
     [SupplyParameterFromQuery] public string? Filter { get; set; }
@@ -482,7 +490,11 @@ else
             {
                 SearchFilters = JsonSerializer.Deserialize<Dictionary<string, object>>(Filter);
             }
-
+            //Sathish
+            if (currentPage < 1)
+            {
+                currentPage = 1;
+            }
             await LoadItems();
             await LoadColumnPreferences();
 
@@ -547,6 +559,7 @@ else
                 new() { Title = "Weight", Field = "Weight", IsVisible = false },
                 new() { Title = "Batch No", Field = "BatchNo", IsVisible = false },
 
+                new() { Title = "Assigned Customer", Field = "AssignedCustomerName", IsVisible = false },
                 // Rates
                 new() { Title = "Rate", Field = "Rate", IsVisible = true },
                 new() { Title = "Alternate Rate", Field = "AltRate", IsVisible = false },
@@ -627,6 +640,8 @@ else
                     if (item.ItemId>0)
                     {
                         attachmentCounts[item.ItemId] = await itemService.GetCorrespondenceAttachmentsCountAsync(item.ItemId, "Item");
+
+                        item.AssignedCustomerName = await itemService.GetAssignedCustomer(item.ItemId);
                     }
                 }
             }

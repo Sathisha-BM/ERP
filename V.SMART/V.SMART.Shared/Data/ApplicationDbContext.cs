@@ -73,6 +73,8 @@ using V.SMART.Shared.Data.SalesAndLabour_Module.SalesQuotation;
 using V.SMART.Shared.Data.Utilities;
 using V.SMART.Shared.Data.Utilities.Correspondence;
 using V.SMART.Shared.Pages.Report_Module_Pages.TrackReports_Pages;
+using V.SMART.Shared.ViewModels.MasterViewModel.InventoryViewModel;
+using V.SMART.Shared.ViewModels.ProductionViewModel.ProuctionCompViewModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.AnalysisReportViewModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.CreditNoteListViewModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.DebitNoteListViewModel;
@@ -786,6 +788,7 @@ namespace V.SMART.Shared.Data
             });
 
             builder.Entity<ComboModelVM>().HasNoKey();
+            builder.Entity<BOMAssemblySpVM>().HasNoKey();
 
             builder.Entity<PoPendingDetailsVM>(entity =>
             {

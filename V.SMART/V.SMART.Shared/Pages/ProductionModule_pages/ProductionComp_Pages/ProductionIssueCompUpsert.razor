@@ -372,7 +372,7 @@ else
 
                                                             <td>@subitem.SlNo</td>
 
-                                                            @if (subitem.RcSubId.GetValueOrDefault() == 0)
+                                                            @if (subitem.RcSubId.GetValueOrDefault() == 0 && !IsBOM)
                                                             {
                                                                 <td style="width:120px;">
                                                                     <select class="form-select form-select-sm"
@@ -395,7 +395,7 @@ else
                                                                     <div class="col-10">
                                                                         @if (subitem.IsEditable
                                                                             && subitem.RefPoSubId == null
-                                                                            && subitem.RcSubId == null
+                                                                            && subitem.RcSubId == null && !IsBOM
                                                                             && subitem.Qty == subitem.BalQty)
                                                                         {
                                                                             <MudAutocomplete T="ItemVM"
@@ -833,6 +833,8 @@ else
     private List<Dictionary<string, object>> RcData = new();
     private List<Dictionary<string, object>> AllRcData = new();
 
+    private bool IsBOM = false;
+
     private List<string> RcColumns = new() { "RcId","RcSubId", "Ref RC No", "Ref RC Date", "ItemIdIn", "Item Code In",
         "Item Name In", "MeasureUnit","Qty In", "ItemIdOut" ,"Item Code Out", "Item Name Out", "MeasureUnit","StockQty","Unit Price","ProcessId", "Process Name",
         "MachineId","Machine Name", "Qty Qut","Process Cost", "CostCenterId", "Cost Center"};
@@ -928,6 +930,7 @@ else
             {
                 attachmentCounts[prodSub.ItemId.Value] =
                     await productionIssueCompService.GetCorrespondenceAttachmentsCountAsync(prodSub.ItemId.Value, "Item");
+
             }
 
             IsSomeItemsTransMade = await CheckIsTransMade();
@@ -1492,6 +1495,15 @@ else
                 return;
             }
 
+            bool isBOM = await productionIssueCompService.IsBOMAsync(item.RcSubId.GetValueOrDefault(), item.ProcessId.GetValueOrDefault());
+
+            if (isBOM && item.RcSubId.GetValueOrDefault()>0)
+            {
+                await _JS.ToastrWarning("Deletion not allowed.This item is linked to BOM and has existing transaction history.");
+                return;
+            }
+
+
             if (item.ItemId == 0)
             {
                 ProductionIssueCompVMs.ProductionIssueCompSubVMs.Remove(item);
@@ -1693,8 +1705,8 @@ else
     #region Modal Handlers
 
     private async Task OpenModal(string type)
-    
-    
+
+
     {
         try
         {
@@ -2146,8 +2158,67 @@ else
                             IsEditable = true
                         });
 
-                        //IsBOM True 
+                    //IsBOM True 
+                    //vivek 19/052026
+                    var bomData = await productionIssueCompService.GetBOMAssemblyItems(itemIdOut, Convert.ToInt32(item["ProcessId"]), ProductionIssueCompVMs.StoreIssId.Value);
+                    if (bomData != null && bomData.Any())
+                    {
+                        IsBOM = true;
+                        foreach (var bomitem in bomData)
+                        {
+                            decimal calbomQty = (bomitem.UtilQty) > 0 ? (qtyOut * (bomitem.UtilQty)): qtyOut;
 
+                            decimal issuebomQty = Math.Min(calbomQty, bomitem.BomStockQty);
+
+                            ProductionIssueCompVMs.ProductionIssueCompSubVMs.Add(
+                            new ProductionIssueCompSubVM
+                            {
+                                TransType = "Out",
+                                //RcSubId = rcSubId.Value,
+
+                                RcNo = item.GetValueOrDefault("RefRCNo")?.ToString() ?? "",
+                                RcDate = item.GetValueOrDefault("RefRCDate") != null
+                                    ? Convert.ToDateTime(item["RefRCDate"])
+                                    : null,
+
+                                ItemId = bomitem.ItemId,
+                                ItemCode = bomitem.PartItemCode ?? "",
+                                ItemName = bomitem.PartItemName ?? "",
+                                MeasureUnit = bomitem.UOM ?? "",
+
+                                Qty = issuebomQty,
+                                BalQty = issuebomQty,
+                                QtyPerUnit = bomitem.UtilQty,
+
+                                ProcessId = item.GetValueOrDefault("ProcessId") != null
+                                    ? Convert.ToInt32(item["ProcessId"])
+                                    : (int?)null,
+
+                                ProcessName = item.GetValueOrDefault("ProcessName")?.ToString() ?? "",
+
+                                MachineId = item.GetValueOrDefault("MachineId") != null
+                                    ? Convert.ToInt32(item["MachineId"])
+                                    : (int?)null,
+
+                                MachineName = item.GetValueOrDefault("MachineName")?.ToString() ?? "",
+
+                                UnitPrice = unitPrice,
+                                StockQty = bomitem.BomStockQty,
+
+                                CostId = item.GetValueOrDefault("CostCenterId") != null &&
+                                        Convert.ToInt32(item["CostCenterId"]) != 0
+                                    ? Convert.ToInt32(item["CostCenterId"])
+                                    : (int?)null,
+
+                                ProjectNo = item.GetValueOrDefault("CostCenter")?.ToString() ?? "",
+                                IsEditable = true
+                            });
+                        }
+                    }else
+                    {
+                        IsBOM = false;
+                    }
+                    ///////////////////////////////////////////
 
                 }
             }

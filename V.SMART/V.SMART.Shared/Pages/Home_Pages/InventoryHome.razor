@@ -60,19 +60,23 @@
 
         @foreach (var item in _links)
         {
-            <div class="col-12 col-sm-6 col-xl-4">
+            <div class="col-12 col-sm-6 col-xl-3">
 
                 <div class="erp-module-card position-relative"
                      @onclick='() => Nav.NavigateTo("/" + item.CardHref)'>
 
-                    <!-- TOP RIGHT BUTTON -->
-                    <button class="erp-card-top-btn"
-                            @onclick:stopPropagation="true"
-                            @onclick='() => Nav.NavigateTo("/" + item.ButtonHref)'>
+                    <!-- ADD BUTTON -->
+                    @if (!string.IsNullOrWhiteSpace(item.ButtonHref))
+                    {
+                        <button class="erp-card-top-btn"
+                                @onclick:stopPropagation="true"
+                                @onclick='() => Nav.NavigateTo("/" + item.ButtonHref)'>
 
-                        Open
+                            <i class="bi bi-plus-circle-fill me-1"></i>
+                            Add
 
-                    </button>
+                        </button>
+                    }
 
                     <!-- ICON -->
                     <div class="erp-module-icon @item.Color">
@@ -137,7 +141,7 @@
     {
         (
             "stockPosition",
-            "stockPosition",
+            "",
             "Stock Position",
             "View internal stock availability and balances",
             "bi bi-boxes",
@@ -145,8 +149,8 @@
         ),
 
         (
-            "stockPositionWip",
-            "stockPositionWip",
+            "stockPositionInternalExternal",
+            "",
             "Stock Position with WIP",
             "Track inventory including work-in-progress stock",
             "bi bi-layers-half",
@@ -155,7 +159,7 @@
 
         (
             "scnGenList",
-            "scnGen",
+            "scnGen/create",
             "Stock Transfer Note",
             "Generate and manage stock transfer notes",
             "bi bi-arrow-left-right",
@@ -164,7 +168,7 @@
 
         (
             "minIssList",
-            "minIss",
+            "minIss/create",
             "Consumable Issue Note",
             "Issue consumable materials to departments",
             "bi bi-box-arrow-up-right",
@@ -173,7 +177,7 @@
 
         (
             "tcIssueList",
-            "tcIssue",
+            "tci/create",
             "Tool Crib Issue Note",
             "Manage tool crib material issue entries",
             "bi bi-tools",
@@ -182,7 +186,7 @@
 
         (
             "tcReturnList",
-            "tcReturn",
+            "tcr/create",
             "Tool Crib Return Note",
             "Track returned tools and consumables",
             "bi bi-arrow-return-left",
@@ -191,7 +195,7 @@
 
         (
             "storeIntertransList",
-            "storeIntertrans",
+            "storeInterTrans/create",
             "Inter Store Transfer",
             "Transfer stock between internal stores",
             "bi bi-diagram-3-fill",

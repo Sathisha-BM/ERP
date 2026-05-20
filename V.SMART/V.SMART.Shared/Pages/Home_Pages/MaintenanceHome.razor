@@ -60,19 +60,22 @@
 
         @foreach (var item in _links)
         {
-            <div class="col-12 col-sm-6 col-xl-4">
+            <div class="col-12 col-sm-6 col-xl-3">
 
                 <div class="erp-module-card position-relative"
                      @onclick='() => Nav.NavigateTo("/" + item.CardHref)'>
 
                     <!-- TOP RIGHT BUTTON -->
-                    <button class="erp-card-top-btn"
-                            @onclick:stopPropagation="true"
-                            @onclick='() => Nav.NavigateTo("/" + item.ButtonHref)'>
+                    @if (!string.IsNullOrWhiteSpace(item.ButtonHref))
+                    {
+                        <button class="erp-card-top-btn"
+                                @onclick:stopPropagation="true"
+                                @onclick='() => Nav.NavigateTo("/" + item.ButtonHref)'>
 
-                        Open
-
-                    </button>
+                            <i class="bi bi-plus-circle-fill me-1"></i>
+                            Add
+                        </button>
+                    }
 
                     <!-- ICON -->
                     <div class="erp-module-icon @item.Color">
@@ -155,7 +158,7 @@
 
         (
             "BreakdownMaintenance",
-            "BreakdownMaintenance",
+            "BreakdownMaintenance/create",
             "Machine Breakdown Maintenance",
             "Record and resolve machine breakdown activities",
             "bi bi-tools",
@@ -164,7 +167,7 @@
 
         (
             "CalibrationMaintenance",
-            "CalibrationMaintenance",
+            "CalibrationMaintenance/create",
             "Gauges Calibration History",
             "Manage calibration records and maintenance history",
             "bi bi-speedometer2",

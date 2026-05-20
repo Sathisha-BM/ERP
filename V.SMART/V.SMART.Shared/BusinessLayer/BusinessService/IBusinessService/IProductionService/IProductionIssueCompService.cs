@@ -62,5 +62,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProduct
 
         Task<List<ProductionIssueCompStatusVM>> GetProductionIssueComponentStatusListAsync(string status);
 
+        Task<List<BOMAssemblySpVM>> GetBOMAssemblyItems(int assId, int processId, int storeId);
+
+        Task<bool> IsBOMAsync(int rcSubId, int processId);
     }
 }

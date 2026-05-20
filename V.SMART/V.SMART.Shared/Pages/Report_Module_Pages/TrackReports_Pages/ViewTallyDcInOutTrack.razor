@@ -284,7 +284,7 @@ else
                                     <table class="table table-bordered table-sm mb-0 align-middle"
                                            style="min-width:1900px; white-space:nowrap;">
 
-                                        <thead class="custom-blue text-center align-middle sticky-top" ">
+                                        <thead class="custom-blue text-center align-middle sticky-top">
 
                                             <tr>
                                                 @if (Topic == "Sales")
@@ -674,7 +674,7 @@ else
             await OnTopicChanged("Sales");
             await InitializeColumns(IsHidden);
             UserName = await CurrentUserService.GetUsernameAsync();
-
+            await LoadCustomerColumnPreferences(UserName);
         }
         catch (Exception ex)
         {
@@ -818,6 +818,51 @@ else
         catch (Exception ex)
         {
             await LoggingService.LogDeveloperError(ex, "Error in InitializeColumns()");
+        }
+    }
+    private async Task LoadCustomerColumnPreferences(string UserName)
+    {
+        try
+        {
+            var saved = await PreferenceService.LoadPreferencesAsync(ScreenName, UserName);
+
+            if (saved != null && saved.Any())
+            {
+                foreach (var col in CustomerColumns)
+                {
+                    var match = saved.FirstOrDefault(x => x.Field == col.Field);
+                    if (match != null)
+                        col.IsVisible = match.IsVisible;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error loading column preferences for JobOrderList");
+            await _JS.ToastrError("Failed to load column preferences.");
+        }
+    }
+
+    private async Task LoadSupplierColumnPreferences(string UserName)
+    {
+        try
+        {
+            var saved = await PreferenceService.LoadPreferencesAsync(ScreenName, UserName);
+
+            if (saved != null && saved.Any())
+            {
+                foreach (var col in SupplierColumns)
+                {
+                    var match = saved.FirstOrDefault(x => x.Field == col.Field);
+                    if (match != null)
+                        col.IsVisible = match.IsVisible;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error loading column preferences for JobOrderList");
+            await _JS.ToastrError("Failed to load column preferences.");
         }
     }
 
@@ -1017,6 +1062,7 @@ else
                     await _JS.ToastrWarning($"No Data view between {FromDate} and {ToDate}");
                     return;
                 }
+                await LoadCustomerColumnPreferences(UserName);
 
             }
             else if (Topic == "SubContract")
@@ -1028,6 +1074,7 @@ else
                     await _JS.ToastrWarning($"No Data view between {FromDate} and {ToDate}");
                     return;
                 }
+                await LoadSupplierColumnPreferences(UserName);
             }
 
         }

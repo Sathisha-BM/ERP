@@ -1180,6 +1180,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
                         if (DateTime.TryParse(val, out var to))
                             return query.Where(x => x.CreatedDate <= to);
                         break;
+
+                    case "AssignedCustomer":
+                        return query.Where(x =>
+                            x.ItemCustomerAssigns.Any(ica =>
+                                EF.Functions.Like(ica.Customer.CustName, val + "%")));
                 }
 
                 return query;
@@ -1358,5 +1363,26 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
             return (items, totalCount);
         }
 
+
+        public async Task<string> GetAssignedCustomer(int itemId)
+        {
+            try
+            {
+                var customerNames = await _unitOfWork.ItemRepositories
+                    .GetQueryable()
+                    .Where(x => x.ItemId == itemId)
+                    .SelectMany(x => x.ItemCustomerAssigns)
+                    .Select(ica => ica.Customer.CustName)
+                    .Distinct()
+                    .ToListAsync();
+
+                return string.Join(", ", customerNames);
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Failed to get assigned customer for Item.");
+                return string.Empty;
+            }
+        }
     }
 }

@@ -8,17 +8,18 @@
 @inject IJSRuntime _js
 @inject ILoggingService LoggingService
 @inject IUserRightService userRightService
+@inject ThemeStateService ThemeStateService
 
 @if (isProcessing)
 {
-    <div class="login-loading-overlay">
+    <div class="login-loading-overlay @(isDark ? "" : "login-light")">
         <div class="login-spinner-ring"></div>
         <p class="login-loading-text">Authenticating...</p>
     </div>
 }
 else
 {
-    <div class="login-page-wrapper">
+    <div class="login-page-wrapper @(isDark ? "login-dark" : "login-light")">
 
         <!-- Animated Background Orbs -->
         <div class="login-orb login-orb-1"></div>
@@ -58,32 +59,53 @@ else
 
                 <!-- ERP Module Cards Grid -->
                 <div class="login-module-grid">
+
                     <div class="login-mod-card login-mod-blue">
-                        <i class="bi bi-bag-check-fill"></i>
-                        <span>Purchase &amp; SubContract</span>
+                        <i class="bi bi-cart-check-fill"></i>
+                        <span>Sales &amp; Labour Work</span>
                     </div>
+
                     <div class="login-mod-card login-mod-teal">
-                        <i class="bi bi-calendar2-week-fill"></i>
-                        <span>Route Card &amp; Planning</span>
+                        <i class="bi bi-bag-check-fill"></i>
+                        <span>Purchase &amp; Subcontract</span>
                     </div>
+
                     <div class="login-mod-card login-mod-purple">
-                        <i class="bi bi-gear-wide-connected"></i>
-                        <span>Production &amp; Job Order</span>
+                        <i class="bi bi-calendar2-week-fill"></i>
+                        <span>Planning</span>
                     </div>
+
+                    <div class="login-mod-card login-mod-orange">
+                        <i class="bi bi-gear-wide-connected"></i>
+                        <span>Production</span>
+                    </div>
+
                     <div class="login-mod-card login-mod-pink">
                         <i class="bi bi-people-fill"></i>
-                        <span>HRMS &amp; Payroll</span>
+                        <span>HUMAN Resource Management System</span>
                     </div>
+
                     <div class="login-mod-card login-mod-green">
                         <i class="bi bi-cash-stack"></i>
-                        <span>Accounts &amp; Finance</span>
+                        <span>Accounts</span>
                     </div>
-                    <div class="login-mod-card login-mod-orange">
-                        <i class="bi bi-bar-chart-fill"></i>
-                        <span>Reports &amp; Analytics</span>
-                    </div>
-                </div>
 
+                    <div class="login-mod-card login-mod-purple">
+                        <i class="bi bi-clipboard2-check-fill"></i>
+                        <span>Inspection (QC)</span>
+                    </div>
+
+                    <div class="login-mod-card login-mod-orange">
+                        <i class="bi bi-tools"></i>
+                        <span>Maintanence</span>
+                    </div>
+
+                    <div class="login-mod-card login-mod-blue">
+                        <i class="bi bi-bar-chart-fill"></i>
+                        <span>Reports</span>
+                    </div>
+
+                </div>
                 <!-- Floating stat pills -->
                 <div class="login-stat-row">
                     <div class="login-stat-pill">
@@ -190,11 +212,25 @@ else
 @code {
     private bool isProcessing { get; set; } = true;
     private bool showPass { get; set; } = false;
+    private bool isDark { get; set; } = false;
     private LoginModel LoginModel { get; set; } = new();
 
     protected override async Task OnInitializedAsync()
     {
+        isDark = ThemeStateService.IsDarkMode;
+        ThemeStateService.OnChange += ThemeChanged;
         isProcessing = false;
+    }
+
+    private void ThemeChanged()
+    {
+        isDark = ThemeStateService.IsDarkMode;
+        InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        ThemeStateService.OnChange -= ThemeChanged;
     }
 
     private void TogglePassword() => showPass = !showPass;

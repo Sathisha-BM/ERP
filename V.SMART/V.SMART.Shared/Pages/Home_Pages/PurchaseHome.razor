@@ -60,7 +60,7 @@
 
         @foreach (var item in _procurement)
         {
-            <div class="col-12 col-sm-6 col-xl-4">
+            <div class="col-12 col-sm-6 col-xl-3">
 
                 <div class="erp-module-card position-relative"
                      @onclick='() => Nav.NavigateTo("/" + item.CardHref)'>
@@ -69,7 +69,7 @@
                     <button class="erp-card-top-btn"
                             @onclick:stopPropagation="true"
                             @onclick='() => Nav.NavigateTo("/" + item.ButtonHref)'>
-
+                        <i class="bi bi-plus-circle-fill me-1"></i>
                         Add
 
                     </button>
@@ -114,7 +114,7 @@
 
         @foreach (var item in _purchase)
         {
-            <div class="col-12 col-sm-6 col-xl-4">
+            <div class="col-12 col-sm-6 col-xl-3">
 
                 <div class="erp-module-card position-relative"
                      @onclick='() => Nav.NavigateTo("/" + item.CardHref)'>
@@ -122,7 +122,7 @@
                     <button class="erp-card-top-btn"
                             @onclick:stopPropagation="true"
                             @onclick='() => Nav.NavigateTo("/" + item.ButtonHref)'>
-
+                        <i class="bi bi-plus-circle-fill me-1"></i>
                         Add
 
                     </button>
@@ -163,7 +163,7 @@
 
         @foreach (var item in _subcon)
         {
-            <div class="col-12 col-sm-6 col-xl-4">
+            <div class="col-12 col-sm-6 col-xl-3">
 
                 <div class="erp-module-card position-relative"
                      @onclick='() => Nav.NavigateTo("/" + item.CardHref)'>
@@ -171,7 +171,7 @@
                     <button class="erp-card-top-btn"
                             @onclick:stopPropagation="true"
                             @onclick='() => Nav.NavigateTo("/" + item.ButtonHref)'>
-
+                        <i class="bi bi-plus-circle-fill me-1"></i>
                         Add
 
                     </button>
@@ -235,7 +235,7 @@
     {
         (
             "materialRequisitionList",
-            "materialRequisition",
+            "materialRequisition/create",
             "Material Requisition",
             "Create and track material indent requests",
             "bi bi-card-checklist",
@@ -244,7 +244,7 @@
 
         (
             "EnquiryPurchase",
-            "EnquiryPurchase",
+            "enquiryPurchase/create",
             "Purchase Enquiry",
             "Manage supplier and purchase enquiries",
             "bi bi-chat-left-dots-fill",
@@ -253,7 +253,7 @@
 
         (
             "purchaseQuoteList",
-            "purchaseQuote",
+            "PurchaseQuote/create",
             "Vendor Quotation",
             "Handle supplier quotations and pricing",
             "bi bi-receipt-cutoff",
@@ -262,7 +262,7 @@
 
         (
             "rate-comparison",
-            "rate-comparison",
+            "",
             "Price Comparison",
             "Compare vendor rates and quotations",
             "bi bi-bar-chart-fill",
@@ -271,7 +271,7 @@
 
         (
             "PurchPOList",
-            "PurchPO",
+            "PurchPO/create",
             "Purchase Order",
             "Generate and manage purchase orders",
             "bi bi-bag-check-fill",
@@ -280,7 +280,7 @@
 
         (
             "debitNoteList",
-            "debitNote",
+            "debitNote/create",
             "Debit Note",
             "Manage supplier debit adjustments",
             "bi bi-cash-coin",
@@ -299,7 +299,7 @@
     {
         (
             "purchaseGRNList",
-            "purchaseGRN",
+            "purchaseGRN/create",
             "Goods Received Note",
             "Track incoming purchased goods",
             "bi bi-box-seam-fill",
@@ -308,7 +308,7 @@
 
         (
             "purchaseSCNList",
-            "purchaseSCN",
+            "purchaseSCN/create",
             "Store Credit Note",
             "Manage purchase return credit notes",
             "bi bi-journal-check",
@@ -317,7 +317,7 @@
 
         (
             "purchaseInvoiceList",
-            "purchaseInvoice",
+            "purchaseInvoice/create",
             "Tax Invoice",
             "Create and process purchase invoices",
             "bi bi-file-earmark-text-fill",
@@ -336,7 +336,7 @@
     {
         (
             "subConDcOutList",
-            "subConDcOut",
+            "DcSubConOutgoing/create",
             "Delivery Challan",
             "Manage subcontract outward challans",
             "bi bi-truck",
@@ -345,7 +345,7 @@
 
         (
             "subConGrnList",
-            "subConGrn",
+            "DcSubConIncoming/create",
             "Goods Received Note",
             "Track subcontract inward receipts",
             "bi bi-box-arrow-in-down",
@@ -354,7 +354,7 @@
 
         (
             "subConScnList",
-            "subConScn",
+            "DcSubConSCN/create",
             "Store Credit Note",
             "Maintain subcontract store credits",
             "bi bi-journal-medical",
@@ -363,7 +363,7 @@
 
         (
             "subConInvList",
-            "subConInv",
+            "DcSubConIncomingInvoice/create",
             "Tax Invoice",
             "Handle subcontractor invoice processing",
             "bi bi-file-earmark-ruled-fill",

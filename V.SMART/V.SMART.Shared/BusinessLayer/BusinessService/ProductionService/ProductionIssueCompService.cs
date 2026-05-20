@@ -20,6 +20,8 @@ using V.SMART.Shared.ViewModels.ProductionViewModel.ProuctionCompViewModel;
 using Microsoft.EntityFrameworkCore;
 using System.Text;
 using V.SMART.Shared.ViewModels.ReportViewModel.ProdCompStatusVM;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService;
+using Microsoft.Data.SqlClient;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
 {
@@ -31,13 +33,16 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
         private readonly ILoggingService _logs;
         private readonly IMapper _mapper;
         private readonly IStockManagerService _stockManagerService;
+
+        private readonly IReportExecutor _report;
+
         public ProductionIssueCompService(
                  IUnitOfWork unitOfWork,
                  ICommonService commonService,
                  CurrentUserService userService,
                  IStockManagerService stockManagerService,
                  ILoggingService logs,
-                 IMapper mapper)
+                 IMapper mapper, IReportExecutor report)
         {
             _unitOfWork = unitOfWork;
             _commonService = commonService;
@@ -45,6 +50,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
             _stockManagerService = stockManagerService;
             _logs = logs;
             _mapper = mapper;
+            _report = report;
 
         }
 
@@ -651,13 +657,20 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                         if (sub.TransType != "Out" || sub.Qty <= 0)
                             continue;
 
-                        if (sub.RcSubId > 0)
+                        if (sub.RcSubId.GetValueOrDefault() > 0)
                         {
                             await IssueStockBySeqLogicAsync(sub, entity, screenCode);
-                            await AdjustRcBalanceAsync(sub.RcSubId,0,sub.Qty ?? 0,"Production Issue Component Creation");
+                            await AdjustRcBalanceAsync(sub.RcSubId.GetValueOrDefault(), 0,sub.Qty ?? 0,"Production Issue Component Creation");
                         }
                         else
                         {
+                            //vivek 19/052026
+                            if (sub.RefPoSubId.GetValueOrDefault() > 0)
+                            {
+                                await AdjustPoSubBalanceAsync(sub.RefPoSubId.GetValueOrDefault(), 0, sub.Qty ?? 0, "Production Issue Component Creation");
+                            }
+                            //////////////////////
+                            
                             await _stockManagerService.IssueOrUpdateStockAsync(
                                         sub.ItemId.Value,
                                         entity.StoreIssId,
@@ -696,11 +709,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
 
                     await _unitOfWork.SaveAsync();
 
-                    await HandleChildUpdatesAsync(
-                        entity,
-                        issueVM.ProductionIssueCompSubVMs,
-                        changes,
-                        screenCode);
+                    await HandleChildUpdatesAsync(entity,issueVM.ProductionIssueCompSubVMs,changes,screenCode);
 
                     changes.AppendLine("Production Issue Component Updated.");
                 }
@@ -730,11 +739,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
         }
 
 
-        private async Task HandleChildUpdatesAsync(
-    ProductionIssueComp existingIssue,
-    List<ProductionIssueCompSubVM> incomingSubVMs,
-    StringBuilder changes,
-    int screenCode)
+        private async Task HandleChildUpdatesAsync(ProductionIssueComp existingIssue, List<ProductionIssueCompSubVM> incomingSubVMs,StringBuilder changes, int screenCode)
         {
             var existingSubs = existingIssue.ProductionIssueCompSubs.ToList();
             var incomingIds = incomingSubVMs.Select(x => x.IssueSubId).ToHashSet();
@@ -748,11 +753,12 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
 
                 if (sub.RcSubId > 0)
                 {
-                    await AdjustRcBalanceAsync(
-                        sub.RcSubId,
-                        sub.Qty ?? 0,
-                        0,
-                        "Production Issue Component Delete");
+                    await AdjustRcBalanceAsync(sub.RcSubId,sub.Qty ?? 0,0,"Production Issue Component Delete");
+                }
+                else if (sub.RefPoSubId.GetValueOrDefault() > 0)
+                {
+                    //vivek 19/052026
+                    await AdjustPoSubBalanceAsync(sub.RefPoSubId.GetValueOrDefault(), sub.Qty ?? 0,0, "Production Issue Component deleteion");
                 }
 
                 await _unitOfWork.ProductionIssueCompSubs.DeleteAsync(sub.IssueSubId);
@@ -783,11 +789,12 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
 
                         if (newSub.RcSubId > 0)
                         {
-                            await AdjustRcBalanceAsync(
-                                newSub.RcSubId,
-                                0,
-                                newSub.Qty ?? 0,
-                                "Production Issue Component Creation");
+                            await AdjustRcBalanceAsync(newSub.RcSubId,0,newSub.Qty ?? 0,"Production Issue Component Creation");
+                        }
+                        else if (newSub.RefPoSubId.GetValueOrDefault()>0)
+                        {
+                            //vivek 19/052026
+                            await AdjustPoSubBalanceAsync(newSub.RefPoSubId.GetValueOrDefault(), 0, newSub.Qty ?? 0, "Production Issue Component Creation");
                         }
                     }
 
@@ -816,11 +823,12 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
 
                         if (existingSub.RcSubId > 0)
                         {
-                            await AdjustRcBalanceAsync(
-                                existingSub.RcSubId,
-                                oldQty,
-                                existingSub.Qty ?? 0,
-                                "Production Issue Component Update");
+                            await AdjustRcBalanceAsync(existingSub.RcSubId,oldQty,existingSub.Qty ?? 0, "Production Issue Component Update");
+                        }
+                        else if (existingSub.RefPoSubId.GetValueOrDefault() > 0)
+                        {
+                            //vivek 19/052026
+                            await AdjustPoSubBalanceAsync(existingSub.RefPoSubId.GetValueOrDefault(), oldQty, existingSub.Qty ?? 0, "Production Issue Component Update");
                         }
                     }
 
@@ -1157,11 +1165,20 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
 
                 foreach (var sub in productionIssueAssy.ProductionIssueCompSubs)
                 {
-                    //if (sub.RefJobOrderSubId > 0)
-                    //{
-                    //    await AdjustJobOrderBalanceAsync(sub.RefJobOrderSubId, sub.IssueQty, 0, "Production Issue Assembly Deletion");
-                    //}
-                    //await DeleteStockIssueAndTrackAsync(sub.IssueSubId, sub.ItemId, screenCode);
+                    //vivek 19/052026
+                    if (sub.TransType=="Out")
+                    {
+                        if (sub.RcSubId.GetValueOrDefault() > 0) 
+                        {
+                            await AdjustRcBalanceAsync(sub.RcSubId.GetValueOrDefault(), sub.Qty.Value, 0, "Production Issue Component");
+                        }
+                        else if (sub.RefPoSubId.GetValueOrDefault()> 0)
+                        {
+                            await AdjustPoSubBalanceAsync(sub.RefPoSubId.GetValueOrDefault(), sub.Qty.Value, 0, "Production Issue Component");
+                        }
+                        await DeleteStockIssueAndTrackAsync(sub.IssueSubId, sub.ItemId.Value, screenCode);
+                    }
+                   ////////////////////////////////
                 }
 
                 var ProductionIssueComp = await _unitOfWork.ProductionIssueComps.GetAsync(issueId);
@@ -1856,5 +1873,101 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
             }
         }
 
+        public async Task<List<BOMAssemblySpVM>> GetBOMAssemblyItems(int assId,int processId, int storeId)
+        {
+            try
+            {
+                var result = await _report.ExecuteAsync<BOMAssemblySpVM>(
+                   "GetBOMAssemblyItems",
+
+                   new SqlParameter("@AssId", assId),
+
+                   new SqlParameter("@ProcessId", processId),
+
+                   new SqlParameter("@StoreId ", storeId)
+                  
+               );
+                return result.ToList();
+            }
+            catch (Exception ex)
+            {
+                throw new Exception($"GetBOMAssemblyItems Error: {ex.Message}", ex);
+            }
+        }
+
+        private async Task AdjustPoSubBalanceAsync(int? refPoSubId, decimal oldQty, decimal newQty, string context)
+        {
+            try
+            {
+                if (!refPoSubId.HasValue || refPoSubId == 0) return;
+
+                var isOpenPo = await _unitOfWork.MfgPoSubs
+                                .GetQueryable()
+                                .Where(s => s.PoSubId == refPoSubId)
+                                .Join(_unitOfWork.MfgPos.GetQueryable(),
+                                        sub => sub.PoId,
+                                        po => po.PoId,
+                                        (sub, po) => po.IsOpenPO)
+                                .FirstOrDefaultAsync();
+
+                if (!isOpenPo)
+                {
+                    var PoSub = await _unitOfWork.MfgPoSubs.GetAsync(refPoSubId.Value);
+                    if (PoSub == null) return;
+
+                    if (oldQty > 0)
+                        PoSub.ProdCompBalQty += oldQty;
+
+                    if (newQty > PoSub.ProdCompBalQty)
+                        throw new InvalidOperationException($"{context}: Qty cannot exceed PO ProdCompBalQty.");
+
+                    if (newQty > 0)
+                        PoSub.ProdCompBalQty -= newQty;
+
+                    await _unitOfWork.MfgPoSubs.UpdateAsync(PoSub);
+                    await _unitOfWork.SaveAsync();
+
+                    var totalBalQty = await _unitOfWork.MfgPoSubs
+                        .GetQueryable()
+                        .Where(e => e.PoId == PoSub.PoId && !e.ItemCancel)
+                        .SumAsync(e => e.ProdCompBalQty);
+
+                    var po = await _unitOfWork.MfgPos.GetAsync(PoSub.PoId);
+                    if (po != null)
+                    {
+                        po.PoTally = (totalBalQty == 0);
+                        await _unitOfWork.MfgPos.UpdateAsync(po);
+                        await _unitOfWork.SaveAsync();
+                    }
+                }
+
+            }
+            catch (InvalidOperationException ex)
+            {
+                await _logs.LogDeveloperError(ex, $"[AdjustPOBalance] Validation failed in {context}");
+                throw; // rethrow so UI/business logic can show proper error
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"[AdjustPoBalance] Unexpected error in {context}");
+                throw new InvalidOperationException("Failed to adjust Po balance. Please contact support.");
+            }
+        }
+
+        public async Task<bool> IsBOMAsync(int rcSubId, int processId)
+        {
+            try
+            {
+                return await _unitOfWork.RouteCardSubs.GetQueryable()
+                    .AnyAsync(x =>
+                        x.RCSubId == rcSubId &&
+                        x.ProcessId == processId &&
+                        x.IsBOM);
+            }
+            catch (Exception ex)
+            {
+                throw new Exception($"IsBOMAsync Error: {ex.Message}", ex);
+            }
+        }
     }
 }

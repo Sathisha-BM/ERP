@@ -1,4 +1,5 @@
-﻿@page "/labourDcOutgoing/create/{CustId:int}"
+﻿@page "/labourDcOutgoing/create"
+@page "/labourDcOutgoing/create/{CustId:int}"
 @page "/labourDcOutgoing/update/{DcId:int}"
 
 
@@ -66,6 +67,9 @@
     else if (ActiveModal == "Eway")
     {
          <EwayDcListModel isDcListDetailsModelVisible=true CustId=@LabourDcOutgoingVMs.CustId.Value Customer=@LabourDcOutgoingVMs.CustName DcType="LabourDc" OnClose="CloseModal" />
+    }else if (ActiveModal == "RejectionRework")
+    {
+         <RejectionReworkDcModel isRejectReworkDetailsModelVisible=true DcId=@LabourDcOutgoingVMs.DcId DcType="MfgDc" OnClose="CloseModal" />
     }
 
 </MasterModal>
@@ -943,6 +947,13 @@ else
                                                     <th style="width:120px;">Possible Qty</th>
                                                     <th style="width:120px;">Stock Qty</th>
 
+                                                     @if (LabourDcOutgoingVMs.DcId>0 && !LabourDcOutgoingVMs.ReceivedReturnRM)
+                                                     {
+                                                         <th style="width:120px;">Reject Qty</th>
+                                                         <th style="width:120px;">Rework Qty</th>
+                                                         <th style="width:120px;">RejRowRem</th>
+                                                     }
+
                                                     @if (LabourDcOutgoingVMs.LabourDcOutgoingSubVMs.Any(x=>x.RefPoSubId>0))
                                                     {
                                                      
@@ -1053,7 +1064,60 @@ else
                                                         </td>
                                                         <td class="text-danger">@subitem.PossibleQty</td>
                                                         <td class="text-danger">@subitem.StockQty</td>
+                                                          @if (LabourDcOutgoingVMs.DcId>0 && !LabourDcOutgoingVMs.ReceivedReturnRM)
+                                                          {
+                                                                <td>
 
+                                                                   @if (subitem.IsEditable)
+                                                                   {
+                                                                       <input type="number"
+                                                                              class="form-control form-control-sm"
+                                                                              placeholder="Reject Qty"
+                                                                              title="Enter RejectQty"
+                                                                              step="any"
+                                                                              @bind="subitem.RejectQty"
+                                                                              @bind:event="oninput"
+                                                                              @onchange="@(e => OnRejQtyChange(subitem.RejectQty, subitem))" disabled="@(subitem.TransType=="In")"/>
+                                                                       <ValidationMessage For="@(() => subitem.RejectQty)" />
+                                                                   }
+                                                                   else
+                                                                   {
+                                                                       <span>@subitem.RejectQty</span>
+                                                                   }
+                                                               </td>
+                                                                <td>
+
+                                                                   @if (subitem.IsEditable)
+                                                                   {
+                                                                       <input type="number"
+                                                                              class="form-control form-control-sm"
+                                                                              placeholder="Rework Qty"
+                                                                              title="Enter ReworkQty"
+                                                                              step="any"
+                                                                              @bind="subitem.ReworkQty"
+                                                                              @bind:event="oninput"
+                                                                              @onchange="@(e => OnRewQtyChange(subitem.ReworkQty, subitem))"  disabled="@(subitem.TransType=="In")"/>
+                                                                       <ValidationMessage For="@(() => subitem.ReworkQty)"  />
+                                                                   }
+                                                                   else
+                                                                   {
+                                                                       <span>@subitem.ReworkQty</span>
+                                                                   }
+                                                               </td>
+                                                                 <td>
+                                                                   @if (subitem.IsEditable)
+                                                                   {
+                                                                       <InputTextArea @bind-Value="subitem.RejectRowRem"
+                                                                                   class="form-control form-control-sm" 
+                                                                                   placeholder="Enter RejRowRem" />
+                                                                       <ValidationMessage For="@(() => subitem.RejectRowRem)"  disabled="@(subitem.TransType=="In")"/>
+                                                                   }
+                                                                   else
+                                                                   {
+                                                                       @subitem.RejectRowRem
+                                                                   }
+                                                               </td>
+                                                          }
 
                                                         @if (LabourDcOutgoingVMs.LabourDcOutgoingSubVMs.Any(x=>x.RefPoSubId>0))
                                                         {

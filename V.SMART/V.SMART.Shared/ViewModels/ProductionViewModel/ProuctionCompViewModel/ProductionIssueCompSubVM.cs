@@ -79,6 +79,8 @@ namespace V.SMART.Shared.ViewModels.ProductionViewModel.ProuctionCompViewModel
         public string? HeatNo { get; set; }
         public bool IsEditable { get; set; } = false;
 
+        public bool IsBOM { get; set; } = false;
+
 
     }
 

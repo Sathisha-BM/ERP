@@ -267,15 +267,15 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                 if (LabSCN == null)
                     return (true, "Labour SCN can be safely deleted.");
 
-                var ScnSubIds = LabSCN.LabourSCNSubs
-                    .Select(es => es.SCNSubId)
+                var grnSubIds = LabSCN.LabourSCNSubs
+                    .Select(es => es.RefGRNSubId)
                     .ToList();
 
-                bool hasPo = await _unitOfWork.LabInvSubs
+                bool hasPo = await _unitOfWork.LabourDcOutgoingSubs
                     .GetQueryable()
                     .AnyAsync(qs =>
-                        qs.RefDcSubId.HasValue &&
-                        ScnSubIds.Contains(qs.RefDcSubId.Value));
+                        qs.RefGRNSubId.HasValue &&
+                        grnSubIds.Contains(qs.RefGRNSubId.Value));
 
                 if (hasPo)
                     return (false, "Cannot delete this Labour SCN as a Labour Invoice exists.");
@@ -1394,16 +1394,16 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                         if (subVM.AcceptQty.GetValueOrDefault() > 0)
                         {
                             await _stockManagerService.IssueOrUpdateStockAsync(subVM.ItemId.Value, existingSCN.StoreIssId ?? 0, subVM.AcceptQty ?? 0,
-                                subVM.UnitPrice ?? 0, subVM.BatchNo, screenCode, subVM.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, allowMultipleIssue: true);
+                                subVM.UnitPrice ?? 0, subVM.BatchNo, screenCode, newSub.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, allowMultipleIssue: true);
 
                             await _stockManagerService.AddOrUpdateStockAsync(subVM.ItemId ?? 0, existingSCN.AddStoreId.GetValueOrDefault(), subVM.QtyConvert.GetValueOrDefault(), subVM.UnitPrice.GetValueOrDefault(),
-                                subVM.BatchNo, screenCode, subVM.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, null, allowMultipleAdd: true);
+                                subVM.BatchNo, screenCode, newSub.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, null, allowMultipleAdd: true);
                         }
 
                         if (subVM.RejectQty > 0)
                         {
                             await _stockManagerService.IssueOrUpdateStockAsync(subVM.ItemId.Value, existingSCN.StoreIssId ?? 0, subVM.RejectQty ?? 0,
-                                subVM.UnitPrice ?? 0, subVM.BatchNo, screenCode, subVM.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, allowMultipleIssue: true);
+                                subVM.UnitPrice ?? 0, subVM.BatchNo, screenCode, newSub.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, allowMultipleIssue: true);
 
                             await _stockManagerService.AddOrUpdateStockAsync(subVM.ItemId ?? 0, 6, (subVM.RejectQty.Value), subVM.UnitPrice ?? 0,
                                                                         subVM.BatchNo, screenCode, subVM.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, null, allowMultipleAdd: true);
@@ -1412,10 +1412,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                         if (subVM.ReworkQty > 0)
                         {
                             await _stockManagerService.IssueOrUpdateStockAsync(subVM.ItemId ?? 0, existingSCN.StoreIssId.Value, subVM.ReworkQty.Value,
-                                subVM.UnitPrice ?? 0, subVM.BatchNo, screenCode, subVM.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, allowMultipleIssue: true);
+                                subVM.UnitPrice ?? 0, subVM.BatchNo, screenCode, newSub.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, allowMultipleIssue: true);
 
                             await _stockManagerService.AddOrUpdateStockAsync(subVM.ItemId.Value, 7, (subVM.ReworkQty.Value), subVM.UnitPrice ?? 0,
-                                                                        subVM.BatchNo, screenCode, subVM.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, null, allowMultipleAdd: true);
+                                                                        subVM.BatchNo, screenCode, newSub.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, null, allowMultipleAdd: true);
                         }
                         //-----------------------------------------------------------------------------------
                     }
