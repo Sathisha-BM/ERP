@@ -92,5 +92,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourS
         Task<List<LabourGRNStatusListVM>> GetLabourGRNStatusListAsync(string status);
 
         Task<bool> BatchNoOption();
+
+        Task<bool> IsDocumentUploaded(int grnId);
     }
 }

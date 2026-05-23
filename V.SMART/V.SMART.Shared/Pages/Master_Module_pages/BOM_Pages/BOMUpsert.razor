@@ -315,9 +315,11 @@ else
                                                
                                         }
                                         <div class="col-6 col-md-3 mt-3">
-                                            <a href="/bomList" class="btn btn-secondary w-100">
+
+                                            <a href="@($"/bomList?currentPage={currentPage}")" class="btn btn-secondary w-100 rounded-3" disabled="@isProcessing">
                                                 <i class="bi bi-arrow-bar-left me-1"></i> Back To List
                                             </a>
+                                          
                                         </div>
                                     </div>
                                 </EditForm>
@@ -347,6 +349,10 @@ else
     private AssemblyDefVM? rowToCancel = null;
     private AssemblyDefVM? rowToView = null;
     private bool IsAssyExistsinAssydef { get; set; } = false;
+
+    //Sathish
+    [SupplyParameterFromQuery]
+    public int currentPage { get; set; } = 1;
 
     private IEnumerable<Process> process = Enumerable.Empty<Process>();
 

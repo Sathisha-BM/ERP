@@ -711,23 +711,102 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InventoryService
                 .CountAsync();
         }
 
-        public async Task<(List<ToolCribReturnVM> toolCribReturnVMs, int TotalCount)> GetPagedItemsAsync(int pageNumber, int pageSize)
+        public async Task<(List<ToolCribReturnVM> returnVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters)
         {
-            var query = _unitOfWork.ToolCribReturns.GetQueryable()
-                .Include(x => x.Store)
-                .Include(x => x.ToolCribReturnSubs)
-                .AsNoTracking();
+            var query = _unitOfWork.ToolCribReturns
+                         .GetQueryable()
+                         .AsSplitQuery()
+                        .Include(e => e.ToolCribReturnSubs)
+                             .ThenInclude(s => s.Item)
+                         .Include(e => e.Store) 
+                         .AsQueryable();
 
-            int TotalCount = await query.CountAsync();
+            string? status = null;
+            // Apply Dynamic Filters
+            if (filters != null)
+            {
+                foreach (var f in filters)
+                {
+                    query = ToolCribReturnFilterBuilder.ApplyFilter(query, f.Key, f.Value);
+                }
+            }
 
-            var tcReturnVMs = await query
+            var total = await query.CountAsync();
+
+            var list = await query
                 .OrderByDescending(x => x.TCReturnId)
                 .Skip((pageNumber - 1) * pageSize)
                 .Take(pageSize)
-                .ProjectTo<ToolCribReturnVM>(_mapper.ConfigurationProvider)
                 .ToListAsync();
 
-            return (tcReturnVMs, TotalCount);
+            // Use AutoMapper
+            var vmList = _mapper.Map<List<ToolCribReturnVM>>(list);
+
+            return (vmList, total);
+        }
+        public static class ToolCribReturnFilterBuilder
+        {
+            public static IQueryable<ToolCribReturn> ApplyFilter(IQueryable<ToolCribReturn> query, string field, object value)
+            {
+                if (value == null || string.IsNullOrWhiteSpace(value.ToString()))
+                    return query;
+
+                string val = value.ToString().Trim();
+
+                switch (field)
+                {
+                    case "ReturnNo":
+                        {
+                            var input = val.ToString()?.Trim();
+                            if (string.IsNullOrEmpty(input))
+                                return query;
+
+                            string part1 = input;
+                            string part2 = "";
+
+                            int slashIndex = input.IndexOf('/');
+
+                            if (slashIndex > -1)
+                            {
+                                part1 = input.Substring(0, slashIndex).Trim();
+                                part2 = input.Substring(slashIndex).Trim();
+                            }
+
+                            return query.Where(x =>
+                                (string.IsNullOrEmpty(part1) || x.TCReturnNo.StartsWith(part1)) &&
+                                (string.IsNullOrEmpty(part2) || x.Suffix.Contains(part2))
+                            );
+                        }
+
+                    case "FromWhom":
+                        return query.Where(x => x.FromWhom.Contains(val));
+
+                    case "ItemCode":
+                        return query.Where(x => x.ToolCribReturnSubs
+                            .Any(s => s.Item.ItemCode.Contains(val)));
+
+                    case "StoreName":
+                        return query.Where(x => x.Store.StoreName.Contains(val));
+
+                    case "ItemName":
+                        return query.Where(x => x.ToolCribReturnSubs
+                            .Any(s => s.Item.ItemName.Contains(val)));
+
+                    case "CreatedBy":
+                        return query.Where(x => x.CreatedBy.Contains(val));
+
+                    case "FromDate":
+                        return query.Where(x => x.TCReturnDate >= DateTime.Parse(value.ToString()));
+
+                    case "ToDate":
+                        return query.Where(x => x.TCReturnDate <= DateTime.Parse(value.ToString()));
+
+                }
+
+                return query;
+            }
+
+            
         }
 
         public async Task<IEnumerable<ToolCribIssue>> GetAllToolCribIssueNosAsync()

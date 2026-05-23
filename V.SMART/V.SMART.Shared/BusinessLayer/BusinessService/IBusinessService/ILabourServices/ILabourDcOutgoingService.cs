@@ -189,5 +189,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourS
         Task<List<LabourDcOutgoingStatusVM>> GetLabourDcStatusListAsync(string status);
         Task<List<LabourSCNVM>> LoadScnNumbersPoWiseAsync(List<int> poIds, string check, bool ReceivedReturn);
 
+        Task<bool> IsDocumentUploaded(int dcId);
+
     }
 }

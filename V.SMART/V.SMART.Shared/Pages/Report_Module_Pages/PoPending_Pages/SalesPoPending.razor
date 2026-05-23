@@ -254,18 +254,25 @@
                         <thead class="custom-blue">
 
                             <tr>
-                                <th>Name</th>
-                                <th>PO No.</th>
-                                <th>PO Date</th>
-                                <th>Item Code</th>
-                                <th>Item Name</th>
-                                <th class="text-end">Qty</th>
-                                <th class="text-end">Unit Price</th>
-                                <th class="text-end">Balance Amount</th>
-                                <th class="text-end">Bal Qty</th>
-                                <th class="text-end">Stock Qty</th>
-                                <th>Due Date</th>
-                                <th>HSN Code</th>
+                                <th style="width:60px;">Sl No.</th>
+                                <th style="width:220px;">Customer/Vendor</th>
+                                <th style="width:140px;">PO No.</th>
+                                <th style="width:120px;">PO Date</th>
+                                <th style="width:140px;">Item Code</th>
+                                <th style="width:250px;">Item Name</th>
+                                <th style="width:200px;">Specification</th>
+                                <th style="width:100px;">UOM</th>
+                                <th style="width:100px;">HSN Code</th>
+                                <th class="text-end" style="width:100px;">Qty</th>
+                                <th class="text-end" style="width:130px;">Unit Price</th>
+                                <th class="text-end" style="width:150px;">Balance Amount</th>
+                                <th class="text-end" style="width:110px;">Bal Qty</th>
+                                <th class="text-end" style="width:110px;">Stock Qty</th>
+                                <th style="width:130px;">Due Date</th>
+                                
+                                <th style="width:90px;">ROL</th>
+                                <th style="width:90px;">MOL</th>
+                                <th style="width:90px;">Type</th>
                             </tr>
 
                         </thead>
@@ -275,6 +282,7 @@
                             @foreach (var item in FilteredPoPendingDetails)
                             {
                                 <tr>
+                                    <td>@item.SlNo</td>
 
                                     <td>@item.Name</td>
 
@@ -287,6 +295,12 @@
                                     <td>@item.ItemCode</td>
 
                                     <td>@item.ItemName</td>
+
+                                     <td>@item.Specification</td>
+
+                                    <td>@item.UOM</td>
+
+                                    <td>@item.HSNCode</td>
 
                                     <td class="text-end">
                                         @item.Qty
@@ -314,18 +328,26 @@
 
                                     </td>
 
-                                    <td>@item.HSNCode</td>
+                                    <td>@item.ROL</td>
+
+                                    <td>@item.MOL</td>
+
+                                    <td class="@GetTypeClass(item.Type)">
+                                        @item.Type
+                                    </td>
+                                   
+                                   
 
                                 </tr>
                             }
 
                         </tbody>
 
-                    <tfoot class="table-warning fw-bold">
+                    <tfoot class="table-warning fw-bold  fixed-footer">
 
                         <tr>
 
-                            <td colspan="7" class="text-end">
+                            <td colspan="11" class="text-end">
                                 Total Balance Amount :
                             </td>
 
@@ -337,7 +359,7 @@
 
                             </td>
 
-                                <td colspan="4"></td>
+                                <td colspan="6"></td>
 
                             </tr>
 
@@ -446,8 +468,25 @@
 
                 (!string.IsNullOrEmpty(x.PoNo) &&
                  x.PoNo.Contains(searchText,
+                 StringComparison.OrdinalIgnoreCase)) ||
+
+                 (!string.IsNullOrEmpty(x.Type) &&
+                 x.Type.Contains(searchText,
                  StringComparison.OrdinalIgnoreCase))
-            );
+                
+        );
+        }
+    }
+
+    private string GetTypeClass(string type)
+    {
+        if (selectedType == "Sales")
+        {
+            return type == "Sales"  ? "bg-primary text-white fw-bold"  : "bg-success text-white fw-bold";
+        }
+        else
+        {
+            return type == "Purchase" ? "bg-primary text-white fw-bold" : "bg-success text-white fw-bold";
         }
     }
 
@@ -572,31 +611,44 @@
 
             string[] headers =
             {
-                "Name",
-                "PO No",
+                "Sl No.",
+                "Customer/Vendor",
+                "PO No.",
                 "PO Date",
                 "Item Code",
                 "Item Name",
+                "Specification",
+                "UOM",
+                 "HSN Code",
                 "Qty",
                 "Bal Qty",
                 "Stock Qty",
                 "Due Date",
-                "HSN Code"
+               
+                "ROL",
+                "MOL",
+                "Type"
             };
 
             var exportData = PoPendingDetailsVMs
                 .Select(x => new
                 {
+                    x.SlNo,
                     x.Name,
                     x.PoNo,
                     PODate = x.PoDate.ToString("dd-MM-yyyy"),
                     x.ItemCode,
                     x.ItemName,
+                    x.Specification,
+                    x.UOM,
+                    x.HSNCode,
                     x.Qty,
                     x.BalQty,
                     x.StockQty,
                     DueDate = x.DueDate.ToString("dd-MM-yyyy"),
-                    x.HSNCode
+                    x.ROL,
+                    x.MOL,
+                    x.Type
                 })
                 .ToList<object>();
 

@@ -1,5 +1,7 @@
 ﻿using IQSMART.Shared.Repository.AccountsRepository;
+using IQSMART.Shared.Repository.CashFlowRepository.ServiceBillsRepository;
 using IQSMART.Shared.Repository.IRepository.IAccountRepository.IPaymentsRepository;
+using IQSMART.Shared.Repository.IRepository.ICashFlowRepository.IServiceBillsRepository;
 using IQSMART.Shared.Repository.IRepository.IOutSourcingRepository.IDebitNote_Repository;
 using IQSMART.Shared.Repository.OutSourcingRepository.DebitNote_Repository;
 using Microsoft.AspNetCore.Identity;
@@ -417,6 +419,8 @@ namespace V.SMART.Shared.Repository
         public IReceiptsRepository Receiptss { get; private set; }
         public IReceiptsSubRepository ReceiptsSubs { get; private set; }
 
+        public IServiceBillsRepository ServiceBills { get; private set; }
+        public IServiceBillsSubRepository ServiceBillsSubs { get; private set; }
 
 
         // Reports 
@@ -700,7 +704,8 @@ namespace V.SMART.Shared.Repository
             fundTranss = new FundTransRepository(_db, loggingService, currentUserService);
             ReceiptsSubs = new ReceiptsSubRepository(_db, loggingService, currentUserService);
 
-
+            ServiceBills = new ServiceBillsRepository(_db, loggingService, currentUserService);
+            ServiceBillsSubs = new ServiceBillsSubRepository(_db, loggingService, currentUserService);
         }
 
         public async Task<int> SaveAsync()

@@ -538,6 +538,11 @@ namespace V.SMART
             builder.Services.AddScoped<IFundTransRepository, FundTransRepository>();
             builder.Services.AddScoped<IReceiptsService, ReceiptsService>();
 
+            builder.Services.AddScoped<IServiceBillsService, ServiceBillsService>();
+
+            builder.Services.AddScoped<IPendingBillsService, PendingBillsService>();
+            builder.Services.AddScoped<IPaidBillsService, PaidBillsService>();
+
             // =========================
             // Blazor / UI
             // =========================

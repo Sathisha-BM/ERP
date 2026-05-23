@@ -924,6 +924,47 @@ else
                 new("ToDate", "To Date", "date")
             },
 
+            string s when s.Equals("Daily Production Log", StringComparison.OrdinalIgnoreCase) => new()
+            {
+                new("LogNo", "Log No.", "text"),
+                new("Customer", "Customer Name", "text"),
+                new("ItemCodeIn", "Item Code In", "text"),
+                new("ItemNameIn", "Item Name In", "text"),
+                new("ItemCodeOut", "Item Code Out", "text"),
+                new("ItemNameOut", "Item Name Out", "text"),
+                new("RcNo", "Ref RC No.", "text"),
+                new("Process", "Process", "text"),
+                new("Machine", "Machine", "text"),
+                new("CreatedBy", "Created By", "text"),
+                new("FromDate", "From Date", "date"),
+                new("ToDate", "To Date", "date")
+            },
+
+            string s when s.Equals("Tool-Crib Return", StringComparison.OrdinalIgnoreCase) => new()
+            {
+                new("ReturnNo", "Return No.", "text"),
+                new("FromWhom", "From Whom", "text"),
+                new("StoreName", "Store Name", "text"),
+                new("ItemCode", "Item Code", "text"),
+                new("ItemName", "Item Name", "text"),
+                new("CreatedBy", "Created By", "text"),
+                new("FromDate", "From Date", "date"),
+                new("ToDate", "To Date", "date")
+            },
+
+            string s when s.Equals("Tool-Crib Issue", StringComparison.OrdinalIgnoreCase) => new()
+            {
+                new("IssueNo", "Issue No.", "text"),
+                new("IssueWhom", "Issue To Whom", "text"),
+                new("StoreName", "Store Name", "text"),
+                new("Category", "Category", "text"),
+                new("ItemCode", "Item Code", "text"),
+                new("ItemName", "Item Name", "text"),
+                new("CreatedBy", "Created By", "text"),
+                new("FromDate", "From Date", "date"),
+                new("ToDate", "To Date", "date")
+            },
+
             _ => new()
         };
     }
@@ -1025,6 +1066,12 @@ else
                 var s when s.Contains("Sub-Contrect GRN", StringComparison.OrdinalIgnoreCase) => "subConGrnList",
 
                 var s when s.Contains("Sub-Contract Invoice", StringComparison.OrdinalIgnoreCase) => "subConInvList",
+
+                var s when s.Contains("Daily Production Log", StringComparison.OrdinalIgnoreCase) => "productionLogList",
+
+                var s when s.Contains("Tool-Crib Return", StringComparison.OrdinalIgnoreCase) => "tcReturnList",
+
+                var s when s.Contains("Tool-Crib Issue", StringComparison.OrdinalIgnoreCase) => "tcIssueList",
 
                 _ => selected.ScreenName
             };

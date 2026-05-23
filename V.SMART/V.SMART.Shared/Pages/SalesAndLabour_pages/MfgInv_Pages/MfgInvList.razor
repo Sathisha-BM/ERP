@@ -430,7 +430,7 @@ else
                                 <div class="d-flex justify-content-end gap-2">
                                     @if (CanEdit)
                                     {
-                                        <a href="@($"mfgInv/update/{c.InvId}")"
+                                        <a href="@($"mfgInv/update/{c.InvId}?currentPage={currentPage}")"
                                             class="btn btn-sm btn-outline-primary"
                                             title="Edit">
                                             <i class="bi bi-pencil-square"></i>
@@ -438,7 +438,7 @@ else
                                     }
                                     @if (CanView)
                                     {
-                                        <a href="@($"mfgInv/details/{c.InvId}")"
+                                        <a href="@($"mfgInv/details/{c.InvId}?currentPage={currentPage}")"
                                             class="btn btn-sm btn-outline-info"
                                             title="View">
                                             <i class="bi bi-eye"></i>
@@ -532,9 +532,13 @@ else
     private List<MfgInvVM> MfgInvVMs = new();
 
 
+    //Sathish
+    [SupplyParameterFromQuery]
+    public int currentPage { get; set; } = 1;
+
     // === Paging & Search ===
     private int totalItems;
-    private int currentPage = 1;
+   //private int currentPage = 1;
     private int pageSize { get; set; } = 10;
 
     private int totalPages => (int)Math.Ceiling((double)totalItems / pageSize);
@@ -594,7 +598,10 @@ else
             {
                 SearchFilters = JsonSerializer.Deserialize<Dictionary<string, object>>(Filter);
             }
-
+            if (currentPage < 1)
+            {
+                currentPage = 1;
+            }
             await LoadAllInvoices();
             await LoadColumnPreferences(UserName);
 

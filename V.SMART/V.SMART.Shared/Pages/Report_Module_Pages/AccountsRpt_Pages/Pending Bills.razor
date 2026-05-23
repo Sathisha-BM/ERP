@@ -1,0 +1,786 @@
+﻿@page "/Pending_Bills"
+@using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService
+@using V.SMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel.LabourTrackViewModel
+
+
+
+@inherits BaseUserRightsComponent
+
+@inject ILoggingService LoggingService
+@inject CurrentUserService CurrentUserService
+@inject IJSRuntime _JS
+@inject IColumnPreferenceService PreferenceService
+@inject NavigationManager _navigation
+@inject IPendingBillsService pendingBillsService
+@inject IExcelTemplateService excelTemplateService
+
+
+<style>
+    body {
+        background: #f4f7fb;
+        font-family: 'Segoe UI', sans-serif;
+        color: #1f2937;
+    }
+
+    .pending-bills-page {
+        padding: 30px;
+    }
+
+    /* ───────────────── HERO SECTION ───────────────── */
+
+    /* ULTRA COMPACT HERO SECTION */
+
+    .hero-section {
+        background: linear-gradient(135deg, #1e293b, #334155);
+        padding: 12px 24px; /* More reduced */
+        border-radius: 16px;
+        color: #fff;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 18px;
+        min-height: 72px; /* Fixed compact height */
+        box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
+    }
+
+        .hero-section h1 {
+            margin: 0;
+            font-size: 21px;
+            font-weight: 700;
+            line-height: 1.2;
+        }
+
+        .hero-section p {
+            margin-top: 2px;
+            margin-bottom: 0;
+            font-size: 12px;
+            color: rgba(255,255,255,0.72);
+        }
+
+    .header-badge {
+        background: rgba(255,255,255,0.08);
+        border: 1px solid rgba(255,255,255,0.10);
+        padding: 8px 14px;
+        border-radius: 10px;
+        font-size: 12px;
+        font-weight: 600;
+        height: fit-content;
+    }
+    /* ───────────────── FILTER CARD ───────────────── */
+
+    .filter-card {
+        background: #ffffff;
+        border-radius: 18px;
+        padding: 24px;
+        margin-bottom: 24px;
+        border: 1px solid #e5e7eb;
+        box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+    }
+
+    .filter-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 20px;
+        align-items: end;
+    }
+
+    .filter-item label {
+        display: block;
+        margin-bottom: 8px;
+        font-size: 14px;
+        font-weight: 600;
+        color: #374151;
+    }
+
+    .filter-item input,
+    .filter-item select {
+        width: 100%;
+        height: 48px;
+        padding: 0 14px;
+        border: 1px solid #d1d5db;
+        border-radius: 12px;
+        font-size: 14px;
+        background: #fff;
+        transition: all 0.25s ease;
+        color: #111827;
+    }
+
+        .filter-item input:focus,
+        .filter-item select:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 4px rgba(59,130,246,0.12);
+        }
+
+    .filter-btn button {
+        width: 100%;
+        height: 48px;
+        border: none;
+        border-radius: 12px;
+        background: #2563eb;
+        color: white;
+        font-weight: 600;
+        font-size: 14px;
+        cursor: pointer;
+        transition: 0.25s ease;
+    }
+
+        .filter-btn button:hover {
+            background: #1d4ed8;
+            transform: translateY(-1px);
+        }
+
+    /* ───────────────── SUMMARY CARDS ───────────────── */
+
+    .summary-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 20px;
+        margin-bottom: 24px;
+    }
+
+    .summary-card {
+        background: white;
+        padding: 24px;
+        border-radius: 18px;
+        border: 1px solid #e5e7eb;
+        box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+        position: relative;
+        overflow: hidden;
+    }
+
+        .summary-card::before {
+            content: "";
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 5px;
+            height: 100%;
+        }
+
+    .sales::before {
+        background: #2563eb;
+    }
+
+    .purchase::before {
+        background: #059669;
+    }
+
+    .labour::before {
+        background: #d97706;
+    }
+
+    .pending::before {
+        background: #dc2626;
+    }
+
+    .summary-card h3 {
+        margin: 0;
+        font-size: 14px;
+        color: #6b7280;
+        font-weight: 600;
+    }
+
+    .summary-card h2 {
+        margin-top: 10px;
+        font-size: 28px;
+        color: #111827;
+        font-weight: 700;
+    }
+
+    /* ───────────────── TABLE ───────────────── */
+
+    .table-card {
+        background: white;
+        border-radius: 18px;
+        padding: 24px;
+        border: 1px solid #e5e7eb;
+        box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+    }
+
+    .table-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 22px;
+    }
+
+        .table-header h2 {
+            margin: 0;
+            font-size: 20px;
+            font-weight: 700;
+            color: #111827;
+        }
+
+    .print-btn {
+        background: #2563eb;
+        color: white;
+        border: none;
+        padding: 12px 20px;
+        border-radius: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: 0.25s ease;
+    }
+
+        .print-btn:hover {
+            background: #1d4ed8;
+        }
+
+    .table-wrapper {
+        overflow-x: auto;
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    thead {
+        background: #f8fafc;
+    }
+
+    th {
+        padding: 16px;
+        text-align: left;
+        font-size: 13px;
+        font-weight: 700;
+        color: #475569;
+        border-bottom: 1px solid #e5e7eb;
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+    }
+
+    td {
+        padding: 16px;
+        border-bottom: 1px solid #f1f5f9;
+        font-size: 14px;
+        color: #334155;
+    }
+
+    tr:hover {
+        background: #f8fafc;
+    }
+
+    .pending-status {
+        background: #fef2f2;
+        color: #dc2626;
+        padding: 7px 14px;
+        border-radius: 30px;
+        font-size: 12px;
+        font-weight: 700;
+        display: inline-block;
+    }
+
+    /* ───────────────── RESPONSIVE ───────────────── */
+
+    @@media (max-width: 1100px) {
+
+        .filter-grid,
+        .summary-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+
+    @@media (max-width: 768px) {
+
+        .hero-section {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 16px;
+        }
+
+        .filter-grid,
+        .summary-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .pending-bills-page {
+            padding: 16px;
+        }
+
+        .table-header {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 14px;
+        }
+    }
+
+    /* ───────────────── PRINT ───────────────── */
+
+    @@media print {
+
+        body * {
+            visibility: hidden;
+        }
+
+        .table-card,
+        .table-card * {
+            visibility: visible;
+        }
+
+        .table-card {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+            box-shadow: none;
+            border: none;
+        }
+
+        button,
+        .filter-card,
+        .hero-section,
+        .summary-grid {
+            display: none !important;
+        }
+    }
+
+</style>
+
+
+
+@if (isProcessing)
+{
+    <ProcessingOverlay Visible="@isProcessing" Message="Please wait..." />
+}
+else if (!CanView)
+{
+    <RedirectToLogin />
+    return;
+}
+else
+{
+    <div class="container-fluid px-2 px-md-5 mt-4">
+        <div class="card shadow-sm border-1">
+
+            <PageHeader TitleText="Pending Bills List"
+                        TitleIcon="bi bi-receipt-cutoff"
+                        Breadcrumbs="@LabTrackBreadcrumbs" />
+
+
+    <div class="pending-bills-page">
+
+        <!-- Header Section -->
+        <div class="hero-section">
+            <div>
+                <h1>Pending Bills </h1>
+                <p>Track all pending invoices with smart filtering </p>
+            </div>
+
+            <div class="header-badge">
+                <span>Live Tracking</span>
+            </div>
+        </div>
+
+        <!-- Filter Card -->
+        <div class="filter-card">
+
+            <div class="filter-grid">
+
+                <!-- From Date -->
+                <div class="filter-item">
+                    <label>From Date</label>
+                    <input type="date" @bind="FromDate" />
+                </div>
+
+                <!-- To Date -->
+                <div class="filter-item">
+                    <label>To Date</label>
+                    <input type="date" @bind="ToDate" />
+                </div>
+
+               <!-- Bill Type -->
+                    <div class="filter-item">
+                        <label>Bill Type</label>
+                        <select value="@SelectedBillType" @onchange="OnBillTypeChanged">
+                            <option value="">Select Bill Type</option>
+                            <option>Sales</option>
+                            <option>Purchase</option>
+                            <option>Subcontract</option>
+                            <option>Labour</option>
+                            <option>Service Bill In</option>
+                            <option>Service Bill Out</option>
+                        </select>
+                    </div>
+
+                    <div class="filter-item">
+                        <label>Pending Customer</label>
+
+                        <select @onchange="OnCustomerChanged">
+                            <option value="">Select Customer</option>
+
+                            @foreach (var customer in PendingCustomers)
+                            {
+                            <option value="@customer.CustId">
+                                @customer.CustomerName
+                            </option>
+                            }
+                        </select>
+                    </div>
+
+
+               @*  <!-- Search Button -->
+                <div class="filter-btn">
+                    <button @onclick="LoadData">
+                        Search Bills
+                    </button>
+                </div>
+               *@
+            </div>
+        </div>
+
+  
+
+        <!-- Table Section -->
+        <div class="table-card">
+
+            <div class="table-header d-flex justify-content-between align-items-center">
+                <h2>Pending Bills List </h2>
+
+                <!-- Right Side -->
+                <div style="margin-left:auto;">
+                    <button class="btn btn-outline-primary shadow-sm px-4 py-2 fs-5"
+                                    style="background-color:#ff7a45; color:white; border:1px solid #ff7a45;"
+                            @onclick="OnPrintPendingTrack">
+                        <i class="bi bi-printer me-2"></i> Print
+                    </button>
+                </div>
+
+              
+
+            </div>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Customer Name</th>
+                            <th>Invoice No</th>
+                            <th>Invoice Date</th>
+                            <th>Invoice Value</th>
+                            <th>Credit Note</th>
+                            <th>TDS</th>
+                            <th>Amt Recd</th>
+                            <th>Balance</th>
+                        
+                        </tr>
+                    </thead>
+
+                        <tbody>
+                            @if (PendingBillVMs != null && PendingBillVMs.Any())
+                            {
+                                @foreach (var item in PendingBillVMs)
+                                {
+                                    <tr>
+                                        <td>@item.CustomerName</td>
+                                        <td>@item.InvNo</td>
+                                        <td>@item.InvDate</td>
+                                        <td>₹ @item.GrandTotal</td>
+                                        <td>₹ @item.Credit</td>
+                                        <td>₹ @item.TDSAmount</td>
+                                        <td>₹ @item.PaidAmount</td>
+                                        <td>₹ @item.Balance</td>
+                                    </tr>
+                                }
+                            }
+                            else
+                            {
+                                <tr>
+                                    <td colspan="7" style="text-align:center;">
+                                        No pending bills found
+                                    </td>
+                                </tr>
+                            }
+                    </tbody>
+                </table>
+            </div>
+
+        </div>
+
+    </div>
+
+        </div>
+    </div>
+}
+
+@code 
+{
+    protected override string ScreenName => "Bill Pending List";
+    public DateTime? FromDate { get; set; }
+    public DateTime? ToDate { get; set; }
+
+    public string SelectedBillType { get; set; }
+
+    // Main Grid Data
+    private List<PendingBillVM> PendingBillVMs = new();
+    private List<PendingBillVM> PendingCustomers { get; set; } = new();
+
+    private bool isProcessing = true;
+    private string? UserName;
+
+
+    private int? SelectedCustomerId { get; set; }
+
+
+    // Backup Data
+    public List<PendingBillVM> AllData { get; set; } = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            isProcessing = true;
+
+            await LoadRightsAsync();
+
+            if (!CanView)
+            {
+                _navigation.NavigateTo("/access-denied");
+                return;
+            }
+
+            UserName = await CurrentUserService.GetUsernameAsync();
+
+            // Service Call
+            var data = await pendingBillsService.GetPendingBills(SelectedBillType,
+                FromDate,
+                ToDate
+            );
+
+            AllData = data?.ToList() ?? new List<PendingBillVM>();
+
+
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(
+                ex,
+                "Error occurred while loading Pending Bills"
+            );
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    // private async Task LoadData()
+    // {
+    //     try
+    //     {
+    //         isProcessing = true;
+
+    //         // Fresh Service Call
+    //         var data = await pendingBillsService.GetPendingBills(
+    //             FromDate,
+    //             ToDate
+    //         );
+
+    //         AllData = data?.ToList() ?? new List<PendingBillVM>();
+
+
+    //         StateHasChanged();
+    //     }
+    //     catch (Exception ex)
+    //     {
+    //         await LoggingService.LogDeveloperError(
+    //             ex,
+    //             "Error occurred while filtering Pending Bills"
+    //         );
+    //     }
+    //     finally
+    //     {
+    //         isProcessing = false;
+    //     }
+    // }
+
+    // Pending customer list
+
+
+    private async Task OnBillTypeChanged(ChangeEventArgs e)
+    {
+        SelectedBillType = e.Value?.ToString() ?? "";
+
+        if (SelectedBillType == "Sales")
+        {
+            AllData = await pendingBillsService.GetPendingBills(SelectedBillType,
+                   FromDate,
+                   ToDate
+               );
+            PendingBillVMs = AllData;
+            await LoadPendingCustomers(SelectedBillType);
+        }
+        else if (SelectedBillType == "Labour")
+        {
+            AllData = await pendingBillsService.GetPendingBills(SelectedBillType,
+                  FromDate,
+                  ToDate
+              );
+            PendingBillVMs = AllData;
+            await LoadPendingCustomers(SelectedBillType);
+        }
+        else if (SelectedBillType == "Purchase")
+        {
+              AllData = await pendingBillsService.GetPendingBills(SelectedBillType,
+                  FromDate,
+                  ToDate
+              );
+            PendingBillVMs = AllData;
+            await LoadPendingCustomers(SelectedBillType);
+        }
+         else if (SelectedBillType == "Subcontract")
+        {
+              AllData = await pendingBillsService.GetPendingBills(SelectedBillType,
+                  FromDate,
+                  ToDate
+              );
+            PendingBillVMs = AllData;
+            await LoadPendingCustomers(SelectedBillType);
+        }
+      
+        else
+        {
+            PendingCustomers.Clear();
+
+            SelectedCustomerId = null;
+             // Clear main grid also
+            PendingBillVMs.Clear();
+
+            // Clear backup data also
+            AllData.Clear();
+        }
+    }
+
+    private async Task LoadPendingCustomers(string SelectedBillType)
+    {
+        try
+        {
+            // Call service method here
+            PendingCustomers = PendingBillVMs
+                            .GroupBy(i => new { i.CustId, i.CustomerName })
+                            .Select(g => new PendingBillVM
+                            {
+                                CustId = g.Key.CustId,
+                                CustomerName = g.Key.CustomerName
+                            })
+                            .OrderBy(x => x.CustomerName)
+                            .ToList();
+
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine(ex.Message);
+        }
+    }
+
+    private async Task OnCustomerChanged(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out int custId))
+            SelectedCustomerId = custId;
+        else
+            SelectedCustomerId = null;
+
+        // Reload table data based on selected customer
+        if (SelectedCustomerId.HasValue)
+        {
+            PendingBillVMs = AllData
+                .Where(i => i.CustId == SelectedCustomerId.Value)
+                .ToList();
+        }
+        else
+        {
+            PendingBillVMs = AllData.ToList();
+        }
+    }
+
+    private List<PageHeader.BreadcrumbItem> LabTrackBreadcrumbs = new()
+        {
+        new PageHeader.BreadcrumbItem { Text = "Reports" },
+        new PageHeader.BreadcrumbItem { Text = "Track Reports" },
+        new PageHeader.BreadcrumbItem { Text = "Panding Bills", IsLast = true }
+        };
+
+    private async Task OnPrintPendingTrack()
+    {
+        try
+        {
+            if (PendingBillVMs == null || !PendingBillVMs.Any())
+            {
+                await _JS.InvokeVoidAsync(
+                    "alert",
+                    "No pending bills found to export."
+                );
+                return;
+            }
+
+            // Excel Headers → must be string[]
+            string[] headers =
+            {
+            "Customer Name",
+            "Invoice No",
+            "Invoice Date",
+            "Invoice Value",
+            "Credit Note",
+            "TDS",
+            "Amount Received",
+            "Balance"
+            
+        };
+
+            // Excel Data Mapping → must be List<string[]>
+            var exportData = PendingBillVMs
+                 .Select(x => new
+                {
+                x.CustomerName,
+                x.InvNo,
+                x.InvDate,
+                x.GrandTotal,
+                x.Credit,
+                x.TDSAmount,
+                x.PaidAmount,
+                x.Balance
+                })
+                .ToList();
+
+            // Generate Excel File
+            var fileBytes = await excelTemplateService.CreateTemplateAsync(
+                sheetName: "Pending Bills",
+                headers: headers,
+                sampleData: exportData
+            );
+
+            if (fileBytes == null || fileBytes.Length == 0)
+            {
+                await _JS.InvokeVoidAsync(
+                    "alert",
+                    "Failed to generate Excel file."
+                );
+                return;
+            }
+
+            var base64 = Convert.ToBase64String(fileBytes);
+
+            // Download Excel
+            await _JS.InvokeVoidAsync(
+                "downloadExcelFile",
+                base64,
+                "PendingBills.xlsx"
+            );
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(
+                ex,
+                "Error while exporting Pending Bills Excel"
+            );
+
+            await _JS.InvokeVoidAsync(
+                "alert",
+                "Error occurred while exporting Excel."
+            );
+        }
+    }
+}
+    
+

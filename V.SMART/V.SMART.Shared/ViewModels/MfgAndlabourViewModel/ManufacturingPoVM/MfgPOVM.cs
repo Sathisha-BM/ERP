@@ -18,6 +18,8 @@ namespace V.SMART.Shared.ViewModels.MfgAndlabourViewModel.ManufacturingPoVM
         [Required(ErrorMessage = "Please select Manufacturing or Labour.")]
         public bool MfgORLab { get; set; } = true;
 
+        public bool? IsServiceBill { get; set; } = false;
+
         [Required(ErrorMessage = "Customer is required.")]
         [Range(1, int.MaxValue, ErrorMessage = "Please select a valid Customer.")]
         public int CustId { get; set; }

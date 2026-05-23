@@ -1086,7 +1086,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                     return status switch
                     {
                         "Completed" =>
-                            query.Where(x => x.InvCancel),
+                            query.Where(x => x.LabInvTally),
 
                         "Pending" =>
                             query.Where(x =>

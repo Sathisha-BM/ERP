@@ -1,4 +1,5 @@
 ﻿using IQSMART.Shared.Repository.IRepository.IAccountRepository.IPaymentsRepository;
+using IQSMART.Shared.Repository.IRepository.ICashFlowRepository.IServiceBillsRepository;
 using IQSMART.Shared.Repository.IRepository.IOutSourcingRepository.IDebitNote_Repository;
 using Microsoft.EntityFrameworkCore.Storage;
 using V.SMART.Shared.Data.Planning;
@@ -339,6 +340,7 @@ namespace V.SMART.Shared.Repository.IRepository
         IReceiptsRepository Receiptss { get; }
         IReceiptsSubRepository ReceiptsSubs { get; }
 
-
+        IServiceBillsRepository ServiceBills { get; }
+        IServiceBillsSubRepository ServiceBillsSubs { get; }
     }
 }

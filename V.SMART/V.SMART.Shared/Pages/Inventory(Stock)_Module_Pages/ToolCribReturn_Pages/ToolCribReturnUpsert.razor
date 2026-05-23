@@ -267,7 +267,7 @@ else
                                                                        class="form-control form-control-sm text-end"
                                                                        placeholder="Acc Qty"
                                                                        min="0"
-                                                                       step="0.001"
+                                                                       step="any"
                                                                        @bind="subitem.AccpQty"
                                                                        @bind:event="oninput"
                                                                        @bind:after="async () => await OnAccpQtyChange(subitem.AccpQty, subitem)" />
@@ -285,7 +285,7 @@ else
                                                                        class="form-control form-control-sm text-end"
                                                                        placeholder="Rej Qty"
                                                                        min="0"
-                                                                       step="0.001"
+                                                                       step="any"
                                                                        @bind="subitem.RejQty"
                                                                        @bind:event="oninput"
                                                                        @bind:after="async () => await OnRejQtyChange(subitem.RejQty, subitem)" />
@@ -317,7 +317,7 @@ else
                                                                        class="form-control form-control-sm text-end"
                                                                        placeholder="Rew Qty"
                                                                        min="0"
-                                                                       step="0.001"
+                                                                       step="any"
                                                                        @bind="subitem.RewQty"
                                                                        @bind:event="oninput"
                                                                        @bind:after="async () => await OnRewQtyChange(subitem.RewQty, subitem)" />

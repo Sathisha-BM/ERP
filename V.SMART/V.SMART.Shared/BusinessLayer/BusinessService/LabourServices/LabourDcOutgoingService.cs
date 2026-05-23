@@ -219,53 +219,85 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
         {
             try
             {
-                // GRN DATA
-                var grnData = await _unitOfWork.LabourGRNSubs
-                    .GetQueryable()
-                    .Where(x => x.BalQty > 0
-                             && !x.ItemCancel
-                             && !x.LabourGRN.DcCancel
-                             && !x.LabourGRN.ShortClose
-                             && x.TransType == "Out"
-                             && x.LabourGRN.CustId == custId)
-                    .Select(x => new
-                    {
-                        x.GRNSubId,
-                        x.GRNId,
-                        GRNNo = x.LabourGRN.GRNNo,
-                        GRNSuffix = x.LabourGRN.Suffix,
-                        GRNDate = x.LabourGRN.GRNDate,
+                
+                var grnData = await (from outSub in _unitOfWork.LabourGRNSubs.GetQueryable()
 
-                        x.Qty,
-                        x.BalQty,
-                        x.UnitPrice,
+                join inSub in _unitOfWork.LabourGRNSubs.GetQueryable()
+                on new
+                {
+                    outSub.GRNId,
+                    outSub.GroupId,
+                    Type = "In"
+                }
+                equals new
+                {
+                    inSub.GRNId,
+                    inSub.GroupId,
+                    Type = inSub.TransType
+                }
+                where outSub.TransType == "Out"
 
-                        // PO DETAILS
-                        PONo = x.MfgPoSub != null ? x.MfgPoSub.MfgPo.PONo : null,
-                        POSuffix = x.MfgPoSub != null ? x.MfgPoSub.MfgPo.Suffix : null,
-                        PODate = x.MfgPoSub != null ? x.MfgPoSub.MfgPo.PODate : (DateTime?)null,
-                        PoSubId = x.RefPoSubId,
-                        LineNo = x.MfgPoSub != null ? x.MfgPoSub.LineNo : null,
+                      // SCN must exist for that exact IN record
+                      && _unitOfWork.LabourSCNSubs.GetQueryable()
+                            .Any(scn => scn.RefGRNSubId == inSub.GRNSubId)
 
-                        // ITEM
-                        x.ItemId,
-                        ItemCode = x.Item.ItemCode,
-                        ItemName = x.Item.ItemName,
-                        Specification = x.Item.Specification,
-                        MeasureUnit = x.Item.MeasureUnit,
+                      && outSub.BalQty > 0
+                      && !outSub.ItemCancel
+                      && !outSub.LabourGRN.DcCancel
+                      && !outSub.LabourGRN.ShortClose
+                      && outSub.LabourGRN.CustId == custId
+                select new
+                {
+                    outSub.GRNSubId,
+                    outSub.GRNId,
+                    outSub.GroupId,
 
-                        categoryCode = x.Item.CategoryCode,
-                        Category = x.Item.Category.CategoryName,
+                    GRNNo = outSub.LabourGRN.GRNNo,
+                    GRNSuffix = outSub.LabourGRN.Suffix,
+                    GRNDate = outSub.LabourGRN.GRNDate,
 
-                        // DC
-                        RefDcNo = x.LabourGRN.RefDcNo,
-                        RefDcDate = x.LabourGRN.RefDcDate,
+                    outSub.Qty,
+                    outSub.BalQty,
+                    outSub.UnitPrice,
 
-                        x.CostId,
-                        ProjectNo = x.CostCenter.ProjectNo,
-                        x.RowRemarks
-                    })
-                    .ToListAsync();
+                    // PO DETAILS
+                    PONo = outSub.MfgPoSub != null
+                                ? outSub.MfgPoSub.MfgPo.PONo
+                                : null,
+
+                    POSuffix = outSub.MfgPoSub != null
+                                ? outSub.MfgPoSub.MfgPo.Suffix
+                                : null,
+
+                    PODate = outSub.MfgPoSub != null
+                                ? outSub.MfgPoSub.MfgPo.PODate
+                                : (DateTime?)null,
+
+                    PoSubId = outSub.RefPoSubId,
+
+                    LineNo = outSub.MfgPoSub != null
+                                ? outSub.MfgPoSub.LineNo
+                                : null,
+
+                    // ITEM
+                    outSub.ItemId,
+                    ItemCode = outSub.Item.ItemCode,
+                    ItemName = outSub.Item.ItemName,
+                    Specification = outSub.Item.Specification,
+                    MeasureUnit = outSub.Item.MeasureUnit,
+
+                    categoryCode = outSub.Item.CategoryCode,
+                    Category = outSub.Item.Category.CategoryName,
+
+                    // DC
+                    RefDcNo = outSub.LabourGRN.RefDcNo,
+                    RefDcDate = outSub.LabourGRN.RefDcDate,
+
+                    outSub.CostId,
+                    ProjectNo = outSub.CostCenter.ProjectNo,
+
+                    outSub.RowRemarks
+                } ).Distinct().ToListAsync();
 
                 // 🔹 STOCK
                 var itemIds = grnData
@@ -276,8 +308,14 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
 
                 var stockDict = await _stockManagerService.GetStockForItemsAsync(itemIds, storeId);
 
-                // 🔹 FINAL RESULT
-                var result = grnData.Select(r =>
+                var result = grnData.Where(r =>
+                {
+                    if (r.ItemId == null)
+                        return false;
+
+                    return stockDict.TryGetValue(r.ItemId.Value, out decimal qty)&& qty > 0;
+                })
+                .Select(r =>
                 {
                     decimal stockQty = 0;
 
@@ -286,7 +324,6 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
 
                     return new Dictionary<string, object>
                     {
-
                         ["Selected"] = false,
 
                         ["GRNSubId"] = r.GRNSubId,
@@ -5908,6 +5945,24 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                 throw;
             }
         }
+
+        public async Task<bool> IsDocumentUploaded(int dcId)
+        {
+            try
+            {
+                return await _unitOfWork.Correspondances.GetQueryable()
+                    .AnyAsync(c =>
+                        c.ReferenceType == "Labour-DcOutgoing" &&
+                        c.DocumentType == "Correspondence" &&
+                        c.ReferenceId == dcId);
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Error in IsDocumentUploaded()");
+                return false;
+            }
+        }
+
         public async Task<List<LabourSCNVM>> LoadScnNumbersPoWiseAsync(List<int> poIds, string check, bool ReceivedReturn)
         {
             try

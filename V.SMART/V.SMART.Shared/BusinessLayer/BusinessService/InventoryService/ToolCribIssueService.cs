@@ -122,23 +122,106 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InventoryService
             }
         }
 
-        public async Task<(List<ToolCribIssueVM> toolCribIssueVMs, int TotalCount)> GetPagedItemsAsync(int pageNumber, int pageSize)
+        public async Task<(List<ToolCribIssueVM> issueVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters)
         {
-            var query = _unitOfWork.ToolCribIssues.GetQueryable()
-                .Include(x => x.Store)
-                .Include(x => x.ToolCribIssueSubs)
-                .AsNoTracking();
+            var query = _unitOfWork.ToolCribIssues
+                         .GetQueryable()
+                         .AsSplitQuery()
+                        .Include(e => e.ToolCribIssueSubs)
+                             .ThenInclude(s => s.Item).ThenInclude(i=>i.Category)
+                         .Include(e => e.Store)
+                         .AsQueryable();
 
-            int TotalCount = await query.CountAsync();
+            string? status = null;
+            // Apply Dynamic Filters
+            if (filters != null)
+            {
+                foreach (var f in filters)
+                {
+                    query = ToolCribIssueFilterBuilder.ApplyFilter(query, f.Key, f.Value);
+                }
+            }
 
-            var tcIssueVMs = await query
+            var total = await query.CountAsync();
+
+            var list = await query
                 .OrderByDescending(x => x.TCIssueId)
                 .Skip((pageNumber - 1) * pageSize)
                 .Take(pageSize)
-                .ProjectTo<ToolCribIssueVM>(_mapper.ConfigurationProvider)
                 .ToListAsync();
 
-            return (tcIssueVMs, TotalCount);
+            // Use AutoMapper
+            var vmList = _mapper.Map<List<ToolCribIssueVM>>(list);
+
+            return (vmList, total);
+        }
+
+        public static class ToolCribIssueFilterBuilder
+        {
+            public static IQueryable<ToolCribIssue> ApplyFilter(IQueryable<ToolCribIssue> query, string field, object value)
+            {
+                if (value == null || string.IsNullOrWhiteSpace(value.ToString()))
+                    return query;
+
+                string val = value.ToString().Trim();
+
+                switch (field)
+                {
+                    case "IssueNo":
+                        {
+                            var input = val.ToString()?.Trim();
+                            if (string.IsNullOrEmpty(input))
+                                return query;
+
+                            string part1 = input;
+                            string part2 = "";
+
+                            int slashIndex = input.IndexOf('/');
+
+                            if (slashIndex > -1)
+                            {
+                                part1 = input.Substring(0, slashIndex).Trim();
+                                part2 = input.Substring(slashIndex).Trim();
+                            }
+
+                            return query.Where(x =>
+                                (string.IsNullOrEmpty(part1) || x.TCIssueNo.StartsWith(part1)) &&
+                                (string.IsNullOrEmpty(part2) || x.Suffix.Contains(part2))
+                            );
+                        }
+
+                    case "IssueWhom":
+                        return query.Where(x => x.IssuedToWhom.Contains(val));
+
+                    case "ItemCode":
+                        return query.Where(x => x.ToolCribIssueSubs
+                            .Any(s => s.Item.ItemCode.Contains(val)));
+
+                    case "ItemName":
+                        return query.Where(x => x.ToolCribIssueSubs
+                            .Any(s => s.Item.ItemName.Contains(val)));
+
+                    case "StoreName":
+                        return query.Where(x => x.Store.StoreName.Contains(val));
+
+                    case "Category":
+                        return query.Where(x => x.ToolCribIssueSubs.Any(s=>s.Item.Category.CategoryName.Contains(val)));
+
+                    case "CreatedBy":
+                        return query.Where(x => x.CreatedBy.Contains(val));
+
+                    case "FromDate":
+                        return query.Where(x => x.TCIssueDate >= DateTime.Parse(value.ToString()));
+
+                    case "ToDate":
+                        return query.Where(x => x.TCIssueDate <= DateTime.Parse(value.ToString()));
+
+                }
+
+                return query;
+            }
+
+
         }
 
 

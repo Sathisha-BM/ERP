@@ -305,8 +305,8 @@ else
 
         <!-- Actions -->
         <div class="d-flex gap-2 justify-content-end">
-            <a href="/debitNoteList" class="btn btn-outline-secondary">
-                <i class="bi bi-arrow-left-circle"></i> Back To List
+            <a href="@($"/debitNoteList?currentPage={currentPage}")" class="btn btn-secondary  rounded-3" disabled="@isProcessing">
+                <i class="bi bi-arrow-bar-left me-1"></i> Back To List
             </a>
             <a href="@($"/debitNote/update/{DbId}")" class="btn btn-outline-primary">
                 <i class="bi bi-pencil-square"></i> Modify
@@ -332,7 +332,9 @@ else
     private Companydetails company { get; set; } = new Companydetails();
     private List<DebitNoteSubVM> refEnquiries = new();
     private int Decimalplaces { get; set; } = 2;
-
+    //Sathish
+    [SupplyParameterFromQuery]
+    public int currentPage { get; set; } = 1;
 
     string? pdfBase64;
 

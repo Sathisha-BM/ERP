@@ -17,9 +17,11 @@
 <MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="800px" OnClose="CloseModal">
     @if (ActiveModal == "InstantSearch")
     {
-        @* <InstantSearch screenName="@ScreenName"
-                       isInstantSearch="true"
-                       OnSearch="HandleInstantSearch" /> *@
+        <InstantSearch isModelVisible="true"
+                       Screen="@ScreenName"
+                       Filters="SearchFilters"
+                       OnClose="CloseModal"
+                       OnSearch="HandleInstantSearch" />
     }
 </MasterModal>
 
@@ -51,19 +53,27 @@ else
                         Breadcrumbs="@tcIssueBreadcrumbs" />
 
             <div class="card-body p-4">
-                <div class="row g-3 align-items-center mb-3">
+                <div class="row g-2 g-md-3 mb-3">
 
-                    <div class="col-12 col-md-3">
+                    <div class="col-6 col-md-2">
                         <ColumnMenu Columns="Columns" ScreenName="TcIssueList" UserId="@UserName" MaxVisible=int.MaxValue OnChanged="HandleColumnChange" />
                     </div>
 
-                    <div class="col-12 col-md-3">
-                        <div class="input-group input-group-sm">
-                            <button class="btn btn-sm btn-outline-danger" @onclick="Search">Search</button>
-                        </div>
+                    <div class="col-6 col-md-2">
+                        <button type="button" class="btn btn-outline-danger btn-sm w-100 shadow-sm"
+                                @onclick='() => OpenModal("InstantSearch")'>
+                            <i class="bi bi-search"></i> Search
+                        </button>
                     </div>
 
                     <div class="col-6 col-md-2">
+                        <button type="button" class="btn btn-outline-secondary btn-sm w-100 shadow-sm"
+                                @onclick="RefreshPage">
+                            <i class="bi bi-arrow-clockwise"></i> Refresh
+                        </button>
+                    </div>
+
+                    <div class="col-6 col-md-2 text-end">
                         <select class="form-select form-select-sm shadow-sm"
                                 @onchange="OnPageSizeChanged"
                                 title="Select number of records per page">
@@ -86,7 +96,7 @@ else
 
                     @if (CanCreate)
                     {
-                        <div class="col-12 col-md-2 ms-md-auto text-end">
+                        <div class="col-6 col-md-2 ms-md-auto text-end">
                             <a href="tcr/create"
                                class="btn btn-success btn-sm shadow-sm d-block d-md-inline-block w-100 w-md-auto"
                                title="Create New Item">
@@ -211,35 +221,51 @@ else
                         </QuickGrid>
                     </div>
 
-                    <div class="pagination-container mt-3 d-flex align-items-center justify-content-center gap-2">
+                    <div class="pagination-fixed bg-white shadow-sm py-2 border-top">
 
-                        <button class="btn btn-outline-primary btn-sm" title="First Page"
-                                @onclick="FirstPage" disabled="@(currentPage == 1)">
-                            <i class="bi bi-chevron-double-left"></i>
-                        </button>
+                        <div class="container-fluid">
 
-                        <button class="btn btn-outline-primary btn-sm" title="Previous Page"
-                                @onclick="PreviousPage" disabled="@(currentPage == 1)">
-                            <i class="bi bi-chevron-left"></i>
-                        </button>
+                            <div class="d-flex align-items-center justify-content-center gap-2 flex-wrap">
 
-                        <span class="mx-2 fs-6 fw-bold">
-                            @currentPage / @totalPages
-                        </span>
+                                <button class="btn btn-outline-primary btn-sm"
+                                        @onclick="FirstPage"
+                                        disabled="@(currentPage == 1)">
+                                    <i class="bi bi-skip-backward-fill"></i>
+                                </button>
 
-                        <button class="btn btn-outline-primary btn-sm" title="Next Page"
-                                @onclick="NextPage" disabled="@(currentPage >= totalPages)">
-                            <i class="bi bi-chevron-right"></i>
-                        </button>
+                                <button class="btn btn-outline-primary btn-sm"
+                                        @onclick="PreviousPage"
+                                        disabled="@(currentPage == 1)">
+                                    <i class="bi bi-arrow-left-circle"></i>
+                                </button>
 
-                        <button class="btn btn-outline-primary btn-sm" title="Last Page"
-                                @onclick="LastPage" disabled="@(currentPage >= totalPages)">
-                            <i class="bi bi-chevron-double-right"></i>
-                        </button>
+                                <span class="fw-semibold small px-1">
+                                    Page @currentPage of @totalPages
+                                </span>
 
-                        <button class="btn btn-success d-flex align-items-center text-end ms-5" @onclick="HandleExport">
-                            <i class="bi bi-download me-2"></i> Export Return's
-                        </button>
+                                <button class="btn btn-outline-primary btn-sm"
+                                        @onclick="NextPage"
+                                        disabled="@(currentPage >= totalPages)">
+                                    <i class="bi bi-arrow-right-circle"></i>
+                                </button>
+
+                                <button class="btn btn-outline-primary btn-sm"
+                                        @onclick="LastPage"
+                                        disabled="@(currentPage >= totalPages)">
+                                    <i class="bi bi-skip-forward-fill"></i>
+                                </button>
+
+                                <button class="btn btn-success btn-sm d-flex align-items-center ms-5"
+                                        @onclick="HandleExport">
+
+                                    <i class="bi bi-download me-1"></i>
+                                    Export Return's
+
+                                </button>
+
+                            </div>
+
+                        </div>
 
                     </div>
 
@@ -273,7 +299,10 @@ else
 
     private List<ToolCribReturnVM> ToolCribReturnVMs = new();
 
-    private Dictionary<string, string?> SearchFilters = new();
+
+    // Instant Search filter parameter
+    [Parameter, SupplyParameterFromQuery] public string? Filter { get; set; }
+    private Dictionary<string, object>? SearchFilters { get; set; } = new();
 
     #endregion
 
@@ -474,12 +503,16 @@ else
         try
         {
             isProcessing = true;
-            SearchFilters.Clear();
+      
+            var result = await toolCribReturnService.SearchWithDynamicFilterAsync(
+               pageNumber: currentPage,
+               pageSize: pageSize,
+               filters: SearchFilters
+           );
 
-            var result = await toolCribReturnService.GetPagedItemsAsync(currentPage, pageSize);
-
-            ToolCribReturnVMs = result.toolCribReturnVMs ?? new List<ToolCribReturnVM>();
+            ToolCribReturnVMs = result.returnVMs;
             totalItems = result.TotalCount;
+
         }
         catch (Exception ex)
         {
@@ -631,10 +664,15 @@ else
 
     #region ===== Instant Search =======
 
-    private async Task HandleInstantSearch(Dictionary<string, string?> filters)
+    private async Task HandleInstantSearch(Dictionary<string, object> filters)
     {
         try
         {
+            isProcessing = true;
+            SearchFilters = filters;
+            currentPage = 1;
+            await LoadAllToolCribReturns();
+            StateHasChanged();
             
 
         }
@@ -642,6 +680,26 @@ else
         {
 
             await LoggingService.LogDeveloperError(ex, "Error in ItemList.HandleInstantSearch");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task RefreshPage()
+    {
+        try
+        {
+            isProcessing = true;
+            SearchFilters = new Dictionary<string, object>();
+            await LoadAllToolCribReturns();
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error refreshing Purchase GRN List page");
+            await _JS.ToastrError("Failed to refresh page.");
         }
         finally
         {
@@ -691,4 +749,26 @@ else
             isProcessing = false;
         }
     }
+
+    private async Task OpenModal(string type)
+    {
+        try
+        {
+            ActiveModal = type;
+            MasterModalTitle = type switch
+            {
+                "InstantSearch" => "Instant Search",
+                _ => "Modal"
+            };
+            isModalVisible = true;
+
+            await Task.CompletedTask;
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"OpenModal failed for type: {type}");
+            await _JS.ToastrError("Failed to open modal. Please try again.");
+        }
+    }
+   
 }

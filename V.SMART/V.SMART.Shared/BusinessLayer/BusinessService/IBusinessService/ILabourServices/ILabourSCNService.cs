@@ -97,5 +97,6 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourS
 
         Task<List<LabourSCNStatusListVM>> GetLabourSCNStatusListAsync(string status);
 
+        Task<bool> IsDocumentUploaded(int scnId);
     }
 }

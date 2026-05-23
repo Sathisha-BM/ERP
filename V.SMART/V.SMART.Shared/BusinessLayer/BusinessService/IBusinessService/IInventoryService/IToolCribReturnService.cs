@@ -22,7 +22,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInvento
                         int subItemRefId);
 
         Task<(bool CanDelete, string Message)> CanDeleteToolCribReturnAsync(int tcReturnId, int screenCode);
-        Task<(List<ToolCribReturnVM> toolCribReturnVMs, int TotalCount)> GetPagedItemsAsync(int pageNumber, int pageSize);
+
         Task<bool> DeleteToolCribReturnByDcIdAsync(int tcReturnId, int screenCode);
         Task<decimal> GetTCIssueItemBalQtyFromTCIssueSubId(int tcIssueSubId);
         Task<int> GetPendingIssueCountAsync();
@@ -48,6 +48,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInvento
         Task<List<Dictionary<string, object>>> GetAllOpenToolCribIssuesAsync();
 
         Task<List<ToolCribReturnStatusVM>> GetToolCribReturnStatusListAsync(string status);
+
+        Task<(List<ToolCribReturnVM> returnVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters);
     }
 
 }

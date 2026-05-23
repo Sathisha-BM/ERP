@@ -492,14 +492,15 @@ else
                         @if (CanCreate || CanEdit)
                         {
                             <div class="col-6 col-md-3 mt-3">
-                                <button type="submit" class="btn btn-primary w-100 rounded-3" disabled="@isProcessing">
+                                <button type="submit" class="btn btn-primary rounded-3" disabled="@isProcessing">
                                     <i class="bi bi-floppy2-fill me-1"></i> @(ProductionSCNCompVMs.SCNId > 0 ? "Update" : "Create")
                                 </button>
                             </div>
                         }
 
                         <div class="col-6 col-md-3 mt-3">
-                            <a href="/productionCompSCNList" class="btn btn-secondary w-100 rounded-3" disabled="@isProcessing">
+                            
+                            <a href="@($"/productionCompSCNList?currentPage={currentPage}")" class="btn btn-secondary w-100 rounded-3" disabled="@isProcessing">
                                 <i class="bi bi-arrow-bar-left me-1"></i> Back To List
                             </a>
                         </div>
@@ -531,6 +532,10 @@ else
     private int prodReturnPendingCount = 0;
 
     private bool IsSomeItemsTransMade { get; set; } = false;
+
+    //Sathish
+    [SupplyParameterFromQuery]
+    public int currentPage { get; set; } = 1;
 
     // Modal properties
     private string ModalTitle = string.Empty;

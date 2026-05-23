@@ -8,7 +8,8 @@ namespace IQSMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel
 {
     public class PoPendingDetailsVM
     {
-      
+
+        public long SlNo { get; set; }
         public string Name { get; set; }
         public string PoNo { get; set; }
         public DateTime PoDate { get; set; }
@@ -21,5 +22,12 @@ namespace IQSMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel
         public decimal StockQty { get; set; }
         public DateTime DueDate { get; set; }
         public string HSNCode { get; set; }
+
+        public decimal ROL { get; set; }
+        public decimal MOL { get; set; }
+
+        public string Type { get; set; }
+        public string Specification { get; set; }
+        public string UOM { get; set; }
     }
 }

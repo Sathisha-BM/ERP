@@ -591,7 +591,7 @@ else
                         }
 
                         <div class="col-6 col-md-3 mt-3">
-                            <a href="/productionCompReturnList" class="btn btn-secondary w-100 rounded-3" disabled="@isProcessing">
+                            <a href="@($"/productionCompReturnList?currentPage={currentPage}")" class="btn btn-secondary w-100 rounded-3" disabled="@isProcessing">
                                 <i class="bi bi-arrow-bar-left me-1"></i> Back To List
                             </a>
                         </div>
@@ -632,6 +632,10 @@ else
     private string btnColor = string.Empty;
     private bool showCancelReasonBox = false;
     public string? cancelReason { get; set; }
+
+    //Sathish
+    [SupplyParameterFromQuery]
+    public int currentPage { get; set; } = 1;
 
     private ItemVM? AttachItemSelected = null;
     private Dictionary<int, int> attachmentCounts = new();

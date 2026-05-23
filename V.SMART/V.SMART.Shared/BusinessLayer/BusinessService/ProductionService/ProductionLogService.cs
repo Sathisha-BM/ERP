@@ -375,6 +375,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                     .Include(j => j.Process)
                     .Include(j => j.RouteCard)
                     .Include(j => j.RouteCardProcess)
+                    .Include(j => j.ItemIn)
+                    .Include(j => j.ItemOut)
+                    .Include(j => j.Machine)
                     .AsQueryable();
 
                 if (filters != null)
@@ -436,6 +439,17 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                                 (string.IsNullOrEmpty(part1) || x.LogNo.StartsWith(part1)) &&
                                 (string.IsNullOrEmpty(part2) || x.Suffix.Contains(part2)));
                         }
+                    case "Customer":
+                        return query.Where(x => x.Customer.CustName.Contains(value.ToString()));
+                    case "ItemCodeIn":
+                        return query.Where(x => x.ItemIn.ItemCode.Contains(value.ToString()));
+                    case "ItemNameIn":
+                        return query.Where(x => x.ItemIn.ItemName.Contains(value.ToString()));
+
+                    case "ItemCodeOut":
+                        return query.Where(x => x.ItemOut.ItemCode.Contains(value.ToString()));
+                    case "ItemNameOut":
+                        return query.Where(x => x.ItemOut.ItemName.Contains(value.ToString()));
 
                     case "RcNo":
                         {
@@ -453,6 +467,12 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                                 (string.IsNullOrEmpty(part1) || x.RouteCard.RCNo.StartsWith(part1)) &&
                                 (string.IsNullOrEmpty(part2) || x.RouteCard.Suffix.Contains(part2)));
                         }
+
+                    case "Process":
+                        return query.Where(x => x.Process.ProcessName.Contains(val));
+
+                    case "Machine":
+                        return query.Where(x => x.Machine.MachineName.Contains(val));
 
                     case "CreatedBy":
                         return query.Where(x => x.CreatedBy.Contains(val));

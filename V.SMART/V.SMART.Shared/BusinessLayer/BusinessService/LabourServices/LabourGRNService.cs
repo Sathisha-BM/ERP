@@ -1896,6 +1896,23 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
             }
         }
 
+        public async Task<bool> IsDocumentUploaded(int grnId)
+        {
+            try
+            {
+                return await _unitOfWork.Correspondances.GetQueryable()
+                    .AnyAsync(c =>
+                        c.ReferenceType == "Labour-GRN" &&
+                        c.DocumentType == "Correspondence" &&
+                        c.ReferenceId == grnId);
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Error in IsDocumentUploaded()");
+                return false;
+            }
+        }
+
     }
 
 }

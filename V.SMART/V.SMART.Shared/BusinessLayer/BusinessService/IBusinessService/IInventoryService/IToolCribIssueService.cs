@@ -16,7 +16,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInvento
         Task<List<Category>> GetAllCategoriesAsync();
         Task<bool> HasAnyTCReturnTransactionMadeAsync(int tcIssueId);
         Task<IEnumerable<ItemVM>> SearchItemsByCategoryAsync(int categoryCode, string searchText);
-        Task<(List<ToolCribIssueVM> toolCribIssueVMs, int TotalCount)> GetPagedItemsAsync(int pageNumber, int pageSize);
+
         Task<int> GetScreenCodeByScreenNameAsync(string screenName);
         Task<Dictionary<int, decimal>> GetStockForItemsAsync(IEnumerable<int> itemIds, int storeId);
         Task<Dictionary<int, decimal>> GetBulkLastUnitPricesAsync(List<int> itemIds);
@@ -39,6 +39,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInvento
         Task DeleteAndResequenceAsync(ToolCribIssueSubVM subitem, ToolCribIssueVM tcIssueVM, int screenCode);
 
         Task<List<ToolCribIssueStatusVM>> GetToolCribIssueStatusListAsync(string status);
+
+        Task<(List<ToolCribIssueVM> issueVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters);
     }
 
 }

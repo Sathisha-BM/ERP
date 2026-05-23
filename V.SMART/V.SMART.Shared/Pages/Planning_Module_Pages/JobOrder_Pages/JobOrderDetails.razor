@@ -191,9 +191,9 @@ else
 
         <!-- Actions -->
         <div class="d-flex gap-2 justify-content-end">
-            <a href="/jobOrderList" class="btn btn-outline-secondary">
-                <i class="bi bi-arrow-left-circle"></i> Back To List
-            </a>
+                <a href="@($"/jobOrderList?currentPage={currentPage}")" class="btn btn-secondary  rounded-3" disabled="@isProcessing">
+                    <i class="bi bi-arrow-bar-left me-1"></i> Back To List
+                </a>
 
             <a href="@($"/jobOrder/update/{JobId}")" class="btn btn-outline-primary">
                 <i class="bi bi-pencil-square"></i> Modify
@@ -219,6 +219,10 @@ else
     private bool isProcessing { get; set; } = true;
     private JobOrderVM JobOrderVMs { get; set; } = new();
     private CustomerVM CustomerVMs { get; set; } = new();
+
+    //Sathish
+    [SupplyParameterFromQuery]
+    public int currentPage { get; set; } = 1;
 
     protected override async Task OnInitializedAsync()
     {

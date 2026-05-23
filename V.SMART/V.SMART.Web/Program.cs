@@ -3,7 +3,9 @@ using AutoMapper;
 using Blazored.LocalStorage;
 using DocumentFormat.OpenXml.Office2016.Drawing.ChartDrawing;
 using IQSMART.Shared.BusinessLayer.BusinessService.AccountsService;
+using IQSMART.Shared.BusinessLayer.BusinessService.CashFlowService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IAccountsService;
+using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ICashFlowService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IDebitNote_Service;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService;
 using IQSMART.Shared.BusinessLayer.BusinessService.MasterService.AccountsService;
@@ -536,8 +538,11 @@ builder.Services.AddScoped<IPaymentsService, PaymentsService>();
 builder.Services.AddScoped<IAdvaceAdjustmentService, AdvaceAdjustmentService>();
 builder.Services.AddScoped<IFundTransRepository, FundTransRepository>();
 builder.Services.AddScoped<IReceiptsService, ReceiptsService>();
+//CashFlow Services
+builder.Services.AddScoped<IServiceBillsService, ServiceBillsService>();
 
-
+builder.Services.AddScoped<IPendingBillsService, PendingBillsService>();
+builder.Services.AddScoped<IPaidBillsService, PaidBillsService>();
 
 // ===============================
 // App Pipeline

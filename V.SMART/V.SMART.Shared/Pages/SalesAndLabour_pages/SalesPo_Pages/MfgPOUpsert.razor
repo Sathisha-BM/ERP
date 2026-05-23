@@ -128,54 +128,127 @@ else
 
                     <div class="row g-3 mb-2 align-items-center">
 
-                        <!-- Manufacturing / Labour Toggle -->
-                        <div class="col-12 col-md-6">
-                            <div class="card shadow-sm border-0 h-100">
-                                <div class="card-body d-flex justify-content-around align-items-center">
+                        <div class="row g-3 align-items-stretch">
 
-                                    <div class="form-check form-switch">
-                                        <input class="form-check-input" type="checkbox" id="ManufacturingSwitch"
-                                               checked="@MfgPoVMs.MfgORLab"
-                                               @onchange="(e) => OnManufacturingToggle(e)"
-                                               disabled="@IsSomeItemsTransMade" />
-                                        <label class="form-check-label fw-semibold @(MfgPoVMs.MfgORLab ? "text-success" : "")"
-                                               for="ManufacturingSwitch">
-                                            <i class="bi bi-gear-fill me-1"></i> Manufacturing
-                                        </label>
+                            <!-- Manufacturing / Labour -->
+                            <div class="col-12 col-lg-6">
+                                <div class="card shadow-sm border-0 h-100">
+                                    <div class="card-body">
+
+                                        <div class="d-flex flex-column flex-md-row justify-content-around align-items-md-center gap-3">
+
+                                            <!-- Manufacturing -->
+                                            <div class="form-check form-switch d-flex align-items-center gap-2">
+
+                                                <input class="form-check-input"
+                                                       type="checkbox"
+                                                       id="ManufacturingSwitch"
+                                                       checked="@MfgPoVMs.MfgORLab"
+                                                       @onchange="OnManufacturingToggle"
+                                                       disabled="@IsSomeItemsTransMade" />
+
+                                                <label class="form-check-label fw-semibold @(MfgPoVMs.MfgORLab ? "text-success" : "text-secondary")"
+                                                       for="ManufacturingSwitch">
+
+                                                    <i class="bi bi-gear-fill me-1"></i>
+                                                    Manufacturing
+
+                                                </label>
+
+                                            </div>
+
+                                            <!-- Labour -->
+                                            <div class="form-check form-switch d-flex align-items-center gap-2">
+
+                                                <input class="form-check-input"
+                                                       type="checkbox"
+                                                       id="LabourSwitch"
+                                                       checked="@(!MfgPoVMs.MfgORLab)"
+                                                       @onchange="OnLabourToggle"
+                                                       disabled="@IsSomeItemsTransMade" />
+
+                                                <label class="form-check-label fw-semibold @(!MfgPoVMs.MfgORLab ? "text-danger" : "text-secondary")"
+                                                       for="LabourSwitch">
+
+                                                    <i class="bi bi-people-fill me-1"></i>
+                                                    Labour
+
+                                                </label>
+
+                                            </div>
+
+                                        </div>
+
+                                        <ValidationMessage For="@(() => MfgPoVMs.MfgORLab)" />
+
                                     </div>
-
-                                    <div class="form-check form-switch">
-                                        <input class="form-check-input" type="checkbox" id="LabourSwitch"
-                                               checked="@(!MfgPoVMs.MfgORLab)"
-                                               @onchange="(e) => OnLabourToggle(e)"
-                                               disabled="@IsSomeItemsTransMade" />
-                                        <label class="form-check-label fw-semibold @(!MfgPoVMs.MfgORLab ? "text-danger" : "")"
-                                               for="LabourSwitch">
-                                            <i class="bi bi-people-fill me-1"></i> Labour
-                                        </label>
-                                    </div>
-
                                 </div>
-                                <ValidationMessage For="@(() => MfgPoVMs.MfgORLab)" />
                             </div>
-                        </div>
 
-                        <!-- Open PO Toggle -->
-                        <div class="col-12 col-md-3 d-flex justify-content-end align-items-center">
+                            <!-- Open PO -->
                             @if (!MfgPoVMs.MfgPOSubVMs.Any(x => x.RefQuoteSubId > 0))
                             {
-                                <div class="form-check form-switch">
-                                    <input class="form-check-input" type="checkbox" id="OpenPOSwitch"
-                                           checked="@MfgPoVMs.IsOpenPO"
-                                           disabled="@MfgPoVMs.MfgPOSubVMs.Any(x => !string.IsNullOrEmpty(x.ItemCode))"
-                                           @onchange="(e) => OnOpenPOToggle(e)" />
-                                    <label class="form-check-label fw-semibold @(MfgPoVMs.IsOpenPO ? "text-primary" : "")"
-                                           for="OpenPOSwitch">
-                                        <i class="bi bi-folder2-open me-1"></i> Open PO
-                                    </label>
+                                <div class="col-12 col-md-3 col-lg-3">
+
+                                    <div class="card shadow-sm border-0 h-100">
+                                        <div class="card-body d-flex align-items-center justify-content-center">
+
+                                            <div class="form-check form-switch d-flex align-items-center gap-2">
+
+                                                <input class="form-check-input"
+                                                       type="checkbox"
+                                                       id="OpenPOSwitch"
+                                                       checked="@MfgPoVMs.IsOpenPO"
+                                                       disabled="@MfgPoVMs.MfgPOSubVMs.Any(x => !string.IsNullOrEmpty(x.ItemCode))"
+                                                       @onchange="OnOpenPOToggle" />
+
+                                                <label class="form-check-label fw-semibold @(MfgPoVMs.IsOpenPO ? "text-primary" : "text-secondary")"
+                                                       for="OpenPOSwitch">
+
+                                                    <i class="bi bi-folder2-open me-1"></i>
+                                                    Open PO
+
+                                                </label>
+
+                                            </div>
+
+                                        </div>
+                                    </div>
+
                                 </div>
-                                <ValidationMessage For="@(() => MfgPoVMs.IsOpenPO)" />
                             }
+
+                            <!-- Service Bill -->
+                            <div class="col-12 col-md-3 col-lg-3">
+
+                                <div class="card shadow-sm border-0 h-100">
+                                    <div class="card-body d-flex align-items-center justify-content-center">
+
+                                        <div class="form-check form-switch d-flex align-items-center gap-2">
+
+                                            <input class="form-check-input"
+                                                   type="checkbox"
+                                                   id="ServiceBillSwitch"
+                                                   checked="@(MfgPoVMs.IsServiceBill ?? false)"
+                                                   disabled="@MfgPoVMs.MfgPOSubVMs.Any(x => !string.IsNullOrEmpty(x.ItemCode))"
+                                                   @onchange="OnServiceBillToggle" />
+
+                                            <label class="form-check-label fw-semibold @((MfgPoVMs.IsServiceBill ?? false) ? "text-primary" : "text-secondary")"
+                                                   for="ServiceBillSwitch">
+
+                                                <i class="bi bi-receipt me-1"></i>
+                                                Service Bill
+
+                                            </label>
+
+                                        </div>
+
+                                    </div>
+                                </div>
+
+                            </div>
+
+
                         </div>
 
                         <!-- Correspondence Status -->
@@ -4011,6 +4084,18 @@ else
       
 
     }
+    #endregion
+
+    #region ServiceBill Change
+
+    private void OnServiceBillToggle(ChangeEventArgs e)
+    {
+        bool newValue = e.Value is bool b && b;
+        MfgPoVMs.IsServiceBill = newValue;
+        StateHasChanged();
+    }
+
+
     #endregion
 
     

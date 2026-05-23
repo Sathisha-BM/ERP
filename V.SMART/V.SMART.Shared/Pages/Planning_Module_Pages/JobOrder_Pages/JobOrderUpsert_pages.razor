@@ -1111,12 +1111,9 @@ else
                                     }
                                 }
                                 <div class="col-12 col-md-3">
-                                    <a href="/jobOrderList"
-                                        class="btn btn-secondary w-100 rounded-3 d-flex align-items-center justify-content-center"
-                                        disabled="@isProcessing">
-                                        <i class="bi bi-arrow-left-circle me-2"></i>
-                                        Back to List
-                                    </a>
+                                     <a href="@($"/jobOrderList?currentPage={currentPage}")" class="btn btn-secondary w-100 rounded-3" disabled="@isProcessing">
+                                        <i class="bi bi-arrow-bar-left me-1"></i> Back To List
+                                     </a>
                                 </div>
                             </div>
                         }
@@ -1126,12 +1123,10 @@ else
                         {
                             <div class="row g-3 mt-4 mb-2 justify-content-end">
                                 <div class="col-12 col-md-3">
-                                    <a href="/jobOrderList"
-                                        class="btn btn-secondary w-100 rounded-3 d-flex align-items-center justify-content-center"
-                                        disabled="@isProcessing">
-                                        <i class="bi bi-arrow-left-circle me-2"></i>
-                                        Back to List
-                                    </a>
+                                  <a href="@($"/jobOrderList?currentPage={currentPage}")" class="btn btn-secondary w-100 rounded-3" disabled="@isProcessing">
+                                        <i class="bi bi-arrow-bar-left me-1"></i> Back To List
+                                  </a>
+                               
                                 </div>
                             </div>
                         }
@@ -1165,6 +1160,10 @@ else
     private List<StaffVM> staffVMs = new();
 
     private bool IsSomeItemsTransMade { get; set; } = false;
+
+    //Sathish
+    [SupplyParameterFromQuery]
+    public int currentPage { get; set; } = 1;
 
     // Modal properties
     private string ModalTitle = string.Empty;

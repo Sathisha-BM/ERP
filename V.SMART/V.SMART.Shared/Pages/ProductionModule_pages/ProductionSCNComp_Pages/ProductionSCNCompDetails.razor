@@ -162,8 +162,8 @@ else
 
         <!-- Actions -->
         <div class="d-flex gap-2 justify-content-end">
-            <a href="/productionCompSCNList" class="btn btn-outline-secondary">
-                <i class="bi bi-arrow-left-circle"></i> Back To List
+            <a href="@($"/productionCompSCNList?currentPage={currentPage}")" class="btn btn-secondary rounded-3" disabled="@isProcessing">
+                <i class="bi bi-arrow-bar-left me-1"></i> Back To List
             </a>
 
             <a href="@($"/productionCompScn/update/{SCNId}")" class="btn btn-outline-primary">
@@ -185,6 +185,10 @@ else
     [Parameter] public int? SCNId { get; set; }
 
     private string? pdfBase64;
+
+    //Sathish
+    [SupplyParameterFromQuery]
+    public int currentPage { get; set; } = 1;
 
     private bool isProcessing { get; set; } = true;
 

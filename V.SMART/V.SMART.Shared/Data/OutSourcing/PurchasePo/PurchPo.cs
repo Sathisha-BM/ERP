@@ -22,6 +22,8 @@ namespace V.SMART.Shared.Data.OutSourcing.PurchasePo
         [Required]
         public bool PurchORSubCon { get; set; } = true;  // true - Purchase 
 
+        public bool? IsServiceBill { get; set; } = false;
+
         [Required]
         public int? VendorCode { get; set; }
 

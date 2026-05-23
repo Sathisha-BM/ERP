@@ -399,7 +399,7 @@ else
                                 <div class="d-flex gap-2">
                                     @if (CanEdit)
                                     {
-                                        <a href="@($"MfgDc/update/{c.DcId}")"
+                                        <a href="@($"MfgDc/update/{c.DcId}?currentPage={currentPage}")"
                                            class="btn btn-sm btn-outline-primary"
                                            title="Edit Dc">
                                            <i class="bi bi-pencil-square"></i>
@@ -407,7 +407,7 @@ else
                                     }
                                     @if (CanView)
                                     {
-                                        <a href="@($"MfgDc/details/{c.DcId}")"
+                                        <a href="@($"MfgDc/details/{c.DcId}?currentPage={currentPage}")"
                                            class="btn btn-sm btn-outline-info"
                                            title="View Dc">
                                            <i class="bi bi-eye"></i>
@@ -513,9 +513,13 @@ else
     private bool showCancelReasonBox = false;
     public string? cancelReason { get; set; }
 
+    //Sathish
+    [SupplyParameterFromQuery]
+    public int currentPage { get; set; } = 1;
+
      // Instant Search filter parameter
     private int totalItems;
-    private int currentPage = 1;
+   // private int currentPage = 1;
     private int pageSize { get; set; } = 10;
 
     private int totalPages => (int)Math.Ceiling((double)totalItems / pageSize);
@@ -564,7 +568,10 @@ else
             UserName = await _userService.GetUsernameAsync();
 
             screenCode = await _mfgDcService.GetScreenCodeByScreenNameAsync(ScreenName);
-
+            if (currentPage < 1)
+            {
+                currentPage = 1;
+            }
             await LoadAllDcDetailsAsync();
 
             var savedPreferences = await _preferenceService.LoadPreferencesAsync("MfgDcList", UserName);

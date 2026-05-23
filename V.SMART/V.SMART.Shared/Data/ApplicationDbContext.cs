@@ -1,4 +1,5 @@
 ﻿using IQSMART.Shared.Data.AccountsModule;
+using IQSMART.Shared.Data.CashFlow.ServiceBills;
 using IQSMART.Shared.Data.OutSourcing.Debit_Note;
 using IQSMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel;
 using Microsoft.EntityFrameworkCore;
@@ -359,6 +360,9 @@ namespace V.SMART.Shared.Data
         public DbSet<Receipts> Receipts { get; set; }
         public DbSet<ReceiptsSub> ReceiptsSub { get; set; }
 
+        //Service
+        public DbSet<ServiceBills> ServiceBills { get; set; }
+        public DbSet<ServiceBillsSub> ServiceBillsSub { get; set; }
 
         public DbSet<PoPendingDetailsVM> PoPendingDetailsVM { get; set; }
         protected override void OnModelCreating(ModelBuilder builder)
@@ -788,9 +792,14 @@ namespace V.SMART.Shared.Data
             });
 
             builder.Entity<ComboModelVM>().HasNoKey();
-            builder.Entity<BOMAssemblySpVM>().HasNoKey();
 
             builder.Entity<PoPendingDetailsVM>(entity =>
+            {
+                entity.HasNoKey();
+                entity.ToView(null);
+            });
+
+            builder.Entity<BOMAssemblySpVM>(entity =>
             {
                 entity.HasNoKey();
                 entity.ToView(null);
@@ -822,6 +831,25 @@ namespace V.SMART.Shared.Data
                    .HasForeignKey(x => x.AdvanceRefId)
                    .OnDelete(DeleteBehavior.NoAction); // or SetNull
 
+            builder.Entity<ServiceBills>()
+                    .HasOne(s => s.Currency)
+                    .WithMany()
+                    .HasForeignKey(s => s.CurrId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+            builder.Entity<PendingBillVM>(entity =>
+            {
+                entity.HasNoKey();
+                entity.ToView(null); // query type only
+            });
+            builder.Entity<PaidBillsVM>(entity =>
+            {
+                entity.HasNoKey();
+                entity.ToView(null); // query type only
+            });
+
+
+             // Avoid cascade
 
             // --- Global Restrict for all FKs unless explicitly set ---
             foreach (var relationship in builder.Model.GetEntityTypes()
@@ -982,7 +1010,11 @@ namespace V.SMART.Shared.Data
                 new Screens { Id = 110, ScreenCode = 110, ScreenName = "Dashbord", IsPrintRequired = false },
                 new Screens { Id = 111, ScreenCode = 111, ScreenName = "Stock Ledger", IsPrintRequired = false },
                 new Screens { Id = 112, ScreenCode = 112, ScreenName = "Stock Analysis", IsPrintRequired = false },
-                new Screens { Id = 113, ScreenCode = 113, ScreenName = "ViewTallyDc-In-Out", IsPrintRequired = false }
+                new Screens { Id = 113, ScreenCode = 113, ScreenName = "ViewTallyDc-In-Out", IsPrintRequired = false },
+
+                new Screens { Id = 114, ScreenCode = 114, ScreenName = "Bill Pending List", IsPrintRequired = false },
+                new Screens { Id = 115, ScreenCode = 115, ScreenName = "Bill Paid List", IsPrintRequired = false },
+                new Screens { Id = 116, ScreenCode = 116, ScreenName = "Service Bills", IsPrintRequired = false }
 
             );
 

@@ -1265,7 +1265,8 @@ else
                         }
 
                         <div class="col-6 col-md-3 mt-3">
-                            <a href="/creditNoteList" class="btn btn-secondary w-100 rounded-3" disabled="@isProcessing">
+                         
+                            <a href="@($"/creditNoteList?currentPage={currentPage}")" class="btn btn-secondary w-100 rounded-3" disabled="@isProcessing">
                                 <i class="bi bi-arrow-bar-left me-1"></i> Back To List
                             </a>
                         </div>
@@ -1296,6 +1297,10 @@ else
     private int InvPendingCount = 0;
 
     private int screenCode { get; set; }
+
+    //Sathish
+    [SupplyParameterFromQuery]
+    public int currentPage { get; set; } = 1;
 
     private CustomerVM? SelectedCustomer;
     private List<ContactPerson> contactPersons = new();

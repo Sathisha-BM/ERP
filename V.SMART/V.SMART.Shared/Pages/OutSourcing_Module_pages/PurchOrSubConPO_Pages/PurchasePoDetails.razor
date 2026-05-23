@@ -180,8 +180,8 @@ else
             @if (isOtherScreen == false)
             {
                 <div class="d-flex gap-2 justify-content-end">
-                    <a href="/PurchPOList" class="btn btn-outline-secondary">
-                        <i class="bi bi-arrow-left-circle"></i> Back To List
+                    <a href="@($"/PurchPOList?currentPage={currentPage}")" class="btn btn-outline-secondary  rounded-3" disabled="@isProcessing">
+                        <i class="bi bi-arrow-bar-left me-1"></i> Back To List
                     </a>
                     <a href="@($"/PurchPO/update/{PoId}")" class="btn btn-outline-primary">
                         <i class="bi bi-pencil-square"></i> Modify
@@ -229,6 +229,10 @@ else
     [Parameter] public int PoId { get; set; }
     [Parameter] public bool isOtherScreen { get; set; }
     public bool isProcessing { get; set; } = true;
+
+    //Sathish
+    [SupplyParameterFromQuery]
+    public int currentPage { get; set; } = 1;
 
     private string? pdfBase64;
 

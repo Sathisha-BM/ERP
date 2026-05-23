@@ -827,6 +827,9 @@ namespace V.SMART.Shared.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<decimal>("MOL")
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -841,8 +844,26 @@ namespace V.SMART.Shared.Migrations
                     b.Property<decimal>("Qty")
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<decimal>("ROL")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<long>("SlNo")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Specification")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<decimal>("StockQty")
                         .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("UOM")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<decimal>("UnitPrice")
                         .HasColumnType("decimal(18,2)");
@@ -8378,6 +8399,20 @@ namespace V.SMART.Shared.Migrations
                             IsPrintRequired = false,
                             ScreenCode = 113,
                             ScreenName = "ViewTallyDc-In-Out"
+                        },
+                        new
+                        {
+                            Id = 114,
+                            IsPrintRequired = false,
+                            ScreenCode = 114,
+                            ScreenName = "Bill Pending List"
+                        },
+                        new
+                        {
+                            Id = 115,
+                            IsPrintRequired = false,
+                            ScreenCode = 115,
+                            ScreenName = "Bill Paid List"
                         });
                 });
 
@@ -17364,6 +17399,37 @@ namespace V.SMART.Shared.Migrations
                     b.ToTable("Correspondences");
                 });
 
+            modelBuilder.Entity("V.SMART.Shared.ViewModels.ProductionViewModel.ProuctionCompViewModel.BOMAssemblySpVM", b =>
+                {
+                    b.Property<decimal>("BomStockQty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("HSNCode")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("ItemId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("PartItemCode")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("PartItemName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("PartSpecification")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("UOM")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("UtilQty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.ToTable((string)null);
+
+                    b.ToView(null, (string)null);
+                });
+
             modelBuilder.Entity("V.SMART.Shared.ViewModels.ReportViewModel.AnalysisReportViewModel.StockAnalysisVM", b =>
                 {
                     b.Property<string>("CategoryName")
@@ -19536,6 +19602,98 @@ namespace V.SMART.Shared.Migrations
 
                     b.Property<string>("TransType")
                         .HasColumnType("nvarchar(max)");
+
+                    b.ToTable((string)null);
+
+                    b.ToView(null, (string)null);
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel.LabourTrackViewModel.PaidBillsVM", b =>
+                {
+                    b.Property<decimal?>("AdjustAmount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("BankName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ChequeDate")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ChequeNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("CustId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("CustomerName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("DocumentDate")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("DocumentInvDate")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("DocumentInvNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("DocumentNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal?>("GrandTotal")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("InvId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("PaymentTypeName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.ToTable((string)null);
+
+                    b.ToView(null, (string)null);
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel.LabourTrackViewModel.PendingBillVM", b =>
+                {
+                    b.Property<decimal?>("Balance")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("BillStatus")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("BillType")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal?>("Credit")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int?>("CustId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("CustomerName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal?>("GrandTotal")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime?>("InvDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("InvId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("InvNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal?>("PaidAmount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("TDSAmount")
+                        .HasColumnType("decimal(18,2)");
 
                     b.ToTable((string)null);
 

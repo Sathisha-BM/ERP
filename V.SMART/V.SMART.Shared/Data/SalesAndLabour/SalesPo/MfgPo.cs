@@ -19,6 +19,7 @@ namespace V.SMART.Shared.Data.SalesAndLabour.SalesPo
 
         [Required]
         public bool MfgORLab { get; set; } = false;
+        public bool? IsServiceBill { get; set; } = false;
 
 
         [Required]
