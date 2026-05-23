@@ -1474,12 +1474,14 @@ tbody.custom-size td {
     }
 
 .erp-breadcrumb {
-    position: relative;
-    z-index: 2;
     display: flex;
     align-items: center;
-    gap: 0.5rem;
     flex-wrap: wrap;
+    gap: 0.35rem;
+    font-size: 0.82rem;
+    position: relative;
+    top: 10px;
+    z-index: 2;
 }
 
 .bc-link {
@@ -5743,5 +5745,641 @@ tbody.custom-size td {
     .erp-btn-add, .erp-btn-danger {
         width: 100%;
         justify-content: center;
+    }
+}
+
+
+/* ═══════════════════════════════════════════════════════════════════════
+   V.SMART ERP — Navigation Layout Fix  (FINAL)
+   
+   KEY DESIGN DECISIONS:
+   ─────────────────────
+   • Mini sidebar + Full drawer → ALWAYS DARK (deep navy glass)
+     regardless of light/dark toggle. This is intentional.
+   • AppBar → ALWAYS DARK navy gradient (same as sidebar identity)
+   • Content shell (.vs-content-shell) → WHITE in light, DARK in dark
+   • All variables scoped to .vs-layout.vs-light / .vs-layout.vs-dark
+     so Blazor's class binding drives everything correctly.
+
+   ⚠️  SCOPE: Only nav/layout classes. Dashboard, home, login = UNTOUCHED.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+
+/* ─────────────────────────────────────────────────────────────────────
+   SHARED CONSTANTS  (theme-independent — sidebar is always dark)
+   ───────────────────────────────────────────────────────────────────── */
+:root {
+    /* Sidebar / mini-sidebar — FIXED DARK, never changes */
+    --vs-sb-bg:            rgba(10, 15, 30, 0.97);
+    --vs-sb-border:        rgba(255, 255, 255, 0.07);
+    --vs-sb-shadow:        4px 0 32px rgba(0, 0, 0, 0.40);
+
+    /* Nav items inside sidebar — always on dark bg */
+    --vs-nav-text:         rgba(255, 255, 255, 0.50);
+    --vs-nav-text-hv:      rgba(255, 255, 255, 0.90);
+    --vs-nav-hv-bg:        rgba(255, 255, 255, 0.07);
+    --vs-nav-act-bg:       rgba(20, 184, 166, 0.18);
+    --vs-nav-act-text:     #5eead4;
+    --vs-nav-act-bar:      #14b8a6;
+    --vs-nav-grp-text:     rgba(255, 255, 255, 0.68);
+    --vs-nav-section:      rgba(255, 255, 255, 0.88);
+
+    /* Flyout popup — always dark glass */
+    --vs-fly-bg:           rgba(10, 16, 38, 0.98);
+    --vs-fly-border:       rgba(255, 255, 255, 0.10);
+    --vs-fly-text:         #cbd5e1;
+    --vs-fly-hv-bg:        rgba(20, 184, 166, 0.14);
+    --vs-fly-hv-text:      #2dd4bf;
+
+    /* Drawer header block — always dark */
+    --vs-hdr-icon-bg:      rgba(20, 184, 166, 0.15);
+    --vs-hdr-icon-border:  rgba(20, 184, 166, 0.25);
+    --vs-hdr-icon-color:   #5eead4;
+    --vs-hdr-eyebrow:      rgba(255, 255, 255, 0.30);
+    --vs-hdr-title:        rgba(255, 255, 255, 0.88);
+
+    /* Footer strip — always dark */
+    --vs-ftr-border:       rgba(255, 255, 255, 0.06);
+    --vs-ftr-text:         rgba(255, 255, 255, 0.28);
+
+    /* Mini sidebar icon buttons — always on dark bg */
+    --vs-mini-btn-color:   rgba(255, 255, 255, 0.52);
+    --vs-mini-btn-hv-bg:   rgba(255, 255, 255, 0.10);
+    --vs-mini-btn-hv-c:    rgba(255, 255, 255, 0.94);
+
+    /* AppBar — always deep navy (same brand identity light & dark) */
+    --vs-ab-bg:            linear-gradient(135deg, #1e3a5f 0%, #1a4e6e 60%, #124f6b 100%);
+    --vs-ab-border:        rgba(255, 255, 255, 0.10);
+    --vs-ab-shadow:        0 1px 0 rgba(255,255,255,0.08) inset,
+                           0 4px 24px rgba(0, 0, 0, 0.28);
+    --vs-ab-color:         #ffffff;
+}
+
+
+/* ─────────────────────────────────────────────────────────────────────
+   THEME-SENSITIVE: only the content shell background changes
+   ───────────────────────────────────────────────────────────────────── */
+
+/* LIGHT → clean white content area */
+.vs-layout.vs-light {
+    --vs-content-bg: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+}
+
+/* DARK → deep navy content area */
+.vs-layout.vs-dark {
+    --vs-content-bg: linear-gradient(135deg, #0f172a 0%, #111827 100%);
+}
+
+
+/* ─────────────────────────────────────────────────────────────────────
+   LAYOUT SHELL
+   ───────────────────────────────────────────────────────────────────── */
+.vs-layout {
+    min-height: 100vh;
+}
+
+
+/* ─────────────────────────────────────────────────────────────────────
+   APP BAR  — 48px, always deep-navy glass crystal
+   ───────────────────────────────────────────────────────────────────── */
+.vs-appbar.mud-appbar {
+    height:     48px !important;
+    min-height: 48px !important;
+    background:     var(--vs-ab-bg)     !important;
+    backdrop-filter: blur(28px) saturate(180%) !important;
+    -webkit-backdrop-filter: blur(28px) saturate(180%) !important;
+    border-bottom: 1px solid var(--vs-ab-border) !important;
+    box-shadow:     var(--vs-ab-shadow) !important;
+    color:          var(--vs-ab-color)  !important;
+    z-index: 1300 !important;
+    transition: none !important;   /* no flash — always same colour */
+}
+
+/* Hamburger */
+.vs-appbar-menu-btn.mud-icon-button {
+    border-radius: 10px !important;
+    color: inherit !important;
+    opacity: 0.75;
+    transition: opacity 0.18s, background 0.18s !important;
+}
+.vs-appbar-menu-btn.mud-icon-button:hover {
+    opacity: 1;
+    background: rgba(255, 255, 255, 0.12) !important;
+}
+
+/* Brand block */
+.vs-appbar-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-left: 6px;
+}
+.vs-appbar-logo {
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.20);
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 255, 255, 0.12);
+}
+.vs-appbar-logo img { width: 100%; height: 100%; object-fit: cover; }
+.vs-appbar-brand-text {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    line-height: 1;
+}
+.vs-appbar-kicker {
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: rgba(255, 255, 255, 0.45);
+    font-weight: 600;
+}
+.vs-appbar-company {
+    font-size: 11px;
+    font-weight: 700;
+    color: rgba(255, 255, 255, 0.88);
+    letter-spacing: 0.2px;
+}
+
+/* Badge */
+.vs-appbar-badge {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    padding: 3px 9px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.20);
+    color: rgba(255, 255, 255, 0.85);
+}
+
+/* Theme toggle button */
+.vs-appbar-theme-btn.mud-icon-button {
+    width:  30px !important;
+    height: 30px !important;
+    border-radius: 9px !important;
+    background: rgba(255, 255, 255, 0.10) !important;
+    border: 1px solid rgba(255, 255, 255, 0.18) !important;
+    color: inherit !important;
+    transition: all 0.2s !important;
+}
+.vs-appbar-theme-btn.mud-icon-button:hover {
+    background: rgba(255, 255, 255, 0.20) !important;
+    transform: rotate(16deg) scale(1.06);
+}
+
+
+/* ─────────────────────────────────────────────────────────────────────
+   MINI SIDEBAR  — always dark, 64px fixed strip
+   position:fixed + overflow:visible lets flyouts escape
+   ───────────────────────────────────────────────────────────────────── */
+.vs-mini-sidebar {
+    position: fixed;
+    top:  48px;
+    left: 0;
+    width: 64px;
+    height: calc(100vh - 48px);
+    background: var(--vs-sb-bg);
+    border-right: 1px solid var(--vs-sb-border);
+    backdrop-filter: blur(20px) saturate(160%);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+    z-index: 1200;
+    overflow: visible;
+}
+
+/* Mini nav column */
+.vs-mini-nav {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 10px 0;
+    height: 100%;
+    overflow: visible;
+}
+.vs-mini-item {
+    position: relative;
+    width: 100%;
+    display: flex;
+    justify-content: center;
+}
+.vs-mini-dots-wrap {
+    margin-top: auto;
+    padding-bottom: 10px;
+}
+
+/* Mini icon button */
+.vs-mini-btn {
+    width:  46px;
+    height: 46px;
+    border-radius: 12px;
+    border: none;
+    background: transparent;
+    color: var(--vs-mini-btn-color);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.18s ease, color 0.18s ease, transform 0.18s ease;
+    padding: 0;
+    outline: none;
+    position: relative;
+}
+.vs-mini-btn:hover,
+.vs-mini-btn--open {
+    background: var(--vs-mini-btn-hv-bg);
+    color:      var(--vs-mini-btn-hv-c);
+    transform: scale(1.06);
+}
+
+/* ── ACTIVE STATE — teal highlight, persists after navigation ── */
+.vs-mini-btn--active {
+    background: var(--vs-nav-act-bg) !important;
+    color:      var(--vs-nav-act-text) !important;
+    transform: none !important;
+}
+/* Left teal bar on active button */
+.vs-mini-btn--active::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 20%;
+    height: 60%;
+    width: 3px;
+    border-radius: 0 3px 3px 0;
+    background: var(--vs-nav-act-bar);
+}
+
+/* MudIcon inside button inherits the button colour */
+.vs-mini-btn .mud-icon-root {
+    color:     inherit !important;
+    font-size: 22px    !important;
+    width:     22px    !important;
+    height:    22px    !important;
+}
+
+
+/* ─────────────────────────────────────────────────────────────────────
+   FLYOUT POPUP  — always dark glass, right of mini sidebar
+   ───────────────────────────────────────────────────────────────────── */
+.vs-flyout {
+    position: fixed;
+    left: 68px;
+    background: var(--vs-fly-bg);
+    border: 0.5px solid var(--vs-fly-border);
+    border-radius: 14px;
+    padding: 6px 0 8px;
+    min-width: 215px;
+    max-width: 265px;
+    max-height: 460px;
+    overflow-y: auto;
+    z-index: 9999;
+    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.60),
+                0 4px 16px rgba(0, 0, 0, 0.30);
+    backdrop-filter: blur(20px) saturate(160%);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+}
+.vs-flyout::-webkit-scrollbar        { width: 3px; }
+.vs-flyout::-webkit-scrollbar-thumb  { background: rgba(255,255,255,0.12); border-radius: 2px; }
+
+.vs-flyout-title {
+    font-size: 9.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: rgba(148, 163, 184, 0.80);
+    padding: 6px 14px 8px;
+}
+.vs-flyout-item {
+    display: block;
+    padding: 7px 14px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--vs-fly-text);
+    cursor: pointer;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background 0.15s ease, color 0.15s ease, padding-left 0.15s ease;
+}
+.vs-flyout-item:hover {
+    background:   var(--vs-fly-hv-bg);
+    color:        var(--vs-fly-hv-text);
+    padding-left: 18px;
+}
+/* ── Active flyout item — stays highlighted after selection ── */
+.vs-flyout-item--active {
+    color:       var(--vs-nav-act-text) !important;
+    background:  var(--vs-nav-act-bg)   !important;
+    font-weight: 600 !important;
+    padding-left: 18px !important;
+    border-left: 2px solid var(--vs-nav-act-bar);
+}
+
+
+/* ─────────────────────────────────────────────────────────────────────
+   FULL DRAWER  — always dark, MudDrawer temporary overlay 300px
+   ───────────────────────────────────────────────────────────────────── */
+.vs-drawer.mud-drawer .mud-paper {
+    background:       var(--vs-sb-bg) !important;
+    backdrop-filter: blur(24px) saturate(160%) !important;
+    -webkit-backdrop-filter: blur(24px) saturate(160%) !important;
+    border-right: 1px solid var(--vs-sb-border) !important;
+    box-shadow:   var(--vs-sb-shadow) !important;
+}
+
+/* Full nav shell */
+.vs-full-nav {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow: hidden;
+    position: relative;
+}
+
+
+/* ─────────────────────────────────────────────────────────────────────
+   DRAWER HEADER
+   ───────────────────────────────────────────────────────────────────── */
+.vs-nav-header {
+    flex-shrink: 0;
+    padding: 14px 16px 12px;
+    border-bottom: 1px solid var(--vs-ftr-border);
+}
+.vs-nav-header-inner {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.vs-nav-header-icon {
+    width:  34px;
+    height: 34px;
+    border-radius: 10px;
+    background: var(--vs-hdr-icon-bg);
+    border: 1px solid var(--vs-hdr-icon-border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 17px;
+    color: var(--vs-hdr-icon-color);
+    flex-shrink: 0;
+}
+.vs-nav-eyebrow {
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    font-weight: 700;
+    color: var(--vs-hdr-eyebrow);
+    line-height: 1;
+    margin-bottom: 2px;
+}
+.vs-nav-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--vs-hdr-title);
+    line-height: 1;
+}
+
+
+/* ─────────────────────────────────────────────────────────────────────
+   SCROLL AREA
+   ───────────────────────────────────────────────────────────────────── */
+.vs-nav-scroll {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 8px 10px 12px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255,255,255,0.12) transparent;
+}
+.vs-nav-scroll::-webkit-scrollbar        { width: 3px; }
+.vs-nav-scroll::-webkit-scrollbar-thumb  { background: rgba(255,255,255,0.12); border-radius: 2px; }
+
+
+/* ─────────────────────────────────────────────────────────────────────
+   SECTION LABELS
+   ───────────────────────────────────────────────────────────────────── */
+.vs-section-label {
+    font-size: 9px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.4px;
+    color: var(--vs-nav-section);
+    padding: 12px 10px 4px;
+    margin-top: 4px;
+}
+
+
+/* ─────────────────────────────────────────────────────────────────────
+   MUD NAV MENU  — nav links, groups, chevrons
+   ───────────────────────────────────────────────────────────────────── */
+.vs-nav-menu.mud-navmenu { padding: 0 !important; }
+
+/* Base nav link */
+.vs-nav-menu .mud-nav-link,
+.vs-nav-menu .mud-nav-group .mud-nav-link {
+    height:        36px !important;
+    min-height:    36px !important;
+    border-radius: 10px !important;
+    padding:       0 12px !important;
+    margin:        2px 0 !important;
+    font-size:     12.5px !important;
+    font-weight:   500 !important;
+    color:         var(--vs-nav-text) !important;
+    display:       flex !important;
+    align-items:   center !important;
+    position:      relative;
+    transition:    background 0.16s, color 0.16s !important;
+}
+
+/* Hover */
+.vs-nav-menu .mud-nav-link:hover,
+.vs-nav-menu .mud-nav-group .mud-nav-link:hover {
+    background: var(--vs-nav-hv-bg)  !important;
+    color:      var(--vs-nav-text-hv) !important;
+}
+
+/* Active */
+.vs-nav-menu .mud-nav-link.active {
+    background:  var(--vs-nav-act-bg)   !important;
+    color:       var(--vs-nav-act-text) !important;
+    font-weight: 600 !important;
+}
+.vs-nav-menu .mud-nav-link.active::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 20%;
+    height: 60%; width: 3px;
+    border-radius: 0 3px 3px 0;
+    background: var(--vs-nav-act-bar);
+}
+
+/* Nav link icons */
+.vs-nav-menu .mud-nav-link .mud-nav-link-icon,
+.vs-nav-menu .mud-nav-group .mud-nav-group-icon {
+    font-size:    16px !important;
+    width:        18px !important;
+    height:       18px !important;
+    margin-right: 10px !important;
+    flex-shrink: 0;
+    opacity: 0.60;
+    display:      flex !important;
+    align-items:  center !important;
+    justify-content: center !important;
+    transition:   opacity 0.16s !important;
+}
+.vs-nav-menu .mud-nav-link:hover .mud-nav-link-icon,
+.vs-nav-menu .mud-nav-link.active .mud-nav-link-icon { opacity: 1; }
+
+/* Group toggle */
+.vs-nav-menu .mud-nav-group > .mud-nav-group-toggle {
+    height:        36px !important;
+    min-height:    36px !important;
+    border-radius: 10px !important;
+    padding:       0 12px !important;
+    font-size:     12.5px !important;
+    font-weight:   600 !important;
+    color:         var(--vs-nav-grp-text) !important;
+    display:       flex !important;
+    align-items:   center !important;
+    transition:    background 0.16s, color 0.16s !important;
+}
+.vs-nav-menu .mud-nav-group > .mud-nav-group-toggle:hover {
+    background: var(--vs-nav-hv-bg)  !important;
+    color:      var(--vs-nav-text-hv) !important;
+}
+.vs-nav-menu .mud-nav-group > .mud-nav-group-toggle:hover .mud-nav-group-icon { opacity: 1; }
+
+/* Nested indent */
+.vs-nav-menu .mud-nav-group .mud-nav-group-list .mud-nav-link {
+    padding-left: 34px !important;
+    font-size:    12px !important;
+}
+.vs-nav-menu .mud-nav-group .mud-nav-group .mud-nav-group-list .mud-nav-link {
+    padding-left: 48px !important;
+    font-size:    11.5px !important;
+}
+
+/* Chevron */
+.vs-nav-menu .mud-nav-group > .mud-nav-group-toggle .mud-nav-group-expand-toggle-icon {
+    font-size: 13px !important;
+    opacity: 0.38;
+    transition: transform 0.22s ease, opacity 0.16s !important;
+}
+.vs-nav-menu .mud-nav-group.mud-nav-group-expanded > .mud-nav-group-toggle .mud-nav-group-expand-toggle-icon {
+    transform: rotate(180deg);
+    opacity: 0.72;
+}
+
+
+/* ─────────────────────────────────────────────────────────────────────
+   DRAWER FOOTER
+   ───────────────────────────────────────────────────────────────────── */
+.vs-nav-footer {
+    flex-shrink: 0;
+    padding: 10px 16px 14px;
+    border-top: 1px solid var(--vs-ftr-border);
+}
+.vs-nav-footer-inner { display: flex; align-items: center; gap: 7px; }
+.vs-nav-footer-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: #10b981;
+    flex-shrink: 0;
+    box-shadow: 0 0 6px rgba(16, 185, 129, 0.55);
+    animation: vsDotPulse 2.5s ease-in-out infinite;
+}
+@keyframes vsDotPulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50%      { opacity: 0.45; transform: scale(0.72); }
+}
+.vs-nav-footer-text {
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.3px;
+    color: var(--vs-ftr-text);
+}
+
+
+/* ─────────────────────────────────────────────────────────────────────
+   MAIN CONTENT OFFSETS
+   ───────────────────────────────────────────────────────────────────── */
+/* Mini sidebar visible → offset content 64px left */
+.vs-main--mini.mud-main-content {
+    padding-top:  48px !important;
+    padding-left: 64px !important;
+}
+/* Full drawer open → no left offset (overlay, not persistent) */
+.vs-main--open.mud-main-content {
+    padding-top:  48px !important;
+    padding-left: 0   !important;
+}
+
+
+/* ─────────────────────────────────────────────────────────────────────
+   CONTENT SHELL  — only this changes with light/dark toggle
+   ───────────────────────────────────────────────────────────────────── */
+.vs-content-shell {
+    min-height: calc(100vh - 48px);
+    padding: 16px 20px;
+    background: var(--vs-content-bg);   /* driven by .vs-layout.vs-light/dark */
+    transition: background 0.30s ease;
+}
+
+
+/* ─────────────────────────────────────────────────────────────────────
+   NAV SHELL WRAPPER
+   ───────────────────────────────────────────────────────────────────── */
+.vs-nav-shell {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow: visible;   /* flyouts must escape mini sidebar */
+    position: relative;
+}
+
+
+/* ─────────────────────────────────────────────────────────────────────
+   RESPONSIVE
+   ───────────────────────────────────────────────────────────────────── */
+@media (max-width: 640px) {
+    .vs-appbar-brand-text { display: none; }
+    .vs-content-shell     { padding: 12px 14px; }
+}
+
+/* ─────────────────────────────────────────────────────────────────────
+   MOBILE RESPONSIVE — Mini Sidebar Hidden on Small Screens
+   ───────────────────────────────────────────────────────────────────── */
+@media (max-width: 640px) {
+
+    /* Hide mini sidebar completely on mobile */
+    .vs-mini-sidebar {
+        display: none !important;
+    }
+
+    /* Remove left padding offset — content fills full width */
+    .vs-main--mini.mud-main-content {
+        padding-left: 0 !important;
+    }
+
+    /* Keep top padding for AppBar */
+    .vs-main--mini.mud-main-content,
+    .vs-main--open.mud-main-content {
+        padding-top: 48px !important;
+    }
+
+    /* Content shell full width */
+    .vs-content-shell {
+        padding: 12px 14px;
+    }
+
+    /* Hide brand text on mobile AppBar */
+    .vs-appbar-brand-text {
+        display: none;
     }
 }

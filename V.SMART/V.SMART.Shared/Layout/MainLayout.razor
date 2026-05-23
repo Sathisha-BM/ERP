@@ -1,84 +1,84 @@
 ﻿@using MudBlazor
-
 @inherits LayoutComponentBase
 
 @inject ThemeStateService ThemeStateService
 @inject ILocalStorageService localStorage
 @inject AuthenticationStateProvider AuthStateProvider
 @inject IUserThemePreferenceService UserThemePreferenceService
+@inject NavigationManager NavigationManager
 
-<MudThemeProvider Theme="@MyTheme" @bind-IsDarkMode="_isDarkMode" />
+<MudThemeProvider Theme="@_appTheme" @bind-IsDarkMode="_isDark" />
 <MudPopoverProvider />
 <MudDialogProvider />
 <MudSnackbarProvider />
 
-<div class="orb orb-1"></div>
-<div class="orb orb-2"></div>
-<div class="orb orb-3"></div>
+<MudLayout Class="@($"vs-layout {(_isDark ? "vs-dark" : "vs-light")}")">
 
-<MudLayout Class="@($"vs-layout {(_isDarkMode ? "mud-theme-dark" : "")}")">
-
+    <!-- ══════════════════════════════════════════
+         APP BAR
+         ══════════════════════════════════════════ -->
     <MudAppBar Elevation="0" Dense="true" Class="vs-appbar">
 
         <MudIconButton Icon="@Icons.Material.Filled.Menu"
                        Size="Size.Medium"
                        Color="Color.Inherit"
                        Edge="Edge.Start"
-                       OnClick="@DrawerToggle"
-                       Class="vs-menu-button" />
+                       OnClick="DrawerToggle"
+                       Class="vs-appbar-menu-btn" />
 
-        <div class="vs-brand">
-            <div class="vs-brand-logo">
-                <img src="/_content/V.SMART.Shared/images/BSPLLOGO.jpg" alt="BSPL Logo" />
+        <div class="vs-appbar-brand">
+            <div class="vs-appbar-logo">
+                <img src="/_content/V.SMART.Shared/images/BSPLLOGO.jpg" alt="BSPL" />
             </div>
-            <div class="vs-brand-copy">
-                <MudText Typo="Typo.caption" Class="vs-brand-kicker">ERP Workspace</MudText>
-                <MudChip T="string"
-                         Color="Color.Secondary"
-                         Variant="Variant.Outlined"
-                         Size="Size.Small"
-                         Class="vs-header-chip">
-                    Bhargavi Soft-Tech Pvt Ltd
-                </MudChip>
+            <div class="vs-appbar-brand-text">
+                <span class="vs-appbar-kicker">ERP Workspace</span>
+                <span class="vs-appbar-company">Bhargavi Soft-Tech Pvt Ltd</span>
             </div>
         </div>
 
         <MudSpacer />
 
-        <MudIconButton Icon="@(_isDarkMode
-                                                        ? Icons.Material.Filled.LightMode
-                                                        : Icons.Material.Filled.DarkMode)"
+        <!-- Theme toggle -->
+        <MudIconButton Icon="@(_isDark? Icons.Material.Filled.LightMode : Icons.Material.Filled.DarkMode)"
                        Color="Color.Inherit"
-                       Size="Size.Medium"
-                       Class="me-2 vs-theme-toggle"
+                       Size="Size.Small"
+                       Class="vs-appbar-theme-btn me-2"
                        OnClick="ToggleTheme" />
 
-        <MudChip T="string"
-                 Color="Color.Secondary"
-                 Variant="Variant.Outlined"
-                 Size="Size.Small"
-                 Class="vs-header-chip">
-            V.SMART
-        </MudChip>
+        <div class="vs-appbar-badge">V.SMART</div>
 
     </MudAppBar>
 
-    <!-- EDGE HOVER ZONE -->
-    <div class="vs-edge-hover-zone" @onmouseover="EdgeMouseOver"></div>
+    <!-- ══════════════════════════════════════════
+         MINI SIDEBAR (outside MudDrawer so
+         flyouts can overflow freely)
+         ══════════════════════════════════════════ -->
+    @if (!_drawerOpen)
+    {
+        <div class="vs-mini-sidebar">
+            <NavMenu DrawerOpen="false" ToggleDrawer="DrawerToggle" />
+        </div>
+    }
 
-    <!-- DRAWER -->
-    <MudDrawer @bind-Open="_drawerOpen"
-               ClipMode="DrawerClipMode.Always"
-               Elevation="0"
-               Width="300px"
-               Class="vs-drawer"
-               @onmouseover="DrawerMouseOver"
-               @onmouseout="DrawerMouseOut">
-        <NavMenu />
-    </MudDrawer>
+    <!-- ══════════════════════════════════════════
+         FULL DRAWER (temporary overlay)
+         ══════════════════════════════════════════ -->
+    @if (_drawerOpen)
+    {
+        <MudDrawer @bind-Open="_drawerOpen"
+                   Variant="DrawerVariant.Temporary"
+                   Width="300px"
+                   Elevation="0"
+                   ClipMode="DrawerClipMode.Always"
+                   Class="vs-drawer">
+            <NavMenu DrawerOpen="true" ToggleDrawer="DrawerToggle" />
+        </MudDrawer>
+    }
 
-    <!-- MAIN -->
-    <MudMainContent Class="vs-main">
+    <!-- ══════════════════════════════════════════
+         MAIN CONTENT
+         ══════════════════════════════════════════ -->
+    <MudMainContent Class="@($"vs-main {(_drawerOpen ? "vs-main--open" : "vs-main--mini")}")">
         <div class="vs-content-shell">
             @Body
         </div>
@@ -86,48 +86,73 @@
 
 </MudLayout>
 
+
 @code {
 
     private bool _drawerOpen = false;
-    private bool _isDarkMode = false;
-    private bool _mouseOverDrawer = false;
+    private bool _isDark = false;
+
+    protected override void OnInitialized()
+    {
+        NavigationManager.LocationChanged += OnLocationChanged;
+    }
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        _drawerOpen = false;
+        InvokeAsync(StateHasChanged);
+    }
+
+    private void DrawerToggle() => _drawerOpen = !_drawerOpen;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender)
-        {
-            _isDarkMode = await UserThemePreferenceService.LoadLocalThemeAsync();
-            ThemeStateService.SetTheme(_isDarkMode);
-            StateHasChanged();
+        if (!firstRender) return;
 
-            await UserThemePreferenceService.SyncThemeFromDatabaseAsync(value =>
-            {
-                _isDarkMode = value;
-                ThemeStateService.SetTheme(value);
-                InvokeAsync(StateHasChanged);
-            });
-        }
+        _isDark = await UserThemePreferenceService.LoadLocalThemeAsync();
+        ThemeStateService.SetTheme(_isDark);
+        StateHasChanged();
+
+        await UserThemePreferenceService.SyncThemeFromDatabaseAsync(v =>
+        {
+            _isDark = v;
+            ThemeStateService.SetTheme(v);
+            InvokeAsync(StateHasChanged);
+        });
     }
 
-    private MudTheme MyTheme = new MudTheme()
+    public void Dispose()
     {
-        PaletteLight = new PaletteLight()
+        NavigationManager.LocationChanged -= OnLocationChanged;
+    }
+
+    private async Task ToggleTheme()
+    {
+        _isDark = !_isDark;
+        ThemeStateService.SetTheme(_isDark);
+        await UserThemePreferenceService.SaveThemePreferenceAsync(_isDark);
+    }
+
+    // ── MudBlazor theme ──────────────────────────────────────────────────
+    private readonly MudTheme _appTheme = new()
+    {
+        PaletteLight = new PaletteLight
         {
             Primary = "#14b8a6",
             Secondary = "#7c3aed",
             AppbarBackground = "#1a4e6e",
             AppbarText = "#ffffff",
-            DrawerBackground = "#1a3f62",
-            DrawerText = "#ffffff",
+            DrawerBackground = "#0a0f1e",
+            DrawerText = "#e2e8f0",
             Surface = "#ffffff",
             Background = "#eaf0f8",
             TextPrimary = "#1e293b",
             TextSecondary = "#64748b",
             LinesDefault = "#dbe4f0",
-            DrawerIcon = "rgba(255,255,255,0.55)",
-            ActionDefault = "#64748b"
+            DrawerIcon = "rgba(148,163,184,0.65)",
+            ActionDefault = "#64748b",
         },
-        PaletteDark = new PaletteDark()
+        PaletteDark = new PaletteDark
         {
             Primary = "#14b8a6",
             Secondary = "#a78bfa",
@@ -141,35 +166,7 @@
             TextSecondary = "#94a3b8",
             LinesDefault = "#1e293b",
             DrawerIcon = "#94a3b8",
-            ActionDefault = "#94a3b8"
-        }
+            ActionDefault = "#94a3b8",
+        },
     };
-
-    private void DrawerToggle() => _drawerOpen = !_drawerOpen;
-    private void EdgeMouseOver() => _drawerOpen = true;
-
-    private async void DrawerMouseOver()
-    {
-        _mouseOverDrawer = true;
-        _drawerOpen = true;
-        await InvokeAsync(StateHasChanged);
-    }
-
-    private async void DrawerMouseOut()
-    {
-        _mouseOverDrawer = false;
-        await Task.Delay(300);
-        if (!_mouseOverDrawer)
-        {
-            _drawerOpen = false;
-            await InvokeAsync(StateHasChanged);
-        }
-    }
-
-    private async Task ToggleTheme()
-    {
-        _isDarkMode = !_isDarkMode;
-        ThemeStateService.SetTheme(_isDarkMode);
-        await UserThemePreferenceService.SaveThemePreferenceAsync(_isDarkMode);
-    }
 }
