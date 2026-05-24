@@ -3,7 +3,9 @@
 using ApexCharts;
 using Blazored.LocalStorage;
 using IQSMART.Shared.BusinessLayer.BusinessService.AccountsService;
+using IQSMART.Shared.BusinessLayer.BusinessService.CashFlowService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IAccountsService;
+using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ICashFlowService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IDebitNote_Service;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService;
 using IQSMART.Shared.BusinessLayer.BusinessService.MasterService.AccountsService;

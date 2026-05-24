@@ -9,6 +9,15 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IDashboa
 {
     public interface IDashboardService
     {
-        Task<DashBordSummaryVM> GetSummaryAsync();
+        // Summary cards — all 6 cards for a given period/date range
+        Task<DashboardSummaryDto> GetSummaryAsync(DashboardFilterDto filter);
+
+        // Tab-specific data
+        Task<OverviewDto> GetOverviewAsync(DashboardFilterDto filter);
+        Task<ProductionDto> GetProductionAsync(DashboardFilterDto filter);
+        Task<InventoryDto> GetInventoryAsync(DashboardFilterDto filter);
+        Task<FinanceDto> GetFinanceAsync(DashboardFilterDto filter);
+        Task<HrDto> GetHrAsync(DashboardFilterDto filter);
+        Task<SalesDto> GetSalesAsync(DashboardFilterDto filter);
     }
 }

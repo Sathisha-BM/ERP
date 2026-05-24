@@ -1007,7 +1007,7 @@ namespace V.SMART.Shared.Data
                 new Screens { Id = 108, ScreenCode = 108, ScreenName = "Receipts", IsPrintRequired = false },
                 new Screens { Id = 109, ScreenCode = 109, ScreenName = "Fundtransactions", IsPrintRequired = false },
 
-                new Screens { Id = 110, ScreenCode = 110, ScreenName = "Dashbord", IsPrintRequired = false },
+                new Screens { Id = 110, ScreenCode = 110, ScreenName = "Dashboard", IsPrintRequired = false },
                 new Screens { Id = 111, ScreenCode = 111, ScreenName = "Stock Ledger", IsPrintRequired = false },
                 new Screens { Id = 112, ScreenCode = 112, ScreenName = "Stock Analysis", IsPrintRequired = false },
                 new Screens { Id = 113, ScreenCode = 113, ScreenName = "ViewTallyDc-In-Out", IsPrintRequired = false },
