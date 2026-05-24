@@ -912,6 +912,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.DashboardService
                     Orders = recentTransactions
                 };
             }
+
             catch (Exception ex)
             {
                 await _loggingService.LogDeveloperError(

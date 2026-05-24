@@ -611,29 +611,25 @@
                     <div class="col-12">
                         <div class="glass-card">
 
-                            <!-- Header -->
-                            <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-2">
-
+                            <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
                                 <h5 class="gc-title mb-0">
-                                    <i class="bi bi-cash-coin me-2 text-primary"></i>
-                                    Sales Payment Overview
+                                    <i class="bi bi-gear-fill me-2 text-primary"></i>
+                                    Sales Overview
                                 </h5>
 
-                                <span class="badge rounded-pill bg-primary-subtle text-primary px-3 py-2 shadow-sm">
-                                    Total Orders : @salesData.Total
+                                <span class="badge bg-primary-subtle text-primary px-3 py-2">
+                                    Total : @salesData.Total
                                 </span>
-
                             </div>
 
-                            <!-- Stats -->
                             <div class="row g-3">
 
-                                <!-- Total Orders -->
-                                <div class="col-6 col-lg-3">
-                                    <div class="stat-mini h-100" style="--sc:#7c3aed">
+                                <!-- Total Work Orders -->
+                                <div class="col-6 col-md-3">
+                                    <div class="stat-mini" style="--sc:#7c3aed">
 
                                         <div class="stat-mini-icon">
-                                            <i class="bi bi-receipt-cutoff"></i>
+                                            <i class="bi bi-clipboard-data-fill"></i>
                                         </div>
 
                                         <div class="stat-mini-val">
@@ -641,15 +637,15 @@
                                         </div>
 
                                         <div class="stat-mini-lbl">
-                                            Total Orders
+                                            Work Orders
                                         </div>
 
                                     </div>
                                 </div>
 
-                                <!-- Payment Done -->
-                                <div class="col-6 col-lg-3">
-                                    <div class="stat-mini h-100" style="--sc:#16a34a">
+                                <!-- Completed -->
+                                <div class="col-6 col-md-3">
+                                    <div class="stat-mini" style="--sc:#16a34a">
 
                                         <div class="stat-mini-icon">
                                             <i class="bi bi-check-circle-fill"></i>
@@ -666,9 +662,9 @@
                                     </div>
                                 </div>
 
-                                <!-- Payment Pending -->
-                                <div class="col-6 col-lg-3">
-                                    <div class="stat-mini h-100" style="--sc:#f59e0b">
+                                <!-- Pending -->
+                                <div class="col-6 col-md-3">
+                                    <div class="stat-mini" style="--sc:#f59e0b">
 
                                         <div class="stat-mini-icon">
                                             <i class="bi bi-hourglass-split"></i>
@@ -679,15 +675,15 @@
                                         </div>
 
                                         <div class="stat-mini-lbl">
-                                            Payment Pending
+                                            Payement Pending
                                         </div>
 
                                     </div>
                                 </div>
 
                                 <!-- Cancelled -->
-                                <div class="col-6 col-lg-3">
-                                    <div class="stat-mini h-100" style="--sc:#ef4444">
+                                <div class="col-6 col-md-3">
+                                    <div class="stat-mini" style="--sc:#ef4444">
 
                                         <div class="stat-mini-icon">
                                             <i class="bi bi-x-circle-fill"></i>
@@ -707,12 +703,27 @@
                             </div>
                         </div>
                     </div>
+
                     <div class="col-lg-8">
                         <div class="glass-card h-100">
                             <h5 class="gc-title mb-3"><i class="bi bi-bar-chart-line me-2" style="color:#0891b2"></i>Sales vs Target</h5>
-                            <ApexChart TItem="ChartPointDto" Height="290" Title="" Options="lineOptions">
+@*                             <ApexChart TItem="ChartPointDto" Height="290" Title="" Options="lineOptions">
                                 <ApexPointSeries TItem="ChartPointDto" Items="salesData.ActualSales" Name="Revenue" XValue="@(e => e.Label)" YValue="@(e => e.Value)" />
                                 <ApexPointSeries TItem="ChartPointDto" Items="salesData.TargetSales" Name="Target" XValue="@(e => e.Label)" YValue="@(e => e.Value)" />
+                            </ApexChart> *@
+                            <ApexChart TItem="ChartPointDto" Height="280" Title="" Options="lineOptions">
+                                <ApexPointSeries TItem="ChartPointDto"
+                                                 Items="salesData.ActualSales"
+                                                 Name="Revenue"
+                                                 SeriesType="SeriesType.Bar"
+                                                 XValue="@(e => e.Label)"
+                                                 YValue="@(e => e.Value)" />
+                                <ApexPointSeries TItem="ChartPointDto"
+                                                 Items="salesData.TargetSales"
+                                                 Name="Target"
+                                                 SeriesType="SeriesType.Bar"
+                                                 XValue="@(e => e.Label)"
+                                                 YValue="@(e => e.Value)" />
                             </ApexChart>
                         </div>
                     </div>
