@@ -19,5 +19,12 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IDashboa
         Task<FinanceDto> GetFinanceAsync(DashboardFilterDto filter);
         Task<HrDto> GetHrAsync(DashboardFilterDto filter);
         Task<SalesDto> GetSalesAsync(DashboardFilterDto filter);
+
+
+        // ── NEW ───────────────────────────────────────────────────────────────
+        Task<LabourDto> GetLabourAsync(DashboardFilterDto filter);
+        Task<PurchaseDto> GetPurchaseAsync(DashboardFilterDto filter);
+        Task<SubcontractDto> GetSubcontractAsync(DashboardFilterDto filter);
+
     }
 }

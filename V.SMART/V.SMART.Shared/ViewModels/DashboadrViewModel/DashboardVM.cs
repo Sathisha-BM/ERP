@@ -179,4 +179,62 @@ namespace V.SMART.Shared.ViewModels.DashboadrViewModel
         public string Revenue { get; set; } = "";
     }
 
+
+    // ── NEW: Generic invoice row for Labour / Purchase / Subcontract tables ──
+    public class GenericInvRowDto
+    {
+        public string? InvNo { get; set; }
+        public string? PONo { get; set; }
+        public string? Date { get; set; }
+        public string? Customer { get; set; }   // Labour: job customer
+        public string? Vendor { get; set; }   // Purchase: vendor name
+        public string? Contractor { get; set; }   // Subcontract: contractor name
+        public string GrandTotal { get; set; } = "—";
+        public string Balance { get; set; } = "—";
+        public string? Status { get; set; }
+        public string? StatusClass { get; set; }
+    }
+
+    // ── NEW: LabourDto ───────────────────────────────────────────────────────
+    public class LabourDto
+    {
+        public int TotalOrders { get; set; }
+        public int TotalInvoices { get; set; }
+        public string TotalValue { get; set; } = "—";
+        public string PendingAmount { get; set; } = "—";
+
+        public List<ChartPointDto> POTrend { get; set; } = new();
+        public List<ChartPointDto> InvTrend { get; set; } = new();
+        public List<BusinessDataDto> PaymentSplit { get; set; } = new();
+        public List<GenericInvRowDto> Invoices { get; set; } = new();
+    }
+
+    // ── NEW: PurchaseDto ─────────────────────────────────────────────────────
+    public class PurchaseDto
+    {
+        public int TotalOrders { get; set; }
+        public int TotalInvoices { get; set; }
+        public string TotalValue { get; set; } = "—";
+        public string PendingAmount { get; set; } = "—";
+
+        public List<ChartPointDto> POTrend { get; set; } = new();
+        public List<ChartPointDto> InvTrend { get; set; } = new();
+        public List<BusinessDataDto> VendorSplit { get; set; } = new();
+        public List<GenericInvRowDto> Invoices { get; set; } = new();
+    }
+
+    // ── NEW: SubcontractDto ──────────────────────────────────────────────────
+    public class SubcontractDto
+    {
+        public int TotalOrders { get; set; }
+        public int TotalInvoices { get; set; }
+        public string ContractValue { get; set; } = "—";
+        public string PendingAmount { get; set; } = "—";
+
+        public List<ChartPointDto> POTrend { get; set; } = new();
+        public List<ChartPointDto> InvTrend { get; set; } = new();
+        public List<BusinessDataDto> ContractorSplit { get; set; } = new();
+        public List<GenericInvRowDto> Invoices { get; set; } = new();
+    }
+
 }
