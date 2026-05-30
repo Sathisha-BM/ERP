@@ -68,7 +68,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<List<AssemblyDefVM>> GetAssemblyItemsAsync(int assemblyId);
         Task<int> GetPendingRcCountAsync();
         Task<string> GetMaterialIssueNumberAsync(string suffix);
-        Task<List<Dictionary<string, object>>> GetAllOpenRcAsync(int storeId);
+        Task<List<Dictionary<string, object>>> GetAllOpenRcAsync(int storeId,int vendorcode);
         Task<int> GetPendingPoCountAsync(int VendorCode);
         Task<decimal> GetPoItemBalQtyFromPoSubId(int poSubId);
         Task<bool> IsOpenPoAsync(int poSubId);
@@ -95,5 +95,6 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         //------------**********Dc Details for EWAY *****-----------------------\\
         Task UpsertSubConDcShortCloseAsync(SubConDcOutVM subConDcOutVM);
         Task<List<EWayDocument>> GetSubConDcByVendorCodeAsync(int VendorCode);
+        Task<bool> IsSubConDcTransactionsMatchedwilecancelAsync(int DcId, SubConDcOutVM subConDcOutVM);
     }
 }

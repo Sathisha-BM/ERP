@@ -95,6 +95,8 @@ namespace V.SMART.Shared.ViewModels.OutSourcingViewModel.SubContractViewModel
         public string? Remark { get; set; }
 
         public bool IsEditable { get; set; } = false;
+        public bool IsSelected { get; set; }
+
     }
 
 

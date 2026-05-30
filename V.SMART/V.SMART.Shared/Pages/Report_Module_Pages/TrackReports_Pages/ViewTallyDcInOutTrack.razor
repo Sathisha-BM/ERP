@@ -26,11 +26,11 @@
 {
     <ProcessingOverlay Visible="@isProcessing" Message="Please wait..." />
 }
-@* else if (!CanView)
+else if (!CanView)
 {
     <RedirectToLogin />
     return;
-} *@
+}
 else
 {
     <div class="container-fluid px-2 px-md-5 mt-4">
@@ -281,8 +281,7 @@ else
                                @*  <div class="table-responsive" style="overflow-x:auto;"> *@
                                 <div class="table-responsive border rounded" style="max-height:600px; overflow-x:auto; overflow-y:auto;">
 
-                                    <table class="table table-bordered table-sm mb-0 align-middle"
-                                           style="min-width:1900px; white-space:nowrap;">
+                                    <table class="table table-bordered table-sm mb-0 align-middle"  style="min-width:1900px; white-space:nowrap;">
 
                                         <thead class="custom-blue text-center align-middle sticky-top">
 

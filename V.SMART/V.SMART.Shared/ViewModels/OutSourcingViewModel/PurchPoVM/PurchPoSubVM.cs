@@ -8,6 +8,8 @@ using System.ComponentModel.DataAnnotations.Schema;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using AutoMapper;
+using V.SMART.Shared.ViewModels.PlanningViewModel.RouteCardViewModel;
 
 namespace V.SMART.Shared.ViewModels.OutSourcingViewModel.PurchPoVM
 {
@@ -29,6 +31,7 @@ namespace V.SMART.Shared.ViewModels.OutSourcingViewModel.PurchPoVM
         public string? ItemName { get; set; }
         public string? HSNCode { get; set; }
         public string? MeasureUnit { get; set; }
+        public int? CategoryCode { get; set; }
 
         [Precision(18, 3)]
         public decimal? ROL { get; set; }
@@ -40,6 +43,12 @@ namespace V.SMART.Shared.ViewModels.OutSourcingViewModel.PurchPoVM
         public int? RefMReqSubId { get; set; }
         public string? RefMReqNo { get; set; }
         public DateTime? RefMReqDate { get; set; }
+
+        // ===== Route Card Reference =====
+        public int? RCId { get; set; }
+        public int? RefRcSubId { get; set; }
+        public string? RefRcNo { get; set; }
+        public DateTime? RefRcDate { get; set; }
 
         public int? ProcessId { get; set; }
         public string? ProcessName { get; set; }
@@ -92,6 +101,13 @@ namespace V.SMART.Shared.ViewModels.OutSourcingViewModel.PurchPoVM
         public string? Remark { get; set; }
 
         public bool IsEditable { get; set; } = false;
+
+       
+        public RouteCardVM? SelectedRouteCard { get; set; }
+
+    
+        public List<RouteCardVM> RouteCards { get; set; } = new();
+
 
         public bool CanEditItem => (Qty ?? 0) == (BalQty ?? 0) && (RefMReqSubId ?? 0) == 0 && (RefQuoteSubId ?? 0) == 0 && !ItemCancel;
 

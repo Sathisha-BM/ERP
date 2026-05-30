@@ -208,7 +208,52 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.GeneralServ
 
 
 
+        public async Task<List<VendorVM>> GetVendorListAsync(string topic, DateTime fromDate, DateTime toDate)
+        {
+            try
+            {
+                IQueryable<Vendor> query;
 
+                // ================= PURCHASE + SUBCONTRACT =================
+                if (topic == "Purchase")
+                {
+                    query =
+                    (
+                        from v in _unitOfWork.Vendors.GetQueryable().AsNoTracking()
+                        join pi in _unitOfWork.PurchaseInvoices.GetQueryable().AsNoTracking()
+                            on v.VendorCode equals pi.VendorCode
+                        where pi.InvDate >= fromDate
+                              && pi.InvDate < toDate.AddDays(1)
+                        select v
+                    )
+                    .Union
+                    (
+                        from v in _unitOfWork.Vendors.GetQueryable().AsNoTracking()
+                        join si in _unitOfWork.SubConInvs.GetQueryable().AsNoTracking()
+                            on v.VendorCode equals si.VendorCode
+                        where si.InvDate >= fromDate
+                              && si.InvDate < toDate.AddDays(1)
+                        select v
+                    );
+                }
+                else
+                {
+                    return new List<VendorVM>();
+                }
+
+                var vendors = await query
+                    .Distinct()
+                    .OrderBy(x => x.VendorName)
+                    .ToListAsync();
+
+                return _mapper.Map<List<VendorVM>>(vendors);
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Error loading vendor list");
+                throw;
+            }
+        }
 
 
     }

@@ -27,6 +27,7 @@ using V.SMART.Shared.ViewModels.ReportViewModel.PoPendingModel;
 
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService;
 using Microsoft.Data.SqlClient;
+using V.SMART.Shared.ViewModels.PlanningViewModel.RouteCardViewModel;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchOrSubConPoService
 {
@@ -182,12 +183,12 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
 
                 bool hasTransactions = false;
 
-                if (poSubIds != null && poSubIds.Any())
-                {
-                    hasTransactions = await _unitOfWork.PurchaseGRNSubs
-                        .GetQueryable()
-                        .AnyAsync(pqs => poSubIds.Contains(pqs.RefPoSubId.Value));
-                }
+                //if (poSubIds != null && poSubIds.Any())
+                //{
+                //    hasTransactions = await _unitOfWork.PurchaseGRNSubs
+                //        .GetQueryable()
+                //        .AnyAsync(pqs => poSubIds.Contains(pqs.RefPoSubId.Value));
+                //}
 
                 // ============================
                 // CONDITION 2: Compare Qty & BalQty
@@ -1005,17 +1006,31 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
             entity.RejectReason = string.Empty;
         }
 
-        public async Task<string> GetPrefixFromDbAsync()
+        public async Task<string> GetPrefixFromDbAsync(bool IsPurchase)
         {
             try
             {
-                var prefix = await _unitOfWork.PurchPos
+                string prefix = string.Empty;
+                if (IsPurchase)
+                {
+                    prefix = await _unitOfWork.PurchPos
                     .GetQueryable()
-                    .AsNoTracking()
+                    .AsNoTracking().Where(q=>q.PurchORSubCon)
                     .OrderByDescending(q => q.PoId)
                     .Select(q => q.Prefix)
                     .FirstOrDefaultAsync();
 
+                }
+                else
+                {
+                    prefix = await _unitOfWork.PurchPos
+                   .GetQueryable()
+                   .AsNoTracking().Where(q => !q.PurchORSubCon)
+                   .OrderByDescending(q => q.PoId)
+                   .Select(q => q.Prefix)
+                   .FirstOrDefaultAsync();
+                }
+                    
                 return prefix ?? string.Empty;
             }
             catch (Exception ex)
@@ -1566,30 +1581,24 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
 
                 if (!poSubIds.Any())
                     return (true, "Purchase Order can be safely deleted.");
-                var sums = await _unitOfWork.PurchPoSubs
-                         .GetQueryable()
-                         .Where(x => x.PoId == poId)
-                         .GroupBy(x => 1)
-                         .Select(g => new
+
+                var sums = await _unitOfWork.PurchPoSubs.GetQueryable().Where(x => x.PoId == poId)
+                         .GroupBy(x => 1).Select(g => new
                          {
                              TotalQty = g.Sum(s => s.Qty),
                              TotalBalQty = g.Sum(s => s.BalQty)
-                         })
-                         .FirstOrDefaultAsync();
+                         }).FirstOrDefaultAsync();
 
                 bool hasPurchPo = sums != null && sums.TotalQty == sums.TotalBalQty;
                 if (!hasPurchPo)
                     return (false, "Cannot delete this Purchase Order as a some transaction Made.");
 
-                bool isPoRevised = await _unitOfWork.PurchPos.GetQueryable()
-                         .AnyAsync(qs => qs.RefRevisonPoid == poId);
+                bool isPoRevised = await _unitOfWork.PurchPos.GetQueryable().AnyAsync(qs => qs.RefRevisonPoid == poId);
 
                 if (isPoRevised)
                     return (false, "Cannot delete this Purchase Order as a revised PO already exists.");
 
-                var PO = await _unitOfWork.PurchPos
-                              .GetQueryable()
-                              .Where(e => e.PoId == poId)
+                var PO = await _unitOfWork.PurchPos .GetQueryable().Where(e => e.PoId == poId)
                               .Select(e => new
                               {
                                   e.PoId,
@@ -1600,8 +1609,14 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                                       s.PoSubId,
                                       s.ItemCancel
                                   }).ToList()
-                              })
-                              .FirstOrDefaultAsync();
+                              }).FirstOrDefaultAsync();
+
+                var grn = await _unitOfWork.PurchaseGRNSubs.GetQueryable().AnyAsync(grn=> poSubIds.Contains(grn.RefPoSubId.GetValueOrDefault()));
+
+                var dcout = await _unitOfWork.SubConDCOutSubs.GetQueryable().AnyAsync(dc=> poSubIds.Contains(dc.RefPoSubId.GetValueOrDefault()));
+
+                if (grn || dcout)
+                    return (false, "Cannot delete this Purchase Order as a some transaction Made.");
 
                 if (PO == null)
                     return (false, "Purchase Order not found.");
@@ -2506,8 +2521,168 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
           
         }
 
+        public async Task<List<ProcessFlowChartVM>> GetProcessByCompAsync(int itemId)
+        {
+            try
+            {
+                return await _unitOfWork.ProcessFlowCharts
+                    .GetQueryable()
+                    .Include(x => x.Process)
+                    .Where(x => x.CompItemId == itemId)
+                    .Select(x => new ProcessFlowChartVM
+                    {
+                        Id = x.ProcId, // IMPORTANT
+                        ProcId = x.ProcId,
+                        ProcessName = x.Process.ProcessName,
+                        CompItemId = x.CompItemId
+                    })
+                    .ToListAsync();
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(
+                    ex,
+                    $"Error fetching Process Flow Chart for ItemId: {itemId}");
+
+                throw new InvalidOperationException(
+                    "Failed to retrieve Process Flow Chart details. Please try again.");
+            }
+        }
+        public async Task<List<ProcessFlowChartVM>> GetProcessByRcIdAsync(int rcId)
+        {
+            try
+            {
+
+                return await _unitOfWork.RouteCardSubs
+                    .GetQueryable()
+                    .Include(x => x.Process)
+                    .Where(x =>
+                        x.RCId == rcId &&
+                        x.BalQty > 0)
+
+                    .Select(x => new ProcessFlowChartVM
+                    {
+                        Id = x.ProcessId,
+                        ProcessName = x.Process.ProcessName
+                    })
+                    .Distinct()
+                    .ToListAsync();
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(
+                    ex,
+                    $"Error fetching Process for RCId: {rcId}");
+
+                throw;
+            }
+        }
         
+        public async Task<List<RouteCardVM>> GetRcdetailsByCompIdAsync(int itemId)
+        {
+            try
+            {
+                var routeCards = await _unitOfWork.RouteCards.GetQueryable()
+                   .AsNoTracking()
+                   .Where(r => r.CompItemId == itemId && r.RcStatus == 1 && r.RouteCardSubs.Any(x => x.BalQty > 0))
+                   .Select(r => new RouteCardVM
+                   {
+                       RCId = r.RCId,
+                       RCNo = r.RCNo + r.Suffix
+                   })
+                   .ToListAsync();
+
+                return routeCards;
+
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, $"Error fetching Route Card details for ItemId: {itemId}");
+
+                throw;
+            }
+        }
+        public async Task<int?> GetRcdetailsByCompIdRcsubidAsync(int itemId, int processId, int rcid)
+        {
+            try
+            {
+                var rcSubId = await (
+                    from rs in _unitOfWork.RouteCardSubs.GetQueryable().AsNoTracking()
+
+                    join r in _unitOfWork.RouteCards.GetQueryable().AsNoTracking()
+                        on rs.RCId equals r.RCId
+
+                    where rs.ItemIdIn == itemId
+                          && rs.ProcessId == processId && rs.RCId == rcid
+                          && rs.BalQty > 0
+                          && r.RcStatus == 1
+
+                    select (int?)rs.RCSubId
+
+                ).FirstOrDefaultAsync();
+
+                return rcSubId;
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(
+                    ex,
+                    $"Error fetching Route Card details for ItemId: {itemId}");
+
+                return null;
+            }
+        }
+        public async Task<decimal?> GetRcBalQtyyCompIdRcsubidAsync(int rcSubId)
+        {
+            try
+            {
+                var balQty = await _unitOfWork.RouteCardSubs
+                    .GetQueryable()
+                    .AsNoTracking()
+                    .Where(x => x.RCSubId == rcSubId)
+                    .Select(x => (decimal?)x.TotalQty)
+                    .FirstOrDefaultAsync();
+
+                return balQty;
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(
+                    ex,
+                    $"Error fetching Route Card details for Rcsubid: {rcSubId}");
+
+                return null;
+            }
+        }
+        public async Task<string?> GetPoNoAndSuffixByRcSubAsync(int rcSubId)
+        {
+            try
+            {
+                var result = await (
+                    from ps in _unitOfWork.PurchPoSubs.GetQueryable().AsNoTracking()
+
+                    join p in _unitOfWork.PurchPos.GetQueryable().AsNoTracking()
+                        on ps.PoId equals p.PoId
+
+                    where ps.RefRcSubId == rcSubId
+
+                    select p.PONo + p.Suffix
+
+                ).FirstOrDefaultAsync();
+
+                return result;
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(
+                    ex,
+                    $"Error fetching PO details for Rcsubid: {rcSubId}");
+
+                return null;
+            }
+        }
     }
+   
 
 
-}
+    }

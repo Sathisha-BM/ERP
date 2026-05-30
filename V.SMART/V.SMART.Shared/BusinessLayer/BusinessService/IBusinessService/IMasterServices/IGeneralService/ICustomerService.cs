@@ -15,6 +15,6 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterS
         Task<(List<CustomerVM> customerVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters);
         Task<bool> DeleteCustomerByCustIdAsync(int custId);
 
-
+        Task<List<CustomerVM>> GetCustomerListAsync(string topic, DateTime fromDate, DateTime toDate);
     }
 }

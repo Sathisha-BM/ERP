@@ -29,6 +29,10 @@ namespace V.SMART.Shared.Mappings.MasterMapping
 
                 .ForMember(dest => dest.CostCenterName, opt => opt.MapFrom(src => src.CostCenter != null ? src.CostCenter.ProjectNo : string.Empty))
 
+                .ForMember(dest => dest.RackNo, opt => opt.MapFrom(src => src.PartItem != null ? src.PartItem.RackNo : string.Empty))
+
+                .ForMember(dest => dest.IsLabourMaterial, opt => opt.MapFrom(src => src.IsLabourMaterial))
+
                 .ForMember(dest => dest.ProcessName, opt => opt.MapFrom(src => src.Process != null ? src.Process.ProcessName : string.Empty));
 
 

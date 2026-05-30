@@ -1593,10 +1593,7 @@ else
             if (item == null || parentDc == null)
                 return;
 
-            bool isEmptyOrInvalid =
-                (item.ItemId <= 0) ||
-                (item.Qty.GetValueOrDefault() <= 0) ||
-                (item.UnitPrice <= 0);
+            bool isEmptyOrInvalid = (item.ItemId <= 0) ||  (item.Qty.GetValueOrDefault() <= 0) ||  (item.UnitPrice <= 0);
 
             if (isEmptyOrInvalid)
             {

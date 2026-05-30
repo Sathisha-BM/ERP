@@ -50,7 +50,7 @@
                             </button>
 
                             <!-- FLYOUT -->
-                    @if (_activeFlyout == g.Key)
+                            @if (_activeFlyout == g.Key)
                             {
                                 <div class="vs-flyout">
 
@@ -62,17 +62,14 @@
                                     {
                                         var i = item;
 
-                                        <a class="vs-flyout-item
-                                                              @(IsActive(i.Href)
-                                                                                           ? "vs-flyout-item--active"
-                                                                                           : "")"
-                           @onclick:preventDefault
-                           @onclick="() => NavigateAndClose(i.Href)">
+                                        <a class="vs-flyout-item @(IsActive(i.Href) ? "vs-flyout-item--active" : "")"
+                                           @onclick:preventDefault
+                                           @onclick="() => NavigateAndClose(i.Href)">
 
                                             @i.Label
 
                                         </a>
-                                                }
+                                    }
 
                                 </div>
                             }
@@ -135,7 +132,7 @@
                     <AuthorizeView Roles="Administrator,ERPAdmin,User">
                         <Authorized>
 
-                            <MudNavLink Href="under-construction"
+                            <MudNavLink Href="dashboard"
                                         Match="NavLinkMatch.Prefix"
                                         Icon="@Icons.Material.Filled.Dashboard">
                                 Dashboard
@@ -312,22 +309,38 @@
                             </MudNavGroup>
 
                             <MudNavGroup Title="Reports" Icon="@Icons.Material.Filled.Assessment" Expanded="false">
-                                <MudNavGroup Title="Accounts" Icon="@Icons.Material.Filled.PendingActions" Expanded="false">
-                                    <MudNavLink Href="PaidBills">Bills Paid List</MudNavLink>
+
+                                 <MudNavGroup Title="Issue Summary" Icon="@Icons.Material.Filled.Summarize" Expanded="false">
+                                    <MudNavLink Href="ToolCribReport">Tool Crib Issue Summary</MudNavLink>
                                 </MudNavGroup>
+
+                                <MudNavGroup Title="Accounts" Icon="@Icons.Material.Filled.PendingActions" Expanded="false">
+                                    <MudNavLink Href="confirmationaccounts">Confirmation Of Accounts</MudNavLink>
+                                    <MudNavLink Href="PaidBills">Bills Paid List</MudNavLink>
+                                    <MudNavLink Href="taxDetailsList">Tax Details</MudNavLink>
+                                </MudNavGroup>
+
                                 <MudNavGroup Title="Track Reports" Icon="@Icons.Material.Filled.ShowChart" Expanded="false">
                                     <MudNavLink Href="SalesTrack">Sales Track</MudNavLink>
                                     <MudNavLink Href="labourTrack">Labour Track</MudNavLink>
                                     <MudNavLink Href="dc-inout-report">Tally DC Inwards &amp; Outwards</MudNavLink>
                                 </MudNavGroup>
+
                                 <MudNavGroup Title="Analysis Reports" Icon="@Icons.Material.Filled.EventNote" Expanded="false">
                                     <MudNavLink Href="StockLedger">Stock Ledger</MudNavLink>
                                     <MudNavLink Href="StockAnalysis">Stock Analysis</MudNavLink>
                                 </MudNavGroup>
+
                                 <MudNavGroup Title="Pending Report" Icon="@Icons.Material.Filled.PendingActions" Expanded="false">
                                     <MudNavLink Href="SalesPoPending">PO Pending List</MudNavLink>
                                     <MudNavLink Href="Pending_Bills">Bills Pending List</MudNavLink>
+                                    <MudNavLink Href="PendingStatements">Pending Statements</MudNavLink>
                                 </MudNavGroup>
+
+                                <MudNavGroup Title="History" Icon="@Icons.Material.Filled.ManageHistory" Expanded="false">
+                                    <MudNavLink Href="ItemWiseReport">Item History</MudNavLink> 
+                                </MudNavGroup>
+
                             </MudNavGroup>
 
                             <MudNavLink Href="instantSearch" Icon="@Icons.Material.Filled.ManageSearch">
@@ -388,7 +401,7 @@
         // ═══════════════════════════════════════
         ["Dashboard"] = new(Icons.Material.Filled.Dashboard, new()
     {
-        new("Dashboard",                           "under-construction"),
+        new("Dashboard",                           "dashboard"),
         new("Instant Search",                 "instantSearch"),
     }),
 

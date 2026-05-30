@@ -506,30 +506,92 @@ else
                                 <div class="card-body">
 
                                        <div class="row g-2 mb-2 align-items-stretch">
-                                           <div class="col-12 col-sm-6">
-                                                <div class="card shadow-sm border-2
-                                                     @(LabourDcOutgoingVMs.Manual || LabourDcOutgoingVMs.ReceivedReturnRM
-                                                       ? "border-success bg-success-subtle selected-card"
-                                                       : "border-light")
-                                                     @(LabourDcOutgoingVMs.DcId > 0 || LabourDcOutgoingVMs.ReceivedReturnRM ? "disabled-card" : "")"
-                                                     style="cursor:@(LabourDcOutgoingVMs.DcId > 0 || LabourDcOutgoingVMs.ReceivedReturnRM ? "not-allowed" : "pointer"); height:60px;"
-                                                     @onclick="(LabourDcOutgoingVMs.DcId > 0 || LabourDcOutgoingVMs.ReceivedReturnRM)  ? null : (() => ToggleManualSelection(true))">
+                                            <div class="row g-3">
 
-                                                    <div class="card-body d-flex align-items-center justify-content-center py-2 px-2">
-                                                        <i class="bi 
-                                                            @(LabourDcOutgoingVMs.Manual 
-                                                                ? "bi-check-circle-fill text-success" 
-                                                                : "bi-circle text-muted") me-2"></i>
+                                                   <!-- Manual Selection -->
+                                                   <div class="col-12 col-sm-6">
+                                                       <div class="card shadow-sm border-2 rounded-4 overflow-hidden
+                                                           @(LabourDcOutgoingVMs.Manual || LabourDcOutgoingVMs.ReceivedReturnRM
+                                                               ? "border-success bg-success-subtle"
+                                                               : "border-light")
+                                                           @(LabourDcOutgoingVMs.DcId > 0 || LabourDcOutgoingVMs.ReceivedReturnRM
+                                                               ? "opacity-75"
+                                                               : "")"
 
-                                                        <span class="fw-semibold 
-                                                            @(LabourDcOutgoingVMs.Manual 
-                                                                ? "text-success" 
-                                                                : "text-dark")">
-                                                            Manual Selection
-                                                        </span>
-                                                    </div>
-                                                </div>
-                                           </div>
+                                                            style="
+                                                               cursor:@(LabourDcOutgoingVMs.DcId > 0 || LabourDcOutgoingVMs.ReceivedReturnRM
+                                                                   ? "not-allowed"
+                                                                   : "pointer");
+                                                               min-height:65px;
+                                                               transition:0.2s ease-in-out;"
+
+                                                            @onclick="(LabourDcOutgoingVMs.DcId > 0 || LabourDcOutgoingVMs.ReceivedReturnRM)
+                                                                   ? null
+                                                                   : (() => ToggleManualSelection(true))">
+
+                                                           <div class="card-body d-flex align-items-center justify-content-center py-2 px-3">
+
+                                                               <i class="bi fs-5
+                                                                   @(LabourDcOutgoingVMs.Manual
+                                                                       ? "bi-check-circle-fill text-success"
+                                                                       : "bi-circle text-secondary") me-2">
+                                                               </i>
+
+                                                               <span class="fw-semibold
+                                                                   @(LabourDcOutgoingVMs.Manual
+                                                                       ? "text-success"
+                                                                       : "text-dark")">
+
+                                                                   Manual Selection
+                                                               </span>
+                                                           </div>
+                                                       </div>
+                                                   </div>
+
+                                                   @if (IsPoWiseLabDcOut)
+                                                   {
+                                                       <!-- Without PO -->
+                                                       <div class="col-12 col-sm-6">
+                                                           <div class="card shadow-sm border-2 rounded-4 overflow-hidden
+                                                               @(LabourDcOutgoingVMs.WithoutPoDc
+                                                                   ? "border-warning bg-warning-subtle"
+                                                                   : "border-light")
+                                                               @(LabourDcOutgoingVMs.DcId > 0
+                                                                   ? "opacity-75"
+                                                                   : "")"
+
+                                                                style="
+                                                                   cursor:@(LabourDcOutgoingVMs.DcId > 0
+                                                                       ? "not-allowed"
+                                                                       : "pointer");
+                                                                   min-height:65px;
+                                                                   transition:0.2s ease-in-out;"
+
+                                                                @onclick="LabourDcOutgoingVMs.DcId > 0
+                                                                       ? null
+                                                                       : (() => ToggleIsWithoutPoDc(true))">
+
+                                                               <div class="card-body d-flex align-items-center justify-content-center py-2 px-3">
+
+                                                                   <i class="bi fs-5
+                                                                       @(LabourDcOutgoingVMs.WithoutPoDc
+                                                                           ? "bi-check-circle-fill text-warning"
+                                                                           : "bi-circle text-secondary") me-2">
+                                                                   </i>
+
+                                                                   <span class="fw-semibold
+                                                                       @(LabourDcOutgoingVMs.WithoutPoDc
+                                                                           ? "text-warning"
+                                                                           : "text-dark")">
+
+                                                                       Without PO
+                                                                   </span>
+                                                               </div>
+                                                           </div>
+                                                       </div>
+                                                   }
+
+                                               </div>
                                         </div>
                                        
                                         <div class="row mb-2">
@@ -6385,7 +6447,39 @@ public async Task ToggleAllSCN(ChangeEventArgs e)
         }
   
 }
+private void ToggleIsWithoutPoDc(bool value)
+   {
 
+       if(value)
+       {
+           if(LabourDcOutgoingVMs.WithoutPoDc)
+           {
+               LabourDcOutgoingVMs.WithoutPoDc = false;
+               LabourDcOutgoingVMs.LabourDcOutgoingSubVMs.Clear();
+                 scns.Clear();
+                 getPos.Clear();
+           }
+           else
+           {
+               LabourDcOutgoingVMs.WithoutPoDc = true;
+               LabourDcOutgoingVMs.LabourDcOutgoingSubVMs.Clear();
+                 scns.Clear();
+                 getPos.Clear();
+           }
+
+
+       }
+       else
+       {
+           LabourDcOutgoingVMs.WithoutPoDc = false;
+           LabourDcOutgoingVMs.LabourDcOutgoingSubVMs.Clear();
+            scns.Clear();
+            getPos.Clear();
+            
+       }
+
+
+   }
  #endregion
 
 }

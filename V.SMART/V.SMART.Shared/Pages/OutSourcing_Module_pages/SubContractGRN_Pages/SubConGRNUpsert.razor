@@ -1,10 +1,10 @@
-﻿@page "/DcSubConIncoming/create"
-@page "/DcSubConIncoming/create/{VendorCode:int}"
+﻿@page "/DcSubConIncoming/create/{VendorCode:int}"
 @page "/DcSubConIncoming/update/{GRNId:int}"
 
 
 @using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.ISubContractGRNService
 @using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel
+@using V.SMART.Shared.ViewModels.OutSourcingViewModel.PurchPoVM
 @using V.SMART.Shared.ViewModels.OutSourcingViewModel.SubContractViewModel
 @using V.SMART.Shared.ViewModels.PlanningViewModel.JobOrderViewModel
 @using MudBlazor
@@ -50,6 +50,18 @@
               OnSelectedItems="OnRcSelectedAsync">
 </DetailsModal>
 
+@if (!SubConGRNVMs.IsWithoutPoDc)
+{
+    <DetailsModal Title="PO Details"
+                  Columns="@PoColumns"
+                  ColumnFields="@PoFields"
+                  HiddenColumns="@PoHiddenColumns"
+                  Data="@PoData"
+                  IsVisible="@IsPoModalVisible"
+                  IsVisibleChanged="@((val) => IsPoModalVisible = val)"
+                  OnSelectedItems="@OnPoSelectedAsync">
+    </DetailsModal>
+}
 <!-- Shared Modal -->
 <MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="800px" OnClose="CloseModal">
     @if (ActiveModal == "Attachments")
@@ -91,6 +103,16 @@ else
 
     <div class="container-fluid px-2 px-md-5 mt-4">
         <div class="card shadow-sm border-1">
+
+             @if (SubConGRNVMs.Cancel)
+            {
+                <div class="cancelWatermark">CANCELLED</div>
+            }
+            else if (SubConGRNVMs.ShortClose)
+            {
+                <div class="cancelWatermark">SHORT CLOSED</div>
+            }
+
 
             <PageHeader TitleText="@(SubConGRNVMs.GRNId > 0 ? "Update GRN" : "Create GRN")"
                         TitleIcon="bi bi-tag"
@@ -147,36 +169,172 @@ else
 
                                     </div>
 
-
-                                    <!-- DC Details -->
-                                    <div class="mb-2 row">
-                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                            <small>Ref. DC</small>
-                                        </label>
-                                        <div class="col-12 col-sm-9 position-relative">
-                                            <button type="button"
-                                            class="btn btn-sm btn-primary w-100 d-flex align-items-center justify-content-center"
-                                            @onclick="ShowDcDetails">
-                                                <i class="bi bi-list-ul me-1"></i> DC Details
-                                            </button>
-                                        </div>
-                                    </div>
-                                    
-
-                                    @if (jobOrderPendingCount > 0)
+                                    @if(PoWiseDcOut && !SubConGRNVMs.IsWithoutPoDc)
                                     {
+                                         <div class="row g-2">
+
+                                          <!-- LEFT : PO LIST -->
+                                          <div class="col-6">
+                                              <div class="d-flex align-items-center gap-2 mb-1">
+
+                                                <!-- Search -->
+                                                <input type="text"
+                                                       class="form-control form-control-sm"
+                                                       style="flex:1;"
+                                                       placeholder="@(SubConGRNVMs.IsWithoutPoDc ? "Search Ref Dc No." : "Search PO No.")"
+                                                       @bind="SearchTextPo"
+                                                       @bind:event="oninput" />
+
+                                                <!-- Select All -->
+                                                <div class="form-check m-0">
+                                                    <input class="form-check-input"
+                                                           type="checkbox"
+                                                           checked="@IsAllPoSelected"
+                                                           @onchange="ToggleAllPO" />
+                                                    <label class="form-check-label small fw-semibold">
+                                                        All
+                                                    </label>
+                                                </div>
+
+                                            </div>
+                                         
+                                              <div class="border rounded-3 p-2 po-scroll" style="height: 90px; overflow-y: auto;">
+                                                  @if (SubConGRNVMs.IsWithoutPoDc)
+                                                  {
+                                                      @foreach (var dc in FilteredDc)
+                                                      {
+                                                          <div class="form-check border-bottom py-1 @(dc.IsSelected ? "bg-light" : "")"
+                                                               @key="dc.DcId">
+                                                              <input type="checkbox"
+                                                                     class="form-check-input"
+                                                                     id="@dc.DcId"
+                                                                     checked="@dc.IsSelected"
+                                                                     @onchange="e => OnDCCheckedChanged(dc, (bool)e.Value)" />
+                                                              <label class="form-check-label ms-1 small fw-semibold"
+                                                                     for="po_@dc.DcId">@dc.DcNo
+                                                              </label>
+                                                          </div>
+                                                      }
+
+                                                  }
+                                                  else
+                                                  {
+                                                     
+                                                          @foreach (var po in FilteredPos)
+                                                          {
+                                                              <div class="form-check border-bottom py-1 @(po.IsSelected ? "bg-light" : "")"
+                                                                   @key="po.PoId">
+                                                                  <input type="checkbox"
+                                                                         class="form-check-input"
+                                                                         id="po_@po.PoId"
+                                                                         checked="@po.IsSelected"
+                                                                         @onchange="e => OnPoCheckedChanged(po, (bool)e.Value)" />
+                                                                  <label class="form-check-label ms-1 small fw-semibold"
+                                                                         for="po_@po.PoId">@po.PONo
+                                                                  </label>
+                                                              </div>
+                                                           }
+                                                     
+                                                  }
+                                               
+                                              </div>
+                                          </div>
+
+                                          <!-- RIGHT : SCN LIST -->
+                                          <div class="col-6">
+                                              <div class="d-flex align-items-center gap-2 mb-1">
+
+                                                    <!-- Search -->
+                                                    <input type="text"
+                                                           class="form-control form-control-sm"
+                                                           style="flex:1;"
+                                                           placeholder="Search GRN No..."
+                                                           @bind="SearchTextDc"
+                                                           @bind:event="oninput" />
+
+                                                    <!-- Select All -->
+                                                    <div class="form-check m-0">
+                                                        <input class="form-check-input"
+                                                               type="checkbox"
+                                                               checked="@IsAllGRNSelected"
+                                                               @onchange="ToggleAllGRN" />
+                                                        <label class="form-check-label small fw-semibold ms-1">
+                                                            All
+                                                        </label>
+                                                    </div>
+
+                                                </div>
+                                            
+
+                                              <div class="border rounded-3 p-2 po-scroll" style="height: 90px; overflow-y: auto;">
+                                                  @if (DcOuts.Count > 0)
+                                                  {
+                                                      @foreach (var scn in FilteredDc)
+                                                      {
+                                                          <div class="form-check border-bottom py-1 @(scn.IsSelected ? "bg-light" : "")"
+                                                               @key="scn.DcId">
+                                                              <input type="checkbox"
+                                                                     class="form-check-input"
+                                                                     id="scn_@scn.DcId"
+                                                                     @bind="scn.IsSelected" />
+                                                              <label class="form-check-label ms-1 small fw-semibold"
+                                                                     for="scn_@scn.DcId"> @scn.DcNo
+                                                              </label>
+                                                          </div>
+                                                      }
+                                                  }
+                                                  else
+                                                  {
+                                                      <div class="text-muted small text-center py-3">
+                                                          No Dc Outgoing available
+                                                      </div>
+                                                  }
+                                              </div>
+
+                                             <div class="text-end mt-2">
+                                                  <button type="button"
+                                                          class="btn btn-sm btn-primary"
+                                                          disabled="@(!DcOuts.Any(p => p.IsSelected))"
+                                                          @onclick="Loadpos">
+                                                      @(!SubConGRNVMs.IsWithoutPoDc ? "Load POs" : "Load GRN")
+                                                  </button>
+                                              </div>
+                                          </div>
+
+                                      </div>
+
+                                    }
+                                    else
+                                    {
+                                          <!-- DC Details -->
                                         <div class="mb-2 row">
                                             <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                                <small>Route Card</small>
+                                                <small>Ref. DC</small>
                                             </label>
                                             <div class="col-12 col-sm-9 position-relative">
                                                 <button type="button"
-                                                class="btn btn-sm btn-warning w-100 d-flex align-items-center justify-content-center"
-                                                @onclick="ShowRcDetails">
-                                                    <i class="bi bi-list-ul me-1"></i> Route Card Details
+                                                class="btn btn-sm btn-primary w-100 d-flex align-items-center justify-content-center"
+                                                @onclick="ShowDcDetails">
+                                                    <i class="bi bi-list-ul me-1"></i> DC Details
                                                 </button>
                                             </div>
                                         </div>
+
+                                        @if (jobOrderPendingCount > 0)
+                                        {
+                                            <div class="mb-2 row">
+                                                <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                                    <small>Route Card</small>
+                                                </label>
+                                                <div class="col-12 col-sm-9 position-relative">
+                                                    <button type="button"
+                                                    class="btn btn-sm btn-warning w-100 d-flex align-items-center justify-content-center"
+                                                    @onclick="ShowRcDetails">
+                                                        <i class="bi bi-list-ul me-1"></i> Route Card Details
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        }
                                     }
 
                                         <div class="mb-3 row">
@@ -186,7 +344,7 @@ else
 
                                             <div class="col-12 col-sm-9 d-flex align-items-center gap-4">
 
-                                                <!-- Rejection Switch -->
+                                              @*   <!-- Rejection Switch -->
                                                 <div class="form-check form-switch"> 
                                                     <input class="form-check-input"
                                                            type="checkbox"
@@ -200,7 +358,7 @@ else
                                                             for="rejSwitch">
                                                             Rejection
                                                     </label>
-                                                </div>
+                                                </div> *@
 
                                                 <!-- Return Switch -->
                                                 <div class="form-check form-switch">
@@ -273,8 +431,91 @@ else
                                 </div>
 
                                 <div class="card-body">
+                                    <div class="row g-2 mb-2 align-items-stretch">
 
-                                       <div class="row g-2 mb-2 align-items-stretch">
+                                    <!-- No Inspection -->
+                                    <div class="col-12 col-sm-4">
+                                        <div class="card shadow-sm border-2
+                                             @(SubConGRNVMs.IsNoInspection
+                                                 ? "border-success bg-success-subtle selected-card"
+                                                 : "border-light")
+                                             @(SubConGRNVMs.GRNId > 0 ? "disabled-card" : "")"
+                                             style="cursor:@(SubConGRNVMs.GRNId > 0 ? "not-allowed" : "pointer"); height:60px;"
+                                             @onclick="SubConGRNVMs.GRNId > 0 ? null : (() => ToggleNoInspection(true))">
+
+                                            <div class="card-body d-flex align-items-center justify-content-center py-2 px-2">
+                                                <i class="bi
+                                                    @(SubConGRNVMs.IsNoInspection
+                                                        ? "bi-check-circle-fill text-success"
+                                                        : "bi-circle text-muted") me-2"></i>
+
+                                                <span class="fw-semibold
+                                                    @(SubConGRNVMs.IsNoInspection
+                                                        ? "text-success"
+                                                        : "text-dark")">
+                                                    No Inspection
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Manual Selection -->
+                                    <div class="col-12 col-sm-4">
+                                        <div class="card shadow-sm border-2
+                                             @(SubConGRNVMs.IsManual
+                                                 ? "border-success bg-success-subtle selected-card"
+                                                 : "border-light")
+                                             @(SubConGRNVMs.GRNId > 0 ? "disabled-card" : "")"
+                                             style="cursor:@(SubConGRNVMs.GRNId > 0 || SubConGRNVMs.IsReturn ? "not-allowed" : "pointer"); height:60px;"
+                                             @onclick="SubConGRNVMs.GRNId > 0 || SubConGRNVMs.IsReturn ? null : (() => ToggleManualSelection(true))">
+
+                                            <div class="card-body d-flex align-items-center justify-content-center py-2 px-2">
+                                                <i class="bi
+                                                    @(SubConGRNVMs.IsManual
+                                                        ? "bi-check-circle-fill text-success"
+                                                        : "bi-circle text-muted") me-2"></i>
+
+                                                <span class="fw-semibold
+                                                    @(SubConGRNVMs.IsManual
+                                                        ? "text-success"
+                                                        : "text-dark")">
+                                                    Manual Selection
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                        @if(PoWiseDcOut)
+                                        {
+                                            <!-- Without PO -->
+                                            <div class="col-12 col-sm-4">
+                                                <div class="card shadow-sm border-2
+                                             @(SubConGRNVMs.IsWithoutPoDc
+                                                 ? "border-warning bg-warning-subtle selected-card"
+                                                 : "border-light")
+                                             @(SubConGRNVMs.GRNId > 0 ? "disabled-card" : "")"
+                                                style="cursor:@(SubConGRNVMs.GRNId > 0 ? "not-allowed" : "pointer"); height:60px;"
+                                                @onclick="SubConGRNVMs.GRNId > 0 ? null : (() => ToggleIsWithoutPoDc(true))">
+
+                                                    <div class="card-body d-flex align-items-center justify-content-center py-2 px-2">
+                                                        <i class="bi
+                                                    @(SubConGRNVMs.IsWithoutPoDc
+                                                        ? "bi-check-circle-fill text-warning"
+                                                        : "bi-circle text-muted") me-2"></i>
+
+                                                        <span class="fw-semibold
+                                                    @(SubConGRNVMs.IsWithoutPoDc
+                                                        ? "text-warning"
+                                                        : "text-dark")">
+                                                            Without PO
+                                                        </span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        }
+
+                                </div>
+
+                                       @* <div class="row g-2 mb-2 align-items-stretch">
 
                                             <!-- No Inspection -->
                                             <div class="col-12 col-sm-6">
@@ -332,7 +573,7 @@ else
 
 
                                             <!-- Manual Selection -->
-                                           @*  <div class="col-12 col-sm-6">
+                                            <div class="col-12 col-sm-6">
                                                 <div class="card shadow-sm border-2
                                                      @(SubConGRNVMs.ManualSelection
                                                        ? "border-success bg-success-subtle"
@@ -347,9 +588,9 @@ else
                                                         </span>
                                                     </div>
                                                 </div>
-                                            </div> *@
+                                            </div> 
 
-                                        </div>
+                                        </div> *@
 
                                         
                                     <!-- Party DC Details -->
@@ -696,7 +937,7 @@ else
                                                             <td>@totalQty</td>
                                                             <td>Avg: @avgPrice</td>
                                                             <td>@totalPossible</td>
-                                                            <td colspan="3"></td>
+                                                            <td colspan="11"></td>
                                                         </tr>
                                                     </tfoot>
                                                 }
@@ -815,9 +1056,57 @@ else
 
     private List<string> DcHiddenColumns = new() { "DcId", "DcSubId", "ItemId", "CategoryCode", "CostCenterId" };
 
+
     #endregion
+    #region PO-Model
+
+    string SearchTextPo = string.Empty;
+    string SearchTextDc = string.Empty;
+    private bool IsPoModalVisible = false;
+    public bool PoWiseDcOut = false;
+    private List<Dictionary<string, object>>? PoData;
+    private int poPendingCount = 0;
+
+    private List<string> PoColumns = new()
+    {
+        "PoSubId","PoId", "IsOpenPo","Trans Type","Po No", "Po Date","ItemId",
+        "Item Code", "Item Name", "UOM", "Qty", "Bal Qty", "Unit Price","Stock Qty", "Po Due Date","CostCenterId","Project No", "Remark","RCNo", "RCDt", "ProcessName"
+    };
+
+    private List<string> PoFields = new()
+    {
+        "PoSubId","PoId", "IsOpenPo", "TransType", "PoNo", "PoDate","ItemId",
+        "ItemCode", "ItemName", "UOM", "Qty", "BalQty", "UnitPrice", "StockQty", "PoDuedate","CostCenterId", "ProjectNo", "Remark", "RCNo", "RCDt", "ProcessName"
+    };
+
+    private List<string> PoHiddenColumns = new()
+    {
+        "PoSubId", "PoId", "ItemId", "CostCenterId",  "RefRcSubId","ProcessId"
+    };
+
+    private List<PurchPoVM> Pos = new();
+    private List<SubConDcOutVM> DcOuts = new();
+
+    private List<Dictionary<string, object>>? DcOutData;
+    private List<Dictionary<string, object>>? getPos = new();
+    private int DcOutPendingCount = 0;
 
 
+    IEnumerable<PurchPoVM> FilteredPos =>
+     string.IsNullOrWhiteSpace(SearchTextPo)
+     ? Pos
+     : Pos.Where(p =>
+     p.PONo.Contains(SearchTextPo, StringComparison.OrdinalIgnoreCase));
+
+    IEnumerable<SubConDcOutVM> FilteredDc =>
+       string.IsNullOrWhiteSpace(SearchTextDc)
+       ? DcOuts
+       : DcOuts.Where(p =>
+           p.DcNo.Contains(SearchTextDc, StringComparison.OrdinalIgnoreCase));
+
+    public List<int> selectedDCids { get; set; } = new();
+
+    #endregion
     #region  Toggle Inspection
 
     private void ToggleNoInspection(bool NoInspection)
@@ -865,6 +1154,32 @@ else
             SubConGRNVMs.SubConGRNSubVMs.Clear();
         }
     }
+    private void ToggleIsWithoutPoDc(bool value)
+    {
+
+        if(value)
+        {
+            if(SubConGRNVMs.IsWithoutPoDc)
+            {
+                SubConGRNVMs.IsWithoutPoDc = false;
+                SubConGRNVMs.SubConGRNSubVMs.Clear();
+            }
+            else
+            {
+                SubConGRNVMs.IsWithoutPoDc = true;
+                SubConGRNVMs.SubConGRNSubVMs.Clear();
+            }
+
+
+        }
+        else
+        {
+            SubConGRNVMs.IsWithoutPoDc = false;
+            SubConGRNVMs.SubConGRNSubVMs.Clear();
+        }
+
+
+    }
 
     #endregion
 
@@ -889,6 +1204,7 @@ else
             Stores = await subConGRNService.GetAllActiveStoresAsync();
             jobOrderPendingCount = await subConGRNService.GetPendingJobOrdersCountAsync();
             MachineList = await subConGRNService.GetAllActiveMachinesAsync();
+            PoWiseDcOut = await subConGRNService.IsPOWiseSubConDcOutEnabledAsync();
 
             if (GRNId.HasValue)
             {
@@ -924,15 +1240,18 @@ else
 
             SelectedVendor = await subConGRNService.GetVendorByVenerCodeAsync(SubConGRNVMs.VendorCode.Value);
             if (SelectedVendor != null)
-                await ApplyCustomerSelectionAsync(SelectedVendor);
+                await ApplyVendorSelectionAsync(SelectedVendor);
+
+            // await ApplyCustomerSelectionAsync(SelectedVendor);
 
             bool isReturnOrRejection =
                 SubConGRNVMs.IsReturn || SubConGRNVMs.Rejection;
 
             foreach (var sub in SubConGRNVMs.SubConGRNSubVMs)
+
             {
                 decimal balQty = sub.BalQty ?? 0m;
-                decimal possibleQty = balQty;
+                decimal? possibleQty = balQty;
 
                 // =====================================================
                 // 🔹 CASE 1: NORMAL FLOW (NOT Return / Rejection)
@@ -978,8 +1297,18 @@ else
                     // 🔹 Component
                     else if (sub.ItemId.HasValue)
                     {
-                        issuedLookup.TryGetValue(sub.ItemId.Value, out var issuedQty);
-                        possibleQty = Math.Min(issuedQty, balQty);
+                        if(sub.RefDcSubId>0)
+                        {
+                            possibleQty= await subConGRNService.GetDcOutBalQtyByDcSubId(sub.RefDcSubId??0);
+                        }
+                        else if(sub.RefPoSubId>0)
+                        {
+                            possibleQty= await subConGRNService.GetDcOutBalQtyByPoSubId(sub.RefPoSubId??0);
+                        }
+
+                        // issuedLookup.TryGetValue(sub.ItemId.Value, out var issuedQty);
+                        // /possibleQty = Math.Min(issuedQty, balQty);
+                        // possibleQty = issuedQty;
                     }
                 }
 
@@ -1038,7 +1367,7 @@ else
                 if (possibleQty < 0)
                     possibleQty = 0;
 
-                sub.PossibleQty = Math.Round(possibleQty, 3);
+                sub.PossibleQty = Math.Round(possibleQty??0, 3);
                 //sub.Qty = Math.Min(sub.Qty ?? sub.PossibleQty.Value, sub.PossibleQty.Value);
             }
 
@@ -1062,7 +1391,9 @@ else
 
     private bool CheckIsTransMade()
     {
-        var list = SubConGRNVMs?.SubConGRNSubVMs;
+        var list = SubConGRNVMs?.SubConGRNSubVMs
+                    .Where(x => x.TransType == "In")
+                    .ToList();
         if (list == null || list.Count == 0)
             return false;
 
@@ -1130,6 +1461,18 @@ else
             SubConGRNVMs.VendorGstNo = vendor?.GSTNo;
             SubConGRNVMs.VendorContactNo = vendor?.ContactNo;
 
+            poPendingCount = await subConGRNService.GetPendingPoCountAsync(vendor.VendorCode);
+            if(PoWiseDcOut)
+            {
+                DcOutPendingCount = await subConGRNService.GetPendingDcOutsPoCountAsync(vendor.VendorCode);
+
+                if (DcOutPendingCount>0)
+                {
+                    Pos= await subConGRNService.GetOpenPurchPosByReturnMaterialVendor(vendor.VendorCode);
+
+                }
+            }
+
             StateHasChanged();
         }
         catch (Exception ex)
@@ -1178,29 +1521,70 @@ else
     {
         if (IsBothDisabled)
             return;
-
-        SubConGRNVMs.IsReturn = !SubConGRNVMs.IsReturn;
-
-        if (SubConGRNVMs.IsReturn)
+        try
         {
-            SubConGRNVMs.Rejection = false;
 
-            var MapStoreForProdReturn = await subConGRNService.GetMappedStoreForFormAsync("PMIssueForm");
-            if (MapStoreForProdReturn.StoreId > 0)
+            SubConGRNVMs.IsReturn = !SubConGRNVMs.IsReturn;
+
+            if (SubConGRNVMs.IsReturn)
             {
-                SubConGRNVMs.AddStoreId = MapStoreForProdReturn.StoreId;
-                SubConGRNVMs.StoreName = MapStoreForProdReturn.StoreName;
-            }
+                SubConGRNVMs.Rejection = false;
+                SubConGRNVMs.IsManual = true;
+                var MapStoreForProdReturn = await subConGRNService.GetMappedStoreForFormAsync("PMIssueForm");
+                if (MapStoreForProdReturn.StoreId > 0)
+                {
+                    SubConGRNVMs.AddStoreId = MapStoreForProdReturn.StoreId;
+                    SubConGRNVMs.StoreName = MapStoreForProdReturn.StoreName;
+                }
+                if (SelectedVendor.VendorCode > 0)
+                {
+                    poPendingCount = await subConGRNService.GetPendingPoCountAsync(SelectedVendor.VendorCode);
+                    if (PoWiseDcOut)
+                    {
+                        Pos = await subConGRNService.GetOpenPurchPosByReturnMaterialVendor(SelectedVendor.VendorCode);
 
+
+                    }
+
+
+
+                }
+
+            }
+            else
+            {
+                var MapStoreForProdReturn = await subConGRNService.GetMappedStoreForFormAsync("PMReturnForm");
+                SubConGRNVMs.IsManual = false;
+                if (MapStoreForProdReturn.StoreId > 0)
+                {
+                    SubConGRNVMs.AddStoreId = MapStoreForProdReturn.StoreId;
+                    SubConGRNVMs.StoreName = MapStoreForProdReturn.StoreName;
+                }
+
+                if (SelectedVendor.VendorCode>0)
+                {
+                    poPendingCount = await subConGRNService.GetPendingPoCountAsync(SelectedVendor.VendorCode);
+                    if (PoWiseDcOut)
+                    {
+                        DcOutPendingCount = await subConGRNService.GetPendingDcOutsPoCountAsync(SelectedVendor.VendorCode);
+
+                        if (DcOutPendingCount > 0)
+                        {
+                            Pos = await subConGRNService.GetOpenPurchPosWiseByVendor(SelectedVendor.VendorCode);
+
+                        }
+                    }
+
+                }
+                StateHasChanged();
+
+            }
         }
-        else
+        catch (Exception ex)
         {
-            var MapStoreForProdReturn = await subConGRNService.GetMappedStoreForFormAsync("PMReturnForm");
-            if (MapStoreForProdReturn.StoreId > 0)
-            {
-                SubConGRNVMs.AddStoreId = MapStoreForProdReturn.StoreId;
-                SubConGRNVMs.StoreName = MapStoreForProdReturn.StoreName;
-            }
+            await _js.ToastrError("Error validating row.");
+            await logs.LogDeveloperError(ex, "ValidateRowAsync failed.");
+
         }
     }
 
@@ -1344,6 +1728,31 @@ else
             {
                 await _js.ToastrWarning("At least 1 row item is required.");
                 return;
+            }
+            // Prevent deleting the last "In" transaction row
+            if (item.TransType == "In" && SubConGRNVMs.SubConGRNSubVMs.Count(x => x.TransType == "In") == 1 && item.GRNSubId > 0)
+            {
+                await _js.ToastrWarning("At least one 'In' item row is required.");
+                return;
+            }
+            // Manual mode validation
+            if (SubConGRNVMs.IsManual && item.GRNSubId > 0)
+            {
+                // Check last IN row
+                if (item.TransType == "In" &&
+                    SubConGRNVMs.SubConGRNSubVMs.Count(x => x.TransType == "In") == 1)
+                {
+                    await _js.ToastrWarning("At least one 'In' item row is required.");
+                    return;
+                }
+
+                // Check last OUT row
+                if (item.TransType == "Out" &&
+                    SubConGRNVMs.SubConGRNSubVMs.Count(x => x.TransType == "Out") == 1)
+                {
+                    await _js.ToastrWarning("At least one 'Out' item row is required.");
+                    return;
+                }
             }
 
             if (IsSomeItemsTransMade)
@@ -1530,6 +1939,33 @@ else
 
         try
         {
+            // =============================
+            // STEP 1: Collect all DcSubIds
+            // =============================
+            var dcSubIds = selectedItems
+                .Where(x => x.ContainsKey("RefRcSubId") && x["RefRcSubId"] != null)
+                .Select(x => Convert.ToInt32(x["RefRcSubId"]))
+                .Distinct()
+                .ToList();
+
+            var issueIds = await subConGRNService
+                          .GetDcIdsByRcSubIdsAsync(dcSubIds);
+            // =============================
+            // STEP 2: Fetch ALL issued data once
+            // =============================
+            // var allDcIds = await subConGRNService.GetDcIdsByDcSubIdsAsync(issueIds);
+
+            var issuedData = issueIds.Any()
+                ? await subConGRNService.GetSubConGrnSubVMsByDcIdsAsync(issueIds)
+                : new List<SubConGRNSubVM>();
+
+            var issuedLookup = issuedData
+                .GroupBy(x => x.ItemId)
+                .ToDictionary(g => g.Key,
+                    g => Math.Truncate(g.Sum(x => x.BalQty ?? 0m) * 100) / 100m);
+
+
+
             foreach (var item in selectedItems)
             {
                 if (!item.TryGetValue("ItemId", out var itemIdObj) || itemIdObj == null)
@@ -1565,29 +2001,30 @@ else
                 decimal qty = balQty;
 
                 // Return / Rejection qty calculation
-                if (!isReturnOrRejection && rcSubId > 0)
-                {
-                    var issueIds = await subConGRNService
-                        .GetIssueIdsByRcSubIdAsync(rcSubId);
+                // if (!isReturnOrRejection && rcSubId > 0)
+                // {
+                //     var issueIds = await subConGRNService
+                //         .GetIssueIdsByRcSubIdAsync(rcSubId);
 
-                    if (issueIds.Any())
-                    {
-                        var issuedData = await subConGRNService
-                            .GetSubConGrnSubVMsByDcIdsAsync(issueIds);
+                //     if (issueIds.Any())
+                //     {
+                //         var issuedData = await subConGRNService
+                //             .GetSubConGrnSubVMsByDcIdsAsync(issueIds);
 
-                        qty = Math.Min(
-                            issuedData.Sum(x => x.BalQty ?? 0) * utility,
-                            balQty
-                        );
-                    }
+                //         qty = Math.Min(
+                //             issuedData.Sum(x => x.BalQty ?? 0) * utility,
+                //             balQty
+                //         );
+                //     }
 
-                    if (qty < 0) qty = 0;
-                }
+                //     if (qty < 0) qty = 0;
+                // }
 
                 var subVm = new SubConGRNSubVM
                 {
-                    TransType = isReturnOrRejection ? "In" : "Out",
+                    //TransType = isReturnOrRejection ? "In" : "Out",
 
+                    TransType = "In",
                     ItemId = itemId,
                     ItemCode = item.TryGetValue("ItemCode", out var c) ? c?.ToString() : null,
                     ItemName = item.TryGetValue("ItemName", out var n) ? n?.ToString() : null,
@@ -1609,7 +2046,7 @@ else
                         : (DateTime?)null,
 
                     //Important IssueId Mapping
-                    RefDcSubId = isReturnOrRejection ? issueSubId : null,
+                    RefDcSubId = issueSubId > 0 ? issueSubId: null ,
 
                     RefDcNo = item.TryGetValue("IssueNo", out var inNo) ? inNo?.ToString() : null,
                     RefDCDate = item.TryGetValue("IssueDt", out var inDt) && inDt != null
@@ -1644,6 +2081,37 @@ else
                 };
 
                 SubConGRNVMs.SubConGRNSubVMs.Add(subVm);
+            }
+
+            if (issuedData.Any())
+            {
+                foreach (var outItem in issuedData)
+                {
+                    if (SubConGRNVMs.SubConGRNSubVMs
+                        .Any(x => x.ItemId == outItem.ItemId && x.RefDcSubId == outItem.RefDcSubId))
+                        continue;
+
+                    SubConGRNVMs.SubConGRNSubVMs.Add(new SubConGRNSubVM
+                    {
+                        TransType = "Out",
+                        RefDcSubId=outItem.RefDcSubId,
+                        ItemId = outItem.ItemId,
+                        ItemCode = outItem.ItemCode,
+                        ItemName = outItem.ItemName,
+                        MeasureUnit = outItem.MeasureUnit,
+
+                        Qty = outItem.Qty,
+                        PossibleQty = outItem.BalQty,
+                        UnitPrice = outItem.UnitPrice,
+
+                        RefDcNo = outItem.RefDcNo,
+                        RefDCDate = outItem.RefDCDate,
+
+                        ProjectNo = outItem.ProjectNo,
+                        Remarks = outItem.Remarks,
+                        IsEditable = true
+                    });
+                }
             }
 
             await ResetSlno();
@@ -1894,8 +2362,26 @@ else
             {
                 isProcessing = true;
                 if (SubConGRNVMs.VendorCode.GetValueOrDefault() > 0)
-                {
-                    DcData = await subConGRNService.GetDCDetailsByVendorId(SubConGRNVMs.VendorCode.Value);
+                { 
+
+                    if (!SubConGRNVMs.IsReturn && !SubConGRNVMs.Rejection)
+                    { 
+                        if(SubConGRNVMs.IsWithoutPoDc && PoWiseDcOut)
+                        {
+                            DcData = await subConGRNService.GetDCDetailsByWithOutPoVendorId(SubConGRNVMs.VendorCode.Value);
+                        }
+                        else
+                        {
+                            DcData = await subConGRNService.GetDCDetailsByVendorId(SubConGRNVMs.VendorCode.Value);
+                        }
+
+                    }
+                    else
+                    {
+                        DcData = await subConGRNService.GetDCDetailsByReturnVendorId(SubConGRNVMs.VendorCode.Value);
+                    }
+
+
                 }
                 else
                 {
@@ -2196,6 +2682,15 @@ else
                         await OpenModal("Attachments");
                     break;
 
+                case "Cancel":
+                case "Revert":
+                    await CancelDc();
+                    break;
+
+                case "ShortClose":
+                    await ShortCloseLabourDcOutgoing();
+                    break;
+
                 default:
                     await _js.ToastrWarning("Unknown confirmation action.");
                     break;
@@ -2270,6 +2765,98 @@ else
         }
     }
 
+    private async Task CancelDc()
+    {
+        try
+        {
+            isProcessing = true;
+
+            var username = await _userService.GetUsernameAsync();
+            var machine = _userService.MachineName;
+            var ip = _userService.IpAddress;
+
+            if (!SubConGRNVMs.Cancel)
+            {
+                SubConGRNVMs.Cancel   = true;
+                SubConGRNVMs.CancelReason = cancelReason;
+                SubConGRNVMs.CancelDate = DateTime.Now;
+                SubConGRNVMs.CancelBy = username;
+
+                await subConGRNService.UpdatedCancelStatusAndAddOrRevertQtyPoWiseAync(SubConGRNVMs, screenCode);
+
+
+                await logs.LogUserAction(
+                    UserName: username,
+                    Machine: machine,
+                    IP_Address: ip,
+                    screen: "SubCon GRN",
+                    action: $"Cancelled SubCon GRN No: {SubConGRNVMs.GRNNo}",
+                    additionalInfo: $"SubCon DC Id: {SubConGRNVMs.GRNId}"
+                );
+
+                await _js.ToastrSuccess("SubConGRN cancelled successfully.");
+            }
+            else
+            {
+                SubConGRNVMs.Cancel = false;
+                SubConGRNVMs.CancelReason = string.Empty;
+
+                await subConGRNService.UpdatedCancelStatusAndAddOrRevertQtyPoWiseAync(SubConGRNVMs, screenCode);
+
+                await logs.LogUserAction(
+                    UserName: username,
+                    Machine: machine,
+                    IP_Address: ip,
+                    screen: "SubConGRN",
+                    action: $"Reverted SubConGRN GRN No: {SubConGRNVMs.GRNNo}",
+                    additionalInfo: $"DC Id: {SubConGRNVMs.GRNId}"
+                );
+
+                await _js.ToastrSuccess("SubConGRN has been reverted successfully.");
+            }
+
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await _js.ToastrError("An error occurred while cancelling/reverting the SubCon GRN.");
+            await logs.LogDeveloperError(ex, $"CancelDc failed for DcId: {SubConGRNVMs.GRNId}");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+    private async Task ShortCloseLabourDcOutgoing()
+    {
+        if (SubConGRNVMs == null)
+        {
+            await _js.ToastrError("No Labour Dc Outgoing selected.");
+            return;
+        }
+        try
+        {
+            isProcessing = true;
+            SubConGRNVMs.ShortClose = !SubConGRNVMs.ShortClose;
+            await subConGRNService.UpsertSubConGRNShortCloseAsync(SubConGRNVMs);
+
+            StateHasChanged();
+
+            string msg = SubConGRNVMs.ShortClose
+                 ? "SubCon GRN ShortClose Successfully!"
+                 : "SubCon GRN  ReOpen Successfully!";
+            await _js.ToastrSuccess(msg);
+        }
+        catch (Exception ex)
+        {
+            await _js.ToastrError("An error occurred while updating ShortClose");
+            await logs.LogDeveloperError(ex, "Error in ShortClose()");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
 
     private async Task OpenAttachmentButton(int ItemId, int count)
     {
@@ -2680,19 +3267,19 @@ else
             }
 
 
-            if (SubConDcOutVMs.ShortClose)
+            if (SubConGRNVMs.ShortClose)
             {
                 await _js.ToastrError("Quotation is already short closed. You can't cancel it.");
                 return;
             }
             // If ANY item is already cancelled → stop GRN cancel
-            if (SubConDcOutVMs.SubConDcOutSubVMs.Any(s => s.ItemCancel))
+            if (SubConGRNVMs.SubConGRNSubVMs.Any(s => s.ItemCancel))
             {
                 await _js.ToastrWarning("GRN cannot be cancelled — one or more items are already cancelled.");
                 return;
             }
 
-            if(SubConDcOutVMs.Cancel)
+            if(SubConGRNVMs.Cancel)
             {
 
                 var subs = await subConGRNService.GetSubcontractGRNSubByGRNIdAsync(SubConGRNVMs.GRNId);
@@ -2704,12 +3291,12 @@ else
                 {
                     if(sub.TransType =="In")
                     {
-                        await subConGRNService.ValidateDcOutogoingItemBalanceBeforeRevertAsync(sub);
+                        await subConGRNService.ValidateSubConDcoutBalanceBeforeRevertAsync(sub,SubConGRNVMs);
                     }
                 }
             }
 
-            if (!SubConDcOutVMs.Cancel)
+            if (!SubConGRNVMs.Cancel)
             {
                 ModalTitle = "Are you sure you want to Cancel this GRN?";
                 btnColor = "btn-danger";
@@ -2802,6 +3389,499 @@ else
             isProcessing = false;
         }
     }
+
+    #endregion
+    #region
+    private async Task Loadpos()
+    {
+        if (SubConGRNVMs?.VendorCode != 0)
+        {
+            try
+            {
+                isProcessing = true;
+                var selectedPoIds =Pos.Where(p => p.IsSelected).Select(p => p.PoId).ToList();
+                var selectedDcIds =DcOuts.Where(p => p.IsSelected).Select(p => p.DcId).ToList();
+
+
+                if (SubConGRNVMs.VendorCode > 0)
+                {
+                    if(!SubConGRNVMs.IsReturn)
+                    {
+                        PoData = await subConGRNService.GetPoDetailsByVendor(selectedPoIds,SubConGRNVMs.VendorCode.Value, SubConGRNVMs.AddStoreId);
+                    }
+                    else
+                    {
+
+                        PoData = await subConGRNService.LoadPoSubsByReturnMaterialPoIds(selectedPoIds,selectedDcIds, SubConGRNVMs.AddStoreId??0);
+                    }
+
+                }
+                else
+                {
+                    await _js.ToastrWarning("Select the Customer First");
+                    return;
+                }
+                IsPoModalVisible = true;
+            }
+            catch (Exception ex)
+            {
+                await logs.LogDeveloperError(ex, "ShowPoDetails failed.");
+                await _js.ToastrError("Error fetching Show PoDetails details.");
+            }
+            finally
+            {
+                isProcessing = false;
+            }
+        }
+    }
+
+    private async Task OnPoSelectedAsync(List<Dictionary<string, object>> selectedItems)
+
+    {
+        if (SubConGRNVMs.SubConGRNSubVMs == null)
+            SubConGRNVMs.SubConGRNSubVMs = new List<SubConGRNSubVM>();
+
+        int custid = SubConGRNVMs.VendorCode.Value;
+
+        if (SubConGRNVMs.AddStoreId == 0)
+        {
+            await _js.ToastrWarning("Please select Purchase Store");
+            return;
+        }
+        int storeissueid = SubConGRNVMs.AddStoreId.Value;
+
+        // var selectedStoreName = IssStores.FirstOrDefault(s => s.StoreId == storeid);
+        var selectedDcIds =DcOuts.Where(p => p.IsSelected).Select(p => p.DcId).ToList();
+
+        try
+        {
+
+            var itemIds = selectedItems
+                .Where(i => i.ContainsKey("ItemId") && i["ItemId"] != null)
+                .Select(i => Convert.ToInt32(i["ItemId"]))
+                .ToList();
+
+            decimal Price = 0, subdiscAmt = 0, qty = 0, totqty = 0,StockQty = 0;
+            int i = 0;
+
+            if (!SubConGRNVMs.IsReturn)
+            {
+
+                foreach (var item in selectedItems)
+                {
+                    Price = 0; subdiscAmt = 0; qty = 0;
+
+                    int itemId = item.ContainsKey("ItemId") && item["ItemId"] != null
+                        ? Convert.ToInt32(item["ItemId"])
+                        : 0;
+
+                    int? PoSubId = item.ContainsKey("PoSubId") && item["PoSubId"] != null
+                        ? Convert.ToInt32(item["PoSubId"])
+                        : (int?)null;
+
+                    int? LineNo = item.ContainsKey("LineNo") && item["LineNo"] != null
+                        ? Convert.ToInt32(item["LineNo"])
+                        : (int?)null;
+                   
+                        
+                    int? RefRcSubId = item.ContainsKey("RefRcSubId") && item["RefRcSubId"] != null
+                        ? Convert.ToInt32(item["RefRcSubId"])
+                        : (int?)null;
+
+                    int? categorycode = item.ContainsKey("CategoryCode") && item["CategoryCode"] != null
+                        ? Convert.ToInt32(item["CategoryCode"])
+                        : (int?)null;
+
+                   int? ProcessId= item.ContainsKey("ProcessId") && item["ProcessId"] != null
+                        ? Convert.ToInt32(item["ProcessId"])
+                        : (int?)null;
+
+                    if (item.TryGetValue("BalQty", out var QtyObj))
+                        decimal.TryParse(QtyObj?.ToString(), out qty);
+
+                    if (item.TryGetValue("UnitPrice", out var unitpriceObj))
+                        decimal.TryParse(unitpriceObj?.ToString(), out Price);
+
+                    if (item.TryGetValue("TotalQty", out var TotalQty))
+                        decimal.TryParse(TotalQty?.ToString(), out totqty);
+
+                    if (item.TryGetValue("Stock Qty", out var stkQtyObj))
+                        decimal.TryParse(stkQtyObj?.ToString(), out StockQty);
+
+                    string suffix = item.TryGetValue("Suffix", out var Suffix) ? Suffix?.ToString() : string.Empty;
+
+                    if (SubConGRNVMs.SubConGRNSubVMs.Any(x => x.ItemId == itemId && x.RefPoSubId == PoSubId))
+                    {
+                        continue;
+                    }
+
+                    var receivedData = await subConGRNService.GetSubConDcOutQtyByDcIdsAsync(selectedDcIds);
+
+                    var ReceivedLookup = receivedData.GroupBy(x => x.ItemId).ToDictionary(g => g.Key, g => g.Sum(x => x.BalQty ?? 0));
+
+
+                    selectedDCids = selectedDcIds;
+
+                    decimal possibleQty = 0;
+
+                    if (!SubConGRNVMs.IsManual)
+                    {
+                        if (categorycode == 3 || categorycode == 7)
+                        {
+                            var bomData = await subConGRNService.GetAssemblyItemsAsync(itemId);
+
+                            decimal? minPossible = null;
+
+                            foreach (var bom in bomData)
+                            {
+
+                                if (!ReceivedLookup.TryGetValue(bom.ItemId, out decimal receivedQty))
+                                    continue;
+
+                                if (bom.UtilQty <= 0)
+                                    continue;
+
+                                var possible = receivedQty / bom.UtilQty;
+
+                                if (minPossible == null || possible < minPossible)
+                                    minPossible = possible;
+                            }
+
+
+
+                            possibleQty = Math.Min(minPossible ?? 0, qty);
+                        }
+                        else if (categorycode == 2)
+                        {
+                            decimal weight = await subConGRNService.GetRawMaterialWeightAsync(itemId);
+
+                            var compData = await subConGRNService.GetRawMaterialItemsAsync(itemId);
+
+                            decimal? minPossible = null;
+
+                            foreach (var com in compData)
+                            {
+                                if (!ReceivedLookup.TryGetValue(com.ItemId, out decimal receivedQty))
+                                    continue;
+
+                                if (com.Weight <= 0)
+                                    continue;
+
+                                var possible = receivedQty / com.Weight;
+
+                                if (minPossible == null || possible < minPossible)
+                                    minPossible = possible;
+                            }
+                            possibleQty = Math.Min(minPossible ?? 0, qty);
+
+
+                        }
+
+                    }
+                    else
+                    {
+                        possibleQty = qty;
+
+                    }
+                   // var rcDetail = RcDetails.FirstOrDefault();
+                    var subVm = new SubConGRNSubVM();
+
+                    subVm.TransType = "In";
+                      
+                    subVm.ItemId = itemId;
+                    subVm.ItemCode = item.TryGetValue("ItemCode", out var itemCode) ? itemCode?.ToString() : string.Empty;
+                    subVm.ItemName = item.TryGetValue("ItemName", out var itemName) ? itemName?.ToString() : string.Empty;
+                   
+                    subVm.MeasureUnit = item.TryGetValue("UOM", out var uom) ? uom?.ToString() : string.Empty;
+                 
+                    subVm.Qty = possibleQty;
+                    subVm.BalQty = possibleQty;
+                    subVm.UnitPrice = Price;
+                    subVm.CostId = item.TryGetValue("CostCenterId", out var costId) && int.TryParse(costId?.ToString(), out var parsedCostId) && parsedCostId != 0 ? parsedCostId : (int?)null;
+                    subVm.ProjectNo = item.TryGetValue("ProjectNo", out var projectNo) ? projectNo?.ToString() : string.Empty;
+                    
+
+                    subVm.PossibleQty = possibleQty;
+                    subVm.RefPoSubId = PoSubId;
+                    subVm.RefRcSubId = RefRcSubId;
+
+                    subVm.RefPoNo = item.TryGetValue("PoNo", out var PONo) ? PONo?.ToString() + "" + (PONo == null ? "" : Suffix) : string.Empty;
+                   
+                    subVm.RefPoDate = item.TryGetValue("PODate", out var PODate) &&
+                       DateTime.TryParseExact(
+                           PODate?.ToString(),
+                           "dd/MM/yyyy",
+                           System.Globalization.CultureInfo.InvariantCulture,
+                           System.Globalization.DateTimeStyles.None,
+                           out var parsedPODate)
+                       ? parsedPODate
+                       : DateTime.Today;
+                    subVm.CategoryCode = categorycode ?? 0;
+
+                    subVm.RefRCNo = item.TryGetValue("RCNo", out var RCNo) ? RCNo?.ToString() + "" + (RCNo == null ? "" : Suffix) : string.Empty;
+                    subVm.RefRcDate = item.TryGetValue("RCDt", out var rcDateObj) &&
+                                      DateTime.TryParseExact(
+                                          rcDateObj?.ToString(),
+                                          "dd/MM/yyyy",
+                                          System.Globalization.CultureInfo.InvariantCulture,
+                                          System.Globalization.DateTimeStyles.None,
+                                          out var rcDate)
+                                      ? rcDate
+                         : DateTime.Today;
+                    subVm.ProcessId = ProcessId;
+
+                    subVm.ProcessName = item.TryGetValue("ProcessName", out var ProcessName) ? ProcessName?.ToString() : string.Empty;
+
+                    subVm.IsEditable = true;
+
+                    SubConGRNVMs.SubConGRNSubVMs.Add(subVm);
+
+                }
+
+            }
+            else
+            {
+                selectedDCids = selectedDcIds;
+            }
+
+            var receivedDatas = selectedDCids.Any() ? await subConGRNService.GetDcSubConOutQtyByDcIdsAsync(selectedDCids) : new List<SubConDcOutSubVM>();
+
+            var itemIdss = receivedDatas
+                        .Where(x => x.ItemId.HasValue)
+                            .Select(x => x.ItemId.Value)
+                            .Distinct()
+                            .ToList();
+
+            // If  Manual 
+            if(SubConGRNVMs.IsManual)
+            {
+                if (receivedDatas != null && receivedDatas.Any())
+                {
+
+                    List<SubConDcOutSubVM> receivedData;
+                    receivedData = await subConGRNService.GetSubConDcOutQtyByDcIdsAsync(selectedDcIds);
+
+                    var receivedLookup = receivedData
+                        .GroupBy(x => x.ItemId)
+                        .ToDictionary(g => g.Key, g => g.Sum(x => x.BalQty ?? 0));
+
+
+                    foreach (var item in selectedItems)
+                    {
+                        int itemId = item.ContainsKey("ItemId") && item["ItemId"] != null
+                            ? Convert.ToInt32(item["ItemId"])
+                            : 0;
+
+                        int? poSubId = item.ContainsKey("PoSubId") && item["PoSubId"] != null
+                            ? Convert.ToInt32(item["PoSubId"])
+                            : (int?)null;
+                        int? LineNo = item.ContainsKey("LineNo") && item["LineNo"] != null
+                            ? Convert.ToInt32(item["LineNo"])
+                            : (int?)null;
+
+                        int? categoryCode = item.ContainsKey("CategoryCode") && item["CategoryCode"] != null
+                            ? Convert.ToInt32(item["CategoryCode"])
+                            : (int?)null;
+
+
+                       int? RefRcSubId = item.ContainsKey("RefRcSubId") && item["RefRcSubId"] != null
+                        ? Convert.ToInt32(item["RefRcSubId"])
+                        : (int?)null;
+
+                        List<int> allowedItemIds = new();
+
+                        if (!SubConGRNVMs.IsReturn && RefRcSubId == null)
+                        {
+                            if (categoryCode == 3 || categoryCode == 7)
+                            {
+                                var bomData = await subConGRNService.GetAssemblyItemsAsync(itemId);
+
+                                if (bomData.Any())
+                                    allowedItemIds = bomData.Select(x => x.ItemId.Value).ToList();
+                            }
+                            else if (categoryCode == 2)
+                            {
+                                var compData = await subConGRNService.GetRawMaterialItemsAsync(itemId);
+
+                                if (compData.Any())
+                                    allowedItemIds = compData.Select(x => x.ItemId).ToList();
+
+                            }
+                        }
+                        else
+                        {
+                            allowedItemIds.Add(itemId);
+                        }
+
+                var filteredReceived = !allowedItemIds.Any()
+                    ? receivedDatas.ToList()   
+                    : receivedDatas
+                        .Where(r => r.ItemId.HasValue && allowedItemIds.Contains(r.ItemId.Value))
+                        .ToList();
+
+
+
+                foreach (var outItem in filteredReceived)
+                {
+
+                    if (SubConGRNVMs.SubConGRNSubVMs
+                        .Any(x => x.ItemId == outItem.ItemId && x.RefDcSubId == outItem.DcSubId))
+                        continue;
+
+                        var outVm = new SubConGRNSubVM
+                            {
+                                RefDcSubId = outItem.DcSubId,
+                                ItemId = outItem.ItemId ?? 0,
+                                ItemCode = outItem.ItemCode,
+                                ItemName = outItem.ItemName,
+                                MeasureUnit = outItem.MeasureUnit,
+                             
+                                UnitPrice = outItem.UnitPrice,
+
+                                ProjectNo = outItem.ProjectNo,
+                                RefPoSubId = outItem.RefPoSubId,
+                                IsEditable = false
+                            };
+
+                            if (!SubConGRNVMs.IsReturn)
+                            {
+                                    outVm.TransType = "Out";
+                            }
+                            else
+                            {
+                                 outVm.TransType = "In";
+                            }
+
+                            outVm.BalQty = outItem.BalQty ?? 0;
+                            outVm.Qty = outItem.BalQty;
+                            outVm.PossibleQty = outItem.BalQty;
+                        
+
+                    SubConGRNVMs.SubConGRNSubVMs.Add(outVm);
+                }
+            }
+        }
+
+    }
+
+    int slNo = 1;
+    foreach (var row in SubConGRNVMs.SubConGRNSubVMs)
+    {
+        row.SlNo = slNo++;
+    }
+
+    StateHasChanged();
+
+    }
+    catch (Exception ex)
+    {
+    await logs.LogDeveloperError(ex, "OnPoSelectedAsync failed.");
+    await _js.ToastrError("Error processing selected SCN Selected items.");
+    }
+}
+ private async Task OnPoCheckedChanged(PurchPoVM po,bool isChecked)
+ {
+     try  
+     {
+      po.IsSelected = isChecked;
+
+     var selectedPoIds = FilteredPos
+         .Where(p => p.IsSelected)
+         .Select(p => p.PoId)
+         .ToList();
+
+     if (selectedPoIds.Count > 0)
+     {
+         DcOuts = await subConGRNService.LoadDcOutNumbersPoWiseAsync(selectedPoIds,"PO",SubConGRNVMs.IsReturn);
+
+         DcOuts = DcOuts
+            .GroupBy(x => x.DcId)
+            .Select(g => g.First())
+            .ToList();
+     }
+     else
+     {
+         DcOuts.Clear();
+     }
+       await InvokeAsync(StateHasChanged);
+     }
+       catch (Exception ex)
+    {
+        await logs.LogDeveloperError(ex, "OnPoCheckedChanged failed.");
+        await _js.ToastrError("Error fetching Show OnPoCheckedChanged details.");
+    }
+
+ }
+
+ private async Task OnDCCheckedChanged(SubConDcOutVM dc,bool isChecked)
+ {
+     try
+     {
+      dc.IsSelected = isChecked;
+
+     var selectedGRNIds = FilteredDc
+         .Where(p => p.IsSelected)
+         .Select(p => p.DcId)
+         .ToList();
+
+     if (selectedGRNIds.Count > 0)
+     {
+         DcOuts = await subConGRNService.LoadDcOutNumbersPoWiseAsync(selectedGRNIds,"GRN",false);
+
+         DcOuts = DcOuts
+            .GroupBy(x => x.DcId)
+            .Select(g => g.First())
+            .ToList();
+     }
+     else
+     {
+         DcOuts.Clear();
+     }
+       await InvokeAsync(StateHasChanged);
+
+     }
+    catch (Exception ex)
+    {
+    await logs.LogDeveloperError(ex, "OnDCCheckedChanged failed.");
+    await _js.ToastrError("Error fetching Show OnDCCheckedChanged details.");
+    }
+
+ }
+    bool IsAllPoSelected = false;
+    bool IsAllGRNSelected = false;
+        public async Task ToggleAllPO(ChangeEventArgs e)
+        {
+            bool isChecked = (bool)e.Value;
+            IsAllPoSelected = isChecked;
+
+            if (SubConGRNVMs.IsWithoutPoDc)
+            {
+                foreach (var dc in FilteredDc)
+                {
+                    dc.IsSelected = isChecked;
+                    //await OnDCCheckedChanged(dc,isChecked);
+                }
+        
+            }
+            else
+            {
+                foreach (var po in FilteredPos)
+                {
+                     po.IsSelected = isChecked;
+                    // await OnPoCheckedChanged(po,isChecked);
+
+                }
+           
+            }
+        } 
+        public async Task ToggleAllGRN(ChangeEventArgs e)
+        {
+            bool isChecked = (bool)e.Value;
+            IsAllGRNSelected = isChecked;
+
+            foreach (var Dcs in FilteredDc)
+                Dcs.IsSelected = isChecked;
+        }
 
     #endregion
 

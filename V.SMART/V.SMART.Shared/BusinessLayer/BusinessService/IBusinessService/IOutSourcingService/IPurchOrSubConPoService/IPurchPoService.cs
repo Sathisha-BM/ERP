@@ -17,6 +17,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using V.SMART.Shared.ViewModels.ReportViewModel.PoPendingModel;
+using V.SMART.Shared.ViewModels.PlanningViewModel.RouteCardViewModel;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IPurchOrSubConPoService
 {
@@ -44,7 +45,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
 
         #region purchpo Operations
         Task UpdatedCancelStatusAndAddOrRevertQty(PurchPoVM poVM);
-        Task<string> GetPrefixFromDbAsync();
+        Task<string> GetPrefixFromDbAsync(bool IsPurchase);
         Task<IEnumerable<PurchPoVM>> GetAllPurchPoAsync();
         Task<PurchPoVM?> GetPurchPoByIdAsync(int poId);
         Task<bool> DeletePOByPOIdAsync(int enquiryId);
@@ -93,5 +94,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<Dictionary<int, decimal>> GetROlForItemsAsync(List<int> itemIds);
 
         Task<List<PurchasePoPendingListVM>> GetPurchasePosPendingListAsync(string status);
+        Task<List<ProcessFlowChartVM>> GetProcessByCompAsync(int itemId);
+        Task<List<RouteCardVM>> GetRcdetailsByCompIdAsync(int itemId);
+        Task<List<ProcessFlowChartVM>> GetProcessByRcIdAsync(int rcId);
+        Task<int?> GetRcdetailsByCompIdRcsubidAsync(int itemId, int processId, int rcid);
+        Task<decimal?> GetRcBalQtyyCompIdRcsubidAsync(int rcSubId);
+        Task<string?> GetPoNoAndSuffixByRcSubAsync(int rcSubId);
     }
 }

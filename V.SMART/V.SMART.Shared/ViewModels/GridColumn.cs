@@ -9,5 +9,7 @@
 
         public string Width { get; set; } = "120px";
         public string Align { get; set; } = "text-center";
+
+        public bool IsDetailColumn { get; set; }
     }
 }

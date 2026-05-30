@@ -1,5 +1,4 @@
 ﻿
-@page "/DcSubConOutgoing/create"
 @page "/DcSubConOutgoing/create/{VendorCode:int}"
 @page "/DcSubConOutgoing/update/{DcId:int}"
 
@@ -654,7 +653,7 @@ else
                                                         <th style="width:90px;">Ref. PO No</th>
                                                         <th style="width:90px;">Ref. PO Dt.</th>
                                                     }
-                                                    else if(SubConDcOutVMs.SubConDcOutSubVMs.Any(x => x.RcSubId > 0))
+                                                    @if(SubConDcOutVMs.SubConDcOutSubVMs.Any(x => x.RcSubId > 0))
                                                     {
                                                         <th style="width:90px;">RC No.</th>
                                                         <th style="width:90px;">RC Dt.</th>
@@ -828,7 +827,7 @@ else
                                                                     @(subitem.RefPoDate?.ToString("dd/MM/yyyy") ?? "-")
                                                                 </td>
                                                             }
-                                                            else if(SubConDcOutVMs.SubConDcOutSubVMs.Any(x => x.RcSubId > 0))
+                                                            @if(SubConDcOutVMs.SubConDcOutSubVMs.Any(x => x.RcSubId > 0))
                                                             {
                                                                 <td>
                                                                     @subitem.RefRcNo
@@ -2310,7 +2309,7 @@ else
                 return;
             }
 
-            AllRcData = await subConDcOutService.GetAllOpenRcAsync(SubConDcOutVMs.StoreIssId.Value);
+            AllRcData = await subConDcOutService.GetAllOpenRcAsync(SubConDcOutVMs.StoreIssId.Value,SubConDcOutVMs.VendorCode.Value);
 
             await ApplyRcFilter();
             IsRcModalVisible = true;
@@ -2363,12 +2362,13 @@ else
                     ? Convert.ToInt32(item["ItemIdIn"])
                     : 0;
 
+
                 if (itemIdIn > 0 &&
                     !SubConDcOutVMs.SubConDcOutSubVMs.Any(x =>
                         x.ItemId == itemIdIn &&
                         x.RcSubId == rcSubId &&
                         x.TransType == "In"))
-                {
+                   {
                     SubConDcOutVMs.SubConDcOutSubVMs.Add(
                         new SubConDcOutSubVM
                         {
@@ -2419,6 +2419,9 @@ else
                                 : (int?)null,
 
                             ProjectNo = item.GetValueOrDefault("CostCenter")?.ToString() ?? "",
+                            RefPoSubId = item.TryGetValue("PoSubId", out var ps) && ps != null ? Convert.ToInt32(ps) : null,
+                            RefPoNo = item.TryGetValue("PoNo", out var pno) ? pno?.ToString() : null,
+                            RefPoDate = item.TryGetValue("PoDate", out var pd) && pd != null ? Convert.ToDateTime(pd): null,
                             IsEditable = true
                         });
                 }
@@ -3112,8 +3115,9 @@ else
                 await _JS.ToastrError("Save the Subcontract DC Outgoing first.");
                 return;
             }
-
-            if (IsSomeItemsTransMade)
+            bool trans = await subConDcOutService.IsSubConDcTransactionsMatchedwilecancelAsync(SubConDcOutVMs.DcId,SubConDcOutVMs);
+          
+            if (trans)
             {
                 await _JS.ToastrWarning("Some Items Transaction Are Made!.. You Can't Cancel the Complete Subcontract DC");
                 return;
@@ -3497,7 +3501,7 @@ else
                 await _JS.ToastrInfo("Select the Issue From Store first");
                 return;
             }
-            AllRcData = await subConDcOutService.GetAllOpenRcAsync(SubConDcOutVMs.StoreIssId.Value);
+            AllRcData = await subConDcOutService.GetAllOpenRcAsync(SubConDcOutVMs.StoreIssId.Value,SubConDcOutVMs.VendorCode.Value);
             await ApplyRcFilter();
             IsRcModalVisible = true;
             await _JS.ToastrSuccess(RcData.Any() ? "Route Card data loaded successfully." : "No open Route Card found.");

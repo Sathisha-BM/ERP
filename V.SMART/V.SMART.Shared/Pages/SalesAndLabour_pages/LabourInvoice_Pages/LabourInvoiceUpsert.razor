@@ -701,8 +701,9 @@ else
                                                     <th style="width:110px;">Ref DC No.</th>
                                                     <th style="width:110px;">Ref Dc Date</th>
                                                     <th style="width:110px;">Ref PO No.</th>
+                                                       <th style="width:110px;">LineNo</th>
                                                         <th style="width:110px;">Ref PO Dt.</th>
-                                                        <th style="width:110px;">LineNo</th>
+                                                       
                                                     <th style="width:150px;">Cost-Center</th>
 
                                                     @if (LabourInvoiceVM?.LabourInvoiceSubVM?.Any(x=>x?.CreditNos!=null && x.CreditNos.Count>0)==true)
@@ -926,8 +927,9 @@ else
                                                         <td>@subitem.RefDcNo</td>
                                                         <td>@subitem.RefDcDate?.ToString("dd/MM/yyyy")</td>
                                                          <td>@subitem.RefPoNo</td>
-                                                         <td>@subitem.RefPoDate?.ToString("dd/MM/yyyy")</td>
                                                          <td>@subitem.LineNo</td>
+                                                         <td>@subitem.RefPoDate?.ToString("dd/MM/yyyy")</td>
+                                                         
 
                                                         <!-- Cost Center -->
                                                         <td>
@@ -1026,10 +1028,10 @@ else
                                                         <td>@FormatDecimal(LabourInvoiceVM.TotalLineBasicAmount)</td>
                                                         @if(LabourInvoiceVM?.LabourInvoiceSubVM?.Any(x=>x?.CreditNos!=null && x.CreditNos.Count>0)==true)
                                                         {
-                                                            <td colspan="9"></td>
+                                                            <td colspan="11"></td>
                                                         }else
                                                         {
-                                                            <td colspan="7"></td>
+                                                            <td colspan="9"></td>
                                                         }
                                                         
                                                     </tr>

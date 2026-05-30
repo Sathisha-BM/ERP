@@ -15,5 +15,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterS
 
         Task<bool> DeleteVendorByVendorIdAsync(int vendorId);
 
+        Task<List<VendorVM>> GetVendorListAsync(string topic, DateTime fromDate, DateTime toDate);
+
     }
 }

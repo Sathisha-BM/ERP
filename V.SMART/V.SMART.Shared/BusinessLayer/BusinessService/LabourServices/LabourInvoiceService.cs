@@ -186,6 +186,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                 var entity = await _unitOfWork.LabInvs.GetQueryable()
                     .Include(q => q.LabInvSubs)
                     .Include(q => q.LabInvSubs).ThenInclude(s => s.LabourDcOutgoingSub).ThenInclude(h => h.LabourDcOutgoing)
+                    .Include(p => p.LabInvSubs).ThenInclude(s => s.LabourDcOutgoingSub).ThenInclude(ps => ps.MfgPoSub).ThenInclude(m=>m.MfgPo)
                     .Include(q => q.LabInvSubs).ThenInclude(s => s.Item)
                     .Include(q => q.LabInvSubs).ThenInclude(s => s.CostCenter)
                     .Include(q => q.Customer).ThenInclude(c => c.CustomerIndirects)

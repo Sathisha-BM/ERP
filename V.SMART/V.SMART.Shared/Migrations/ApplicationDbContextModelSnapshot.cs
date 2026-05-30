@@ -1083,6 +1083,46 @@ namespace V.SMART.Shared.Migrations
                     b.ToTable("ComboModelVM");
                 });
 
+            modelBuilder.Entity("IQSMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel.ItemWiseReportVM", b =>
+                {
+                    b.Property<DateTime>("Date")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DocNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("FromToWhom")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Heading")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ItemCode")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal?>("QtyIn")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("QtyOut")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("Rate")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("RejQty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("ReworkQty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<long>("SlNo")
+                        .HasColumnType("bigint");
+
+                    b.ToTable((string)null);
+
+                    b.ToView(null, (string)null);
+                });
+
             modelBuilder.Entity("IQSMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel.PoPendingDetailsVM", b =>
                 {
                     b.Property<decimal>("BalQty")
@@ -1146,6 +1186,58 @@ namespace V.SMART.Shared.Migrations
 
                     b.Property<decimal>("UnitPrice")
                         .HasColumnType("decimal(18,2)");
+
+                    b.ToTable((string)null);
+
+                    b.ToView(null, (string)null);
+                });
+
+            modelBuilder.Entity("IQSMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel.ToolCribVM", b =>
+                {
+                    b.Property<decimal>("BalQty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("CategoryName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("HSNCode")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("IsReturn")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("IssueNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("IssuedToWhom")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ItemCode")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("MainRemarks")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("QtyOut")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("Rate")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<long>("SlNo")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("StoreName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("TCIssueDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UOM")
+                        .HasColumnType("nvarchar(max)");
 
                     b.ToTable((string)null);
 
@@ -7862,6 +7954,15 @@ namespace V.SMART.Shared.Migrations
                             Required = false,
                             ScreenName = "Process",
                             Topic = "Need Process Type Selection Option"
+                        },
+                        new
+                        {
+                            Id = 29,
+                            Description = "When this setting is enabled, Sub-Contract DC Outgoing will be processed PO-wise. After completing the DC Outgoing against a PO, the system will automatically close the respective PO and prevent further transactions.",
+                            Display = "PO Wise Sub-Contract DC Outgoing",
+                            Required = false,
+                            ScreenName = "Sub-Contract DC-Out",
+                            Topic = "PO WiseSub-Contract DC Outgoing & Auto Close"
                         });
                 });
 
@@ -8600,7 +8701,7 @@ namespace V.SMART.Shared.Migrations
                             Id = 102,
                             IsPrintRequired = false,
                             ScreenCode = 102,
-                            ScreenName = "Labour Track Report"
+                            ScreenName = "Sales Track Report"
                         },
                         new
                         {
@@ -8699,6 +8800,48 @@ namespace V.SMART.Shared.Migrations
                             IsPrintRequired = false,
                             ScreenCode = 116,
                             ScreenName = "Service Bills"
+                        },
+                        new
+                        {
+                            Id = 117,
+                            IsPrintRequired = false,
+                            ScreenCode = 117,
+                            ScreenName = "Po Pendings"
+                        },
+                        new
+                        {
+                            Id = 118,
+                            IsPrintRequired = false,
+                            ScreenCode = 118,
+                            ScreenName = "Pending Statements"
+                        },
+                        new
+                        {
+                            Id = 119,
+                            IsPrintRequired = false,
+                            ScreenCode = 119,
+                            ScreenName = "ToolCribIssue Summary"
+                        },
+                        new
+                        {
+                            Id = 120,
+                            IsPrintRequired = false,
+                            ScreenCode = 120,
+                            ScreenName = "ItemHistory"
+                        },
+                        new
+                        {
+                            Id = 121,
+                            IsPrintRequired = false,
+                            ScreenCode = 121,
+                            ScreenName = "Confirmation Of Accounts"
+                        },
+                        new
+                        {
+                            Id = 122,
+                            IsPrintRequired = false,
+                            ScreenCode = 122,
+                            ScreenName = "Stock Position(Internal & External)"
                         });
                 });
 
@@ -9763,10 +9906,16 @@ namespace V.SMART.Shared.Migrations
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)");
 
+                    b.Property<int?>("RCId")
+                        .HasColumnType("int");
+
                     b.Property<int?>("RefMReqSubId")
                         .HasColumnType("int");
 
                     b.Property<int?>("RefQuoteSubId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("RefRcSubId")
                         .HasColumnType("int");
 
                     b.Property<string>("Remark")
@@ -9790,9 +9939,13 @@ namespace V.SMART.Shared.Migrations
 
                     b.HasIndex("ProcessId");
 
+                    b.HasIndex("RCId");
+
                     b.HasIndex("RefMReqSubId");
 
                     b.HasIndex("RefQuoteSubId");
+
+                    b.HasIndex("RefRcSubId");
 
                     b.ToTable("PurchPoSub");
                 });
@@ -11171,9 +11324,15 @@ namespace V.SMART.Shared.Migrations
                     b.Property<int?>("AddStoreId")
                         .HasColumnType("int");
 
+                    b.Property<DateTime?>("CancelDate")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("CancelReason")
                         .HasMaxLength(250)
                         .HasColumnType("nvarchar(250)");
+
+                    b.Property<string>("CanceledBy")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("CreatedBy")
                         .HasMaxLength(50)
@@ -11215,6 +11374,9 @@ namespace V.SMART.Shared.Migrations
                         .HasColumnType("nvarchar(50)");
 
                     b.Property<bool>("SCNTally")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("ShortClose")
                         .HasColumnType("bit");
 
                     b.Property<string>("Suffix")
@@ -13820,16 +13982,10 @@ namespace V.SMART.Shared.Migrations
                     b.Property<int?>("ExpInvSubId")
                         .HasColumnType("int");
 
-                    b.Property<int?>("ExpInvSubId1")
-                        .HasColumnType("int");
-
                     b.Property<int>("ItemId")
                         .HasColumnType("int");
 
                     b.Property<int?>("LabInvSubId")
-                        .HasColumnType("int");
-
-                    b.Property<int?>("LabInvSubId1")
                         .HasColumnType("int");
 
                     b.Property<decimal>("LineBasicAmount")
@@ -13859,9 +14015,6 @@ namespace V.SMART.Shared.Migrations
                     b.Property<decimal?>("LineSGSTRate")
                         .HasPrecision(18, 4)
                         .HasColumnType("decimal(18,4)");
-
-                    b.Property<int?>("MfgInvSubInvSubId")
-                        .HasColumnType("int");
 
                     b.Property<decimal>("Qty")
                         .HasPrecision(18, 3)
@@ -13900,15 +14053,9 @@ namespace V.SMART.Shared.Migrations
 
                     b.HasIndex("ExpInvSubId");
 
-                    b.HasIndex("ExpInvSubId1");
-
                     b.HasIndex("ItemId");
 
                     b.HasIndex("LabInvSubId");
-
-                    b.HasIndex("LabInvSubId1");
-
-                    b.HasIndex("MfgInvSubInvSubId");
 
                     b.HasIndex("RefInvSubId");
 
@@ -17220,9 +17367,6 @@ namespace V.SMART.Shared.Migrations
                     b.Property<int>("LabInvId")
                         .HasColumnType("int");
 
-                    b.Property<int?>("LabourDcOutgoingSubDcSubId")
-                        .HasColumnType("int");
-
                     b.Property<decimal>("LineBasicAmount")
                         .HasPrecision(18, 4)
                         .HasColumnType("decimal(18,4)");
@@ -17279,7 +17423,7 @@ namespace V.SMART.Shared.Migrations
 
                     b.HasIndex("LabInvId");
 
-                    b.HasIndex("LabourDcOutgoingSubDcSubId");
+                    b.HasIndex("RefDcSubId");
 
                     b.ToTable("LabInvSub");
                 });
@@ -17716,6 +17860,32 @@ namespace V.SMART.Shared.Migrations
 
                     b.Property<decimal>("UtilQty")
                         .HasColumnType("decimal(18,2)");
+
+                    b.ToTable((string)null);
+
+                    b.ToView(null, (string)null);
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.ViewModels.ReportViewModel.AccountsVM.ConfirmationOfAccountsVM", b =>
+                {
+                    b.Property<string>("Date")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal?>("Inflow")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("Outflow")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Particulars")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("RefNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Type")
+                        .HasColumnType("nvarchar(max)");
 
                     b.ToTable((string)null);
 
@@ -19972,8 +20142,8 @@ namespace V.SMART.Shared.Migrations
                     b.Property<decimal?>("GrandTotal")
                         .HasColumnType("decimal(18,2)");
 
-                    b.Property<DateTime?>("InvDate")
-                        .HasColumnType("datetime2");
+                    b.Property<string>("InvDate")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<int>("InvId")
                         .HasColumnType("int");
@@ -19985,6 +20155,26 @@ namespace V.SMART.Shared.Migrations
                         .HasColumnType("decimal(18,2)");
 
                     b.Property<decimal?>("TDSAmount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.ToTable((string)null);
+
+                    b.ToView(null, (string)null);
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel.LabourTrackViewModel.PendingStatementsVM", b =>
+                {
+                    b.Property<int>("CustId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("PartyName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("PendingBalance")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("Total")
                         .HasColumnType("decimal(18,2)");
 
                     b.ToTable((string)null);
@@ -21810,6 +22000,11 @@ namespace V.SMART.Shared.Migrations
                         .HasForeignKey("ProcessId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("V.SMART.Shared.Data.Planning.ComponentRouteCard.RouteCard", "RouteCardS")
+                        .WithMany()
+                        .HasForeignKey("RCId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("V.SMART.Shared.Data.OutSourcing.MaterialReqSub", "MaterialReqSub")
                         .WithMany()
                         .HasForeignKey("RefMReqSubId")
@@ -21818,6 +22013,11 @@ namespace V.SMART.Shared.Migrations
                     b.HasOne("V.SMART.Shared.Data.PurchaseAndSubcontract.Purchase_Quote.PurchaseQuoteSub", "PurchaseQuoteSub")
                         .WithMany()
                         .HasForeignKey("RefQuoteSubId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("V.SMART.Shared.Data.Planning.ComponentRouteCard.RouteCardSub", "RouteCardSub")
+                        .WithMany()
+                        .HasForeignKey("RefRcSubId")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("CostCenter");
@@ -21831,6 +22031,10 @@ namespace V.SMART.Shared.Migrations
                     b.Navigation("PurchPo");
 
                     b.Navigation("PurchaseQuoteSub");
+
+                    b.Navigation("RouteCardS");
+
+                    b.Navigation("RouteCardSub");
                 });
 
             modelBuilder.Entity("V.SMART.Shared.Data.OutSourcing.PurchaseSCN.PurchaseSCN", b =>
@@ -23290,13 +23494,8 @@ namespace V.SMART.Shared.Migrations
                         .IsRequired();
 
                     b.HasOne("V.SMART.Shared.Data.SalesAndLabour.Export.ExpInvSub", "ExpInvSub")
-                        .WithMany()
-                        .HasForeignKey("ExpInvSubId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
-                    b.HasOne("V.SMART.Shared.Data.SalesAndLabour.Export.ExpInvSub", null)
                         .WithMany("CreditNoteSubs")
-                        .HasForeignKey("ExpInvSubId1")
+                        .HasForeignKey("ExpInvSubId")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("V.SMART.Shared.Data.Master.Inventory.Item", "Item")
@@ -23306,22 +23505,12 @@ namespace V.SMART.Shared.Migrations
                         .IsRequired();
 
                     b.HasOne("V.SMART.Shared.Data.SalesAndLabour_Module.LabInvSub", "LabInvSub")
-                        .WithMany()
+                        .WithMany("CreditNoteSubs")
                         .HasForeignKey("LabInvSubId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("V.SMART.Shared.Data.SalesAndLabour_Module.LabInvSub", null)
-                        .WithMany("CreditNoteSubs")
-                        .HasForeignKey("LabInvSubId1")
-                        .OnDelete(DeleteBehavior.Restrict);
-
-                    b.HasOne("V.SMART.Shared.Data.SalesAndLabour.SalesInvoice.MfgInvSub", null)
-                        .WithMany("CreditNoteSubs")
-                        .HasForeignKey("MfgInvSubInvSubId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
                     b.HasOne("V.SMART.Shared.Data.SalesAndLabour.SalesInvoice.MfgInvSub", "MfgInvSub")
-                        .WithMany()
+                        .WithMany("CreditNoteSubs")
                         .HasForeignKey("RefInvSubId")
                         .OnDelete(DeleteBehavior.Restrict);
 
@@ -24111,7 +24300,7 @@ namespace V.SMART.Shared.Migrations
 
                     b.HasOne("V.SMART.Shared.Data.SalesAndLabour.LabourDC.LabourDcOutgoingSub", "LabourDcOutgoingSub")
                         .WithMany()
-                        .HasForeignKey("LabourDcOutgoingSubDcSubId")
+                        .HasForeignKey("RefDcSubId")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("CostCenter");

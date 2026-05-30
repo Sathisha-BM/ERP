@@ -45,6 +45,17 @@ namespace V.SMART.Shared.Data.OutSourcing.PurchasePo
         [ForeignKey(nameof(RefMReqSubId))]
         public virtual MaterialReqSub? MaterialReqSub { get; set; }
 
+   
+        // ===== References =====
+        public int? RCId { get; set; }
+
+        [ForeignKey(nameof(RCId))]
+        public virtual RouteCard? RouteCardS { get; set; }
+
+        public int? RefRcSubId { get; set; }
+
+        [ForeignKey(nameof(RefRcSubId))]
+        public virtual RouteCardSub? RouteCardSub { get; set; }
         public int? ProcessId { get; set; }
         [ForeignKey(nameof(ProcessId))]
         public virtual Process? Process { get; set; }

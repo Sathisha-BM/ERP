@@ -1,5 +1,4 @@
-﻿@page "/DcSubConSCN/create"
-@page "/DcSubConSCN/create/{VendorCode:int}"
+﻿@page "/DcSubConSCN/create/{VendorCode:int}"
 @page "/DcSubConSCN/update/{SCNId:int}"
 
 
@@ -68,6 +67,15 @@ else
 {
     <div class="container-fluid px-2 px-md-5 mt-4">
         <div class="card shadow-sm border-1">
+
+            @if (SubConSCNVMs.SCNCancel)
+            {
+                <div class="cancelWatermark">CANCELLED</div>
+            }
+            else if (SubConSCNVMs.ShortClose)
+            {
+                <div class="cancelWatermark">SHORT CLOSED</div>
+            }
 
             <PageHeader TitleText="@(SubConSCNVMs.SCNId > 0 ? "Update SubContract SCN" : "Create SubContract SCN")"
                         TitleIcon="bi bi-tag"
@@ -168,8 +176,48 @@ else
                             <div class="card h-100 shadow-sm">
 
                                 <!-- Header -->
-                                <div class="card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
+                                @* <div class="card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
                                     <span class="fw-bold fs-6">Store Details</span>
+                                </div> *@
+                                  <div class="card-header equal-card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
+                                    <span class="fw-bold fs-6">SubCon SCN Details</span>
+                                    @if (SubConSCNVMs.SCNId > 0)
+                                    {
+                                   
+                                         <div class="d-flex gap-2">
+                                                <button type="button"
+                                                        class="btn btn-sm rounded-3 @(SubConSCNVMs.SCNCancel ? "btn-success" : "btn-danger")"
+                                                        @onclick="Cancel">
+
+                                                    @if (!SubConSCNVMs.SCNCancel)
+                                                    {
+                                                        <i class="bi bi-x-circle me-1"></i> <span>Cancel</span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <i class="bi bi-arrow-counterclockwise me-1"></i> <span>Revert</span>
+                                                    }
+                                                </button>
+                                              <!-- Short Close / Re-Open -->
+                                                <button type="button"
+                                                    class="btn btn-sm rounded-3 @(SubConSCNVMs.ShortClose ? "btn-success" : "btn-warning")"
+                                                    @onclick="() => AskToShortCloseAsync(SubConSCNVMs)"
+                                                    disabled="@SubConSCNVMs.SCNCancel">
+
+                                                    @if (!SubConSCNVMs.ShortClose)
+                                                    {
+                                                        <i class="bi bi-box-seam me-1"></i>
+                                                        <span>Short Close</span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <i class="bi bi-arrow-counterclockwise me-1"></i>
+                                                        <span>Re-Open</span>
+                                                    }
+                                                </button>
+                                        </div>
+                                    
+                                    }
                                 </div>
 
                                 <div class="card-body">
@@ -681,16 +729,23 @@ else
 
 
 
-            IsSomeItemsTransMade = await subConSCNService.CheckIfTransactionsMadeAsync(
-                                SubConSCNVMs.SubConSCNSubVMs
-                                    .Where(s => s.ItemId.HasValue)
-                                    .Select(s => s.ItemId!.Value)
-                                    .ToList(),
-                                SubConSCNVMs.AddStoreId ?? 0,
-                                screenCode,
-                                SubConSCNVMs.SubConSCNSubVMs
-                                    .Select(s => s.SCNSubId)
-                                    .ToList());
+            // IsSomeItemsTransMade = await subConSCNService.CheckIfTransactionsMadeAsync(
+            //                     SubConSCNVMs.SubConSCNSubVMs
+            //                         .Where(s => s.ItemId.HasValue)
+            //                         .Select(s => s.ItemId!.Value)
+            //                         .ToList(),
+            //                     SubConSCNVMs.AddStoreId ?? 0,
+            //                     screenCode,
+            //                     SubConSCNVMs.SubConSCNSubVMs
+            //                         .Select(s => s.SCNSubId)
+            //                         .ToList());
+
+         IsSomeItemsTransMade =  await subConSCNService.IsSCNTransactionsMatchedAsync(
+                                         scnId,
+                                        SubConSCNVMs,
+                                          SubConSCNVMs.AddStoreId ?? 0,
+                                          screenCode);
+       
         }
         catch (Exception ex)
         {
@@ -699,7 +754,7 @@ else
         }
     }
 
-
+     
 
     private async Task InitializeNewProdScn()
     {
@@ -1169,6 +1224,16 @@ else
                         await OpenModal("Attachments");
                     break;
 
+                case "Cancel":
+                case "Revert":
+                    await CancelSCN();
+                    break;
+            
+                case "ShortClose":
+                    await ShortCloseLabourSCN();
+                    break;
+
+
                 default:
                     await _js.ToastrWarning("Unknown confirmation action.");
                     break;
@@ -1178,6 +1243,108 @@ else
         {
             await LoggingService.LogDeveloperError(ex, $"HandleModalConfirmation failed for action: {confirmation}");
             await _js.ToastrError("An error occurred while processing your action. Please try again.");
+        }
+    }
+    private async Task CancelSCN()
+    {
+        try
+        {
+            isProcessing = true;
+
+            var username = await _userService.GetUsernameAsync();
+            var machine = _userService.MachineName;
+            var ip = _userService.IpAddress;
+
+            if (!SubConSCNVMs.SCNCancel)
+            {
+                SubConSCNVMs.SCNCancel = true;
+                SubConSCNVMs.CancelReason = cancelReason;
+                SubConSCNVMs.CanceledBy = username;
+                await subConSCNService.UpdatedCancelStatusAndAddOrRevertQty(SubConSCNVMs, screenCode);
+
+                await LoggingService.LogUserAction(
+                    UserName: username,
+                    Machine: machine,
+                    IP_Address: ip,
+                    screen: "Labour SCN",
+                    action: $"Cancelled Labour SCN No: {SubConSCNVMs.SCNNo}",
+                    additionalInfo: $"SCN Id: {SubConSCNVMs.SCNId}"
+                );
+
+                await _js.ToastrSuccess("Labour SCN cancelled successfully.");
+            }
+            else
+            {
+                SubConSCNVMs.SCNCancel = false;
+                SubConSCNVMs.CancelDate = null;
+                SubConSCNVMs.CancelReason = string.Empty;
+                SubConSCNVMs.CanceledBy = string.Empty;
+
+                await subConSCNService.UpdatedCancelStatusAndAddOrRevertQty(SubConSCNVMs, screenCode);
+
+                await LoggingService.LogUserAction(
+                    UserName: username,
+                    Machine: machine,
+                    IP_Address: ip,
+                    screen: "Labour SCN",
+                    action: $"Reverted Labour SCN No: {SubConSCNVMs.SCNNo}",
+                    additionalInfo: $"SCN Id: {SubConSCNVMs.SCNId}"
+                );
+
+                await _js.ToastrSuccess("Labour SCN has been reverted successfully.");
+            }
+
+            StateHasChanged();
+        }
+        catch (InvalidOperationException ex)
+        {
+            if (SCNId.HasValue && SCNId > 0)
+                await LoadExistingProdSCN(SCNId.Value);
+
+            await _js.ToastrWarning(ex.Message);
+            await LoggingService.LogDeveloperError(ex, $"CancelSCN failed for SCNId: {SubConSCNVMs.SCNId}");
+        }
+        catch (Exception ex)
+        {
+            await _js.ToastrError("An error occurred while cancelling/reverting the Labour SCN.");
+            await LoggingService.LogDeveloperError(ex, $"Cancel Labour SCN failed for SCNId: {SubConSCNVMs.SCNId}");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+    private async Task ShortCloseLabourSCN()
+    {
+        if (SubConSCNVMs == null)
+        {
+            await _js.ToastrError("No Labour SCN selected.");
+            return;
+        }
+        try
+        {
+            isProcessing = true;
+
+            SubConSCNVMs.ShortClose = !SubConSCNVMs.ShortClose;
+
+            await subConSCNService.UpsertSubConSCNShortCloseAsync(SubConSCNVMs);
+
+            StateHasChanged();
+
+            string msg = SubConSCNVMs.ShortClose
+                 ? "Labour SCN ShortClose Successfully!"
+                 : "Labour SCN ReOpen Successfully!";
+
+            await _js.ToastrSuccess(msg);
+        }
+        catch (Exception ex)
+        {
+            await _js.ToastrError("An error occurred while updating ShortClose");
+            await LoggingService.LogDeveloperError(ex, "Error in ShortClose()");
+        }
+        finally
+        {
+            isProcessing = false;
         }
     }
 
@@ -1433,7 +1600,7 @@ else
 
             if (!SubConSCNVMs.SubConSCNSubVMs.Any())
             {
-                await _js.ToastrError("Cannot save a Production SCN without valid items.");
+                await _js.ToastrError("Cannot save a SubCon SCN without valid items.");
                 return;
             }
 
@@ -1458,16 +1625,16 @@ else
             }
 
             if (isNewProdSCN)
-                await _js.ToastrSuccess("Production SCN saved successfully.");
+                await _js.ToastrSuccess("SubCon SCN saved successfully.");
             else
-                await _js.ToastrSuccess("Production SCN updated successfully.");
+                await _js.ToastrSuccess("SubCon SCN updated successfully.");
 
             _navigationManager.NavigateTo("/subConScnList");
         }
         catch (Exception ex)
         {
             await LoggingService.LogDeveloperError(ex, "UpsertProdSCN failed.");
-            await _js.ToastrError("Error saving Production Component SCN.");
+            await _js.ToastrError("Error saving SubCon SCN.");
         }
         finally
         {
@@ -1495,7 +1662,7 @@ else
                     line.RejQty = 0;
                     line.RewQty = 0;
                     line.BalQty = returnBalQty;
-                    await _js.ToastrWarning($"Qty cannot exceed Production Return Balance Qty ({returnBalQty}).");
+                    await _js.ToastrWarning($"Qty cannot exceed SubCon Return Balance Qty ({returnBalQty}).");
                     return false;
                 }
             }
@@ -1549,7 +1716,7 @@ else
         catch (Exception ex)
         {
             await LoggingService.LogDeveloperError(ex, "ShowProductionReturnDetails failed.");
-            await _js.ToastrError("Error fetching Production Return details.");
+            await _js.ToastrError("Error fetching SubGrn Return details.");
         }
         finally
         {
@@ -1664,6 +1831,135 @@ else
         {
             await LoggingService.LogDeveloperError(ex, "OnProductionReturnSelectedAsync failed.");
             await _js.ToastrError("Error processing selected items.");
+        }
+    }
+     private async Task Cancel()
+    {
+        try
+        {
+            if (!SCNId.HasValue || SCNId == 0)
+            {
+                await _js.ToastrError("Labour SCN cancel is not allowed before saving the Labour SCN.");
+                return;
+            }
+            if (IsSomeItemsTransMade)
+            {
+                await _js.ToastrError("Some Items Transaction Are Made!.. You Can't Cancel the Complete Labour SCN");
+                return;
+            }
+
+            if (SubConSCNVMs.ShortClose)
+            {
+                await _js.ToastrError("Labour SCN  is already short closed. You can't cancel it.");
+                return;
+            }
+
+
+            if(SubConSCNVMs.SCNCancel)
+            {
+                var subs = await subConSCNService.GetSCNSubDetailsBySCNIdAsync(SubConSCNVMs.SCNId);
+
+                if (subs == null || subs.Count == 0)
+                    return;
+
+                foreach (var sub in subs)
+                {
+                    await subConSCNService.ValidateGRNBalanceBeforeRevertAsync(sub);
+
+                }
+            }
+
+            if (!SubConSCNVMs.SCNCancel)
+            {
+                ModalTitle = "Are you sure you want to Cancel this SCN?";
+                btnColor = "btn-danger";
+                btnText = "Yes! Cancel";
+                confirmation = "Cancel";
+                showCancelReasonBox = true;
+            }
+            else
+            {
+                ModalTitle = "Are you sure you want to Revert this SCN?";
+                btnColor = "btn-success";
+                btnText = "Yes! Revert";
+                confirmation = "Revert";
+                showCancelReasonBox = false;
+            }
+
+            await _js.InvokeVoidAsync("ShowConfirmationModal");
+        }
+        catch (InvalidOperationException ex)
+        {
+            SubConSCNVMs = await subConSCNService.GetSubconSCNByIdAsync(SubConSCNVMs.SCNId);
+            await _js.ToastrError( "Cannot revert SCN. Issued quantity exceeds the available GRN balance Qty.");
+            await LoggingService.LogDeveloperError(ex, "Error in Labour SCN  Cancel() method");
+
+        }
+        catch (Exception ex)
+        {
+            await _js.ToastrError("An error occurred while processing the Labour SCN.Cancel method");
+            await LoggingService.LogDeveloperError(ex, "Error in Labour SCN  Cancel() method");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+    private async Task AskToShortCloseAsync(SubConSCNVM SubConSCNVMs)
+    {
+        try
+        {
+            if (SubConSCNVMs == null)
+            {
+                await _js.ToastrError("Invalid Labour SCN selected.");
+                return;
+            }
+
+            if (!SCNId.HasValue || SCNId == 0)
+            {
+                await _js.ToastrError("Labour SCN Short Close is not allowed before saving the Labour SCN.");
+                return;
+            }
+
+            if (SubConSCNVMs.SCNTally)
+            {
+                await _js.ToastrWarning("This Labour SCN is already completed. Short-close or reopen action is not allowed.");
+                return;
+            }
+
+            if (SubConSCNVMs.SCNCancel)
+            {
+                await _js.ToastrWarning("This Labour SCN is already cancelled. Short-close or reopen action is not allowed.");
+                return;
+            }
+
+            if (!SubConSCNVMs.ShortClose)
+            {
+                ModalTitle = "Are you sure you want to Short-Close this Labour SCN?";
+                btnText = "Short Close";
+                btnColor = "btn-danger";
+                confirmation = "ShortClose";
+                showCancelReasonBox = false;
+            }
+            else
+            {
+                showCancelReasonBox = false;
+                ModalTitle = "Do you want to ReOpen this Labour SCN?";
+                btnText = "Open";
+                btnColor = "btn-success";
+                confirmation = "ShortClose";
+            }
+
+            await _js.InvokeVoidAsync("ShowConfirmationModal");
+        }
+        catch (Exception ex)
+        {
+            await _js.ToastrError("An error occurred while AskToShortCloseAsync Labour SCN.");
+            await LoggingService.LogDeveloperError(ex, "Error in AskToShortCloseAsync()");
+        }
+        finally
+        {
+            isProcessing = false;
         }
     }
 

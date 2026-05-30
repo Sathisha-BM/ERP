@@ -79,6 +79,7 @@ namespace V.SMART.Shared.ViewModels.MasterViewModel.InventoryViewModel
         public bool? IsBOM { get; set; }
         public decimal? BomStockQty { get; set; }
 
+        public string? RackNo { get; set; }
         //sns
 
         [Precision(18, 3)]

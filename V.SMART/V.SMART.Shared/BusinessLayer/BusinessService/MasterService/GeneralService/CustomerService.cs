@@ -212,6 +212,67 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.GeneralServ
         }
 
 
+        public async Task<List<CustomerVM>> GetCustomerListAsync(string topic, DateTime fromDate, DateTime toDate)
+        {
+            try
+            {
+                IQueryable<Customer> query;
+
+                // ================= SALES + LABOUR =================
+                if (topic == "Sales")
+                {
+                    query =
+                    (
+                        from c in _unitOfWork.Customers.GetQueryable().AsNoTracking()
+                        join si in _unitOfWork.MfgInvs.GetQueryable().AsNoTracking()
+                            on c.CustId equals si.CustId
+                        where si.InvDate >= fromDate
+                              && si.InvDate < toDate.AddDays(1)
+                        select c
+                    )
+                    .Union
+                    (
+                        from c in _unitOfWork.Customers.GetQueryable().AsNoTracking()
+                        join li in _unitOfWork.LabInvs.GetQueryable().AsNoTracking()
+                            on c.CustId equals li.CustId
+                        where li.LabInvDate >= fromDate
+                              && li.LabInvDate < toDate.AddDays(1)
+                        select c
+                    );
+                }
+
+                // ================= EXPORTS =================
+                else if (topic == "Exports")
+                {
+                    query =
+                    (
+                        from c in _unitOfWork.Customers.GetQueryable().AsNoTracking()
+                        join ei in _unitOfWork.ExpInvs.GetQueryable().AsNoTracking()
+                            on c.CustId equals ei.CustId
+                        where ei.ExpInvDate >= fromDate
+                              && ei.ExpInvDate < toDate.AddDays(1)
+                        select c
+                    );
+                }
+                else
+                {
+                    return new List<CustomerVM>();
+                }
+
+                var customers = await query
+                    .Distinct()
+                    .OrderBy(x => x.CustName)
+                    .ToListAsync();
+
+                return _mapper.Map<List<CustomerVM>>(customers);
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Error loading customer list");
+                throw;
+            }
+        }
+
 
 
     }

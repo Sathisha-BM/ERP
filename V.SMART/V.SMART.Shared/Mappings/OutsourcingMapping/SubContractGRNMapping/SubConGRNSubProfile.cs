@@ -50,7 +50,19 @@ namespace V.SMART.Shared.Mappings.OutsourcingMapping.SubContractGRNMapping
                             ? src.SubConDcOutSub.SubConDcOut.DcDate
                             : (DateTime?)null))
 
-                 .ForMember(dest => dest.RefRCNo,
+                // .ForMember(dest => dest.RefRCNo,
+                //    opt => opt.MapFrom(src =>
+                //        src.RouteCardSubs != null
+                //            ? src.RouteCardSubs.RouteCard.RCNo + "" + src.RouteCardSubs.RouteCard.Suffix
+                //            : string.Empty))
+
+                //.ForMember(dest => dest.RefRcDate,
+                //    opt => opt.MapFrom(src =>
+                //        src.RouteCardSubs != null
+                //            ? src.RouteCardSubs.RouteCard.RCDate
+                //            : (DateTime?)null));
+
+            .ForMember(dest => dest.RefRCNo,
                     opt => opt.MapFrom(src =>
                         src.RouteCardSubs != null
                             ? src.RouteCardSubs.RouteCard.RCNo + "" + src.RouteCardSubs.RouteCard.Suffix
@@ -61,7 +73,6 @@ namespace V.SMART.Shared.Mappings.OutsourcingMapping.SubContractGRNMapping
                         src.RouteCardSubs != null
                             ? src.RouteCardSubs.RouteCard.RCDate
                             : (DateTime?)null));
-
 
             // VM -> Entity
             CreateMap<SubConGRNSubVM, SubConGRNSub>()

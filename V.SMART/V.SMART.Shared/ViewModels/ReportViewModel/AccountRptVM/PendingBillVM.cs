@@ -16,7 +16,7 @@ namespace V.SMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel.LabourT
         // Invoice Details
         public int InvId { get; set; }
         public string? InvNo { get; set; }
-        public DateTime? InvDate { get; set; }
+        public string? InvDate { get; set; }
 
         // Bill Type
         public string? BillType { get; set; }

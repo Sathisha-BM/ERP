@@ -3,6 +3,7 @@
 @using V.SMART.Shared.Pages.OutSourcing_Module_pages.PurchOrSubConPO_Pages
 @using V.SMART.Shared.Pages.OutSourcing_Module_pages.PurchaseSCN_Pages
 @using V.SMART.Shared.Pages.SalesAndLabour_pages.MfgQuote_Pages
+@using V.SMART.Shared.Services.ReportViewer
 @inject IApprovalService _approvalService
 @inject ICommonService _commonService
 @inject CurrentUserService _userService
@@ -11,6 +12,7 @@
 
 @inherits BaseUserRightsComponent
 
+@inject ReportService reportService
 
 @if (ShowDialog && SelectedRecord != null)
 {
@@ -75,6 +77,13 @@
                         <button class="btn btn-danger px-4 mb-2" @onclick="() => IsRejecting = true">
                             <i class="bi bi-x-circle"></i> Reject
                         </button>
+
+                        @if (SelectedType == "PO")
+                        {
+                            <button class="btn btn-success px-4 me-2 mb-2" @onclick="GenerateAndOpenPdf">
+                                <i class="bi bi-check-circle"></i> Print Preview
+                            </button>
+                        }
                     }
                     else
                     {
@@ -412,6 +421,9 @@ else
     private UserAuthority UserAuthority;
     private string currentuser;
 
+    
+    private string? pdfBase64;
+
     private List<PageHeader.BreadcrumbItem> ApprovalScreen = new()
     {
         new() { Text = "Planning" },
@@ -664,6 +676,39 @@ else
         {
             await _loggingService.LogDeveloperError(ex, "Error in bulk reject");
             await _js.ToastrError("Unexpected error occurred while rejecting.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task GenerateAndOpenPdf()
+    {
+        try
+        {
+            isProcessing = true;
+            pdfBase64 = null;
+
+            var pdfBytes = await reportService.Generate_Report(SelectedRecord.ID, "PurchaseOrder.frx", "PoId", false, "Purchase Order", "Sp_Print_PurchasePo");
+
+            if (pdfBytes == null || pdfBytes.Length == 0)
+            {
+                await _js.ToastrError("PDF generation failed.");
+                return;
+            }
+
+            pdfBase64 = Convert.ToBase64String(pdfBytes);
+            await _js.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
+        }
+        catch (InvalidOperationException ex)
+        {
+            await _js.ToastrError(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            await _loggingService.LogDeveloperError(ex, "Error in GenerateAndOpenPdf Purchase Order");
+            await _js.ToastrError("An unexpected error occurred while generating the PDF in Purchase Order.");
         }
         finally
         {

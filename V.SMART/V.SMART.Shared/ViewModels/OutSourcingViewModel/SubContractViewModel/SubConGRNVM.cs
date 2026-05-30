@@ -73,6 +73,8 @@ namespace V.SMART.Shared.ViewModels.OutSourcingViewModel.SubContractViewModel
 
         public string? ModifiedBy { get; set; }
         public DateTime? ModifiedDate { get; set; }
+        public bool IsWithoutPoDc { get; set; } = false;
+
 
         [MinLength(1, ErrorMessage = "At least one Sub Contract GRN item is required.")]
         [ValidateComplexType]

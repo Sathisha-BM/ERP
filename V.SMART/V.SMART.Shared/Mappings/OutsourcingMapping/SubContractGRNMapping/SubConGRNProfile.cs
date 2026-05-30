@@ -27,7 +27,8 @@ namespace V.SMART.Shared.Mappings.OutsourcingMapping.SubContractGRNMapping
                 .ForMember(dest => dest.StoreName, opt => opt.MapFrom(src => src.AddStore != null ? src.AddStore.StoreName : null))
 
                 .ForMember(dest => dest.NoOfItems, opt => opt.MapFrom(src => src.SubConGRNSubs.Count))
-
+                  .ForMember(dest => dest.IsReturn,
+                             opt => opt.MapFrom(src => src.Return))
                 // Child Collection
                 .ForMember(dest => dest.SubConGRNSubVMs, opt => opt.MapFrom(src => src.SubConGRNSubs))
                 .ForMember(dest => dest.SubConGRNTrackVMs, opt => opt.MapFrom(src => src.SubConGRNTracks));

@@ -23,6 +23,10 @@ namespace V.SMART.Shared.ViewModels.ReportViewModel.LabourStatusVM
 
         public string? InvoiceStatus { get; set; }
 
+        public string? RefPoDate { get; set; }
+        public string? RefPoNo { get; set; }
+
+        public long LineNo { get; set; }
         public string? ItemCode { get; set; }
         public string? ItemName { get; set; }
         public string? ItemSpecification { get; set; }

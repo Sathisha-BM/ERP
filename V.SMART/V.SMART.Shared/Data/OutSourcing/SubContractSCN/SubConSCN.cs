@@ -44,6 +44,9 @@ namespace V.SMART.Shared.Data.OutSourcing.SubContractSCN
         public virtual Store? IssueStore { get; set; }
 
         public bool SCNCancel { get; set; } = false;
+        public DateTime? CancelDate { get; set; }
+        public string? CanceledBy { get; set; } = string.Empty;
+        public bool ShortClose { get; set; } = false;
 
         public bool SCNTally { get; set; } = false;
 
@@ -56,6 +59,7 @@ namespace V.SMART.Shared.Data.OutSourcing.SubContractSCN
         [MaxLength(50)]
         public string? CreatedBy { get; set; }
         public DateTime CreatedDate { get; set; }
+
 
         [MaxLength(50)]
         public string? ModifiedBy { get; set; }

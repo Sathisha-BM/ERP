@@ -1,4 +1,11 @@
 ﻿using AutoMapper;
+using DocumentFormat.OpenXml.Vml.Office;
+using Microsoft.EntityFrameworkCore;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInventoryService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.ISubContractSCNService;
@@ -11,12 +18,6 @@ using V.SMART.Shared.Services;
 using V.SMART.Shared.ViewModels;
 using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
 using V.SMART.Shared.ViewModels.OutSourcingViewModel.SubContractViewModel;
-using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using static V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubContractSCNService.SubConSCNService;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubContractSCNService
@@ -203,55 +204,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                                     (string.IsNullOrEmpty(part2) || x.Suffix.Contains(part2))
                                 );
                             }
-                    case "RefGRNNo":
-                        {
-                            string input = val;
-                            if (string.IsNullOrEmpty(input))
-                                return query;
 
-                            string part1 = input;
-                            string part2 = "";
-
-                            int slashIndex = input.IndexOf('/');
-
-                            if (slashIndex > -1)
-                            {
-                                part1 = input.Substring(0, slashIndex).Trim();
-                                part2 = input.Substring(slashIndex + 1).Trim(); // FIXED
-                            }
-
-                            return query.Where(x =>
-                                x.SubConSCNSubs.Any(s =>
-                                    (string.IsNullOrEmpty(part1) || s.SubConGRNSub.SubConGRNs.GRNNo.StartsWith(part1)) &&
-                                    (string.IsNullOrEmpty(part2) || s.SubConGRNSub.SubConGRNs.Suffix.Contains(part2))
-                                )
-                            );
-                        }
-                    case "RCNo":
-                        {
-                            string input = val;
-                            if (string.IsNullOrEmpty(input))
-                                return query;
-
-                            string part1 = input;
-                            string part2 = "";
-
-                            int slashIndex = input.IndexOf('/');
-
-                            if (slashIndex > -1)
-                            {
-                                part1 = input.Substring(0, slashIndex).Trim();
-                                part2 = input.Substring(slashIndex + 1).Trim(); // FIXED
-                            }
-
-                            return query.Where(x =>
-                                x.SubConSCNSubs.Any(s =>
-                                    (string.IsNullOrEmpty(part1) || s.RouteCardSub.RouteCard.RCNo.StartsWith(part1)) &&
-                                    (string.IsNullOrEmpty(part2) || s.RouteCardSub.RouteCard.Suffix.Contains(part2))
-                                )
-                            );
-                        }
-                    case "ItemCode":
+                        case "ItemCode":
                             return query.Where(x => x.SubConSCNSubs
                                 .Any(s => s.Item.ItemCode.Contains(val)));
 
@@ -265,10 +219,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                         case "CreatedBy":
                             return query.Where(x => x.CreatedBy.Contains(val));
 
-                    case "Status":
-                        return ApplyStatusFilter(query, val);
-
-                    case "FromDate":
+                        case "FromDate":
                             if (DateTime.TryParse(val, out var fromDate))
                                 return query.Where(x => x.SCNDateNow >= fromDate);
                             break;
@@ -277,55 +228,132 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                             if (DateTime.TryParse(val, out var toDate))
                                 return query.Where(x => x.SCNDateNow <= toDate);
                             break;
-                    }
+                        case "Status":
+                             return ApplyStatusFilter(query, val.ToString());
+                }
 
                     return query;
                 }
-
-                private static IQueryable<SubConSCN> ApplyStatusFilter(
-                    IQueryable<SubConSCN> query, string status)
-                {
-                    return status switch
-                    {
-                        "Completed" => query.Where(x => x.SCNTally == true),
-                        "Pending" => query.Where(x => x.SCNTally == false),
-                        _ => query
-                    };
-                }
-            }
-
-            public async Task<(bool CanDelete, string Message)> CanDeleteProductionSCNAssyAsync(int scnId, int screenCode)
+            private static IQueryable<SubConSCN> ApplyStatusFilter(
+            IQueryable<SubConSCN> query, string status)
             {
                 try
                 {
-                    var scnSubIds = await _unitOfWork.SubConSCNSubs
-                                       .GetQueryable()
-                                       .Where(s => s.SCNId == scnId)
-                                       .Select(s => s.SCNSubId)
-                                       .ToListAsync();
+                    return status switch
+                    {
+                        "Completed" =>
+                            query.Where(x => x.SCNCancel),
 
-                    if (!scnSubIds.Any())
-                        return (true, "Production SCN can be safely deleted (no sub-items found).");
+                        "Pending" =>
+                            query.Where(x =>
+                                !x.SCNTally &&
+                                !x.SCNCancel &&
+                                !x.ShortClose),
 
-                    var usedStock = await _unitOfWork.StockAdds.GetQueryable()
-                        .Where(sa =>
-                            scnSubIds.Contains(sa.SubItemRefID) &&
-                            sa.ScreenCode == screenCode &&
-                            sa.BalQty < sa.AddQty)
-                        .AnyAsync();
+                        "Cancelled" =>
+                            query.Where(x => x.SCNCancel),
 
-                    if (usedStock)
-                        return (false, "Cannot delete Prouction SCN Assembly. Some sub-items have already been transacted/issued.");
+                        "Short Closed" =>
+                            query.Where(x => x.ShortClose),
 
-                    return (true, "Production SCN Assembly can be safely deleted.");
-
+                        _ => query
+                    };
                 }
-                catch (Exception ex)
+                catch
                 {
-                    await _logs.LogDeveloperError(ex, $"Error in CanDeleteProductionSCNAssyAsync for SCNId: {scnId}");
-                    throw new Exception("Error checking Production SCN Assy delete eligibility", ex);
+                    return query;
                 }
             }
+        }
+        public async Task<(bool CanDelete, string Message)> CanDeleteSubConSCNAsync(int SCNId, int screenCode, string refNo)
+        {
+            try
+            {
+                var SubConSCN = await _unitOfWork.SubConSCNs
+                              .GetQueryable()
+                              .Include(e => e.SubConSCNSubs)
+                              .Where(e => e.SCNId == SCNId).FirstOrDefaultAsync();
+
+                if (SubConSCN == null)
+                    return (true, "SubCon SCN can be safely deleted.");
+
+                var ScnSubIds = SubConSCN.SubConSCNSubs
+                    .Select(es => es.SCNSubId)
+                    .ToList();
+
+                bool hasPo = await _unitOfWork.SubConInvSubs
+                    .GetQueryable()
+                    .AnyAsync(qs =>
+                        qs.RefSCNSubId.HasValue &&
+                        ScnSubIds.Contains(qs.RefSCNSubId.Value));
+
+                if (hasPo)
+                    return (false, "Cannot delete this subcon SCN as a SubCon Invoice exists.");
+
+                if (SubConSCN.SCNCancel || SubConSCN.ShortClose)
+                    return (false, "Cannot delete this subcon SCN as it is Cancelled or Short-Closed.");
+
+
+          
+
+                var SCNSubIds = await _unitOfWork.SubConSCNSubs
+                    .GetQueryable()
+                    .Where(s => s.SCNId == SCNId)
+                    .Select(s => s.SCNSubId)
+                    .ToListAsync();
+
+                var usedStock = await _unitOfWork.StockAdds.GetQueryable()
+                    .Where(sa =>
+                        SCNSubIds.Contains(sa.SubItemRefID) &&
+                        sa.ScreenCode == screenCode && sa.RefNo == refNo &&
+                        sa.BalQty < sa.AddQty)
+                    .AnyAsync();
+
+                if (usedStock)
+                    return (false, "Cannot delete subcon SCN. Some sub-items have already been transacted/issued.");
+
+                return (true, "subcon SCN can be safely deleted.");
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error in ToCheckStockQtyIssued for SCNId: {SCNId}");
+                throw new Exception("Error checking subcon delete eligibility", ex);
+            }
+        }
+
+
+        //public async Task<(bool CanDelete, string Message)> CanDeleteProductionSCNAssyAsync(int scnId, int screenCode)
+        //    {
+        //        try
+        //        {
+        //            var scnSubIds = await _unitOfWork.SubConSCNSubs
+        //                               .GetQueryable()
+        //                               .Where(s => s.SCNId == scnId)
+        //                               .Select(s => s.SCNSubId)
+        //                               .ToListAsync();
+
+        //            if (!scnSubIds.Any())
+        //                return (true, "Production SCN can be safely deleted (no sub-items found).");
+
+        //            var usedStock = await _unitOfWork.StockAdds.GetQueryable()
+        //                .Where(sa =>
+        //                    scnSubIds.Contains(sa.SubItemRefID) &&
+        //                    sa.ScreenCode == screenCode &&
+        //                    sa.BalQty < sa.AddQty)
+        //                .AnyAsync();
+
+        //            if (usedStock)
+        //                return (false, "Cannot delete Prouction SCN Assembly. Some sub-items have already been transacted/issued.");
+
+        //            return (true, "Production SCN Assembly can be safely deleted.");
+
+        //        }
+        //        catch (Exception ex)
+        //        {
+        //            await _logs.LogDeveloperError(ex, $"Error in CanDeleteProductionSCNAssyAsync for SCNId: {scnId}");
+        //            throw new Exception("Error checking Production SCN Assy delete eligibility", ex);
+        //        }
+        //    }
 
             public async Task<bool> DeleteProdAssySCNBySCNIdAsync(int scnId, int screenCode)
             {
@@ -353,7 +381,14 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                             var totQty = sub.AccQty + sub.RejQty + sub.RewQty;
                             await AdjustReturnCompBalanceAsync(sub.RefGRNSubId, totQty, 0, "Production SCN Assembly delete");
                         }
-                    }
+                        if (sub.RcSubId.GetValueOrDefault() > 0)
+                        {
+                            await SyncRCSubProcessQtyAsync(sub.RcSubId,
+                                                            sub.AccQty, sub.RejQty, sub.RewQty,0,0,0,
+                                                            "QC Deleted");
+
+                        }
+                }
 
 
                     var ProductionScnAssy = await _unitOfWork.SubConSCNs.GetAsync(scnId);
@@ -419,40 +454,91 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
 
 
 
-            public async Task<bool> CheckIfTransactionsMadeAsync(
-                    List<int> itemIds,
-                    int storeId,
-                    int screenCode,
-                    List<int> refSubItemIds)
+
+        public async Task<bool> IsSCNTransactionsMatchedAsync(
+     int scnId,
+     SubConSCNVM scnVms,
+     int storeId,
+     int screenCode)
+        {
+            try
             {
-                if (itemIds == null || !itemIds.Any() ||
-                    storeId <= 0 || screenCode <= 0 ||
-                    refSubItemIds == null || !refSubItemIds.Any())
+                // Get all SCN SubIds
+                var scnSubIds = await _unitOfWork.SubConSCNSubs
+                    .GetQueryable()
+                    .Where(x => x.SCNId == scnId)
+                    .Select(x => x.SCNSubId)
+                    .ToListAsync();
+
+                if (!scnSubIds.Any())
                     return false;
 
-                try
+                // -------------------------------
+                // 1️⃣ Check SubCon Invoice references
+                // -------------------------------
+                var hasInvTransactions = await _unitOfWork.SubConInvSubs
+                    .GetQueryable()
+                    .AnyAsync(x =>
+                        x.RefSCNSubId.HasValue &&
+                        scnSubIds.Contains(x.RefSCNSubId.Value));
+
+                // -------------------------------
+                // 2️⃣ Check Stock Transactions
+                // -------------------------------
+                var itemIds = scnVms?.SubConSCNSubVMs?
+                    .Select(x => x.ItemId)
+                    .Distinct()
+                    .ToList();
+
+                var hasStockTransactions = false;
+
+                if (itemIds != null && itemIds.Any())
                 {
-                    // 🔹 Single query to check if any stock AddQty != BalQty
-                    var anyTransaction = await _unitOfWork.StockAdds.GetQueryable()
-                        .Where(s =>
+                    hasStockTransactions = await _unitOfWork.StockAdds
+                        .GetQueryable()
+                        .AnyAsync(s =>
                             itemIds.Contains(s.ItemId) &&
                             s.StoreId == storeId &&
                             s.ScreenCode == screenCode &&
-                            refSubItemIds.Contains(s.SubItemRefID) &&
-                            s.AddQty != s.BalQty)
-                        .AnyAsync();
-
-                    return anyTransaction;
+                            scnSubIds.Contains(s.SubItemRefID) &&
+                            s.AddQty != s.BalQty);
                 }
-                catch (Exception ex)
+
+                // -------------------------------
+                // 3️⃣ Quantity mismatch check
+                // -------------------------------
+                bool qtyMismatch = false;
+
+                var list = scnVms?.SubConSCNSubVMs;
+
+                if (list != null && list.Any())
                 {
-                    await _logs.LogDeveloperError(ex,
-                        $"Error checking transactions for StoreId: {storeId}, ScreenCode: {screenCode}");
-                    throw new InvalidOperationException("Failed to verify transaction status. Please try again.");
-                }
-            }
+                    decimal totalQty = list.Sum(x => x.AccQty ?? 0);
+                    decimal totalBalQty = list.Sum(x => x.BalQty);
 
-            public async Task<SubConSCNVM?> GetProductionSCNByScnIdAsync(int scnId)
+                    qtyMismatch = totalQty != totalBalQty;
+                }
+
+                // -------------------------------
+                // Final Result
+                // -------------------------------
+                return hasInvTransactions ||
+                       hasStockTransactions ||
+                       qtyMismatch;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(
+                    ex,
+                    $"Error while checking SCN transactions for SCNId: {scnId}");
+
+                throw new InvalidOperationException(
+                    "Failed to verify SCN transaction status.",
+                    ex);
+            }
+        }
+
+        public async Task<SubConSCNVM?> GetProductionSCNByScnIdAsync(int scnId)
             {
                 try
                 {
@@ -525,15 +611,37 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                     throw new InvalidOperationException("Failed to retrieve Production SCN sub-items. Please try again.");
                 }
             }
+        public async Task<List<SubConSCNSub>> GetSCNSubDetailsBySCNIdAsync(int scnId)
+        {
+            try
+            {
+                var subs = await _unitOfWork.SubConSCNSubs
+                                 .GetQueryable()
+                                 .Where(s => s.SCNId== scnId)
+                                 .OrderBy(s => s.SlNo)
+                                 .AsNoTracking()
+                                 .AsSplitQuery()
+                                 .ToListAsync();
 
-            public async Task<string> GetSCNNumberAsync(string suffix)
+                return subs;
+
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error fetching SubCon SCN items for SCNId: {scnId}");
+                throw new InvalidOperationException("Failed to retrieve Suncon SCN sub-items. Please try again.");
+            }
+        }
+
+
+        public async Task<string> GetSCNNumberAsync(string suffix)
             {
                 try
                 {
                     var lastQuote = await _unitOfWork.SubConSCNs
                         .GetQueryable()
                         .Where(q => q.Suffix == suffix)
-                        .OrderByDescending(q =>Convert.ToInt32(q.SCNNo))
+                        .OrderByDescending(q => q.SCNNo)
                         .FirstOrDefaultAsync();
 
                     int nextNumber = 1;
@@ -723,7 +831,27 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
 
                     await _unitOfWork.RouteCardSubs.UpdateAsync(routeCardProcess);
                     await _unitOfWork.SaveAsync();
-                }
+
+                    if ( routeCardProcess.RCId > 0)
+                    {
+                        var rc = await _unitOfWork.RouteCards.GetAsync(routeCardProcess.RCId);
+
+                        if (rc != null)
+                        {
+                            bool isProcessCompleted =
+                                routeCardProcess.IsFinalProcess &&
+                                routeCardProcess.TotalQty ==
+                                (routeCardProcess.AccQty + routeCardProcess.RejQty + routeCardProcess.RewQty) &&
+                                routeCardProcess.BalQty == 0;
+
+                            rc.RcStatus = isProcessCompleted ? (byte)2 : (byte)1; // 2 completed  // 1 inProgress
+
+                            await _unitOfWork.RouteCards.UpdateAsync(rc);
+                            await _unitOfWork.SaveAsync();
+                        }
+                    }
+
+            }
                 catch (InvalidOperationException ex)
                 {
                     await _logs.LogDeveloperError(ex, $"[SyncRCSubProcessQtyAsync] Validation failed in {context}");
@@ -979,7 +1107,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
 
                     var totalBalQty = await _unitOfWork.SubConGRNSubs
                         .GetQueryable()
-                        .Where(e => e.GRNId == CompReturnSub.GRNId)
+                        .Where(e => e.GRNId == CompReturnSub.GRNId && e.TransType=="In")
                         .SumAsync(e => e.BalQty);
 
                     var productionReturnComp = await _unitOfWork.SubConGRNs.GetAsync(CompReturnSub.GRNId);
@@ -1122,7 +1250,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                                           on e.GRNId equals es.GRNId
                                       where !e.GRNTally
                                             && es.BalQty > 0
-                                            && !e.Rejection
+                                            && !e.Rejection && !e.Cancel && !e.ShortClose
                                             && !e.Return && e.VendorCode == vendorCode && es.TransType == "In"
 
                                       select new
@@ -1338,6 +1466,195 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
         }
         public async Task<VendorVM?> GetVendorByIdAsync(int vendorCode)
                 => await _commonService.GetVendorByVenerCodeAsync(vendorCode);
+        public async Task UpdatedCancelStatusAndAddOrRevertQty(SubConSCNVM scnVM, int screenCode)
+        {
+            using var transaction = await _unitOfWork.BeginTransactionAsync();
+            try
+            {
+                var existingSCN = await _unitOfWork.SubConSCNs.GetAsync(scnVM.SCNId);
+                if (existingSCN == null)
+                    throw new InvalidOperationException("SubCon SCN not found.");
+
+                var subs = await _unitOfWork.SubConSCNSubs
+                    .GetQueryable()
+                    .Where(s => s.SCNId == scnVM.SCNId)
+                    .ToListAsync();
+
+                if (!scnVM.SCNCancel)
+                {
+                    foreach (var sub in subs)
+                    {
+                        await ValidateGRNBalanceBeforeRevertAsync(sub);
+                    }
+                }
+
+                existingSCN.SCNCancel = scnVM.SCNCancel;
+                existingSCN.CancelReason = scnVM.CancelReason;
+                existingSCN.CancelDate = scnVM.CancelDate;
+                existingSCN.CanceledBy = scnVM.CanceledBy;
+
+                await _unitOfWork.SubConSCNs.UpdateAsync(existingSCN);
+                await _unitOfWork.SaveAsync();
+
+                foreach (var sub in subs)
+                {
+                    if (existingSCN.SCNCancel)
+                    {
+                        await DeleteStockIssueAndTrackAsync(sub.SCNSubId, sub.ItemId, screenCode);
+                        await DeleteStockAddAsync(sub.SCNSubId, sub.ItemId, screenCode);
+
+                        if (sub.RefGRNSubId > 0)
+                        {
+                            var totQty = sub.AccQty + sub.RejQty + sub.RewQty;
+                            await AdjustReturnCompBalanceAsync(sub.RefGRNSubId, totQty, 0, "Production SCN Assembly delete");
+                        }
+                        if (sub.RcSubId.GetValueOrDefault() > 0)
+                        {
+                            await SyncRCSubProcessQtyAsync(sub.RcSubId,
+                                                            sub.AccQty, sub.RejQty, sub.RewQty, 0, 0, 0,
+                                                            "QC Deleted");
+
+                        }
+                    }
+                    else
+                    {
+                        if (sub.RefGRNSubId > 0)
+                        {
+                            var totQty = sub.AccQty + sub.RejQty + sub.RewQty;
+                            await AdjustReturnCompBalanceAsync(sub.RefGRNSubId, 0, totQty, "Production SCN Component Creation");
+
+                            //Issue From DifferStore
+                            await _stockManagerService.IssueOrUpdateStockAsync(sub.ItemId, existingSCN.IssueStoreId.Value, sub.AccQty,
+                                sub.UnitPrice, null, screenCode, sub.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, sub.RcSubId, allowMultipleIssue: true);
+
+                            //Add To Differ Store
+                            await _stockManagerService.AddOrUpdateStockAsync(sub.ItemId, existingSCN.AddStoreId.Value, sub.AccQty,
+                                sub.UnitPrice, null, screenCode, sub.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, sub.Remark, sub.RcSubId, allowMultipleAdd: true);
+
+                            if (sub.RejQty > 0)
+                            {
+                                await _stockManagerService.IssueOrUpdateStockAsync(sub.ItemId, existingSCN.IssueStoreId.Value, sub.RejQty,
+                                sub.UnitPrice, null, screenCode, sub.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, sub.RcSubId, allowMultipleIssue: true);
+
+                                await _stockManagerService.AddOrUpdateStockAsync(sub.ItemId, 6, sub.RejQty,
+                                    sub.UnitPrice, null, screenCode, sub.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, $"RejReason: {sub.RejReason}", sub.RcSubId, allowMultipleAdd: true);
+                            }
+
+                            if (sub.RewQty > 0)
+                            {
+                                await _stockManagerService.IssueOrUpdateStockAsync(sub.ItemId, existingSCN.IssueStoreId.Value, sub.RewQty,
+                                sub.UnitPrice, null, screenCode, sub.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, sub.RcSubId, allowMultipleIssue: true);
+
+                                await _stockManagerService.AddOrUpdateStockAsync(sub.ItemId, 7, sub.RewQty,
+                                    sub.UnitPrice, null, screenCode, sub.SCNSubId, existingSCN.SCNNo, existingSCN.SCNDate, $"RewReason: {sub.RewReason}", sub.RcSubId, allowMultipleAdd: true);
+                            }
+
+                        }
+
+                        if (sub.RcSubId.GetValueOrDefault() > 0)
+                        {
+                            await SyncRCSubProcessQtyAsync(sub.RcSubId,
+                                                            0, 0, 0,
+                                                            sub.AccQty, sub.RejQty, sub.RewQty,
+                                                            "QC Create");
+
+                        }
+                    }
+                }
+
+                await transaction.CommitAsync();
+                scnVM = await GetProductionSCNByScnIdAsync(scnVM.SCNId);
+            }
+            catch (InvalidOperationException ex)
+            {
+                scnVM = await GetProductionSCNByScnIdAsync(scnVM.SCNId);
+                await transaction.RollbackAsync();
+                await _logs.LogDeveloperError(ex, "[UpdatedCancelStatusAndAddOrRevertQty] Validation issue");
+                throw;
+            }
+            catch (Exception ex)
+            {
+                await transaction.RollbackAsync();
+                await _logs.LogDeveloperError(ex, "[UpdatedCancelStatusAndAddOrRevertQty] Unexpected error");
+                throw new InvalidOperationException("Failed to update cancel/revert status. Please contact support.");
+            }
+        }
+        public async Task UpsertSubConSCNShortCloseAsync(SubConSCNVM SubConSCNVMs)
+        {
+            using var transaction = await _unitOfWork.BeginTransactionAsync();
+
+            try
+            {
+                var existingGRN = await _unitOfWork.SubConSCNs.GetAsync(SubConSCNVMs.SCNId);
+                if (existingGRN == null)
+                    throw new InvalidOperationException("SubConSCN not found.");
+
+                existingGRN.ShortClose = SubConSCNVMs.ShortClose;
+
+                await _unitOfWork.SubConSCNs.UpdateAsync(existingGRN);
+                await _unitOfWork.SaveAsync();
+
+                await UpdateSubConSCNTallyStatusAsync(SubConSCNVMs.SCNId);
+
+                await transaction.CommitAsync();
+            }
+            catch (InvalidOperationException ex)
+            {
+                await transaction.RollbackAsync();
+                await _logs.LogDeveloperError(ex, "[UpsertlabourGRNShortCloseAsync] Validation issue");
+
+            }
+            catch (Exception ex)
+            {
+                await transaction.RollbackAsync();
+                await _logs.LogDeveloperError(ex, "[UpsertlabourGRNShortCloseAsync] Unexpected error");
+
+            }
+        }
+        public async Task UpdateSubConSCNTallyStatusAsync(int SCNId)
+        {
+            try
+            {
+                decimal totalBalQty = await _unitOfWork.SubConSCNSubs
+                    .GetQueryable()
+                    .Where(x => x.SCNId == SCNId)
+                    .SumAsync(x => (decimal?)x.BalQty) ?? 0;
+
+                var SCN = await _unitOfWork.SubConSCNs.GetAsync(SCNId);
+                if (SCN == null)
+                    return;
+
+                if (SCN.ShortClose || SCN.SCNCancel)
+                    return;
+
+                SCN.SCNCancel = (totalBalQty == 0);
+
+                await _unitOfWork.SubConSCNs.UpdateAsync(SCN);
+                await _unitOfWork.SaveAsync();
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"[UpdateSubConSCNTallyStatusAsync] Error updating SCNID {SCNId}");
+
+            }
+        }
+        public async Task ValidateGRNBalanceBeforeRevertAsync(SubConSCNSub sub)
+        {
+            if (sub.RefGRNSubId.GetValueOrDefault() <= 0)
+                return;
+
+            var entity = await _unitOfWork.SubConGRNSubs.GetAsync(sub.RefGRNSubId ?? 0);
+            if (entity == null)
+                throw new InvalidOperationException($"SubCon GRN not found for RefGRNSubId: {sub.RefGRNSubId}");
+
+            if (entity.BalQty < sub.AccQty && entity.TransType == "In")
+            {
+                throw new InvalidOperationException($"Cannot revert because GRN balance ({entity.BalQty}) is less than required quantity ({sub.AccQty}).");
+            }
+
+        }
+       
+
 
 
     }

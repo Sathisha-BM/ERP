@@ -108,16 +108,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
 
                 bool hasTransactions = false;
 
-                if (grnSubIds != null && grnSubIds.Any())
-                {
-                    hasTransactions = await _unitOfWork.PurchaseSCNSubs
-                        .GetQueryable()
-                        .AnyAsync(pqs => grnSubIds.Contains(pqs.RefGRNSubId.Value));
-                }
-
-                // ============================
-                // CONDITION 2: Check Stock Used (BalQty < AddQty)
-                // ============================
+                
                 bool stockUsed = await _unitOfWork.StockAdds
                     .GetQueryable()
                     .AnyAsync(sa =>
@@ -125,9 +116,6 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                         sa.BalQty < sa.AddQty
                     );
 
-                // ============================
-                // CONDITION 3: Compare Qty & BalQty
-                // ============================
                 bool qtyMismatch = false;
 
                 var list = PurchGRNVMs?.PurchaseGRNSubVMs;
@@ -145,9 +133,6 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                     qtyMismatch = totalQty != totalBalQty;
                 }
 
-                // ============================
-                // RESULT: If ANY condition true
-                // ============================
                 return hasTransactions || qtyMismatch;
             }
             catch (Exception ex)

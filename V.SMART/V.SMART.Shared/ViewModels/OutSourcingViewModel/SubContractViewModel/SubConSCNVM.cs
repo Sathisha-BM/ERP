@@ -64,6 +64,11 @@ namespace V.SMART.Shared.ViewModels.OutSourcingViewModel.SubContractViewModel
         public string? ModifiedBy { get; set; }
         public DateTime? ModifiedDate { get; set; }
 
+        public DateTime? CancelDate { get; set; }
+
+        public string? CanceledBy { get; set; } = string.Empty;
+        public bool ShortClose { get; set; } = false;
+
         [MinLength(1, ErrorMessage = "At least one Sub Contract SCN item is required.")]
         [ValidateComplexType]
         public List<SubConSCNSubVM> SubConSCNSubVMs { get; set; } = new();

@@ -65,17 +65,28 @@
 
   <ItemGroup>
     <Folder Include="BusinessLayer\BusinessService\IBusinessService\IInspectionService\" />
+    <Folder Include="BusinessLayer\BusinessService\IBusinessService\IReportService\IHistory_Service\" />
+    <Folder Include="BusinessLayer\BusinessService\IBusinessService\IReportService\IIssueSummaryService\" />
+    <Folder Include="BusinessLayer\BusinessService\IBusinessService\IReportService\ITaxDetailsService\" />
     <Folder Include="BusinessLayer\BusinessService\IBusinessService\IServiceBillService\" />
+    <Folder Include="BusinessLayer\BusinessService\ReportService\History_Service\" />
+    <Folder Include="BusinessLayer\BusinessService\ReportService\IssueSummaryService\" />
+    <Folder Include="BusinessLayer\BusinessService\ReportService\TaxDetailsService\" />
     <Folder Include="BusinessLayer\BusinessService\ServiceBillService\" />
     <Folder Include="Data\Inspection\DefectInfo\" />
     <Folder Include="Pages\Inspection_Pages\" />
     <Folder Include="Pages\Report_Module_Pages\AccountsRpt_Pages\" />
+    <Folder Include="Pages\Report_Module_Pages\History_Pages\" />
+    <Folder Include="Pages\Report_Module_Pages\TaxDet_Pages\" />
     <Folder Include="Pages\Report_Module_Pages\PoPending_Pages\" />
     <Folder Include="Repository\InspectionRepository\" />
     <Folder Include="Repository\IRepository\IInspectionRepository\" />
     <Folder Include="Services\IService\" />
     <Folder Include="ViewModels\InspectionViewModel\" />
     <Folder Include="ViewModels\ReportViewModel\AccountRptVM\" />
+    <Folder Include="ViewModels\ReportViewModel\HistoryVM\" />
+    <Folder Include="ViewModels\ReportViewModel\IssueSummaryVM\" />
+    <Folder Include="ViewModels\ReportViewModel\TaxDetailsVM\" />
     <Folder Include="ViewModels\ReportViewModel\TrakReportsViewModel\PoPendingModel\" />
     <Folder Include="wwwroot\templates\default\" />
     <Folder Include="wwwroot\templates\acucom.bhargavisofttech.co.in\" />

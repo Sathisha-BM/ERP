@@ -6,6 +6,7 @@ using System.ComponentModel.DataAnnotations;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using DocumentFormat.OpenXml.Drawing;
 
 namespace V.SMART.Shared.ViewModels.OutSourcingViewModel.PurchPoVM
 {
@@ -17,12 +18,11 @@ namespace V.SMART.Shared.ViewModels.OutSourcingViewModel.PurchPoVM
         [Required(ErrorMessage = "Please select PO Type (Manufacturing / Labour).")]
         public bool PurchORSubCon { get; set; } = true;
 
-        public bool? IsServiceBill { get; set; } = false;
-
         [Required(ErrorMessage = "Vendor is required.")]
         [Range(1, int.MaxValue, ErrorMessage = "Please select a valid Vendor.")]
         public int VendorCode { get; set; }
 
+        public bool? IsServiceBill { get; set; } = false;
         public string? VendorName { get; set; }
         public string? VendorAddress { get; set; }
         public string? VendorPhoneNo { get; set; }
@@ -202,6 +202,7 @@ namespace V.SMART.Shared.ViewModels.OutSourcingViewModel.PurchPoVM
 
         public int? TermsId { get; set; }
         public string? Details { get; set; }
+        public bool IsSelected { get; set; } = false;
 
         [MinLength(1, ErrorMessage = "At least one PO item must be added.")]
         [ValidateComplexType]

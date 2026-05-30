@@ -8,6 +8,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.Data.OutSourcing.SubContractSCN;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.ISubContractSCNService
 {
@@ -34,13 +35,18 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<SubConSCNVM?> GetProductionSCNByScnIdAsync(int scnId);
         Task<(List<SubConSCNVM> scnCompVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize,
                     Dictionary<string, object>? filters);
-        Task<bool> CheckIfTransactionsMadeAsync(
-                List<int> itemIds,
-                int storeId,
-                int screenCode,
-                List<int> refSubItemIds);
+        //Task<bool> CheckIfTransactionsMadeAsync(
+        //        List<int> itemIds,
+        //        int storeId,
+        //        int screenCode,
+        //        List<int> refSubItemIds);
+        Task<bool> IsSCNTransactionsMatchedAsync(
+                                         int scnId,
+                                         SubConSCNVM scnVms,
+                                         int storeId,
+                                         int screenCode);
         Task<bool> DeleteProdAssySCNBySCNIdAsync(int scnId, int screenCode);
-        Task<(bool CanDelete, string Message)> CanDeleteProductionSCNAssyAsync(int scnId, int screenCode);
+        //Task<(bool CanDelete, string Message)> CanDeleteProductionSCNAssyAsync(int scnId, int screenCode);
         Task<SubConSCNSubVM?> GetSCNCompItemDetailByScnSubIdAsync(int scnSubId);
         Task DeleteAndResequenceAsync(SubConSCNSubVM subitem, SubConSCNVM prodScn, int screenCode);
         Task<List<SubConSCNSubVM>> GetProdSCNSubBySCNIdAsync(int scnId);
@@ -53,5 +59,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<SubConSCNVM> GetSubconSCNByIdAsync(int SCNId);
 
         Task<VendorVM?> GetVendorByIdAsync(int vendorCode);
+        Task UpdatedCancelStatusAndAddOrRevertQty(SubConSCNVM scnVM, int screenCode);
+        Task UpsertSubConSCNShortCloseAsync(SubConSCNVM SubConSCNVMs);
+        Task ValidateGRNBalanceBeforeRevertAsync(SubConSCNSub sub);
+        Task<List<SubConSCNSub>> GetSCNSubDetailsBySCNIdAsync(int scnId);
+
+        Task<(bool CanDelete, string Message)> CanDeleteSubConSCNAsync(int SCNId, int screenCode, string refNo);
     }
 }

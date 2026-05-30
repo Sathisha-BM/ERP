@@ -91,7 +91,7 @@ else
                                     {
                                         <!-- ALL Option -->
                                         <button type="button" class="list-group-item list-group-item-action
-                                               @(SelectedCategory?.CategoryCode == 0 ? "bg-success text-white fw-bold" : "")"
+                                                       @(SelectedCategory?.CategoryCode == 0 ? "bg-success text-white fw-bold" : "")"
                                                 @onclick="() => SelectCategory(AllCategory)">
                                             ALL
                                         </button>
@@ -100,7 +100,7 @@ else
                                         {
                                             <button type="button"
                                                     class="list-group-item list-group-item-action
-                                                    @(SelectedCategory?.CategoryCode == cat.CategoryCode ? "bg-success text-white fw-bold" : "")"
+                                                                @(SelectedCategory?.CategoryCode == cat.CategoryCode ? "bg-success text-white fw-bold" : "")"
                                                     @onclick="() => SelectCategory(cat)">
                                                 @cat.CategoryName
                                             </button>
@@ -173,7 +173,7 @@ else
                                     View
                                 </button>
 
-                                 <div class="form-check form-switch">
+                                <div class="form-check form-switch">
                                     <input class="form-check-input"
                                            type="checkbox"
                                            id="rol"
@@ -220,14 +220,14 @@ else
                                     </span>
 
                                     <input type="text"
-                                               class="form-control border-start-0"
-                                               placeholder="Search here..."
-                                               value="@searchText"
-                                               @oninput="OnInputChanged"
-                                               title="Filter data by Stock Position, Item Name, ItemCode" />
+                                           class="form-control border-start-0"
+                                           placeholder="Search here..."
+                                           value="@searchText"
+                                           @oninput="OnInputChanged"
+                                           title="Filter data by Stock Position, Item Name, ItemCode" />
                                 </div>
 
-                                 <button class="btn btn-sm btn-success rounded-3 d-flex align-items-center fw-semibold"
+                                <button class="btn btn-sm btn-success rounded-3 d-flex align-items-center fw-semibold"
                                         id="btnPRPrint" @onclick="Print" title="Export data to excel from data grid">
                                     <i class="bi bi-file-earmark-excel-fill me-2"></i>
                                     Export to Excel
@@ -236,11 +236,13 @@ else
                             </div>
                         </div>
                         <div class="card-body p-2">
-                           <div class="table-responsive" style="overflow-x:auto;">
-                                <table class="table table-bordered table-sm align-middle text-center mb-0"
-                                       style="table-layout:auto; min-width:1700px;">
 
-                                    <thead class="custom-blue">
+                            <div class="table-responsive border rounded" style="max-height:600px; overflow-x:auto; overflow-y:auto;">
+
+                                <table class="table table-bordered table-sm mb-0 align-middle" style="min-width:1900px; white-space:nowrap;">
+
+                                    <thead class="custom-blue text-center align-middle sticky-top">
+
                                         <tr>
                                             <th style="min-width:70px; text-align:left;">
                                                 Sl No.
@@ -270,8 +272,8 @@ else
                                     <tbody class="custom-size">
                                         @if (FilteredStockRows.Any())
                                         {
-                                             @foreach (var row in FilteredStockRows)
-                                             {
+                                            @foreach (var row in FilteredStockRows)
+                                            {
                                                 <tr>
                                                     <td style="min-width:70px; text-align:left;">
                                                         @i
@@ -299,16 +301,16 @@ else
                                                         @row.TotalAmount.ToString("0.00")
                                                     </td>
                                                 </tr>
-                                            
-                                              i++;
-                                            
-                                             }
-    
-                                          }
-                                     </tbody>
-                                    <tfoot>
-                                        <tr class="table-secondary fw-bold">
-                                            <td colspan="2" class="text-end">
+
+                                                i++;
+
+                                            }
+
+                                        }
+                                    </tbody>
+                                    <tfoot class="sticky-bottom bg-light">
+                                        <tr class="table-light fw-bold">
+                                            <td colspan="2" class="text-end fw-bold">
                                                 Grand Total
                                             </td>
 
@@ -320,7 +322,7 @@ else
 
                                                 <td style="min-width:160px;text-align:left;">
                                                     @StockRows.Sum(r => r.StoreValue.GetValueOrDefault(store.StoreId, 0))
-                                                             
+
                                                 </td>
                                             }
 
@@ -436,17 +438,17 @@ else
     s.ItemCode.Contains(itemSearch, StringComparison.OrdinalIgnoreCase)
     );
 
-   private IEnumerable<StockAddVM> FilteredStockRows =>
-    AllStockRows
-        .Where(x =>
-            (!availableStock || x.TotalQty > 0) &&
-            (
-                string.IsNullOrWhiteSpace(searchText) ||
-                (x.ItemCode?.Contains(searchText, StringComparison.OrdinalIgnoreCase) ?? false) ||
-                (x.ItemName?.Contains(searchText, StringComparison.OrdinalIgnoreCase) ?? false) ||
-                (x.ItemDescription?.Contains(searchText, StringComparison.OrdinalIgnoreCase) ?? false)
-            )
-        );
+    private IEnumerable<StockAddVM> FilteredStockRows =>
+     AllStockRows
+         .Where(x =>
+             (!availableStock || x.TotalQty > 0) &&
+             (
+                 string.IsNullOrWhiteSpace(searchText) ||
+                 (x.ItemCode?.Contains(searchText, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                 (x.ItemName?.Contains(searchText, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                 (x.ItemDescription?.Contains(searchText, StringComparison.OrdinalIgnoreCase) ?? false)
+             )
+         );
 
     #region To load Store and Category
 
@@ -577,7 +579,7 @@ else
             (AllStockItemVMs, AllStockRows) = await _stockPosition.GetStockAsync(selectedItemIds, StockBaseRate);
 
             StockItemVMs = AllStockItemVMs;   // columns
-            StockRows    = AllStockRows;      // row
+            StockRows = AllStockRows;      // row
         }
         catch (Exception ex)
         {
@@ -642,7 +644,7 @@ else
                 (AllStockItemVMs, AllStockRows) = await _stockPosition.GetStockAsync(selectedItemIds, StockBaseRate);
 
                 StockItemVMs = AllStockItemVMs;   // columns
-                StockRows    = AllStockRows;      // row
+                StockRows = AllStockRows;      // row
             }
         }
         catch (Exception ex)
@@ -679,8 +681,8 @@ else
                     return;
                 (AllStockItemVMs, AllStockRows) = await _stockPosition.GetStockAsync(selectedItemIds, StockBaseRate);
 
-                StockItemVMs = AllStockItemVMs;   
-                StockRows    = AllStockRows;      
+                StockItemVMs = AllStockItemVMs;
+                StockRows = AllStockRows;
 
             }
 
@@ -804,8 +806,8 @@ else
                     if (!selectedItemIds.Any())
                         return;
                     (AllStockItemVMs, AllStockRows) = await _stockPosition.GetStockAsync(selectedItemIds, StockBaseRate);
-                    StockItemVMs = AllStockItemVMs;  
-                    StockRows    = AllStockRows;      
+                    StockItemVMs = AllStockItemVMs;
+                    StockRows = AllStockRows;
 
                     break;
 
@@ -898,7 +900,7 @@ else
                 exportData.Add(expando);
             }
 
-            var fileBytes =await CreateTemplateAsync("Stock Data",headers.ToArray(),exportData);
+            var fileBytes = await CreateTemplateAsync("Stock Data", headers.ToArray(), exportData);
 
             var base64 = Convert.ToBase64String(fileBytes);
             await _js.InvokeVoidAsync(
@@ -919,7 +921,7 @@ else
         }
     }
 
-    public async Task<byte[]> CreateTemplateAsync(string sheetName,string[] headers,IEnumerable<object> data)
+    public async Task<byte[]> CreateTemplateAsync(string sheetName, string[] headers, IEnumerable<object> data)
     {
         try
         {
@@ -979,7 +981,7 @@ else
             await InvokeAsync(StateHasChanged);
         }
     }
-    
+
     #endregion
 
 }

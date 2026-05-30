@@ -50,7 +50,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
             _mapper = mapper;
 
         }
-
+       
 
         public async Task<Companydetails> GetCompanyDetailsAsync()
           => await _commonService.GetCompanyDetailsAsync();
@@ -118,6 +118,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
         //Machines
         public Task<List<Machine>> GetAllActiveMachinesAsync()
             => _commonService.GetAllMachineAsync();
+        public async Task<bool> IsPOWiseSubConDcOutEnabledAsync()
+         => await _commonService.GetScreenPermissionsAsync("Sub-Contract DC-Out", "PO Wise Sub-Contract DC Outgoing");
 
         //Stock
         public async Task<decimal> GetStockForItemsAsync(int itemId, int storeId)
@@ -192,13 +194,17 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                         {
                             await AdjustRcBalanceAsync(sub.RcSubId, sub.Qty, 0, "Subcontract DC Delete");
                         }
-                        else
+
+                        bool PoWiseDcOut = await IsPOWiseSubConDcOutEnabledAsync();
+
+                        if (!PoWiseDcOut)
                         {
                             if (sub.RefPoSubId.GetValueOrDefault() > 0)
                             {
                                 await AdjustPoSubBalanceAsync(sub.RefPoSubId, sub.Qty, 0, "Subcontract DC Delete");
                             }
                         }
+                       
                     }
                     else
                     {
@@ -224,9 +230,6 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                     }
                 }
                 //----------------------------------------------------------------------------
-
-
-
 
                 await _unitOfWork.SubConDCOuts.DeleteAsync(dc);
 
@@ -273,7 +276,43 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                 return (false, "Unable to verify item cancellation status. Please try again or contact support.");
             }
         }
+        public async Task<bool> IsSubConDcTransactionsMatchedwilecancelAsync(int DcId, SubConDcOutVM subConDcOutVM)
+        {
+            try
+            {
+                var DcSubIds = await _unitOfWork.SubConDCOutSubs
+                    .GetQueryable()
+                    .Where(x => x.DcId == DcId)
+                    .Select(x => x.DcSubId)
+                    .ToListAsync();
 
+                bool hasDc = DcSubIds.Any();
+
+
+                // Quantity mismatch check
+                bool qtyMismatch = false;
+
+                var list = subConDcOutVM?.SubConDcOutSubVMs?
+                            .Where(x => x.TransType == "Out")
+                            .ToList();
+
+                if (list != null && list.Any())
+                {
+                    decimal totalQty = list.Sum(x => x.Qty ?? 0);
+                    decimal totalBalQty = list.Sum(x => x.BalQty ?? 0);
+
+                    qtyMismatch = totalQty != totalBalQty;
+                }
+
+                // If either transactions exist OR quantity mismatch → return true
+                return  qtyMismatch;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error while checking transactions for DcId: {DcId}");
+                return false;
+            }
+        }
 
         public async Task<bool> IsSubConDcTransactionsMatchedAsync(int DcId, SubConDcOutVM subConDcOutVM)
         {
@@ -482,7 +521,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
             }
         }
 
-        public async Task<List<Dictionary<string, object>>> GetAllOpenRcAsync(int storeId)
+        public async Task<List<Dictionary<string, object>>> GetAllOpenRcAsync(int storeId,int vendorcode)
         {
             try
             {
@@ -508,6 +547,14 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                     .Distinct()
                     .ToList();
 
+                var RoutCradItems = routeCards
+                  .SelectMany(r => r.RouteCardSubs)
+                  .Where(s => s.ItemIdIn.HasValue && s.BalQty > 0)
+                  .Select(s => s.ItemIdIn!.Value)
+                  .Distinct()
+                  .ToList();
+
+               
                 var stockRateDict =
                     await _stockManagerService.GetStockRateForItemsAsync(allItemIds, storeId);
 
@@ -548,6 +595,36 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                                 stockQty += availableStock;
                             }
                         }
+                        var poDetail = await _unitOfWork.PurchPos
+                                  .GetQueryable()
+                                  .AsNoTracking()
+                                  .Include(x => x.PurchPoSubs)
+                                  .Where(x =>
+                                      x.PurchORSubCon == false &&
+                                      x.VendorCode == vendorcode &&
+                                      x.PurchPoSubs.Any(p =>
+                                          p.ProcessId == s.ProcessId &&  p.RefRcSubId==s.RCSubId &&
+                                          p.ItemId == s.ItemIdIn && p.RCId==s.RCId && p.BalQty>0 &&
+                                          s.BalQty > 0))
+                                  .SelectMany(x => x.PurchPoSubs
+                                      .Where(p =>
+                                          p.ProcessId == s.ProcessId &&
+                                          p.ItemId == s.ItemIdIn && p.RCId == s.RCId)
+                                      .Select(p => new
+                                      {
+                                          x.PoId,
+                                          x.PONo,
+                                          x.PODate,
+                                          x.IsOpenPO,
+                                          x.Suffix,
+                                          p.PoSubId,
+                                          p.ProcessId,
+                                          p.ItemId,
+                                          p.Qty,
+                                          p.BalQty
+                                      }))
+                                  .FirstOrDefaultAsync();
+
 
                         var unitPrice = stockRateDict.TryGetValue(
                             s.ItemIdOut.Value, out var rate)
@@ -589,7 +666,18 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                             ["ProcessCost"] = s.ProcessCost,
 
                             ["CostCenterId"] = rc.CostId,
-                            ["CostCenter"] = rc.CostCenter?.ProjectNo ?? ""
+                            ["CostCenter"] = rc.CostCenter?.ProjectNo ?? "",
+
+                            ["HasPo"] = poDetail != null,
+
+                            ["PoId"] = poDetail?.PoId ?? null,
+                            ["PoSubId"] = poDetail?.PoSubId ?? null,
+
+                            ["PoNo"] = $"{poDetail?.PONo ?? ""}{poDetail?.Suffix ?? ""}",
+
+
+                            ["PoDate"] = poDetail?.PODate
+
                         });
                     }
                 }
@@ -774,6 +862,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
             var now = DateTime.Now;
             var currentUser = await _currentUserService.GetUsernameAsync();
             var changes = new StringBuilder();
+            bool PoWiseDcOut = await IsPOWiseSubConDcOutEnabledAsync();
 
             await using var transaction = await _unitOfWork.BeginTransactionAsync();
 
@@ -807,13 +896,14 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                             {
                                 await AdjustRcBalanceAsync(sub.RcSubId, 0, sub.Qty, "Subcontract DC Creation");
                             }
-                            else
-                            {
-                                if (sub.RefPoSubId.GetValueOrDefault() > 0)
+                  
+                            if (!PoWiseDcOut)
                                 {
-                                    await AdjustPoSubBalanceAsync(sub.RefPoSubId, 0, sub.Qty, "Subcontract DC Creation");
+                                    if (sub.RefPoSubId.GetValueOrDefault() > 0)
+                                    {
+                                        await AdjustPoSubBalanceAsync(sub.RefPoSubId, 0, sub.Qty, "Subcontract DC Creation");
+                                    }
                                 }
-                            }
                         }
                         else
                         {
@@ -849,9 +939,36 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                     await _unitOfWork.SaveAsync();
 
                     await HandleChildUpdatesAsync(entity,subConDcVM.SubConDcOutSubVMs,changes,screenCode);
-
+                    await _unitOfWork.SaveAsync();
                     changes.AppendLine("Subcontract DC Updated.");
                 }
+
+                decimal totalBalQty = 0;
+
+                if (!PoWiseDcOut)
+                {
+                    totalBalQty = await _unitOfWork.SubConDCOutSubs
+                            .GetQueryable()
+                            .Where(e => e.DcId == entity.DcId)
+                            .SumAsync(e => e.BalQty ?? 0);
+                }
+                else
+                {
+                    totalBalQty = await _unitOfWork.SubConDCOutSubs
+                           .GetQueryable()
+                           .Where(e => e.DcId == entity.DcId && e.TransType == "Out")
+                           .SumAsync(e => e.BalQty ?? 0);
+               }
+
+                var compIssue = await _unitOfWork.SubConDCOuts.GetAsync(entity.DcId);
+
+                if (compIssue != null)
+                {
+                    compIssue.DcTally = (totalBalQty == 0);
+                    await _unitOfWork.SubConDCOuts.UpdateAsync(compIssue);
+                    await _unitOfWork.SaveAsync();
+                }
+
 
                 await LogChangesAsync(
                     changes,
@@ -883,7 +1000,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
         {
             var existingSubs = existingIssue.SubConDcOutSubs.ToList();
             var incomingIds = incomingSubVMs.Select(x => x.DcSubId).ToHashSet();
-
+            bool PoWiseDcOut = await IsPOWiseSubConDcOutEnabledAsync();
             // =====================================================
             // DELETE
             // =====================================================
@@ -896,13 +1013,15 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                     {
                         await AdjustRcBalanceAsync(sub.RcSubId, sub.Qty, 0, "Subcontract DC Delete");
                     }
-                    else
+                
+                    if (!PoWiseDcOut)
                     {
                         if (sub.RefPoSubId.GetValueOrDefault() > 0)
                         {
                             await AdjustPoSubBalanceAsync(sub.RefPoSubId, sub.Qty, 0, "Subcontract DC Delete");
                         }
                     }
+                    
                 }
                 else
                 {
@@ -937,13 +1056,15 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                         {
                             await AdjustRcBalanceAsync(newSub.RcSubId, 0, newSub.Qty, "Subcontract DC Creation");
                         }
-                        else
+                       
+                        if (!PoWiseDcOut)
                         {
                             if (newSub.RefPoSubId.GetValueOrDefault() > 0)
                             {
                                 await AdjustPoSubBalanceAsync(newSub.RefPoSubId, 0, newSub.Qty, "Subcontract DC Creation");
                             }
                         }
+                        
                     }
                     else
                     {
@@ -971,27 +1092,27 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                     if (existingSub == null)
                         continue;
 
-                    _mapper.Map(subVM, existingSub);
-                    await _unitOfWork.SaveAsync();
-
                     if (existingSub.TransType == "In")
                     {
                         if (existingSub.RcSubId.GetValueOrDefault() > 0)
                         {
                             await AdjustRcBalanceAsync(existingSub.RcSubId, existingSub.Qty, subVM.Qty.GetValueOrDefault(), "Subcontract DC Update");
                         }
-                        else
+                       
+                        if (!PoWiseDcOut)
                         {
                             if (existingSub.RefPoSubId.GetValueOrDefault() > 0)
                             {
                                 await AdjustPoSubBalanceAsync(subVM.RefPoSubId, existingSub.Qty, subVM.Qty.GetValueOrDefault(), "Subcontract DC Update");
                             }
                         }
+                        
                     }
                     else
                     {
                         if (existingSub.RcSubId.GetValueOrDefault() > 0)
                         {
+                            existingSub.Qty = subVM.Qty ?? existingSub.Qty;
                             await IssueStockBySeqLogicAsync(existingSub, existingIssue, screenCode);
                         }
                         else
@@ -1001,7 +1122,14 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                         }
                     }
 
+                   
                     changes.AppendLine($"Child Updated - Item: {existingSub.ItemId}");
+                    if (existingSub == null)
+                        continue;
+
+                     _mapper.Map(subVM, existingSub);
+                    await _unitOfWork.SaveAsync();
+
                 }
             }
         }
@@ -1335,26 +1463,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                                 )
                             );
                         }
-                    case "PoNo":
-                        {
-                            var input = val;
-                            string part1 = input;
-                            string part2 = "";
 
-                            int slashIndex = input.IndexOf('/');
-
-                            if (slashIndex > -1)
-                            {
-                                part1 = input.Substring(0, slashIndex).Trim();
-                                part2 = input.Substring(slashIndex + 1).Trim();
-                            }
-
-                            return query.Where(x =>
-                                x.SubConDcOutSubs.Any(s =>
-                                    (string.IsNullOrEmpty(part1) || s.PurchPoSub.PurchPo.PONo.StartsWith(part1)) &&
-                                    (string.IsNullOrEmpty(part2) || s.PurchPoSub.PurchPo.Suffix.Contains(part2))
-                                ));
-                        }
 
                     case "ItemCode":
                         return query.Where(x => x.SubConDcOutSubs
@@ -1671,7 +1780,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                           && !p.PoTally
                           && !p.PoCancl
                           && !ps.ItemCancel
-                          && ps.BalQty > 0
+                          && ps.BalQty > 0 && ps.RCId == null
                     select new
                     {
                         ps.PoSubId,
@@ -1817,6 +1926,27 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
 
                 await _unitOfWork.RouteCardSubs.UpdateAsync(routeCardSub);
                 await _unitOfWork.SaveAsync();
+
+                //if (routeCardSub.RCId > 0)
+                //{
+                //    var rc = await _unitOfWork.RouteCards.GetAsync(routeCardSub.RCId);
+
+                //    if (rc != null)
+                //    {
+                //        bool isProcessCompleted =
+                //            routeCardSub.IsFinalProcess &&
+                //            routeCardSub.TotalQty ==
+                //            (routeCardSub.AccQty + routeCardSub.RejQty + routeCardSub.RewQty) &&
+                //            routeCardSub.BalQty == 0;
+
+                //        rc.RcStatus = isProcessCompleted ? (byte)2 : (byte)1; // 2 completed  // 1 inProgress
+
+                //        await _unitOfWork.RouteCards.UpdateAsync(rc);
+                //        await _unitOfWork.SaveAsync();
+                //    }
+                //}
+
+
             }
             catch (InvalidOperationException ex)
             {
@@ -1900,7 +2030,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
         {
             using var transaction = await _unitOfWork.BeginTransactionAsync();
             var changes = new StringBuilder();
-
+            bool PoWiseDcOut = await IsPOWiseSubConDcOutEnabledAsync();
             try
             {
                 if (subitem.DcSubId > 0) // persisted subitem
@@ -1913,11 +2043,14 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
 
                     if (subitem.TransType == "In")
                     {
-                        if (subitem.RefPoSubId.GetValueOrDefault() > 0 && !subitem.IsOpenPo)
+                        if (!PoWiseDcOut)
                         {
-                            await AdjustPoSubBalanceAsync(subitem.RefPoSubId.Value, subitem.Qty.GetValueOrDefault(), 0, $"Subcontract Dc Item Deleted - {subConDcOutVM.DcNo}");
+                            if (subitem.RefPoSubId.GetValueOrDefault() > 0 && !subitem.IsOpenPo)
+                            {
+                                await AdjustPoSubBalanceAsync(subitem.RefPoSubId.Value, subitem.Qty.GetValueOrDefault(), 0, $"Subcontract Dc Item Deleted - {subConDcOutVM.DcNo}");
+                            }
                         }
-                        else if (subitem.RcSubId.GetValueOrDefault() > 0)
+                        if (subitem.RcSubId.GetValueOrDefault() > 0)
                         {
                             await AdjustRcBalanceAsync(subitem.RcSubId.Value, subitem.Qty.GetValueOrDefault(), 0, $"Subcontract Dc Cancelled - {subConDcOutVM.DcNo}");
                         }
@@ -2261,6 +2394,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                 if (existingSubconDc == null)
                     throw new InvalidOperationException("Subcontract Delivery Challan not found.");
 
+                bool PoWiseDcOut = await IsPOWiseSubConDcOutEnabledAsync();
 
                 var subentity = await _unitOfWork.SubConDCOutSubs
                     .GetQueryable()
@@ -2271,11 +2405,13 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
 
                 if (!subItem.ItemCancel && subItem.TransType == "In")
                 {
-                    if(subItem.RefPoSubId.GetValueOrDefault() > 0 && !subItem.IsOpenPo)
+                    if (!PoWiseDcOut)
                     {
-                        await ValidatePoBalanceBeforeRevertAsync(subentity);
+                        if (subItem.RefPoSubId.GetValueOrDefault() > 0 && !subItem.IsOpenPo)
+                        {
+                            await ValidatePoBalanceBeforeRevertAsync(subentity);
+                        }
                     }
-
                     if(subItem.RcSubId.GetValueOrDefault() > 0)
                     {
                         await ValidateRcBalanceBeforeRevertAsync(subentity);
@@ -2296,9 +2432,12 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                 {
                     if (subentity.TransType == "In")
                     {
-                        if (subentity.RefPoSubId.GetValueOrDefault() > 0 && !subentity.IsOpenPo)
+                        if (!PoWiseDcOut)
                         {
-                            await AdjustPoSubBalanceAsync(subentity.RefPoSubId.Value, subentity.Qty, 0, $"Subcontract Dc Item Cancelled - {existingSubconDc.DcNo}");
+                            if (subentity.RefPoSubId.GetValueOrDefault() > 0 && !subentity.IsOpenPo)
+                            {
+                                await AdjustPoSubBalanceAsync(subentity.RefPoSubId.Value, subentity.Qty, 0, $"Subcontract Dc Item Cancelled - {existingSubconDc.DcNo}");
+                            }
                         }
                         else if (subentity.RcSubId.GetValueOrDefault() > 0)
                         {
@@ -2314,9 +2453,12 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                 {
                     if (subentity.TransType == "In")
                     {
-                        if (subentity.RefPoSubId.GetValueOrDefault() > 0 && !subentity.IsOpenPo)
+                        if (!PoWiseDcOut)
                         {
-                            await AdjustPoSubBalanceAsync(subentity.RefPoSubId.Value, 0, subentity.Qty, $"Subcontract Dc Itemn Reverted - {existingSubconDc.DcNo}");
+                            if (subentity.RefPoSubId.GetValueOrDefault() > 0 && !subentity.IsOpenPo)
+                            {
+                                await AdjustPoSubBalanceAsync(subentity.RefPoSubId.Value, 0, subentity.Qty, $"Subcontract Dc Itemn Reverted - {existingSubconDc.DcNo}");
+                            }
                         }
                         else if (subentity.RefPoSubId.GetValueOrDefault() > 0)
                         {
@@ -2386,6 +2528,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                 if (existingDc == null)
                     throw new InvalidOperationException("Subcontract Delivery Challan not found.");
 
+                bool PoWiseDcOut = await IsPOWiseSubConDcOutEnabledAsync();
                 var subs = await _unitOfWork.SubConDCOutSubs
                     .GetQueryable()
                     .Where(s => s.DcId == dcOutVM.DcId)
@@ -2397,11 +2540,16 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                     {
                         if (sub.TransType == "In")
                         {
-                            if(sub.RefPoSubId.GetValueOrDefault() <= 0 && !sub.IsOpenPo)
+                            if(!PoWiseDcOut)
                             {
-                                await ValidatePoBalanceBeforeRevertAsync(sub);
+                                if (sub.RefPoSubId.GetValueOrDefault() <= 0 && !sub.IsOpenPo)
+                                {
+                                    await ValidatePoBalanceBeforeRevertAsync(sub);
+                                }
+
                             }
-                            else if (sub.RcSubId.GetValueOrDefault() <= 0)
+
+                            if (sub.RcSubId.GetValueOrDefault() <= 0)
                             {
                                 await ValidateRcBalanceBeforeRevertAsync(sub);
                             }
@@ -2423,11 +2571,14 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                     {
                         if(sub.TransType == "In")
                         {
-                            if (sub.RefPoSubId.GetValueOrDefault() > 0 && !sub.IsOpenPo)
+                            if (!PoWiseDcOut)
                             {
-                                await AdjustPoSubBalanceAsync(sub.RefPoSubId.Value, sub.Qty, 0, $"Subcontract Dc Cancelled - {existingDc.DcNo}");
+                                if (sub.RefPoSubId.GetValueOrDefault() > 0 && !sub.IsOpenPo)
+                                {
+                                    await AdjustPoSubBalanceAsync(sub.RefPoSubId.Value, sub.Qty, 0, $"Subcontract Dc Cancelled - {existingDc.DcNo}");
+                                }
                             }
-                            else if(sub.RcSubId.GetValueOrDefault() > 0)
+                           if (sub.RcSubId.GetValueOrDefault() > 0)
                             {
                                 await AdjustRcBalanceAsync(sub.RcSubId.Value, sub.Qty, 0, $"Subcontract Dc Cancelled - {existingDc.DcNo}");
                             }
@@ -2441,11 +2592,14 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                     {
                         if (sub.TransType == "In")
                         {
-                            if (sub.RefPoSubId.GetValueOrDefault() > 0 && !sub.IsOpenPo)
+                            if (!PoWiseDcOut)
                             {
-                                await AdjustPoSubBalanceAsync(sub.RefPoSubId.Value, 0, sub.Qty, $"Delivery Challan Reverted - {existingDc.DcNo}");
+                                if (sub.RefPoSubId.GetValueOrDefault() > 0 && !sub.IsOpenPo)
+                                {
+                                    await AdjustPoSubBalanceAsync(sub.RefPoSubId.Value, 0, sub.Qty, $"Delivery Challan Reverted - {existingDc.DcNo}");
+                                }
                             }
-                            else if (sub.RefPoSubId.GetValueOrDefault() > 0)
+                           if (sub.RcSubId.GetValueOrDefault() > 0)
                             {
                                 await AdjustRcBalanceAsync(sub.RcSubId.Value, 0, sub.Qty, $"Delivery Challan Reverted - {existingDc.DcNo}");
                             }
@@ -2709,7 +2863,6 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
             }
         }
 
-       
 
     }
 }

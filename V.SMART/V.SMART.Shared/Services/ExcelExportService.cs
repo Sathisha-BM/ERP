@@ -89,13 +89,13 @@ public class ExcelExportService
 
                 if (_company != null)
                 {
-                    var cell1 = worksheet.Cell(1, 8);
+                    var cell1 = !(Name1 != null && Name1.Length > 1 && Name1[1] != null)? worksheet.Cell(1, 8): worksheet.Cell(1, 2); 
                     cell1.Value = _company.CompanyName;
                     cell1.Style.Font.FontSize = 16;
                     cell1.Style.Font.Bold = true;
                     cell1.Style.Font.FontColor = XLColor.Blue;
 
-                    var cell2 = worksheet.Cell(2, 8);
+                    var cell2 = !(Name1 != null && Name1.Length > 1 && Name1[1] != null)? worksheet.Cell(2, 8) : worksheet.Cell(2, 2);
                     cell2.Value = _company.RegisteredAddress;
                     cell2.Style.Alignment.WrapText = true;
                     worksheet.Row(2).AdjustToContents();
@@ -106,11 +106,22 @@ public class ExcelExportService
                 }
 
                 // ✅ OPTIONAL: HEADER CONTENT ABOVE TABLE
-                worksheet.Cell(4, 8).Value = $"{Name1[0]}";
-                worksheet.Cell(5, 8).Value = "Generated On: " + DateTime.Now;
+               
 
-                // ✅ INSERT TABLE STARTING FROM ROW 8
-                worksheet.Cell(8, 1).InsertTable(dataTable);
+                if (Name1 != null && Name1.Length > 1 &&  Name1[1] != null)
+                {
+                    worksheet.Cell(6, 2).Value = "Assembly Details: " + Name1[1].ToString();
+
+                    worksheet.Cell(5, 2).Value = "Generated On: " + DateTime.Now;
+                }
+                else
+                {
+                    worksheet.Cell(4, 8).Value = $"{Name1[0]}";
+                    worksheet.Cell(5, 8).Value = "Generated On: " + DateTime.Now;
+                }
+
+                    // ✅ INSERT TABLE STARTING FROM ROW 8
+                    worksheet.Cell(8, 1).InsertTable(dataTable);
 
                 var range = worksheet.RangeUsed();
 
@@ -181,36 +192,6 @@ public class ExcelExportService
         }
     }
 
-    //private DataTable ToDataTable<T>(List<T> items)
-    //{
-    //    try
-    //    {
-    //        var table = new DataTable(typeof(T).Name);
-    //        var props = typeof(T).GetProperties();
-
-    //        foreach (var prop in props)
-    //        {
-    //            table.Columns.Add(prop.Name, Nullable.GetUnderlyingType(prop.PropertyType) ?? prop.PropertyType);
-    //        }
-
-    //        foreach (var item in items)
-    //        {
-    //            var values = new object[props.Length];
-    //            for (int i = 0; i < props.Length; i++)
-    //            {
-    //                values[i] = props[i].GetValue(item, null);
-    //            }
-    //            table.Rows.Add(values);
-    //        }
-
-    //        return table;
-    //    }
-    //    catch (Exception ex)
-    //    {
-    //        _logger.LogDeveloperError(ex, "Error in ExcelExportService on ToDataTable method");
-    //        return null;
-    //    }
-    //}
 
     private DataTable ToDataTable<T>(List<T> items)
     {

@@ -15,6 +15,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.ViewModels.OutSourcingViewModel.PurchPoVM;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.ISubContractGRNService
 {
@@ -96,6 +97,29 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<bool> DeleteByDcsubConIncomingSubIdAsync(int returnSubId, int screenCode);
 
         Task<(bool CanDelete, string Message)> CanRemoveSubConGRNAsync(int ReturnId, int ReturnSubId);
+       
+        Task<bool> IsPOWiseSubConDcOutEnabledAsync();
+        Task<decimal> GetRawMaterialWeightAsync(int compItemId);
+        Task<List<Dictionary<string, object>>> GetPoDetailsByVendor(List<int> poIds,  int VendorCode, int? storeId);
+        Task<List<SubConDcOutVM>> LoadDcOutNumbersPoWiseAsync( List<int> poIds,  string check,  bool receivedReturn);
+        Task<int> GetPendingPoCountAsync(int vendorCode);
+        Task<List<PurchPoVM>> GetOpenPurchPosWiseByVendor(int VendorCode);
+        Task<int> GetPendingDcOutsPoCountAsync(int VendorCode);
+        Task<List<SubConDcOutSubVM>> GetSubConDcOutQtyByDcIdsAsync(List<int> DcIds);
+        Task<List<SubConDcOutSubVM>> GetDcSubConOutQtyByDcIdsAsync(List<int> SubConOutIds);
+        Task<List<Dictionary<string, object>>> GetDCDetailsByWithOutPoVendorId(int vendorCode);
+        Task<List<Dictionary<string, object>>> GetDCDetailsByReturnVendorId(int vendorCode);
+        Task<decimal?> GetDcOutBalQtyByDcSubId(int DcSubId);
+        Task<decimal?> GetDcOutBalQtyByPoSubId(int POSubId);
+        Task<List<Dictionary<string, object>>> LoadPoSubsByReturnMaterialPoIds(List<int> poIds, List<int> DcoutIds, int storeIssId);
+
+        Task<List<PurchPoVM>> GetOpenPurchPosByReturnMaterialVendor(int vendorCode);
+        Task UpdatedCancelStatusAndAddOrRevertQtyPoWiseAync(SubConGRNVM dcVM, int screenCode);
+        Task UpsertSubConGRNShortCloseAsync(SubConGRNVM SubConGRNVMs);
+       Task ValidateSubConDcoutBalanceBeforeRevertAsync(SubConGRNSub sub, SubConGRNVM SubConGRNVMs);
         Task ValidateDcOutogoingItemBalanceBeforeRevertAsync(SubConGRNSub sub);
+        Task<List<int>> GetDcIdsByRcSubIdsAsync(List<int> RcSubIds);
+        Task<List<SubConDcOutSubVM>> GetSubConRcDetailsByDcIdsAsync(List<int> dcIds);
+        Task<List<int>> GetDistinctRcSubIdsWithPendingIssueDcAsync();
     }
 }

@@ -1638,6 +1638,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
         {
             try
             {
+                int stateCode = 0; 
+
                 if (string.IsNullOrWhiteSpace(invNo))
                     return null;
 
@@ -1657,8 +1659,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
 
                         // ✅ LEFT JOIN States
                     join st in _unitOfWork.States.GetQueryable().AsNoTracking()
-                        on ci.State equals st.StateName into stGrp
+                        on (ci != null ? Convert.ToInt32(ci.State) : 0)
+                        equals st.StateCode into stGrp
                     from st in stGrp.DefaultIfEmpty()
+
                     where !d.InvCancel
                           && !d.ShortClose
                           && (string.IsNullOrEmpty(d.ACKNO) || d.ACKNO == "0")
@@ -1723,7 +1727,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
 
                         ItemCode = i.ItemCode,
                         ItemName = i.ItemName,
-                        HSNCode = i.HSNCode,
+                        HSNCode = i.SACCode,
                         MeasureUnit = i.MeasureUnit,
                         IsService = i.IsServcL,
 
@@ -1736,7 +1740,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                         AltCustName = ci != null ? ci.AltCustName : null,
                         AltLocation = ci != null ? ci.City : null,
 
-                        AltStateCode = st != null ? st.StateCode : 0
+                        AltStateCode = st != null  ? st.StateCode : 0
 
 
                     }).ToListAsync();

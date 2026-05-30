@@ -19,11 +19,15 @@ namespace V.SMART.Shared.Mappings.OutsourcingMapping.PurchOrSubConPo
         {
             // Entity -> VM
             CreateMap<PurchPoSub, PurchPoSubVM>()
+                .ForMember(dest => dest.SelectedRouteCard, opt => opt.Ignore())
+                .ForMember(dest => dest.RouteCards, opt => opt.Ignore())
                 .ForMember(dest => dest.ItemCode, opt => opt.MapFrom(src => src.Item != null ? src.Item.ItemCode : string.Empty))
                 .ForMember(dest => dest.ItemName, opt => opt.MapFrom(src => src.Item != null ? src.Item.ItemName : string.Empty))
                 .ForMember(dest => dest.HSNCode, opt => opt.MapFrom(src => src.Item != null ? src.Item.HSNCode : string.Empty))
                 .ForMember(dest => dest.MeasureUnit, opt => opt.MapFrom(src => src.Item != null ? src.Item.MeasureUnit : string.Empty))
                 .ForMember(dest => dest.ProjectNo, opt => opt.MapFrom(src => src.CostCenter != null ? src.CostCenter.ProjectNo : string.Empty))
+                .ForMember(dest => dest.ProcessName, opt => opt.MapFrom(src => src.Process != null ? src.Process.ProcessName : string.Empty))
+                .ForMember(dest => dest.RefRcNo, opt => opt.MapFrom(src => src.RouteCardS != null ? src.RouteCardS.RCNo + src.RouteCardS.Suffix : string.Empty))
 
                  .ForMember(dest => dest.RefMReqNo,
                         opt => opt.MapFrom(src =>
@@ -51,9 +55,15 @@ namespace V.SMART.Shared.Mappings.OutsourcingMapping.PurchOrSubConPo
 
             // VM -> Entity
             CreateMap<PurchPoSubVM, PurchPoSub>()
-                .ForMember(dest => dest.Item, opt => opt.Ignore())
-                .ForMember(dest => dest.CostCenter, opt => opt.Ignore())
-                .ForMember(dest => dest.PurchaseQuoteSub, opt => opt.Ignore());
+                 .ForMember(dest => dest.Item, opt => opt.Ignore())
+                 .ForMember(dest => dest.CostCenter, opt => opt.Ignore())
+                 .ForMember(dest => dest.Process, opt => opt.Ignore())
+                 .ForMember(dest => dest.PurchaseQuoteSub, opt => opt.Ignore())
+                 .ForMember(dest => dest.RouteCardS, opt => opt.Ignore())
+                 .ForMember(dest => dest.RouteCardSub, opt => opt.Ignore())
+                 // IMPORTANT
+                 .ForMember(dest => dest.PurchPo, opt => opt.Ignore())
+                 .ForMember(dest => dest.MaterialReqSub, opt => opt.Ignore());
         }
     }
 }

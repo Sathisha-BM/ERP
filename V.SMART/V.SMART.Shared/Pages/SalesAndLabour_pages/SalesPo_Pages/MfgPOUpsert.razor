@@ -128,8 +128,6 @@ else
 
                     <div class="row g-3 mb-2 align-items-center">
 
-                        <div class="row g-3 align-items-stretch">
-
                             <!-- Manufacturing / Labour -->
                             <div class="col-12 col-lg-6">
                                 <div class="card shadow-sm border-0 h-100">
@@ -188,7 +186,7 @@ else
                             <!-- Open PO -->
                             @if (!MfgPoVMs.MfgPOSubVMs.Any(x => x.RefQuoteSubId > 0))
                             {
-                                <div class="col-12 col-md-3 col-lg-3">
+                                <div class="col-12 col-md-3 col-lg-2">
 
                                     <div class="card shadow-sm border-0 h-100">
                                         <div class="card-body d-flex align-items-center justify-content-center">
@@ -219,7 +217,7 @@ else
                             }
 
                             <!-- Service Bill -->
-                            <div class="col-12 col-md-3 col-lg-3">
+                            <div class="col-12 col-md-3 col-lg-2">
 
                                 <div class="card shadow-sm border-0 h-100">
                                     <div class="card-body d-flex align-items-center justify-content-center">
@@ -249,10 +247,10 @@ else
                             </div>
 
 
-                        </div>
+                      
 
                         <!-- Correspondence Status -->
-                        <div class="col-12 col-md-3 d-flex justify-content-end align-items-center">
+                        <div class="col-12 col-lg-2 d-flex justify-content-end align-items-center">
                             @if (MfgPoVMs.PoId > 0 && !string.IsNullOrWhiteSpace(MfgPoVMs.PONo))
                             {
                                 <CorrespondenceStatus ReferenceType="Manufacturing-PO"
@@ -724,8 +722,9 @@ else
                                 </div>
 
                                 <div class="card-body p-2">
-                                    <div class="table-responsive" style="overflow-x:auto;">
+                                    <div class="table-responsive" style="max-height:600px; overflow-x:auto; overflow-y:auto;">
                                         <table class="table table-bordered table-sm align-middle text-center mb-0" style="table-layout: fixed; min-width: 1700px;">
+
                                             <thead class="custom-blue">
                                                 <tr>
                                                     <th style="width:50px;">Sl.No</th>
@@ -1722,7 +1721,7 @@ else
                                 </button>
                             </div>
 
-                            <div class="col-4 col-md-3 mt-3">
+                            <div class="col-4 col-md-3 ">
                                 <a href="@($"/mfgPOList?currentPage={currentPage}")" class="btn btn-secondary w-100 rounded-3" disabled="@isProcessing">
                                     <i class="bi bi-arrow-bar-left me-1"></i> Back To List
                                 </a>

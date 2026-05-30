@@ -1,6 +1,7 @@
 ﻿using IQSMART.Shared.Data.AccountsModule;
 using IQSMART.Shared.Data.CashFlow.ServiceBills;
 using IQSMART.Shared.Data.OutSourcing.Debit_Note;
+using IQSMART.Shared.ViewModels.ReportViewModel.TaxDetailsReportViewModel;
 using IQSMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel;
 using Microsoft.EntityFrameworkCore;
 using System.Reflection.Emit;
@@ -76,6 +77,7 @@ using V.SMART.Shared.Data.Utilities.Correspondence;
 using V.SMART.Shared.Pages.Report_Module_Pages.TrackReports_Pages;
 using V.SMART.Shared.ViewModels.MasterViewModel.InventoryViewModel;
 using V.SMART.Shared.ViewModels.ProductionViewModel.ProuctionCompViewModel;
+using V.SMART.Shared.ViewModels.ReportViewModel.AccountsVM;
 using V.SMART.Shared.ViewModels.ReportViewModel.AnalysisReportViewModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.CreditNoteListViewModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.DebitNoteListViewModel;
@@ -629,22 +631,28 @@ namespace V.SMART.Shared.Data
                 .HasForeignKey(x => x.StoreIssId)
                 .OnDelete(DeleteBehavior.Restrict);
 
+            builder.Entity<LabInvSub>()
+                .HasOne(x => x.LabourDcOutgoingSub)
+                .WithMany()
+                .HasForeignKey(x => x.RefDcSubId)
+                .OnDelete(DeleteBehavior.Restrict);
+
             //CreditNote
             builder.Entity<CreditNoteSub>()
-                .HasOne(x => x.MfgInvSub)
-                .WithMany()
-                .HasForeignKey(x => x.RefInvSubId)
-                .OnDelete(DeleteBehavior.Restrict);
+                 .HasOne(x => x.MfgInvSub)
+                 .WithMany(m => m.CreditNoteSubs)
+                 .HasForeignKey(x => x.RefInvSubId)
+                 .OnDelete(DeleteBehavior.Restrict);
 
             builder.Entity<CreditNoteSub>()
                 .HasOne(x => x.LabInvSub)
-                .WithMany()
+                .WithMany(m => m.CreditNoteSubs)
                 .HasForeignKey(x => x.LabInvSubId)
                 .OnDelete(DeleteBehavior.Restrict);
 
             builder.Entity<CreditNoteSub>()
                 .HasOne(x => x.ExpInvSub)
-                .WithMany()
+                .WithMany(m => m.CreditNoteSubs)
                 .HasForeignKey(x => x.ExpInvSubId)
                 .OnDelete(DeleteBehavior.Restrict);
 
@@ -799,7 +807,25 @@ namespace V.SMART.Shared.Data
                 entity.ToView(null);
             });
 
+            builder.Entity<ItemWiseReportVM>(entity =>
+            {
+                entity.HasNoKey();
+                entity.ToView(null);
+            });
+
+            builder.Entity<ToolCribVM>(entity =>
+            {
+                entity.HasNoKey();
+                entity.ToView(null);
+            });
+
             builder.Entity<BOMAssemblySpVM>(entity =>
+            {
+                entity.HasNoKey();
+                entity.ToView(null);
+            });
+
+            builder.Entity<ConfirmationOfAccountsVM>(entity =>
             {
                 entity.HasNoKey();
                 entity.ToView(null);
@@ -848,8 +874,21 @@ namespace V.SMART.Shared.Data
                 entity.ToView(null); // query type only
             });
 
+            builder.Entity<PendingStatementsVM>(entity =>
+            {
+                entity.HasNoKey();
+                entity.ToView(null); // query type only
+            });
 
-             // Avoid cascade
+            //Reports
+            builder.Entity<TaxDetailsVM>(entity =>
+            {
+                entity.HasNoKey();
+                entity.ToView(null);
+            });
+
+
+            // Avoid cascade
 
             // --- Global Restrict for all FKs unless explicitly set ---
             foreach (var relationship in builder.Model.GetEntityTypes()
@@ -995,7 +1034,7 @@ namespace V.SMART.Shared.Data
 
                 new Screens { Id = 101, ScreenCode = 101, ScreenName = "BOMLabourCost", IsPrintRequired = false },
 
-                new Screens { Id = 102, ScreenCode = 102, ScreenName = "Labour Track Report", IsPrintRequired = false },
+                new Screens { Id = 102, ScreenCode = 102, ScreenName = "Sales Track Report", IsPrintRequired = false },
 
                 new Screens { Id = 103, ScreenCode = 103, ScreenName = "Debit Note", IsPrintRequired = false },
 
@@ -1014,7 +1053,14 @@ namespace V.SMART.Shared.Data
 
                 new Screens { Id = 114, ScreenCode = 114, ScreenName = "Bill Pending List", IsPrintRequired = false },
                 new Screens { Id = 115, ScreenCode = 115, ScreenName = "Bill Paid List", IsPrintRequired = false },
-                new Screens { Id = 116, ScreenCode = 116, ScreenName = "Service Bills", IsPrintRequired = false }
+                new Screens { Id = 116, ScreenCode = 116, ScreenName = "Service Bills", IsPrintRequired = false },
+                new Screens { Id = 117, ScreenCode = 117, ScreenName = "Po Pendings", IsPrintRequired = false },
+                new Screens { Id = 118, ScreenCode = 118, ScreenName = "Pending Statements", IsPrintRequired = false },
+                new Screens { Id = 119, ScreenCode = 119, ScreenName = "ToolCribIssue Summary", IsPrintRequired = false },
+                new Screens { Id = 120, ScreenCode = 120, ScreenName = "ItemHistory", IsPrintRequired = false },
+                new Screens { Id = 121, ScreenCode = 121, ScreenName = "Confirmation Of Accounts", IsPrintRequired = false },
+                new Screens { Id = 122, ScreenCode = 122, ScreenName = "Stock Position(Internal & External)", IsPrintRequired = false },
+                new Screens { Id = 123, ScreenCode = 123, ScreenName = "TaxDetails Report", IsPrintRequired = false }
 
             );
 
@@ -1302,6 +1348,15 @@ namespace V.SMART.Shared.Data
                     Display = "process Type Selection",
                     Topic = "Need Process Type Selection Option",
                     Description = "When enabled, a process selection textbox (Single, Multiple, Special, Standard) will be shown in the Process Screen for recording process details.",
+                    Required = false
+                },
+                new ScreenManagement
+                {
+                    Id = 29,
+                    ScreenName = "Sub-Contract DC-Out",
+                    Display = "PO Wise Sub-Contract DC Outgoing",
+                    Topic = "PO WiseSub-Contract DC Outgoing & Auto Close",
+                    Description = "When this setting is enabled, Sub-Contract DC Outgoing will be processed PO-wise. After completing the DC Outgoing against a PO, the system will automatically close the respective PO and prevent further transactions.",
                     Required = false
                 }
 

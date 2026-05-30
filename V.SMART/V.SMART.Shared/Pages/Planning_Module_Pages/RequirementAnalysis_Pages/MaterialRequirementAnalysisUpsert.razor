@@ -90,14 +90,44 @@ else
                                             Select Purchase Orders <span class="text-danger">*</span>
                                         </label>
 
+                                        <div class="d-flex align-items-center gap-2">
+
+                                            <!-- Search Box -->
+                                            <input type="text"
+                                                   class="form-control form-control-sm"
+                                                   placeholder="Search PO..."
+                                                   style="width: 220px;"
+                                                   @bind="searchPOText"
+                                                   @bind:event="oninput" />
+
+                                            <!-- Select All Checkbox -->
+                                            <div class="form-check mb-0">
+                                                <input class="form-check-input"
+                                                       type="checkbox"
+                                                       checked="@IsAllSelected"
+                                                       @onchange="ToggleSelectAllPo" />
+
+                                                <label class="form-check-label">
+                                                    Select All
+                                                </label>
+                                            </div>
+
+                                        </div>
+
+
                                         <div class="border rounded p-2 bg-white shadow-sm d-flex flex-wrap gap-2" style="max-height: 160px; overflow-y: auto;">
-                                            @foreach (var po in pendingPOs)
+                                            @foreach (var po in pendingPOs
+                                                    .Where(x => string.IsNullOrWhiteSpace(searchPOText) ||
+                                                    x.PONo.Contains(searchPOText, StringComparison.OrdinalIgnoreCase)))
                                             {
                                                 bool isSelected = selectedPOIds.Contains(po.PoId);
+
                                                 <span @onclick="() => OnPOCheckedChanged(po.PoId)"
-                                                        style="cursor: pointer;"
-                                                        class="badge rounded-pill px-3 py-2 @(isSelected ? "bg-success text-white" : "bg-secondary-subtle text-dark border")">
-                                                        @po.PONo
+                                                      style="cursor: pointer;"
+                                                      class="badge rounded-pill px-3 py-2 @(isSelected ? "bg-success text-white" : "bg-secondary-subtle text-dark border")">
+
+                                                    @po.PONo
+
                                                     @if (isSelected)
                                                     {
                                                         <i class="bi bi-check ms-1"></i>
@@ -304,8 +334,16 @@ else
                                                     <td class="d-none">@item.RefPoSubId</td>
                                                     <td>@FormatQty(item.AssyCompUtilityQty)</td>
                                                     <td>@FormatQty(item.AssyCompReqQty)</td>
-                                                    <td class="text-danger fw-bold">@FormatQty(item.AssyCompStokQty)</td>
-                                                    <td>@FormatQty(item.AssyCompDiffQty)</td>
+                                                    @* <td class="text-danger fw-bold">@FormatQty(item.AssyCompStokQty)</td>
+                                                    <td>@FormatQty(item.AssyCompDiffQty)</td> *@
+                                                    <td class="fw-bold @(item.AssyCompStokQty > 0 ? "text-success" : "text-danger")">
+                                                        @FormatQty(item.AssyCompStokQty)
+                                                    </td>
+
+                                                    <td class="fw-bold @(item.AssyCompDiffQty > 0 ? "bg-danger text-white" : "bg-success text-white")">
+                                                        @FormatQty(item.AssyCompDiffQty)
+                                                    </td>
+
                                                     <td class="d-none">@item.RMItemId</td>
                                                     <td>@item.RMItemCode</td>
                                                     <td>@FormatQty(item.RMUtilityQty)</td>
@@ -403,6 +441,11 @@ else
     private Dictionary<int, decimal> _runningCompStock = new();   // BOM Components
     private Dictionary<int, decimal> _runningRMStock = new();  
 
+    private string searchPOText = string.Empty;
+
+    private bool IsAllSelected =>
+       pendingPOs.Any() &&
+       pendingPOs.All(x => selectedPOIds.Contains(x.PoId));
 
     private string selectedFilter = "Deficit"; // Set a default value
 
@@ -451,6 +494,48 @@ else
         {
             await _logs.LogDeveloperError(ex, "OnInitializedAsync failed.");
             await _js.ToastrError("Error during initialization.");
+        }
+        finally
+        {
+            isProcessing = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task ToggleSelectAllPo(ChangeEventArgs e)
+    {
+        try
+        {
+            isProcessing = true;
+
+            mrapoSubItems.Clear();
+
+            bool isChecked = (bool)e.Value;
+
+            if (isChecked)
+            {
+                selectedPOIds = pendingPOs
+                    .Select(x => x.PoId)
+                    .ToList();
+            }
+            else
+            {
+                selectedPOIds.Clear();
+            }
+
+            if (selectedPOIds.Any())
+            {
+                poItems = await _mraService.GetPOItemsAsync(selectedPOIds);
+            }
+            else
+            {
+                poItems.Clear();
+            }
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(ex, "Error in ToggleSelectAll");
+            await _js.ToastrError("Failed to load PO Items");
         }
         finally
         {

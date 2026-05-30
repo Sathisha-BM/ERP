@@ -49,9 +49,11 @@ else
 
                         @if (selectedUserId > 0)
                         {
-                            <div class="table-responsive">
-                                <table class="table table-bordered align-middle text-center">
-                                    <thead class="custom-blue">
+                            <div class="table-responsive border rounded" style="max-height:600px; overflow-x:auto; overflow-y:auto;">
+
+                                <table class="table table-bordered table-sm mb-0 align-middle" style="min-width:1000px; white-space:nowrap;">
+
+                                    <thead class="custom-blue text-center align-middle sticky-top">
                                         <tr>
                                             <th>Screen Name</th>
                                             <th>Can View</th>
@@ -66,7 +68,7 @@ else
                                         @foreach (var screen in screens)
                                         {
                                             var right = userRights.FirstOrDefault(r => r.ScreenId == screen.Id);
-                                            if (right == null)
+                                            @if (right == null)
                                                 continue;
 
                                             <tr>
@@ -133,8 +135,8 @@ else
                                             </tr>
                                         }
 
-                                        <!-- Select All -->
-                                        <tr class="table-light">
+                                         <!-- Select All -->
+                                        @* <tr class="table-light">
                                             <td class="fw-bold text-start">Select All</td>
                                             <td colspan="6">
                                                 <div class="d-flex align-items-center justify-content-start">
@@ -146,9 +148,32 @@ else
                                                     <label class="form-check-label fw-semibold">Toggle All Permissions</label>
                                                 </div>
                                             </td>
-                                        </tr>
+                                        </tr>  *@
                                     </tbody>
+                                    <tfoot class="sticky-bottom bg-light">
+                                        <tr class="table-light">
+                                            <td class="fw-bold text-start">Select All</td>
+
+                                            <td colspan="6">
+                                                <div class="d-flex align-items-center justify-content-start">
+                                                    <div class="form-check form-switch mb-0 me-2">
+                                                        <input type="checkbox"
+                                                               class="form-check-input"
+                                                               @bind="SelectAll"
+                                                               disabled="@(!IsAdminWithEditRights || selectedUserId == 1 || isUserReadOnly)" />
+                                                    </div>
+
+                                                    <label class="form-check-label fw-semibold">
+                                                        Toggle All Permissions
+                                                    </label>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    </tfoot>
+
                                 </table>
+
+
                             </div>
 
                             @if (IsAdminWithEditRights && selectedUserId != 1)

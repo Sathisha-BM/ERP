@@ -110,6 +110,7 @@ namespace V.SMART.Shared.Data.OutSourcing.SubContractDC
         public bool ShortClose { get; set; }
 
 
+
         // ===== Flags =====
         public bool IsVendor { get; set; }
         public bool DiffItemsOutIn { get; set; }

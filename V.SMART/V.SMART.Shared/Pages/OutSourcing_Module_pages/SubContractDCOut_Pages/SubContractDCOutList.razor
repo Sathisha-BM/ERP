@@ -28,7 +28,11 @@
 
     @if (ActiveModal == "InstantSearch")
     {
-        <InstantSearch isModelVisible="true"  Screen="@ScreenName"  Filters="SearchFilters"  OnClose="CloseModal" OnSearch="ApplySearchFilters" />
+        <InstantSearch isModelVisible="true"
+                       Screen="@ScreenName"
+                       Filters="SearchFilters"
+                       OnClose="CloseModal"
+                       OnSearch="ApplySearchFilters" />
     }
 </MasterModal>
 

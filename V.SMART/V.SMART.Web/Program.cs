@@ -10,6 +10,7 @@ using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcing
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService;
 using IQSMART.Shared.BusinessLayer.BusinessService.MasterService.AccountsService;
 using IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.DebitNote_Service;
+using IQSMART.Shared.BusinessLayer.BusinessService.ReportService.TrackReportService;
 using IQSMART.Shared.Repository.AccountsRepository;
 using IQSMART.Shared.Repository.IRepository.IAccountRepository.IPaymentsRepository;
 using Microsoft.AspNetCore.Components.Authorization;
@@ -48,6 +49,7 @@ using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcing
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPlanningService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProductionService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPurchaseService;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.IAccountReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.IAnalysisReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesService;
@@ -79,6 +81,7 @@ using V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubContrac
 using V.SMART.Shared.BusinessLayer.BusinessService.PlanningService;
 using V.SMART.Shared.BusinessLayer.BusinessService.ProductionService;
 using V.SMART.Shared.BusinessLayer.BusinessService.PurchaseService;
+using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.AccountReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.AnalysisReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.TrackReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.SalesService;
@@ -527,6 +530,8 @@ builder.Services.AddScoped<ILabourTrackReportService, LabourTrackReportService>(
 builder.Services.AddScoped<ISalesTrackReportService, SalesTrackReportService>();
 builder.Services.AddScoped<IViewTallyDCInOutTrackService, ViewTallyDCInOutTrackService>();
 builder.Services.AddScoped<IPoPendingServices, PoPendingServices>();
+builder.Services.AddScoped<IItemWiseReportService, ItemWiseReportService>();
+builder.Services.AddScoped<IToolCribServices, ToolCribServices>();
 
 //Stock Analysis
 builder.Services.AddScoped<IStockLedgerReportService, StockLedgerReportService>();
@@ -543,6 +548,10 @@ builder.Services.AddScoped<IServiceBillsService, ServiceBillsService>();
 
 builder.Services.AddScoped<IPendingBillsService, PendingBillsService>();
 builder.Services.AddScoped<IPaidBillsService, PaidBillsService>();
+builder.Services.AddScoped<IPendingStatementsService, PendingStatementsService>();
+//Confirmation of accounts
+builder.Services.AddScoped<IAccountReportService, AccountReportService>();
+
 
 // ===============================
 // App Pipeline

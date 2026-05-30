@@ -149,6 +149,7 @@ namespace V.SMART.Shared.ViewModels.OutSourcingViewModel.SubContractViewModel
         public DateTime? CancelDate { get; set; }
         public string? CancelBy { get; set; }
 
+        public bool IsSelected { get; set; }
         // ===== Audit =====
         public string? CreatedBy { get; set; }
         public DateTime CreatedDate { get; set; } = DateTime.Now;
