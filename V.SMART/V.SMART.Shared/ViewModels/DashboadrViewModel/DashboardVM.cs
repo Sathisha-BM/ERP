@@ -162,6 +162,13 @@ namespace V.SMART.Shared.ViewModels.DashboadrViewModel
 
     public class SalesDto
     {
+        public int TotalPo { get; set; } = 0;
+        public int CompltedPo { get; set; } = 0;
+        public int PoPending { get; set; } = 0;
+        public int PoCancelled { get; set; } = 0;
+        public int PoShortClosed { get; set; } = 0;
+
+
         public int Total { get; set; } = 0;
         public int PayDone { get; set; } = 0;
         public int PayPending { get; set; } = 0;

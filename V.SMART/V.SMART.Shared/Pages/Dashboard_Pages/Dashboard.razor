@@ -46,25 +46,23 @@
                 </nav>
             </div>
 
-            <!-- ── HERO ─────────────────────────────────────────────────────── -->
-            <div class="col-12">
-                <div class="glass-hero d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-3">
-                    <div>
-                        <div class="hero-eyebrow"><i class="bi bi-building me-1"></i>Enterprise Resource Planning</div>
-                        <h1 class="hero-title mb-1">Welcome Back, Admin</h1>
-                        <p class="hero-sub mb-0">
-                            <i class="bi bi-clock me-1 opacity-50"></i>
-                            Real-time overview &mdash;
-                            <span class="hero-date">@DateTime.Now.ToString("dddd, MMMM d, yyyy")</span>
-                        </p>
-                    </div>
-                    <div class="d-flex gap-2 flex-wrap">
-                        <button class="btn btn-glass-outline"><i class="bi bi-download me-1"></i>Export</button>
-                        <button class="btn btn-glass-outline"><i class="bi bi-printer me-1"></i>Print</button>
-                        <button class="btn btn-glass-primary"><i class="bi bi-plus-lg me-1"></i>New Order</button>
+            @if (activeTopTab == "Overview")
+            {
+                <!-- ── HERO ─────────────────────────────────────────────────────── -->
+                <div class="col-12">
+                    <div class="glass-hero d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-3">
+                        <div>
+                            <div class="hero-eyebrow"><i class="bi bi-building me-1"></i>Enterprise Resource Planning</div>
+                            <h1 class="hero-title mb-1">Welcome Back, Admin</h1>
+                            <p class="hero-sub mb-0">
+                                <i class="bi bi-clock me-1 opacity-50"></i>
+                                Real-time overview &mdash;
+                                <span class="hero-date">@DateTime.Now.ToString("dddd, MMMM d, yyyy")</span>
+                            </p>
+                        </div>
                     </div>
                 </div>
-            </div>
+            }
 
             <!-- ── PERIOD FILTER ────────────────────────────────────────────── -->
             <div class="col-12">
@@ -397,6 +395,7 @@
                 }
             }
 
+            
             <!-- ════════════ SALES TAB ════════════ -->
             @if (activeTopTab == "Sales")
             {
@@ -406,6 +405,53 @@
                 }
                 else if (salesData is not null)
                 {
+                    <div class="col-12">
+                        <div class="glass-card">
+                            <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
+                                <h5 class="gc-title mb-0">
+                                    <i class="bi bi-graph-up-arrow me-2 text-primary"></i>Sales Overview
+                                </h5>
+                                <span class="badge bg-primary-subtle text-primary px-3 py-2">
+                                    Total: @salesData.TotalPo
+                                </span>
+                            </div>
+
+                            <div class="row g-3">
+                                <div class="col-6 col-md-3">
+                                    <div class="stat-mini" style="--sc:#7c3aed">
+                                        <div class="stat-mini-icon"><i class="bi bi-clipboard-data-fill"></i></div>
+                                        <div class="stat-mini-val">@salesData.CompltedPo</div>
+                                        <div class="stat-mini-lbl">Completed PO</div>
+                                    </div>
+                                </div>
+
+                                <div class="col-6 col-md-3">
+                                    <div class="stat-mini" style="--sc:#16a34a">
+                                        <div class="stat-mini-icon"><i class="bi bi-check-circle-fill"></i></div>
+                                        <div class="stat-mini-val">@salesData.PoPending</div>
+                                        <div class="stat-mini-lbl">Po Pending</div>
+                                    </div>
+                                </div>
+
+                                <div class="col-6 col-md-3">
+                                    <div class="stat-mini" style="--sc:#f59e0b">
+                                        <div class="stat-mini-icon"><i class="bi bi-hourglass-split"></i></div>
+                                        <div class="stat-mini-val">@salesData.PoCancelled</div>
+                                        <div class="stat-mini-lbl">Po Cancelled</div>
+                                    </div>
+                                </div>
+
+                                <div class="col-6 col-md-3">
+                                    <div class="stat-mini" style="--sc:#ef4444">
+                                        <div class="stat-mini-icon"><i class="bi bi-x-circle-fill"></i></div>
+                                        <div class="stat-mini-val">@salesData.PoShortClosed</div>
+                                        <div class="stat-mini-lbl">Po ShortClosed</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
                     <div class="col-12">
                         <div class="glass-card">
                             <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
@@ -566,6 +612,7 @@
                 }
             }
 
+            
             <!-- ════════════ LABOUR / JOB WORK TAB ════════════ -->
             @if (activeTopTab == "Labour/Job Work")
             {
@@ -737,6 +784,7 @@
                 }
             }
 
+            
             <!-- ════════════ PURCHASE TAB ════════════ -->
             @if (activeTopTab == "Purchase")
             {
@@ -908,6 +956,7 @@
                 }
             }
 
+            
             <!-- ════════════ SUBCONTRACT TAB ════════════ -->
             @if (activeTopTab == "Subcontract")
             {
@@ -1547,7 +1596,7 @@
 
     // ── Tab / Period lists ───────────────────────────────────────────────────
     private string activeTopTab = "Overview";
-    private string[] topTabs = { "Overview", "Sales", "Labour/Job Work", "Purchase", "Subcontract", "Production", "Inventory", "Finance", "HR" };
+    private string[] topTabs = { "Overview", "Sales", "Labour/Job Work", "Purchase", "Subcontract", "Jab Card","Route Card", "Inventory", "Finance", "HR" };
     private List<string> periods = new() { "Today", "This Week", "This Month", "Quarter", "Year", "Custom" };
 
     private string GetTabIcon(string tab) => tab switch
