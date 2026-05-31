@@ -11,6 +11,7 @@ using V.SMART.Shared.Services;
 using V.SMART.Shared.ViewModels.DashboadrViewModel;
 using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.MfgInvVM;
 using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.QuotationVM;
+using V.SMART.Shared.ViewModels.OutSourcingViewModel.PurchaseInvoiceVM;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.DashboardService
 {
@@ -1011,9 +1012,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.DashboardService
             return new HrDto();
         }
 
-
         #region SALES TAB
-
         public async Task<SalesDto> GetSalesAsync(DashboardFilterDto filter)
         {
             try
@@ -1355,7 +1354,6 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.DashboardService
 
 
         #region LABOUR TAB
-
         public async Task<LabourDto> GetLabourAsync(DashboardFilterDto filter)
         {
             try
@@ -1677,14 +1675,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.DashboardService
                 };
             }
         }
-
+        
         #endregion LABOUR TAB
 
 
-
-        // ═════════════════════════════════════════════════════════════════════
-        //  PURCHASE TAB
-        // ═════════════════════════════════════════════════════════════════════
+        #region PURCHASE TAB
         public async Task<PurchaseDto> GetPurchaseAsync(DashboardFilterDto filter)
         {
             try
@@ -1692,36 +1687,277 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.DashboardService
                 var from = filter.FromDate.Date;
                 var to = filter.ToDate.Date.AddDays(1).AddTicks(-1);
 
-                // ── Purchase POs (PurchORSubCon == false) ─────────────────────
-                var purPOs = await _unitOfWork.PurchPos.GetQueryable()
-                    .Where(p => !p.PurchORSubCon && p.PODateNow >= from && p.PODateNow <= to && !p.PurchORSubCon)
-                    .Select(p => new
+                // ==========================================================
+                // PURCHASE REQUISITIONS
+                // ==========================================================
+                var requisitions = await _unitOfWork.MaterialReqs.GetQueryable()
+                    .Where(x =>
+                        x.MreqDateNow >= from &&
+                        x.MreqDateNow <= to &&
+                        x.IsPurchOrSubCon)
+                    .Select(x => new
                     {
-                        Date = p.PODateNow,
-                        p.GrandTotal,
-                        PONo = p.PONo,
-                        Vendor = p.Vendor != null ? p.Vendor.VendorName : "-",
+                        x.IsAuthorized,
+                        x.PRTally,
+                        x.MreqCancel,
+                        x.ShortClose,
+                        CategoryIds = x.MaterialReqSubs
+                            .Select(s => s.Item.CategoryCode)
+                            .ToList()
                     })
                     .ToListAsync();
 
-                // ── Purchase Invoices ─────────────────────────────────────────
-                var purInvs = await _unitOfWork.PurchaseInvoices.GetQueryable()
-                    .Where(i => i.InvDateNow >= from && i.InvDateNow <= to)
-                    .Select(i => new
+
+                // ==========================================================
+                // PURCHASE ENQUIRIES
+                // ==========================================================
+                var enquiries = await _unitOfWork.EnquiryPurchases.GetQueryable()
+                    .Where(x =>
+                        x.EnquiryDateNow >= from &&
+                        x.EnquiryDateNow <= to
+                        && x.PurchORSubCon)
+                    .Select(x => new
                     {
-                        Date = i.InvDateNow,
-                        i.GrandTotal,
-                        i.Balance,
-                        i.InvCancel,
-                        InvNo = i.InvNo,
-                        Vendor = i.Vendor != null
-                                        ? i.Vendor.VendorName
-                                        : "-",
+                        x.EnquiryTally,
+                        x.Cancel,
+                        x.EnquiryShortClose
                     })
                     .ToListAsync();
 
-                // ── Time-series ───────────────────────────────────────────────
+                // ==========================================================
+                // PURCHASE Quotation
+                // ==========================================================
+
+                var quotation = await _unitOfWork.PurchaseQuotes.GetQueryable()
+                    .Where(x =>
+                        x.QuoteDateNow >= from &&
+                        x.QuoteDateNow <= to
+                        && x.PurchOrSub)
+                    .Select(x => new
+                    {
+                        x.QuotationTally,
+                        x.IsCancel,
+                        x.QuoteShortClose
+                    })
+                    .ToListAsync();
+
+                // ==========================================================
+                // PURCHASE ORDERS
+                // ==========================================================
+                var purchaseOrders = await _unitOfWork.PurchPos.GetQueryable()
+                    .Include(x => x.PurchPoSubs)
+                        .ThenInclude(x => x.Item)
+                    .Where(x =>
+                        x.PODateNow >= from &&
+                        x.PODateNow <= to
+                        && x.PurchORSubCon)
+                    .Select(x => new
+                    {
+                        x.PODateNow,
+                        x.GrandTotal,
+                        x.PoTally,
+                        x.PoCancl,
+                        x.PoShortClose,
+                        VendorName = x.Vendor.VendorName
+                        
+                    })
+                    .ToListAsync();
+
+
+                // ==========================================================
+                // PURCHASE INVOICES
+                // ==========================================================
+                var invoices = await _unitOfWork.PurchaseInvoices.GetQueryable()
+                    .Where(x =>
+                        x.InvDateNow >= from &&
+                        x.InvDateNow <= to)
+                    .Select(x => new
+                    {
+                        x.InvNo,
+                        x.Suffix,
+                        x.InvDate,
+                        x.InvDateNow,
+                        x.NoOfItems,
+                        x.GrandTotal,
+                        x.Balance,
+                        x.InvCancel,
+                        VendorName = x.Vendor.VendorName,
+                        x.CreatedBy,
+                        x.CreatedDate
+                    })
+                    .ToListAsync();
+
+                // ==========================================================
+                // SUMMARY - ENQUIRY
+                // ==========================================================
+                var totalEnquiries = enquiries.Count;
+
+                var completedEnquiries = enquiries.Count(x => x.EnquiryTally && !x.Cancel &&
+                    !x.EnquiryShortClose);
+
+                var cancelledEnquiries = enquiries.Count(x => x.Cancel && !x.EnquiryTally &&
+                    !x.EnquiryShortClose);
+
+                var shortClosedEnquiries = enquiries.Count(x => x.EnquiryShortClose && !x.EnquiryTally &&
+                    !x.Cancel);
+
+                var pendingEnquiries = enquiries.Count(x =>
+                    !x.EnquiryTally &&
+                    !x.Cancel &&
+                    !x.EnquiryShortClose);
+
+                // ==========================================================
+                // SUMMARY - PURCHASE REQUISITION
+                // ==========================================================
+                var totalPurchaseRequisitions = requisitions.Count;
+
+                var completedPurchaseRequisitions =
+                    requisitions.Count(x => x.PRTally && !x.ShortClose && !x.MreqCancel);
+
+                var approvedPurchaseRequisitions =
+                    requisitions.Count(x => x.IsAuthorized);
+
+                var cancelledPurchaseRequisitions =
+                    requisitions.Count(x => x.MreqCancel && !x.ShortClose && !x.PRTally);
+
+                var pendingPurchaseRequisitions =
+                    requisitions.Count(x =>
+                            !x.PRTally &&
+                            !x.MreqCancel &&
+                            !x.ShortClose);
+
+                // ==========================================================
+                // SUMMARY - Quotation
+                // ==========================================================
+                var totalquotation = quotation.Count;
+
+                var completedquotation = quotation.Count(x => x.QuotationTally && !x.IsCancel &&
+                    !x.QuoteShortClose);
+
+                var cancelledquotation = quotation.Count(x => x.IsCancel && !x.QuotationTally &&
+                    !x.QuoteShortClose);
+
+                var shortClosedquotation = quotation.Count(x => x.QuoteShortClose && !x.QuotationTally &&
+                    !x.IsCancel);
+
+                var pendingquotation = quotation.Count(x =>
+                    !x.QuotationTally &&
+                    !x.IsCancel &&
+                    !x.QuoteShortClose);
+
+
+                // ==========================================================
+                // SUMMARY - PURCHASE ORDER
+                // ==========================================================
+                var totalPurchaseOrders = purchaseOrders.Count;
+
+                var completedPurchaseOrders =
+                    purchaseOrders.Count(x => x.PoTally);
+
+                var cancelledPurchaseOrders =
+                    purchaseOrders.Count(x =>
+                        x.PoCancl &&
+                        !x.PoTally &&
+                        !x.PoShortClose);
+
+                var shortClosedPurchaseOrders =
+                    purchaseOrders.Count(x =>
+                        x.PoShortClose &&
+                        !x.PoTally &&
+                        !x.PoCancl);
+
+                var pendingPurchaseOrders =
+                    purchaseOrders.Count(x =>
+                        !x.PoTally &&
+                        !x.PoCancl &&
+                        !x.PoShortClose);
+
+                var totalPurchaseOrderValue =
+                    purchaseOrders.Sum(x => x.GrandTotal);
+
+                // ==========================================================
+                // SUMMARY - PURCHASE INVOICE
+                // ==========================================================
+                var totalInvoices = invoices.Count;
+
+                var paidInvoices =
+                    invoices.Count(x =>
+                        x.Balance == 0 &&
+                        !x.InvCancel);
+
+                var pendingInvoices =
+                    invoices.Count(x =>
+                        x.Balance > 0 &&
+                        !x.InvCancel);
+
+                var cancelledInvoices =
+                    invoices.Count(x =>
+                        x.InvCancel);
+
+                var totalInvoiceValue =
+                    invoices.Sum(x => x.GrandTotal);
+
+                var pendingInvoiceValue =
+                    invoices
+                        .Where(x => !x.InvCancel)
+                        .Sum(x => x.Balance);
+
+                // ==========================================================
+                // EXPENSE ANALYTICS
+                // ==========================================================
+                var totalExpense =
+                    invoices
+                        .Where(x => !x.InvCancel)
+                        .Sum(x => x.GrandTotal);
+
+                var paidExpense =
+                    invoices
+                        .Where(x => !x.InvCancel)
+                        .Sum(x => x.GrandTotal - x.Balance);
+
+                var outstandingExpense =
+                    invoices
+                        .Where(x => !x.InvCancel)
+                        .Sum(x => x.Balance);
+
+                // ==========================================================
+                // VENDOR ANALYTICS
+                // ==========================================================
+                var totalVendors =
+                    invoices
+                        .Select(x => x.VendorName)
+                        .Distinct()
+                        .Count();
+
+                var activeVendors =
+                    invoices
+                        .Where(x => !x.InvCancel)
+                        .Select(x => x.VendorName)
+                        .Distinct()
+                        .Count();
+
+                var newVendors = totalVendors;
+
+                // ==========================================================
+                // PURCHASE ANALYTICS
+                // ==========================================================
+                var averagePOValue =
+                    purchaseOrders.Any()
+                        ? purchaseOrders.Average(x => x.GrandTotal)
+                        : 0;
+
+                var averageInvoiceValue =
+                    invoices.Any()
+                        ? invoices.Average(x => x.GrandTotal)
+                        : 0;
+
+                var totalItemsPurchased = 0; // Add actual item qty calculation
+
+                // ==========================================================
+                // TREND
+                // ==========================================================
                 var slots = BuildSlots(from, to, filter.GroupBy);
+
                 string GetSlotKey(DateTime dt) => filter.GroupBy switch
                 {
                     "Hour" => $"{from:yyyy-MM-dd} {dt.Hour:00}",
@@ -1731,76 +1967,155 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.DashboardService
                     _ => dt.Date.ToString("yyyy-MM-dd")
                 };
 
-                var poTrend = slots.Select(s => new ChartPointDto
+                var purchaseTrend = slots.Select(s => new ChartPointDto
                 {
                     Label = s.Label,
-                    Value = purPOs.Where(p => GetSlotKey(p.Date) == s.Key).Sum(p => p.GrandTotal)
+                    Value = purchaseOrders
+                        .Where(x => GetSlotKey(x.PODateNow) == s.Key)
+                        .Sum(x => x.GrandTotal)
                 }).ToList();
 
-                var invTrend = slots.Select(s => new ChartPointDto
+                var expenseTrend = slots.Select(s => new ChartPointDto
                 {
                     Label = s.Label,
-                    Value = purInvs.Where(i => GetSlotKey(i.Date) == s.Key).Sum(i => i.GrandTotal)
+                    Value = invoices
+                        .Where(x => GetSlotKey(x.InvDateNow) == s.Key)
+                        .Sum(x => x.GrandTotal)
                 }).ToList();
 
-                // ── Vendor split (top 6 vendors by invoice value) ─────────────
-                var vendorSplit = purInvs
-                    .GroupBy(i => i.Vendor)
+                // ==========================================================
+                // VENDOR SPLIT
+                // ==========================================================
+                var vendorSplit = invoices
+                    .GroupBy(x => x.VendorName)
                     .Select(g => new BusinessDataDto
                     {
                         Category = g.Key,
                         Value = g.Sum(x => x.GrandTotal)
                     })
-                    .Where(b => b.Value > 0)
-                    .OrderByDescending(b => b.Value)
-                    .Take(6)
+                    .OrderByDescending(x => x.Value)
+                    .Take(5)
                     .ToList();
 
-                // ── Pending ───────────────────────────────────────────────────
-                var pendingAmount = purInvs
-                    .Where(i => i.Balance > 0 && !i.InvCancel)
-                    .Sum(i => i.Balance);
-
-                // ── Invoice rows ──────────────────────────────────────────────
-                var invoiceRows = purInvs
-                    .OrderByDescending(i => i.Date)
-                    .Take(20)
-                    .Select(i => new GenericInvRowDto
+                // ==========================================================
+                // EXPENSE CATEGORY SPLIT
+                // ==========================================================
+                var expenseCategorySplit = await _unitOfWork.PurchPos.GetQueryable()
+                    .Where(x =>
+                        x.PODateNow >= from &&
+                        x.PODateNow <= to &&
+                        x.PurchORSubCon)
+                    .SelectMany(x => x.PurchPoSubs)
+                    .GroupBy(x => x.Item.Category.CategoryName)
+                    .Select(g => new BusinessDataDto
                     {
-                        InvNo = i.InvNo,
-                        Date = i.Date.ToString("dd-MMM-yyyy"),
-                        Vendor = i.Vendor,
-                        GrandTotal = FormatCurrency(i.GrandTotal),
-                        Balance = FormatCurrency(i.Balance),
-                        Status = i.InvCancel ? "Cancelled" : i.Balance == 0 ? "Paid" : "Pending",
-                        StatusClass = i.InvCancel ? "failed" : i.Balance == 0 ? "done" : "pending",
+                        Category = g.Key,
+                        Value = g.Sum(x => x.Qty) // or Amount / Total if available
+                    })
+                    .OrderByDescending(x => x.Value)
+                    .ToListAsync();
+
+                // ==========================================================
+                // TOP VENDORS
+                // ==========================================================
+                var topVendors = invoices
+                    .GroupBy(x => x.VendorName)
+                    .Select(g => new TopVendorDto
+                    {
+                        Name = g.Key,
+                        Orders = g.Count(),
+                        Revenue = FormatCurrency(g.Sum(x => x.GrandTotal))
+                    })
+                    .OrderByDescending(x => x.Orders)
+                    .Take(5)
+                    .ToList();
+
+                // ==========================================================
+                // RECENT INVOICES
+                // ==========================================================
+
+                var recentInvoices = invoices
+                    .OrderByDescending(x => x.InvDateNow)
+                    .Take(5)
+                    .Select(x => new PurchaseInvoiceVM
+                    {
+                        InvNo = $"{x.InvNo}{x.Suffix}",
+                        InvDate = x.InvDate,
+                        VendorName = x.VendorName,
+                        GrandTotal = x.GrandTotal,
+                        Balance = x.Balance,
+                        InvCancel = x.InvCancel,
+                        CreatedBy = x.CreatedBy,
+                        CreatedDate = x.CreatedDate
                     })
                     .ToList();
 
                 return new PurchaseDto
                 {
-                    TotalOrders = purPOs.Count,
-                    TotalInvoices = purInvs.Count,
-                    TotalValue = FormatCurrency(purPOs.Sum(p => p.GrandTotal)),
-                    PendingAmount = FormatCurrency(pendingAmount),
-                    POTrend = poTrend,
-                    InvTrend = invTrend,
+                    TotalPurchaseRequisitions = totalPurchaseRequisitions,
+                    CompletedPurchaseRequisitions = completedPurchaseRequisitions,
+                    ApprovedPurchaseRequisitions = approvedPurchaseRequisitions,
+                    PendingPurchaseRequisitions = pendingPurchaseRequisitions,
+                    CancelledPurchaseRequisitions = cancelledPurchaseRequisitions,
+
+                    TotalEnquiries = totalEnquiries,
+                    CompletedEnquiries = completedEnquiries,
+                    PendingEnquiries = pendingEnquiries,
+                    CancelledEnquiries = cancelledEnquiries,
+                    ShortClosedEnquiries = shortClosedEnquiries,
+
+                    TotalQuotations = totalquotation,
+                    CompletedQuotations = completedquotation,
+                    PendingQuotations = pendingquotation,
+                    CancelledQuotations = cancelledquotation,
+                    ShortClosedQuotations = shortClosedquotation,
+
+                    TotalPurchaseOrders = totalPurchaseOrders,
+                    CompletedPurchaseOrders = completedPurchaseOrders,
+                    PendingPurchaseOrders = pendingPurchaseOrders,
+                    CancelledPurchaseOrders = cancelledPurchaseOrders,
+                    ShortClosedPurchaseOrders = shortClosedPurchaseOrders,
+                    TotalPurchaseOrderValue = totalPurchaseOrderValue,
+
+                    TotalInvoices = totalInvoices,
+                    PaidInvoices = paidInvoices,
+                    PendingInvoices = pendingInvoices,
+                    CancelledInvoices = cancelledInvoices,
+                    TotalInvoiceValue = totalInvoiceValue,
+                    PendingInvoiceValue = pendingInvoiceValue,
+
+                    TotalExpense = totalExpense,
+                    PaidExpense = paidExpense,
+                    OutstandingExpense = outstandingExpense,
+
+                    TotalVendors = totalVendors,
+                    ActiveVendors = activeVendors,
+                    NewVendors = newVendors,
+
+                    AveragePOValue = averagePOValue,
+                    AverageInvoiceValue = averageInvoiceValue,
+                    TotalItemsPurchased = totalItemsPurchased,
+
+                    PurchaseTrend = purchaseTrend,
+                    ExpenseTrend = expenseTrend,
+
                     VendorSplit = vendorSplit,
-                    Invoices = invoiceRows,
+                    ExpenseCategorySplit = expenseCategorySplit,
+
+                    TopVendors = topVendors,
+                    Invoices = recentInvoices
                 };
             }
             catch (Exception ex)
             {
                 await _loggingService.LogDeveloperError(ex, "GetPurchaseAsync failed.");
-                return new PurchaseDto
-                {
-                    POTrend = new(),
-                    InvTrend = new(),
-                    VendorSplit = new(),
-                    Invoices = new(),
-                };
+                return new PurchaseDto();
+                
             }
         }
+
+        #endregion PURCHASE TAB
+
 
         // ═════════════════════════════════════════════════════════════════════
         //  SUBCONTRACT TAB

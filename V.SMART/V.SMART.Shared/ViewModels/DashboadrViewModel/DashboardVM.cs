@@ -2,10 +2,13 @@
 using System.Collections.Generic;
 using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.MfgInvVM;
 using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.QuotationVM;
+using V.SMART.Shared.ViewModels.OutSourcingViewModel.PurchaseInvoiceVM;
+using V.SMART.Shared.ViewModels.OutSourcingViewModel.SubContractViewModel;
 
 namespace V.SMART.Shared.ViewModels.DashboadrViewModel
 {
 
+    #region Dashboard Overview
     public class KpiCard
     {
        public string Title { get; set; } = string.Empty;
@@ -13,7 +16,6 @@ namespace V.SMART.Shared.ViewModels.DashboadrViewModel
         public string Icon { get; set; } = string.Empty;
         public string Color { get; set; } = "#7c3aed";
     }
-
     public class DashboardKpiSection
     {
         public string Title { get; set; } = "";
@@ -22,9 +24,6 @@ namespace V.SMART.Shared.ViewModels.DashboadrViewModel
         public string BadgeClass { get; set; } = "";
         public List<KpiCard> Cards { get; set; } = new();
     }
-
-
-    // ─── Period Filter ────────────────────────────────────────────────────────
     public class DashboardFilterDto
     {
         public DateTime FromDate { get; set; }
@@ -40,8 +39,6 @@ namespace V.SMART.Shared.ViewModels.DashboadrViewModel
         /// </summary>
         public string GroupBy { get; set; } = "Day";
     }
-
-    // ─── Summary Cards ────────────────────────────────────────────────────────
     public class DashboardSummaryDto
     {
         public SummaryCardDto Payment { get; set; } = new();
@@ -53,7 +50,6 @@ namespace V.SMART.Shared.ViewModels.DashboadrViewModel
         public SummaryCardDto SubContract { get; set; } = new();
         public SummaryCardDto Export { get; set; } = new();
     }
-
     public class SummaryCardDto
     {
         public string V1 { get; set; } = "0";
@@ -61,22 +57,16 @@ namespace V.SMART.Shared.ViewModels.DashboadrViewModel
         public string V3 { get; set; } = "0";
         public string V4 { get; set; } = "₹0";
     }
-
-    // ─── Chart Points ─────────────────────────────────────────────────────────
     public class ChartPointDto
     {
         public string Label { get; set; } = "";
         public decimal Value { get; set; }
     }
-
-    // ─── Multi-Series (Line Chart) ────────────────────────────────────────────
     public class ChartSeriesDto
     {
         public string Name { get; set; } = "";
         public List<ChartPointDto> Data { get; set; } = new();
     }
-
-    // ─── Overview ─────────────────────────────────────────────────────────────
     public class OverviewDto
     {
         /// <summary>One series per trade type: Sales, Purchase, Export, Labour, Sub-Con</summary>
@@ -84,12 +74,371 @@ namespace V.SMART.Shared.ViewModels.DashboadrViewModel
         public List<BusinessDataDto> BusinessSplit { get; set; } = new();
         public List<TransactionDto> Transactions { get; set; } = new();
     }
-
     public class BusinessDataDto
     {
         public string Category { get; set; } = "";
         public decimal Value { get; set; }
     }
+
+    #endregion
+
+    #region SalesDto
+    public class SalesDto
+    {
+        // =========================
+        // ENQUIRY
+        // =========================
+        public int TotalEnquiries { get; set; }
+        public int CompletedEnquiries { get; set; }
+        public int PendingEnquiries { get; set; }
+        public int CancelledEnquiries { get; set; }
+        public int ShortClosedEnquiries { get; set; }
+
+        // =========================
+        // QUOTATION
+        // =========================
+        public int TotalQuotations { get; set; }
+        public int CompletedQuotations { get; set; }
+        public int PendingQuotations { get; set; }
+        public int CancelledQuotations { get; set; }
+        public int ShortClosedQuotations { get; set; }
+
+        // =========================
+        // SALES ORDER / PO
+        // =========================
+        public int TotalPurchaseOrders { get; set; }
+        public int CompletedPurchaseOrders { get; set; }
+        public int PendingPurchaseOrders { get; set; }
+        public int CancelledPurchaseOrders { get; set; }
+        public int ShortClosedPurchaseOrders { get; set; }
+
+        public decimal TotalPurchaseOrderValue { get; set; }
+
+        // =========================
+        // INVOICE
+        // =========================
+        public int TotalInvoices { get; set; }
+        public int PaidInvoices { get; set; }
+        public int PendingInvoices { get; set; }
+        public int CancelledInvoices { get; set; }
+
+        public decimal TotalInvoiceValue { get; set; }
+        public decimal PendingInvoiceValue { get; set; }
+
+        // =========================
+        // REVENUE
+        // =========================
+        public decimal TotalRevenue { get; set; }
+        public decimal CollectedRevenue { get; set; }
+        public decimal PendingRevenue { get; set; }
+
+        // =========================
+        // CUSTOMER
+        // =========================
+        public int TotalCustomers { get; set; }
+        public int NewCustomers { get; set; }
+        public int RepeatCustomers { get; set; }
+
+        // =========================
+        // SALES ANALYTICS
+        // =========================
+        public decimal AverageOrderValue { get; set; }
+        public decimal AverageInvoiceValue { get; set; }
+
+        public int TotalItemsSold { get; set; }
+
+        // =========================
+        // CHARTS
+        // =========================
+        public List<ChartPointDto> ActualSales { get; set; } = new();
+        public List<ChartPointDto> TargetSales { get; set; } = new();
+
+        public List<BusinessDataDto> PaymentSplit { get; set; } = new();
+
+        // =========================
+        // CUSTOMER ANALYTICS
+        // =========================
+        public List<TopCustomerDto> TopCustomers { get; set; } = new();
+
+        // =========================
+        // SALES ORDERS
+        // =========================
+        public List<MfgInvVM> Orders { get; set; } = new();
+    }
+    #endregion
+
+    #region Labour DTO
+    public class LabourDto
+    {
+        // =========================
+        // ENQUIRY
+        // =========================
+        public int TotalEnquiries { get; set; }
+        public int CompletedEnquiries { get; set; }
+        public int PendingEnquiries { get; set; }
+        public int CancelledEnquiries { get; set; }
+        public int ShortClosedEnquiries { get; set; }
+
+        // =========================
+        // QUOTATION
+        // =========================
+        public int TotalQuotations { get; set; }
+        public int CompletedQuotations { get; set; }
+        public int PendingQuotations { get; set; }
+        public int CancelledQuotations { get; set; }
+        public int ShortClosedQuotations { get; set; }
+
+        // =========================
+        // LABOUR ORDER / PO
+        // =========================
+        public int TotalPurchaseOrders { get; set; }
+        public int CompletedPurchaseOrders { get; set; }
+        public int PendingPurchaseOrders { get; set; }
+        public int CancelledPurchaseOrders { get; set; }
+        public int ShortClosedPurchaseOrders { get; set; }
+
+        public decimal TotalPurchaseOrderValue { get; set; }
+
+        // =========================
+        // INVOICE
+        // =========================
+        public int TotalInvoices { get; set; }
+        public int PaidInvoices { get; set; }
+        public int PendingInvoices { get; set; }
+        public int CancelledInvoices { get; set; }
+
+        public decimal TotalInvoiceValue { get; set; }
+        public decimal PendingInvoiceValue { get; set; }
+
+        // =========================
+        // REVENUE
+        // =========================
+        public decimal TotalRevenue { get; set; }
+        public decimal CollectedRevenue { get; set; }
+        public decimal PendingRevenue { get; set; }
+
+        // =========================
+        // CUSTOMER
+        // =========================
+        public int TotalCustomers { get; set; }
+        public int NewCustomers { get; set; }
+        public int RepeatCustomers { get; set; }
+
+        // =========================
+        // LABOUR ANALYTICS
+        // =========================
+        public decimal AverageOrderValue { get; set; }
+        public decimal AverageInvoiceValue { get; set; }
+
+        public int TotalJobsCompleted { get; set; }
+        public int TotalLabourHours { get; set; }
+
+        // =========================
+        // CHARTS
+        // =========================
+        public List<ChartPointDto> ActualLabour { get; set; } = new();
+        public List<ChartPointDto> TargetLabour { get; set; } = new();
+
+        public List<BusinessDataDto> PaymentSplit { get; set; } = new();
+
+        // =========================
+        // CUSTOMER ANALYTICS
+        // =========================
+        public List<TopCustomerDto> TopCustomers { get; set; } = new();
+
+        // =========================
+        // LABOUR ORDERS
+        // =========================
+        public List<LabInvVM> Orders { get; set; } = new();
+    }
+    #endregion
+
+    #region Customer And Vendor DTO
+    public class TopCustomerDto
+    {
+        public string Name { get; set; } = "";
+        public int Orders { get; set; }
+        public string Revenue { get; set; } = "";
+    }
+
+    public class TopVendorDto
+    {
+        public string Name { get; set; } = "";
+        public int Orders { get; set; }
+        public string Revenue { get; set; } = "";
+    }
+    #endregion
+
+    #region PurchaseDto
+    public class PurchaseDto
+    {
+        // =========================
+        // PURCHASE REQUISITION (PR)
+        // =========================
+        public int TotalPurchaseRequisitions { get; set; }
+        public int CompletedPurchaseRequisitions { get; set; }
+        public int ApprovedPurchaseRequisitions { get; set; }
+        public int PendingPurchaseRequisitions { get; set; }
+        public int CancelledPurchaseRequisitions { get; set; }
+
+        // =========================
+        // PURCHASE ENQUIRY
+        // =========================
+        public int TotalEnquiries { get; set; }
+        public int CompletedEnquiries { get; set; }
+        public int PendingEnquiries { get; set; }
+        public int CancelledEnquiries { get; set; }
+        public int ShortClosedEnquiries { get; set; }
+
+        // =========================
+        // PURCHASE Quote
+        // =========================
+        public int TotalQuotations { get; set; }
+        public int CompletedQuotations { get; set; }
+        public int PendingQuotations { get; set; }
+        public int CancelledQuotations { get; set; }
+        public int ShortClosedQuotations { get; set; }
+
+
+        // =========================
+        // PURCHASE ORDER (PO)
+        // =========================
+        public int TotalPurchaseOrders { get; set; }
+        public int CompletedPurchaseOrders { get; set; }
+        public int PendingPurchaseOrders { get; set; }
+        public int CancelledPurchaseOrders { get; set; }
+        public int ShortClosedPurchaseOrders { get; set; }
+
+
+        public decimal TotalPurchaseOrderValue { get; set; }
+
+        // =========================
+        // PURCHASE INVOICE
+        // =========================
+        public int TotalInvoices { get; set; }
+        public int PaidInvoices { get; set; }
+        public int PendingInvoices { get; set; }
+        public int CancelledInvoices { get; set; }
+
+        public decimal TotalInvoiceValue { get; set; }
+        public decimal PendingInvoiceValue { get; set; }
+
+        // =========================
+        // EXPENSE ANALYTICS
+        // =========================
+        public decimal TotalExpense { get; set; }
+        public decimal PaidExpense { get; set; }
+        public decimal OutstandingExpense { get; set; }
+
+        // =========================
+        // VENDOR ANALYTICS
+        // =========================
+        public int TotalVendors { get; set; }
+        public int ActiveVendors { get; set; }
+        public int NewVendors { get; set; }
+
+        // =========================
+        // PURCHASE ANALYTICS
+        // =========================
+        public decimal AveragePOValue { get; set; }
+        public decimal AverageInvoiceValue { get; set; }
+
+        public int TotalItemsPurchased { get; set; }
+
+        // =========================
+        // CHARTS
+        // =========================
+        public List<ChartPointDto> PurchaseTrend { get; set; } = new();
+
+        public List<ChartPointDto> ExpenseTrend { get; set; } = new();
+
+        public List<BusinessDataDto> VendorSplit { get; set; } = new();
+
+        public List<BusinessDataDto> ExpenseCategorySplit { get; set; } = new();
+
+        // =========================
+        // TOP VENDORS
+        // =========================
+        public List<TopVendorDto> TopVendors { get; set; } = new();
+
+        // =========================
+        // PURCHASE INVOICES
+        // =========================
+        public List<PurchaseInvoiceVM> Invoices { get; set; } = new();
+    }
+    #endregion
+
+    #region SubcontractDto
+    public class SubcontractDto
+    {
+        // SUBCONTRACT ENQUIRY
+        public int TotalEnquiries { get; set; }
+        public int CompletedEnquiries { get; set; }
+        public int PendingEnquiries { get; set; }
+        public int CancelledEnquiries { get; set; }
+        public int ShortClosedEnquiries { get; set; }
+
+        // SUBCONTRACT QUOTATION
+        public int TotalQuotations { get; set; }
+        public int CompletedQuotations { get; set; }
+        public int PendingQuotations { get; set; }
+        public int CancelledQuotations { get; set; }
+        public int ShortClosedQuotations { get; set; }
+
+        // SUBCONTRACT ORDER
+        public int TotalOrders { get; set; }
+        public int CompletedOrders { get; set; }
+        public int PendingOrders { get; set; }
+        public int CancelledOrders { get; set; }
+        public int ShortClosedOrders { get; set; }
+
+        public decimal TotalOrderValue { get; set; }
+
+        // SUBCONTRACT INVOICE
+        public int TotalInvoices { get; set; }
+        public int PaidInvoices { get; set; }
+        public int PendingInvoices { get; set; }
+        public int CancelledInvoices { get; set; }
+
+        public decimal TotalInvoiceValue { get; set; }
+        public decimal PendingInvoiceValue { get; set; }
+
+        // COST ANALYTICS
+        public decimal TotalContractValue { get; set; }
+        public decimal PaidAmount { get; set; }
+        public decimal OutstandingAmount { get; set; }
+
+        // CONTRACTOR ANALYTICS
+        public int TotalContractors { get; set; }
+        public int ActiveContractors { get; set; }
+        public int NewContractors { get; set; }
+
+        // SUBCONTRACT ANALYTICS
+        public decimal AverageOrderValue { get; set; }
+        public decimal AverageInvoiceValue { get; set; }
+
+        public int TotalJobsAssigned { get; set; }
+
+        // CHARTS
+        public List<ChartPointDto> OrderTrend { get; set; } = new();
+
+        public List<ChartPointDto> InvoiceTrend { get; set; } = new();
+
+        public List<BusinessDataDto> ContractorSplit { get; set; } = new();
+
+        public List<BusinessDataDto> WorkCategorySplit { get; set; } = new();
+
+        // TOP CONTRACTORS
+        public List<TopVendorDto> TopContractors { get; set; } = new();
+
+        // RECENT INVOICES
+        public List<SubConInvVM> Invoices { get; set; } = new();
+    }
+
+    #endregion 
+
+
+
 
     public class TransactionDto
     {
@@ -179,189 +528,7 @@ namespace V.SMART.Shared.ViewModels.DashboadrViewModel
     }
 
 
-    #region SalesDto
-    public class SalesDto
-    {
-        // =========================
-        // ENQUIRY
-        // =========================
-        public int TotalEnquiries { get; set; }
-        public int CompletedEnquiries { get; set; }
-        public int PendingEnquiries { get; set; }
-        public int CancelledEnquiries { get; set; }
-        public int ShortClosedEnquiries { get; set; }
 
-        // =========================
-        // QUOTATION
-        // =========================
-        public int TotalQuotations { get; set; }
-        public int CompletedQuotations { get; set; }
-        public int PendingQuotations { get; set; }
-        public int CancelledQuotations { get; set; }
-        public int ShortClosedQuotations { get; set; }
-
-        // =========================
-        // SALES ORDER / PO
-        // =========================
-        public int TotalPurchaseOrders { get; set; }
-        public int CompletedPurchaseOrders { get; set; }
-        public int PendingPurchaseOrders { get; set; }
-        public int CancelledPurchaseOrders { get; set; }
-        public int ShortClosedPurchaseOrders { get; set; }
-
-        public decimal TotalPurchaseOrderValue { get; set; }
-
-        // =========================
-        // INVOICE
-        // =========================
-        public int TotalInvoices { get; set; }
-        public int PaidInvoices { get; set; }
-        public int PendingInvoices { get; set; }
-        public int CancelledInvoices { get; set; }
-
-        public decimal TotalInvoiceValue { get; set; }
-        public decimal PendingInvoiceValue { get; set; }
-
-        // =========================
-        // REVENUE
-        // =========================
-        public decimal TotalRevenue { get; set; }
-        public decimal CollectedRevenue { get; set; }
-        public decimal PendingRevenue { get; set; }
-
-        // =========================
-        // CUSTOMER
-        // =========================
-        public int TotalCustomers { get; set; }
-        public int NewCustomers { get; set; }
-        public int RepeatCustomers { get; set; }
-
-        // =========================
-        // SALES ANALYTICS
-        // =========================
-        public decimal AverageOrderValue { get; set; }
-        public decimal AverageInvoiceValue { get; set; }
-
-        public int TotalItemsSold { get; set; }
-
-        // =========================
-        // CHARTS
-        // =========================
-        public List<ChartPointDto> ActualSales { get; set; } = new();
-        public List<ChartPointDto> TargetSales { get; set; } = new();
-
-        public List<BusinessDataDto> PaymentSplit { get; set; } = new();
-
-        // =========================
-        // CUSTOMER ANALYTICS
-        // =========================
-        public List<TopCustomerDto> TopCustomers { get; set; } = new();
-
-        // =========================
-        // SALES ORDERS
-        // =========================
-        public List<MfgInvVM> Orders { get; set; } = new();
-    }
-
-    #endregion SalesDto
-
-
-    #region Labour DTO
-    public class LabourDto
-    {
-        // =========================
-        // ENQUIRY
-        // =========================
-        public int TotalEnquiries { get; set; }
-        public int CompletedEnquiries { get; set; }
-        public int PendingEnquiries { get; set; }
-        public int CancelledEnquiries { get; set; }
-        public int ShortClosedEnquiries { get; set; }
-
-        // =========================
-        // QUOTATION
-        // =========================
-        public int TotalQuotations { get; set; }
-        public int CompletedQuotations { get; set; }
-        public int PendingQuotations { get; set; }
-        public int CancelledQuotations { get; set; }
-        public int ShortClosedQuotations { get; set; }
-
-        // =========================
-        // LABOUR ORDER / PO
-        // =========================
-        public int TotalPurchaseOrders { get; set; }
-        public int CompletedPurchaseOrders { get; set; }
-        public int PendingPurchaseOrders { get; set; }
-        public int CancelledPurchaseOrders { get; set; }
-        public int ShortClosedPurchaseOrders { get; set; }
-
-        public decimal TotalPurchaseOrderValue { get; set; }
-
-        // =========================
-        // INVOICE
-        // =========================
-        public int TotalInvoices { get; set; }
-        public int PaidInvoices { get; set; }
-        public int PendingInvoices { get; set; }
-        public int CancelledInvoices { get; set; }
-
-        public decimal TotalInvoiceValue { get; set; }
-        public decimal PendingInvoiceValue { get; set; }
-
-        // =========================
-        // REVENUE
-        // =========================
-        public decimal TotalRevenue { get; set; }
-        public decimal CollectedRevenue { get; set; }
-        public decimal PendingRevenue { get; set; }
-
-        // =========================
-        // CUSTOMER
-        // =========================
-        public int TotalCustomers { get; set; }
-        public int NewCustomers { get; set; }
-        public int RepeatCustomers { get; set; }
-
-        // =========================
-        // LABOUR ANALYTICS
-        // =========================
-        public decimal AverageOrderValue { get; set; }
-        public decimal AverageInvoiceValue { get; set; }
-
-        public int TotalJobsCompleted { get; set; }
-        public int TotalLabourHours { get; set; }
-
-        // =========================
-        // CHARTS
-        // =========================
-        public List<ChartPointDto> ActualLabour { get; set; } = new();
-        public List<ChartPointDto> TargetLabour { get; set; } = new();
-
-        public List<BusinessDataDto> PaymentSplit { get; set; } = new();
-
-        // =========================
-        // CUSTOMER ANALYTICS
-        // =========================
-        public List<TopCustomerDto> TopCustomers { get; set; } = new();
-
-        // =========================
-        // LABOUR ORDERS
-        // =========================
-        public List<LabInvVM> Orders { get; set; } = new();
-    }
-
-
-    #endregion Labour DTO
-
-
-
-    public class TopCustomerDto
-    {
-        public string Name { get; set; } = "";
-        public int Orders { get; set; }
-        public string Revenue { get; set; } = "";
-    }
 
 
     // ── NEW: Generic invoice row for Labour / Purchase / Subcontract tables ──
@@ -381,19 +548,6 @@ namespace V.SMART.Shared.ViewModels.DashboadrViewModel
 
 
 
-    // ── NEW: PurchaseDto ─────────────────────────────────────────────────────
-    public class PurchaseDto
-    {
-        public int TotalOrders { get; set; }
-        public int TotalInvoices { get; set; }
-        public string TotalValue { get; set; } = "—";
-        public string PendingAmount { get; set; } = "—";
-
-        public List<ChartPointDto> POTrend { get; set; } = new();
-        public List<ChartPointDto> InvTrend { get; set; } = new();
-        public List<BusinessDataDto> VendorSplit { get; set; } = new();
-        public List<GenericInvRowDto> Invoices { get; set; } = new();
-    }
 
     // ── NEW: SubcontractDto ──────────────────────────────────────────────────
     public class SubcontractDto
@@ -450,6 +604,7 @@ namespace V.SMART.Shared.ViewModels.DashboadrViewModel
         public string? StatusClass { get; set; }   // done | pending | failed
     }
 
+    
     // ── Route Card ───────────────────────────────────────────────────────────
     public class RouteCardDto
     {
