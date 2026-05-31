@@ -14,7 +14,6 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IDashboa
 
         // Tab-specific data
         Task<OverviewDto> GetOverviewAsync(DashboardFilterDto filter);
-        Task<ProductionDto> GetProductionAsync(DashboardFilterDto filter);
         Task<InventoryDto> GetInventoryAsync(DashboardFilterDto filter);
         Task<FinanceDto> GetFinanceAsync(DashboardFilterDto filter);
         Task<HrDto> GetHrAsync(DashboardFilterDto filter);
@@ -25,6 +24,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IDashboa
         Task<LabourDto> GetLabourAsync(DashboardFilterDto filter);
         Task<PurchaseDto> GetPurchaseAsync(DashboardFilterDto filter);
         Task<SubcontractDto> GetSubcontractAsync(DashboardFilterDto filter);
+
+        Task<JobCardDto> GetJobCardAsync(DashboardFilterDto filter);
+
+        Task<RouteCardDto> GetRouteCardAsync(DashboardFilterDto filter);
+        Task<AnalyticsDto?> GetAnalyticsAsync(DashboardFilterDto filter);
 
     }
 }

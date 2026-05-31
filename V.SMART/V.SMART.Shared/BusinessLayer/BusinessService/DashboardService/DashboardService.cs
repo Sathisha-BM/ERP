@@ -351,7 +351,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.DashboardService
             }
             catch (Exception ex)
             {
-                await _loggingService.LogDeveloperError(ex,"Error occurred while loading dashboard summary.");
+                await _loggingService.LogDeveloperError(ex, "Error occurred while loading dashboard summary.");
                 throw;
             }
         }
@@ -556,47 +556,286 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.DashboardService
         #endregion OVERVIEW TAB
 
 
-        // ─────────────────────────────────────────────────────────────────────
-        //  PRODUCTION TAB
-        // ─────────────────────────────────────────────────────────────────────
-        public async Task<ProductionDto> GetProductionAsync(DashboardFilterDto filter)
+        public async Task<JobCardDto> GetJobCardAsync(DashboardFilterDto filter)
         {
-            //var from = filter.FromDate.Date;
-            //var to = filter.ToDate.Date.AddDays(1).AddTicks(-1);
+            try
+            {
+                var from = filter.FromDate.Date;
+                var to = filter.ToDate.Date.AddDays(1).AddTicks(-1);
 
-            //// TODO: replace _db.WorkOrders and column names (.CreatedDate, .StatusName, .ProductName, .PlannedQty)
-            //var workOrders = await _db.WorkOrders
-            //    .Where(w => w.CreatedDate >= from && w.CreatedDate <= to)
-            //    .ToListAsync();
+                // ── 1. Fetch job cards in range ───────────────────────────────────
+                // TODO: replace _unitOfWork.JobCards with your actual repository name.
+                // Assumed entity columns:
+                //   JobCardNo, SalesOrderNo, ItemCode, ItemName, AssignedTo,
+                //   Priority (string: "Critical"/"High"/"Medium"/"Low"),
+                //   CreatedDate (DateTime), ClosedDate (DateTime?), DueDate (DateTime?),
+                //   Qty (int), Status (string: "Completed"/"In Progress"/"On Hold"/"Pending"/"Cancelled")
 
-            //var outputChart = await _db.WorkOrders
-            //    .Where(w => w.CreatedDate >= from && w.CreatedDate <= to && w.StatusName == "Completed")
-            //    .GroupBy(w => w.CreatedDate.Month)
-            //    .Select(g => new ChartPointDto
-            //    {
-            //        Label = new DateTime(DateTime.Today.Year, g.Key, 1).ToString("MMM"),
-            //        Value = g.Sum(w => w.PlannedQty)
-            //    })
-            //    .OrderBy(p => p.Label)
-            //    .ToListAsync();
+                var jobCards = await _unitOfWork.JobOrders.GetQueryable()
+                    .Where(j => j.CreatedDate >= from && j.CreatedDate <= to)
+                    .Select(j => new
+                    {
+                        j.JobNo,
+                        j.MfgPo.PONo,
+                        j.AssyItem.ItemCode,
+                        j.AssyItem.ItemName,
+                        CreatedDate = j.CreatedDate,
+                        j.JobOrderQty,
+                        j.JobBalQty,
+                        j.JobTally,
+                    })
+                    .ToListAsync();
 
-            //return new ProductionDto
-            //{
-            //    TotalWorkOrders = workOrders.Count,
-            //    Completed = workOrders.Count(w => w.StatusName == "Completed"),
-            //    InProgress = workOrders.Count(w => w.StatusName == "In Progress"),
-            //    OnHold = workOrders.Count(w => w.StatusName == "On Hold"),
-            //    OutputChart = outputChart,
-            //    WorkOrders = workOrders.Take(10).Select(w => new WorkOrderDto
-            //    {
-            //        Id = w.WorkOrderNo,
-            //        Product = w.ProductName,
-            //        Status = w.StatusName,
-            //        StatusClass = MapStatusClass(w.StatusName),
-            //    }).ToList(),
-            //};
-            return new ProductionDto();
+                // ── 2. KPI counts ─────────────────────────────────────────────────
+                var total = jobCards.Count;
+                var completed = jobCards.Count(j => j.JobTally);
+                var inProg = jobCards.Count(j => j.JobBalQty > 0 && j.JobOrderQty == j.JobBalQty);
+                var onHold = jobCards.Count(j => j.JobOrderQty == j.JobBalQty);
+                var pending = jobCards.Count(j => !j.JobTally);
+
+
+                // ── 4. Time-series ────────────────────────────────────────────────
+                var slots = BuildSlots(from, to, filter.GroupBy);
+
+                string GetSlotKey(DateTime dt) => filter.GroupBy switch
+                {
+                    "Hour" => $"{from:yyyy-MM-dd} {dt.Hour:00}",
+                    "Day" => dt.ToString("ddd"),
+                    "Week" => $"W{GetWeekNumber(dt, from)}",
+                    "Month" => dt.ToString("MMM"),
+                    _ => dt.Date.ToString("yyyy-MM-dd")
+                };
+
+                var openedTrend = slots.Select(s => new ChartPointDto
+                {
+                    Label = s.Label,
+                    Value = jobCards.Count(j => GetSlotKey(j.CreatedDate) == s.Key)
+                }).ToList();
+
+                //var closedTrend = slots.Select(s => new ChartPointDto
+                //{
+                //    Label = s.Label,
+                //    Value = jobCards.Count(j => GetSlotKey(j.CreatedDate) == s.Key)
+                //}).ToList();
+
+                // ── 5. Status split (donut data) ──────────────────────────────────
+                var statusSplit = new List<BusinessDataDto>
+        {
+            new() { Category = "Completed",  Value = completed },
+            new() { Category = "In Progress",Value = inProg    },
+            new() { Category = "Pending",    Value = pending   },
+            new() { Category = "On Hold",    Value = onHold    },
+            //new() { Category = "Cancelled",  Value = cancelled },
         }
+                .Where(b => b.Value > 0)
+                .ToList();
+
+                // ── 6. Table rows ─────────────────────────────────────────────────
+                var rows = jobCards
+                    .OrderByDescending(j => j.CreatedDate)
+                    .Take(50)
+                    .Select(j => new JobCardRowDto
+                    {
+                        JobCardNo = j.JobNo,
+                        SalesOrderNo = j.PONo,
+                        ItemCode = j.ItemCode,
+                        ItemName = j.ItemName,
+                        //AssignedTo = j.AssignedTo,
+                        //Priority = j.Priority,
+                        //StartDate = j.StartDate.HasValue ? j.StartDate.Value.ToString("dd-MMM-yyyy") : "—",
+                        //DueDate = j.DueDate.HasValue ? j.DueDate.Value.ToString("dd-MMM-yyyy") : "—",
+                        //Qty = j.Qty,
+                        //Status = j.Status,
+                        //StatusClass = MapStatusClass(j.Status),
+                    })
+                    .ToList();
+
+                return new JobCardDto
+                {
+                    TotalJobCards = total,
+                    Completed = completed,
+                    InProgress = inProg,
+                    OnHold = onHold,
+                    Pending = pending,
+                    //Cancelled = cancelled,
+                    //CriticalCount = critical,
+                    //HighCount = high,
+                    //MediumCount = medium,
+                    //LowCount = low,
+                    OpenedTrend = openedTrend,
+                    //ClosedTrend = closedTrend,
+                    StatusSplit = statusSplit,
+                    JobCards = rows,
+                };
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, "GetJobCardAsync failed.");
+                return new JobCardDto
+                {
+                    OpenedTrend = new(),
+                    ClosedTrend = new(),
+                    StatusSplit = new(),
+                    JobCards = new(),
+                };
+            }
+        }
+
+
+        // ═════════════════════════════════════════════════════════════════════════════
+        //  ROUTE CARD TAB
+        //  Reads from: _unitOfWork.RouteCards  (adjust to your actual repository)
+        //  Assumes entity properties below — rename to match your actual entity.
+        // ═════════════════════════════════════════════════════════════════════════════
+        public async Task<RouteCardDto> GetRouteCardAsync(DashboardFilterDto filter)
+        {
+            try
+            {
+                var from = filter.FromDate.Date;
+                var to = filter.ToDate.Date.AddDays(1).AddTicks(-1);
+
+                // ── 1. Fetch route cards in range ─────────────────────────────────
+                // TODO: replace _unitOfWork.RouteCards with your actual repository name.
+                // Assumed entity columns:
+                //   RouteCardNo, JobCardNo, ItemCode, ItemName,
+                //   OperationName, WorkstationName, OperatorName,
+                //   PlannedQty (int), CompletedQty (int),
+                //   CreatedDate (DateTime), CompletedDate (DateTime?),
+                //   Status (string: "Completed"/"In Process"/"Pending")
+
+                var routeCards = await _unitOfWork.RouteCards.GetQueryable()
+                    .Where(r => r.CreatedDate >= from && r.CreatedDate <= to)
+                    .Select(r => new
+                    {
+                        r.RCNo,
+                        r.ComponentItem.ItemCode,
+                        r.ComponentItem.ItemName,
+                        //r.OperationName,
+                        //r.WorkstationName,
+                        //r.OperatorName,
+                        r.RcQty,
+                        //r.CompletedQty,
+                        r.CreatedDate,
+                        //CompletedDate = (DateTime?)r.CompletedDate,
+                        r.RcStatus,
+                    })
+                    .ToListAsync();
+
+                // ── 2. KPI counts ─────────────────────────────────────────────────
+                var total = routeCards.Select(r => r.RCNo).Distinct().Count();
+                var completed = routeCards.Count(r => r.RcStatus == 2); // 0=Pending 1=InProgress 2=Completed 3=Cancelled
+                var inProcess = routeCards.Count(r => r.RcStatus == 1);
+                var pending = routeCards.Count(r => r.RcStatus == 0);
+                var totalOps = routeCards.Count;
+
+                //int avgPct = totalOps > 0
+                //    ? (int)Math.Round(routeCards
+                //        .Where(r => r.RcQty > 0)
+                //        .Average(r => (double)r.CompletedQty / r.PlannedQty * 100))
+                //    : 0;
+
+                // ── 3. Time-series ────────────────────────────────────────────────
+                var slots = BuildSlots(from, to, filter.GroupBy);
+
+                string GetSlotKey(DateTime dt) => filter.GroupBy switch
+                {
+                    "Hour" => $"{from:yyyy-MM-dd} {dt.Hour:00}",
+                    "Day" => dt.ToString("ddd"),
+                    "Week" => $"W{GetWeekNumber(dt, from)}",
+                    "Month" => dt.ToString("MMM"),
+                    _ => dt.Date.ToString("yyyy-MM-dd")
+                };
+
+                var createdTrend = slots.Select(s => new ChartPointDto
+                {
+                    Label = s.Label,
+                    Value = routeCards.Count(r => GetSlotKey(r.CreatedDate) == s.Key)
+                }).ToList();
+
+                //var completedTrend = slots.Select(s => new ChartPointDto
+                //{
+                //    Label = s.Label,
+                //    Value = routeCards.Count(r =>
+                //        r..HasValue && GetSlotKey(r.CompletedDate.Value) == s.Key)
+                //}).ToList();
+
+                // ── 4. Operation split ────────────────────────────────────────────
+                //var operationSplit = routeCards
+                //    .GroupBy(r => r.OperationName ?? "Unknown")
+                //    .Select(g => new BusinessDataDto
+                //    {
+                //        Category = g.Key,
+                //        Value = g.Count()
+                //    })
+                //    .Where(b => b.Value > 0)
+                //    .OrderByDescending(b => b.Value)
+                //    .Take(7)
+                //    .ToList();
+
+                // ── 5. Workstation performance ────────────────────────────────────
+                //var workstationStats = routeCards
+                //    .GroupBy(r => r.WorkstationName ?? "Unknown")
+                //    .Select(g => new WorkstationStatDto
+                //    {
+                //        WorkstationName = g.Key,
+                //        OperationType = g.FirstOrDefault()?.OperationName ?? "—",
+                //        AssignedCount = g.Count(),
+                //        CompletedCount = g.Count(r => r.Status == "Completed"),
+                //        PendingCount = g.Count(r => r.Status != "Completed"),
+                //    })
+                //    .OrderByDescending(w => w.AssignedCount)
+                //    .Take(8)
+                //    .ToList();
+
+                // ── 6. Table rows ─────────────────────────────────────────────────
+                var rows = routeCards
+                    .OrderByDescending(r => r.CreatedDate)
+                    .Take(50)
+                    .Select(r => new RouteCardRowDto
+                    {
+                        RouteCardNo = r.RCNo,
+                        //JobCardNo = r.JobCardNo,
+                        ItemCode = r.ItemCode,
+                        ItemName = r.ItemName,
+                        //OperationName = r.OperationName,
+                        //WorkstationName = r.WorkstationName,
+                        //OperatorName = r.OperatorName,
+                        //PlannedQty = r.RcQty,
+                        //CompletedQty = r.CompletedQty,
+                        //Status = r.Status,
+                        //StatusClass = MapStatusClass(r.Status ?? ""),
+                    })
+                    .ToList();
+
+                return new RouteCardDto
+                {
+                    TotalRouteCards = total,
+                    Completed = completed,
+                    InProcess = inProcess,
+                    Pending = pending,
+                    TotalOperations = totalOps,
+                    //AvgCompletionPct = Math.Clamp(avgPct, 0, 100),
+                    CreatedTrend = createdTrend,
+                    //CompletedTrend = completedTrend,
+                    //OperationSplit = operationSplit,
+                    //WorkstationStats = workstationStats,
+                    RouteCards = rows,
+                };
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, "GetRouteCardAsync failed.");
+                return new RouteCardDto
+                {
+                    CreatedTrend = new(),
+                    CompletedTrend = new(),
+                    OperationSplit = new(),
+                    WorkstationStats = new(),
+                    RouteCards = new(),
+                };
+            }
+        }
+
 
         // ─────────────────────────────────────────────────────────────────────
         //  INVENTORY TAB
@@ -1414,5 +1653,390 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.DashboardService
             => (int)Math.Floor((dt.Date - from.Date).TotalDays / 7) + 1;
 
 
+
+
+        public async Task<AnalyticsDto> GetAnalyticsAsync(DashboardFilterDto filter)
+        {
+            try
+            {
+                var from = filter.FromDate.Date;
+                var to = filter.ToDate.Date.AddDays(1).AddTicks(-1);
+
+                // ── Fetch all needed data sequentially ────────────────────────────
+                var mfgPos = await _unitOfWork.MfgPos.GetQueryable()
+                    .Where(p => !p.MfgORLab && p.PODateNow >= from && p.PODateNow <= to)
+                    .ToListAsync();
+
+                var mfgInvs = await _unitOfWork.MfgInvs.GetQueryable()
+                    .Where(i => i.InvDateNow >= from && i.InvDateNow <= to)
+                    .ToListAsync();
+
+                var labPos = await _unitOfWork.MfgPos.GetQueryable()
+                    .Where(p => p.MfgORLab && p.PODateNow >= from && p.PODateNow <= to)
+                    .ToListAsync();
+
+                var labInvs = await _unitOfWork.LabInvs.GetQueryable()
+                    .Where(i => i.LabInvDateNow >= from && i.LabInvDateNow <= to)
+                    .ToListAsync();
+
+                var purPos = await _unitOfWork.PurchPos.GetQueryable()
+                    .Where(p => !p.PurchORSubCon && p.PODateNow >= from && p.PODateNow <= to)
+                    .ToListAsync();
+
+                var purInvs = await _unitOfWork.PurchaseInvoices.GetQueryable()
+                    .Where(i => i.InvDateNow >= from && i.InvDateNow <= to)
+                    .ToListAsync();
+
+                var subPos = await _unitOfWork.PurchPos.GetQueryable()
+                    .Where(p => p.PurchORSubCon && p.PODateNow >= from && p.PODateNow <= to)
+                    .ToListAsync();
+
+                var subInvs = await _unitOfWork.SubConInvs.GetQueryable()
+                    .Where(i => i.InvDateNow >= from && i.InvDateNow <= to)
+                    .ToListAsync();
+
+                var expInvs = await _unitOfWork.ExpInvs.GetQueryable()
+                    .Where(i => i.ExpInvDateNow >= from && i.ExpInvDateNow <= to)
+                    .ToListAsync();
+
+                var payments = await _unitOfWork.Payments.GetQueryable()
+                    .Where(p => p.CreatedDate.HasValue && p.CreatedDate.Value >= from && p.CreatedDate.Value <= to)
+                    .ToListAsync();
+
+                var receipts = await _unitOfWork.Receiptss.GetQueryable()
+                    .Where(r => r.CreatedDate >= from && r.CreatedDate <= to)
+                    .ToListAsync();
+
+                var enquiries = await _unitOfWork.EnquirySaless.GetQueryable()
+                    .Where(e => e.EnquiryDate >= from && e.EnquiryDate <= to)
+                    .ToListAsync();
+
+                var quotes = await _unitOfWork.MfgQuotes.GetQueryable()
+                    .Where(q => q.QuoteDate >= from && q.QuoteDate <= to)
+                    .ToListAsync();
+
+                var jobCards = await _unitOfWork.JobOrders.GetQueryable()
+                    .Where(j => j.CreatedDate >= from && j.CreatedDate <= to)
+                    .ToListAsync();
+
+                var routeCards = await _unitOfWork.RouteCards.GetQueryable()
+                    .Where(r => r.CreatedDate >= from && r.CreatedDate <= to)
+                    .ToListAsync();
+
+
+                // ══════════════════════════════════════════════════════════════════
+                //  1. RADIAL GAUGES  — % achieved vs period target
+                // ══════════════════════════════════════════════════════════════════
+
+                // Sales: invoiced value vs PO value
+                var salesPoTotal = mfgPos.Sum(p => p.GrandTotal);
+                var salesInvTotal = mfgInvs.Sum(i => i.GrandTotal);
+                var salesGaugePct = salesPoTotal > 0
+                    ? (int)Math.Min(Math.Round(salesInvTotal / salesPoTotal * 100), 100)
+                    : 0;
+
+                // Collection: receipts received vs total invoiced (sales + labour)
+                var totalReceivable = mfgInvs.Sum(i => i.GrandTotal) + labInvs.Sum(i => i.GrandTotal);
+                var totalReceived = receipts.Sum(r => r.Amount);
+                var collectionPct = totalReceivable > 0
+                    ? (int)Math.Min(Math.Round(totalReceived / totalReceivable * 100), 100)
+                    : 0;
+
+                // PO Fulfilment: completed POs vs total POs (sales + purchase)
+                var totalPos = mfgPos.Count + purPos.Count;
+                var completedPos = mfgPos.Count(p => p.PoTally) + purPos.Count(p => p.PoTally);
+                var fulfilmentPct = totalPos > 0
+                    ? (int)Math.Round((double)completedPos / totalPos * 100)
+                    : 0;
+
+                // Job completion: tallied job cards vs total
+                var totalJobs = jobCards.Count;
+                var completedJobs = jobCards.Count(j => j.JobTally);
+                var jobCompPct = totalJobs > 0
+                    ? (int)Math.Round((double)completedJobs / totalJobs * 100)
+                    : 0;
+
+                var gauges = new List<GaugeKpiDto>
+        {
+            new() { Label = "Sales Target",    Value = salesGaugePct,  Color = "#3b82f6" },
+            new() { Label = "Collection",      Value = collectionPct,  Color = "#10b981" },
+            new() { Label = "PO Fulfilment",   Value = fulfilmentPct,  Color = "#f59e0b" },
+            new() { Label = "Job Completion",  Value = jobCompPct,     Color = "#7c3aed" },
+        };
+
+                // ══════════════════════════════════════════════════════════════════
+                //  2. SPARKLINES  — last N slots per module
+                // ══════════════════════════════════════════════════════════════════
+
+                var slots = BuildSlots(from, to, filter.GroupBy);
+
+                string GetSlotKey(DateTime dt) => filter.GroupBy switch
+                {
+                    "Hour" => $"{from:yyyy-MM-dd} {dt.Hour:00}",
+                    "Day" => dt.ToString("ddd"),
+                    "Week" => $"W{GetWeekNumber(dt, from)}",
+                    "Month" => dt.ToString("MMM"),
+                    _ => dt.Date.ToString("yyyy-MM-dd")
+                };
+
+                List<decimal> SlotValues<T>(
+                    IEnumerable<T> source,
+                    Func<T, DateTime> dateSelector,
+                    Func<T, decimal> valueSelector)
+                {
+                    var grouped = source
+                        .GroupBy(x => GetSlotKey(dateSelector(x)))
+                        .ToDictionary(g => g.Key, g => g.Sum(valueSelector));
+                    return slots.Select(s => grouped.TryGetValue(s.Key, out var v) ? v : 0m).ToList();
+                }
+
+                List<decimal> SlotCounts<T>(IEnumerable<T> source, Func<T, DateTime> dateSelector)
+                {
+                    var grouped = source
+                        .GroupBy(x => GetSlotKey(dateSelector(x)))
+                        .ToDictionary(g => g.Key, g => (decimal)g.Count());
+                    return slots.Select(s => grouped.TryGetValue(s.Key, out var v) ? v : 0m).ToList();
+                }
+
+                decimal CalcChange(List<decimal> vals)
+                {
+                    if (vals.Count < 2) return 0m;
+                    var prev = vals[^2];
+                    var curr = vals[^1];
+                    return prev == 0 ? 0m : Math.Round((curr - prev) / prev * 100, 1);
+                }
+
+                var salesVals = SlotValues(mfgInvs, i => i.InvDateNow, i => i.GrandTotal / 100_000m);
+                var purVals = SlotValues(purInvs, i => i.InvDateNow, i => i.GrandTotal / 100_000m);
+                var labVals = SlotValues(labInvs, i => i.LabInvDateNow, i => i.GrandTotal / 100_000m);
+                var subVals = SlotValues(subInvs, i => i.InvDateNow, i => i.GrandTotal / 100_000m);
+                var jcVals = SlotCounts(jobCards, j => j.CreatedDate);
+                var rcVals = SlotCounts(routeCards, r => r.CreatedDate);
+
+                var sparklines = new List<SparklineSeriesDto>
+        {
+            new() { Name = "Sales",       Values = salesVals, ChangePercent = CalcChange(salesVals), DisplayValue = FormatCurrency(mfgInvs.Sum(i => i.GrandTotal)),  Color = "#3b82f6" },
+            new() { Name = "Purchase",    Values = purVals,   ChangePercent = CalcChange(purVals),   DisplayValue = FormatCurrency(purInvs.Sum(i => i.GrandTotal)),   Color = "#10b981" },
+            new() { Name = "Labour",      Values = labVals,   ChangePercent = CalcChange(labVals),   DisplayValue = FormatCurrency(labInvs.Sum(i => i.GrandTotal)),   Color = "#f59e0b" },
+            new() { Name = "Sub-Con",     Values = subVals,   ChangePercent = CalcChange(subVals),   DisplayValue = FormatCurrency(subInvs.Sum(i => i.GrandTotal)),   Color = "#7c3aed" },
+            new() { Name = "Job Cards",   Values = jcVals,    ChangePercent = CalcChange(jcVals),    DisplayValue = jobCards.Count.ToString(),                        Color = "#0891b2" },
+            new() { Name = "Route Cards", Values = rcVals,    ChangePercent = CalcChange(rcVals),    DisplayValue = routeCards.Select(r => r.RCNo).Distinct().Count().ToString(), Color = "#22c55e" },
+        };
+
+                // ══════════════════════════════════════════════════════════════════
+                //  3. SALES FUNNEL  — enquiry → quote → PO → invoice → collected
+                // ══════════════════════════════════════════════════════════════════
+
+                var funnel = new List<FunnelStageDto>
+        {
+            new() { Label = "Enquiries",    Count = enquiries.Count,                                                   Color = "#3b82f6" },
+            new() { Label = "Quotations",   Count = quotes.Count,                                                      Color = "#7c3aed" },
+            new() { Label = "POs Received", Count = mfgPos.Count,                                                     Color = "#0891b2" },
+            new() { Label = "Invoiced",     Count = mfgInvs.Count,                                                    Color = "#10b981" },
+            new() { Label = "Collected",    Count = mfgInvs.Count(i => i.Balance == 0 && !i.IsCancel),                Color = "#16a34a" },
+        };
+
+                // ══════════════════════════════════════════════════════════════════
+                //  4. CUSTOMER BUBBLE CHART  — orders vs revenue vs avg order value
+                // ══════════════════════════════════════════════════════════════════
+
+                var customerBubbles = mfgInvs
+                    .GroupBy(i => i.Customer?.CustName ?? "Unknown")
+                    .Select(g =>
+                    {
+                        var orders = g.Count();
+                        var revenue = g.Sum(x => x.GrandTotal) / 100_000m;  // in Lakhs
+                        var avgOv = orders > 0 ? revenue / orders : 0m;
+
+                        // Bubble radius: 3–20, scaled by avg order value
+                        var maxAvg = 10m; // cap at ₹10L for radius scaling
+                        var radius = (int)Math.Clamp(Math.Round(avgOv / maxAvg * 17) + 3, 3, 20);
+
+                        var segment = revenue > 200 ? "Top"
+                                     : revenue > 80 ? "Key"
+                                     : revenue > 20 ? "Mid"
+                                     : "SME";
+
+                        return new CustomerBubbleDto
+                        {
+                            Name = g.Key,
+                            Orders = orders,
+                            Revenue = Math.Round(revenue, 1),
+                            AvgOrderValue = Math.Round(avgOv, 1),
+                            BubbleRadius = radius,
+                            Segment = segment,
+                        };
+                    })
+                    .OrderByDescending(c => c.Revenue)
+                    .Take(20)
+                    .ToList();
+
+                // ══════════════════════════════════════════════════════════════════
+                //  5. WATERFALL  — monthly cash inflow / outflow / net
+                // ══════════════════════════════════════════════════════════════════
+
+                // Build month slots spanning the filter range
+                var monthSlots = new List<DateTime>();
+                var mSlot = new DateTime(from.Year, from.Month, 1);
+                while (mSlot <= to)
+                {
+                    monthSlots.Add(mSlot);
+                    mSlot = mSlot.AddMonths(1);
+                }
+
+                // Inflow = sales invoices + labour invoices (what we should receive)
+                // Outflow = purchase invoices + subcon invoices (what we owe)
+                var waterfall = monthSlots.Select(ms =>
+                {
+                    var mEnd = ms.AddMonths(1).AddTicks(-1);
+                    var inflow = mfgInvs.Where(i => i.InvDateNow >= ms && i.InvDateNow <= mEnd).Sum(i => i.GrandTotal / 100_000m)
+                               + labInvs.Where(i => i.LabInvDateNow >= ms && i.LabInvDateNow <= mEnd).Sum(i => i.GrandTotal / 100_000m);
+                    var outflow = purInvs.Where(i => i.InvDateNow >= ms && i.InvDateNow <= mEnd).Sum(i => i.GrandTotal / 100_000m)
+                                + subInvs.Where(i => i.InvDateNow >= ms && i.InvDateNow <= mEnd).Sum(i => i.GrandTotal / 100_000m);
+                    return new WaterfallPointDto
+                    {
+                        Label = ms.ToString("MMM"),
+                        Inflow = Math.Round(inflow, 1),
+                        Outflow = Math.Round(outflow, 1),
+                    };
+                }).ToList();
+
+                // ══════════════════════════════════════════════════════════════════
+                //  6. ACTIVITY HEATMAP  — transaction count by hour × day-of-week
+                // ══════════════════════════════════════════════════════════════════
+
+                // Combine all transaction timestamps into one list
+                var allTimestamps = new List<DateTime>();
+                allTimestamps.AddRange(mfgInvs.Select(i => i.InvDateNow));
+                allTimestamps.AddRange(purInvs.Select(i => i.InvDateNow));
+                allTimestamps.AddRange(labInvs.Select(i => i.LabInvDateNow));
+                allTimestamps.AddRange(subInvs.Select(i => i.InvDateNow));
+                allTimestamps.AddRange(expInvs.Select(i => i.ExpInvDateNow));
+                allTimestamps.AddRange(payments.Where(p => p.CreatedDate.HasValue).Select(p => p.CreatedDate!.Value));
+                allTimestamps.AddRange(receipts.Select(r => r.CreatedDate.Value));
+
+                // Map to working-hour buckets (8 AM – 6 PM = indices 0-5 matching hourLabels)
+                var hourBuckets = new[] { 8, 10, 12, 14, 16, 18 };
+
+                var heatmapCells = allTimestamps
+                    .Select(dt => new
+                    {
+                        HourBucket = Array.FindLastIndex(hourBuckets, h => dt.Hour >= h),
+                        DayOfWeek = ((int)dt.DayOfWeek + 6) % 7
+                    })
+                    .Where(x => x.HourBucket >= 0)
+                    .GroupBy(x => (x.HourBucket, x.DayOfWeek))
+                    .Select(g => new HeatmapCellDto
+                    {
+                        Hour = g.Key.HourBucket,
+                        DayOfWeek = g.Key.DayOfWeek,
+                        Count = g.Count(),
+                    })
+                    .ToList();
+
+                // ══════════════════════════════════════════════════════════════════
+                //  7. RADAR  — normalised dept performance scores
+                // ══════════════════════════════════════════════════════════════════
+
+                // Helper: normalise a raw value to 0-100 given a target ceiling
+                static int Normalise(decimal value, decimal ceiling)
+                    => ceiling <= 0 ? 0 : (int)Math.Min(Math.Round(value / ceiling * 100), 100);
+
+                var salesRevenue = mfgInvs.Sum(i => i.GrandTotal);
+                var purchaseSpend = purInvs.Sum(i => i.GrandTotal);
+                var labourRevenue = labInvs.Sum(i => i.GrandTotal);
+
+                // Production dept KPIs
+                var prodEfficiency = Normalise(completedJobs, Math.Max(totalJobs, 1));
+                var prodQuality = Normalise(                     // jobs tallied without overdue
+                    jobCards.Count(j => j.JobTally), Math.Max(totalJobs, 1));
+                var prodDelivery = Normalise(
+                    routeCards.Count(r => r.RcStatus == 2),
+                    Math.Max(routeCards.Count, 1));
+                var prodCost = Normalise(salesRevenue, Math.Max(salesRevenue + purchaseSpend, 1));
+                var prodUtilisation = Normalise(
+                    routeCards.Select(r => r.RCNo).Distinct().Count(),
+                    Math.Max(routeCards.Count, 1));
+                var prodCompliance = Normalise(mfgPos.Count(p => p.PoTally), Math.Max(mfgPos.Count, 1));
+
+                // Procurement dept KPIs
+                var procEfficiency = Normalise(purPos.Count(p => p.PoTally), Math.Max(purPos.Count, 1));
+                var procQuality = Normalise(purInvs.Count(i => !i.InvCancel), Math.Max(purInvs.Count, 1));
+                var procDelivery = Normalise(subPos.Count(p => p.PoTally), Math.Max(subPos.Count + 1, 1));
+                var procCost = Normalise(purchaseSpend > 0 ? salesRevenue - purchaseSpend : 0, Math.Max(salesRevenue, 1));
+                var procUtilisation = Normalise(purInvs.Count, Math.Max(purPos.Count, 1));
+                var procCompliance = Normalise(subInvs.Count(i => !i.InvCancel), Math.Max(subInvs.Count, 1));
+
+                // Sales dept KPIs
+                var salesEfficiency = Normalise(mfgInvs.Count, Math.Max(mfgPos.Count, 1));
+                var salesQuality = Normalise(mfgInvs.Count(i => !i.IsCancel), Math.Max(mfgInvs.Count, 1));
+                var salesDelivery = Normalise(mfgPos.Count(p => p.PoTally), Math.Max(mfgPos.Count, 1));
+                var salesCost = Normalise(salesRevenue, Math.Max(salesRevenue + labourRevenue, 1));
+                var salesUtilisation = Normalise(enquiries.Count(e => !e.Cancel), Math.Max(enquiries.Count, 1));
+                var salesCompliance = Normalise(quotes.Count, Math.Max(enquiries.Count, 1));
+
+                var radarAxes = new List<string>
+            { "Efficiency", "Quality", "Delivery", "Cost Control", "Utilisation", "Compliance" };
+
+                var radarDatasets = new List<RadarDatasetDto>
+        {
+            new() { Label = "Production",  Values = new() { prodEfficiency,  prodQuality,  prodDelivery,  prodCost,  prodUtilisation,  prodCompliance  }, Color = "#3b82f6" },
+            new() { Label = "Procurement", Values = new() { procEfficiency,  procQuality,  procDelivery,  procCost,  procUtilisation,  procCompliance  }, Color = "#10b981" },
+            new() { Label = "Sales",       Values = new() { salesEfficiency, salesQuality, salesDelivery, salesCost, salesUtilisation, salesCompliance }, Color = "#f59e0b" },
+        };
+
+                // ══════════════════════════════════════════════════════════════════
+                //  8. BUDGET UTILISATION  — spent vs total invoiced per module
+                // ══════════════════════════════════════════════════════════════════
+
+                // "Allocated" = PO value (what was committed); "Spent" = invoice value (what was billed)
+                // Both converted to Lakhs for display
+                var budgetModules = new List<BudgetModuleDto>
+        {
+            new() { Name = "Sales",    Spent = Math.Round(mfgInvs.Sum(i => i.GrandTotal)  / 100_000m, 1), Allocated = Math.Round(mfgPos.Sum(p => p.GrandTotal)  / 100_000m, 1), Color = "#3b82f6" },
+            new() { Name = "Purchase", Spent = Math.Round(purInvs.Sum(i => i.GrandTotal)  / 100_000m, 1), Allocated = Math.Round(purPos.Sum(p => p.GrandTotal)  / 100_000m, 1), Color = "#10b981" },
+            new() { Name = "Labour",   Spent = Math.Round(labInvs.Sum(i => i.GrandTotal)  / 100_000m, 1), Allocated = Math.Round(labPos.Sum(p => p.GrandTotal)  / 100_000m, 1), Color = "#f59e0b" },
+            new() { Name = "Sub-Con",  Spent = Math.Round(subInvs.Sum(i => i.GrandTotal)  / 100_000m, 1), Allocated = Math.Round(subPos.Sum(p => p.GrandTotal)  / 100_000m, 1), Color = "#7c3aed" },
+            new() { Name = "Export",   Spent = Math.Round(expInvs.Sum(i => i.GrandTotal)  / 100_000m, 1), Allocated = Math.Round(expInvs.Sum(i => i.GrandTotal) / 100_000m, 1), Color = "#0891b2" },
+        }
+                // Only include modules that have some activity
+                .Where(m => m.Allocated > 0 || m.Spent > 0)
+                .ToList();
+
+                // ── Assemble and return ───────────────────────────────────────────
+                return new AnalyticsDto
+                {
+                    Gauges = gauges,
+                    Sparklines = sparklines,
+                    Funnel = funnel,
+                    CustomerBubbles = customerBubbles,
+                    Waterfall = waterfall,
+                    HeatmapCells = heatmapCells,
+                    RadarAxes = radarAxes,
+                    RadarDatasets = radarDatasets,
+                    BudgetModules = budgetModules,
+                };
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, "GetAnalyticsAsync failed.");
+                return new AnalyticsDto
+                {
+                    Gauges = new(),
+                    Sparklines = new(),
+                    Funnel = new(),
+                    CustomerBubbles = new(),
+                    Waterfall = new(),
+                    HeatmapCells = new(),
+                    RadarAxes = new(),
+                    RadarDatasets = new(),
+                    BudgetModules = new(),
+                };
+            }
+        }
+
+
     }
+
+
 }

@@ -21,7 +21,7 @@
     <div class="container-fluid py-3 px-3 px-xl-4 position-relative">
         <div class="row g-3">
 
-            <!-- ── TOP NAV ──────────────────────────────────────────────────── -->
+            <!-- ── TOP NAV ─────────────────────────────────────────── -->
             <div class="col-12">
                 <nav class="glass-nav d-flex align-items-center gap-1 px-2 px-md-3 flex-wrap">
                     @foreach (var tab in topTabs)
@@ -33,7 +33,6 @@
                             <i class="@($"bi {GetTabIcon(tab)} me-1")"></i>@tab
                         </a>
                     }
-
                     <div class="ms-auto d-flex align-items-center gap-2">
                         <button class="glass-icon-btn pos-rel" title="Notifications">
                             <i class="bi bi-bell"></i>
@@ -46,9 +45,9 @@
                 </nav>
             </div>
 
+            <!-- ── HERO (Overview only) ────────────────────────────── -->
             @if (activeTopTab == "Overview")
             {
-                <!-- ── HERO ─────────────────────────────────────────────────────── -->
                 <div class="col-12">
                     <div class="glass-hero d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-3">
                         <div>
@@ -64,7 +63,7 @@
                 </div>
             }
 
-            <!-- ── PERIOD FILTER ────────────────────────────────────────────── -->
+            <!-- ── PERIOD FILTER ───────────────────────────────────── -->
             <div class="col-12">
                 <div class="glass-pill-bar d-flex align-items-center flex-wrap gap-2">
                     <span class="period-label"><i class="bi bi-calendar3 me-1"></i>Period:</span>
@@ -96,10 +95,12 @@
                 </div>
             </div>
 
-            <!-- ════════════ OVERVIEW TAB ════════════ -->
+            <!-- ════════════════════════════════════════════════════════
+                 OVERVIEW TAB
+            ════════════════════════════════════════════════════════ -->
             @if (activeTopTab == "Overview")
             {
-                <!-- SUMMARY CARDS -->
+                <!-- Summary Cards -->
                 <div class="col-12">
                     @if (isLoadingSummary)
                     {
@@ -139,25 +140,19 @@
 
                 @if (isLoadingTab)
                 {
-                    <div class="col-12 text-center py-5">
-                        <div class="spinner-border text-primary"></div>
-                    </div>
+                    <div class="col-12 text-center py-5"><div class="spinner-border text-primary"></div></div>
                 }
                 else if (overviewData is not null)
                 {
-                    <!-- ── MULTI-SERIES TREND CHART ─────────────────────────── -->
+                    <!-- Business Trend Chart -->
                     <div class="col-lg-8">
                         <div class="glass-card h-100">
                             <div class="d-flex justify-content-between align-items-start mb-3 flex-wrap gap-2">
                                 <div>
                                     <h5 class="gc-title mb-0">Business Trend</h5>
-                                    <small class="gc-sub">
-                                        @activePeriod — @GetGroupByLabel()
-                                        &nbsp;·&nbsp; Sales · Purchase · Export · Labour · Sub-Con
-                                    </small>
+                                    <small class="gc-sub">@activePeriod — @GetGroupByLabel() &nbsp;·&nbsp; Sales · Purchase · Export · Labour · Sub-Con</small>
                                 </div>
                                 <div class="d-flex flex-column gap-2 align-items-end">
-                                    <!-- GroupBy Toggle -->
                                     <div class="d-flex gap-1 flex-wrap justify-content-end">
                                         @foreach (var gb in availableGroupBys)
                                         {
@@ -167,13 +162,11 @@
                                             </button>
                                         }
                                     </div>
-                                    <!-- Chart Type Selector -->
                                     <div class="chart-type-bar d-flex gap-1">
                                         @foreach (var ct in chartTypes)
                                         {
                                             <button class="chart-type-btn @(trendChartType == ct.Key ? "active" : "")"
-                                                    title="@ct.Label"
-                                                    @onclick="() => SetTrendChartType(ct.Key)">
+                                                    title="@ct.Label" @onclick="() => SetTrendChartType(ct.Key)">
                                                 <i class="bi @ct.Icon"></i>
                                             </button>
                                         }
@@ -188,12 +181,8 @@
                                     <ApexChart TItem="ChartPointDto" Height="290" Title="" Options="GetBarOptions()">
                                         @foreach (var series in overviewData.SalesTrend)
                                         {
-                                            <ApexPointSeries TItem="ChartPointDto"
-                                                             Items="series.Data"
-                                                             Name="@series.Name"
-                                                             SeriesType="SeriesType.Bar"
-                                                             XValue="@(e => e.Label)"
-                                                             YValue="@(e => e.Value)" />
+                                            <ApexPointSeries TItem="ChartPointDto" Items="series.Data" Name="@series.Name"
+                                                             SeriesType="SeriesType.Bar" XValue="@(e => e.Label)" YValue="@(e => e.Value)" />
                                         }
                                     </ApexChart>
                                 }
@@ -202,26 +191,18 @@
                                     <ApexChart TItem="ChartPointDto" Height="290" Title="" Options="GetAreaOptions()">
                                         @foreach (var series in overviewData.SalesTrend)
                                         {
-                                            <ApexPointSeries TItem="ChartPointDto"
-                                                             Items="series.Data"
-                                                             Name="@series.Name"
-                                                             SeriesType="SeriesType.Area"
-                                                             XValue="@(e => e.Label)"
-                                                             YValue="@(e => e.Value)" />
+                                            <ApexPointSeries TItem="ChartPointDto" Items="series.Data" Name="@series.Name"
+                                                             SeriesType="SeriesType.Area" XValue="@(e => e.Label)" YValue="@(e => e.Value)" />
                                         }
                                     </ApexChart>
                                 }
                                 else
                                 {
-                                    <!-- Default: Line -->
                                     <ApexChart TItem="ChartPointDto" Height="290" Title="" Options="GetLineOptions()">
                                         @foreach (var series in overviewData.SalesTrend)
                                         {
-                                            <ApexPointSeries TItem="ChartPointDto"
-                                                             Items="series.Data"
-                                                             Name="@series.Name"
-                                                             XValue="@(e => e.Label)"
-                                                             YValue="@(e => e.Value)" />
+                                            <ApexPointSeries TItem="ChartPointDto" Items="series.Data" Name="@series.Name"
+                                                             XValue="@(e => e.Label)" YValue="@(e => e.Value)" />
                                         }
                                     </ApexChart>
                                 }
@@ -236,7 +217,7 @@
                         </div>
                     </div>
 
-                    <!-- ── DONUT / PIE CATEGORY SPLIT ───────────────────────── -->
+                    <!-- Business Split Chart -->
                     <div class="col-lg-4">
                         <div class="glass-card h-100">
                             <div class="d-flex justify-content-between align-items-start mb-3 flex-wrap gap-2">
@@ -245,54 +226,32 @@
                                     <small class="gc-sub">By category</small>
                                 </div>
                                 <div class="chart-type-bar d-flex gap-1">
-                                    <button class="chart-type-btn @(splitChartType == "donut" ? "active" : "")"
-                                            title="Donut" @onclick='() => splitChartType = "donut"'>
-                                        <i class="bi bi-circle-half"></i>
-                                    </button>
-                                    <button class="chart-type-btn @(splitChartType == "pie" ? "active" : "")"
-                                            title="Pie" @onclick='() => splitChartType = "pie"'>
-                                        <i class="bi bi-pie-chart-fill"></i>
-                                    </button>
-                                    <button class="chart-type-btn @(splitChartType == "bar" ? "active" : "")"
-                                            title="Bar" @onclick='() => splitChartType = "bar"'>
-                                        <i class="bi bi-bar-chart-fill"></i>
-                                    </button>
+                                    <button class="chart-type-btn @(splitChartType == "donut" ? "active" : "")" title="Donut" @onclick='() => splitChartType = "donut"'><i class="bi bi-circle-half"></i></button>
+                                    <button class="chart-type-btn @(splitChartType == "pie" ? "active" : "")" title="Pie" @onclick='() => splitChartType = "pie"'><i class="bi bi-pie-chart-fill"></i></button>
+                                    <button class="chart-type-btn @(splitChartType == "bar" ? "active" : "")" title="Bar" @onclick='() => splitChartType = "bar"'><i class="bi bi-bar-chart-fill"></i></button>
                                 </div>
                             </div>
-
                             @if (overviewData.BusinessSplit.Any())
                             {
                                 @if (splitChartType == "pie")
                                 {
                                     <ApexChart TItem="BusinessDataDto" Height="290" Title="" Options="GetPieOptions()">
-                                        <ApexPointSeries TItem="BusinessDataDto"
-                                                         Items="overviewData.BusinessSplit"
-                                                         Name="Amount"
-                                                         SeriesType="SeriesType.Pie"
-                                                         XValue="@(e => e.Category)"
-                                                         YValue="@(e => e.Value)" />
+                                        <ApexPointSeries TItem="BusinessDataDto" Items="overviewData.BusinessSplit" Name="Amount"
+                                                         SeriesType="SeriesType.Pie" XValue="@(e => e.Category)" YValue="@(e => e.Value)" />
                                     </ApexChart>
                                 }
                                 else if (splitChartType == "bar")
                                 {
                                     <ApexChart TItem="BusinessDataDto" Height="290" Title="" Options="GetSplitBarOptions()">
-                                        <ApexPointSeries TItem="BusinessDataDto"
-                                                         Items="overviewData.BusinessSplit"
-                                                         Name="Amount"
-                                                         SeriesType="SeriesType.Bar"
-                                                         XValue="@(e => e.Category)"
-                                                         YValue="@(e => e.Value)" />
+                                        <ApexPointSeries TItem="BusinessDataDto" Items="overviewData.BusinessSplit" Name="Amount"
+                                                         SeriesType="SeriesType.Bar" XValue="@(e => e.Category)" YValue="@(e => e.Value)" />
                                     </ApexChart>
                                 }
                                 else
                                 {
                                     <ApexChart TItem="BusinessDataDto" Height="290" Title="" Options="GetDonutOptions()">
-                                        <ApexPointSeries TItem="BusinessDataDto"
-                                                         Items="overviewData.BusinessSplit"
-                                                         Name="Amount"
-                                                         SeriesType="SeriesType.Donut"
-                                                         XValue="@(e => e.Category)"
-                                                         YValue="@(e => e.Value)" />
+                                        <ApexPointSeries TItem="BusinessDataDto" Items="overviewData.BusinessSplit" Name="Amount"
+                                                         SeriesType="SeriesType.Donut" XValue="@(e => e.Category)" YValue="@(e => e.Value)" />
                                     </ApexChart>
                                 }
                             }
@@ -306,7 +265,7 @@
                         </div>
                     </div>
 
-                    <!-- ── COMBINED RECENT TRANSACTIONS ──────────────────────── -->
+                    <!-- Recent Transactions -->
                     <div class="col-12">
                         <div class="glass-card">
                             <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
@@ -321,13 +280,11 @@
                                     <button class="btn btn-sm btn-glass-outline"><i class="bi bi-download me-1"></i>CSV</button>
                                 </div>
                             </div>
-
                             <div class="table-responsive">
                                 <table class="table align-middle glass-table mb-0">
                                     <thead>
                                         <tr>
                                             <th>Doc No</th>
-                                            @* <th>Purchase No</th> *@
                                             <th>Party</th>
                                             <th>Type</th>
                                             <th>Date</th>
@@ -341,16 +298,6 @@
                                         {
                                             <tr>
                                                 <td><span class="doc-chip">@tx.DocNo</span></td>
-       @*                                          <td>
-                                                    @if (!string.IsNullOrWhiteSpace(tx.PurchaseNo))
-                                                    {
-                                                        <span class="doc-chip purch-chip">@tx.PurchaseNo</span>
-                                                    }
-                                                    else
-                                                    {
-                                                        <span class="text-muted small">—</span>
-                                                    }
-                                                </td> *@
                                                 <td>
                                                     <div class="d-flex align-items-center gap-2">
                                                         <div class="party-av">@(tx.Party?.Length > 0 ? tx.Party[0] : '?')</div>
@@ -366,20 +313,13 @@
                                         }
                                         @if (!FilteredTransactions.Any())
                                         {
-                                            <tr>
-                                                <td colspan="8" class="text-center text-muted py-4">
-                                                    <i class="bi bi-inbox me-2"></i>No transactions found.
-                                                </td>
-                                            </tr>
+                                            <tr><td colspan="7" class="text-center text-muted py-4"><i class="bi bi-inbox me-2"></i>No transactions found.</td></tr>
                                         }
                                     </tbody>
                                 </table>
                             </div>
-
                             <div class="d-flex justify-content-between align-items-center mt-3 flex-wrap gap-2">
-                                <small class="text-muted">
-                                    Showing @FilteredTransactions.Count() of @overviewData.Transactions.Count
-                                </small>
+                                <small class="text-muted">Showing @FilteredTransactions.Count() of @overviewData.Transactions.Count</small>
                                 <nav>
                                     <ul class="pagination pagination-sm mb-0 glass-pagination">
                                         <li class="page-item disabled"><a class="page-link" href="#">&laquo;</a></li>
@@ -396,7 +336,10 @@
             }
 
             
-            <!-- ════════════ SALES TAB ════════════ -->
+            
+            <!-- ════════════════════════════════════════════════════════
+                 SALES TAB
+            ════════════════════════════════════════════════════════ -->
             @if (activeTopTab == "Sales")
             {
                 @if (isLoadingTab)
@@ -405,96 +348,215 @@
                 }
                 else if (salesData is not null)
                 {
+                    <!-- Enquiry Overview KPIs -->
                     <div class="col-12">
                         <div class="glass-card">
                             <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
-                                <h5 class="gc-title mb-0">
-                                    <i class="bi bi-graph-up-arrow me-2 text-primary"></i>Sales Overview
-                                </h5>
-                                <span class="badge bg-primary-subtle text-primary px-3 py-2">
-                                    Total: @salesData.TotalPo
-                                </span>
+                                <h5 class="gc-title mb-0"><i class="bi bi-graph-up-arrow me-2 text-primary"></i>Sales Overview</h5>
+                                <span class="badge bg-primary-subtle text-primary px-3 py-2">Total: @salesData.TotalPo</span>
                             </div>
-
                             <div class="row g-3">
                                 <div class="col-6 col-md-3">
-                                    <div class="stat-mini" style="--sc:#7c3aed">
-                                        <div class="stat-mini-icon"><i class="bi bi-clipboard-data-fill"></i></div>
-                                        <div class="stat-mini-val">@salesData.CompltedPo</div>
-                                        <div class="stat-mini-lbl">Completed PO</div>
+                                    <div class="kpi-card" style="--kc:#7c3aed">
+                                        <div class="kpi-card-scan"></div>
+                                        <div class="kpi-card-icon"><i class="bi bi-clipboard-data-fill"></i></div>
+                                        <div class="kpi-card-body">
+                                            <span class="kpi-card-val">@salesData.CompltedPo</span>
+                                            <span class="kpi-card-lbl">Completed PO</span>
+                                        </div>
                                     </div>
                                 </div>
-
                                 <div class="col-6 col-md-3">
-                                    <div class="stat-mini" style="--sc:#16a34a">
-                                        <div class="stat-mini-icon"><i class="bi bi-check-circle-fill"></i></div>
-                                        <div class="stat-mini-val">@salesData.PoPending</div>
-                                        <div class="stat-mini-lbl">Po Pending</div>
+                                    <div class="kpi-card" style="--kc:#16a34a">
+                                        <div class="kpi-card-scan"></div>
+                                        <div class="kpi-card-icon"><i class="bi bi-check-circle-fill"></i></div>
+                                        <div class="kpi-card-body">
+                                            <span class="kpi-card-val">@salesData.PoPending</span>
+                                            <span class="kpi-card-lbl">PO Pending</span>
+                                        </div>
                                     </div>
                                 </div>
-
                                 <div class="col-6 col-md-3">
-                                    <div class="stat-mini" style="--sc:#f59e0b">
-                                        <div class="stat-mini-icon"><i class="bi bi-hourglass-split"></i></div>
-                                        <div class="stat-mini-val">@salesData.PoCancelled</div>
-                                        <div class="stat-mini-lbl">Po Cancelled</div>
+                                    <div class="kpi-card" style="--kc:#f59e0b">
+                                        <div class="kpi-card-scan"></div>
+                                        <div class="kpi-card-icon"><i class="bi bi-hourglass-split"></i></div>
+                                        <div class="kpi-card-body">
+                                            <span class="kpi-card-val">@salesData.PoCancelled</span>
+                                            <span class="kpi-card-lbl">PO Cancelled</span>
+                                        </div>
                                     </div>
                                 </div>
-
                                 <div class="col-6 col-md-3">
-                                    <div class="stat-mini" style="--sc:#ef4444">
-                                        <div class="stat-mini-icon"><i class="bi bi-x-circle-fill"></i></div>
-                                        <div class="stat-mini-val">@salesData.PoShortClosed</div>
-                                        <div class="stat-mini-lbl">Po ShortClosed</div>
+                                    <div class="kpi-card" style="--kc:#ef4444">
+                                        <div class="kpi-card-scan"></div>
+                                        <div class="kpi-card-icon"><i class="bi bi-x-circle-fill"></i></div>
+                                        <div class="kpi-card-body">
+                                            <span class="kpi-card-val">@salesData.PoShortClosed</span>
+                                            <span class="kpi-card-lbl">Short Closed</span>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
                         </div>
                     </div>
 
+                    <!-- Quotation Overview KPIs -->
                     <div class="col-12">
                         <div class="glass-card">
                             <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
-                                <h5 class="gc-title mb-0">
-                                    <i class="bi bi-graph-up-arrow me-2 text-primary"></i>Sales Overview
-                                </h5>
-                                <span class="badge bg-primary-subtle text-primary px-3 py-2">
-                                    Total: @salesData.Total
-                                </span>
+                                <h5 class="gc-title mb-0"><i class="bi bi-graph-up-arrow me-2 text-primary"></i>Sales Overview</h5>
+                                <span class="badge bg-primary-subtle text-primary px-3 py-2">Total: @salesData.TotalPo</span>
                             </div>
                             <div class="row g-3">
                                 <div class="col-6 col-md-3">
-                                    <div class="stat-mini" style="--sc:#7c3aed">
-                                        <div class="stat-mini-icon"><i class="bi bi-clipboard-data-fill"></i></div>
-                                        <div class="stat-mini-val">@salesData.Total</div>
-                                        <div class="stat-mini-lbl">Total Invoices</div>
+                                    <div class="kpi-card" style="--kc:#7c3aed">
+                                        <div class="kpi-card-scan"></div>
+                                        <div class="kpi-card-icon"><i class="bi bi-clipboard-data-fill"></i></div>
+                                        <div class="kpi-card-body">
+                                            <span class="kpi-card-val">@salesData.CompltedPo</span>
+                                            <span class="kpi-card-lbl">Completed PO</span>
+                                        </div>
                                     </div>
                                 </div>
                                 <div class="col-6 col-md-3">
-                                    <div class="stat-mini" style="--sc:#16a34a">
-                                        <div class="stat-mini-icon"><i class="bi bi-check-circle-fill"></i></div>
-                                        <div class="stat-mini-val">@salesData.PayDone</div>
-                                        <div class="stat-mini-lbl">Payment Done</div>
+                                    <div class="kpi-card" style="--kc:#16a34a">
+                                        <div class="kpi-card-scan"></div>
+                                        <div class="kpi-card-icon"><i class="bi bi-check-circle-fill"></i></div>
+                                        <div class="kpi-card-body">
+                                            <span class="kpi-card-val">@salesData.PoPending</span>
+                                            <span class="kpi-card-lbl">PO Pending</span>
+                                        </div>
                                     </div>
                                 </div>
                                 <div class="col-6 col-md-3">
-                                    <div class="stat-mini" style="--sc:#f59e0b">
-                                        <div class="stat-mini-icon"><i class="bi bi-hourglass-split"></i></div>
-                                        <div class="stat-mini-val">@salesData.PayPending</div>
-                                        <div class="stat-mini-lbl">Payment Pending</div>
+                                    <div class="kpi-card" style="--kc:#f59e0b">
+                                        <div class="kpi-card-scan"></div>
+                                        <div class="kpi-card-icon"><i class="bi bi-hourglass-split"></i></div>
+                                        <div class="kpi-card-body">
+                                            <span class="kpi-card-val">@salesData.PoCancelled</span>
+                                            <span class="kpi-card-lbl">PO Cancelled</span>
+                                        </div>
                                     </div>
                                 </div>
                                 <div class="col-6 col-md-3">
-                                    <div class="stat-mini" style="--sc:#ef4444">
-                                        <div class="stat-mini-icon"><i class="bi bi-x-circle-fill"></i></div>
-                                        <div class="stat-mini-val">@salesData.Cancelled</div>
-                                        <div class="stat-mini-lbl">Cancelled</div>
+                                    <div class="kpi-card" style="--kc:#ef4444">
+                                        <div class="kpi-card-scan"></div>
+                                        <div class="kpi-card-icon"><i class="bi bi-x-circle-fill"></i></div>
+                                        <div class="kpi-card-body">
+                                            <span class="kpi-card-val">@salesData.PoShortClosed</span>
+                                            <span class="kpi-card-lbl">Short Closed</span>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
                         </div>
                     </div>
 
+                    <!-- PO Overview KPIs -->
+                    <div class="col-12">
+                        <div class="glass-card">
+                            <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
+                                <h5 class="gc-title mb-0"><i class="bi bi-graph-up-arrow me-2 text-primary"></i>Sales Overview</h5>
+                                <span class="badge bg-primary-subtle text-primary px-3 py-2">Total: @salesData.TotalPo</span>
+                            </div>
+                            <div class="row g-3">
+                                <div class="col-6 col-md-3">
+                                    <div class="kpi-card" style="--kc:#7c3aed">
+                                        <div class="kpi-card-scan"></div>
+                                        <div class="kpi-card-icon"><i class="bi bi-clipboard-data-fill"></i></div>
+                                        <div class="kpi-card-body">
+                                            <span class="kpi-card-val">@salesData.CompltedPo</span>
+                                            <span class="kpi-card-lbl">Completed PO</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-6 col-md-3">
+                                    <div class="kpi-card" style="--kc:#16a34a">
+                                        <div class="kpi-card-scan"></div>
+                                        <div class="kpi-card-icon"><i class="bi bi-check-circle-fill"></i></div>
+                                        <div class="kpi-card-body">
+                                            <span class="kpi-card-val">@salesData.PoPending</span>
+                                            <span class="kpi-card-lbl">PO Pending</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-6 col-md-3">
+                                    <div class="kpi-card" style="--kc:#f59e0b">
+                                        <div class="kpi-card-scan"></div>
+                                        <div class="kpi-card-icon"><i class="bi bi-hourglass-split"></i></div>
+                                        <div class="kpi-card-body">
+                                            <span class="kpi-card-val">@salesData.PoCancelled</span>
+                                            <span class="kpi-card-lbl">PO Cancelled</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-6 col-md-3">
+                                    <div class="kpi-card" style="--kc:#ef4444">
+                                        <div class="kpi-card-scan"></div>
+                                        <div class="kpi-card-icon"><i class="bi bi-x-circle-fill"></i></div>
+                                        <div class="kpi-card-body">
+                                            <span class="kpi-card-val">@salesData.PoShortClosed</span>
+                                            <span class="kpi-card-lbl">Short Closed</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Invoice Payment KPIs -->
+                    <div class="col-12">
+                        <div class="glass-card">
+                            <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
+                                <h5 class="gc-title mb-0"><i class="bi bi-cash-coin me-2 text-success"></i>Invoice Payment Overview</h5>
+                                <span class="badge bg-success-subtle text-success px-3 py-2">Total: @salesData.Total</span>
+                            </div>
+                            <div class="row g-3">
+                                <div class="col-6 col-md-3">
+                                    <div class="kpi-card" style="--kc:#7c3aed">
+                                        <div class="kpi-card-scan"></div>
+                                        <div class="kpi-card-icon"><i class="bi bi-receipt"></i></div>
+                                        <div class="kpi-card-body">
+                                            <span class="kpi-card-val">@salesData.Total</span>
+                                            <span class="kpi-card-lbl">Total Invoices</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-6 col-md-3">
+                                    <div class="kpi-card" style="--kc:#16a34a">
+                                        <div class="kpi-card-scan"></div>
+                                        <div class="kpi-card-icon"><i class="bi bi-check-circle-fill"></i></div>
+                                        <div class="kpi-card-body">
+                                            <span class="kpi-card-val">@salesData.PayDone</span>
+                                            <span class="kpi-card-lbl">Payment Done</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-6 col-md-3">
+                                    <div class="kpi-card" style="--kc:#f59e0b">
+                                        <div class="kpi-card-scan"></div>
+                                        <div class="kpi-card-icon"><i class="bi bi-hourglass-split"></i></div>
+                                        <div class="kpi-card-body">
+                                            <span class="kpi-card-val">@salesData.PayPending</span>
+                                            <span class="kpi-card-lbl">Payment Pending</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-6 col-md-3">
+                                    <div class="kpi-card" style="--kc:#ef4444">
+                                        <div class="kpi-card-scan"></div>
+                                        <div class="kpi-card-icon"><i class="bi bi-x-circle-fill"></i></div>
+                                        <div class="kpi-card-body">
+                                            <span class="kpi-card-val">@salesData.Cancelled</span>
+                                            <span class="kpi-card-lbl">Cancelled</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Sales vs Target Chart + Top Customers -->
                     <div class="col-lg-8">
                         <div class="glass-card h-100">
                             <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
@@ -503,8 +565,7 @@
                                     @foreach (var ct in chartTypes)
                                     {
                                         <button class="chart-type-btn @(salesChartType == ct.Key ? "active" : "")"
-                                                title="@ct.Label"
-                                                @onclick="() => salesChartType = ct.Key">
+                                                title="@ct.Label" @onclick="() => salesChartType = ct.Key">
                                             <i class="bi @ct.Icon"></i>
                                         </button>
                                     }
@@ -555,6 +616,7 @@
                         </div>
                     </div>
 
+                    <!-- Sales Orders Table -->
                     <div class="col-12">
                         <div class="glass-card">
                             <h5 class="gc-title mb-3">Sales Orders</h5>
@@ -575,7 +637,7 @@
                                         {
                                             <tr>
                                                 <td><span class="doc-chip">@so.InvNo</span></td>
-                                                <td><span class="text-muted small">@so.InvDate</span></td>
+                                                <td class="text-muted small">@so.InvDate</td>
                                                 <td>
                                                     <div class="d-flex align-items-center gap-2">
                                                         <div class="party-av">@so.CustName[0]</div>
@@ -591,14 +653,17 @@
                                                     }
                                                     else if (so.PoShortClose)
                                                     {
+
                                                         <span class="status-badge" style="background:rgba(100,116,139,0.15);color:#64748b">Short Closed</span>
                                                     }
                                                     else if (so.InvTally)
                                                     {
+
                                                         <span class="status-badge done">Completed</span>
                                                     }
                                                     else
                                                     {
+
                                                         <span class="status-badge pending">Pending</span>
                                                     }
                                                 </td>
@@ -612,8 +677,9 @@
                 }
             }
 
-            
-            <!-- ════════════ LABOUR / JOB WORK TAB ════════════ -->
+            <!-- ════════════════════════════════════════════════════════
+                 LABOUR / JOB WORK TAB
+            ════════════════════════════════════════════════════════ -->
             @if (activeTopTab == "Labour/Job Work")
             {
                 @if (isLoadingTab)
@@ -625,40 +691,36 @@
                     <div class="col-12">
                         <div class="glass-card">
                             <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
-                                <h5 class="gc-title mb-0">
-                                    <i class="bi bi-people-fill me-2" style="color:#0ea5e9"></i>Labour / Job Work Overview
-                                </h5>
-                                <span class="badge px-3 py-2" style="background:rgba(14,165,233,0.15);color:#0ea5e9">
-                                    Total Orders: @labourData.TotalOrders
-                                </span>
+                                <h5 class="gc-title mb-0"><i class="bi bi-people-fill me-2" style="color:#0ea5e9"></i>Labour / Job Work Overview</h5>
+                                <span class="badge px-3 py-2" style="background:rgba(14,165,233,0.15);color:#0ea5e9">Total Orders: @labourData.TotalOrders</span>
                             </div>
                             <div class="row g-3">
                                 <div class="col-6 col-md-3">
-                                    <div class="stat-mini" style="--sc:#0ea5e9">
-                                        <div class="stat-mini-icon"><i class="bi bi-file-earmark-text-fill"></i></div>
-                                        <div class="stat-mini-val">@labourData.TotalOrders</div>
-                                        <div class="stat-mini-lbl">Total POs</div>
+                                    <div class="kpi-card" style="--kc:#0ea5e9">
+                                        <div class="kpi-card-scan"></div>
+                                        <div class="kpi-card-icon"><i class="bi bi-file-earmark-text-fill"></i></div>
+                                        <div class="kpi-card-body"><span class="kpi-card-val">@labourData.TotalOrders</span><span class="kpi-card-lbl">Total POs</span></div>
                                     </div>
                                 </div>
                                 <div class="col-6 col-md-3">
-                                    <div class="stat-mini" style="--sc:#16a34a">
-                                        <div class="stat-mini-icon"><i class="bi bi-receipt"></i></div>
-                                        <div class="stat-mini-val">@labourData.TotalInvoices</div>
-                                        <div class="stat-mini-lbl">Total Invoices</div>
+                                    <div class="kpi-card" style="--kc:#16a34a">
+                                        <div class="kpi-card-scan"></div>
+                                        <div class="kpi-card-icon"><i class="bi bi-receipt"></i></div>
+                                        <div class="kpi-card-body"><span class="kpi-card-val">@labourData.TotalInvoices</span><span class="kpi-card-lbl">Total Invoices</span></div>
                                     </div>
                                 </div>
                                 <div class="col-6 col-md-3">
-                                    <div class="stat-mini" style="--sc:#f59e0b">
-                                        <div class="stat-mini-icon"><i class="bi bi-currency-rupee"></i></div>
-                                        <div class="stat-mini-val">@labourData.TotalValue</div>
-                                        <div class="stat-mini-lbl">PO Value</div>
+                                    <div class="kpi-card" style="--kc:#f59e0b">
+                                        <div class="kpi-card-scan"></div>
+                                        <div class="kpi-card-icon"><i class="bi bi-currency-rupee"></i></div>
+                                        <div class="kpi-card-body"><span class="kpi-card-val">@labourData.TotalValue</span><span class="kpi-card-lbl">PO Value</span></div>
                                     </div>
                                 </div>
                                 <div class="col-6 col-md-3">
-                                    <div class="stat-mini" style="--sc:#7c3aed">
-                                        <div class="stat-mini-icon"><i class="bi bi-hourglass-split"></i></div>
-                                        <div class="stat-mini-val">@labourData.PendingAmount</div>
-                                        <div class="stat-mini-lbl">Pending Amount</div>
+                                    <div class="kpi-card" style="--kc:#7c3aed">
+                                        <div class="kpi-card-scan"></div>
+                                        <div class="kpi-card-icon"><i class="bi bi-hourglass-split"></i></div>
+                                        <div class="kpi-card-body"><span class="kpi-card-val">@labourData.PendingAmount</span><span class="kpi-card-lbl">Pending Amount</span></div>
                                     </div>
                                 </div>
                             </div>
@@ -673,8 +735,7 @@
                                     @foreach (var ct in chartTypes)
                                     {
                                         <button class="chart-type-btn @(labourChartType == ct.Key ? "active" : "")"
-                                                title="@ct.Label"
-                                                @onclick="() => labourChartType = ct.Key">
+                                                title="@ct.Label" @onclick="() => labourChartType = ct.Key">
                                             <i class="bi @ct.Icon"></i>
                                         </button>
                                     }
@@ -718,21 +779,17 @@
                             {
                                 @if (labourSplitType == "pie")
                                 {
-                                    <ApexChart TItem="BusinessDataDto" Height="260" Title="" Options="GetPieOptions()">
-                                        <ApexPointSeries TItem="BusinessDataDto" Items="labourData.PaymentSplit" Name="Amount" SeriesType="SeriesType.Pie" XValue="@(e => e.Category)" YValue="@(e => e.Value)" />
-                                    </ApexChart>
+                                    <ApexChart TItem="BusinessDataDto" Height="260" Title="" Options="GetPieOptions()"><ApexPointSeries TItem="BusinessDataDto" Items="labourData.PaymentSplit" Name="Amount" SeriesType="SeriesType.Pie" XValue="@(e => e.Category)" YValue="@(e => e.Value)" /></ApexChart>
                                 }
                                 else if (labourSplitType == "bar")
                                 {
-                                    <ApexChart TItem="BusinessDataDto" Height="260" Title="" Options="GetSplitBarOptions()">
-                                        <ApexPointSeries TItem="BusinessDataDto" Items="labourData.PaymentSplit" Name="Amount" SeriesType="SeriesType.Bar" XValue="@(e => e.Category)" YValue="@(e => e.Value)" />
-                                    </ApexChart>
+
+                                    <ApexChart TItem="BusinessDataDto" Height="260" Title="" Options="GetSplitBarOptions()"><ApexPointSeries TItem="BusinessDataDto" Items="labourData.PaymentSplit" Name="Amount" SeriesType="SeriesType.Bar" XValue="@(e => e.Category)" YValue="@(e => e.Value)" /></ApexChart>
                                 }
                                 else
                                 {
-                                    <ApexChart TItem="BusinessDataDto" Height="260" Title="" Options="GetDonutOptions()">
-                                        <ApexPointSeries TItem="BusinessDataDto" Items="labourData.PaymentSplit" Name="Amount" SeriesType="SeriesType.Donut" XValue="@(e => e.Category)" YValue="@(e => e.Value)" />
-                                    </ApexChart>
+
+                                    <ApexChart TItem="BusinessDataDto" Height="260" Title="" Options="GetDonutOptions()"><ApexPointSeries TItem="BusinessDataDto" Items="labourData.PaymentSplit" Name="Amount" SeriesType="SeriesType.Donut" XValue="@(e => e.Category)" YValue="@(e => e.Value)" /></ApexChart>
                                 }
                             }
                         </div>
@@ -743,17 +800,7 @@
                             <h5 class="gc-title mb-3">Labour Invoices</h5>
                             <div class="table-responsive">
                                 <table class="table align-middle glass-table mb-0">
-                                    <thead>
-                                        <tr>
-                                            <th>Inv No.</th>
-                                            <th>PO No.</th>
-                                            <th>Date</th>
-                                            <th>Customer</th>
-                                            <th>Value</th>
-                                            <th>Balance</th>
-                                            <th>Status</th>
-                                        </tr>
-                                    </thead>
+                                    <thead><tr><th>Inv No.</th><th>PO No.</th><th>Date</th><th>Customer</th><th>Value</th><th>Balance</th><th>Status</th></tr></thead>
                                     <tbody>
                                         @foreach (var inv in labourData.Invoices)
                                         {
@@ -784,8 +831,9 @@
                 }
             }
 
-            
-            <!-- ════════════ PURCHASE TAB ════════════ -->
+            <!-- ════════════════════════════════════════════════════════
+                 PURCHASE TAB
+            ════════════════════════════════════════════════════════ -->
             @if (activeTopTab == "Purchase")
             {
                 @if (isLoadingTab)
@@ -797,40 +845,36 @@
                     <div class="col-12">
                         <div class="glass-card">
                             <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
-                                <h5 class="gc-title mb-0">
-                                    <i class="bi bi-cart-check me-2" style="color:#16a34a"></i>Purchase Overview
-                                </h5>
-                                <span class="badge px-3 py-2" style="background:rgba(22,163,74,0.15);color:#16a34a">
-                                    Total POs: @purchaseData.TotalOrders
-                                </span>
+                                <h5 class="gc-title mb-0"><i class="bi bi-cart-check me-2" style="color:#16a34a"></i>Purchase Overview</h5>
+                                <span class="badge px-3 py-2" style="background:rgba(22,163,74,0.15);color:#16a34a">Total POs: @purchaseData.TotalOrders</span>
                             </div>
                             <div class="row g-3">
                                 <div class="col-6 col-md-3">
-                                    <div class="stat-mini" style="--sc:#16a34a">
-                                        <div class="stat-mini-icon"><i class="bi bi-file-earmark-check-fill"></i></div>
-                                        <div class="stat-mini-val">@purchaseData.TotalOrders</div>
-                                        <div class="stat-mini-lbl">Total POs</div>
+                                    <div class="kpi-card" style="--kc:#16a34a">
+                                        <div class="kpi-card-scan"></div>
+                                        <div class="kpi-card-icon"><i class="bi bi-file-earmark-check-fill"></i></div>
+                                        <div class="kpi-card-body"><span class="kpi-card-val">@purchaseData.TotalOrders</span><span class="kpi-card-lbl">Total POs</span></div>
                                     </div>
                                 </div>
                                 <div class="col-6 col-md-3">
-                                    <div class="stat-mini" style="--sc:#0891b2">
-                                        <div class="stat-mini-icon"><i class="bi bi-receipt-cutoff"></i></div>
-                                        <div class="stat-mini-val">@purchaseData.TotalInvoices</div>
-                                        <div class="stat-mini-lbl">Total Invoices</div>
+                                    <div class="kpi-card" style="--kc:#0891b2">
+                                        <div class="kpi-card-scan"></div>
+                                        <div class="kpi-card-icon"><i class="bi bi-receipt-cutoff"></i></div>
+                                        <div class="kpi-card-body"><span class="kpi-card-val">@purchaseData.TotalInvoices</span><span class="kpi-card-lbl">Total Invoices</span></div>
                                     </div>
                                 </div>
                                 <div class="col-6 col-md-3">
-                                    <div class="stat-mini" style="--sc:#f59e0b">
-                                        <div class="stat-mini-icon"><i class="bi bi-currency-rupee"></i></div>
-                                        <div class="stat-mini-val">@purchaseData.TotalValue</div>
-                                        <div class="stat-mini-lbl">PO Value</div>
+                                    <div class="kpi-card" style="--kc:#f59e0b">
+                                        <div class="kpi-card-scan"></div>
+                                        <div class="kpi-card-icon"><i class="bi bi-currency-rupee"></i></div>
+                                        <div class="kpi-card-body"><span class="kpi-card-val">@purchaseData.TotalValue</span><span class="kpi-card-lbl">PO Value</span></div>
                                     </div>
                                 </div>
                                 <div class="col-6 col-md-3">
-                                    <div class="stat-mini" style="--sc:#ef4444">
-                                        <div class="stat-mini-icon"><i class="bi bi-clock-history"></i></div>
-                                        <div class="stat-mini-val">@purchaseData.PendingAmount</div>
-                                        <div class="stat-mini-lbl">Pending Payment</div>
+                                    <div class="kpi-card" style="--kc:#ef4444">
+                                        <div class="kpi-card-scan"></div>
+                                        <div class="kpi-card-icon"><i class="bi bi-clock-history"></i></div>
+                                        <div class="kpi-card-body"><span class="kpi-card-val">@purchaseData.PendingAmount</span><span class="kpi-card-lbl">Pending Payment</span></div>
                                     </div>
                                 </div>
                             </div>
@@ -845,8 +889,7 @@
                                     @foreach (var ct in chartTypes)
                                     {
                                         <button class="chart-type-btn @(purchaseChartType == ct.Key ? "active" : "")"
-                                                title="@ct.Label"
-                                                @onclick="() => purchaseChartType = ct.Key">
+                                                title="@ct.Label" @onclick="() => purchaseChartType = ct.Key">
                                             <i class="bi @ct.Icon"></i>
                                         </button>
                                     }
@@ -890,21 +933,17 @@
                             {
                                 @if (purchaseSplitType == "pie")
                                 {
-                                    <ApexChart TItem="BusinessDataDto" Height="260" Title="" Options="GetPieOptions()">
-                                        <ApexPointSeries TItem="BusinessDataDto" Items="purchaseData.VendorSplit" Name="Amount" SeriesType="SeriesType.Pie" XValue="@(e => e.Category)" YValue="@(e => e.Value)" />
-                                    </ApexChart>
+                                    <ApexChart TItem="BusinessDataDto" Height="260" Title="" Options="GetPieOptions()"><ApexPointSeries TItem="BusinessDataDto" Items="purchaseData.VendorSplit" Name="Amount" SeriesType="SeriesType.Pie" XValue="@(e => e.Category)" YValue="@(e => e.Value)" /></ApexChart>
                                 }
                                 else if (purchaseSplitType == "bar")
                                 {
-                                    <ApexChart TItem="BusinessDataDto" Height="260" Title="" Options="GetSplitBarOptions()">
-                                        <ApexPointSeries TItem="BusinessDataDto" Items="purchaseData.VendorSplit" Name="Amount" SeriesType="SeriesType.Bar" XValue="@(e => e.Category)" YValue="@(e => e.Value)" />
-                                    </ApexChart>
+
+                                    <ApexChart TItem="BusinessDataDto" Height="260" Title="" Options="GetSplitBarOptions()"><ApexPointSeries TItem="BusinessDataDto" Items="purchaseData.VendorSplit" Name="Amount" SeriesType="SeriesType.Bar" XValue="@(e => e.Category)" YValue="@(e => e.Value)" /></ApexChart>
                                 }
                                 else
                                 {
-                                    <ApexChart TItem="BusinessDataDto" Height="260" Title="" Options="GetDonutOptions()">
-                                        <ApexPointSeries TItem="BusinessDataDto" Items="purchaseData.VendorSplit" Name="Amount" SeriesType="SeriesType.Donut" XValue="@(e => e.Category)" YValue="@(e => e.Value)" />
-                                    </ApexChart>
+
+                                    <ApexChart TItem="BusinessDataDto" Height="260" Title="" Options="GetDonutOptions()"><ApexPointSeries TItem="BusinessDataDto" Items="purchaseData.VendorSplit" Name="Amount" SeriesType="SeriesType.Donut" XValue="@(e => e.Category)" YValue="@(e => e.Value)" /></ApexChart>
                                 }
                             }
                         </div>
@@ -915,17 +954,7 @@
                             <h5 class="gc-title mb-3">Purchase Invoices</h5>
                             <div class="table-responsive">
                                 <table class="table align-middle glass-table mb-0">
-                                    <thead>
-                                        <tr>
-                                            <th>Inv No.</th>
-                                            <th>PO No.</th>
-                                            <th>Date</th>
-                                            <th>Vendor</th>
-                                            <th>Value</th>
-                                            <th>Balance</th>
-                                            <th>Status</th>
-                                        </tr>
-                                    </thead>
+                                    <thead><tr><th>Inv No.</th><th>PO No.</th><th>Date</th><th>Vendor</th><th>Value</th><th>Balance</th><th>Status</th></tr></thead>
                                     <tbody>
                                         @foreach (var inv in purchaseData.Invoices)
                                         {
@@ -956,8 +985,9 @@
                 }
             }
 
-            
-            <!-- ════════════ SUBCONTRACT TAB ════════════ -->
+            <!-- ════════════════════════════════════════════════════════
+                 SUBCONTRACT TAB
+            ════════════════════════════════════════════════════════ -->
             @if (activeTopTab == "Subcontract")
             {
                 @if (isLoadingTab)
@@ -969,40 +999,36 @@
                     <div class="col-12">
                         <div class="glass-card">
                             <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
-                                <h5 class="gc-title mb-0">
-                                    <i class="bi bi-tools me-2" style="color:#22c55e"></i>Subcontract Overview
-                                </h5>
-                                <span class="badge px-3 py-2" style="background:rgba(34,197,94,0.15);color:#22c55e">
-                                    Total Orders: @subcontractData.TotalOrders
-                                </span>
+                                <h5 class="gc-title mb-0"><i class="bi bi-tools me-2" style="color:#22c55e"></i>Subcontract Overview</h5>
+                                <span class="badge px-3 py-2" style="background:rgba(34,197,94,0.15);color:#22c55e">Total Orders: @subcontractData.TotalOrders</span>
                             </div>
                             <div class="row g-3">
                                 <div class="col-6 col-md-3">
-                                    <div class="stat-mini" style="--sc:#22c55e">
-                                        <div class="stat-mini-icon"><i class="bi bi-clipboard-fill"></i></div>
-                                        <div class="stat-mini-val">@subcontractData.TotalOrders</div>
-                                        <div class="stat-mini-lbl">Total POs</div>
+                                    <div class="kpi-card" style="--kc:#22c55e">
+                                        <div class="kpi-card-scan"></div>
+                                        <div class="kpi-card-icon"><i class="bi bi-clipboard-fill"></i></div>
+                                        <div class="kpi-card-body"><span class="kpi-card-val">@subcontractData.TotalOrders</span><span class="kpi-card-lbl">Total POs</span></div>
                                     </div>
                                 </div>
                                 <div class="col-6 col-md-3">
-                                    <div class="stat-mini" style="--sc:#16a34a">
-                                        <div class="stat-mini-icon"><i class="bi bi-receipt"></i></div>
-                                        <div class="stat-mini-val">@subcontractData.TotalInvoices</div>
-                                        <div class="stat-mini-lbl">Total Invoices</div>
+                                    <div class="kpi-card" style="--kc:#16a34a">
+                                        <div class="kpi-card-scan"></div>
+                                        <div class="kpi-card-icon"><i class="bi bi-receipt"></i></div>
+                                        <div class="kpi-card-body"><span class="kpi-card-val">@subcontractData.TotalInvoices</span><span class="kpi-card-lbl">Total Invoices</span></div>
                                     </div>
                                 </div>
                                 <div class="col-6 col-md-3">
-                                    <div class="stat-mini" style="--sc:#f59e0b">
-                                        <div class="stat-mini-icon"><i class="bi bi-currency-rupee"></i></div>
-                                        <div class="stat-mini-val">@subcontractData.ContractValue</div>
-                                        <div class="stat-mini-lbl">Contract Value</div>
+                                    <div class="kpi-card" style="--kc:#f59e0b">
+                                        <div class="kpi-card-scan"></div>
+                                        <div class="kpi-card-icon"><i class="bi bi-currency-rupee"></i></div>
+                                        <div class="kpi-card-body"><span class="kpi-card-val">@subcontractData.ContractValue</span><span class="kpi-card-lbl">Contract Value</span></div>
                                     </div>
                                 </div>
                                 <div class="col-6 col-md-3">
-                                    <div class="stat-mini" style="--sc:#ef4444">
-                                        <div class="stat-mini-icon"><i class="bi bi-hourglass-split"></i></div>
-                                        <div class="stat-mini-val">@subcontractData.PendingAmount</div>
-                                        <div class="stat-mini-lbl">Pending Amount</div>
+                                    <div class="kpi-card" style="--kc:#ef4444">
+                                        <div class="kpi-card-scan"></div>
+                                        <div class="kpi-card-icon"><i class="bi bi-hourglass-split"></i></div>
+                                        <div class="kpi-card-body"><span class="kpi-card-val">@subcontractData.PendingAmount</span><span class="kpi-card-lbl">Pending Amount</span></div>
                                     </div>
                                 </div>
                             </div>
@@ -1017,8 +1043,7 @@
                                     @foreach (var ct in chartTypes)
                                     {
                                         <button class="chart-type-btn @(subconChartType == ct.Key ? "active" : "")"
-                                                title="@ct.Label"
-                                                @onclick="() => subconChartType = ct.Key">
+                                                title="@ct.Label" @onclick="() => subconChartType = ct.Key">
                                             <i class="bi @ct.Icon"></i>
                                         </button>
                                     }
@@ -1062,21 +1087,17 @@
                             {
                                 @if (subconSplitType == "pie")
                                 {
-                                    <ApexChart TItem="BusinessDataDto" Height="260" Title="" Options="GetPieOptions()">
-                                        <ApexPointSeries TItem="BusinessDataDto" Items="subcontractData.ContractorSplit" Name="Amount" SeriesType="SeriesType.Pie" XValue="@(e => e.Category)" YValue="@(e => e.Value)" />
-                                    </ApexChart>
+                                    <ApexChart TItem="BusinessDataDto" Height="260" Title="" Options="GetPieOptions()"><ApexPointSeries TItem="BusinessDataDto" Items="subcontractData.ContractorSplit" Name="Amount" SeriesType="SeriesType.Pie" XValue="@(e => e.Category)" YValue="@(e => e.Value)" /></ApexChart>
                                 }
                                 else if (subconSplitType == "bar")
                                 {
-                                    <ApexChart TItem="BusinessDataDto" Height="260" Title="" Options="GetSplitBarOptions()">
-                                        <ApexPointSeries TItem="BusinessDataDto" Items="subcontractData.ContractorSplit" Name="Amount" SeriesType="SeriesType.Bar" XValue="@(e => e.Category)" YValue="@(e => e.Value)" />
-                                    </ApexChart>
+
+                                    <ApexChart TItem="BusinessDataDto" Height="260" Title="" Options="GetSplitBarOptions()"><ApexPointSeries TItem="BusinessDataDto" Items="subcontractData.ContractorSplit" Name="Amount" SeriesType="SeriesType.Bar" XValue="@(e => e.Category)" YValue="@(e => e.Value)" /></ApexChart>
                                 }
                                 else
                                 {
-                                    <ApexChart TItem="BusinessDataDto" Height="260" Title="" Options="GetDonutOptions()">
-                                        <ApexPointSeries TItem="BusinessDataDto" Items="subcontractData.ContractorSplit" Name="Amount" SeriesType="SeriesType.Donut" XValue="@(e => e.Category)" YValue="@(e => e.Value)" />
-                                    </ApexChart>
+
+                                    <ApexChart TItem="BusinessDataDto" Height="260" Title="" Options="GetDonutOptions()"><ApexPointSeries TItem="BusinessDataDto" Items="subcontractData.ContractorSplit" Name="Amount" SeriesType="SeriesType.Donut" XValue="@(e => e.Category)" YValue="@(e => e.Value)" /></ApexChart>
                                 }
                             }
                         </div>
@@ -1087,17 +1108,7 @@
                             <h5 class="gc-title mb-3">Subcontract Invoices</h5>
                             <div class="table-responsive">
                                 <table class="table align-middle glass-table mb-0">
-                                    <thead>
-                                        <tr>
-                                            <th>Inv No.</th>
-                                            <th>PO No.</th>
-                                            <th>Date</th>
-                                            <th>Contractor</th>
-                                            <th>Value</th>
-                                            <th>Balance</th>
-                                            <th>Status</th>
-                                        </tr>
-                                    </thead>
+                                    <thead><tr><th>Inv No.</th><th>PO No.</th><th>Date</th><th>Contractor</th><th>Value</th><th>Balance</th><th>Status</th></tr></thead>
                                     <tbody>
                                         @foreach (var inv in subcontractData.Invoices)
                                         {
@@ -1128,106 +1139,536 @@
                 }
             }
 
-            <!-- ════════════ PRODUCTION TAB ════════════ -->
-            @if (activeTopTab == "Production")
+            <!-- ════════════════════════════════════════════════════════
+                 JOB CARD TAB
+            ════════════════════════════════════════════════════════ -->
+            @if (activeTopTab == "Job Card")
             {
                 @if (isLoadingTab)
                 {
                     <div class="col-12 text-center py-5"><div class="spinner-border text-primary"></div></div>
                 }
-                else if (productionData is not null)
+                else if (jobCardData is not null)
                 {
+                    <!-- KPI Row -->
                     <div class="col-12">
                         <div class="glass-card">
-                            <h5 class="gc-title mb-3"><i class="bi bi-gear-fill me-2" style="color:#f59e0b"></i>Production Overview</h5>
+                            <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
+                                <h5 class="gc-title mb-0"><i class="bi bi-card-checklist me-2 text-primary"></i>Job Card Overview</h5>
+                                <span class="badge bg-primary-subtle text-primary px-3 py-2">Total: @jobCardData.TotalJobCards</span>
+                            </div>
                             <div class="row g-3">
-                                <div class="col-6 col-md-3">
-                                    <div class="stat-mini" style="--sc:#7c3aed">
-                                        <div class="stat-mini-icon"><i class="bi bi-clipboard-check"></i></div>
-                                        <div class="stat-mini-val">@productionData.TotalWorkOrders</div>
-                                        <div class="stat-mini-lbl">Work Orders</div>
+                                <div class="col-6 col-md-4 col-lg-2">
+                                    <div class="kpi-card" style="--kc:#7c3aed">
+                                        <div class="kpi-card-scan"></div>
+                                        <div class="kpi-card-icon"><i class="bi bi-card-checklist"></i></div>
+                                        <div class="kpi-card-body"><span class="kpi-card-val">@jobCardData.TotalJobCards</span><span class="kpi-card-lbl">Total</span></div>
                                     </div>
                                 </div>
-                                <div class="col-6 col-md-3">
-                                    <div class="stat-mini" style="--sc:#16a34a">
-                                        <div class="stat-mini-icon"><i class="bi bi-check-circle"></i></div>
-                                        <div class="stat-mini-val">@productionData.Completed</div>
-                                        <div class="stat-mini-lbl">Completed</div>
+                                <div class="col-6 col-md-4 col-lg-2">
+                                    <div class="kpi-card" style="--kc:#10b981">
+                                        <div class="kpi-card-scan"></div>
+                                        <div class="kpi-card-icon"><i class="bi bi-check-circle-fill"></i></div>
+                                        <div class="kpi-card-body"><span class="kpi-card-val">@jobCardData.Completed</span><span class="kpi-card-lbl">Completed</span></div>
                                     </div>
                                 </div>
-                                <div class="col-6 col-md-3">
-                                    <div class="stat-mini" style="--sc:#f59e0b">
-                                        <div class="stat-mini-icon"><i class="bi bi-arrow-repeat"></i></div>
-                                        <div class="stat-mini-val">@productionData.InProgress</div>
-                                        <div class="stat-mini-lbl">In Progress</div>
+                                <div class="col-6 col-md-4 col-lg-2">
+                                    <div class="kpi-card" style="--kc:#f59e0b">
+                                        <div class="kpi-card-scan"></div>
+                                        <div class="kpi-card-icon"><i class="bi bi-arrow-repeat"></i></div>
+                                        <div class="kpi-card-body"><span class="kpi-card-val">@jobCardData.InProgress</span><span class="kpi-card-lbl">In Progress</span></div>
                                     </div>
                                 </div>
-                                <div class="col-6 col-md-3">
-                                    <div class="stat-mini" style="--sc:#ef4444">
-                                        <div class="stat-mini-icon"><i class="bi bi-pause-circle"></i></div>
-                                        <div class="stat-mini-val">@productionData.OnHold</div>
-                                        <div class="stat-mini-lbl">On Hold</div>
+                                <div class="col-6 col-md-4 col-lg-2">
+                                    <div class="kpi-card" style="--kc:#ef4444">
+                                        <div class="kpi-card-scan"></div>
+                                        <div class="kpi-card-icon"><i class="bi bi-pause-circle-fill"></i></div>
+                                        <div class="kpi-card-body"><span class="kpi-card-val">@jobCardData.OnHold</span><span class="kpi-card-lbl">On Hold</span></div>
+                                    </div>
+                                </div>
+                                <div class="col-6 col-md-4 col-lg-2">
+                                    <div class="kpi-card" style="--kc:#0ea5e9">
+                                        <div class="kpi-card-scan"></div>
+                                        <div class="kpi-card-icon"><i class="bi bi-hourglass-split"></i></div>
+                                        <div class="kpi-card-body"><span class="kpi-card-val">@jobCardData.Pending</span><span class="kpi-card-lbl">Pending</span></div>
+                                    </div>
+                                </div>
+                                <div class="col-6 col-md-4 col-lg-2">
+                                    <div class="kpi-card" style="--kc:#6366f1">
+                                        <div class="kpi-card-scan"></div>
+                                        <div class="kpi-card-icon"><i class="bi bi-x-octagon-fill"></i></div>
+                                        <div class="kpi-card-body"><span class="kpi-card-val">@jobCardData.Cancelled</span><span class="kpi-card-lbl">Cancelled</span></div>
                                     </div>
                                 </div>
                             </div>
                         </div>
                     </div>
+
+                    <!-- Trend + Status Split Charts -->
                     <div class="col-lg-8">
                         <div class="glass-card h-100">
                             <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-                                <h5 class="gc-title mb-3">Production Output</h5>
+                                <div>
+                                    <h5 class="gc-title mb-0"><i class="bi bi-bar-chart-steps me-2" style="color:#7c3aed"></i>Job Card Trend</h5>
+                                    <small class="gc-sub">@activePeriod — @GetGroupByLabel() · Opened vs Closed</small>
+                                </div>
                                 <div class="chart-type-bar d-flex gap-1">
                                     @foreach (var ct in chartTypes)
                                     {
-                                        <button class="chart-type-btn @(productionChartType == ct.Key ? "active" : "")"
-                                                title="@ct.Label"
-                                                @onclick="() => productionChartType = ct.Key">
+                                        <button class="chart-type-btn @(jobCardChartType == ct.Key ? "active" : "")"
+                                                title="@ct.Label" @onclick="() => jobCardChartType = ct.Key">
                                             <i class="bi @ct.Icon"></i>
                                         </button>
                                     }
                                 </div>
                             </div>
-                            @if (productionChartType == "bar")
+                            @if (jobCardChartType == "bar")
                             {
-                                <ApexChart TItem="ChartPointDto" Height="290" Title="" Options="GetBarOptions()">
-                                    <ApexPointSeries TItem="ChartPointDto" Items="productionData.OutputChart" Name="Units" SeriesType="SeriesType.Bar" XValue="@(e => e.Label)" YValue="@(e => e.Value)" />
+                                <ApexChart TItem="ChartPointDto" Height="280" Title="" Options="GetBarOptions()">
+                                    <ApexPointSeries TItem="ChartPointDto" Items="jobCardData.OpenedTrend" Name="Opened" SeriesType="SeriesType.Bar" XValue="@(e => e.Label)" YValue="@(e => e.Value)" />
+                                    <ApexPointSeries TItem="ChartPointDto" Items="jobCardData.ClosedTrend" Name="Closed" SeriesType="SeriesType.Bar" XValue="@(e => e.Label)" YValue="@(e => e.Value)" />
                                 </ApexChart>
                             }
-                            else if (productionChartType == "area")
+                            else if (jobCardChartType == "area")
                             {
-                                <ApexChart TItem="ChartPointDto" Height="290" Title="" Options="GetAreaOptions()">
-                                    <ApexPointSeries TItem="ChartPointDto" Items="productionData.OutputChart" Name="Units" SeriesType="SeriesType.Area" XValue="@(e => e.Label)" YValue="@(e => e.Value)" />
+                                <ApexChart TItem="ChartPointDto" Height="280" Title="" Options="GetAreaOptions()">
+                                    <ApexPointSeries TItem="ChartPointDto" Items="jobCardData.OpenedTrend" Name="Opened" SeriesType="SeriesType.Area" XValue="@(e => e.Label)" YValue="@(e => e.Value)" />
+                                    <ApexPointSeries TItem="ChartPointDto" Items="jobCardData.ClosedTrend" Name="Closed" SeriesType="SeriesType.Area" XValue="@(e => e.Label)" YValue="@(e => e.Value)" />
                                 </ApexChart>
                             }
                             else
                             {
-                                <ApexChart TItem="ChartPointDto" Height="290" Title="" Options="GetLineOptions()">
-                                    <ApexPointSeries TItem="ChartPointDto" Items="productionData.OutputChart" Name="Units" XValue="@(e => e.Label)" YValue="@(e => e.Value)" />
+                                <ApexChart TItem="ChartPointDto" Height="280" Title="" Options="GetLineOptions()">
+                                    <ApexPointSeries TItem="ChartPointDto" Items="jobCardData.OpenedTrend" Name="Opened" XValue="@(e => e.Label)" YValue="@(e => e.Value)" />
+                                    <ApexPointSeries TItem="ChartPointDto" Items="jobCardData.ClosedTrend" Name="Closed" XValue="@(e => e.Label)" YValue="@(e => e.Value)" />
                                 </ApexChart>
                             }
                         </div>
                     </div>
+
                     <div class="col-lg-4">
                         <div class="glass-card h-100">
-                            <h5 class="gc-title mb-3"><i class="bi bi-list-check me-2" style="color:#10b981"></i>Work Orders</h5>
-                            <ul class="list-group list-group-flush erp-list">
-                                @foreach (var wo in productionData.WorkOrders)
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <h5 class="gc-title mb-0">Status Split</h5>
+                                <div class="chart-type-bar d-flex gap-1">
+                                    <button class="chart-type-btn @(jobCardSplitType == "donut" ? "active" : "")" title="Donut" @onclick='() => jobCardSplitType = "donut"'><i class="bi bi-circle-half"></i></button>
+                                    <button class="chart-type-btn @(jobCardSplitType == "pie" ? "active" : "")" title="Pie" @onclick='() => jobCardSplitType = "pie"'><i class="bi bi-pie-chart-fill"></i></button>
+                                    <button class="chart-type-btn @(jobCardSplitType == "bar" ? "active" : "")" title="Bar" @onclick='() => jobCardSplitType = "bar"'><i class="bi bi-bar-chart-fill"></i></button>
+                                </div>
+                            </div>
+                            @if (jobCardData.StatusSplit.Any())
+                            {
+                                @if (jobCardSplitType == "pie")
                                 {
-                                    <li class="list-group-item erp-list-item d-flex justify-content-between align-items-center">
-                                        <div>
-                                            <div class="fw-semibold small">@wo.Id</div>
-                                            <div style="font-size:11px;color:var(--text-sub)">@wo.Product</div>
-                                        </div>
-                                        <span class="@($"status-badge {wo.StatusClass}")">@wo.Status</span>
-                                    </li>
+                                    <ApexChart TItem="BusinessDataDto" Height="260" Title="" Options="GetPieOptions()"><ApexPointSeries TItem="BusinessDataDto" Items="jobCardData.StatusSplit" Name="Count" SeriesType="SeriesType.Pie" XValue="@(e => e.Category)" YValue="@(e => e.Value)" /></ApexChart>
                                 }
-                            </ul>
+                                else if (jobCardSplitType == "bar")
+                                {
+
+                                    <ApexChart TItem="BusinessDataDto" Height="260" Title="" Options="GetSplitBarOptions()"><ApexPointSeries TItem="BusinessDataDto" Items="jobCardData.StatusSplit" Name="Count" SeriesType="SeriesType.Bar" XValue="@(e => e.Category)" YValue="@(e => e.Value)" /></ApexChart>
+                                }
+                                else
+                                {
+
+                                    <ApexChart TItem="BusinessDataDto" Height="260" Title="" Options="GetDonutOptions()"><ApexPointSeries TItem="BusinessDataDto" Items="jobCardData.StatusSplit" Name="Count" SeriesType="SeriesType.Donut" XValue="@(e => e.Category)" YValue="@(e => e.Value)" /></ApexChart>
+                                }
+                            }
+                        </div>
+                    </div>
+
+                    <!-- Priority Breakdown -->
+                    <div class="col-12">
+                        <div class="glass-card">
+                            <h5 class="gc-title mb-3"><i class="bi bi-lightning-charge-fill me-2" style="color:#f59e0b"></i>Priority Breakdown</h5>
+                            <div class="row g-3">
+                                <div class="col-6 col-md-3">
+                                    <div class="jc-priority-card" style="--pc:#ef4444">
+                                        <div class="jc-priority-label"><i class="bi bi-fire me-1"></i>Critical</div>
+                                        <div class="jc-priority-val">@jobCardData.CriticalCount</div>
+                                        <div class="jc-priority-bar">
+                                            <div class="jc-priority-fill" style="width:@(jobCardData.TotalJobCards > 0 ? (jobCardData.CriticalCount * 100 / jobCardData.TotalJobCards) : 0)%"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-6 col-md-3">
+                                    <div class="jc-priority-card" style="--pc:#f59e0b">
+                                        <div class="jc-priority-label"><i class="bi bi-exclamation-triangle-fill me-1"></i>High</div>
+                                        <div class="jc-priority-val">@jobCardData.HighCount</div>
+                                        <div class="jc-priority-bar">
+                                            <div class="jc-priority-fill" style="width:@(jobCardData.TotalJobCards > 0 ? (jobCardData.HighCount * 100 / jobCardData.TotalJobCards) : 0)%"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-6 col-md-3">
+                                    <div class="jc-priority-card" style="--pc:#3b82f6">
+                                        <div class="jc-priority-label"><i class="bi bi-dash-circle-fill me-1"></i>Medium</div>
+                                        <div class="jc-priority-val">@jobCardData.MediumCount</div>
+                                        <div class="jc-priority-bar">
+                                            <div class="jc-priority-fill" style="width:@(jobCardData.TotalJobCards > 0 ? (jobCardData.MediumCount * 100 / jobCardData.TotalJobCards) : 0)%"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-6 col-md-3">
+                                    <div class="jc-priority-card" style="--pc:#10b981">
+                                        <div class="jc-priority-label"><i class="bi bi-arrow-down-circle-fill me-1"></i>Low</div>
+                                        <div class="jc-priority-val">@jobCardData.LowCount</div>
+                                        <div class="jc-priority-bar">
+                                            <div class="jc-priority-fill" style="width:@(jobCardData.TotalJobCards > 0 ? (jobCardData.LowCount * 100 / jobCardData.TotalJobCards) : 0)%"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Job Cards Table -->
+                    <div class="col-12">
+                        <div class="glass-card">
+                            <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                                <h5 class="gc-title mb-0"><i class="bi bi-card-checklist me-2" style="color:#7c3aed"></i>Job Cards</h5>
+                                <div class="d-flex gap-2 flex-wrap">
+                                    <div class="input-group input-group-sm glass-search" style="max-width:220px">
+                                        <span class="input-group-text"><i class="bi bi-search"></i></span>
+                                        <input type="text" class="form-control" placeholder="Search job no / item…"
+                                               @bind="jobCardSearchQuery" @bind:event="oninput" />
+                                    </div>
+                                    <button class="btn btn-sm btn-glass-outline"><i class="bi bi-download me-1"></i>CSV</button>
+                                </div>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table align-middle glass-table mb-0">
+                                    <thead>
+                                        <tr>
+                                            <th>Job Card No</th>
+                                            <th>Sales Order</th>
+                                            <th>Item / Product</th>
+                                            <th>Assigned To</th>
+                                            <th>Priority</th>
+                                            <th>Start Date</th>
+                                            <th>Due Date</th>
+                                            <th>Qty</th>
+                                            <th>Status</th>
+                                            <th></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var jc in FilteredJobCards)
+                                        {
+                                            <tr>
+                                                <td><span class="doc-chip">@jc.JobCardNo</span></td>
+                                                <td>
+                                                    @if (!string.IsNullOrWhiteSpace(jc.SalesOrderNo))
+                                                    {
+                                                        <span class="doc-chip purch-chip">@jc.SalesOrderNo</span>
+                                                    }
+                                                    else
+                                                    {
+
+                                                        <span class="text-muted small">—</span>
+                                                    }
+                                                </td>
+                                                <td>
+                                                    <div class="fw-semibold small">@jc.ItemName</div>
+                                                    <div style="font-size:11px;color:var(--text-sub)">@jc.ItemCode</div>
+                                                </td>
+                                                <td>
+                                                    <div class="d-flex align-items-center gap-2">
+                                                        <div class="party-av sm-av">@(jc.AssignedTo?.Length > 0 ? jc.AssignedTo[0] : '?')</div>
+                                                        <span class="small">@jc.AssignedTo</span>
+                                                    </div>
+                                                </td>
+                                                <td><span class="@($"jc-priority-badge priority-{jc.Priority?.ToLower()}")">@jc.Priority</span></td>
+                                                <td class="text-muted small">@jc.StartDate</td>
+                                                <td class="text-muted small">@jc.DueDate</td>
+                                                <td class="fw-semibold">@jc.Qty</td>
+                                                <td><span class="@($"status-badge {jc.StatusClass}")">@jc.Status</span></td>
+                                                <td><button class="glass-icon-btn-sm"><i class="bi bi-three-dots"></i></button></td>
+                                            </tr>
+                                        }
+                                        @if (!FilteredJobCards.Any())
+                                        {
+                                            <tr><td colspan="10" class="text-center text-muted py-4"><i class="bi bi-inbox me-2"></i>No job cards found.</td></tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center mt-3">
+                                <small class="text-muted">Showing @FilteredJobCards.Count() of @jobCardData.JobCards.Count</small>
+                            </div>
                         </div>
                     </div>
                 }
             }
 
-            <!-- ════════════ INVENTORY TAB ════════════ -->
+            <!-- ════════════════════════════════════════════════════════
+                 ROUTE CARD TAB
+            ════════════════════════════════════════════════════════ -->
+            @if (activeTopTab == "Route Card")
+            {
+                @if (isLoadingTab)
+                {
+                    <div class="col-12 text-center py-5"><div class="spinner-border text-primary"></div></div>
+                }
+                else if (routeCardData is not null)
+                {
+                    <!-- KPI Row -->
+                    <div class="col-12">
+                        <div class="glass-card">
+                            <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
+                                <h5 class="gc-title mb-0"><i class="bi bi-signpost-2-fill me-2 text-info"></i>Route Card Overview</h5>
+                                <span class="badge bg-info-subtle text-info px-3 py-2">Total: @routeCardData.TotalRouteCards</span>
+                            </div>
+                            <div class="row g-3">
+                                <div class="col-6 col-md-4 col-lg-2">
+                                    <div class="kpi-card" style="--kc:#0891b2">
+                                        <div class="kpi-card-scan"></div>
+                                        <div class="kpi-card-icon"><i class="bi bi-signpost-2-fill"></i></div>
+                                        <div class="kpi-card-body"><span class="kpi-card-val">@routeCardData.TotalRouteCards</span><span class="kpi-card-lbl">Total</span></div>
+                                    </div>
+                                </div>
+                                <div class="col-6 col-md-4 col-lg-2">
+                                    <div class="kpi-card" style="--kc:#10b981">
+                                        <div class="kpi-card-scan"></div>
+                                        <div class="kpi-card-icon"><i class="bi bi-check2-all"></i></div>
+                                        <div class="kpi-card-body"><span class="kpi-card-val">@routeCardData.Completed</span><span class="kpi-card-lbl">Completed</span></div>
+                                    </div>
+                                </div>
+                                <div class="col-6 col-md-4 col-lg-2">
+                                    <div class="kpi-card" style="--kc:#f59e0b">
+                                        <div class="kpi-card-scan"></div>
+                                        <div class="kpi-card-icon"><i class="bi bi-arrow-repeat"></i></div>
+                                        <div class="kpi-card-body"><span class="kpi-card-val">@routeCardData.InProcess</span><span class="kpi-card-lbl">In Process</span></div>
+                                    </div>
+                                </div>
+                                <div class="col-6 col-md-4 col-lg-2">
+                                    <div class="kpi-card" style="--kc:#8b5cf6">
+                                        <div class="kpi-card-scan"></div>
+                                        <div class="kpi-card-icon"><i class="bi bi-diagram-3-fill"></i></div>
+                                        <div class="kpi-card-body"><span class="kpi-card-val">@routeCardData.TotalOperations</span><span class="kpi-card-lbl">Operations</span></div>
+                                    </div>
+                                </div>
+                                <div class="col-6 col-md-4 col-lg-2">
+                                    <div class="kpi-card" style="--kc:#ef4444">
+                                        <div class="kpi-card-scan"></div>
+                                        <div class="kpi-card-icon"><i class="bi bi-clock-history"></i></div>
+                                        <div class="kpi-card-body"><span class="kpi-card-val">@routeCardData.Pending</span><span class="kpi-card-lbl">Pending</span></div>
+                                    </div>
+                                </div>
+                                <div class="col-6 col-md-4 col-lg-2">
+                                    <div class="kpi-card" style="--kc:#22c55e">
+                                        <div class="kpi-card-scan"></div>
+                                        <div class="kpi-card-icon"><i class="bi bi-percent"></i></div>
+                                        <div class="kpi-card-body"><span class="kpi-card-val">@routeCardData.AvgCompletionPct%</span><span class="kpi-card-lbl">Avg Completion</span></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Trend + Operations Split Charts -->
+                    <div class="col-lg-8">
+                        <div class="glass-card h-100">
+                            <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                                <div>
+                                    <h5 class="gc-title mb-0"><i class="bi bi-activity me-2" style="color:#0891b2"></i>Route Card Trend</h5>
+                                    <small class="gc-sub">@activePeriod — @GetGroupByLabel() · Created vs Completed</small>
+                                </div>
+                                <div class="chart-type-bar d-flex gap-1">
+                                    @foreach (var ct in chartTypes)
+                                    {
+                                        <button class="chart-type-btn @(routeCardChartType == ct.Key ? "active" : "")"
+                                                title="@ct.Label" @onclick="() => routeCardChartType = ct.Key">
+                                            <i class="bi @ct.Icon"></i>
+                                        </button>
+                                    }
+                                </div>
+                            </div>
+                            @if (routeCardChartType == "bar")
+                            {
+                                <ApexChart TItem="ChartPointDto" Height="280" Title="" Options="GetBarOptions()">
+                                    <ApexPointSeries TItem="ChartPointDto" Items="routeCardData.CreatedTrend" Name="Created" SeriesType="SeriesType.Bar" XValue="@(e => e.Label)" YValue="@(e => e.Value)" />
+                                    <ApexPointSeries TItem="ChartPointDto" Items="routeCardData.CompletedTrend" Name="Completed" SeriesType="SeriesType.Bar" XValue="@(e => e.Label)" YValue="@(e => e.Value)" />
+                                </ApexChart>
+                            }
+                            else if (routeCardChartType == "area")
+                            {
+                                <ApexChart TItem="ChartPointDto" Height="280" Title="" Options="GetAreaOptions()">
+                                    <ApexPointSeries TItem="ChartPointDto" Items="routeCardData.CreatedTrend" Name="Created" SeriesType="SeriesType.Area" XValue="@(e => e.Label)" YValue="@(e => e.Value)" />
+                                    <ApexPointSeries TItem="ChartPointDto" Items="routeCardData.CompletedTrend" Name="Completed" SeriesType="SeriesType.Area" XValue="@(e => e.Label)" YValue="@(e => e.Value)" />
+                                </ApexChart>
+                            }
+                            else
+                            {
+                                <ApexChart TItem="ChartPointDto" Height="280" Title="" Options="GetLineOptions()">
+                                    <ApexPointSeries TItem="ChartPointDto" Items="routeCardData.CreatedTrend" Name="Created" XValue="@(e => e.Label)" YValue="@(e => e.Value)" />
+                                    <ApexPointSeries TItem="ChartPointDto" Items="routeCardData.CompletedTrend" Name="Completed" XValue="@(e => e.Label)" YValue="@(e => e.Value)" />
+                                </ApexChart>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="col-lg-4">
+                        <div class="glass-card h-100">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <h5 class="gc-title mb-0">Operations Split</h5>
+                                <div class="chart-type-bar d-flex gap-1">
+                                    <button class="chart-type-btn @(routeCardSplitType == "donut" ? "active" : "")" title="Donut" @onclick='() => routeCardSplitType = "donut"'><i class="bi bi-circle-half"></i></button>
+                                    <button class="chart-type-btn @(routeCardSplitType == "pie" ? "active" : "")" title="Pie" @onclick='() => routeCardSplitType = "pie"'><i class="bi bi-pie-chart-fill"></i></button>
+                                    <button class="chart-type-btn @(routeCardSplitType == "bar" ? "active" : "")" title="Bar" @onclick='() => routeCardSplitType = "bar"'><i class="bi bi-bar-chart-fill"></i></button>
+                                </div>
+                            </div>
+                            @if (routeCardData.OperationSplit.Any())
+                            {
+                                @if (routeCardSplitType == "pie")
+                                {
+                                    <ApexChart TItem="BusinessDataDto" Height="260" Title="" Options="GetPieOptions()"><ApexPointSeries TItem="BusinessDataDto" Items="routeCardData.OperationSplit" Name="Count" SeriesType="SeriesType.Pie" XValue="@(e => e.Category)" YValue="@(e => e.Value)" /></ApexChart>
+                                }
+                                else if (routeCardSplitType == "bar")
+                                {
+
+                                    <ApexChart TItem="BusinessDataDto" Height="260" Title="" Options="GetSplitBarOptions()"><ApexPointSeries TItem="BusinessDataDto" Items="routeCardData.OperationSplit" Name="Count" SeriesType="SeriesType.Bar" XValue="@(e => e.Category)" YValue="@(e => e.Value)" /></ApexChart>
+                                }
+                                else
+                                {
+
+                                    <ApexChart TItem="BusinessDataDto" Height="260" Title="" Options="GetDonutOptions()"><ApexPointSeries TItem="BusinessDataDto" Items="routeCardData.OperationSplit" Name="Count" SeriesType="SeriesType.Donut" XValue="@(e => e.Category)" YValue="@(e => e.Value)" /></ApexChart>
+                                }
+                            }
+                        </div>
+                    </div>
+
+                    <!-- Workstation Performance -->
+                    @if (routeCardData.WorkstationStats.Any())
+                    {
+                        <div class="col-12">
+                            <div class="glass-card">
+                                <h5 class="gc-title mb-3"><i class="bi bi-cpu-fill me-2" style="color:#8b5cf6"></i>Workstation Performance</h5>
+                                <div class="rc-workstation-grid">
+                                    @foreach (var ws in routeCardData.WorkstationStats)
+                                    {
+                                        var wsPct = ws.AssignedCount > 0 ? (ws.CompletedCount * 100 / ws.AssignedCount) : 0;
+                                        <div class="rc-ws-card">
+                                            <div class="rc-ws-header">
+                                                <div class="rc-ws-icon"><i class="bi bi-tools"></i></div>
+                                                <div>
+                                                    <div class="rc-ws-name">@ws.WorkstationName</div>
+                                                    <div class="rc-ws-sub">@ws.OperationType</div>
+                                                </div>
+                                            </div>
+                                            <div class="rc-ws-stat-row"><span>Assigned</span><strong>@ws.AssignedCount</strong></div>
+                                            <div class="rc-ws-stat-row"><span>Completed</span><strong class="text-success">@ws.CompletedCount</strong></div>
+                                            <div class="rc-ws-stat-row"><span>Pending</span><strong class="text-warning">@ws.PendingCount</strong></div>
+                                            <div class="rc-ws-progress-wrap mt-2">
+                                                <div class="rc-ws-progress-track">
+                                                    <div class="rc-ws-progress-fill" style="width:@wsPct%"></div>
+                                                </div>
+                                                <span class="rc-ws-pct">@wsPct%</span>
+                                            </div>
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    }
+
+                    <!-- Route Cards Table -->
+                    <div class="col-12">
+                        <div class="glass-card">
+                            <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                                <h5 class="gc-title mb-0"><i class="bi bi-signpost-2-fill me-2" style="color:#0891b2"></i>Route Cards</h5>
+                                <div class="d-flex gap-2 flex-wrap">
+                                    <div class="input-group input-group-sm glass-search" style="max-width:220px">
+                                        <span class="input-group-text"><i class="bi bi-search"></i></span>
+                                        <input type="text" class="form-control" placeholder="Search route no / item…"
+                                               @bind="routeCardSearchQuery" @bind:event="oninput" />
+                                    </div>
+                                    <button class="btn btn-sm btn-glass-outline"><i class="bi bi-download me-1"></i>CSV</button>
+                                </div>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table align-middle glass-table mb-0">
+                                    <thead>
+                                        <tr>
+                                            <th>Route Card No</th>
+                                            <th>Job Card</th>
+                                            <th>Item / Product</th>
+                                            <th>Operation</th>
+                                            <th>Workstation</th>
+                                            <th>Operator</th>
+                                            <th>Planned Qty</th>
+                                            <th>Completed Qty</th>
+                                            <th>Completion %</th>
+                                            <th>Status</th>
+                                            <th></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var rc in FilteredRouteCards)
+                                        {
+                                            var pct = rc.PlannedQty > 0 ? (int)Math.Round((double)rc.CompletedQty / rc.PlannedQty * 100) : 0;
+                                            <tr>
+                                                <td><span class="doc-chip">@rc.RouteCardNo</span></td>
+                                                <td>
+                                                    @if (!string.IsNullOrWhiteSpace(rc.JobCardNo))
+                                                    {
+                                                        <span class="doc-chip purch-chip">@rc.JobCardNo</span>
+                                                    }
+                                                    else
+                                                    {
+
+                                                        <span class="text-muted small">—</span>
+                                                    }
+                                                </td>
+                                                <td>
+                                                    <div class="fw-semibold small">@rc.ItemName</div>
+                                                    <div style="font-size:11px;color:var(--text-sub)">@rc.ItemCode</div>
+                                                </td>
+                                                <td><span class="type-badge">@rc.OperationName</span></td>
+                                                <td>
+                                                    <div class="d-flex align-items-center gap-2">
+                                                        <div class="rc-ws-dot"></div>
+                                                        <span class="small">@rc.WorkstationName</span>
+                                                    </div>
+                                                </td>
+                                                <td>
+                                                    <div class="d-flex align-items-center gap-2">
+                                                        <div class="party-av sm-av">@(rc.OperatorName?.Length > 0 ? rc.OperatorName[0] : '?')</div>
+                                                        <span class="small">@rc.OperatorName</span>
+                                                    </div>
+                                                </td>
+                                                <td class="fw-semibold">@rc.PlannedQty</td>
+                                                <td class="fw-semibold">@rc.CompletedQty</td>
+                                                <td>
+                                                    <div class="d-flex align-items-center gap-2" style="min-width:80px">
+                                                        <div class="rc-inline-bar">
+                                                            <div class="rc-inline-fill @(pct >= 100 ? "fill-done" : pct >= 50 ? "fill-mid" : "fill-low")"
+                                                                 style="width:@(Math.Min(pct, 100))%"></div>
+                                                        </div>
+                                                        <small class="fw-semibold">@pct%</small>
+                                                    </div>
+                                                </td>
+                                                <td><span class="@($"status-badge {rc.StatusClass}")">@rc.Status</span></td>
+                                                <td><button class="glass-icon-btn-sm"><i class="bi bi-three-dots"></i></button></td>
+                                            </tr>
+                                        }
+                                        @if (!FilteredRouteCards.Any())
+                                        {
+                                            <tr><td colspan="11" class="text-center text-muted py-4"><i class="bi bi-inbox me-2"></i>No route cards found.</td></tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center mt-3">
+                                <small class="text-muted">Showing @FilteredRouteCards.Count() of @routeCardData.RouteCards.Count</small>
+                            </div>
+                        </div>
+                    </div>
+                }
+            }
+
+            <!-- ════════════════════════════════════════════════════════
+                 INVENTORY TAB
+            ════════════════════════════════════════════════════════ -->
             @if (activeTopTab == "Inventory")
             {
                 @if (isLoadingTab)
@@ -1244,8 +1685,7 @@
                                     @foreach (var ct in chartTypes)
                                     {
                                         <button class="chart-type-btn @(inventoryChartType == ct.Key ? "active" : "")"
-                                                title="@ct.Label"
-                                                @onclick="() => inventoryChartType = ct.Key">
+                                                title="@ct.Label" @onclick="() => inventoryChartType = ct.Key">
                                             <i class="bi @ct.Icon"></i>
                                         </button>
                                     }
@@ -1253,21 +1693,17 @@
                             </div>
                             @if (inventoryChartType == "bar")
                             {
-                                <ApexChart TItem="ChartPointDto" Height="290" Title="" Options="GetBarOptions()">
-                                    <ApexPointSeries TItem="ChartPointDto" Items="inventoryData.LevelChart" Name="Stock" SeriesType="SeriesType.Bar" XValue="@(e => e.Label)" YValue="@(e => e.Value)" />
-                                </ApexChart>
+                                <ApexChart TItem="ChartPointDto" Height="290" Title="" Options="GetBarOptions()"><ApexPointSeries TItem="ChartPointDto" Items="inventoryData.LevelChart" Name="Stock" SeriesType="SeriesType.Bar" XValue="@(e => e.Label)" YValue="@(e => e.Value)" /></ApexChart>
                             }
                             else if (inventoryChartType == "area")
                             {
-                                <ApexChart TItem="ChartPointDto" Height="290" Title="" Options="GetAreaOptions()">
-                                    <ApexPointSeries TItem="ChartPointDto" Items="inventoryData.LevelChart" Name="Stock" SeriesType="SeriesType.Area" XValue="@(e => e.Label)" YValue="@(e => e.Value)" />
-                                </ApexChart>
+
+                                <ApexChart TItem="ChartPointDto" Height="290" Title="" Options="GetAreaOptions()"><ApexPointSeries TItem="ChartPointDto" Items="inventoryData.LevelChart" Name="Stock" SeriesType="SeriesType.Area" XValue="@(e => e.Label)" YValue="@(e => e.Value)" /></ApexChart>
                             }
                             else
                             {
-                                <ApexChart TItem="ChartPointDto" Height="290" Title="" Options="GetLineOptions()">
-                                    <ApexPointSeries TItem="ChartPointDto" Items="inventoryData.LevelChart" Name="Stock" XValue="@(e => e.Label)" YValue="@(e => e.Value)" />
-                                </ApexChart>
+
+                                <ApexChart TItem="ChartPointDto" Height="290" Title="" Options="GetLineOptions()"><ApexPointSeries TItem="ChartPointDto" Items="inventoryData.LevelChart" Name="Stock" XValue="@(e => e.Label)" YValue="@(e => e.Value)" /></ApexChart>
                             }
                         </div>
                     </div>
@@ -1283,9 +1719,7 @@
                                     </li>
                                 }
                             </ul>
-                            <div class="mt-3">
-                                <a href="#" class="btn btn-sm btn-glass-outline w-100">View All Inventory</a>
-                            </div>
+                            <div class="mt-3"><a href="#" class="btn btn-sm btn-glass-outline w-100">View All Inventory</a></div>
                         </div>
                     </div>
                     <div class="col-12">
@@ -1293,9 +1727,7 @@
                             <h5 class="gc-title mb-3">Inventory Transactions</h5>
                             <div class="table-responsive">
                                 <table class="table align-middle glass-table mb-0">
-                                    <thead>
-                                        <tr><th>Code</th><th>Item Name</th><th>Category</th><th>In</th><th>Out</th><th>Balance</th><th>Location</th></tr>
-                                    </thead>
+                                    <thead><tr><th>Code</th><th>Item Name</th><th>Category</th><th>In</th><th>Out</th><th>Balance</th><th>Location</th></tr></thead>
                                     <tbody>
                                         @foreach (var inv in inventoryData.Items)
                                         {
@@ -1317,7 +1749,9 @@
                 }
             }
 
-            <!-- ════════════ FINANCE TAB ════════════ -->
+            <!-- ════════════════════════════════════════════════════════
+                 FINANCE TAB
+            ════════════════════════════════════════════════════════ -->
             @if (activeTopTab == "Finance")
             {
                 @if (isLoadingTab)
@@ -1328,38 +1762,36 @@
                 {
                     <div class="col-12">
                         <div class="glass-card">
+                            <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
+                                <h5 class="gc-title mb-0"><i class="bi bi-cash-stack me-2 text-success"></i>Finance Overview</h5>
+                                <span class="badge bg-success-subtle text-success px-3 py-2">Financial Summary</span>
+                            </div>
                             <div class="row g-3">
-                                <div class="col-6 col-md-3">
-                                    <div class="stat-mini" style="--sc:#0891b2">
-                                        <div class="stat-mini-icon"><i class="bi bi-cash-stack"></i></div>
-                                        @* <div class="stat-mini-val">@financeData.TotalRevenue</div> *@
-                                        <div class="stat-mini-lbl">Total Revenue</div>
+                                <div class="col-6 col-md-4">
+                                    <div class="kpi-card" style="--kc:#16a34a">
+                                        <div class="kpi-card-scan"></div>
+                                        <div class="kpi-card-icon"><i class="bi bi-graph-up"></i></div>
+                                        <div class="kpi-card-body"><span class="kpi-card-val">@financeData.NetProfit</span><span class="kpi-card-lbl">Net Profit</span></div>
                                     </div>
                                 </div>
-                                <div class="col-6 col-md-3">
-                                    <div class="stat-mini" style="--sc:#16a34a">
-                                        <div class="stat-mini-icon"><i class="bi bi-graph-up"></i></div>
-                                        <div class="stat-mini-val">@financeData.NetProfit</div>
-                                        <div class="stat-mini-lbl">Net Profit</div>
+                                <div class="col-6 col-md-4">
+                                    <div class="kpi-card" style="--kc:#ef4444">
+                                        <div class="kpi-card-scan"></div>
+                                        <div class="kpi-card-icon"><i class="bi bi-graph-down"></i></div>
+                                        <div class="kpi-card-body"><span class="kpi-card-val">@financeData.TotalExpense</span><span class="kpi-card-lbl">Total Expense</span></div>
                                     </div>
                                 </div>
-                                <div class="col-6 col-md-3">
-                                    <div class="stat-mini" style="--sc:#ef4444">
-                                        <div class="stat-mini-icon"><i class="bi bi-graph-down"></i></div>
-                                        <div class="stat-mini-val">@financeData.TotalExpense</div>
-                                        <div class="stat-mini-lbl">Total Expense</div>
-                                    </div>
-                                </div>
-                                <div class="col-6 col-md-3">
-                                    <div class="stat-mini" style="--sc:#f59e0b">
-                                        <div class="stat-mini-icon"><i class="bi bi-clock-history"></i></div>
-                                        <div class="stat-mini-val">@financeData.ArPending</div>
-                                        <div class="stat-mini-lbl">AR Pending</div>
+                                <div class="col-6 col-md-4">
+                                    <div class="kpi-card" style="--kc:#f59e0b">
+                                        <div class="kpi-card-scan"></div>
+                                        <div class="kpi-card-icon"><i class="bi bi-clock-history"></i></div>
+                                        <div class="kpi-card-body"><span class="kpi-card-val">@financeData.ArPending</span><span class="kpi-card-lbl">AR Pending</span></div>
                                     </div>
                                 </div>
                             </div>
                         </div>
                     </div>
+
                     <div class="col-lg-6">
                         <div class="glass-card h-100">
                             <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
@@ -1368,8 +1800,7 @@
                                     @foreach (var ct in chartTypes)
                                     {
                                         <button class="chart-type-btn @(financeChartType == ct.Key ? "active" : "")"
-                                                title="@ct.Label"
-                                                @onclick="() => financeChartType = ct.Key">
+                                                title="@ct.Label" @onclick="() => financeChartType = ct.Key">
                                             <i class="bi @ct.Icon"></i>
                                         </button>
                                     }
@@ -1398,6 +1829,7 @@
                             }
                         </div>
                     </div>
+
                     <div class="col-lg-6">
                         <div class="glass-card h-100">
                             <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
@@ -1410,28 +1842,26 @@
                             </div>
                             @if (expenseChartType == "pie")
                             {
-                                <ApexChart TItem="BusinessDataDto" Height="270" Title="" Options="GetPieOptions()">
-                                    <ApexPointSeries TItem="BusinessDataDto" Items="financeData.ExpenseBreak" Name="Amount" SeriesType="SeriesType.Pie" XValue="@(e => e.Category)" YValue="@(e => e.Value)" />
-                                </ApexChart>
+                                <ApexChart TItem="BusinessDataDto" Height="270" Title="" Options="GetPieOptions()"><ApexPointSeries TItem="BusinessDataDto" Items="financeData.ExpenseBreak" Name="Amount" SeriesType="SeriesType.Pie" XValue="@(e => e.Category)" YValue="@(e => e.Value)" /></ApexChart>
                             }
                             else if (expenseChartType == "bar")
                             {
-                                <ApexChart TItem="BusinessDataDto" Height="270" Title="" Options="GetSplitBarOptions()">
-                                    <ApexPointSeries TItem="BusinessDataDto" Items="financeData.ExpenseBreak" Name="Amount" SeriesType="SeriesType.Bar" XValue="@(e => e.Category)" YValue="@(e => e.Value)" />
-                                </ApexChart>
+
+                                <ApexChart TItem="BusinessDataDto" Height="270" Title="" Options="GetSplitBarOptions()"><ApexPointSeries TItem="BusinessDataDto" Items="financeData.ExpenseBreak" Name="Amount" SeriesType="SeriesType.Bar" XValue="@(e => e.Category)" YValue="@(e => e.Value)" /></ApexChart>
                             }
                             else
                             {
-                                <ApexChart TItem="BusinessDataDto" Height="270" Title="" Options="GetDonutOptions()">
-                                    <ApexPointSeries TItem="BusinessDataDto" Items="financeData.ExpenseBreak" Name="Amount" SeriesType="SeriesType.Donut" XValue="@(e => e.Category)" YValue="@(e => e.Value)" />
-                                </ApexChart>
+
+                                <ApexChart TItem="BusinessDataDto" Height="270" Title="" Options="GetDonutOptions()"><ApexPointSeries TItem="BusinessDataDto" Items="financeData.ExpenseBreak" Name="Amount" SeriesType="SeriesType.Donut" XValue="@(e => e.Category)" YValue="@(e => e.Value)" /></ApexChart>
                             }
                         </div>
                     </div>
                 }
             }
 
-            <!-- ════════════ HR TAB ════════════ -->
+            <!-- ════════════════════════════════════════════════════════
+                 HR TAB
+            ════════════════════════════════════════════════════════ -->
             @if (activeTopTab == "HR")
             {
                 @if (isLoadingTab)
@@ -1444,10 +1874,12 @@
                         <div class="glass-card h-100">
                             <h5 class="gc-title mb-3"><i class="bi bi-people-fill me-2" style="color:#2563eb"></i>Workforce</h5>
                             <ApexChart TItem="BusinessDataDto" Height="260" Title="" Options="GetDonutOptions()">
-                                <ApexPointSeries TItem="BusinessDataDto" Items="hrData.DeptSplit" Name="Count" SeriesType="SeriesType.Donut" XValue="@(e => e.Category)" YValue="@(e => e.Value)" />
+                                <ApexPointSeries TItem="BusinessDataDto" Items="hrData.DeptSplit" Name="Count"
+                                                 SeriesType="SeriesType.Donut" XValue="@(e => e.Category)" YValue="@(e => e.Value)" />
                             </ApexChart>
                         </div>
                     </div>
+
                     <div class="col-lg-8">
                         <div class="glass-card h-100">
                             <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
@@ -1456,8 +1888,7 @@
                                     @foreach (var ct in chartTypes)
                                     {
                                         <button class="chart-type-btn @(hrChartType == ct.Key ? "active" : "")"
-                                                title="@ct.Label"
-                                                @onclick="() => hrChartType = ct.Key">
+                                                title="@ct.Label" @onclick="() => hrChartType = ct.Key">
                                             <i class="bi @ct.Icon"></i>
                                         </button>
                                     }
@@ -1465,32 +1896,27 @@
                             </div>
                             @if (hrChartType == "bar")
                             {
-                                <ApexChart TItem="ChartPointDto" Height="260" Title="" Options="GetBarOptions()">
-                                    <ApexPointSeries TItem="ChartPointDto" Items="hrData.AttendanceWeek" Name="Present %" SeriesType="SeriesType.Bar" XValue="@(e => e.Label)" YValue="@(e => e.Value)" />
-                                </ApexChart>
+                                <ApexChart TItem="ChartPointDto" Height="260" Title="" Options="GetBarOptions()"><ApexPointSeries TItem="ChartPointDto" Items="hrData.AttendanceWeek" Name="Present %" SeriesType="SeriesType.Bar" XValue="@(e => e.Label)" YValue="@(e => e.Value)" /></ApexChart>
                             }
                             else if (hrChartType == "area")
                             {
-                                <ApexChart TItem="ChartPointDto" Height="260" Title="" Options="GetAreaOptions()">
-                                    <ApexPointSeries TItem="ChartPointDto" Items="hrData.AttendanceWeek" Name="Present %" SeriesType="SeriesType.Area" XValue="@(e => e.Label)" YValue="@(e => e.Value)" />
-                                </ApexChart>
+
+                                <ApexChart TItem="ChartPointDto" Height="260" Title="" Options="GetAreaOptions()"><ApexPointSeries TItem="ChartPointDto" Items="hrData.AttendanceWeek" Name="Present %" SeriesType="SeriesType.Area" XValue="@(e => e.Label)" YValue="@(e => e.Value)" /></ApexChart>
                             }
                             else
                             {
-                                <ApexChart TItem="ChartPointDto" Height="260" Title="" Options="GetLineOptions()">
-                                    <ApexPointSeries TItem="ChartPointDto" Items="hrData.AttendanceWeek" Name="Present %" XValue="@(e => e.Label)" YValue="@(e => e.Value)" />
-                                </ApexChart>
+
+                                <ApexChart TItem="ChartPointDto" Height="260" Title="" Options="GetLineOptions()"><ApexPointSeries TItem="ChartPointDto" Items="hrData.AttendanceWeek" Name="Present %" XValue="@(e => e.Label)" YValue="@(e => e.Value)" /></ApexChart>
                             }
                         </div>
                     </div>
+
                     <div class="col-12">
                         <div class="glass-card">
                             <h5 class="gc-title mb-3">Employee Directory</h5>
                             <div class="table-responsive">
                                 <table class="table align-middle glass-table mb-0">
-                                    <thead>
-                                        <tr><th>Employee</th><th>Department</th><th>Role</th><th>Status</th><th>Attendance</th></tr>
-                                    </thead>
+                                    <thead><tr><th>Employee</th><th>Department</th><th>Role</th><th>Status</th><th>Attendance</th></tr></thead>
                                     <tbody>
                                         @foreach (var emp in hrData.Employees)
                                         {
@@ -1506,8 +1932,8 @@
                                                 <td><span class="@($"status-badge {emp.StatusClass}")">@emp.Status</span></td>
                                                 <td>
                                                     <div class="d-flex align-items-center gap-2">
-                                                        <div class="progress flex-grow-1 att-bar">
-                                                            <div class="progress-bar att-fill" style="width:@emp.Attendance%" role="progressbar"></div>
+                                                        <div class="progress flex-grow-1" style="height:6px;">
+                                                            <div class="progress-bar bg-success" style="width:@emp.Attendance%" role="progressbar"></div>
                                                         </div>
                                                         <small>@emp.Attendance%</small>
                                                     </div>
@@ -1522,6 +1948,218 @@
                 }
             }
 
+
+            @if (activeTopTab == "Analytics")
+            {
+                @if (isLoadingTab)
+                {
+                    <div class="col-12 text-center py-5"><div class="spinner-border text-primary"></div></div>
+                }
+                else if (analyticsData is not null)
+                {
+                    <!-- ── Radial Gauges ─────────────────────────────── -->
+                    <div class="col-12">
+                        <div class="glass-card">
+                            <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
+                                <div>
+                                    <h5 class="gc-title mb-0"><i class="bi bi-speedometer2 me-2 text-primary"></i>KPI Target Gauges</h5>
+                                    <small class="gc-sub">Achievement vs target for the period</small>
+                                </div>
+                            </div>
+                            <div class="row g-3">
+                                @foreach (var g in analyticsData.Gauges)
+                                {
+                                    var r = 38; var cx = 48; var cy = 48; var sw = 7;
+                                    var circ = 2 * Math.PI * r;
+                                    var dash = (g.Value / 100.0) * circ;
+                                    var offset = circ * 0.25;
+                                    <div class="col-6 col-md-3">
+                                        <div class="d-flex flex-column align-items-center gap-1 p-2">
+                                            <svg width="96" height="96" viewBox="0 0 96 96">
+                                                <circle cx="@cx" cy="@cy" r="@r" fill="none" stroke="@(g.Color + "22")" stroke-width="@sw" />
+                                                <circle cx="@cx" cy="@cy" r="@r" fill="none" stroke="@g.Color" stroke-width="@sw"
+                                                        stroke-linecap="round"
+                                                        stroke-dasharray="@dash.ToString("F2") @circ.ToString("F2")"
+                                                        stroke-dashoffset="@offset.ToString("F2")"
+                                                        transform="rotate(-90 @cx @cy)" />
+                                            </svg>
+                                            <div style="margin-top:-28px;font-size:22px;font-weight:500">@g.Value%</div>
+                                            <div style="font-size:11px;color:var(--text-sub)">@g.Label</div>
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ── Sparklines ───────────────────────────────── -->
+                    <div class="col-12">
+                        <div class="glass-card">
+                            <h5 class="gc-title mb-3"><i class="bi bi-activity me-2" style="color:#0891b2"></i>Module Sparklines</h5>
+                            @foreach (var s in analyticsData.Sparklines)
+                            {
+                                var changeClass = s.ChangePercent >= 0 ? "text-success" : "text-danger";
+                                var arrow = s.ChangePercent >= 0 ? "↑" : "↓";
+                                <div class="d-flex align-items-center gap-3 mb-2">
+                                    <div style="min-width:120px">
+                                        <div class="small fw-semibold">@s.Name</div>
+                                        <div class="@($"{changeClass} small")">@arrow @Math.Abs(s.ChangePercent).ToString("F0")%</div>
+                                    </div>
+                                    <div class="flex-grow-1" style="height:32px">
+                                        <ApexChart TItem="ChartPointDto" Height="32" Options="GetSparklineOptions(s.Color)">
+                                            <ApexPointSeries TItem="ChartPointDto"
+                                                             Items="@s.Values.Select((v,i) => new ChartPointDto { Label = i.ToString(), Value = v }).ToList()"
+                                                             Name="@s.Name" XValue="@(e => e.Label)" YValue="@(e => e.Value)" />
+                                        </ApexChart>
+                                    </div>
+                                    <div class="fw-semibold small" style="min-width:56px;text-align:right">@s.DisplayValue</div>
+                                </div>
+                            }
+                        </div>
+                    </div>
+
+                    <!-- ── Funnel + Customer Scatter ────────────────── -->
+                    <div class="col-lg-5">
+                        <div class="glass-card h-100">
+                            <h5 class="gc-title mb-3"><i class="bi bi-filter me-2" style="color:#7c3aed"></i>Sales Funnel</h5>
+                            @{
+                                var maxCount = analyticsData.Funnel.FirstOrDefault()?.Count ?? 1;
+                            }
+                            @foreach (var stage in analyticsData.Funnel)
+                            {
+                                var widthPct = maxCount > 0 ? (stage.Count * 100 / maxCount) : 0;
+                                var convPct = analyticsData.Funnel[0].Count > 0
+                                ? (stage.Count * 100 / analyticsData.Funnel[0].Count) : 0;
+                                <div class="d-flex align-items-center gap-2 mb-2">
+                                    <div style="min-width:96px;font-size:12px;color:var(--text-sub);text-align:right">@stage.Label</div>
+                                    <div style="flex:1;height:32px;display:flex;align-items:center">
+                                        <div style="width:@widthPct%;height:28px;background:@(stage.Color + "22");
+                                                        border:0.5px solid @(stage.Color + "66");border-radius:4px;
+                                                        display:flex;align-items:center;justify-content:center;
+                                                        font-size:12px;font-weight:500;color:@stage.Color;min-width:36px">
+                                            @stage.Count
+                                        </div>
+                                    </div>
+                                    <div style="min-width:36px;font-size:11px;color:var(--text-sub)">
+                                        @(stage == analyticsData.Funnel[0] ? "" : convPct + "%")
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="col-lg-7">
+                        <div class="glass-card h-100">
+                            <h5 class="gc-title mb-3">
+                                <i class="bi bi-people me-2" style="color:#3b82f6"></i>Top Customers by Revenue
+                            </h5>
+                            @if (analyticsData.CustomerBubbles.Any())
+                            {
+                                <ApexChart TItem="CustomerBubbleDto" Height="260" Options="GetCustomerBarOptions()">
+                                    <ApexPointSeries TItem="CustomerBubbleDto"
+                                                     Items="@analyticsData.CustomerBubbles.Take(10).ToList()"
+                                                     Name="Revenue (₹L)"
+                                                     SeriesType="SeriesType.Bar"
+                                                     XValue="@(e => e.Name)"
+                                                     YValue="@(e => (decimal?)e.Revenue)" />
+                                </ApexChart>
+                            }
+                        </div>
+                    </div>
+
+                    <!-- ── Waterfall + Heatmap ───────────────────────── -->
+                    <div class="col-lg-6">
+                        <div class="glass-card h-100">
+                            <h5 class="gc-title mb-3"><i class="bi bi-bar-chart-steps me-2 text-success"></i>Cash Flow Waterfall</h5>
+                            <ApexChart TItem="WaterfallPointDto" Height="260" Options="GetWaterfallOptions()">
+                                <ApexPointSeries TItem="WaterfallPointDto" Items="analyticsData.Waterfall"
+                                                 Name="Inflow" SeriesType="SeriesType.Bar" XValue="@(e => e.Label)" YValue="@(e => e.Inflow)" />
+                                <ApexPointSeries TItem="WaterfallPointDto" Items="analyticsData.Waterfall"
+                                                 Name="Outflow" SeriesType="SeriesType.Bar" XValue="@(e => e.Label)" YValue="@(e => e.Outflow)" />
+                                <ApexPointSeries TItem="WaterfallPointDto" Items="analyticsData.Waterfall"
+                                                 Name="Net" SeriesType="SeriesType.Bar" XValue="@(e => e.Label)" YValue="@(e => e.Net)" />
+                            </ApexChart>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-6">
+                        <div class="glass-card h-100">
+                            <h5 class="gc-title mb-3"><i class="bi bi-grid-3x3 me-2" style="color:#0891b2"></i>Activity Heatmap</h5>
+                            <!-- Heatmap is best rendered via JS — use a canvas or third-party component -->
+                            <!-- See CSS/JS implementation above for the standalone version -->
+                            <div id="activity-heatmap-@(Guid.NewGuid().ToString("N").Substring(0, 8))">
+                                @{
+                                    var days2 = new[] { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" };
+                                    var hourLabels = new[] { "8am", "10am", "12pm", "2pm", "4pm", "6pm" };
+                                    var cells = analyticsData.HeatmapCells;
+                                    var maxCell = cells.Any() ? cells.Max(c => c.Count) : 1;
+                                }
+                                <div style="display:grid;grid-template-columns:36px repeat(7,1fr);gap:3px">
+                                    <div></div>
+                                    @foreach (var d in days2)
+                                    {
+                                        <div style="font-size:10px;color:var(--text-sub);text-align:center">@d</div>
+                                    }
+                                    @for (int h = 0; h < hourLabels.Length; h++)
+                                    {
+                                        <div style="font-size:10px;color:var(--text-sub);display:flex;align-items:center;justify-content:flex-end;padding-right:4px">@hourLabels[h]</div>
+                                        @for (int d = 0; d < 7; d++)
+                                        {
+                                            var cell = cells.FirstOrDefault(c => c.Hour == h && c.DayOfWeek == d);
+                                            var intensity = cell is not null && maxCell > 0 ? (cell.Count * 100 / maxCell) : 0;
+                                            var bg = intensity > 80 ? "#0369a1" : intensity > 60 ? "#0284c7"
+                                            : intensity > 40 ? "#0ea5e9" : intensity > 20 ? "#38bdf8"
+                                            : intensity > 5 ? "#bae6fd" : "var(--glass-bg)";
+                                            <div style="height:26px;border-radius:3px;background:@bg" title="@hourLabels[h] @days2[d]: @(cell?.Count ?? 0)"></div>
+                                        }
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ── Radar + Budget Progress ───────────────────── -->
+                    <div class="col-lg-6">
+                        <div class="glass-card h-100">
+                            <h5 class="gc-title mb-3"><i class="bi bi-broadcast me-2" style="color:#7c3aed"></i>Dept Performance Radar</h5>
+                            <ApexChart TItem="ChartPointDto" Height="280" Options="GetRadarOptions()">
+                                @foreach (var ds in analyticsData.RadarDatasets)
+                                {
+                                    <ApexPointSeries TItem="ChartPointDto"
+                                                     Items="@ds.Values.Select((v,i) => new ChartPointDto { Label = analyticsData.RadarAxes[i], Value = v }).ToList()"
+                                                     Name="@ds.Label" SeriesType="SeriesType.Radar"
+                                                     XValue="@(e => e.Label)" YValue="@(e => e.Value)" />
+                                }
+                            </ApexChart>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-6">
+                        <div class="glass-card h-100">
+                            <h5 class="gc-title mb-3"><i class="bi bi-wallet2 me-2 text-warning"></i>Module Budget Utilisation</h5>
+                            @foreach (var m in analyticsData.BudgetModules)
+                            {
+                                var pct = m.Allocated > 0 ? (int)Math.Round(m.Spent / m.Allocated * 100) : 0;
+                                var overBudget = pct > 85;
+                                var barColor = overBudget ? "#ef4444" : m.Color;
+                                <div class="mb-3">
+                                    <div class="d-flex justify-content-between small mb-1">
+                                        <span class="fw-semibold">@m.Name</span>
+                                        <span class="@(overBudget ? "text-danger fw-semibold" : "text-muted")">
+                                            ₹@m.Spent.ToString("F0")L / ₹@m.Allocated.ToString("F0")L &nbsp; @pct%
+                                        </span>
+                                    </div>
+                                    <div style="height:6px;background:var(--glass-bg);border-radius:3px;overflow:hidden">
+                                        <div style="width:@(Math.Min(pct, 100))%;height:100%;background:@barColor;border-radius:3px"></div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                }
+            }
+
+        
         </div>
     </div>
 </div>
@@ -1554,28 +2192,34 @@
             _ => new() { ("Hour", "Hourly"), ("Day", "Daily"), ("Week", "Weekly"), ("Month", "Monthly") }
         };
 
-    // ── Chart Type State (per chart section) ─────────────────────────────────
-    private string trendChartType = "line";   // Overview Business Trend
-    private string splitChartType = "donut";  // Overview Business Split
-    private string salesChartType = "bar";    // Sales tab
-    private string labourChartType = "bar";    // Labour tab
+    // ── Chart type state ─────────────────────────────────────────────────────
+    private string trendChartType = "line";
+    private string splitChartType = "donut";
+    private string salesChartType = "bar";
+    private string labourChartType = "bar";
     private string labourSplitType = "donut";
-    private string purchaseChartType = "bar";    // Purchase tab
+    private string purchaseChartType = "bar";
     private string purchaseSplitType = "donut";
-    private string subconChartType = "bar";    // Subcontract tab
+    private string subconChartType = "bar";
     private string subconSplitType = "donut";
-    private string productionChartType = "bar";  // Production tab
-    private string inventoryChartType = "bar";  // Inventory tab
-    private string financeChartType = "area"; // Finance tab
+    private string inventoryChartType = "bar";
+    private string financeChartType = "area";
     private string expenseChartType = "donut";
-    private string hrChartType = "bar";  // HR tab
+    private string hrChartType = "bar";
+    private string jobCardChartType = "bar";
+    private string jobCardSplitType = "donut";
+    private string routeCardChartType = "bar";
+    private string routeCardSplitType = "donut";
 
-    // ── Chart Type Definitions ───────────────────────────────────────────────
+    private string jobCardSearchQuery = "";
+    private string routeCardSearchQuery = "";
+
+    // ── Chart type definitions ───────────────────────────────────────────────
     private List<(string Key, string Label, string Icon)> chartTypes = new()
     {
-        ("line", "Line Chart",  "bi-graph-up"),
-        ("bar",  "Bar Chart",   "bi-bar-chart-fill"),
-        ("area", "Area Chart",  "bi-reception-4"),
+        ("line", "Line Chart", "bi-graph-up"),
+        ("bar",  "Bar Chart",  "bi-bar-chart-fill"),
+        ("area", "Area Chart", "bi-reception-4"),
     };
 
     // ── Loading flags ────────────────────────────────────────────────────────
@@ -1585,7 +2229,6 @@
     // ── Service results ──────────────────────────────────────────────────────
     private DashboardSummaryDto? summaryResult;
     private OverviewDto? overviewData;
-    private ProductionDto? productionData;
     private InventoryDto? inventoryData;
     private FinanceDto? financeData;
     private HrDto? hrData;
@@ -1593,10 +2236,18 @@
     private LabourDto? labourData;
     private PurchaseDto? purchaseData;
     private SubcontractDto? subcontractData;
+    private JobCardDto? jobCardData;
+    private RouteCardDto? routeCardData;
+    private AnalyticsDto? analyticsData;
 
-    // ── Tab / Period lists ───────────────────────────────────────────────────
+    private string analyticsChartType = "bar";
+
+    // ── Tab list ─────────────────────────────────────────────────────────────
     private string activeTopTab = "Overview";
-    private string[] topTabs = { "Overview", "Sales", "Labour/Job Work", "Purchase", "Subcontract", "Jab Card","Route Card", "Inventory", "Finance", "HR" };
+    private string[] topTabs = { "Overview", "Sales", "Labour/Job Work", "Purchase",
+    "Subcontract", "Job Card", "Route Card", "Inventory", "Finance", "HR", "Analytics" }; // ← add Analytics
+
+
     private List<string> periods = new() { "Today", "This Week", "This Month", "Quarter", "Year", "Custom" };
 
     private string GetTabIcon(string tab) => tab switch
@@ -1606,7 +2257,8 @@
         "Labour/Job Work" => "bi-people-fill",
         "Purchase" => "bi-cart-check-fill",
         "Subcontract" => "bi-tools",
-        "Production" => "bi-gear-fill",
+        "Job Card" => "bi-card-checklist",
+        "Route Card" => "bi-signpost-2-fill",
         "Inventory" => "bi-boxes",
         "Finance" => "bi-cash-coin",
         "HR" => "bi-person-badge-fill",
@@ -1630,10 +2282,7 @@
         }
     }
 
-    public void Dispose()
-    {
-        ThemeStateService.OnChange -= ThemeChanged;
-    }
+    public void Dispose() => ThemeStateService.OnChange -= ThemeChanged;
 
     private void ThemeChanged()
     {
@@ -1641,154 +2290,82 @@
         InvokeAsync(StateHasChanged);
     }
 
-    // ── Master loader ────────────────────────────────────────────────────────
-    private async Task LoadAllAsync()
-    {
-        var filter = BuildFilter();
-        await LoadTabAsync(filter);
-    }
+    // ── Loaders ──────────────────────────────────────────────────────────────
+    private async Task LoadAllAsync() => await LoadTabAsync(BuildFilter());
 
-    // ── Summary cards ────────────────────────────────────────────────────────
     private async Task LoadSummaryAsync(DashboardFilterDto filter)
     {
         try
         {
-            isLoadingSummary = true;
-            StateHasChanged();
+            isLoadingSummary = true; StateHasChanged();
             summaryResult = await DashboardService.GetSummaryAsync(filter);
         }
-        catch (Exception ex)
-        {
-            await LoggingService.LogDeveloperError(ex, "LoadSummaryAsync failed.");
-        }
-        finally
-        {
-            isLoadingSummary = false;
-            StateHasChanged();
-        }
+        catch (Exception ex) { await LoggingService.LogDeveloperError(ex, "LoadSummaryAsync failed."); }
+        finally { isLoadingSummary = false; StateHasChanged(); }
     }
 
-    // ── Active tab data ──────────────────────────────────────────────────────
     private async Task LoadTabAsync(DashboardFilterDto filter)
     {
         try
         {
-            isLoadingTab = true;
-            StateHasChanged();
-
+            isLoadingTab = true; StateHasChanged();
             switch (activeTopTab)
             {
                 case "Overview":
                     await LoadSummaryAsync(filter);
-                    overviewData = await DashboardService.GetOverviewAsync(filter);
-                    break;
+                    overviewData = await DashboardService.GetOverviewAsync(filter); break;
                 case "Sales":
-                    salesData = await DashboardService.GetSalesAsync(filter);
-                    break;
+                    salesData = await DashboardService.GetSalesAsync(filter); break;
                 case "Labour/Job Work":
-                    labourData = await DashboardService.GetLabourAsync(filter);
-                    break;
+                    labourData = await DashboardService.GetLabourAsync(filter); break;
                 case "Purchase":
-                    purchaseData = await DashboardService.GetPurchaseAsync(filter);
-                    break;
+                    purchaseData = await DashboardService.GetPurchaseAsync(filter); break;
                 case "Subcontract":
-                    subcontractData = await DashboardService.GetSubcontractAsync(filter);
-                    break;
-                case "Production":
-                    productionData = await DashboardService.GetProductionAsync(filter);
-                    break;
+                    subcontractData = await DashboardService.GetSubcontractAsync(filter); break;
+                case "Job Card":
+                    jobCardData = await DashboardService.GetJobCardAsync(filter); break;
+                case "Route Card":
+                    routeCardData = await DashboardService.GetRouteCardAsync(filter); break;
                 case "Inventory":
-                    inventoryData = await DashboardService.GetInventoryAsync(filter);
-                    break;
+                    inventoryData = await DashboardService.GetInventoryAsync(filter); break;
                 case "Finance":
-                    financeData = await DashboardService.GetFinanceAsync(filter);
-                    break;
+                    financeData = await DashboardService.GetFinanceAsync(filter); break;
                 case "HR":
-                    hrData = await DashboardService.GetHrAsync(filter);
-                    break;
+                    hrData = await DashboardService.GetHrAsync(filter); break;
+                case "Analytics":
+                    analyticsData = await DashboardService.GetAnalyticsAsync(filter); break;
+
                 default:
                     await LoadSummaryAsync(filter);
-                    overviewData = await DashboardService.GetOverviewAsync(filter);
-                    break;
+                    overviewData = await DashboardService.GetOverviewAsync(filter); break;
             }
         }
-        catch (Exception ex)
-        {
-            await LoggingService.LogDeveloperError(ex, $"LoadTabAsync ({activeTopTab}) failed.");
-        }
-        finally
-        {
-            isLoadingTab = false;
-            StateHasChanged();
-        }
+        catch (Exception ex) { await LoggingService.LogDeveloperError(ex, $"LoadTabAsync ({activeTopTab}) failed."); }
+        finally { isLoadingTab = false; StateHasChanged(); }
     }
 
-    // ── Tab switch ───────────────────────────────────────────────────────────
-    private async Task SetActiveTab(string tab)
-    {
-        activeTopTab = tab;
-        await LoadTabAsync(BuildFilter());
-    }
+    // ── Tab / Period / GroupBy switches ──────────────────────────────────────
+    private async Task SetActiveTab(string tab) { activeTopTab = tab; await LoadTabAsync(BuildFilter()); }
+    private async Task SetGroupBy(string groupBy) { activeGroupBy = groupBy; await LoadTabAsync(BuildFilter()); }
+    private void SetTrendChartType(string type) => trendChartType = type;
 
-    // ── GroupBy change ───────────────────────────────────────────────────────
-    private async Task SetGroupBy(string groupBy)
-    {
-        activeGroupBy = groupBy;
-        await LoadTabAsync(BuildFilter());
-    }
-
-    // ── Period change ────────────────────────────────────────────────────────
     private async Task SetPeriod(string p)
     {
         activePeriod = p;
-
-        activeGroupBy = p switch
+        activeGroupBy = p switch { "Today" => "Hour", "This Week" => "Day", "This Month" => "Week", "Quarter" => "Month", "Year" => "Month", _ => "Day" };
+        (fromDate, toDate) = p switch
         {
-            "Today" => "Hour",
-            "This Week" => "Day",
-            "This Month" => "Week",
-            "Quarter" => "Month",
-            "Year" => "Month",
-            _ => "Day",
+            "Today" => (DateTime.Today, DateTime.Today),
+            "This Week" => (DateTime.Today.AddDays(-7), DateTime.Today),
+            "This Month" => (new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1), DateTime.Today),
+            "Quarter" => (DateTime.Today.AddMonths(-3), DateTime.Today),
+            "Year" => (new DateTime(DateTime.Today.Year, 1, 1), DateTime.Today),
+            _ => (fromDate, toDate)
         };
-
-        switch (p)
-        {
-            case "Today":
-                fromDate = DateTime.Today;
-                toDate = DateTime.Today;
-                break;
-            case "This Week":
-                fromDate = DateTime.Today.AddDays(-7);
-                toDate = DateTime.Today;
-                break;
-            case "This Month":
-                fromDate = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
-                toDate = DateTime.Today;
-                break;
-            case "Quarter":
-                fromDate = DateTime.Today.AddMonths(-3);
-                toDate = DateTime.Today;
-                break;
-            case "Year":
-                fromDate = new DateTime(DateTime.Today.Year, 1, 1);
-                toDate = DateTime.Today;
-                break;
-        }
-
-        if (p != "Custom")
-            await LoadAllAsync();
+        if (p != "Custom") await LoadAllAsync();
     }
 
-    private async Task ApplyCustomRange()
-    {
-        activePeriod = "Custom";
-        activeGroupBy = "Day";
-        await LoadAllAsync();
-    }
-
-    // ── Chart Type setter for Trend chart ────────────────────────────────────
-    private void SetTrendChartType(string type) => trendChartType = type;
+    private async Task ApplyCustomRange() { activePeriod = "Custom"; activeGroupBy = "Day"; await LoadAllAsync(); }
 
     // ── Filter builder ───────────────────────────────────────────────────────
     private DashboardFilterDto BuildFilter() => new()
@@ -1799,7 +2376,6 @@
         GroupBy = activeGroupBy,
     };
 
-    // ── GroupBy display label ────────────────────────────────────────────────
     private string GetGroupByLabel() => activeGroupBy switch
     {
         "Hour" => "Hourly",
@@ -1809,22 +2385,77 @@
         _ => activeGroupBy
     };
 
-    // ── Transaction search filter ────────────────────────────────────────────
+    // ── Filtered collections ─────────────────────────────────────────────────
     private IEnumerable<TransactionDto> FilteredTransactions =>
-        overviewData?.Transactions is null
-            ? Enumerable.Empty<TransactionDto>()
-            : string.IsNullOrWhiteSpace(searchQuery)
-                ? overviewData.Transactions
-                : overviewData.Transactions.Where(t =>
-                    (t.DocNo ?? "").Contains(searchQuery, StringComparison.OrdinalIgnoreCase) ||
-                    (t.Party ?? "").Contains(searchQuery, StringComparison.OrdinalIgnoreCase) ||
-                    (t.Type ?? "").Contains(searchQuery, StringComparison.OrdinalIgnoreCase));
+        overviewData?.Transactions is null ? Enumerable.Empty<TransactionDto>()
+        : string.IsNullOrWhiteSpace(searchQuery) ? overviewData.Transactions
+        : overviewData.Transactions.Where(t =>
+            (t.DocNo ?? "").Contains(searchQuery, StringComparison.OrdinalIgnoreCase) ||
+            (t.Party ?? "").Contains(searchQuery, StringComparison.OrdinalIgnoreCase) ||
+            (t.Type ?? "").Contains(searchQuery, StringComparison.OrdinalIgnoreCase));
+
+    private IEnumerable<JobCardRowDto> FilteredJobCards =>
+        jobCardData?.JobCards is null ? Enumerable.Empty<JobCardRowDto>()
+        : string.IsNullOrWhiteSpace(jobCardSearchQuery) ? jobCardData.JobCards
+        : jobCardData.JobCards.Where(j =>
+            (j.JobCardNo ?? "").Contains(jobCardSearchQuery, StringComparison.OrdinalIgnoreCase) ||
+            (j.ItemName ?? "").Contains(jobCardSearchQuery, StringComparison.OrdinalIgnoreCase) ||
+            (j.ItemCode ?? "").Contains(jobCardSearchQuery, StringComparison.OrdinalIgnoreCase) ||
+            (j.AssignedTo ?? "").Contains(jobCardSearchQuery, StringComparison.OrdinalIgnoreCase));
+
+    private IEnumerable<RouteCardRowDto> FilteredRouteCards =>
+        routeCardData?.RouteCards is null ? Enumerable.Empty<RouteCardRowDto>()
+        : string.IsNullOrWhiteSpace(routeCardSearchQuery) ? routeCardData.RouteCards
+        : routeCardData.RouteCards.Where(r =>
+            (r.RouteCardNo ?? "").Contains(routeCardSearchQuery, StringComparison.OrdinalIgnoreCase) ||
+            (r.ItemName ?? "").Contains(routeCardSearchQuery, StringComparison.OrdinalIgnoreCase) ||
+            (r.OperationName ?? "").Contains(routeCardSearchQuery, StringComparison.OrdinalIgnoreCase) ||
+            (r.WorkstationName ?? "").Contains(routeCardSearchQuery, StringComparison.OrdinalIgnoreCase));
+
+
+    private ApexChartOptions<CustomerBubbleDto> GetCustomerBarOptions() => new()
+    {
+        Chart = new Chart
+        {
+            Type = ChartType.Bar,
+            Toolbar = new Toolbar { Show = false },
+            Background = "transparent"
+        },
+        PlotOptions = new PlotOptions
+        {
+            Bar = new PlotOptionsBar
+            {
+                BorderRadius = 4,
+                Horizontal = true,
+                ColumnWidth = "60%"
+            }
+        },
+        Colors = new List<string> { "#3b82f6" },
+        Grid = new Grid { BorderColor = "rgba(148,163,184,0.12)" },
+        Xaxis = new XAxis
+        {
+            Labels = new XAxisLabels
+            {
+                Style = new AxisLabelStyle { Colors = "#94a3b8" }
+            }
+        },
+        Yaxis = new List<YAxis>
+    {
+        new()
+        {
+            Labels = new YAxisLabels
+            {
+                Style = new AxisLabelStyle { Colors = "#94a3b8" }
+            }
+        }
+    },
+        Tooltip = new Tooltip { Theme = isDark ? Mode.Dark : Mode.Light },
+    };
 
     // ── Summary value resolver ───────────────────────────────────────────────
     private string GetSummaryValue(string cardTitle, string key, string fallback)
     {
         if (summaryResult is null) return fallback;
-
         var card = cardTitle switch
         {
             "Payment" => summaryResult.Payment,
@@ -1837,17 +2468,8 @@
             "Export" => summaryResult.Export,
             _ => null
         };
-
         if (card is null) return fallback;
-
-        return key switch
-        {
-            "v1" => card.V1,
-            "v2" => card.V2,
-            "v3" => card.V3,
-            "v4" => card.V4,
-            _ => fallback,
-        };
+        return key switch { "v1" => card.V1, "v2" => card.V2, "v3" => card.V3, "v4" => card.V4, _ => fallback };
     }
 
     // ── Summary card definitions ─────────────────────────────────────────────
@@ -1856,121 +2478,37 @@
 
     List<SummaryCardDef> summaryCards = new()
     {
-        new("Payment", "bi-wallet2", "#7c3aed", new()
-        {
-            new("No of Expense",    "v1", "—"),
-            new("Total Expense",    "v2", "—"),
-            new("Pending Invoices", "v3", "—"),
-            new("Pending Amount",   "v4", "—", true),
-        }),
-        new("Receipt", "bi-receipt-cutoff", "#ef4444", new()
-        {
-            new("No of Income",     "v1", "—"),
-            new("Total Income",     "v2", "—"),
-            new("Pending Invoices", "v3", "—"),
-            new("Pending Amount",   "v4", "—", true),
-        }),
-        new("Sales Enquiry & Quote", "bi-chat-quote", "#2563eb", new()
-        {
-            new("No of Enquiries",   "v1", "—"),
-            new("Pending Enquiries", "v2", "—"),
-            new("No of Quotations",  "v3", "—"),
-            new("Quote Total",       "v4", "—", true),
-        }),
-        new("Sales", "bi-graph-up-arrow", "#0891b2", new()
-        {
-            new("No Of POs",      "v1", "—"),
-            new("PO Total Value", "v2", "—"),
-            new("No Of Invoices", "v3", "—"),
-            new("Invoice Total",  "v4", "—", true),
-        }),
-        new("Labour", "bi-people-fill", "#0ea5e9", new()
-        {
-            new("No Of POs",      "v1", "—"),
-            new("PO Total Value", "v2", "—"),
-            new("No Of Invoices", "v3", "—"),
-            new("Invoice Total",  "v4", "—", true),
-        }),
-        new("Purchase", "bi-cart-check", "#16a34a", new()
-        {
-            new("No Of POs",      "v1", "—"),
-            new("PO Total Value", "v2", "—"),
-            new("No Of Invoices", "v3", "—"),
-            new("Invoice Total",  "v4", "—", true),
-        }),
-        new("Sub Contract", "bi-tools", "#22c55e", new()
-        {
-            new("No Of Orders",    "v1", "—"),
-            new("Contract Value",  "v2", "—"),
-            new("Completed Works", "v3", "—"),
-            new("Pending Amount",  "v4", "—", true),
-        }),
-        new("Export", "bi-airplane", "#f59e0b", new()
-        {
-            new("No Of POs",      "v1", "—"),
-            new("PO Total Value", "v2", "—"),
-            new("No Of Invoices", "v3", "—"),
-            new("Invoice Total",  "v4", "—", true),
-        }),
+        new("Payment",               "bi-wallet2",          "#7c3aed", new() { new("No of Expense","v1","—"), new("Total Expense","v2","—"), new("Pending Invoices","v3","—"), new("Pending Amount","v4","—",true) }),
+        new("Receipt",               "bi-receipt-cutoff",   "#ef4444", new() { new("No of Income","v1","—"),  new("Total Income","v2","—"),  new("Pending Invoices","v3","—"), new("Pending Amount","v4","—",true) }),
+        new("Sales Enquiry & Quote", "bi-chat-quote",       "#2563eb", new() { new("No of Enquiries","v1","—"), new("Pending Enquiries","v2","—"), new("No of Quotations","v3","—"), new("Quote Total","v4","—",true) }),
+        new("Sales",                 "bi-graph-up-arrow",   "#0891b2", new() { new("No Of POs","v1","—"),      new("PO Total Value","v2","—"),    new("No Of Invoices","v3","—"),   new("Invoice Total","v4","—",true) }),
+        new("Labour",                "bi-people-fill",      "#0ea5e9", new() { new("No Of POs","v1","—"),      new("PO Total Value","v2","—"),    new("No Of Invoices","v3","—"),   new("Invoice Total","v4","—",true) }),
+        new("Purchase",              "bi-cart-check",       "#16a34a", new() { new("No Of POs","v1","—"),      new("PO Total Value","v2","—"),    new("No Of Invoices","v3","—"),   new("Invoice Total","v4","—",true) }),
+        new("Sub Contract",          "bi-tools",            "#22c55e", new() { new("No Of Orders","v1","—"),   new("Contract Value","v2","—"),    new("Completed Works","v3","—"),  new("Pending Amount","v4","—",true) }),
+        new("Export",                "bi-airplane",         "#f59e0b", new() { new("No Of POs","v1","—"),      new("PO Total Value","v2","—"),    new("No Of Invoices","v3","—"),   new("Invoice Total","v4","—",true) }),
     };
 
-    // ── ApexCharts Options Factories ─────────────────────────────────────────
-    // All options are freshly generated (not cached) so dark/light theme
-    // variables always reflect the current theme state.
-
+    // ── ApexCharts Options ───────────────────────────────────────────────────
     private ApexChartOptions<ChartPointDto> GetLineOptions() => new()
     {
-        Chart = new Chart
-        {
-            Type = ChartType.Line,
-            Toolbar = new Toolbar { Show = false },
-            Zoom = new Zoom { Enabled = false },
-            Background = "transparent",
-        },
-        Stroke = new Stroke
-        {
-            Curve = Curve.Smooth,
-            Width = new List<double> { 2.5, 2.5, 2.5, 2.5, 2.5 }
-        },
-        Fill = new Fill
-        {
-            Type = FillType.Solid,
-            Opacity = new Opacity(1),
-        },
+        Chart = new Chart { Type = ChartType.Line, Toolbar = new Toolbar { Show = false }, Zoom = new Zoom { Enabled = false }, Background = "transparent" },
+        Stroke = new Stroke { Curve = Curve.Smooth, Width = new List<double> { 2.5, 2.5, 2.5, 2.5, 2.5 } },
+        Fill = new Fill { Type = FillType.Solid, Opacity = new Opacity(1) },
         Grid = new Grid { BorderColor = "rgba(148,163,184,0.12)" },
         Xaxis = new XAxis { Labels = new XAxisLabels { Style = new AxisLabelStyle { Colors = new List<string> { "#94a3b8" } } } },
         Yaxis = new List<YAxis> { new() { Labels = new YAxisLabels { Style = new AxisLabelStyle { Colors = "#94a3b8" } } } },
         Legend = new Legend { Position = LegendPosition.Top },
         Colors = new List<string> { "#3b82f6", "#10b981", "#f59e0b", "#0ea5e9", "#22c55e" },
-        Tooltip = new Tooltip
-        {
-            Theme = isDark ? Mode.Dark : Mode.Light
-        },
+        Tooltip = new Tooltip { Theme = isDark ? Mode.Dark : Mode.Light },
     };
 
     private ApexChartOptions<ChartPointDto> GetBarOptions() => new()
     {
-        Chart = new Chart
-        {
-            Type = ChartType.Bar,
-            Toolbar = new Toolbar { Show = false },
-            Background = "transparent",
-        },
+        Chart = new Chart { Type = ChartType.Bar, Toolbar = new Toolbar { Show = false }, Background = "transparent" },
         Grid = new Grid { BorderColor = "rgba(148,163,184,0.12)" },
         Xaxis = new XAxis { Labels = new XAxisLabels { Style = new AxisLabelStyle { Colors = "#94a3b8" } } },
         Yaxis = new List<YAxis> { new() { Labels = new YAxisLabels { Style = new AxisLabelStyle { Colors = "#94a3b8" } } } },
-        PlotOptions = new PlotOptions
-        {
-            Bar = new PlotOptionsBar
-            {
-                BorderRadius = 5,
-                ColumnWidth = "55%",
-                DataLabels = new PlotOptionsBarDataLabels
-                {
-                    Position = BarDataLabelPosition.Top
-                },
-            }
-        },
+        PlotOptions = new PlotOptions { Bar = new PlotOptionsBar { BorderRadius = 5, ColumnWidth = "55%", DataLabels = new PlotOptionsBarDataLabels { Position = BarDataLabelPosition.Top } } },
         Legend = new Legend { Position = LegendPosition.Top },
         Colors = new List<string> { "#3b82f6", "#10b981", "#f59e0b", "#0ea5e9", "#22c55e" },
         Tooltip = new Tooltip { Theme = isDark ? Mode.Dark : Mode.Light },
@@ -1978,25 +2516,9 @@
 
     private ApexChartOptions<ChartPointDto> GetAreaOptions() => new()
     {
-        Chart = new Chart
-        {
-            Type = ChartType.Area,
-            Toolbar = new Toolbar { Show = false },
-            Zoom = new Zoom { Enabled = false },
-            Background = "transparent",
-        },
+        Chart = new Chart { Type = ChartType.Area, Toolbar = new Toolbar { Show = false }, Zoom = new Zoom { Enabled = false }, Background = "transparent" },
         Stroke = new Stroke { Curve = Curve.Smooth, Width = new List<double> { 2, 2, 2, 2, 2 } },
-        Fill = new Fill
-        {
-            Type = FillType.Gradient,
-            Gradient = new FillGradient
-            {
-                ShadeIntensity = 1,
-                OpacityFrom = new Opacity(0.40),
-                OpacityTo = new Opacity(0.02),
-                Stops = new List<double> { 0, 100 }
-            }
-        },
+        Fill = new Fill { Type = FillType.Gradient, Gradient = new FillGradient { ShadeIntensity = 1, OpacityFrom = new Opacity(0.40), OpacityTo = new Opacity(0.02), Stops = new List<double> { 0, 100 } } },
         Grid = new Grid { BorderColor = "rgba(148,163,184,0.12)" },
         Xaxis = new XAxis { Labels = new XAxisLabels { Style = new AxisLabelStyle { Colors = new List<string> { "#94a3b8" } } } },
         Yaxis = new List<YAxis> { new() { Labels = new YAxisLabels { Style = new AxisLabelStyle { Colors = "#94a3b8" } } } },
@@ -2011,10 +2533,7 @@
         Legend = new Legend { Position = LegendPosition.Bottom },
         DataLabels = new DataLabels { Enabled = true },
         Stroke = new Stroke { Width = 2 },
-        PlotOptions = new PlotOptions
-        {
-            Pie = new PlotOptionsPie { Donut = new PlotOptionsDonut { Size = "65%" } }
-        },
+        PlotOptions = new PlotOptions { Pie = new PlotOptionsPie { Donut = new PlotOptionsDonut { Size = "65%" } } },
         Colors = new List<string> { "#3b82f6", "#10b981", "#f59e0b", "#0ea5e9", "#22c55e", "#7c3aed", "#ef4444" },
         Tooltip = new Tooltip { Theme = isDark ? Mode.Dark : Mode.Light },
     };
@@ -2039,4 +2558,48 @@
         Colors = new List<string> { "#3b82f6", "#10b981", "#f59e0b", "#0ea5e9", "#22c55e", "#7c3aed", "#ef4444" },
         Tooltip = new Tooltip { Theme = isDark ? Mode.Dark : Mode.Light },
     };
+
+    private ApexChartOptions<ChartPointDto> GetSparklineOptions(string color) => new()
+    {
+        Chart = new Chart { Type = ChartType.Line, Sparkline = new ChartSparkline { Enabled = true }, Background = "transparent" },
+        Stroke = new Stroke { Curve = Curve.Smooth, Width = new List<double> { 1.5 } },
+        Fill = new Fill { Type = FillType.Gradient, Gradient = new FillGradient { OpacityFrom = new Opacity(0.3), OpacityTo = new Opacity(0.0) } },
+        Colors = new List<string> { color },
+        Tooltip = new Tooltip { Theme = isDark ? Mode.Dark : Mode.Light },
+    };
+
+    private ApexChartOptions<CustomerBubbleDto> GetBubbleOptions() => new()
+    {
+        Chart = new Chart { Type = ChartType.Bubble, Toolbar = new Toolbar { Show = false }, Background = "transparent" },
+        Colors = new List<string> { "#3b82f6", "#10b981", "#f59e0b", "#7c3aed" },
+        Xaxis = new XAxis { Labels = new XAxisLabels { Style = new AxisLabelStyle { Colors = "#94a3b8" } } },
+        Yaxis = new List<YAxis> { new() { Labels = new YAxisLabels { Style = new AxisLabelStyle { Colors = "#94a3b8" } } } },
+        Grid = new Grid { BorderColor = "rgba(148,163,184,0.12)" },
+        Tooltip = new Tooltip { Theme = isDark ? Mode.Dark : Mode.Light },
+    };
+
+    private ApexChartOptions<WaterfallPointDto> GetWaterfallOptions() => new()
+    {
+        Chart = new Chart { Type = ChartType.Bar, Toolbar = new Toolbar { Show = false }, Background = "transparent" },
+        Colors = new List<string> { "#16a34a", "#ef4444", "#3b82f6" },
+        PlotOptions = new PlotOptions { Bar = new PlotOptionsBar { BorderRadius = 3, ColumnWidth = "55%" } },
+        Grid = new Grid { BorderColor = "rgba(148,163,184,0.12)" },
+        Xaxis = new XAxis { Labels = new XAxisLabels { Style = new AxisLabelStyle { Colors = "#94a3b8" } } },
+        Yaxis = new List<YAxis> { new() { Labels = new YAxisLabels { Style = new AxisLabelStyle { Colors = "#94a3b8" } } } },
+        Legend = new Legend { Position = LegendPosition.Top },
+        Tooltip = new Tooltip { Theme = isDark ? Mode.Dark : Mode.Light },
+    };
+
+    private ApexChartOptions<ChartPointDto> GetRadarOptions() => new()
+    {
+        Chart = new Chart { Type = ChartType.Radar, Toolbar = new Toolbar { Show = false }, Background = "transparent" },
+        Colors = new List<string> { "#3b82f6", "#10b981", "#f59e0b" },
+        Fill = new Fill { Opacity = new Opacity(0.18) },
+        Stroke = new Stroke { Width = new List<double> { 1.5, 1.5, 1.5 } },
+        Markers = new Markers { Size = 3 },
+        Legend = new Legend { Position = LegendPosition.Top },
+        Tooltip = new Tooltip { Theme = isDark ? Mode.Dark : Mode.Light },
+        Yaxis = new List<YAxis> { new() { Labels = new YAxisLabels { Show = false } } },
+    };
+
 }

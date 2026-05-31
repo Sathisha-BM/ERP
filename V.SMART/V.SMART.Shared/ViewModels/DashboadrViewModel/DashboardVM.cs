@@ -244,4 +244,177 @@ namespace V.SMART.Shared.ViewModels.DashboadrViewModel
         public List<GenericInvRowDto> Invoices { get; set; } = new();
     }
 
+
+    // ── Job Card ─────────────────────────────────────────────────────────────
+    public class JobCardDto
+    {
+        public int TotalJobCards { get; set; }
+        public int Completed { get; set; }
+        public int InProgress { get; set; }
+        public int OnHold { get; set; }
+        public int Pending { get; set; }
+        public int Cancelled { get; set; }
+
+        // Priority counts
+        public int CriticalCount { get; set; }
+        public int HighCount { get; set; }
+        public int MediumCount { get; set; }
+        public int LowCount { get; set; }
+
+        // Charts
+        public List<ChartPointDto> OpenedTrend { get; set; } = new();
+        public List<ChartPointDto> ClosedTrend { get; set; } = new();
+        public List<BusinessDataDto> StatusSplit { get; set; } = new();
+
+        // Table
+        public List<JobCardRowDto> JobCards { get; set; } = new();
+    }
+
+    public class JobCardRowDto
+    {
+        public string? JobCardNo { get; set; }
+        public string? SalesOrderNo { get; set; }
+        public string? ItemCode { get; set; }
+        public string? ItemName { get; set; }
+        public string? AssignedTo { get; set; }
+        public string? Priority { get; set; }   // Critical | High | Medium | Low
+        public string? StartDate { get; set; }
+        public string? DueDate { get; set; }
+        public int Qty { get; set; }
+        public string? Status { get; set; }
+        public string? StatusClass { get; set; }   // done | pending | failed
+    }
+
+    // ── Route Card ───────────────────────────────────────────────────────────
+    public class RouteCardDto
+    {
+        public int TotalRouteCards { get; set; }
+        public int Completed { get; set; }
+        public int InProcess { get; set; }
+        public int Pending { get; set; }
+        public int TotalOperations { get; set; }
+        public int AvgCompletionPct { get; set; }
+
+        // Charts
+        public List<ChartPointDto> CreatedTrend { get; set; } = new();
+        public List<ChartPointDto> CompletedTrend { get; set; } = new();
+        public List<BusinessDataDto> OperationSplit { get; set; } = new();
+
+        // Workstation performance cards
+        public List<WorkstationStatDto> WorkstationStats { get; set; } = new();
+
+        // Table
+        public List<RouteCardRowDto> RouteCards { get; set; } = new();
+    }
+
+    public class WorkstationStatDto
+    {
+        public string? WorkstationName { get; set; }
+        public string? OperationType { get; set; }
+        public int AssignedCount { get; set; }
+        public int CompletedCount { get; set; }
+        public int PendingCount { get; set; }
+    }
+
+    public class RouteCardRowDto
+    {
+        public string? RouteCardNo { get; set; }
+        public string? JobCardNo { get; set; }
+        public string? ItemCode { get; set; }
+        public string? ItemName { get; set; }
+        public string? OperationName { get; set; }
+        public string? WorkstationName { get; set; }
+        public string? OperatorName { get; set; }
+        public int PlannedQty { get; set; }
+        public int CompletedQty { get; set; }
+        public string? Status { get; set; }
+        public string? StatusClass { get; set; }
+    }
+
+
+    // Gauge KPIs
+    public class GaugeKpiDto
+    {
+        public string Label { get; set; } = "";
+        public int Value { get; set; }        // 0–100 percent
+        public string Color { get; set; } = "#3b82f6";
+    }
+
+    // Sparkline series
+    public class SparklineSeriesDto
+    {
+        public string Name { get; set; } = "";
+        public List<decimal> Values { get; set; } = new();
+        public string DisplayValue { get; set; } = "";
+        public decimal ChangePercent { get; set; }
+        public string Color { get; set; } = "#3b82f6";
+    }
+
+    // Funnel stage
+    public class FunnelStageDto
+    {
+        public string Label { get; set; } = "";
+        public int Count { get; set; }
+        public string Color { get; set; } = "#3b82f6";
+    }
+
+    // Scatter / Bubble customer
+    public class CustomerBubbleDto
+    {
+        public string Name { get; set; } = "";
+        public int Orders { get; set; }
+        public decimal Revenue { get; set; }   // in Lakhs
+        public decimal AvgOrderValue { get; set; }
+        public int BubbleRadius { get; set; }
+        public string Segment { get; set; } = "Mid"; // Top, Key, Mid, SME
+    }
+
+    // Waterfall
+    public class WaterfallPointDto
+    {
+        public string Label { get; set; } = "";
+        public decimal Inflow { get; set; }
+        public decimal Outflow { get; set; }
+        public decimal Net => Inflow - Outflow;
+    }
+
+    // Heatmap cell
+    public class HeatmapCellDto
+    {
+        public int Hour { get; set; }  // 0–23
+        public int DayOfWeek { get; set; }  // 0 Mon … 6 Sun
+        public int Count { get; set; }
+    }
+
+    // Radar dept metric
+    public class RadarDatasetDto
+    {
+        public string Label { get; set; } = "";
+        public List<int> Values { get; set; } = new();  // one per axis, 0-100
+        public string Color { get; set; } = "#3b82f6";
+    }
+
+    // Budget progress
+    public class BudgetModuleDto
+    {
+        public string Name { get; set; } = "";
+        public decimal Spent { get; set; }
+        public decimal Allocated { get; set; }
+        public string Color { get; set; } = "#3b82f6";
+    }
+
+    // Aggregated analytics DTO
+    public class AnalyticsDto
+    {
+        public List<GaugeKpiDto> Gauges { get; set; } = new();
+        public List<SparklineSeriesDto> Sparklines { get; set; } = new();
+        public List<FunnelStageDto> Funnel { get; set; } = new();
+        public List<CustomerBubbleDto> CustomerBubbles { get; set; } = new();
+        public List<WaterfallPointDto> Waterfall { get; set; } = new();
+        public List<HeatmapCellDto> HeatmapCells { get; set; } = new();
+        public List<string> RadarAxes { get; set; } = new();
+        public List<RadarDatasetDto> RadarDatasets { get; set; } = new();
+        public List<BudgetModuleDto> BudgetModules { get; set; } = new();
+    }
+
 }
