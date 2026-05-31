@@ -547,23 +547,6 @@ namespace V.SMART.Shared.ViewModels.DashboadrViewModel
     }
 
 
-
-
-    // ── NEW: SubcontractDto ──────────────────────────────────────────────────
-    public class SubcontractDto
-    {
-        public int TotalOrders { get; set; }
-        public int TotalInvoices { get; set; }
-        public string ContractValue { get; set; } = "—";
-        public string PendingAmount { get; set; } = "—";
-
-        public List<ChartPointDto> POTrend { get; set; } = new();
-        public List<ChartPointDto> InvTrend { get; set; } = new();
-        public List<BusinessDataDto> ContractorSplit { get; set; } = new();
-        public List<GenericInvRowDto> Invoices { get; set; } = new();
-    }
-
-
     // ── Job Card ─────────────────────────────────────────────────────────────
     public class JobCardDto
     {
