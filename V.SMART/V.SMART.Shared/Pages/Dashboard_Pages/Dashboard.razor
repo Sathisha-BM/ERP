@@ -480,13 +480,11 @@
                 }
                 else if (labourData is not null)
                 {
-                    <div class="row">
-                        @foreach (var section in labourSections)
-                        {
-                            <KpiSection Section="section" />
-                        }
-                    </div>
-                   
+
+                    @foreach (var section in labourSections)
+                    {
+                        <KpiSection Section="section" />
+                    }
 
                     <div class="col-lg-8">
                         <TrendChartComponent Title="Labour Trend"
@@ -514,33 +512,104 @@
 
                     </div>
 
-                    <div class="col-12">
+                    <div class="col-lg-4">
+                        <div class="glass-card h-100">
+                            <h5 class="gc-title mb-3">Top Customers</h5>
+                            <ul class="list-group list-group-flush erp-list">
+                                @foreach (var c in labourData.TopCustomers)
+                                {
+                                    <li class="list-group-item erp-list-item d-flex justify-content-between align-items-center">
+                                        <div class="d-flex align-items-center gap-2">
+                                            <div class="party-av sm-av">@c.Name[0]</div>
+                                            <div>
+                                                <div class="small fw-semibold">@c.Name</div>
+                                                <div style="font-size:11px;color:var(--text-sub)">@c.Orders orders</div>
+                                            </div>
+                                        </div>
+                                        <span class="fw-bold small">@c.Revenue</span>
+                                    </li>
+                                }
+                            </ul>
+                        </div>
+                    </div>
+
+
+                    <div class="col-lg-8">
                         <div class="glass-card">
                             <h5 class="gc-title mb-3">Labour Invoices</h5>
+
                             <div class="table-responsive">
                                 <table class="table align-middle glass-table mb-0">
-                                    <thead><tr><th>Inv No.</th><th>PO No.</th><th>Date</th><th>Customer</th><th>Value</th><th>Balance</th><th>Status</th></tr></thead>
+                                    <thead>
+                                        <tr>
+                                            <th>Inv No.</th>
+                                            <th>Inv Date</th>
+                                            <th>Customer</th>
+                                            <th>Value</th>
+                                            <th>Balance</th>
+                                            <th>Status</th>
+                                            <th>Created By</th>
+                                            <th>Created Date</th>
+                                        </tr>
+                                    </thead>
                                     <tbody>
-                                        @* @foreach (var inv in labourData.Orders)
+                                        @if (labourData?.Orders?.Any() == true)
+                                        {
+                                            @foreach (var inv in labourData.Orders)
+                                            {
+                                                <tr>
+                                                    <td>
+                                                        <span class="doc-chip">@inv.LabInvNo</span>
+                                                    </td>
+
+                                                    <td class="text-muted small">
+                                                        @inv.LabInvDate
+                                                    </td>
+
+                                                    <td>
+                                                        <div class="d-flex align-items-center gap-2">
+                                                            <div class="party-av">
+                                                                @(string.IsNullOrWhiteSpace(inv.CustName)
+                                                                                                                ? "?"
+                                                                                                                : inv.CustName.Substring(0, 1).ToUpper())
+                                            </div>
+                                            <span>@inv.CustName</span>
+                                        </div>
+                                    </td>
+
+                                                    <td class="fw-semibold">
+                                                        @inv.GrandTotal
+                                                    </td>
+
+                                                    <td class="fw-semibold @(inv.Balance == 0 ? "text-success" : "text-warning")">
+                                                        @inv.Balance
+                                                    </td>
+
+                                                    <td>
+                                                        <span class="status-badge @(inv.InvCancel ? "cancelled" : "completed")">
+                                                            @(inv.InvCancel ? "Cancelled" : "Completed")
+                                                        </span>
+                                                    </td>
+
+                                                    <td class="text-muted small">
+                                                        @inv.CreatedBy
+                                                    </td>
+
+                                                    <td class="text-muted small">
+                                                        @inv.CreatedDate
+                                                    </td>
+                                                </tr>
+                                                                }
+                                        }
+                                        else
                                         {
                                             <tr>
-                                                <td><span class="doc-chip">@inv.LabInvNo</span></td>
-                                                <td class="text-muted small">@inv.LabInvDate</td>
-                                                <td>
-                                                    <div class="d-flex align-items-center gap-2">
-                                                        <div class="party-av">@(inv.CustName?.Length > 0 ? inv.Customer[0] : '?')</div>
-                                                        <span>@inv.CustName</span>
-                                                    </div>
+                                                <td colspan="8" class="text-center text-muted py-4">
+                                                    <i class="bi bi-inbox me-2"></i>
+                                                    No records found.
                                                 </td>
-                                                <td class="fw-semibold">@inv.GrandTotal</td>
-                                                <td class="@(inv.Balance == "₹0" ? "text-success" : "text-warning") fw-semibold">@inv.Balance</td>
-                                                <td><span class="@($"status-badge {inv.StatusClass}")">@inv.Status</span></td>
                                             </tr>
                                         }
-                                        @if (!labourData.Orders.Any())
-                                        {
-                                            <tr><td colspan="7" class="text-center text-muted py-4"><i class="bi bi-inbox me-2"></i>No records found.</td></tr>
-                                        } *@
                                     </tbody>
                                 </table>
                             </div>

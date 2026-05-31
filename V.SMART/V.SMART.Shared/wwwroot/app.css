@@ -5543,3 +5543,14 @@ tbody.custom-size td {
         display: none;
     }
 }
+    
+
+.status-badge.completed {
+    background: rgba(25,135,84,.15);
+    color: #198754;
+}
+
+.status-badge.cancelled {
+    background: rgba(220,53,69,.15);
+    color: #dc3545;
+}
