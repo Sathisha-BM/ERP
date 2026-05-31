@@ -4,6 +4,25 @@ using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.MfgInvVM;
 
 namespace V.SMART.Shared.ViewModels.DashboadrViewModel
 {
+
+    public class KpiCard
+    {
+       public string Title { get; set; } = string.Empty;
+        public object? Value { get; set; }
+        public string Icon { get; set; } = string.Empty;
+        public string Color { get; set; } = "#7c3aed";
+    }
+
+    public class DashboardKpiSection
+    {
+        public string Title { get; set; } = "";
+        public string HeaderIcon { get; set; } = "";
+        public string BadgeText { get; set; } = "";
+        public string BadgeClass { get; set; } = "";
+        public List<KpiCard> Cards { get; set; } = new();
+    }
+
+
     // ─── Period Filter ────────────────────────────────────────────────────────
     public class DashboardFilterDto
     {
@@ -162,20 +181,84 @@ namespace V.SMART.Shared.ViewModels.DashboadrViewModel
 
     public class SalesDto
     {
-        public int TotalPo { get; set; } = 0;
-        public int CompltedPo { get; set; } = 0;
-        public int PoPending { get; set; } = 0;
-        public int PoCancelled { get; set; } = 0;
-        public int PoShortClosed { get; set; } = 0;
+        // =========================
+        // ENQUIRY
+        // =========================
+        public int TotalEnquiries { get; set; }
+        public int CompletedEnquiries { get; set; }
+        public int PendingEnquiries { get; set; }
+        public int CancelledEnquiries { get; set; }
+        public int ShortClosedEnquiries { get; set; }
 
+        // =========================
+        // QUOTATION
+        // =========================
+        public int TotalQuotations { get; set; }
+        public int CompletedQuotations { get; set; }
+        public int PendingQuotations { get; set; }
+        public int CancelledQuotations { get; set; }
+        public int ShortClosedQuotations { get; set; }
 
-        public int Total { get; set; } = 0;
-        public int PayDone { get; set; } = 0;
-        public int PayPending { get; set; } = 0;
-        public int Cancelled { get; set; } = 0;
+        // =========================
+        // SALES ORDER / PO
+        // =========================
+        public int TotalPurchaseOrders { get; set; }
+        public int CompletedPurchaseOrders { get; set; }
+        public int PendingPurchaseOrders { get; set; }
+        public int CancelledPurchaseOrders { get; set; }
+        public int ShortClosedPurchaseOrders { get; set; }
+
+        public decimal TotalPurchaseOrderValue { get; set; }
+
+        // =========================
+        // INVOICE
+        // =========================
+        public int TotalInvoices { get; set; }
+        public int PaidInvoices { get; set; }
+        public int PendingInvoices { get; set; }
+        public int CancelledInvoices { get; set; }
+
+        public decimal TotalInvoiceValue { get; set; }
+        public decimal PendingInvoiceValue { get; set; }
+
+        // =========================
+        // REVENUE
+        // =========================
+        public decimal TotalRevenue { get; set; }
+        public decimal CollectedRevenue { get; set; }
+        public decimal PendingRevenue { get; set; }
+
+        // =========================
+        // CUSTOMER
+        // =========================
+        public int TotalCustomers { get; set; }
+        public int NewCustomers { get; set; }
+        public int RepeatCustomers { get; set; }
+
+        // =========================
+        // SALES ANALYTICS
+        // =========================
+        public decimal AverageOrderValue { get; set; }
+        public decimal AverageInvoiceValue { get; set; }
+
+        public int TotalItemsSold { get; set; }
+
+        // =========================
+        // CHARTS
+        // =========================
         public List<ChartPointDto> ActualSales { get; set; } = new();
         public List<ChartPointDto> TargetSales { get; set; } = new();
+
+        public List<BusinessDataDto> PaymentSplit { get; set; } = new();
+            
+        // =========================
+        // CUSTOMER ANALYTICS
+        // =========================
         public List<TopCustomerDto> TopCustomers { get; set; } = new();
+
+        // =========================
+        // SALES ORDERS
+        // =========================
         public List<MfgInvVM> Orders { get; set; } = new();
     }
 

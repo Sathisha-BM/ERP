@@ -348,252 +348,43 @@
                 }
                 else if (salesData is not null)
                 {
-                    <!-- Enquiry Overview KPIs -->
-                    <div class="col-12">
-                        <div class="glass-card">
-                            <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
-                                <h5 class="gc-title mb-0"><i class="bi bi-graph-up-arrow me-2 text-primary"></i>Sales Overview</h5>
-                                <span class="badge bg-primary-subtle text-primary px-3 py-2">Total: @salesData.TotalPo</span>
-                            </div>
-                            <div class="row g-3">
-                                <div class="col-6 col-md-3">
-                                    <div class="kpi-card" style="--kc:#7c3aed">
-                                        <div class="kpi-card-scan"></div>
-                                        <div class="kpi-card-icon"><i class="bi bi-clipboard-data-fill"></i></div>
-                                        <div class="kpi-card-body">
-                                            <span class="kpi-card-val">@salesData.CompltedPo</span>
-                                            <span class="kpi-card-lbl">Completed PO</span>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="col-6 col-md-3">
-                                    <div class="kpi-card" style="--kc:#16a34a">
-                                        <div class="kpi-card-scan"></div>
-                                        <div class="kpi-card-icon"><i class="bi bi-check-circle-fill"></i></div>
-                                        <div class="kpi-card-body">
-                                            <span class="kpi-card-val">@salesData.PoPending</span>
-                                            <span class="kpi-card-lbl">PO Pending</span>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="col-6 col-md-3">
-                                    <div class="kpi-card" style="--kc:#f59e0b">
-                                        <div class="kpi-card-scan"></div>
-                                        <div class="kpi-card-icon"><i class="bi bi-hourglass-split"></i></div>
-                                        <div class="kpi-card-body">
-                                            <span class="kpi-card-val">@salesData.PoCancelled</span>
-                                            <span class="kpi-card-lbl">PO Cancelled</span>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="col-6 col-md-3">
-                                    <div class="kpi-card" style="--kc:#ef4444">
-                                        <div class="kpi-card-scan"></div>
-                                        <div class="kpi-card-icon"><i class="bi bi-x-circle-fill"></i></div>
-                                        <div class="kpi-card-body">
-                                            <span class="kpi-card-val">@salesData.PoShortClosed</span>
-                                            <span class="kpi-card-lbl">Short Closed</span>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+                    @foreach (var section in salesSections)
+                    {
+                        <KpiSection Section="section" />
+                    }
+
+                    <!-- Sales Trend -->
+                   <div class="col-lg-8">
+                        <TrendChartComponent
+                            Title="Sales Trend"
+                            Icon="bi bi-bar-chart-line"
+                            IconColor="#0891b2"
+                            Series1="@salesData.ActualSales"
+                            Series2="@salesData.TargetSales"
+                            Series1Name="Invoice Value"
+                            Series2Name="PO Value"
+                            SelectedType="@globalTrendChartType"
+                            SelectedTypeChanged="@(v => globalTrendChartType = v)"
+                            LineOptions="@GetLineOptions()"
+                            AreaOptions="@GetAreaOptions()"
+                            BarOptions="@GetBarOptions()" />
+
                     </div>
 
-                    <!-- Quotation Overview KPIs -->
-                    <div class="col-12">
-                        <div class="glass-card">
-                            <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
-                                <h5 class="gc-title mb-0"><i class="bi bi-graph-up-arrow me-2 text-primary"></i>Sales Overview</h5>
-                                <span class="badge bg-primary-subtle text-primary px-3 py-2">Total: @salesData.TotalPo</span>
-                            </div>
-                            <div class="row g-3">
-                                <div class="col-6 col-md-3">
-                                    <div class="kpi-card" style="--kc:#7c3aed">
-                                        <div class="kpi-card-scan"></div>
-                                        <div class="kpi-card-icon"><i class="bi bi-clipboard-data-fill"></i></div>
-                                        <div class="kpi-card-body">
-                                            <span class="kpi-card-val">@salesData.CompltedPo</span>
-                                            <span class="kpi-card-lbl">Completed PO</span>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="col-6 col-md-3">
-                                    <div class="kpi-card" style="--kc:#16a34a">
-                                        <div class="kpi-card-scan"></div>
-                                        <div class="kpi-card-icon"><i class="bi bi-check-circle-fill"></i></div>
-                                        <div class="kpi-card-body">
-                                            <span class="kpi-card-val">@salesData.PoPending</span>
-                                            <span class="kpi-card-lbl">PO Pending</span>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="col-6 col-md-3">
-                                    <div class="kpi-card" style="--kc:#f59e0b">
-                                        <div class="kpi-card-scan"></div>
-                                        <div class="kpi-card-icon"><i class="bi bi-hourglass-split"></i></div>
-                                        <div class="kpi-card-body">
-                                            <span class="kpi-card-val">@salesData.PoCancelled</span>
-                                            <span class="kpi-card-lbl">PO Cancelled</span>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="col-6 col-md-3">
-                                    <div class="kpi-card" style="--kc:#ef4444">
-                                        <div class="kpi-card-scan"></div>
-                                        <div class="kpi-card-icon"><i class="bi bi-x-circle-fill"></i></div>
-                                        <div class="kpi-card-body">
-                                            <span class="kpi-card-val">@salesData.PoShortClosed</span>
-                                            <span class="kpi-card-lbl">Short Closed</span>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+                <div class="col-lg-4">
 
-                    <!-- PO Overview KPIs -->
-                    <div class="col-12">
-                        <div class="glass-card">
-                            <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
-                                <h5 class="gc-title mb-0"><i class="bi bi-graph-up-arrow me-2 text-primary"></i>Sales Overview</h5>
-                                <span class="badge bg-primary-subtle text-primary px-3 py-2">Total: @salesData.TotalPo</span>
-                            </div>
-                            <div class="row g-3">
-                                <div class="col-6 col-md-3">
-                                    <div class="kpi-card" style="--kc:#7c3aed">
-                                        <div class="kpi-card-scan"></div>
-                                        <div class="kpi-card-icon"><i class="bi bi-clipboard-data-fill"></i></div>
-                                        <div class="kpi-card-body">
-                                            <span class="kpi-card-val">@salesData.CompltedPo</span>
-                                            <span class="kpi-card-lbl">Completed PO</span>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="col-6 col-md-3">
-                                    <div class="kpi-card" style="--kc:#16a34a">
-                                        <div class="kpi-card-scan"></div>
-                                        <div class="kpi-card-icon"><i class="bi bi-check-circle-fill"></i></div>
-                                        <div class="kpi-card-body">
-                                            <span class="kpi-card-val">@salesData.PoPending</span>
-                                            <span class="kpi-card-lbl">PO Pending</span>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="col-6 col-md-3">
-                                    <div class="kpi-card" style="--kc:#f59e0b">
-                                        <div class="kpi-card-scan"></div>
-                                        <div class="kpi-card-icon"><i class="bi bi-hourglass-split"></i></div>
-                                        <div class="kpi-card-body">
-                                            <span class="kpi-card-val">@salesData.PoCancelled</span>
-                                            <span class="kpi-card-lbl">PO Cancelled</span>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="col-6 col-md-3">
-                                    <div class="kpi-card" style="--kc:#ef4444">
-                                        <div class="kpi-card-scan"></div>
-                                        <div class="kpi-card-icon"><i class="bi bi-x-circle-fill"></i></div>
-                                        <div class="kpi-card-body">
-                                            <span class="kpi-card-val">@salesData.PoShortClosed</span>
-                                            <span class="kpi-card-lbl">Short Closed</span>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+                    <SplitChartComponent
+                        Title="Payment Split"
+                        Data="@salesData.PaymentSplit"
+                        SelectedType="@globalSplitChartType"
+                        SelectedTypeChanged="@(v => globalSplitChartType = v)"
+                        PieOptions="@GetPieOptions()"
+                        DonutOptions="@GetDonutOptions()"
+                        BarOptions="@GetSplitBarOptions()" />
 
-                    <!-- Invoice Payment KPIs -->
-                    <div class="col-12">
-                        <div class="glass-card">
-                            <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
-                                <h5 class="gc-title mb-0"><i class="bi bi-cash-coin me-2 text-success"></i>Invoice Payment Overview</h5>
-                                <span class="badge bg-success-subtle text-success px-3 py-2">Total: @salesData.Total</span>
-                            </div>
-                            <div class="row g-3">
-                                <div class="col-6 col-md-3">
-                                    <div class="kpi-card" style="--kc:#7c3aed">
-                                        <div class="kpi-card-scan"></div>
-                                        <div class="kpi-card-icon"><i class="bi bi-receipt"></i></div>
-                                        <div class="kpi-card-body">
-                                            <span class="kpi-card-val">@salesData.Total</span>
-                                            <span class="kpi-card-lbl">Total Invoices</span>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="col-6 col-md-3">
-                                    <div class="kpi-card" style="--kc:#16a34a">
-                                        <div class="kpi-card-scan"></div>
-                                        <div class="kpi-card-icon"><i class="bi bi-check-circle-fill"></i></div>
-                                        <div class="kpi-card-body">
-                                            <span class="kpi-card-val">@salesData.PayDone</span>
-                                            <span class="kpi-card-lbl">Payment Done</span>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="col-6 col-md-3">
-                                    <div class="kpi-card" style="--kc:#f59e0b">
-                                        <div class="kpi-card-scan"></div>
-                                        <div class="kpi-card-icon"><i class="bi bi-hourglass-split"></i></div>
-                                        <div class="kpi-card-body">
-                                            <span class="kpi-card-val">@salesData.PayPending</span>
-                                            <span class="kpi-card-lbl">Payment Pending</span>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="col-6 col-md-3">
-                                    <div class="kpi-card" style="--kc:#ef4444">
-                                        <div class="kpi-card-scan"></div>
-                                        <div class="kpi-card-icon"><i class="bi bi-x-circle-fill"></i></div>
-                                        <div class="kpi-card-body">
-                                            <span class="kpi-card-val">@salesData.Cancelled</span>
-                                            <span class="kpi-card-lbl">Cancelled</span>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+                </div>
 
-                    <!-- Sales vs Target Chart + Top Customers -->
-                    <div class="col-lg-8">
-                        <div class="glass-card h-100">
-                            <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-                                <h5 class="gc-title mb-0"><i class="bi bi-bar-chart-line me-2" style="color:#0891b2"></i>Sales vs Target</h5>
-                                <div class="chart-type-bar d-flex gap-1">
-                                    @foreach (var ct in chartTypes)
-                                    {
-                                        <button class="chart-type-btn @(salesChartType == ct.Key ? "active" : "")"
-                                                title="@ct.Label" @onclick="() => salesChartType = ct.Key">
-                                            <i class="bi @ct.Icon"></i>
-                                        </button>
-                                    }
-                                </div>
-                            </div>
-                            @if (salesChartType == "bar")
-                            {
-                                <ApexChart TItem="ChartPointDto" Height="280" Title="" Options="GetBarOptions()">
-                                    <ApexPointSeries TItem="ChartPointDto" Items="salesData.ActualSales" Name="Revenue" SeriesType="SeriesType.Bar" XValue="@(e => e.Label)" YValue="@(e => e.Value)" />
-                                    <ApexPointSeries TItem="ChartPointDto" Items="salesData.TargetSales" Name="Target" SeriesType="SeriesType.Bar" XValue="@(e => e.Label)" YValue="@(e => e.Value)" />
-                                </ApexChart>
-                            }
-                            else if (salesChartType == "area")
-                            {
-                                <ApexChart TItem="ChartPointDto" Height="280" Title="" Options="GetAreaOptions()">
-                                    <ApexPointSeries TItem="ChartPointDto" Items="salesData.ActualSales" Name="Revenue" SeriesType="SeriesType.Area" XValue="@(e => e.Label)" YValue="@(e => e.Value)" />
-                                    <ApexPointSeries TItem="ChartPointDto" Items="salesData.TargetSales" Name="Target" SeriesType="SeriesType.Area" XValue="@(e => e.Label)" YValue="@(e => e.Value)" />
-                                </ApexChart>
-                            }
-                            else
-                            {
-                                <ApexChart TItem="ChartPointDto" Height="280" Title="" Options="GetLineOptions()">
-                                    <ApexPointSeries TItem="ChartPointDto" Items="salesData.ActualSales" Name="Revenue" XValue="@(e => e.Label)" YValue="@(e => e.Value)" />
-                                    <ApexPointSeries TItem="ChartPointDto" Items="salesData.TargetSales" Name="Target" XValue="@(e => e.Label)" YValue="@(e => e.Value)" />
-                                </ApexChart>
-                            }
-                        </div>
-                    </div>
+
 
                     <div class="col-lg-4">
                         <div class="glass-card h-100">
@@ -617,7 +408,7 @@
                     </div>
 
                     <!-- Sales Orders Table -->
-                    <div class="col-12">
+                    <div class="col-lg-8">
                         <div class="glass-card">
                             <h5 class="gc-title mb-3">Sales Orders</h5>
                             <div class="table-responsive">
@@ -677,7 +468,9 @@
                 }
             }
 
-            <!-- ════════════════════════════════════════════════════════
+           
+
+             <!-- ════════════════════════════════════════════════════════
                  LABOUR / JOB WORK TAB
             ════════════════════════════════════════════════════════ -->
             @if (activeTopTab == "Labour/Job Work")
@@ -831,6 +624,7 @@
                 }
             }
 
+            
             <!-- ════════════════════════════════════════════════════════
                  PURCHASE TAB
             ════════════════════════════════════════════════════════ -->
@@ -985,6 +779,7 @@
                 }
             }
 
+            
             <!-- ════════════════════════════════════════════════════════
                  SUBCONTRACT TAB
             ════════════════════════════════════════════════════════ -->
@@ -1139,6 +934,7 @@
                 }
             }
 
+            
             <!-- ════════════════════════════════════════════════════════
                  JOB CARD TAB
             ════════════════════════════════════════════════════════ -->
@@ -1400,6 +1196,7 @@
                 }
             }
 
+            
             <!-- ════════════════════════════════════════════════════════
                  ROUTE CARD TAB
             ════════════════════════════════════════════════════════ -->
@@ -1666,6 +1463,7 @@
                 }
             }
 
+            
             <!-- ════════════════════════════════════════════════════════
                  INVENTORY TAB
             ════════════════════════════════════════════════════════ -->
@@ -1749,6 +1547,7 @@
                 }
             }
 
+            
             <!-- ════════════════════════════════════════════════════════
                  FINANCE TAB
             ════════════════════════════════════════════════════════ -->
@@ -1859,6 +1658,7 @@
                 }
             }
 
+            
             <!-- ════════════════════════════════════════════════════════
                  HR TAB
             ════════════════════════════════════════════════════════ -->
@@ -2193,9 +1993,17 @@
         };
 
     // ── Chart type state ─────────────────────────────────────────────────────
+
+    private string globalTrendChartType = "line";
+    private string globalSplitChartType = "donut";
+
     private string trendChartType = "line";
     private string splitChartType = "donut";
+
     private string salesChartType = "bar";
+    private string salesSplitType = "donut";
+
+
     private string labourChartType = "bar";
     private string labourSplitType = "donut";
     private string purchaseChartType = "bar";
@@ -2241,6 +2049,10 @@
     private AnalyticsDto? analyticsData;
 
     private string analyticsChartType = "bar";
+
+    // -- KpiSection  ---------------------------
+    private List<DashboardKpiSection> salesSections = new();
+
 
     // ── Tab list ─────────────────────────────────────────────────────────────
     private string activeTopTab = "Overview";
@@ -2314,8 +2126,15 @@
                 case "Overview":
                     await LoadSummaryAsync(filter);
                     overviewData = await DashboardService.GetOverviewAsync(filter); break;
+
                 case "Sales":
-                    salesData = await DashboardService.GetSalesAsync(filter); break;
+                    salesData = await DashboardService.GetSalesAsync(filter); 
+                    if (salesData != null)
+                    {
+                        BuildSalesKpis();
+                    }
+                    break;
+
                 case "Labour/Job Work":
                     labourData = await DashboardService.GetLabourAsync(filter); break;
                 case "Purchase":
@@ -2366,6 +2185,8 @@
     }
 
     private async Task ApplyCustomRange() { activePeriod = "Custom"; activeGroupBy = "Day"; await LoadAllAsync(); }
+
+
 
     // ── Filter builder ───────────────────────────────────────────────────────
     private DashboardFilterDto BuildFilter() => new()
@@ -2487,6 +2308,162 @@
         new("Sub Contract",          "bi-tools",            "#22c55e", new() { new("No Of Orders","v1","—"),   new("Contract Value","v2","—"),    new("Completed Works","v3","—"),  new("Pending Amount","v4","—",true) }),
         new("Export",                "bi-airplane",         "#f59e0b", new() { new("No Of POs","v1","—"),      new("PO Total Value","v2","—"),    new("No Of Invoices","v3","—"),   new("Invoice Total","v4","—",true) }),
     };
+
+
+
+
+    #region Sales Related OverView
+
+    private void BuildSalesKpis()
+    {
+        if (salesData is null)
+            return;
+
+        salesSections = new()
+        {
+            // =========================
+            // ENQUIRY
+            // =========================
+            new()
+            {
+                Title = "Enquiry Overview",
+                HeaderIcon = "bi bi-search text-primary",
+                BadgeText = $"Total : {salesData.TotalEnquiries}",
+                BadgeClass = "bg-primary-subtle text-primary",
+
+                Cards = new()
+                {
+                    new() { Title="Completed", Value=salesData.CompletedEnquiries, Icon="bi bi-check-circle-fill", Color="#16a34a" },
+                    new() { Title="Pending", Value=salesData.PendingEnquiries, Icon="bi bi-hourglass-split", Color="#f59e0b" },
+                    new() { Title="Cancelled", Value=salesData.CancelledEnquiries, Icon="bi bi-x-circle-fill", Color="#ef4444" },
+                    new() { Title="Short Closed", Value=salesData.ShortClosedEnquiries, Icon="bi bi-stop-circle-fill", Color="#64748b" }
+                }
+            },
+
+            // =========================
+            // QUOTATION
+            // =========================
+            new()
+            {
+                Title = "Quotation Overview",
+                HeaderIcon = "bi bi-file-earmark-text text-info",
+                BadgeText = $"Total : {salesData.TotalQuotations}",
+                BadgeClass = "bg-info-subtle text-info",
+
+                Cards = new()
+                {
+                    new() { Title="Completed", Value=salesData.CompletedQuotations, Icon="bi bi-check-circle-fill", Color="#16a34a" },
+                    new() { Title="Pending", Value=salesData.PendingQuotations, Icon="bi bi-hourglass-split", Color="#f59e0b" },
+                    new() { Title="Cancelled", Value=salesData.CancelledQuotations, Icon="bi bi-x-circle-fill", Color="#ef4444" },
+                    new() { Title="Short Closed", Value=salesData.ShortClosedQuotations, Icon="bi bi-stop-circle-fill", Color="#64748b" }
+                }
+            },
+
+            // =========================
+            // PURCHASE ORDERS
+            // =========================
+            new()
+            {
+                Title = "Purchase Order Overview",
+                HeaderIcon = "bi bi-cart-check text-warning",
+                BadgeText = $"Total : {salesData.TotalPurchaseOrders}",
+                BadgeClass = "bg-warning-subtle text-warning",
+
+                Cards = new()
+                {
+                    new() { Title="Completed", Value=salesData.CompletedPurchaseOrders, Icon="bi bi-check-circle-fill", Color="#16a34a" },
+                    new() { Title="Pending", Value=salesData.PendingPurchaseOrders, Icon="bi bi-hourglass-split", Color="#f59e0b" },
+                    new() { Title="Cancelled", Value=salesData.CancelledPurchaseOrders, Icon="bi bi-x-circle-fill", Color="#ef4444" },
+                    new() { Title="Short Closed", Value=salesData.ShortClosedPurchaseOrders, Icon="bi bi-stop-circle-fill", Color="#64748b" }
+                }
+            },
+
+            // =========================
+            // INVOICE
+            // =========================
+            new()
+            {
+                Title = "Invoice Overview",
+                HeaderIcon = "bi bi-receipt text-success",
+                BadgeText = $"Total : {salesData.TotalInvoices}",
+                BadgeClass = "bg-success-subtle text-success",
+
+                Cards = new()
+                {
+                    new() { Title="Paid", Value=salesData.PaidInvoices, Icon="bi bi-check-circle-fill", Color="#16a34a" },
+                    new() { Title="Pending", Value=salesData.PendingInvoices, Icon="bi bi-hourglass-split", Color="#f59e0b" },
+                    new() { Title="Cancelled", Value=salesData.CancelledInvoices, Icon="bi bi-x-circle-fill", Color="#ef4444" },
+                    new() { Title="Value", Value=salesData.TotalInvoiceValue.ToString("N0"), Icon="bi bi-currency-rupee", Color="#0891b2" }
+                }
+            },
+
+            // =========================
+            // REVENUE
+            // =========================
+            new()
+            {
+                Title = "Revenue Overview",
+                HeaderIcon = "bi bi-graph-up-arrow text-danger",
+                BadgeText = $"₹ {salesData.TotalRevenue:N0}",
+                BadgeClass = "bg-danger-subtle text-danger",
+
+                Cards = new()
+                {
+                    new() { Title="Total Revenue", Value=salesData.TotalRevenue.ToString("N0"), Icon="bi bi-cash-stack", Color="#7c3aed" },
+                    new() { Title="Collected", Value=salesData.CollectedRevenue.ToString("N0"), Icon="bi bi-wallet2", Color="#16a34a" },
+                    new() { Title="Pending", Value=salesData.PendingRevenue.ToString("N0"), Icon="bi bi-hourglass-split", Color="#f59e0b" },
+                    new() { Title="Invoice Pending", Value=salesData.PendingInvoiceValue.ToString("N0"), Icon="bi bi-receipt-cutoff", Color="#ef4444" }
+                }
+            },
+
+            // =========================
+            // CUSTOMER
+            // =========================
+            new()
+            {
+                Title = "Customer Overview",
+                HeaderIcon = "bi bi-people-fill text-secondary",
+                BadgeText = $"Total : {salesData.TotalCustomers}",
+                BadgeClass = "bg-secondary-subtle text-secondary",
+
+                Cards = new()
+                {
+                    new() { Title="Total", Value=salesData.TotalCustomers, Icon="bi bi-people-fill", Color="#7c3aed" },
+                    new() { Title="New", Value=salesData.NewCustomers, Icon="bi bi-person-plus-fill", Color="#16a34a" },
+                    new() { Title="Repeat", Value=salesData.RepeatCustomers, Icon="bi bi-arrow-repeat", Color="#0891b2" },
+                    new() { Title="Orders", Value=salesData.TotalPurchaseOrders, Icon="bi bi-cart-fill", Color="#f59e0b" }
+                }
+            },
+
+            // =========================
+            // SALES ANALYTICS
+            // =========================
+            new()
+            {
+                Title = "Sales Analytics",
+                HeaderIcon = "bi bi-bar-chart-fill text-dark",
+                BadgeText = "Performance",
+                BadgeClass = "bg-dark-subtle text-dark",
+
+                Cards = new()
+                {
+                    new() { Title="Avg Order", Value=salesData.AverageOrderValue.ToString("N0"), Icon="bi bi-graph-up", Color="#7c3aed" },
+                    new() { Title="Avg Invoice", Value=salesData.AverageInvoiceValue.ToString("N0"), Icon="bi bi-receipt", Color="#16a34a" },
+                    new() { Title="Items Sold", Value=salesData.TotalItemsSold, Icon="bi bi-box-seam", Color="#0891b2" },
+                    new() { Title="Revenue", Value=salesData.TotalRevenue.ToString("N0"), Icon="bi bi-cash-stack", Color="#f59e0b" }
+                }
+            }
+        };
+    }
+
+    #endregion Sales Related OverView
+
+
+
+
+
+
+
 
     // ── ApexCharts Options ───────────────────────────────────────────────────
     private ApexChartOptions<ChartPointDto> GetLineOptions() => new()
