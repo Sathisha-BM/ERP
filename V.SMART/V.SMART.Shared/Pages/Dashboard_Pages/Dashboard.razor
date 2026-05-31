@@ -335,8 +335,8 @@
                 }
             }
 
-            
-            
+
+
             <!-- ════════════════════════════════════════════════════════
                  SALES TAB
             ════════════════════════════════════════════════════════ -->
@@ -348,41 +348,40 @@
                 }
                 else if (salesData is not null)
                 {
+
                     @foreach (var section in salesSections)
                     {
                         <KpiSection Section="section" />
                     }
 
                     <!-- Sales Trend -->
-                   <div class="col-lg-8">
-                        <TrendChartComponent
-                            Title="Sales Trend"
-                            Icon="bi bi-bar-chart-line"
-                            IconColor="#0891b2"
-                            Series1="@salesData.ActualSales"
-                            Series2="@salesData.TargetSales"
-                            Series1Name="Invoice Value"
-                            Series2Name="PO Value"
-                            SelectedType="@globalTrendChartType"
-                            SelectedTypeChanged="@(v => globalTrendChartType = v)"
-                            LineOptions="@GetLineOptions()"
-                            AreaOptions="@GetAreaOptions()"
-                            BarOptions="@GetBarOptions()" />
+                    <div class="col-lg-8">
+                        <TrendChartComponent Title="Sales Trend"
+                                             Icon="bi bi-bar-chart-line"
+                                             IconColor="#0891b2"
+                                             Series1="@salesData.ActualSales"
+                                             Series2="@salesData.TargetSales"
+                                             Series1Name="Invoice Value"
+                                             Series2Name="PO Value"
+                                             SelectedType="@globalTrendChartType"
+                                             SelectedTypeChanged="@(v => globalTrendChartType = v)"
+                                             LineOptions="@GetLineOptions()"
+                                             AreaOptions="@GetAreaOptions()"
+                                             BarOptions="@GetBarOptions()" />
 
                     </div>
 
-                <div class="col-lg-4">
+                    <div class="col-lg-4">
 
-                    <SplitChartComponent
-                        Title="Payment Split"
-                        Data="@salesData.PaymentSplit"
-                        SelectedType="@globalSplitChartType"
-                        SelectedTypeChanged="@(v => globalSplitChartType = v)"
-                        PieOptions="@GetPieOptions()"
-                        DonutOptions="@GetDonutOptions()"
-                        BarOptions="@GetSplitBarOptions()" />
+                        <SplitChartComponent Title="Payment Split"
+                                             Data="@salesData.PaymentSplit"
+                                             SelectedType="@globalSplitChartType"
+                                             SelectedTypeChanged="@(v => globalSplitChartType = v)"
+                                             PieOptions="@GetPieOptions()"
+                                             DonutOptions="@GetDonutOptions()"
+                                             BarOptions="@GetSplitBarOptions()" />
 
-                </div>
+                    </div>
 
 
 
@@ -468,9 +467,9 @@
                 }
             }
 
-           
 
-             <!-- ════════════════════════════════════════════════════════
+
+            <!-- ════════════════════════════════════════════════════════
                  LABOUR / JOB WORK TAB
             ════════════════════════════════════════════════════════ -->
             @if (activeTopTab == "Labour/Job Work")
@@ -481,111 +480,38 @@
                 }
                 else if (labourData is not null)
                 {
-                    <div class="col-12">
-                        <div class="glass-card">
-                            <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
-                                <h5 class="gc-title mb-0"><i class="bi bi-people-fill me-2" style="color:#0ea5e9"></i>Labour / Job Work Overview</h5>
-                                <span class="badge px-3 py-2" style="background:rgba(14,165,233,0.15);color:#0ea5e9">Total Orders: @labourData.TotalOrders</span>
-                            </div>
-                            <div class="row g-3">
-                                <div class="col-6 col-md-3">
-                                    <div class="kpi-card" style="--kc:#0ea5e9">
-                                        <div class="kpi-card-scan"></div>
-                                        <div class="kpi-card-icon"><i class="bi bi-file-earmark-text-fill"></i></div>
-                                        <div class="kpi-card-body"><span class="kpi-card-val">@labourData.TotalOrders</span><span class="kpi-card-lbl">Total POs</span></div>
-                                    </div>
-                                </div>
-                                <div class="col-6 col-md-3">
-                                    <div class="kpi-card" style="--kc:#16a34a">
-                                        <div class="kpi-card-scan"></div>
-                                        <div class="kpi-card-icon"><i class="bi bi-receipt"></i></div>
-                                        <div class="kpi-card-body"><span class="kpi-card-val">@labourData.TotalInvoices</span><span class="kpi-card-lbl">Total Invoices</span></div>
-                                    </div>
-                                </div>
-                                <div class="col-6 col-md-3">
-                                    <div class="kpi-card" style="--kc:#f59e0b">
-                                        <div class="kpi-card-scan"></div>
-                                        <div class="kpi-card-icon"><i class="bi bi-currency-rupee"></i></div>
-                                        <div class="kpi-card-body"><span class="kpi-card-val">@labourData.TotalValue</span><span class="kpi-card-lbl">PO Value</span></div>
-                                    </div>
-                                </div>
-                                <div class="col-6 col-md-3">
-                                    <div class="kpi-card" style="--kc:#7c3aed">
-                                        <div class="kpi-card-scan"></div>
-                                        <div class="kpi-card-icon"><i class="bi bi-hourglass-split"></i></div>
-                                        <div class="kpi-card-body"><span class="kpi-card-val">@labourData.PendingAmount</span><span class="kpi-card-lbl">Pending Amount</span></div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+                    <div class="row">
+                        @foreach (var section in labourSections)
+                        {
+                            <KpiSection Section="section" />
+                        }
                     </div>
+                   
 
                     <div class="col-lg-8">
-                        <div class="glass-card h-100">
-                            <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-                                <h5 class="gc-title mb-0"><i class="bi bi-bar-chart-steps me-2" style="color:#0ea5e9"></i>Labour Trend</h5>
-                                <div class="chart-type-bar d-flex gap-1">
-                                    @foreach (var ct in chartTypes)
-                                    {
-                                        <button class="chart-type-btn @(labourChartType == ct.Key ? "active" : "")"
-                                                title="@ct.Label" @onclick="() => labourChartType = ct.Key">
-                                            <i class="bi @ct.Icon"></i>
-                                        </button>
-                                    }
-                                </div>
-                            </div>
-                            @if (labourChartType == "bar")
-                            {
-                                <ApexChart TItem="ChartPointDto" Height="280" Title="" Options="GetBarOptions()">
-                                    <ApexPointSeries TItem="ChartPointDto" Items="labourData.POTrend" Name="PO Value" SeriesType="SeriesType.Bar" XValue="@(e => e.Label)" YValue="@(e => e.Value)" />
-                                    <ApexPointSeries TItem="ChartPointDto" Items="labourData.InvTrend" Name="Invoice Value" SeriesType="SeriesType.Bar" XValue="@(e => e.Label)" YValue="@(e => e.Value)" />
-                                </ApexChart>
-                            }
-                            else if (labourChartType == "area")
-                            {
-                                <ApexChart TItem="ChartPointDto" Height="280" Title="" Options="GetAreaOptions()">
-                                    <ApexPointSeries TItem="ChartPointDto" Items="labourData.POTrend" Name="PO Value" SeriesType="SeriesType.Area" XValue="@(e => e.Label)" YValue="@(e => e.Value)" />
-                                    <ApexPointSeries TItem="ChartPointDto" Items="labourData.InvTrend" Name="Invoice Value" SeriesType="SeriesType.Area" XValue="@(e => e.Label)" YValue="@(e => e.Value)" />
-                                </ApexChart>
-                            }
-                            else
-                            {
-                                <ApexChart TItem="ChartPointDto" Height="280" Title="" Options="GetLineOptions()">
-                                    <ApexPointSeries TItem="ChartPointDto" Items="labourData.POTrend" Name="PO Value" XValue="@(e => e.Label)" YValue="@(e => e.Value)" />
-                                    <ApexPointSeries TItem="ChartPointDto" Items="labourData.InvTrend" Name="Invoice Value" XValue="@(e => e.Label)" YValue="@(e => e.Value)" />
-                                </ApexChart>
-                            }
-                        </div>
+                        <TrendChartComponent Title="Labour Trend"
+                                             Icon="bi bi-bar-chart-steps"
+                                             IconColor="#0ea5e9"
+                                             Series1="@labourData.TargetLabour"
+                                             Series2="@labourData.ActualLabour"
+                                             Series1Name="PO Value"
+                                             Series2Name="Invoice Value"
+                                             SelectedType="@globalTrendChartType"
+                                             SelectedTypeChanged="@(v => globalTrendChartType = v)"
+                                             LineOptions="@GetLineOptions()"
+                                             AreaOptions="@GetAreaOptions()"
+                                             BarOptions="@GetBarOptions()" />
                     </div>
 
                     <div class="col-lg-4">
-                        <div class="glass-card h-100">
-                            <div class="d-flex justify-content-between align-items-center mb-3">
-                                <h5 class="gc-title mb-0">Payment Split</h5>
-                                <div class="chart-type-bar d-flex gap-1">
-                                    <button class="chart-type-btn @(labourSplitType == "donut" ? "active" : "")" title="Donut" @onclick='() => labourSplitType = "donut"'><i class="bi bi-circle-half"></i></button>
-                                    <button class="chart-type-btn @(labourSplitType == "pie" ? "active" : "")" title="Pie" @onclick='() => labourSplitType = "pie"'><i class="bi bi-pie-chart-fill"></i></button>
-                                    <button class="chart-type-btn @(labourSplitType == "bar" ? "active" : "")" title="Bar" @onclick='() => labourSplitType = "bar"'><i class="bi bi-bar-chart-fill"></i></button>
-                                </div>
-                            </div>
-                            @if (labourData.PaymentSplit.Any())
-                            {
-                                @if (labourSplitType == "pie")
-                                {
-                                    <ApexChart TItem="BusinessDataDto" Height="260" Title="" Options="GetPieOptions()"><ApexPointSeries TItem="BusinessDataDto" Items="labourData.PaymentSplit" Name="Amount" SeriesType="SeriesType.Pie" XValue="@(e => e.Category)" YValue="@(e => e.Value)" /></ApexChart>
-                                }
-                                else if (labourSplitType == "bar")
-                                {
+                        <SplitChartComponent Title="Payment Split"
+                                             Data="@labourData.PaymentSplit"
+                                             SelectedType="@globalSplitChartType"
+                                             SelectedTypeChanged="@(v => globalSplitChartType = v)"
+                                             PieOptions="@GetPieOptions()"
+                                             DonutOptions="@GetDonutOptions()"
+                                             BarOptions="@GetSplitBarOptions()" />
 
-                                    <ApexChart TItem="BusinessDataDto" Height="260" Title="" Options="GetSplitBarOptions()"><ApexPointSeries TItem="BusinessDataDto" Items="labourData.PaymentSplit" Name="Amount" SeriesType="SeriesType.Bar" XValue="@(e => e.Category)" YValue="@(e => e.Value)" /></ApexChart>
-                                }
-                                else
-                                {
-
-                                    <ApexChart TItem="BusinessDataDto" Height="260" Title="" Options="GetDonutOptions()"><ApexPointSeries TItem="BusinessDataDto" Items="labourData.PaymentSplit" Name="Amount" SeriesType="SeriesType.Donut" XValue="@(e => e.Category)" YValue="@(e => e.Value)" /></ApexChart>
-                                }
-                            }
-                        </div>
                     </div>
 
                     <div class="col-12">
@@ -595,16 +521,15 @@
                                 <table class="table align-middle glass-table mb-0">
                                     <thead><tr><th>Inv No.</th><th>PO No.</th><th>Date</th><th>Customer</th><th>Value</th><th>Balance</th><th>Status</th></tr></thead>
                                     <tbody>
-                                        @foreach (var inv in labourData.Invoices)
+                                        @* @foreach (var inv in labourData.Orders)
                                         {
                                             <tr>
-                                                <td><span class="doc-chip">@inv.InvNo</span></td>
-                                                <td><span class="doc-chip purch-chip">@inv.PONo</span></td>
-                                                <td class="text-muted small">@inv.Date</td>
+                                                <td><span class="doc-chip">@inv.LabInvNo</span></td>
+                                                <td class="text-muted small">@inv.LabInvDate</td>
                                                 <td>
                                                     <div class="d-flex align-items-center gap-2">
-                                                        <div class="party-av">@(inv.Customer?.Length > 0 ? inv.Customer[0] : '?')</div>
-                                                        <span>@inv.Customer</span>
+                                                        <div class="party-av">@(inv.CustName?.Length > 0 ? inv.Customer[0] : '?')</div>
+                                                        <span>@inv.CustName</span>
                                                     </div>
                                                 </td>
                                                 <td class="fw-semibold">@inv.GrandTotal</td>
@@ -612,10 +537,10 @@
                                                 <td><span class="@($"status-badge {inv.StatusClass}")">@inv.Status</span></td>
                                             </tr>
                                         }
-                                        @if (!labourData.Invoices.Any())
+                                        @if (!labourData.Orders.Any())
                                         {
                                             <tr><td colspan="7" class="text-center text-muted py-4"><i class="bi bi-inbox me-2"></i>No records found.</td></tr>
-                                        }
+                                        } *@
                                     </tbody>
                                 </table>
                             </div>
@@ -624,7 +549,7 @@
                 }
             }
 
-            
+
             <!-- ════════════════════════════════════════════════════════
                  PURCHASE TAB
             ════════════════════════════════════════════════════════ -->
@@ -779,7 +704,7 @@
                 }
             }
 
-            
+
             <!-- ════════════════════════════════════════════════════════
                  SUBCONTRACT TAB
             ════════════════════════════════════════════════════════ -->
@@ -934,7 +859,7 @@
                 }
             }
 
-            
+
             <!-- ════════════════════════════════════════════════════════
                  JOB CARD TAB
             ════════════════════════════════════════════════════════ -->
@@ -1196,7 +1121,7 @@
                 }
             }
 
-            
+
             <!-- ════════════════════════════════════════════════════════
                  ROUTE CARD TAB
             ════════════════════════════════════════════════════════ -->
@@ -1463,7 +1388,7 @@
                 }
             }
 
-            
+
             <!-- ════════════════════════════════════════════════════════
                  INVENTORY TAB
             ════════════════════════════════════════════════════════ -->
@@ -1547,7 +1472,7 @@
                 }
             }
 
-            
+
             <!-- ════════════════════════════════════════════════════════
                  FINANCE TAB
             ════════════════════════════════════════════════════════ -->
@@ -1658,7 +1583,7 @@
                 }
             }
 
-            
+
             <!-- ════════════════════════════════════════════════════════
                  HR TAB
             ════════════════════════════════════════════════════════ -->
@@ -1834,9 +1759,9 @@
                                     <div style="min-width:96px;font-size:12px;color:var(--text-sub);text-align:right">@stage.Label</div>
                                     <div style="flex:1;height:32px;display:flex;align-items:center">
                                         <div style="width:@widthPct%;height:28px;background:@(stage.Color + "22");
-                                                        border:0.5px solid @(stage.Color + "66");border-radius:4px;
-                                                        display:flex;align-items:center;justify-content:center;
-                                                        font-size:12px;font-weight:500;color:@stage.Color;min-width:36px">
+                                                                    border:0.5px solid @(stage.Color + "66");border-radius:4px;
+                                                                    display:flex;align-items:center;justify-content:center;
+                                                                    font-size:12px;font-weight:500;color:@stage.Color;min-width:36px">
                                             @stage.Count
                                         </div>
                                     </div>
@@ -1959,7 +1884,7 @@
                 }
             }
 
-        
+
         </div>
     </div>
 </div>
@@ -1992,6 +1917,9 @@
             _ => new() { ("Hour", "Hourly"), ("Day", "Daily"), ("Week", "Weekly"), ("Month", "Monthly") }
         };
 
+
+
+
     // ── Chart type state ─────────────────────────────────────────────────────
 
     private string globalTrendChartType = "line";
@@ -2000,12 +1928,7 @@
     private string trendChartType = "line";
     private string splitChartType = "donut";
 
-    private string salesChartType = "bar";
-    private string salesSplitType = "donut";
 
-
-    private string labourChartType = "bar";
-    private string labourSplitType = "donut";
     private string purchaseChartType = "bar";
     private string purchaseSplitType = "donut";
     private string subconChartType = "bar";
@@ -2052,7 +1975,7 @@
 
     // -- KpiSection  ---------------------------
     private List<DashboardKpiSection> salesSections = new();
-
+    private List<DashboardKpiSection> labourSections = new();
 
     // ── Tab list ─────────────────────────────────────────────────────────────
     private string activeTopTab = "Overview";
@@ -2128,7 +2051,7 @@
                     overviewData = await DashboardService.GetOverviewAsync(filter); break;
 
                 case "Sales":
-                    salesData = await DashboardService.GetSalesAsync(filter); 
+                    salesData = await DashboardService.GetSalesAsync(filter);
                     if (salesData != null)
                     {
                         BuildSalesKpis();
@@ -2136,7 +2059,13 @@
                     break;
 
                 case "Labour/Job Work":
-                    labourData = await DashboardService.GetLabourAsync(filter); break;
+                    labourData = await DashboardService.GetLabourAsync(filter);
+                    if (labourData != null)
+                    {
+                        BuildLabourKpis();
+                    }
+                    break;
+
                 case "Purchase":
                     purchaseData = await DashboardService.GetPurchaseAsync(filter); break;
                 case "Subcontract":
@@ -2458,7 +2387,151 @@
 
     #endregion Sales Related OverView
 
+    #region Labour Related OverView
 
+    private void BuildLabourKpis()
+    {
+        if (labourData is null)
+            return;
+
+        labourSections = new()
+    {
+        // =========================
+        // ENQUIRY
+        // =========================
+        new()
+        {
+            Title = "Enquiry Overview",
+            HeaderIcon = "bi bi-search text-primary",
+            BadgeText = $"Total : {labourData.TotalEnquiries}",
+            BadgeClass = "bg-primary-subtle text-primary",
+
+            Cards = new()
+            {
+                new() { Title="Completed", Value=labourData.CompletedEnquiries, Icon="bi bi-check-circle-fill", Color="#16a34a" },
+                new() { Title="Pending", Value=labourData.PendingEnquiries, Icon="bi bi-hourglass-split", Color="#f59e0b" },
+                new() { Title="Cancelled", Value=labourData.CancelledEnquiries, Icon="bi bi-x-circle-fill", Color="#ef4444" },
+                new() { Title="Short Closed", Value=labourData.ShortClosedEnquiries, Icon="bi bi-stop-circle-fill", Color="#64748b" }
+            }
+        },
+
+        // =========================
+        // QUOTATION
+        // =========================
+        new()
+        {
+            Title = "Quotation Overview",
+            HeaderIcon = "bi bi-file-earmark-text text-info",
+            BadgeText = $"Total : {labourData.TotalQuotations}",
+            BadgeClass = "bg-info-subtle text-info",
+
+            Cards = new()
+            {
+                new() { Title="Completed", Value=labourData.CompletedQuotations, Icon="bi bi-check-circle-fill", Color="#16a34a" },
+                new() { Title="Pending", Value=labourData.PendingQuotations, Icon="bi bi-hourglass-split", Color="#f59e0b" },
+                new() { Title="Cancelled", Value=labourData.CancelledQuotations, Icon="bi bi-x-circle-fill", Color="#ef4444" },
+                new() { Title="Short Closed", Value=labourData.ShortClosedQuotations, Icon="bi bi-stop-circle-fill", Color="#64748b" }
+            }
+        },
+
+        // =========================
+        // LABOUR ORDERS
+        // =========================
+        new()
+        {
+            Title = "Labour Order Overview",
+            HeaderIcon = "bi bi-tools text-warning",
+            BadgeText = $"Total : {labourData.TotalPurchaseOrders}",
+            BadgeClass = "bg-warning-subtle text-warning",
+
+            Cards = new()
+            {
+                new() { Title="Completed", Value=labourData.CompletedPurchaseOrders, Icon="bi bi-check-circle-fill", Color="#16a34a" },
+                new() { Title="Pending", Value=labourData.PendingPurchaseOrders, Icon="bi bi-hourglass-split", Color="#f59e0b" },
+                new() { Title="Cancelled", Value=labourData.CancelledPurchaseOrders, Icon="bi bi-x-circle-fill", Color="#ef4444" },
+                new() { Title="Short Closed", Value=labourData.ShortClosedPurchaseOrders, Icon="bi bi-stop-circle-fill", Color="#64748b" }
+            }
+        },
+
+        // =========================
+        // INVOICE
+        // =========================
+        new()
+        {
+            Title = "Invoice Overview",
+            HeaderIcon = "bi bi-receipt text-success",
+            BadgeText = $"Total : {labourData.TotalInvoices}",
+            BadgeClass = "bg-success-subtle text-success",
+
+            Cards = new()
+            {
+                new() { Title="Paid", Value=labourData.PaidInvoices, Icon="bi bi-check-circle-fill", Color="#16a34a" },
+                new() { Title="Pending", Value=labourData.PendingInvoices, Icon="bi bi-hourglass-split", Color="#f59e0b" },
+                new() { Title="Cancelled", Value=labourData.CancelledInvoices, Icon="bi bi-x-circle-fill", Color="#ef4444" },
+                new() { Title="Value", Value=labourData.TotalInvoiceValue.ToString("N0"), Icon="bi bi-currency-rupee", Color="#0891b2" }
+            }
+        },
+
+        // =========================
+        // REVENUE
+        // =========================
+        new()
+        {
+            Title = "Revenue Overview",
+            HeaderIcon = "bi bi-graph-up-arrow text-danger",
+            BadgeText = $"₹ {labourData.TotalRevenue:N0}",
+            BadgeClass = "bg-danger-subtle text-danger",
+
+            Cards = new()
+            {
+                new() { Title="Total Revenue", Value=labourData.TotalRevenue.ToString("N0"), Icon="bi bi-cash-stack", Color="#7c3aed" },
+                new() { Title="Collected", Value=labourData.CollectedRevenue.ToString("N0"), Icon="bi bi-wallet2", Color="#16a34a" },
+                new() { Title="Pending", Value=labourData.PendingRevenue.ToString("N0"), Icon="bi bi-hourglass-split", Color="#f59e0b" },
+                new() { Title="Invoice Pending", Value=labourData.PendingInvoiceValue.ToString("N0"), Icon="bi bi-receipt-cutoff", Color="#ef4444" }
+            }
+        },
+
+        // =========================
+        // CUSTOMER
+        // =========================
+        new()
+        {
+            Title = "Customer Overview",
+            HeaderIcon = "bi bi-people-fill text-secondary",
+            BadgeText = $"Total : {labourData.TotalCustomers}",
+            BadgeClass = "bg-secondary-subtle text-secondary",
+
+            Cards = new()
+            {
+                new() { Title="Total", Value=labourData.TotalCustomers, Icon="bi bi-people-fill", Color="#7c3aed" },
+                new() { Title="New", Value=labourData.NewCustomers, Icon="bi bi-person-plus-fill", Color="#16a34a" },
+                new() { Title="Repeat", Value=labourData.RepeatCustomers, Icon="bi bi-arrow-repeat", Color="#0891b2" },
+                new() { Title="Orders", Value=labourData.TotalPurchaseOrders, Icon="bi bi-tools", Color="#f59e0b" }
+            }
+        },
+
+        // =========================
+        // LABOUR ANALYTICS
+        // =========================
+        new()
+        {
+            Title = "Labour Analytics",
+            HeaderIcon = "bi bi-bar-chart-fill text-dark",
+            BadgeText = "Performance",
+            BadgeClass = "bg-dark-subtle text-dark",
+
+            Cards = new()
+            {
+                new() { Title="Avg Order", Value=labourData.AverageOrderValue.ToString("N0"), Icon="bi bi-graph-up", Color="#7c3aed" },
+                new() { Title="Avg Invoice", Value=labourData.AverageInvoiceValue.ToString("N0"), Icon="bi bi-receipt", Color="#16a34a" },
+                new() { Title="Jobs Completed", Value=labourData.TotalJobsCompleted, Icon="bi bi-check2-square", Color="#0891b2" },
+                new() { Title="Labour Hours", Value=labourData.TotalLabourHours, Icon="bi bi-clock-history", Color="#f59e0b" }
+            }
+        }
+    };
+    }
+
+    #endregion Labour Related OverView
 
 
 
