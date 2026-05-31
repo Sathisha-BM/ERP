@@ -4,6 +4,8 @@ using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.MfgInvVM;
 using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.QuotationVM;
 using V.SMART.Shared.ViewModels.OutSourcingViewModel.PurchaseInvoiceVM;
 using V.SMART.Shared.ViewModels.OutSourcingViewModel.SubContractViewModel;
+using V.SMART.Shared.ViewModels.PlanningViewModel.JobOrderViewModel;
+using V.SMART.Shared.ViewModels.ProductionViewModel.ProductionSCNAssyViewModel;
 
 namespace V.SMART.Shared.ViewModels.DashboadrViewModel
 {
@@ -435,7 +437,90 @@ namespace V.SMART.Shared.ViewModels.DashboadrViewModel
         public List<SubConInvVM> Invoices { get; set; } = new();
     }
 
-    #endregion 
+    #endregion
+
+    #region JobCardDto
+
+    public class JobCardDto
+    {
+        // =========================================================
+        // JOB ORDER SUMMARY
+        // =========================================================
+        public int TotalJobOrders { get; set; }
+        public int CompletedJobOrders { get; set; }
+        public int InProgressJobOrders { get; set; }
+        public int PendingJobOrders { get; set; }
+
+        public decimal PlannedAssemblyQty { get; set; }
+        public decimal BalanceAssemblyQty { get; set; }
+        public decimal ProducedAssemblyQty { get; set; }
+
+        // =========================================================
+        // ISSUE SUMMARY
+        // =========================================================
+        public int TotalIssues { get; set; }
+        public int CompletedIssues { get; set; }
+        public decimal IssuedQty { get; set; }
+
+        // =========================================================
+        // RETURN SUMMARY
+        // =========================================================
+        public int TotalReturns { get; set; }
+        public int CompletedReturns { get; set; }
+        public decimal ReturnedQty { get; set; }
+
+        // =========================================================
+        // SCN SUMMARY
+        // =========================================================
+        public int TotalSCNs { get; set; }
+        public decimal SCNQty { get; set; }
+
+        // =========================================================
+        // EFFICIENCY
+        // =========================================================
+        public decimal MaterialConsumption { get; set; }
+        public decimal ReturnPercentage { get; set; }
+        public decimal ProductionEfficiency { get; set; }
+
+        // =========================================================
+        // CHARTS
+        // =========================================================
+        public List<ChartPointDto> JobOrderTrend { get; set; } = new();
+        public List<ChartPointDto> IssueTrend { get; set; } = new();
+        public List<ChartPointDto> ReturnTrend { get; set; } = new();
+        public List<ChartPointDto> SCNTrend { get; set; } = new();
+
+        public List<BusinessDataDto> JobStatusSplit { get; set; } = new();
+
+        // =========================================================
+        // TOP ASSEMBLIES
+        // =========================================================
+        public List<TopItemDto> TopAssemblies { get; set; } = new();
+
+        // =========================================================
+        // RECENT DATA
+        // =========================================================
+        public List<JobOrderVM> JobOrders { get; set; } = new();
+
+        public List<ProductionSCNAssyVM> RecentSCNs { get; set; } = new();
+    }
+
+    #endregion
+
+
+    public class TopItemDto
+    {
+        public string ItemCode { get; set; } = string.Empty;
+        public string ItemName { get; set; } = string.Empty;
+        public string Category { get; set; } = string.Empty;
+        public int Jobs { get; set; }
+        public decimal PlannedQty { get; set; }
+        public decimal ProducedQty { get; set; }
+        public decimal CompletedQty { get; set; }
+        public decimal Value { get; set; }
+        public decimal CompletionPercentage { get; set; }
+    }
+
 
 
 
@@ -451,17 +536,6 @@ namespace V.SMART.Shared.ViewModels.DashboadrViewModel
         public string StatusClass { get; set; } = ""; // done | pending | failed
     }
 
-    // ─── Production ───────────────────────────────────────────────────────────
-    public class ProductionDto
-    {
-        public int TotalWorkOrders { get; set; }
-        public int Completed { get; set; }
-        public int InProgress { get; set; }
-        public int OnHold { get; set; }
-
-        public List<ChartPointDto> OutputChart { get; set; } = new();
-        public List<WorkOrderDto> WorkOrders { get; set; } = new();
-    }
 
     public class WorkOrderDto
     {
@@ -530,47 +604,6 @@ namespace V.SMART.Shared.ViewModels.DashboadrViewModel
 
 
 
-
-    // ── NEW: Generic invoice row for Labour / Purchase / Subcontract tables ──
-    public class GenericInvRowDto
-    {
-        public string? InvNo { get; set; }
-        public string? PONo { get; set; }
-        public string? Date { get; set; }
-        public string? Customer { get; set; }   // Labour: job customer
-        public string? Vendor { get; set; }   // Purchase: vendor name
-        public string? Contractor { get; set; }   // Subcontract: contractor name
-        public string GrandTotal { get; set; } = "—";
-        public string Balance { get; set; } = "—";
-        public string? Status { get; set; }
-        public string? StatusClass { get; set; }
-    }
-
-
-    // ── Job Card ─────────────────────────────────────────────────────────────
-    public class JobCardDto
-    {
-        public int TotalJobCards { get; set; }
-        public int Completed { get; set; }
-        public int InProgress { get; set; }
-        public int OnHold { get; set; }
-        public int Pending { get; set; }
-        public int Cancelled { get; set; }
-
-        // Priority counts
-        public int CriticalCount { get; set; }
-        public int HighCount { get; set; }
-        public int MediumCount { get; set; }
-        public int LowCount { get; set; }
-
-        // Charts
-        public List<ChartPointDto> OpenedTrend { get; set; } = new();
-        public List<ChartPointDto> ClosedTrend { get; set; } = new();
-        public List<BusinessDataDto> StatusSplit { get; set; } = new();
-
-        // Table
-        public List<JobCardRowDto> JobCards { get; set; } = new();
-    }
 
     public class JobCardRowDto
     {

@@ -13,6 +13,8 @@ using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.MfgInvVM;
 using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.QuotationVM;
 using V.SMART.Shared.ViewModels.OutSourcingViewModel.PurchaseInvoiceVM;
 using V.SMART.Shared.ViewModels.OutSourcingViewModel.SubContractViewModel;
+using V.SMART.Shared.ViewModels.PlanningViewModel.JobOrderViewModel;
+using V.SMART.Shared.ViewModels.ProductionViewModel.ProductionSCNAssyViewModel;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.DashboardService
 {
@@ -1953,7 +1955,6 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.DashboardService
                 
             }
         }
-
         #endregion Subcontract TAB
 
 
@@ -1965,123 +1966,313 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.DashboardService
                 var from = filter.FromDate.Date;
                 var to = filter.ToDate.Date.AddDays(1).AddTicks(-1);
 
-                // ── 1. Fetch job cards in range ───────────────────────────────────
-                // TODO: replace _unitOfWork.JobCards with your actual repository name.
-                // Assumed entity columns:
-                //   JobCardNo, SalesOrderNo, ItemCode, ItemName, AssignedTo,
-                //   Priority (string: "Critical"/"High"/"Medium"/"Low"),
-                //   CreatedDate (DateTime), ClosedDate (DateTime?), DueDate (DateTime?),
-                //   Qty (int), Status (string: "Completed"/"In Progress"/"On Hold"/"Pending"/"Cancelled")
-
+                // ==========================================================
+                // JOB ORDERS
+                // ==========================================================
                 var jobCards = await _unitOfWork.JobOrders.GetQueryable()
-                    .Where(j => j.CreatedDate >= from && j.CreatedDate <= to)
-                    .Select(j => new
+                    .Where(x => x.CreatedDate >= from && x.CreatedDate <= to)
+                    .Select(x => new
                     {
-                        j.JobNo,
-                        j.MfgPo.PONo,
-                        j.AssyItem.ItemCode,
-                        j.AssyItem.ItemName,
-                        CreatedDate = j.CreatedDate,
-                        j.JobOrderQty,
-                        j.JobBalQty,
-                        j.JobTally,
+                        x.JobNo,
+                        x.CreatedDate,
+                        x.JobOrderQty,
+                        x.JobBalQty,
+                        x.JobTally,
+
+                        PONo = x.MfgPo.PONo,
+                        ItemCode = x.AssyItem.ItemCode,
+                        ItemName = x.AssyItem.ItemName
                     })
                     .ToListAsync();
 
-                // ── 2. KPI counts ─────────────────────────────────────────────────
-                var total = jobCards.Count;
-                var completed = jobCards.Count(j => j.JobTally);
-                var inProg = jobCards.Count(j => j.JobBalQty > 0 && j.JobOrderQty == j.JobBalQty);
-                var onHold = jobCards.Count(j => j.JobOrderQty == j.JobBalQty);
-                var pending = jobCards.Count(j => !j.JobTally);
+                // ==========================================================
+                // ISSUES
+                // ==========================================================
+                var issues = await _unitOfWork.ProductionIssueAssys.GetQueryable()
+                    .Where(x => x.IssueDateNow >= from && x.IssueDateNow <= to)
+                    .Select(x => new
+                    {
+                        x.IssueNo,
+                        x.IssueDateNow,
+                        x.IssueQty,
+                        x.IssueTally
+                    })
+                    .ToListAsync();
 
+                // ==========================================================
+                // RETURNS
+                // ==========================================================
+                var returns = await _unitOfWork.ProductionReturnAssys.GetQueryable()
+                    .Where(x => x.ReturnDateNow >= from && x.ReturnDateNow <= to)
+                    .Select(x => new
+                    {
+                        x.Return,
+                        x.ReturnDateNow,
+                        x.ReturnTally,
+                        QtyReturned =
+                            x.ProductionReturnAssySubs.Sum(s => (decimal?)s.QtyReturned) ?? 0
+                    })
+                    .ToListAsync();
 
-                // ── 4. Time-series ────────────────────────────────────────────────
+                // ==========================================================
+                // SCNs
+                // ==========================================================
+                var scns = await _unitOfWork.ProductionSCNAssys.GetQueryable()
+                    .Where(x => x.SCNDateNow >= from && x.SCNDateNow <= to)
+                    .Include(x => x.ProductionSCNAssySubs)
+                    .ToListAsync();
+
+                // ==========================================================
+                // JOB SUMMARY
+                // ==========================================================
+                var totalJobOrders = jobCards.Count;
+
+                var completedJobOrders =
+                    jobCards.Count(x => x.JobTally);
+
+                var pendingJobOrders =
+                    jobCards.Count(x =>
+                        !x.JobTally &&
+                        x.JobOrderQty == x.JobBalQty);
+
+                var inProgressJobOrders =
+                    jobCards.Count(x =>
+                        !x.JobTally &&
+                        x.JobBalQty > 0 &&
+                        x.JobBalQty < x.JobOrderQty);
+
+                var plannedAssemblyQty =
+                    jobCards.Sum(x => x.JobOrderQty);
+
+                var balanceAssemblyQty =
+                    jobCards.Sum(x => x.JobBalQty);
+
+                var producedAssemblyQty =
+                    plannedAssemblyQty - balanceAssemblyQty;
+
+                // ==========================================================
+                // ISSUE SUMMARY
+                // ==========================================================
+                var totalIssues = issues.Count;
+                var completedIssues = issues.Count(x => x.IssueTally);
+                var issuedQty = issues.Sum(x => x.IssueQty);
+
+                // ==========================================================
+                // RETURN SUMMARY
+                // ==========================================================
+                var totalReturns = returns.Count;
+                var completedReturns = returns.Count(x => x.ReturnTally);
+                var returnedQty = returns.Sum(x => x.QtyReturned);
+
+                // ==========================================================
+                // SCN SUMMARY
+                // ==========================================================
+                var totalSCNs = scns.Count;
+
+                var scnQty = scns.Sum(x =>
+                    x.ProductionSCNAssySubs.Sum(s => s.AccQty));
+
+                // ==========================================================
+                // KPI CALCULATIONS
+                // ==========================================================
+                var materialConsumption = issuedQty - returnedQty;
+
+                var returnPercentage =
+                    issuedQty == 0
+                        ? 0
+                        : Math.Round((returnedQty / issuedQty) * 100, 2);
+
+                var productionEfficiency =
+                    plannedAssemblyQty == 0
+                        ? 0
+                        : Math.Round((producedAssemblyQty / plannedAssemblyQty) * 100, 2);
+
+                // ==========================================================
+                // CHARTS
+                // ==========================================================
                 var slots = BuildSlots(from, to, filter.GroupBy);
 
-                string GetSlotKey(DateTime dt) => filter.GroupBy switch
-                {
-                    "Hour" => $"{from:yyyy-MM-dd} {dt.Hour:00}",
-                    "Day" => dt.ToString("ddd"),
-                    "Week" => $"W{GetWeekNumber(dt, from)}",
-                    "Month" => dt.ToString("MMM"),
-                    _ => dt.Date.ToString("yyyy-MM-dd")
-                };
+                string GetSlotKey(DateTime dt) =>
+                    filter.GroupBy switch
+                    {
+                        "Hour" => $"{from:yyyy-MM-dd} {dt.Hour:00}",
+                        "Day" => dt.ToString("ddd"),
+                        "Week" => $"W{GetWeekNumber(dt, from)}",
+                        "Month" => dt.ToString("MMM"),
+                        _ => dt.ToString("yyyy-MM-dd")
+                    };
 
-                var openedTrend = slots.Select(s => new ChartPointDto
+                var jobTrend = slots.Select(s => new ChartPointDto
                 {
                     Label = s.Label,
-                    Value = jobCards.Count(j => GetSlotKey(j.CreatedDate) == s.Key)
+                    Value = jobCards.Count(x => GetSlotKey(x.CreatedDate) == s.Key)
                 }).ToList();
 
-                //var closedTrend = slots.Select(s => new ChartPointDto
-                //{
-                //    Label = s.Label,
-                //    Value = jobCards.Count(j => GetSlotKey(j.CreatedDate) == s.Key)
-                //}).ToList();
+                var issueTrend = slots.Select(s => new ChartPointDto
+                {
+                    Label = s.Label,
+                    Value = issues.Count(x => GetSlotKey(x.IssueDateNow) == s.Key)
+                }).ToList();
 
-                // ── 5. Status split (donut data) ──────────────────────────────────
+                var returnTrend = slots.Select(s => new ChartPointDto
+                {
+                    Label = s.Label,
+                    Value = returns.Count(x => GetSlotKey(x.ReturnDateNow) == s.Key)
+                }).ToList();
+
+                var scnTrend = slots.Select(s => new ChartPointDto
+                {
+                    Label = s.Label,
+                    Value = scns.Count(x => GetSlotKey(x.SCNDateNow) == s.Key)
+                }).ToList();
+
+                // ==========================================================
+                // STATUS DONUT
+                // ==========================================================
                 var statusSplit = new List<BusinessDataDto>
         {
-            new() { Category = "Completed",  Value = completed },
-            new() { Category = "In Progress",Value = inProg    },
-            new() { Category = "Pending",    Value = pending   },
-            new() { Category = "On Hold",    Value = onHold    },
-            //new() { Category = "Cancelled",  Value = cancelled },
-        }
-                .Where(b => b.Value > 0)
-                .ToList();
+            new()
+            {
+                Category = "Completed",
+                Value = completedJobOrders
+            },
+            new()
+            {
+                Category = "In Progress",
+                Value = inProgressJobOrders
+            },
+            new()
+            {
+                Category = "Pending",
+                Value = pendingJobOrders
+            }
+        };
 
-                // ── 6. Table rows ─────────────────────────────────────────────────
-                var rows = jobCards
-                    .OrderByDescending(j => j.CreatedDate)
-                    .Take(50)
-                    .Select(j => new JobCardRowDto
+                // ==========================================================
+                // TOP ASSEMBLIES
+                // ==========================================================
+                var topAssemblies = jobCards
+                    .GroupBy(x => new
                     {
-                        JobCardNo = j.JobNo,
-                        SalesOrderNo = j.PONo,
-                        ItemCode = j.ItemCode,
-                        ItemName = j.ItemName,
-                        //AssignedTo = j.AssignedTo,
-                        //Priority = j.Priority,
-                        //StartDate = j.StartDate.HasValue ? j.StartDate.Value.ToString("dd-MMM-yyyy") : "—",
-                        //DueDate = j.DueDate.HasValue ? j.DueDate.Value.ToString("dd-MMM-yyyy") : "—",
-                        //Qty = j.Qty,
-                        //Status = j.Status,
-                        //StatusClass = MapStatusClass(j.Status),
+                        x.ItemCode,
+                        x.ItemName
                     })
+                    .Select(g => new TopItemDto
+                    {
+                        ItemCode = g.Key.ItemCode,
+                        ItemName = g.Key.ItemName,
+                        Jobs = g.Count(),
+                        PlannedQty = g.Sum(x => x.JobOrderQty),
+                        ProducedQty =
+                            g.Sum(x => x.JobOrderQty - x.JobBalQty),
+
+                        CompletedQty =
+                            g.Where(x => x.JobTally)
+                             .Sum(x => x.JobOrderQty),
+
+                        CompletionPercentage =
+                            g.Sum(x => x.JobOrderQty) == 0
+                                ? 0
+                                : (g.Sum(x => x.JobOrderQty - x.JobBalQty) /
+                                   g.Sum(x => x.JobOrderQty)) * 100
+                    })
+                    .OrderByDescending(x => x.PlannedQty)
+                    .Take(10)
                     .ToList();
 
+                // ==========================================================
+                // RECENT JOB ORDERS
+                // ==========================================================
+                var recentJobs = await _unitOfWork.JobOrders.GetQueryable()
+                    .Where(x => x.CreatedDate >= from && x.CreatedDate <= to)
+                    .OrderByDescending(x => x.CreatedDate)
+                    .Take(50)
+                    .Select(x => new JobOrderVM
+                    {
+                        JobNo = x.JobNo,
+                        JobOrderQty = x.JobOrderQty,
+                        JobBalQty = x.JobBalQty,
+                        JobTally = x.JobTally,
+
+                        RefPoNo = x.MfgPo.PONo,
+                        AssemblyItemCode = x.AssyItem.ItemCode,
+
+                        CreatedDate = x.CreatedDate
+
+                        // Add remaining VM properties here
+                    })
+                    .ToListAsync();
+
+                // ==========================================================
+                // RECENT SCNs
+                // ==========================================================
+                var recentScns = await _unitOfWork.ProductionSCNAssys.GetQueryable()
+                    .Where(x => x.SCNDateNow >= from && x.SCNDateNow <= to)
+                    .OrderByDescending(x => x.SCNDateNow)
+                    .Take(5)
+                    .Select(x => new ProductionSCNAssyVM
+                    {
+                        SCNNo = x.SCNNo,
+                        SCNDateNow = x.SCNDateNow
+
+                        // Add remaining VM properties here
+                    })
+                    .ToListAsync();
+
+                // ==========================================================
+                // DTO
+                // ==========================================================
                 return new JobCardDto
                 {
-                    TotalJobCards = total,
-                    Completed = completed,
-                    InProgress = inProg,
-                    OnHold = onHold,
-                    Pending = pending,
-                    //Cancelled = cancelled,
-                    //CriticalCount = critical,
-                    //HighCount = high,
-                    //MediumCount = medium,
-                    //LowCount = low,
-                    OpenedTrend = openedTrend,
-                    //ClosedTrend = closedTrend,
-                    StatusSplit = statusSplit,
-                    JobCards = rows,
+                    TotalJobOrders = totalJobOrders,
+                    CompletedJobOrders = completedJobOrders,
+                    InProgressJobOrders = inProgressJobOrders,
+                    PendingJobOrders = pendingJobOrders,
+
+
+                    PlannedAssemblyQty = plannedAssemblyQty,
+                    BalanceAssemblyQty = balanceAssemblyQty,
+                    ProducedAssemblyQty = producedAssemblyQty,
+
+                    TotalIssues = totalIssues,
+                    CompletedIssues = completedIssues,
+                    IssuedQty = issuedQty,
+
+                    TotalReturns = totalReturns,
+                    CompletedReturns = completedReturns,
+                    ReturnedQty = returnedQty,
+
+                    TotalSCNs = totalSCNs,
+                    SCNQty = scnQty,
+
+                    MaterialConsumption = materialConsumption,
+                    ReturnPercentage = returnPercentage,
+                    ProductionEfficiency = productionEfficiency,
+
+                    JobOrderTrend = jobTrend,
+                    IssueTrend = issueTrend,
+                    ReturnTrend = returnTrend,
+                    SCNTrend = scnTrend,
+
+                    JobStatusSplit = statusSplit,
+
+                    TopAssemblies = topAssemblies,
+
+                    JobOrders = recentJobs,
+                    RecentSCNs = recentScns
                 };
             }
             catch (Exception ex)
             {
-                await _loggingService.LogDeveloperError(ex, "GetJobCardAsync failed.");
-                return new JobCardDto
-                {
-                    OpenedTrend = new(),
-                    ClosedTrend = new(),
-                    StatusSplit = new(),
-                    JobCards = new(),
-                };
+                await _loggingService.LogDeveloperError(
+                    ex,
+                    "GetJobCardAsync failed.");
+
+                return new JobCardDto();
             }
         }
+
+
 
 
         // ═════════════════════════════════════════════════════════════════════════════
