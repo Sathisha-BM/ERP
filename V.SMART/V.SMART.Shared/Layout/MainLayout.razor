@@ -1,6 +1,7 @@
 ﻿@using MudBlazor
 @inherits LayoutComponentBase
 
+@inject IJSRuntime _js
 @inject ThemeStateService ThemeStateService
 @inject ILocalStorageService localStorage
 @inject AuthenticationStateProvider AuthStateProvider
@@ -104,10 +105,12 @@
     }
 
     private void DrawerToggle() => _drawerOpen = !_drawerOpen;
-
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (!firstRender) return;
+
+        // Initialize Navigation Guard
+        await _js.InvokeVoidAsync("NavigationGuard.initialize");
 
         _isDark = await UserThemePreferenceService.LoadLocalThemeAsync();
         ThemeStateService.SetTheme(_isDark);
