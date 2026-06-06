@@ -3,6 +3,7 @@ using IQSMART.Shared.Data.CashFlow.ServiceBills;
 using IQSMART.Shared.Data.OutSourcing.Debit_Note;
 using IQSMART.Shared.ViewModels.ReportViewModel.TaxDetailsReportViewModel;
 using IQSMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel;
+using IQSMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel.LabourTrackViewModel;
 using Microsoft.EntityFrameworkCore;
 using System.Reflection.Emit;
 using V.SMART.Shared.Data.Configuration;
@@ -38,6 +39,7 @@ using V.SMART.Shared.Data.Master.Inventory;
 using V.SMART.Shared.Data.Master.Inventory_module;
 using V.SMART.Shared.Data.Master.MasterScreeenManagement;
 using V.SMART.Shared.Data.Master.MasterScreeenManagement_Module;
+using V.SMART.Shared.Data.Master.Rejection_Module;
 using V.SMART.Shared.Data.OutSourcing;
 using V.SMART.Shared.Data.OutSourcing.Purchase_Invoice;
 using V.SMART.Shared.Data.OutSourcing.PurchaseEnquiry;
@@ -75,6 +77,7 @@ using V.SMART.Shared.Data.SalesAndLabour_Module.SalesQuotation;
 using V.SMART.Shared.Data.Utilities;
 using V.SMART.Shared.Data.Utilities.Correspondence;
 using V.SMART.Shared.Pages.Report_Module_Pages.TrackReports_Pages;
+using V.SMART.Shared.ViewModels;
 using V.SMART.Shared.ViewModels.MasterViewModel.InventoryViewModel;
 using V.SMART.Shared.ViewModels.ProductionViewModel.ProuctionCompViewModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.AccountsVM;
@@ -367,6 +370,9 @@ namespace V.SMART.Shared.Data
         public DbSet<ServiceBillsSub> ServiceBillsSub { get; set; }
 
         public DbSet<PoPendingDetailsVM> PoPendingDetailsVM { get; set; }
+
+        public DbSet<RejectionMaster> RejectionMaster { get; set; }
+
         protected override void OnModelCreating(ModelBuilder builder)
         {
 
@@ -887,11 +893,30 @@ namespace V.SMART.Shared.Data
                 entity.ToView(null);
             });
 
+            builder.Entity<ProfitLossMonthlyVM>(entity =>
+            {
+                entity.HasNoKey();
+                entity.ToView(null);
+            });
+            builder.Entity<Profit_LossAccountsVM>(entity =>
+            {
+                entity.HasNoKey();
+                entity.ToView(null);
+            });
+            builder.Entity<ItemModificationReportVM>(entity =>
+            {
+                entity.HasNoKey();
+                entity.ToView(null);
+            });
+
+            builder.Entity<Item>()
+                 .ToTable(tb => tb.HasTrigger("TR_ItemHistory"));
+
 
             // Avoid cascade
 
             // --- Global Restrict for all FKs unless explicitly set ---
-            foreach (var relationship in builder.Model.GetEntityTypes()
+            foreach (var relationship in builder.Model.GetEntityTypes() 
                          .SelectMany(e => e.GetForeignKeys()))
             {
                 if (relationship.DeleteBehavior != DeleteBehavior.Cascade &&
@@ -1060,7 +1085,10 @@ namespace V.SMART.Shared.Data
                 new Screens { Id = 120, ScreenCode = 120, ScreenName = "ItemHistory", IsPrintRequired = false },
                 new Screens { Id = 121, ScreenCode = 121, ScreenName = "Confirmation Of Accounts", IsPrintRequired = false },
                 new Screens { Id = 122, ScreenCode = 122, ScreenName = "Stock Position(Internal & External)", IsPrintRequired = false },
-                new Screens { Id = 123, ScreenCode = 123, ScreenName = "TaxDetails Report", IsPrintRequired = false }
+                new Screens { Id = 123, ScreenCode = 123, ScreenName = "TaxDetails Report", IsPrintRequired = false },
+                new Screens { Id = 124, ScreenCode = 124, ScreenName = "Profit & Loss Accounts", IsPrintRequired = false },
+                new Screens { Id = 125, ScreenCode = 125, ScreenName = "Item Modification", IsPrintRequired = false },
+                new Screens { Id = 126, ScreenCode = 126, ScreenName = "RejectionMaster", IsPrintRequired = false }
 
             );
 
@@ -1358,8 +1386,16 @@ namespace V.SMART.Shared.Data
                     Topic = "PO WiseSub-Contract DC Outgoing & Auto Close",
                     Description = "When this setting is enabled, Sub-Contract DC Outgoing will be processed PO-wise. After completing the DC Outgoing against a PO, the system will automatically close the respective PO and prevent further transactions.",
                     Required = false
-                }
-
+                },
+                  new ScreenManagement
+                  {
+                      Id = 30,
+                      ScreenName = "RejectionMaster",
+                      Display = "Enable Rejection Reason",
+                      Topic = "Rejection Reason Selection",
+                      Description = "When enabled, users are required to select a Rejection Reason from the Rejection Master while entering rejection details.",
+                      Required = false
+                  }
             );
 
 

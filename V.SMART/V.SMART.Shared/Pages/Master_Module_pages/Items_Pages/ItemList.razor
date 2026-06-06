@@ -11,6 +11,8 @@
 @inject NavigationManager _navigation
 @inject IItemService itemService
 
+@inject ExcelExportService ExcelExportService
+
 <BsModal OnModalConfirmation="HandleModalConfirmation"
          Title="@ModalTitle"
          ButtonBootstrapStyle="@btnColor"
@@ -25,7 +27,7 @@
 
     @if (ActiveModal == "InstantSearch")
     {
-        <InstantSearch isModelVisible="true" Screen="@ScreenName" Filters="SearchFilters" OnClose="CloseModal"  OnSearch="ApplySearchFilters" />
+        <InstantSearch isModelVisible="true" Screen="@ScreenName" Filters="SearchFilters" OnClose="CloseModal" OnSearch="ApplySearchFilters" />
     }
     else if (ActiveModal == "Attachments")
     {
@@ -67,7 +69,7 @@ else
 
                     <div class="col-6 col-md-2">
                         <button type="button" class="btn btn-outline-danger btn-sm w-100 shadow-sm"
-                                 @onclick='() => OpenModal("InstantSearch")'>
+                                @onclick='() => OpenModal("InstantSearch")'>
                             <i class="bi bi-search"></i> Search
                         </button>
                     </div>
@@ -83,12 +85,14 @@ else
 
                     <div class="col-6 col-md-2 text-end">
                         <select class="form-select form-select-sm shadow-sm w-100"
-                                 value="@pageSize"
+                                value="@pageSize"
                                 @onchange="OnPageSizeChanged">
 
                             <option value="10">10 per page</option>
                             <option value="20">20 per page</option>
                             <option value="50">50 per page</option>
+                            <option value="500">500 per page</option>
+                            <option value="1000">1000 per page</option>
                         </select>
                     </div>
 
@@ -97,7 +101,7 @@ else
                     {
                         <div class="col-6 col-md-2 text-end">
                             <a href="/item/create"
-                                class="btn btn-success btn-sm w-100 shadow-sm">
+                               class="btn btn-success btn-sm w-100 shadow-sm">
                                 <i class="bi bi-plus-square"></i>  Add New
                             </a>
                         </div>
@@ -110,7 +114,7 @@ else
                 {
                     <div class="table-responsive">
 
-                        <QuickGrid Items="ItemVMs.AsQueryable()" 
+                        <QuickGrid Items="ItemVMs.AsQueryable()"
                                    Class="quickgrid table table-bordered text-wrap">
 
                             @if (Columns.Any(c => c.IsVisible))
@@ -144,7 +148,7 @@ else
                                                     </div>
                                                 </TemplateColumn>
                                                 break;
-                                                
+
                                             case "ItemName":
                                                 <PropertyColumn Title="Item Name / Description" Property="@(c => c.ItemName)" Sortable="true" />
                                                 break;
@@ -381,29 +385,51 @@ else
                     </div>
 
                     <div class="pagination-fixed bg-white shadow-sm py-2 border-top">
-                        <div class="d-flex align-items-center gap-2 justify-content-center">
 
-                            <button class="btn btn-outline-primary" title="First Page" @onclick="FirstPage" disabled="@(currentPage == 1)">
-                                <i class="bi bi-skip-backward-fill"></i>
-                            </button>
+                        <div class="container-fluid">
 
-                            <button class="btn btn-outline-primary" title="Previous Page" @onclick="PreviousPage" disabled="@(currentPage == 1)">
-                                <i class="bi bi-arrow-left-circle"></i>
-                            </button>
+                            <div class="d-flex align-items-center justify-content-center gap-2 flex-wrap">
 
-                            <span class="px-3 fw-semibold">
-                                Page @currentPage of @totalPages
-                            </span>
+                                <button class="btn btn-outline-primary btn-sm"
+                                        @onclick="FirstPage"
+                                        disabled="@(currentPage == 1)">
+                                    <i class="bi bi-skip-backward-fill"></i>
+                                </button>
 
-                            <button class="btn btn-outline-primary" title="Next Page" @onclick="NextPage" disabled="@(currentPage >= totalPages)">
-                                <i class="bi bi-arrow-right-circle"></i>
-                            </button>
+                                <button class="btn btn-outline-primary btn-sm"
+                                        @onclick="PreviousPage"
+                                        disabled="@(currentPage == 1)">
+                                    <i class="bi bi-arrow-left-circle"></i>
+                                </button>
 
-                            <button class="btn btn-outline-primary" title="Last Page" @onclick="LastPage" disabled="@(currentPage >= totalPages)">
-                                <i class="bi bi-skip-forward-fill"></i>
-                            </button>
+                                <span class="fw-semibold small px-1">
+                                    Page @currentPage of @totalPages
+                                </span>
+
+                                <button class="btn btn-outline-primary btn-sm"
+                                        @onclick="NextPage"
+                                        disabled="@(currentPage >= totalPages)">
+                                    <i class="bi bi-arrow-right-circle"></i>
+                                </button>
+
+                                <button class="btn btn-outline-primary btn-sm"
+                                        @onclick="LastPage"
+                                        disabled="@(currentPage >= totalPages)">
+                                    <i class="bi bi-skip-forward-fill"></i>
+                                </button>
+
+                                <button class="btn btn-success btn-sm d-flex align-items-center ms-5"
+                                        @onclick="HandleExport">
+
+                                    <i class="bi bi-download me-1"></i>
+                                    Export Po's
+
+                                </button>
+
+                            </div>
 
                         </div>
+
                     </div>
 
                 }
@@ -626,18 +652,16 @@ else
     {
         try
         {
-            var result = await itemService.SearchWithDynamicFilterAsync(
-                pageNumber: currentPage,
-                pageSize: pageSize,
+            var result = await itemService.SearchWithDynamicFilterAsync(pageNumber: currentPage, pageSize: pageSize,
                 filters: SearchFilters
             );
 
             ItemVMs = result.Items;
-            if (ItemVMs!=null)
+            if (ItemVMs != null)
             {
                 foreach (var item in ItemVMs)
                 {
-                    if (item.ItemId>0)
+                    if (item.ItemId > 0)
                     {
                         attachmentCounts[item.ItemId] = await itemService.GetCorrespondenceAttachmentsCountAsync(item.ItemId, "Item");
 
@@ -838,6 +862,11 @@ else
             {
                 await OpenModal("Attachments");
             }
+            else if (confirmation == "Export")
+            {
+
+                await ExportToExcel(isConfirmed);
+            }
             else
                 await _js.ToastrWarning("Unknown confirmation action.");
         }
@@ -858,7 +887,7 @@ else
         try
         {
             await itemService.DeleteItemAsync(DeleteItemId);
-            
+
             await _js.ToastrSuccess("Category deleted successfully.");
             await LoadItems();
         }
@@ -867,10 +896,10 @@ else
             await LoggingService.LogDeveloperError(ex, "Error deleting Item");
             await _js.ToastrError("Failed to delete category.");
         }
-        finally 
+        finally
         {
             DeleteItemId = 0;
-            isProcessing = false;    
+            isProcessing = false;
         }
 
 
@@ -975,5 +1004,68 @@ else
             isProcessing = false;
         }
     }
-    
+
+
+    private async Task HandleExport()
+    {
+
+
+        // selectedStatus = selectedStatus == "" ? "All" : selectedStatus;
+
+        ModalTitle = "Are you sure you want to export data to Excel?";
+        btnColor = "btn-success";
+        btnText = "Yes";
+        confirmation = "Export";
+        await _js.InvokeVoidAsync("ShowConfirmationModal");
+    }
+
+    private async Task ExportToExcel(bool isConfirm)
+    {
+        try
+        {
+            isProcessing = true;
+            await _js.InvokeVoidAsync("HideConfirmationModal");
+            if (!isConfirm) return;
+
+            // var exportData = await purchasePoService.GetPurchasePosPendingListAsync(selectedStatus);
+            List<Dictionary<string, object>> exportData = new();
+            exportData = GetExportData(ItemVMs.ToList());
+            var bytes = await ExcelExportService.ExportPendingListToExcel(exportData, "ItemMaster", "Item Master Pending List");
+
+            var base64 = Convert.ToBase64String(bytes);
+            await _js.DownloadExcelAsync(base64, "ItemMaster.xlsx");
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex,
+                "Error in ExportToExcel (ItemMaster)");
+            await _js.ToastrError("Error while exporting ItemMaster!");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private List<Dictionary<string, object>> GetExportData<T>(List<T> data)
+    {
+        return data
+        .Select(row =>
+        {
+            var dict = new Dictionary<string, object>();
+
+            foreach (var col in Columns.Where(x => x.IsVisible))
+            {
+                var prop = typeof(T).GetProperty(col.Field);
+
+                if (prop != null)
+                {
+                    dict[col.Title] = prop.GetValue(row);
+                }
+            }
+            
+            return dict;
+        })
+        .ToList();
+    }
 }

@@ -109,6 +109,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
         //Stock Manager
         public async Task<decimal> GetStockQtyFromStockManager(int ItemId, int StoreId)
             => await _stockManagerService.GetStockForItemAsync(ItemId, StoreId);
+        public async Task<bool> GetRejectionSelectionEnableAsync()
+           => await _commonService.GetRejectionSelectionEnableAsync();
+        public async Task<List<RejectionMasterVM>> GetAllRejectionReasonAsync()
+             => await _commonService.GetAllRejectionReasonAsync();
 
 
 

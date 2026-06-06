@@ -43,77 +43,31 @@ else
             <div class="card-body bg-light">
                 <div class="card shadow-sm border-0 h-100">
 
-                    <div class="card border-0 shadow-sm rounded-3 mb-2">
+                    <div class="card border-0 shadow-sm rounded-3 mb-1">
 
-                        <!-- HEADER -->
-                        <div class="card-header border-0 rounded-top-4 text-white py-2 px-3"
-                             style="background: linear-gradient(135deg,#3a7bd5,#00d2ff);">
-
-                            <div class="d-flex align-items-center">
-
-                                <div class="bg-white bg-opacity-25 rounded-circle p-2 me-2">
-                                    <i class="bi bi-calendar-range text-white"></i>
-                                </div>
-
-                                <div>
-                                    <div class="fw-bold small">
-                                        Date Filter
-                                    </div>
-
-                                    <small class="opacity-75">
-                                        Select report period
-                                    </small>
-                                </div>
-
-                            </div>
-                        </div>
 
                         <!-- BODY -->
                         <div class="card-body p-3 bg-light">
 
                             <div class="row g-3">
 
-                                <!-- FROM DATE -->
-                                <div class="col-12 col-md-6">
+                                <div class="d-flex align-items-center gap-2 flex-wrap">
+                                    <label class="mb-0">From Date</label>
+                                    <InputDate @bind-Value="FromDate"
+                                               @bind-Value:after="DateChanged"
+                                               class="form-control form-control-sm w-auto" />
 
-                                    <label class="form-label small fw-semibold text-muted mb-1">
-                                        From Date
-                                    </label>
-
-                                    <div class="input-group shadow-sm">
-
-                                        <span class="input-group-text bg-white border-end-0">
-                                            <i class="bi bi-calendar-event text-primary"></i>
-                                        </span>
-
-                                        <InputDate @bind-Value="FromDate"
-                                                   class="form-control border-start-0 shadow-none rounded-end" />
-                                    </div>
-                                </div>
-
-                                <!-- TO DATE -->
-                                <div class="col-12 col-md-6">
-
-                                    <label class="form-label small fw-semibold text-muted mb-1">
-                                        To Date
-                                    </label>
-
-                                    <div class="input-group shadow-sm">
-
-                                        <span class="input-group-text bg-white border-end-0">
-                                            <i class="bi bi-calendar-check text-success"></i>
-                                        </span>
-
-                                        <InputDate @bind-Value="ToDate"
-                                                   class="form-control border-start-0 shadow-none rounded-end" />
-                                    </div>
+                                    <label class="mb-0 ms-3">To Date</label>
+                                    <InputDate @bind-Value="ToDate"
+                                               @bind-Value:after="DateChanged"
+                                               class="form-control form-control-sm w-auto" />
                                 </div>
                             </div>
                         </div>
                     </div>
 
 
-                    <div class="row g-3 mt-3">
+                    <div class="row g-3 mt-1">
 
                         <!-- TOPIC CARD -->
                         <div class="col-12 col-md-4">
@@ -125,34 +79,27 @@ else
                                      style="background: linear-gradient(135deg, #0a535d, #117a8b);">
 
                                     <div class="d-flex align-items-center">
-                                        <div class="bg-white bg-opacity-25 rounded-circle p-2 me-2">
-                                            <i class="bi bi-grid-fill text-white"></i>
-                                        </div>
-
+                                        
                                         <div>
                                             <div class="fw-bold">
-                                                Topic
+                                                <i class="bi bi-book-half text-white"></i> Topic
                                             </div>
 
-                                            <small class="text-light opacity-75">
-                                                Select report category
-                                            </small>
+                                           
                                         </div>
                                     </div>
                                 </div>
 
                                 <!-- BODY -->
-                                <div class="card-body p-3 bg-light">
-
+                                <div class="card-body p-2 bg-light" style="height:280px;">
+                                    
                                     <div class="d-grid gap-2">
 
                                         <!-- SALES -->
                                         <button type="button"
                                                 class="btn text-start rounded-4 border fw-semibold py-2 px-2 shadow-sm
-                            @(SelectedTopic == "Sales"
-                                                                            ? "btn-primary text-white"
-                                                                            : "btn-light")"
-                                                                                          @onclick='() => OnTopicClick("Sales")'>
+                                                    @(SelectedTopic == "Sales" ? "btn-primary text-white" : "btn-light")"
+                                            @onclick='() => OnTopicClick("Sales")'>
 
                                             <div class="d-flex justify-content-between align-items-center">
 
@@ -175,8 +122,8 @@ else
                                         <!-- EXPORTS -->
                                         <button type="button"
                                                 class="btn text-start rounded-4 border fw-semibold py-2 px-2 shadow-sm
-                                                     @(SelectedTopic == "Exports" ? "btn-primary text-white" : "btn-light")"
-                                                     @onclick='() => OnTopicClick("Exports")'>
+                                                         @(SelectedTopic == "Exports" ? "btn-primary text-white" : "btn-light")"
+                                                @onclick='() => OnTopicClick("Exports")'>
 
                                             <div class="d-flex justify-content-between align-items-center">
 
@@ -198,8 +145,8 @@ else
 
                                         <!-- OUTSOURCING -->
                                         <button type="button"
-                                                class="btn text-start rounded-4 border fw-semibold py-2 px-2 shadow-sm 
-                                                @(SelectedTopic == "Purchase" ? "btn-primary text-white" : "btn-light")"
+                                                class="btn text-start rounded-4 border fw-semibold py-2 px-2 shadow-sm
+                                                    @(SelectedTopic == "Purchase" ? "btn-primary text-white" : "btn-light")"
                                                 @onclick='() => OnTopicClick("Purchase")'>
 
                                             <div class="d-flex justify-content-between align-items-center">
@@ -227,12 +174,14 @@ else
                         </div>
 
                         <!-- PARTY NAME -->
-                            <div class="col-12 col-md-4">
+                        <div class="col-12 col-md-4">
 
-                                <div class="card shadow-sm border-0 h-100">
-
+                          
+                            <div class="card border-0 shadow rounded-3 h-100 overflow-hidden">
+                                <div class="card shadow border-0 rounded-3">
                                     <!-- HEADER -->
-                                    <div class="card-header text-white fw-semibold small d-flex align-items-center border-0"
+                                   
+                                    <div class="card-header border-0 text-white py-2 px-2"
                                          style="background-color:#b57281;">
 
                                         <i class="bi bi-grid-fill me-2 text-light fs-6"></i>
@@ -241,80 +190,101 @@ else
 
                                     </div>
 
-                                    <div class="card-body p-2 position-relative">
+
+                                    <div class="card-body p-2 d-flex flex-column" style="height:280px;">
 
                                         <!-- SEARCH -->
                                         <input class="form-control form-control-sm"
-                                                placeholder="Search Party..."
-                                                value="@partySearch"
-                                                @oninput="OnPartySearchChange" />
+                                               placeholder="Search Party..."
+                                               value="@partySearch"
+                                               @oninput="OnPartySearchChange" />
 
-                                        <!-- DROPDOWN LIST -->
-                                        <div class="border rounded shadow-sm bg-white mt-1"
-                                             style="max-height:250px; overflow-y:auto;">
+                                        <!-- PARTY LIST -->
+                                        @* <div class="border rounded shadow-sm bg-white mt-1  overflow-auto"> *@
+                                        <div class="border rounded shadow-sm bg-white mt-3 p-2 flex-grow-1 overflow-auto">
 
-                                            <!-- ALL OPTION -->
-                                            <div class="dropdown-item cursor-pointer"
-                                                 @onclick='() => SelectParty("ALL")'>
+                                            <!-- DROPDOWN LIST -->
+                                            
+                                                <!-- ALL OPTION -->
+                                                <div class="dropdown-item cursor-pointer
+                                                         @(IsAllSelected ? "text-white fw-bold" : "")"
+                                                 style="@(IsAllSelected ? "background-color:#815355;" : "")"
+                                                     @onclick='() => SelectParty("ALL")'>
 
-                                                All
-                                            </div>
+                                                    All
+                                                </div>
 
-                                            @if (SelectedTopic == "Purchase")
-                                            {
-                                                @foreach (var item in FilteredVendors)
+                                                @if (SelectedTopic == "Sales")
                                                 {
-                                                    <div class="dropdown-item cursor-pointer"
-                                                         @onclick='() => SelectParty(item.VendorName)'>
+                                                    @foreach (var item in FilteredCustomers)
+                                                    {
+                                                        <div class="dropdown-item cursor-pointer
+                                                             @(SelectedPartyId == item.CustId ? "text-white fw-bold" : "")"
+                                                             style="@(SelectedPartyId == item.CustId ? "background-color:#815355;" : "")"
+                                                             @onclick='() => SelectParty(item.CustName)'>
 
-                                                        @item.VendorName
-                                                    </div>
+                                                            @item.CustName
+                                                        </div>
+                                                    }
                                                 }
-                                            }
-                                            else
-                                            {
-                                                @foreach (var item in FilteredCustomers)
+                                                else if (SelectedTopic == "Exports")
                                                 {
-                                                    <div class="dropdown-item cursor-pointer"
-                                                         @onclick='() => SelectParty(item.CustName)'>
+                                                    @foreach (var item in FilteredCustomers)
+                                                    {
+                                                    <div class="dropdown-item cursor-pointer 
+                                                             @(SelectedPartyId == item.CustId ? "text-white fw-bold" : "")"
+                                                             style="@(SelectedPartyId == item.CustId ? "background-color:#815355;" : "")"
+                                                             @onclick='() => SelectParty(item.CustName)'>
 
-                                                        @item.CustName
-                                                    </div>
+                                                            @item.CustName
+                                                        </div>
+                                                    }
                                                 }
-                                            }
+
+                                                else if (SelectedTopic == "Purchase")
+                                                {
+                                                    @foreach (var item in FilteredVendors)
+                                                    {
+                                                    <div class="dropdown-item cursor-pointer 
+                                                         @(SelectedVendorCode == item.VendorCode ? "text-white fw-bold" : "")"
+                                                         style="@(SelectedPartyId == item.VendorCode ? "background-color:#815355;" : "")"
+                                                             @onclick='() => SelectParty(item.VendorName)'>
+
+                                                            @item.VendorName
+                                                        </div>
+                                                    }
+                                                }
+                                           @*  </div> *@
 
                                         </div>
-
                                     </div>
 
                                 </div>
-
                             </div>
 
-                      
+                        </div>
 
                         <!-- ITEMS -->
                         <div class="col-12 col-md-4">
+
                             <div class="card shadow-sm border-0 h-100">
 
                                 <!-- CARD -->
                                 <div class="card shadow border-0 rounded-3">
 
                                     <!-- HEADER -->
-                                    <div class="card-header text-white py-2 rounded-top-4"
-                                         style="background-color:#4d4d4d;">
-
-                                        <h5 class="mb-0 fw-bold">
-                                            Tax Summary
-                                        </h5>
+                                    <div class="card-header text-white py-2" style="background-color:#4d4d4d;">
+                                        <div class="fw-bold">
+                                            <i class="bi bi-card-list text-white"></i> Tax Summary
+                                        </div>
                                     </div>
 
                                     <!-- CARD BODY -->
-                                    <div class="card-body p-4">
+                                    <div class="card-body p-2"style="height:280px;">
 
                                         <!-- DETAIL VIEW -->
                                         <div class="d-flex justify-content-between align-items-center
-                                                   border rounded-3 p-3 mb-4 bg-light">
+                                                       border rounded-3 p-3 mb-4 bg-light">
                                             <div>
                                                 <div class="fw-semibold">
                                                     Detail View
@@ -325,33 +295,39 @@ else
                                                 </small>
                                             </div>
 
-                                            <div class="form-check form-switch m-0">
+                                            <div class="form-check form-switch m-0 ">
                                                 <InputCheckbox class="form-check-input"
-                                                               @bind-Value="IsDetailView" />
+                                                               @bind-Value="IsDetailView" style="border: 1px solid #000;"
+                                                               @bind-Value:after="OnDetailViewChanged" />
                                             </div>
                                         </div>
 
                                         <!-- TOTAL BASIC -->
                                         <div class="border rounded-3 p-3 mb-3 bg-light shadow-sm">
 
-                                            <label class="form-label text-muted fw-semibold mb-2">
-                                                Total Basic Amount
-                                            </label>
+                                            <div class="d-flex justify-content-between align-items-center">
 
-                                            <div class="fs-4 fw-bold text-primary">
-                                                ₹ @TotalBasicAmount.ToString("N2")
+                                                <label class="text-muted fw-semibold mb-0">
+                                                    @(IsDetailView ? "Line Basic Amount" : "Total Basic Amount")
+                                                </label>
+
+                                                <div class="fs-4 fw-bold text-primary">
+                                                    ₹ @BasicAmount.ToString("N2")
+                                                </div>
                                             </div>
                                         </div>
 
                                         <!-- GRAND TOTAL -->
-                                        <div class="border rounded-3 p-3 bg-success bg-opacity-10 shadow-sm">
+                                        <div class="border rounded-3 p-3 mb-3 bg-success bg-opacity-10 shadow-sm">
 
-                                            <label class="form-label text-muted fw-semibold mb-2">
-                                                Grand Total
-                                            </label>
+                                            <div class="d-flex justify-content-between align-items-center">
+                                                <label class="text-muted fw-semibold mb-0">
+                                                    Grand Total
+                                                </label>
 
-                                            <div class="fs-3 fw-bold text-success">
-                                                ₹ @GrandTotal.ToString("N2")
+                                                <div class="fs-3 fw-bold text-success">
+                                                    ₹ @GrandTotal.ToString("N2")
+                                                </div>
                                             </div>
                                         </div>
                                     </div>
@@ -381,19 +357,19 @@ else
                             <!-- HEADER -->
                             <div class="card-header border-0 py-3 px-4"
                                  style="background: linear-gradient(135deg, #eefcff, #d9f7ff);
-                                  border-bottom:1px solid #c6eff7;">
+                                          border-bottom:1px solid #c6eff7;">
 
                                 <div class="row g-3 align-items-center">
 
                                     <!-- TITLE -->
-                                    <div class="col-12 col-lg-3">
+                                    <div class="col-12 col-xl-3">
 
                                         <div class="d-flex align-items-center">
 
-                                            <div class="rounded-circle bg-primary bg-opacity-10 p-2 me-3">
+                                            @* <div class="rounded-circle bg-primary bg-opacity-10 p-2 me-3">
                                                 <i class="bi bi-receipt-cutoff text-primary fs-5"></i>
                                             </div>
-
+ *@
                                             <div>
 
                                                 <div class="fw-bold text-dark fs-6">
@@ -411,7 +387,7 @@ else
                                     </div>
 
                                     <!-- SEARCH -->
-                                    <div class="col-12 col-lg-4">
+                                    <div class="col-12 col-xl-3">
 
                                         <div class="input-group shadow-sm rounded-3 overflow-hidden border">
 
@@ -431,7 +407,7 @@ else
 
 
                                     <!-- COLUMN MENU -->
-                                    <div class="col-6 col-lg-2">
+                                    <div class="col-12 col-xl-3">
                                         <div class="dropdown w-100">
                                             <button class="btn btn-outline-primary rounded-3 w-100 fw-semibold shadow-sm dropdown-toggle"
                                                     type="button"
@@ -467,7 +443,7 @@ else
                                     </div>
 
                                     <!-- PRINT -->
-                                    <div class="col-6 col-lg-2">
+                                    <div class="col-12 col-xl-3">
 
                                         <button class="btn btn-success rounded-3 shadow-sm fw-semibold w-100"
                                                 id="btnPrint"
@@ -487,14 +463,11 @@ else
                             <!-- TABLE -->
                             <div class="card-body p-2">
 
-                                <div class="table-responsive rounded-4 border overflow-auto position-relative"
-                                        style="max-height:650px;">
+                                <div class="table-responsive border  overflow-auto" style="max-height:650px;">
 
-                                    <table class="table table-hover table-bordered align-middle text-center mb-0"
-                                           style="min-width:1900px; white-space:nowrap;">
+                                    <table class="table table-hover table-bordered align-middle text-center mb-0" style="min-width:1900px; white-space:nowrap;">
 
-                                        <!-- HEADER -->
-                                        <thead class="custom-blue position-sticky top-0 z-3 bg-primary">
+                                        <thead class="custom-blue position-sticky top-0 z-3">
                                             <tr>
 
                                                 @if (IsColumnVisible("SlNo"))
@@ -525,6 +498,11 @@ else
                                                 @if (IsColumnVisible("InvDate"))
                                                 {
                                                     <th>Invoice Date</th>
+                                                }
+
+                                                @if (IsColumnVisible("Process"))
+                                                {
+                                                    <th>Process</th>
                                                 }
 
                                                 @if (IsColumnVisible("CGstRate"))
@@ -569,7 +547,7 @@ else
 
                                                 @if (IsColumnVisible("TotalBasicAmount"))
                                                 {
-                                                    <th>Basic Amount</th>
+                                                    <th>@(IsDetailView ? "Line BasicAmount" : "Basic Amount")</th>
                                                 }
 
                                                 @if (IsColumnVisible("GrandTotal"))
@@ -586,7 +564,8 @@ else
                                                 {
                                                     <th>IRN No</th>
                                                 }
-
+                                                
+                                                
                                                 @if (IsDetailView && IsColumnVisible("RefDCNo"))
                                                 {
                                                     <th>DC No</th>
@@ -666,7 +645,7 @@ else
                                                 {
                                                     <th>IGST Rate</th>
                                                 }
-
+                                                
                                             </tr>
 
                                         </thead>
@@ -689,16 +668,26 @@ else
                                                     }
                                                     @if (IsColumnVisible("InvType"))
                                                     {
-                                                        
+
                                                         <td>
-                                                            <span class="badge"
-                                                                  style="background: linear-gradient(135deg, #C15CA6, #a24889);
-                                                                  color:white;">
-                                                                @item.InvType
+                                                            <span class="badge px-3 py-2 text-white"
+                                                                  style="@(item.InvType == "Sales"
+                                                                ? "background:linear-gradient(135deg,#4F46E5,#5e435d);"
+                                                                : item.InvType == "LABOUR"
+                                                                ? "background:linear-gradient(135deg,#F59E0B,#FBBF24); color:#9491e2;"
+                                                                : item.InvType == "EXPORT"
+                                                                ? "background:linear-gradient(135deg,#10B981,#6d90b9);"
+                                                                : item.InvType == "PURCHASE"
+                                                                ? "background:linear-gradient(135deg,#06B6D4,#22D3EE); color:#87a3a3;"
+                                                                : item.InvType == "SUBCONTRACT"
+                                                                ? "background:linear-gradient(135deg,#EF4444,#5c73b9);"
+                                                                : "background:linear-gradient(135deg,#6B7280,#9CA3AF);")">
+
+                                                @item.InvType
 
                                                             </span>
                                                         </td>
-                                                    }
+                                                                                }
                                                     @if (IsColumnVisible("InvNo"))
                                                     {
                                                         <td>@item.InvNo</td>
@@ -706,6 +695,10 @@ else
                                                     @if (IsColumnVisible("InvDate"))
                                                     {
                                                         <td>@item.InvDate?.ToString("dd/MM/yyyy")</td>
+                                                    }
+                                                    @if (IsColumnVisible("Process"))
+                                                    {
+                                                        <td>@item.Process</td>
                                                     }
                                                     @if (IsColumnVisible("CGstRate"))
                                                     {
@@ -741,11 +734,14 @@ else
                                                     }
                                                     @if (IsColumnVisible("TotalBasicAmount"))
                                                     {
-                                                        <td>@item.TotalBasicAmount</td>
+                                                        <td>@(IsDetailView ? item.LineBasicAmount : @item.TotalBasicAmount)</td>
                                                     }
                                                     @if (IsColumnVisible("GrandTotal"))
                                                     {
-                                                        <td>@item.GrandTotal</td>
+                                                        <td>@(IsDetailView ? (TaxDetailsList
+                                                                .Where(x => x.InvNo == item.InvNo && x.InvType==item.InvType)
+                                                                .FirstOrDefault() == item ? item.GrandTotal ?? 0 : 0) : item.GrandTotal ?? 0)
+                                                        </td>
                                                     }
                                                     @if (IsColumnVisible("ACKNO"))
                                                     {
@@ -755,6 +751,7 @@ else
                                                     {
                                                         <td>@item.IRNNo</td>
                                                     }
+                                                    
                                                     @if (IsDetailView && IsColumnVisible("RefDCNo"))
                                                     {
                                                         <td>@item.RefDCNo</td>
@@ -819,6 +816,7 @@ else
                                                     {
                                                         <td>@item.LineIGSTRate</td>
                                                     }
+                                                    
                                                 </tr>
                                             }
                                         </tbody>
@@ -836,12 +834,19 @@ else
                                                         if (IsColumnVisible("InvType")) totalColspan++;
                                                         if (IsColumnVisible("InvNo")) totalColspan++;
                                                         if (IsColumnVisible("InvDate")) totalColspan++;
+
+
                                                     }
 
                                                     <td colspan="@totalColspan" class="text-end">
                                                         Totals:
                                                     </td>
 
+                                                    @if (IsColumnVisible("Process"))
+                                                    {
+                                                        <td></td>
+
+                                                    }                                                    
                                                     @if (IsColumnVisible("CGstRate"))
                                                     {
                                                         <td></td>
@@ -885,13 +890,20 @@ else
                                                     @if (IsColumnVisible("TotalBasicAmount"))
                                                     {
                                                         <td>
-                                                            @(FilteredTaxDetailsData.Sum(x => x.TotalBasicAmount ?? 0))
+                                                            @(IsDetailView? FilteredTaxDetailsData.Sum(x => x.LineBasicAmount ?? 0)
+                                                            : FilteredTaxDetailsData.Sum(x => x.TotalBasicAmount ?? 0))
+  
                                                         </td>
                                                     }
                                                     @if (IsColumnVisible("GrandTotal"))
                                                     {
                                                         <td>
-                                                            @(FilteredTaxDetailsData.Sum(x => x.GrandTotal ?? 0))
+                                                            @(IsDetailView
+                                                                ? FilteredTaxDetailsData
+                                                                .GroupBy(x => new { InvNo = x.InvNo?.Trim(), x.InvType })
+                                                                .Sum(g => g.First().GrandTotal ?? 0)
+                                                                : FilteredTaxDetailsData
+                                                                .Sum(x => x.GrandTotal ?? 0))
                                                         </td>
                                                     }
                                                     @if (IsColumnVisible("ACKNO"))
@@ -902,6 +914,7 @@ else
                                                     {
                                                         <td></td>
                                                     }
+                                                    
                                                     @if (IsDetailView && IsColumnVisible("RefDCNo"))
                                                     {
                                                         <td></td>
@@ -1025,7 +1038,21 @@ else
     protected override string ScreenName => "TaxDetails Report";
     private bool isProcessing = true;
     private string searchText = string.Empty;
-    private bool IsDetailView { get; set; }
+    // private bool IsDetailView { get; set; }
+    private bool _isDetailView;
+
+    private bool IsDetailView
+    {
+        get => _isDetailView;
+        set
+        {
+            if (_isDetailView != value)
+            {
+                _isDetailView = value;
+                ApplyDetailView();
+            }
+        }
+    }
     private List<PageHeader.BreadcrumbItem> TaxDetailsBreadcrumbs { get; set; } = new()
     {
         new PageHeader.BreadcrumbItem { Text = "Reports" },
@@ -1052,7 +1079,7 @@ else
     private bool IsLoading = false;
 
     public List<TaxDetailsVM> TaxDetailsVMs { get; set; } = new();
-   
+
     private int SelectedPartyId;
     private int SelectedVendorCode;
     private string SelectedTopic = "";
@@ -1063,14 +1090,23 @@ else
     private string customerSearch { get; set; } = string.Empty;
     private string vendorSearch { get; set; } = string.Empty;
 
-    private decimal TotalBasicAmount => FilteredTaxDetailsData?.Sum(x => x.TotalBasicAmount ?? 0) ?? 0;
-    private decimal GrandTotal => FilteredTaxDetailsData?.Sum(x => x.GrandTotal ?? 0) ?? 0;
+    private decimal BasicAmount => IsDetailView ? 
+        FilteredTaxDetailsData?.Sum(x => x.LineBasicAmount ?? 0) ?? 0 
+        : FilteredTaxDetailsData?.Sum(x => x.TotalBasicAmount ?? 0) ?? 0;
+
+    private decimal GrandTotal => IsDetailView
+     ? FilteredTaxDetailsData?
+         .GroupBy(x => new { InvNo = x.InvNo?.Trim(), x.InvType })
+         .Sum(g => g.First().GrandTotal ?? 0) ?? 0
+     : FilteredTaxDetailsData?
+         .Sum(x => x.GrandTotal ?? 0) ?? 0;
 
     private List<TaxDetailsVM> FilteredData = new();
     private string? UserName;
     private int screenCode { get; set; }
-    private List<GridColumn> Columns = new();  
+    private List<GridColumn> Columns = new();
     private string UserId = "";
+    private bool IsAllSelected = false;
 
     protected override async Task OnInitializedAsync()
     {
@@ -1111,6 +1147,7 @@ else
             new() { Title = "InvType", Field = "InvType", IsVisible = true, IsDetailColumn = false },
             new() { Title = "InvNo", Field = "InvNo", IsVisible = true, IsDetailColumn = false },
             new() { Title = "InvDate", Field = "InvDate", IsVisible = true, IsDetailColumn = false },
+            new() { Title = "Process", Field = "Process", IsVisible = true, IsDetailColumn = false },
 
             new() { Title = "CGstRate", Field = "CGstRate", IsVisible = false, IsDetailColumn = false },
             new() { Title = "SGstRate", Field = "SGstRate", IsVisible = false, IsDetailColumn = false },
@@ -1125,7 +1162,7 @@ else
             new() { Title = "GrandTotal", Field = "GrandTotal", IsVisible = false, IsDetailColumn = false },
             new() { Title = "ACKNO", Field = "ACKNO", IsVisible = false, IsDetailColumn = false },
             new() { Title = "IRNNo", Field = "IRNNo", IsVisible = false, IsDetailColumn = false },
-
+            
             // ================= DETAIL COLUMNS =================
             new() { Title = "RefDCNo", Field = "RefDCNo", IsVisible = true, IsDetailColumn = true },
             new() { Title = "RefDcDate", Field = "RefDcDate", IsVisible = true, IsDetailColumn = true },
@@ -1142,7 +1179,8 @@ else
             new() { Title = "LineDiscountAmount", Field = "LineDiscountAmount", IsVisible = true, IsDetailColumn = true },
             new() { Title = "LineCGSTRate", Field = "LineCGSTRate", IsVisible = true, IsDetailColumn = true },
             new() { Title = "LineSGSTRate", Field = "LineSGSTRate", IsVisible = true, IsDetailColumn = true },
-            new() { Title = "LineIGSTRate", Field = "LineIGSTRate", IsVisible = true, IsDetailColumn = true }
+            new() { Title = "LineIGSTRate", Field = "LineIGSTRate", IsVisible = true, IsDetailColumn = true },
+           
         };
 
             await LoadColumnPreferences(UserName);
@@ -1181,36 +1219,36 @@ else
         try
         {
             Columns = updated;
-            await PreferenceService.SavePreferencesAsync(ScreenName,UserName,Columns);
+            await PreferenceService.SavePreferencesAsync(ScreenName, UserName, Columns);
             StateHasChanged();
         }
         catch (Exception ex)
         {
-            await _logs.LogDeveloperError(ex,"Error in HandleColumnChange()");
+            await _logs.LogDeveloperError(ex, "Error in HandleColumnChange()");
         }
     }
-    
-    private async Task OnColumnChanged(GridColumn column,object value)
+
+    private async Task OnColumnChanged(GridColumn column, object value)
     {
         try
         {
             column.IsVisible = Convert.ToBoolean(value);
-            await PreferenceService.SavePreferencesAsync(ScreenName,UserName,Columns);
+            await PreferenceService.SavePreferencesAsync(ScreenName, UserName, Columns);
             StateHasChanged();
         }
         catch (Exception ex)
         {
-            await _logs.LogDeveloperError(ex,"Error changing column");
+            await _logs.LogDeveloperError(ex, "Error changing column");
         }
     }
 
-    private bool IsColumnVisible(string field) 
-    { 
-        return Columns .Any(x => x.Field == field && x.IsVisible); 
+    private bool IsColumnVisible(string field)
+    {
+        return Columns.Any(x => x.Field == field && x.IsVisible);
     }
 
     IEnumerable<TaxDetailsVM> FilteredTaxDetailsData =>
-TaxDetailsList?
+FilteredData?
 .Where(s =>
 
     string.IsNullOrWhiteSpace(searchText)
@@ -1262,44 +1300,154 @@ TaxDetailsList?
     (!string.IsNullOrEmpty(s.InvType) &&
      s.InvType.Contains(searchText,
      StringComparison.OrdinalIgnoreCase))
+     ||
+     (!string.IsNullOrEmpty(s.Process) &&
+     s.Process.Contains(searchText,
+     StringComparison.OrdinalIgnoreCase))
 )
 
 ?? Enumerable.Empty<TaxDetailsVM>();
 
+
     private async Task OnTopicClick(string topic)
     {
         SelectedTopic = topic;
+
         TaxDetailsList = new();
-        VendorList = new();
+
         CustomerList = new();
+        VendorList = new();
+
+        FilteredCustomers = new();
+        FilteredVendors = new();
+
+        SelectedPartyId = 0;
 
         if (FromDate == null || ToDate == null)
         {
-            await _js.ToastrError("Please select From Date and To Date");
+            await _js.ToastrWarning("Please select From Date and To Date");
             return;
         }
 
         if (FromDate > ToDate)
         {
-            await _js.ToastrError("From Date cannot be greater than To Date");
+            await _js.ToastrWarning("From Date cannot be greater than To Date");
             return;
         }
 
-        if(topic == "Sales")
+        if (SelectedTopic == "Sales")
         {
-            CustomerList = await customerService.GetCustomerListAsync(SelectedTopic
-                ,FromDate.Value, ToDate.Value);
+            CustomerList = await customerService.GetCustomerListAsync(
+                SelectedTopic,
+                FromDate.Value,
+                ToDate.Value);
+
+            FilteredCustomers = CustomerList.ToList();
         }
-        else if (topic == "Exports")
+        else if (SelectedTopic == "Exports")
         {
-            CustomerList = await customerService.GetCustomerListAsync(SelectedTopic,FromDate.Value, ToDate.Value);
+            CustomerList = await customerService.GetCustomerListAsync(
+                SelectedTopic,
+                FromDate.Value,
+                ToDate.Value);
+
+            FilteredCustomers = CustomerList.ToList();
         }
-        else if (topic == "Purchase")
+        else if (SelectedTopic == "Purchase")
         {
-            VendorList = await vendorService.GetVendorListAsync(SelectedTopic,FromDate.Value, ToDate.Value);
+            VendorList = await vendorService.GetVendorListAsync(
+                SelectedTopic,
+                FromDate.Value,
+                ToDate.Value);
+
+            FilteredVendors = VendorList.ToList();
         }
+
         StateHasChanged();
     }
+
+    // private async Task OnTopicClick(string topic)
+    // {
+    //     SelectedTopic = topic;
+
+    //     TaxDetailsList = new();
+
+    //     CustomerList = new();
+    //     VendorList = new();
+
+    //     FilteredCustomers = new();
+    //     FilteredVendors = new();
+
+    //     SelectedPartyId = 0;
+
+    //     if (FromDate == null || ToDate == null)
+    //     {
+    //         await _js.ToastrWarning("Please select From Date and To Date");
+    //         return;
+    //     }
+
+    //     if (FromDate > ToDate)
+    //     {
+    //         await _js.ToastrWarning("From Date cannot be greater than To Date");
+    //         return;
+    //     }
+
+    //     if (SelectedTopic == "Sales")
+    //     {
+    //         CustomerList = await customerService.GetCustomerListAsync(
+    //             SelectedTopic,
+    //             FromDate.Value,
+    //             ToDate.Value);
+
+    //         FilteredCustomers = CustomerList.ToList();
+    //     }
+    //     else if (SelectedTopic == "Exports")
+    //     {
+    //         CustomerList = await customerService.GetCustomerListAsync(
+    //             SelectedTopic,
+    //             FromDate.Value,
+    //             ToDate.Value);
+
+    //         FilteredCustomers = CustomerList.ToList();
+    //     }
+    //     else if (SelectedTopic == "Purchase")
+    //     {
+    //         VendorList = await vendorService.GetVendorListAsync(
+    //             SelectedTopic,
+    //             FromDate.Value,
+    //             ToDate.Value);
+
+    //         FilteredVendors = VendorList.ToList();
+    //     }
+    //     // if (SelectedTopic == "Sales" || SelectedTopic == "Exports")
+    //     // {
+    //     //     CustomerList = await customerService.GetCustomerListAsync(
+    //     //         SelectedTopic,
+    //     //         FromDate.Value,
+    //     //         ToDate.Value);
+
+    //     //     FilteredCustomers = CustomerList
+    //     //         .GroupBy(x => x.CustId)
+    //     //         .Select(g => g.First())
+    //     //         .OrderBy(x => x.CustName)
+    //     //         .ToList();
+    //     // }
+    //     // else if (SelectedTopic == "Purchase")
+    //     // {
+    //     //     VendorList = await vendorService.GetVendorListAsync(
+    //     //         SelectedTopic,
+    //     //         FromDate.Value,
+    //     //         ToDate.Value);
+
+    //     //     FilteredVendors = VendorList
+    //     //         .GroupBy(x => x.VendorCode)
+    //     //         .Select(g => g.First())
+    //     //         .OrderBy(x => x.VendorName)
+    //     //         .ToList();
+    //     // }
+
+    //     StateHasChanged();
+    // }
 
     private async Task OnPartyChanged(ChangeEventArgs e)
     {
@@ -1329,7 +1477,7 @@ TaxDetailsList?
             // ================= ALL =================
             if (selectedValue == "ALL")
             {
-                TaxDetailsList = await taxDetailsService.GetTaxDetailsReportAsync(null,null,SelectedTopic,FromDate,ToDate);
+                TaxDetailsList = await taxDetailsService.GetTaxDetailsReportAsync(null, null, SelectedTopic, FromDate, ToDate);
                 int allIndex = 1;
                 foreach (var item in TaxDetailsList)
                 {
@@ -1345,7 +1493,7 @@ TaxDetailsList?
             {
                 SelectedVendorCode = Convert.ToInt32(selectedValue);
 
-                TaxDetailsList = await taxDetailsService.GetTaxDetailsReportAsync(null,SelectedVendorCode,SelectedTopic,FromDate,ToDate);
+                TaxDetailsList = await taxDetailsService.GetTaxDetailsReportAsync(null, SelectedVendorCode, SelectedTopic, FromDate, ToDate);
             }
             // ================= SALES / EXPORT =================
             else
@@ -1353,7 +1501,7 @@ TaxDetailsList?
                 SelectedPartyId =
                     Convert.ToInt32(selectedValue);
 
-                TaxDetailsList = await taxDetailsService.GetTaxDetailsReportAsync(SelectedPartyId,null,SelectedTopic,FromDate,ToDate);
+                TaxDetailsList = await taxDetailsService.GetTaxDetailsReportAsync(SelectedPartyId, null, SelectedTopic, FromDate, ToDate);
             }
             int i = 1;
             foreach (var item in TaxDetailsList)
@@ -1369,7 +1517,7 @@ TaxDetailsList?
         }
         catch (Exception ex)
         {
-            await _logs.LogDeveloperError(ex,"Error in OnPartyChanged");
+            await _logs.LogDeveloperError(ex, "Error in OnPartyChanged");
         }
     }
 
@@ -1396,7 +1544,7 @@ TaxDetailsList?
         }
         catch (Exception ex)
         {
-            await _logs.LogDeveloperError(ex,$"HandleModalConfirmation failed for action: {confirmation}");
+            await _logs.LogDeveloperError(ex, $"HandleModalConfirmation failed for action: {confirmation}");
 
             await _js.ToastrError("An error occurred while processing your action. Please try again.");
         }
@@ -1431,7 +1579,7 @@ TaxDetailsList?
         }
         catch (Exception ex)
         {
-            await _logs.LogDeveloperError(ex,"Error while handling confirmation_Click");
+            await _logs.LogDeveloperError(ex, "Error while handling confirmation_Click");
 
             await _js.ToastrError("Error while exporting Tax Details");
         }
@@ -1513,8 +1661,13 @@ TaxDetailsList?
                 if (IsColumnVisible("DiscountAmount"))
                     row.Add("Discount Amount", item.DiscountAmount);
 
+                // if (IsColumnVisible("TotalBasicAmount"))
+                //     row.Add("Basic Amount", item.TotalBasicAmount);
                 if (IsColumnVisible("TotalBasicAmount"))
-                    row.Add("Basic Amount", item.TotalBasicAmount);
+                    row.Add(
+                        IsDetailView ? "Line Basic Amount" : "Basic Amount",
+                        IsDetailView ? item.LineBasicAmount : item.TotalBasicAmount
+                    );
 
                 if (IsColumnVisible("GrandTotal"))
                     row.Add("Grand Total", item.GrandTotal);
@@ -1524,6 +1677,9 @@ TaxDetailsList?
 
                 if (IsColumnVisible("IRNNo"))
                     row.Add("IRN No", item.IRNNo);
+
+                if (IsColumnVisible("Process"))
+                    row.Add("Process", item.Process);
 
                 // DETAIL VIEW COLUMNS
                 if (IsDetailView && IsColumnVisible("RefDCNo"))
@@ -1575,6 +1731,8 @@ TaxDetailsList?
                 if (IsDetailView && IsColumnVisible("LineIGSTRate"))
                     row.Add("Line IGST Rate", item.LineIGSTRate);
 
+
+
                 exportData.Add(row);
             }
 
@@ -1601,7 +1759,7 @@ TaxDetailsList?
         }
     }
 
-    public async Task<byte[]> CreateTemplateAsync(string sheetName,string[] headers,IEnumerable<object> data)
+    public async Task<byte[]> CreateTemplateAsync(string sheetName, string[] headers, IEnumerable<object> data)
     {
         try
         {
@@ -1664,7 +1822,7 @@ TaxDetailsList?
     }
 
     #endregion
-    
+
     private async Task OnInputChanged(ChangeEventArgs e)
     {
         try
@@ -1724,6 +1882,9 @@ TaxDetailsList?
 
         if (selectedText == "ALL")
         {
+                IsAllSelected = true;
+                SelectedPartyId = 0;
+                SelectedVendorCode = 0;
             TaxDetailsList = await taxDetailsService.GetTaxDetailsReportAsync(null,null,SelectedTopic,FromDate,ToDate);
         }
 
@@ -1731,6 +1892,7 @@ TaxDetailsList?
 
         else if (SelectedTopic == "Purchase")
         {
+                IsAllSelected = false;
             var vendor = VendorList
                 .FirstOrDefault(x =>
                     x.VendorName == selectedText);
@@ -1747,6 +1909,7 @@ TaxDetailsList?
 
         else
         {
+                IsAllSelected = false;
             var customer = CustomerList
                 .FirstOrDefault(x =>
                     x.CustName == selectedText);
@@ -1759,14 +1922,9 @@ TaxDetailsList?
             }
         }
 
-        int i = 1;
+      
+        ApplyDetailView();
 
-        foreach (var item in TaxDetailsList)
-        {
-            item.SlNo = i++;
-        }
-
-        FilteredData = TaxDetailsList;
 
         IsLoading = false;
 
@@ -1779,5 +1937,68 @@ TaxDetailsList?
         await _logs.LogDeveloperError(ex, "Error in SelectParty");
     }
 }
+
+    
+
+    private async Task DateChanged()
+    {
+        if (!string.IsNullOrEmpty(SelectedTopic))
+        {
+            await OnTopicClick(SelectedTopic);
+        }
+    }
+
+//     private void ApplyDetailView()
+// {
+//     if (TaxDetailsList == null)
+//         return;
+
+//         FilteredData = IsDetailView
+//         ? TaxDetailsList.ToList()
+//         : TaxDetailsList
+//             .GroupBy(x => new
+//             {
+//                 InvNo = x.InvNo?.Trim(),
+//                 x.InvType
+//             })
+//             .Select(g => g.First())
+//             .ToList();
+
+//     int slNo = 1;
+
+//     foreach (var item in FilteredData)
+//     {
+//         item.SlNo = slNo++;
+//     }
+// }
+    private void ApplyDetailView()
+    {
+        if (TaxDetailsList == null)
+            return;
+
+        FilteredData = IsDetailView
+            ? TaxDetailsList.ToList()
+            : TaxDetailsList
+                .GroupBy(x => new
+                {
+                    InvNo = x.InvNo?.Trim(),
+                    Topic = x.InvType?.Trim()
+                })
+                .Select(g => g.First())
+                .ToList();
+
+        int slNo = 1;
+
+        foreach (var item in FilteredData)
+        {
+            item.SlNo = slNo++;
+        }
+    }
+
+    private async Task OnDetailViewChanged()
+    {
+        ApplyDetailView();
+        await InvokeAsync(StateHasChanged);
+    }
 
 }

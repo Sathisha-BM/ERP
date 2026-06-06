@@ -330,6 +330,11 @@ else
                                                     <th style="width:60px;">UOM</th>
                                                     <th style="width:120px;">AccQty</th>
                                                     <th style="width:120px;">RejQty</th>
+
+                                                    @if(IsRejectionSelection)
+                                                    {
+                                                        <th style="width:200px;">RejectionCode</th>
+                                                    }
                                                     <th style="width:120px;">Rej. Reason</th>
                                                     <th style="width:120px;">RewQty</th>
                                                     <th style="width:120px;">Rew. Reason</th>
@@ -426,6 +431,35 @@ else
                                                                 <span>@subitem.RejQty</span>
                                                             }
                                                         </td>
+                                                          @if (IsRejectionSelection)
+                                                         {
+                                                             <td>
+                                                                 @if (subitem.IsEditable)
+                                                                 {
+                                                                     <select class="form-select"
+                                                                             @bind="subitem.RejectionId"
+                                                                             @bind:after="() => OnRejectionChanged(subitem)">
+
+                                                                         <option value="">-- Select Rejection --</option>
+
+                                                                         @foreach (var rejection in RejectionMasterVMs)
+                                                                         {
+                                                                             <option value="@rejection.RejectionId">
+                                                                                 @rejection.RejectionCode
+                                                                             </option>
+                                                                         }
+                                                                     </select>
+                                                                 }
+                                                                 else
+                                                                 {
+                                                                     @(RejectionMasterVMs
+                                                                         .FirstOrDefault(x => x.RejectionId == subitem.RejectionId)
+                                                                         ?.RejectionCode ?? "")
+                                                                 }
+                                                             </td>
+              
+              
+                                                         }
 
                                                          <!-- Rej Reason -->
                                                         <td>
@@ -664,6 +698,9 @@ else
     private string ActiveModal = "";
     private string MasterModalTitle = "";
 
+    private bool IsRejectionSelection{ get; set; } = false;
+    private List<RejectionMasterVM> RejectionMasterVMs = new();
+
     #endregion
 
 
@@ -685,6 +722,9 @@ else
             IssueStores = await subConSCNService.GetAllIssueStoresAsync();
             AddStores = await subConSCNService.GetAllAddStoresAsync();
             prodReturnPendingCount= await subConSCNService.GetReturnPendingCountAsync();
+            IsRejectionSelection = await subConSCNService.GetRejectionSelectionEnableAsync();
+            RejectionMasterVMs = await subConSCNService.GetAllRejectionReasonAsync();
+
 
             if (SCNId.HasValue)
             {
@@ -1962,7 +2002,16 @@ else
             isProcessing = false;
         }
     }
+      private void OnRejectionChanged(SubConSCNSubVM subitem)
+     {
+         var selected = RejectionMasterVMs
+             .FirstOrDefault(x => x.RejectionId == subitem.RejectionId);
 
+         if (selected != null)
+         {
+             subitem.RejReason = selected.RejectionDescription;
+         }
+     }
     #endregion
 
 }

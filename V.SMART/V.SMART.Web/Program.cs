@@ -7,9 +7,11 @@ using IQSMART.Shared.BusinessLayer.BusinessService.CashFlowService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IAccountsService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ICashFlowService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IDebitNote_Service;
+using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITaxDetailsReportService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService;
 using IQSMART.Shared.BusinessLayer.BusinessService.MasterService.AccountsService;
 using IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.DebitNote_Service;
+using IQSMART.Shared.BusinessLayer.BusinessService.ReportService.TaxDeatilsReportService;
 using IQSMART.Shared.BusinessLayer.BusinessService.ReportService.TrackReportService;
 using IQSMART.Shared.Repository.AccountsRepository;
 using IQSMART.Shared.Repository.IRepository.IAccountRepository.IPaymentsRepository;
@@ -532,10 +534,12 @@ builder.Services.AddScoped<IViewTallyDCInOutTrackService, ViewTallyDCInOutTrackS
 builder.Services.AddScoped<IPoPendingServices, PoPendingServices>();
 builder.Services.AddScoped<IItemWiseReportService, ItemWiseReportService>();
 builder.Services.AddScoped<IToolCribServices, ToolCribServices>();
+builder.Services.AddScoped<ITaxDetailsService, TaxDetailsService>();
 
 //Stock Analysis
 builder.Services.AddScoped<IStockLedgerReportService, StockLedgerReportService>();
 builder.Services.AddScoped<IStockAnalysisService, StockAnalysisService>();
+builder.Services.AddScoped<IItemModificationReportServices, ItemModificationReportServices>();
 
 //Accounts Service
 
@@ -549,9 +553,10 @@ builder.Services.AddScoped<IServiceBillsService, ServiceBillsService>();
 builder.Services.AddScoped<IPendingBillsService, PendingBillsService>();
 builder.Services.AddScoped<IPaidBillsService, PaidBillsService>();
 builder.Services.AddScoped<IPendingStatementsService, PendingStatementsService>();
+builder.Services.AddScoped<IProfit_LossAccountService, Profit_LossAccountsService>();
 //Confirmation of accounts
 builder.Services.AddScoped<IAccountReportService, AccountReportService>();
-
+builder.Services.AddScoped<IRejectionMasterService, RejectionMasterService>();
 
 // ===============================
 // App Pipeline

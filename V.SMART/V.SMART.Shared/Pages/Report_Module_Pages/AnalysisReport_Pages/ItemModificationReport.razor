@@ -1,0 +1,553 @@
+﻿@page "/ItemModificationReport"
+
+@using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService
+@using IQSMART.Shared.ViewModels.ReportViewModel
+@using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService
+@using IQSMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel.LabourTrackViewModel
+@using static IQSMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel.LabourTrackViewModel.ItemModificationReportVM
+
+
+@inject NavigationManager _navigation
+
+@inject IItemModificationReportServices reportService
+@inject IJSRuntime JS
+@inject IExcelTemplateService excelTemplateService
+@inherits BaseUserRightsComponent
+
+@if (isProcessing)
+{
+    <ProcessingOverlay Visible="@isProcessing" Message="Please wait..." />
+}
+else if (!CanView)
+{
+    <RedirectToLogin />
+    return;
+}
+else
+{
+
+    <div class="container-fluid px-2 px-md-4 mt-4">
+
+        <div class="card shadow-sm border-1">
+
+            <PageHeader TitleText="Item Modification Report"
+                        TitleIcon="bi bi-pencil-square"
+                        Breadcrumbs="@PoBreadcrumbs" />
+
+            <div class="card-body p-4">
+
+
+                <div class="row g-3 mb-4">
+
+                    <!-- FROM DATE -->
+                    <div class="col-md-2">
+                        <label class="form-label fw-bold">From Date</label>
+
+                        <InputDate @bind-Value="fromDate"
+                                   @bind-Value:after="LoadReport"
+                                   class="form-control" />
+                    </div>
+
+                    <!-- TO DATE -->
+                    <div class="col-md-2">
+                        <label class="form-label fw-bold">To Date</label>
+
+                        <InputDate @bind-Value="toDate"
+                                   @bind-Value:after="OnDateChanged"
+                                   class="form-control" />
+                    </div>
+
+                    <!-- REPORT TYPE -->
+                    <div class="col-md-3">
+                        <label class="form-label fw-bold">Report Type</label>
+
+                        <InputRadioGroup @bind-Value="reportType"
+                                         @bind-Value:after="OnReportTypeChanged">
+
+
+                            <div class="d-flex flex-wrap align-items-center gap-3">
+
+                                <div class="form-check">
+                                    <InputRadio TValue="string"
+                                                Value="@("Created")"
+                                                class="form-check-input" />
+                                    <label class="form-check-label ms-1">
+                                        Created
+                                    </label>
+                                </div>
+
+                                <div class="form-check">
+                                    <InputRadio TValue="string"
+                                                Value="@("Modified")"
+                                                class="form-check-input" />
+                                    <label class="form-check-label ms-1">
+                                        Modified
+                                    </label>
+                                </div>
+
+                                <div class="form-check">
+                                    <InputRadio TValue="string"
+                                                Value="@("Deleted")"
+                                                class="form-check-input" />
+                                    <label class="form-check-label ms-1">
+                                        Deleted
+                                    </label>
+                                </div>
+
+                                <div class="form-check">
+                                    <InputRadio TValue="string"
+                                                Value="@("All")"
+                                                class="form-check-input" />
+                                    <label class="form-check-label ms-1">
+                                        All
+                                    </label>
+                                </div>
+
+                            </div>
+
+                        </InputRadioGroup>
+                    </div>
+
+                    <!-- ITEM -->
+                    <div class="col-md-2">
+                        <label class="form-label fw-bold">Item</label>
+
+                        <InputSelect @bind-Value="selectedItemCode"
+                                     @bind-Value:after="LoadReport"
+                                     class="form-select">
+
+                            <option value="">-- All Items --</option>
+
+                            @foreach (var item in itemList)
+                            {
+                                <option value="@item.ItemCode">
+                                    @item.ItemCode - @item.ItemName
+                                </option>
+                            }
+
+                        </InputSelect>
+                    </div>
+
+                    <!-- SEARCH -->
+                    <div class="col-md-2">
+                        <label class="form-label fw-bold">Search</label>
+
+                        <input type="text"
+                               class="form-control"
+                               placeholder="Search..."
+                               @bind="searchText"
+                               @bind:event="oninput" />
+                    </div>
+
+                    <div class="col-md-1">
+
+                        <button class="btn btn-success"
+                                @onclick="ExportToExcel">
+
+                            <i class="bi bi-file-earmark-excel"></i>
+                            Excel
+
+                        </button>
+
+                    </div>
+
+                </div>
+
+                <div class="table-responsive border rounded" style="max-height:600px; overflow-x:auto; overflow-y:auto;">
+
+                    <table class="table table-bordered table-sm mb-0 align-middle" style="min-width:1900px; white-space:nowrap;">
+
+                        <thead class="custom-blue text-center align-middle sticky-top">
+
+                            <tr>
+
+                                <th>Sl No.</th>
+                                <th>Item Code</th>
+                                <th>Item Name</th>
+                                <th>Category</th>
+                                <th>UOM</th>
+                                <th>HSN Code</th>
+                                <th>SAC Code</th>
+                                <th class="text-end">Rate</th>
+                                <th class="text-end">ROL</th>
+                                <th class="text-end">MOL</th>
+                                <th>Specification</th>
+                                <th class="text-end">CGST</th>
+                                <th class="text-end">SGST</th>
+                                <th class="text-end">IGST</th>
+                                <th>Remarks</th>
+
+                                @if (reportType == "Created" || reportType == "All")
+                                {
+                                    <th>Created By</th>
+                                    <th>Created Date</th>
+                                }
+
+                                @if (reportType == "Modified" || reportType == "All")
+                                {
+                                    <th>Modified By</th>
+                                    <th>Modified Date</th>
+                                }
+
+                                @if (reportType == "Deleted" || reportType == "All")
+                                {
+                                    <th>Delete By</th>
+                                    <th>Delete Date</th>
+                                }
+
+                            </tr>
+
+                        </thead>
+
+                        <tbody>
+
+                            @if (FilteredReportList.Any())
+                            {
+                                int slNo = 1;
+
+                                @foreach (var item in FilteredReportList)
+                                {
+                                    <tr>
+
+                                        <td>@slNo</td>
+
+                                        <td>@item.ItemCode</td>
+
+                                        <td>@item.ItemName</td>
+
+                                        <td>@item.CategoryName</td>
+
+                                        <td>@item.MeasureUnit</td>
+
+                                        <td>@item.HSNCode</td>
+
+                                        <td>@item.SACCode</td>
+
+                                        <td class="text-end">
+                                            @(item.Rate?.ToString("0.000"))
+                                        </td>
+
+                                        <td class="text-end">
+                                            @(item.ROL?.ToString("0.000"))
+                                        </td>
+
+                                        <td class="text-end">
+                                            @(item.MOL?.ToString("0.000"))
+                                        </td>
+
+                                        <td>@item.Specification</td>
+
+                                        <td class="text-end">
+                                            @(item.CGST?.ToString("0.000"))
+                                        </td>
+
+                                        <td class="text-end">
+                                            @(item.SGST?.ToString("0.000"))
+                                        </td>
+
+                                        <td class="text-end">
+                                            @(item.IGST?.ToString("0.000"))
+                                        </td>
+
+                                        <td>@item.Remarks</td>
+
+                                        @if (reportType == "Created" || reportType == "All")
+                                        {
+                                            <td>@item.CreatedBy</td>
+
+                                            <td>
+                                                @(item.CreatedDate?.ToString("dd/MM/yyyy"))
+                                            </td>
+                                        }
+
+                                        @if (reportType == "Modified" || reportType == "All")
+                                        {
+                                            <td>@item.ModifiedBy</td>
+
+                                            <td>
+                                                @(item.ModifiedDate?.ToString("dd/MM/yyyy"))
+                                            </td>
+                                        }
+
+                                        @if (reportType == "Deleted" || reportType == "All")
+                                        {
+                                            <td>@item.DeletedBy</td>
+
+                                            <td>
+                                                @(item.ActionDate?.ToString("dd/MM/yyyy"))
+                                            </td>
+                                        }
+
+                                    </tr>
+
+                                    slNo++;
+                                }
+                            }
+                            else
+                            {
+                                <tr>
+
+                                    <td colspan="25"
+                                        class="text-center text-danger fw-bold">
+
+                                        No Records Found
+
+                                    </td>
+
+                                </tr>
+                            }
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+
+            </div>
+
+
+        </div>
+
+    </div>
+
+
+
+    <!-- TABLE -->
+
+    
+
+}
+
+
+
+
+@code
+{
+    protected override string ScreenName => "Item Modification";
+    private DateTime fromDate = DateTime.Today.AddDays(-30);
+
+    private bool isProcessing = true;
+
+    private DateTime toDate = DateTime.Today;
+
+    private string reportType = "Created";
+
+    private string searchText = string.Empty;
+
+    private string selectedItemCode = "";
+
+    private List<ItemModificationReportVM> itemList = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+
+
+        try
+        {
+            await LoadRightsAsync();
+            if (!CanView)
+            {
+                _navigation.NavigateTo("/access-denied");
+                return;
+            }
+            await LoadReport();
+
+        }
+        catch (Exception ex)
+        {
+
+            throw;
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task OnReportTypeChanged()
+    {
+
+
+        await LoadReport();
+    }
+
+    private async Task OnDateChanged()
+    {
+
+
+        await LoadReport();
+    }
+
+    private List<PageHeader.BreadcrumbItem> PoBreadcrumbs = new()
+    {
+        new PageHeader.BreadcrumbItem{Text = "Report"},
+        new PageHeader.BreadcrumbItem { Text = "Analysis Report" },
+        new PageHeader.BreadcrumbItem{Text = "Item Modification Report", IsLast = true}
+    };
+
+    private List<ItemModificationReportVM> reportList = new();
+
+    private async Task LoadReport()
+    {
+        var data = await reportService.GetReport(fromDate, toDate, reportType);
+
+        itemList = data.GroupBy(x => new { x.ItemCode, x.ItemName })
+            .Select(g => g.First()).OrderBy(x => x.ItemName).ToList();
+
+        if (!string.IsNullOrWhiteSpace(selectedItemCode))
+        {
+            data = data.Where(x => x.ItemCode == selectedItemCode).ToList();
+        }
+
+        reportList = data;
+
+        await InvokeAsync(StateHasChanged);
+    }
+
+
+
+    private IEnumerable<ItemModificationReportVM> FilteredReportList => string.IsNullOrWhiteSpace(searchText)
+        ? reportList
+        : reportList.Where(x =>
+
+            (x.ItemCode?.Contains(searchText,
+                StringComparison.OrdinalIgnoreCase) ?? false)
+
+            ||
+
+            (x.ItemName?.Contains(searchText,
+                StringComparison.OrdinalIgnoreCase) ?? false)
+
+            ||
+
+            (x.Rate?.ToString().Contains(searchText) ?? false)
+
+            ||
+
+            (x.CreatedBy?.Contains(searchText,
+                StringComparison.OrdinalIgnoreCase) ?? false)
+
+            ||
+
+            (x.ModifiedBy?.Contains(searchText,
+                StringComparison.OrdinalIgnoreCase) ?? false)
+
+            ||
+
+            (x.DeletedBy?.Contains(searchText,
+                StringComparison.OrdinalIgnoreCase) ?? false)
+
+            ||
+
+            (x.CategoryName?.Contains(searchText,
+                StringComparison.OrdinalIgnoreCase) ?? false)
+
+            ||
+
+            (x.HSNCode?.Contains(searchText,
+                StringComparison.OrdinalIgnoreCase) ?? false)
+
+            ||
+
+            (x.SACCode?.Contains(searchText,
+                StringComparison.OrdinalIgnoreCase) ?? false)
+
+        );
+
+    private async Task ExportToExcel()
+    {
+        try
+        {
+            if (reportList == null || !reportList.Any())
+            {
+                await JS.ToastrWarning("No records available to export.");
+                return;
+            }
+
+            string[] headers =
+            {
+            "Sl No",
+            "Item Code",
+            "Item Name",
+            "Category",
+            "UOM",
+            "HSN Code",
+            "SAC Code",
+            "Rate",
+            "ROL",
+            "MOL",
+            "Specification",
+            "CGST",
+            "SGST",
+            "IGST",
+            "Remarks",
+            "Created By",
+            "Created Date",
+            "Modified By",
+            "Modified Date",
+            "Deleted By",
+            "Deleted Date"
+        };
+
+            int slNo = 1;
+
+            var exportData = reportList.Select(x => new
+            {
+                SlNo = slNo++,
+
+                ItemCode = x.ItemCode ?? "",
+
+                ItemName = x.ItemName ?? "",
+
+                Category = x.CategoryName ?? "",
+
+                UOM = x.MeasureUnit ?? "",
+
+                HSNCode = x.HSNCode ?? "",
+
+                SACCode = x.SACCode ?? "",
+
+                Rate = x.Rate,
+
+                ROL = x.ROL,
+
+                MOL = x.MOL,
+
+                Specification = x.Specification ?? "",
+
+                CGST = x.CGST,
+
+                SGST = x.SGST,
+
+                IGST = x.IGST,
+
+                Remarks = x.Remarks ?? "",
+
+                CreatedBy = x.CreatedBy ?? "",
+
+                CreatedDate =
+                    x.CreatedDate?.ToString("dd/MM/yyyy") ?? "",
+
+                ModifiedBy = x.ModifiedBy ?? "",
+
+                ModifiedDate =
+                    x.ModifiedDate?.ToString("dd/MM/yyyy") ?? "",
+
+                DeletedBy = x.DeletedBy ?? "",
+
+                DeletedDate =
+                    x.ActionDate?.ToString("dd/MM/yyyy") ?? ""
+            }).ToList();
+
+            var fileBytes = await excelTemplateService.CreateTemplateAsync(sheetName: "Item Modification Report", headers: headers, sampleData: exportData);
+
+            var base64 = Convert.ToBase64String(fileBytes);
+            await JS.InvokeVoidAsync("downloadExcelFile", base64, "ItemModificationReport.xlsx");
+        }
+        catch (Exception ex)
+        {
+            await JS.ToastrError($"Export Failed : {ex.Message}");
+        }
+    }
+}

@@ -416,6 +416,11 @@ else
                                                     <th style="width:120px;">Batch No.</th>
                                                     <th style="width:120px;">Heat No.</th>
                                                     <th style="width:120px;">Weight</th>
+
+                                                    @if (IsRejectionSelection)
+                                                    {
+                                                        <th style="width:200px;">RejectionCode</th>
+                                                    }
                                                     <th style="width:200px;">Remarks</th>
                                                     <th style="width:150px;">Cost-Center</th>
                                                     @if (!PurchaseSCNVMs.SCNCancel && (SCNId.HasValue || SCNId > 0))
@@ -641,6 +646,35 @@ else
 
                                                         <td>@subitem.Weight</td>
 
+                                                        @if (IsRejectionSelection)
+                                                        {
+                                                            <td>
+                                                                @if (subitem.IsEditable)
+                                                                {
+                                                                    <select class="form-select"
+                                                                            @bind="subitem.RejectionId"
+                                                                            @bind:after="() => OnRejectionChanged(subitem)">
+
+                                                                        <option value="">-- Select Rejection --</option>
+
+                                                                        @foreach (var rejection in RejectionMasterVMs)
+                                                                        {
+                                                                            <option value="@rejection.RejectionId">
+                                                                                @rejection.RejectionCode
+                                                                            </option>
+                                                                        }
+                                                                    </select>
+                                                                }
+                                                                else
+                                                                {
+                                                                    @(RejectionMasterVMs
+                                                                    .FirstOrDefault(x => x.RejectionId == subitem.RejectionId)
+                                                                    ?.RejectionCode ?? "")
+                                                                                                        }
+                                                            </td>
+
+
+                                                        }
                                                          <!-- Remarks -->
                                                         <td>
                                                             @if (subitem.IsEditable)
@@ -851,6 +885,10 @@ else
     private bool IsGRNModalVisible = false;
     private List<Dictionary<string, object>>? GRNData;
 
+    private bool IsRejectionSelection { get; set; } = false;
+
+    private List<RejectionMasterVM> RejectionMasterVMs = new();
+
     private List<string> GRNColumns = new()
     {
         "PoSubId","GRNSubId","GRN No.","GRN Date","ItemId","Item Code", "Item Name",
@@ -896,6 +934,8 @@ else
 
             DecimalPlaces = await _scnService.GetDecimalPlacesAsync();
             screenCode = await _scnService.GetScreenCodeByScreenNameAsync(ScreenName);
+            IsRejectionSelection = await _scnService.GetRejectionSelectionEnableAsync();
+            RejectionMasterVMs = await _scnService.GetAllRejectionReasonAsync();
 
             if (SCNId.HasValue)
             {
@@ -2643,6 +2683,16 @@ else
         foreach (var item in PurchaseSCNVMs.PurchaseSCNSubVMs)
         {
             item.StockQty = await _scnService.GetStockQtyFromStockManager(item.ItemId.Value, storeId);
+        }
+    }
+    private void OnRejectionChanged(PurchaseSCNSubVM subitem)
+    {
+        var selected = RejectionMasterVMs
+            .FirstOrDefault(x => x.RejectionId == subitem.RejectionId);
+
+        if (selected != null)
+        {
+            subitem.Remark = selected.RejectionDescription;
         }
     }
 

@@ -69,6 +69,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<(bool CanDelete, string Message)> NeedTocheckRejection(int refGRNSubId, decimal rejQty);
 
         Task<List<PurchaseSCNStatusVM>> GetPurchaseSCNsStatusListAsync(string status);
+        Task<bool> GetRejectionSelectionEnableAsync();
+        Task<List<RejectionMasterVM>> GetAllRejectionReasonAsync();
 
     }
 }

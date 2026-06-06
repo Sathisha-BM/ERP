@@ -1071,6 +1071,115 @@ namespace V.SMART.Shared.Migrations
                     b.ToTable("DebitNoteSub");
                 });
 
+            modelBuilder.Entity("IQSMART.Shared.ViewModels.ReportViewModel.TaxDetailsReportViewModel.TaxDetailsVM", b =>
+                {
+                    b.Property<string>("ACKNO")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal?>("CGstRate")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("CustName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal?>("DiscountAmount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("DiscountPercent")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("GSTNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal?>("GrandTotal")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("HSNCode")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal?>("IGstRate")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("IRNNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("InvDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("InvNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("InvType")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ItemCode")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ItemName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal?>("LineCGSTRate")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("LineDiscountAmount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("LineDiscountPercent")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("LineIGSTRate")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("LineSGSTRate")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("MeasureUnit")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("PODate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("PONo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal?>("Qty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("RefDCNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("RefDcDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal?>("SGstRate")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("SlNo")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Specification")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal?>("TotalBasicAmount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("TotalCGSTAmount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("TotalIGSTAmount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("TotalSGSTAmount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("UnitPrice")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.ToTable((string)null);
+
+                    b.ToView(null, (string)null);
+                });
+
             modelBuilder.Entity("IQSMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel.ComboModelVM", b =>
                 {
                     b.Property<int>("Id")
@@ -1117,6 +1226,76 @@ namespace V.SMART.Shared.Migrations
 
                     b.Property<long>("SlNo")
                         .HasColumnType("bigint");
+
+                    b.ToTable((string)null);
+
+                    b.ToView(null, (string)null);
+                });
+
+            modelBuilder.Entity("IQSMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel.LabourTrackViewModel.ItemModificationReportVM", b =>
+                {
+                    b.Property<DateTime?>("ActionDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal?>("CGST")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("CategoryName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("CreatedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("HSNCode")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal?>("IGST")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("ItemCode")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ItemName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal?>("MOL")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("MeasureUnit")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("ModifiedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal?>("ROL")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("Rate")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Remarks")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("SACCode")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal?>("SGST")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<long>("SlNo")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Specification")
+                        .HasColumnType("nvarchar(max)");
 
                     b.ToTable((string)null);
 
@@ -7963,6 +8142,15 @@ namespace V.SMART.Shared.Migrations
                             Required = false,
                             ScreenName = "Sub-Contract DC-Out",
                             Topic = "PO WiseSub-Contract DC Outgoing & Auto Close"
+                        },
+                        new
+                        {
+                            Id = 30,
+                            Description = "When enabled, users are required to select a Rejection Reason from the Rejection Master while entering rejection details.",
+                            Display = "Enable Rejection Reason",
+                            Required = false,
+                            ScreenName = "RejectionMaster",
+                            Topic = "Rejection Reason Selection"
                         });
                 });
 
@@ -8842,6 +9030,34 @@ namespace V.SMART.Shared.Migrations
                             IsPrintRequired = false,
                             ScreenCode = 122,
                             ScreenName = "Stock Position(Internal & External)"
+                        },
+                        new
+                        {
+                            Id = 123,
+                            IsPrintRequired = false,
+                            ScreenCode = 123,
+                            ScreenName = "TaxDetails Report"
+                        },
+                        new
+                        {
+                            Id = 124,
+                            IsPrintRequired = false,
+                            ScreenCode = 124,
+                            ScreenName = "Profit & Loss Accounts"
+                        },
+                        new
+                        {
+                            Id = 125,
+                            IsPrintRequired = false,
+                            ScreenCode = 125,
+                            ScreenName = "Item Modification"
+                        },
+                        new
+                        {
+                            Id = 126,
+                            IsPrintRequired = false,
+                            ScreenCode = 126,
+                            ScreenName = "RejectionMaster"
                         });
                 });
 
@@ -8950,6 +9166,43 @@ namespace V.SMART.Shared.Migrations
                     b.HasIndex("UserId");
 
                     b.ToTable("UserThemePreferences");
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.Data.Master.Rejection_Module.RejectionMaster", b =>
+                {
+                    b.Property<int>("RejectionId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("RejectionId"));
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("ModifiedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("RejectionCode")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<string>("RejectionDescription")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.HasKey("RejectionId");
+
+                    b.ToTable("RejectionMaster");
                 });
 
             modelBuilder.Entity("V.SMART.Shared.Data.OutSourcing.MaterialReq", b =>
@@ -10138,6 +10391,9 @@ namespace V.SMART.Shared.Migrations
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)");
 
+                    b.Property<int?>("RejectionId")
+                        .HasColumnType("int");
+
                     b.Property<string>("Remark")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
@@ -10169,6 +10425,8 @@ namespace V.SMART.Shared.Migrations
                     b.HasIndex("RefGRNSubId");
 
                     b.HasIndex("RefPoSubId");
+
+                    b.HasIndex("RejectionId");
 
                     b.HasIndex("SCNId");
 
@@ -11442,6 +11700,9 @@ namespace V.SMART.Shared.Migrations
                     b.Property<string>("RejReason")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<int?>("RejectionId")
+                        .HasColumnType("int");
+
                     b.Property<string>("Remark")
                         .HasMaxLength(250)
                         .HasColumnType("nvarchar(250)");
@@ -11474,6 +11735,8 @@ namespace V.SMART.Shared.Migrations
                     b.HasIndex("RcSubId");
 
                     b.HasIndex("RefGRNSubId");
+
+                    b.HasIndex("RejectionId");
 
                     b.HasIndex("SCNId");
 
@@ -12779,6 +13042,9 @@ namespace V.SMART.Shared.Migrations
                     b.Property<string>("RejReason")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<int?>("RejectionId")
+                        .HasColumnType("int");
+
                     b.Property<string>("Remark")
                         .HasMaxLength(250)
                         .HasColumnType("nvarchar(250)");
@@ -12811,6 +13077,8 @@ namespace V.SMART.Shared.Migrations
                     b.HasIndex("RcSubId");
 
                     b.HasIndex("RefReturnSubId");
+
+                    b.HasIndex("RejectionId");
 
                     b.HasIndex("SCNId");
 
@@ -13239,6 +13507,9 @@ namespace V.SMART.Shared.Migrations
                     b.Property<string>("RejReason")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<int?>("RejectionId")
+                        .HasColumnType("int");
+
                     b.Property<string>("Remark")
                         .HasMaxLength(250)
                         .HasColumnType("nvarchar(250)");
@@ -13267,6 +13538,8 @@ namespace V.SMART.Shared.Migrations
                     b.HasIndex("ItemId");
 
                     b.HasIndex("RefReturnSubId");
+
+                    b.HasIndex("RejectionId");
 
                     b.HasIndex("SCNId");
 
@@ -15363,6 +15636,9 @@ namespace V.SMART.Shared.Migrations
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)");
 
+                    b.Property<int?>("RejectionId")
+                        .HasColumnType("int");
+
                     b.Property<string>("Remark")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
@@ -15395,6 +15671,8 @@ namespace V.SMART.Shared.Migrations
                     b.HasIndex("ItemId");
 
                     b.HasIndex("RefGRNSubId");
+
+                    b.HasIndex("RejectionId");
 
                     b.HasIndex("SCNId");
 
@@ -18481,6 +18759,9 @@ namespace V.SMART.Shared.Migrations
                     b.Property<string>("JobType")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<int?>("LineNo")
+                        .HasColumnType("int");
+
                     b.Property<string>("MeasureUnit")
                         .HasColumnType("nvarchar(max)");
 
@@ -18584,6 +18865,9 @@ namespace V.SMART.Shared.Migrations
                     b.Property<decimal>("LineIGSTRate")
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<long>("LineNo")
+                        .HasColumnType("bigint");
+
                     b.Property<decimal>("LineSGSTRate")
                         .HasColumnType("decimal(18,2)");
 
@@ -18606,6 +18890,12 @@ namespace V.SMART.Shared.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("RefDCNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("RefPoDate")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("RefPoNo")
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<long>("SlNo")
@@ -20176,6 +20466,44 @@ namespace V.SMART.Shared.Migrations
 
                     b.Property<decimal>("Total")
                         .HasColumnType("decimal(18,2)");
+
+                    b.ToTable((string)null);
+
+                    b.ToView(null, (string)null);
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel.LabourTrackViewModel.ProfitLossMonthlyVM", b =>
+                {
+                    b.Property<string>("MonthName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("MonthNo")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("NetProfit")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.ToTable((string)null);
+
+                    b.ToView(null, (string)null);
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel.LabourTrackViewModel.Profit_LossAccountsVM", b =>
+                {
+                    b.Property<decimal>("AmountLeft")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("AmountRight")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("ParticularsLeft")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ParticularsRight")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
 
                     b.ToTable((string)null);
 
@@ -22087,6 +22415,11 @@ namespace V.SMART.Shared.Migrations
                         .HasForeignKey("RefPoSubId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("V.SMART.Shared.Data.Master.Rejection_Module.RejectionMaster", "RejectionMaster")
+                        .WithMany()
+                        .HasForeignKey("RejectionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("V.SMART.Shared.Data.OutSourcing.PurchaseSCN.PurchaseSCN", "PurchaseSCN")
                         .WithMany("PurchaseSCNSubs")
                         .HasForeignKey("SCNId")
@@ -22102,6 +22435,8 @@ namespace V.SMART.Shared.Migrations
                     b.Navigation("PurchaseGRNSub");
 
                     b.Navigation("PurchaseSCN");
+
+                    b.Navigation("RejectionMaster");
                 });
 
             modelBuilder.Entity("V.SMART.Shared.Data.OutSourcing.Purchase_Invoice.PurchaseInvoice", b =>
@@ -22488,6 +22823,11 @@ namespace V.SMART.Shared.Migrations
                         .HasForeignKey("RefGRNSubId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("V.SMART.Shared.Data.Master.Rejection_Module.RejectionMaster", "RejectionMaster")
+                        .WithMany()
+                        .HasForeignKey("RejectionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("V.SMART.Shared.Data.OutSourcing.SubContractSCN.SubConSCN", "SubConSCN")
                         .WithMany("SubConSCNSubs")
                         .HasForeignKey("SCNId")
@@ -22499,6 +22839,8 @@ namespace V.SMART.Shared.Migrations
                     b.Navigation("Item");
 
                     b.Navigation("PurchPoSub");
+
+                    b.Navigation("RejectionMaster");
 
                     b.Navigation("RouteCardSub");
 
@@ -23129,6 +23471,11 @@ namespace V.SMART.Shared.Migrations
                         .HasForeignKey("RefReturnSubId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("V.SMART.Shared.Data.Master.Rejection_Module.RejectionMaster", "RejectionMaster")
+                        .WithMany()
+                        .HasForeignKey("RejectionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("V.SMART.Shared.Data.Production.ProductionComponent.ProductionSCNComp", "ProductionSCNComp")
                         .WithMany("ProductionSCNCompSubs")
                         .HasForeignKey("SCNId")
@@ -23144,6 +23491,8 @@ namespace V.SMART.Shared.Migrations
                     b.Navigation("ProductionReturnCompSubs");
 
                     b.Navigation("ProductionSCNComp");
+
+                    b.Navigation("RejectionMaster");
 
                     b.Navigation("RouteCardSub");
                 });
@@ -23343,6 +23692,11 @@ namespace V.SMART.Shared.Migrations
                         .HasForeignKey("RefReturnSubId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("V.SMART.Shared.Data.Master.Rejection_Module.RejectionMaster", "RejectionMaster")
+                        .WithMany()
+                        .HasForeignKey("RejectionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("V.SMART.Shared.Data.Production.ProductionSCNAssembly.ProductionSCNAssy", "ProductionSCNAssy")
                         .WithMany("ProductionSCNAssySubs")
                         .HasForeignKey("SCNId")
@@ -23356,6 +23710,8 @@ namespace V.SMART.Shared.Migrations
                     b.Navigation("ProductionReturnAssySubs");
 
                     b.Navigation("ProductionSCNAssy");
+
+                    b.Navigation("RejectionMaster");
                 });
 
             modelBuilder.Entity("V.SMART.Shared.Data.PurchaseAndSubcontract.Purchase_Quote.PurchaseQuote", b =>
@@ -23858,6 +24214,11 @@ namespace V.SMART.Shared.Migrations
                         .HasForeignKey("RefGRNSubId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("V.SMART.Shared.Data.Master.Rejection_Module.RejectionMaster", "RejectionMaster")
+                        .WithMany()
+                        .HasForeignKey("RejectionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("V.SMART.Shared.Data.SalesAndLabour.Labour_SCN.LabourSCN", "LabourSCN")
                         .WithMany("LabourSCNSubs")
                         .HasForeignKey("SCNId")
@@ -23871,6 +24232,8 @@ namespace V.SMART.Shared.Migrations
                     b.Navigation("LabourGRNSub");
 
                     b.Navigation("LabourSCN");
+
+                    b.Navigation("RejectionMaster");
                 });
 
             modelBuilder.Entity("V.SMART.Shared.Data.SalesAndLabour.Leads.Leads", b =>

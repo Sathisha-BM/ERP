@@ -79,6 +79,11 @@ namespace V.SMART.Shared.ViewModels.MfgAndlabourViewModel.LabourSCN_VM
         public bool IsEditable { get; set; } = false;
         public decimal? QtyReceived { get; set; }
         public decimal? UtilQty { get; set; }
+        public int? RejectionId { get; set; }
+
+        public string? RejectionCode { get; set; }
+
+        public string? RejectionDescription { get; set; }
 
 
         //UI Ony isplay 

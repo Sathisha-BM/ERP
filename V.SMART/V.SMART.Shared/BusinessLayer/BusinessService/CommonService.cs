@@ -2346,7 +2346,70 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService
                 throw;
             }
         }
-        
+
+        #endregion
+        #region Rejection Master
+        public async Task<bool> GetRejectionSelectionEnableAsync()
+        {
+            try
+            {
+                return await _unitOfWork.ScreenManagements.GetQueryable()
+                 .AnyAsync(s =>
+                     s.ScreenName == "RejectionMaster" &&
+                     s.Display == "Enable Rejection Reason" &&
+                     s.Required);
+
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, "Error GetRejectionSelectionEnableAsync.");
+                return false;
+            }
+
+        }
+        public async Task<List<RejectionMasterVM>> GetAllRejectionReasonAsync()
+        {
+            try
+            {
+                return await _unitOfWork.RejectionMasters.GetQueryable()
+                    .Where(x => x.IsActive)
+                    .Select(x => new RejectionMasterVM
+                    {
+                        RejectionId = x.RejectionId,
+                        RejectionCode = x.RejectionCode,
+                        RejectionDescription = x.RejectionDescription,
+                        IsActive = x.IsActive
+                    })
+                    .ToListAsync();
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, "Error in GetAllRejectionReasonAsync()");
+                return new List<RejectionMasterVM>();
+            }
+        }
+        public async Task<RejectionMasterVM?> GetRejectionReasonByIdAsync(int? rejectionId)
+        {
+            try
+            {
+
+                return await _unitOfWork.RejectionMasters.GetQueryable()
+                    .Where(x => x.RejectionId == rejectionId)
+                    .Select(x => new RejectionMasterVM
+                    {
+                        RejectionId = x.RejectionId,
+                        RejectionCode = x.RejectionCode,
+                        RejectionDescription = x.RejectionDescription
+                    })
+                    .FirstOrDefaultAsync();
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, "Error in GetAllRejectionReasonAsync()");
+                return null;
+            }
+
+        }
         #endregion
     }
 }

@@ -391,7 +391,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                     }
                 }
 
-
+                await UpdatePendingBalanceAsync(type, null, credit);
 
                 //----------------------------------------------------------------------------
                 // Delete the quotation
@@ -1097,6 +1097,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                         await UpdateCostCenterAsync(subVM.CostId, true, changes);
                     }
 
+                    await UpdatePendingBalanceAsync(type, entity, null);
+
                     changes.AppendLine("CreditNote Created.");
                 }
                 else
@@ -1110,12 +1112,29 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                     if (!string.IsNullOrEmpty(parentChanges))
                         changes.AppendLine("Parent Changes:\n" + parentChanges);
 
+                    var oldEntity = new CreditNote
+                    {
+                        CrId = entity.CrId,
+                        GrandTotal = entity.GrandTotal,
+                        Balance = entity.Balance,
+                        CreditNoteSubs = entity.CreditNoteSubs
+                                        .Select(x => new CreditNoteSub
+                                        {
+                                            CrSubId = x.CrSubId,
+                                            RefInvSubId = x.RefInvSubId,
+                                            LabInvSubId = x.LabInvSubId,
+                                            ExpInvSubId = x.ExpInvSubId,
+                                            CrDrQty = x.CrDrQty,
+                                            RejQty = x.RejQty
+                                        }).ToList()
+                                        };
+
                     _mapper.Map(invoiceVM, entity);
                     entity.ModifiedBy = currentUser;
                     entity.ModifiedDate = now;
                     entity.Balance = invoiceVM.GrandTotal;
                     await HandleChildUpdatesAsync(entity, invoiceVM.CreditNoteSubVMs, changes, screenCode,type);
-
+                    await UpdatePendingBalanceAsync(type, entity, oldEntity);
                     changes.AppendLine("CreditNote Updated.");
                 }
 
@@ -1397,6 +1416,135 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                 throw;
             }
 
+        }
+
+        public async Task UpdatePendingBalanceAsync(string CreditType, CreditNote newItem, CreditNote oldItem)
+        {
+            try
+            {
+                CreditType = CreditType?.ToUpper()?.Trim() ?? "";
+
+                int? invoiceSubId =
+                    newItem?.CreditNoteSubs?
+                        .FirstOrDefault()?.RefInvSubId
+                    ?? newItem?.CreditNoteSubs?
+                        .FirstOrDefault()?.LabInvSubId
+                    ?? newItem?.CreditNoteSubs?
+                        .FirstOrDefault()?.ExpInvSubId
+                    ?? oldItem?.CreditNoteSubs?
+                        .FirstOrDefault()?.RefInvSubId
+                    ?? oldItem?.CreditNoteSubs?
+                        .FirstOrDefault()?.LabInvSubId
+                    ?? oldItem?.CreditNoteSubs?
+                        .FirstOrDefault()?.ExpInvSubId;
+
+                if (invoiceSubId == null || invoiceSubId == 0)
+                    return;
+                switch (CreditType)
+                {
+                    case "LABOUR":
+                        {
+                            var invoiceIds = await (
+                                                from labSub in _unitOfWork.LabInvSubs.GetQueryable()
+                                                join labInv in _unitOfWork.LabInvs.GetQueryable()
+                                                    on labSub.LabInvId equals labInv.LabInvId
+                                                where labSub.LabInvSubId == invoiceSubId
+                                                select labInv.LabInvId
+                                            ).Distinct().ToListAsync();
+
+                            if (!invoiceIds.Any())
+                                return;
+
+                            decimal oldTotal = oldItem?.GrandTotal ?? 0;
+
+                            decimal newTotal = newItem?.GrandTotal ?? 0;
+
+                            decimal delta = newTotal - oldTotal;
+
+                            var invoices = await _unitOfWork.LabInvs
+                                .GetQueryable()
+                                .Where(x => invoiceIds.Contains(x.LabInvId))
+                                .ToListAsync();
+
+                            foreach (var inv in invoices)
+                            {
+                                inv.Balance -= delta;
+
+                                if (inv.Balance < 0)
+                                    inv.Balance = 0;
+
+                                inv.LabInvTally = inv.Balance == 0;
+
+                                await _unitOfWork.LabInvs.UpdateAsync(inv);
+                            }
+
+                            break;
+                        }
+                    case "EXPORT":
+                        {
+                            var invoiceIds = await (
+                                                from expSub in _unitOfWork.ExpInvSubs.GetQueryable()
+                                                join expInv in _unitOfWork.ExpInvs.GetQueryable()
+                                                    on expSub.ExpInvId equals expInv.ExpInvId
+                                                where expSub.ExpInvSubId == invoiceSubId
+                                                select expInv.ExpInvId
+                                            ).Distinct().ToListAsync();
+                            if (!invoiceIds.Any())
+                                return;
+                            decimal oldTotal = oldItem?.GrandTotal ?? 0;
+                            decimal newTotal = newItem?.GrandTotal ?? 0;
+                            decimal delta = newTotal - oldTotal;
+                            var invoices = await _unitOfWork.ExpInvs
+                                .GetQueryable()
+                                .Where(x => invoiceIds.Contains(x.ExpInvId))
+                                .ToListAsync();
+                            foreach (var inv in invoices)
+                            {
+                                inv.Balance -= delta;
+                                if (inv.Balance < 0)
+                                    inv.Balance = 0;
+                                inv.InvTally = inv.Balance == 0;
+                                await _unitOfWork.ExpInvs.UpdateAsync(inv);
+                            }
+                            break;
+                        }
+                    case "SALES":
+                        {
+                            var invoiceIds = await (
+                                                from salesSub in _unitOfWork.MfgInvSubs.GetQueryable()
+                                                join salesInv in _unitOfWork.MfgInvs.GetQueryable()
+                                                    on salesSub.InvId equals salesInv.InvId
+                                                where salesSub.InvId == invoiceSubId
+                                                select salesInv.InvId
+                                            ).Distinct().ToListAsync();
+                            if (!invoiceIds.Any())
+                                return;
+                            decimal oldTotal = oldItem?.GrandTotal ?? 0;
+                            decimal newTotal = newItem?.GrandTotal ?? 0;
+                            decimal delta = newTotal - oldTotal;
+                            var invoices = await _unitOfWork.MfgInvs
+                                .GetQueryable()
+                                .Where(x => invoiceIds.Contains(x.InvId))
+                                .ToListAsync();
+                            foreach (var inv in invoices)
+                            {
+                                inv.Balance -= delta;
+                                if (inv.Balance < 0)
+                                    inv.Balance = 0;
+                                inv.InvTally = inv.Balance == 0;
+                                await _unitOfWork.MfgInvs.UpdateAsync(inv);
+                            }
+                            break;
+                        }
+                }
+
+                await _unitOfWork.SaveAsync();
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Error in UpdatePendingBalanceAsync");
+                throw;
+            }
         }
     }
 }

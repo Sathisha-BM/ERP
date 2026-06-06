@@ -422,6 +422,8 @@ namespace V.SMART.Shared.Repository
         public IServiceBillsRepository ServiceBills { get; private set; }
         public IServiceBillsSubRepository ServiceBillsSubs { get; private set; }
 
+        public IRejectionMasterRepository RejectionMasters { get; private set; }
+
 
         // Reports 
         #region Track Reports
@@ -706,6 +708,8 @@ namespace V.SMART.Shared.Repository
 
             ServiceBills = new ServiceBillsRepository(_db, loggingService, currentUserService);
             ServiceBillsSubs = new ServiceBillsSubRepository(_db, loggingService, currentUserService);
+
+            RejectionMasters = new RejectionMasterRepository(_db, loggingService, currentUserService);
         }
 
         public async Task<int> SaveAsync()

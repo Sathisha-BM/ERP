@@ -18,8 +18,8 @@
          ButtonBootstrapStyle="@(confirmation != "Export" ? "btn-danger" : btnColor)"
          ButtonText="@(confirmation != "Export" ? "Delete" : btnText)"
          Title="@(confirmation != "Export"
-                                        ? "Are you sure you want to delete this Labour Dc In_Out?"
-                                        : ModalTitle)">
+                                                          ? "Are you sure you want to delete this Labour Dc In_Out?"
+                                                          : ModalTitle)">
 </BsModal>
 
 @if (isProcessing)
@@ -126,7 +126,7 @@ else
 
                                         <!-- ALL -->
                                         <button type="button" class="list-group-item list-group-item-action small
-                                                     @(SelectedCustomer?.CustId == 0 ? "bg-info bg-opacity-25 border-info" : "")"
+                                                                     @(SelectedCustomer?.CustId == 0 ? "bg-info bg-opacity-25 border-info" : "")"
                                                 @onclick="() => SelectCustomer(AllCustomer)">
                                             ALL
                                         </button>
@@ -136,7 +136,7 @@ else
                                         {
                                             <button type="button"
                                                     class="list-group-item list-group-item-action small
-                                                                @(SelectedCustomer?.CustId == customer.CustId ? "bg-info bg-opacity-25 border-info" : "")"
+                                                                                        @(SelectedCustomer?.CustId == customer.CustId ? "bg-info bg-opacity-25 border-info" : "")"
                                                     @onclick="() => SelectCustomer(customer)">
 
                                                 @customer.CustName
@@ -160,7 +160,7 @@ else
                                         <!-- ALL -->
                                         <button type="button"
                                                 class="list-group-item list-group-item-action small
-                                                        @(SelectedSupplier?.VendorCode == 0 ? "bg-info bg-opacity-25 border-info" : "")"
+                                                                        @(SelectedSupplier?.VendorCode == 0 ? "bg-info bg-opacity-25 border-info" : "")"
                                                 @onclick="() => SelectSupplier(AllVendor)">
                                             ALL
                                         </button>
@@ -170,7 +170,7 @@ else
                                         {
                                             <button type="button"
                                                     class="list-group-item list-group-item-action small
-                                                                @(SelectedSupplier?.VendorCode == supplier.VendorCode ? "bg-info bg-opacity-25 border-info" : "")"
+                                                                                        @(SelectedSupplier?.VendorCode == supplier.VendorCode ? "bg-info bg-opacity-25 border-info" : "")"
                                                     @onclick="() => SelectSupplier(supplier)">
 
                                                 @supplier.VendorName
@@ -206,7 +206,7 @@ else
                                     <!-- ALL -->
                                     <button type="button"
                                             class="list-group-item list-group-item-action small
-                                                        @(SelectedItem?.ItemId == 0 ? "bg-info bg-opacity-25 border-info" : "")"
+                                                                @(SelectedItem?.ItemId == 0 ? "bg-info bg-opacity-25 border-info" : "")"
                                             @onclick="() => SelectItem(AllItem)">
                                         ALL
                                     </button>
@@ -216,7 +216,7 @@ else
                                     {
                                         <button type="button"
                                                 class="list-group-item list-group-item-action small
-                                                        @(SelectedItem?.ItemId == item.ItemId ? "bg-info bg-opacity-25 border-info" : "")"
+                                                                        @(SelectedItem?.ItemId == item.ItemId ? "bg-info bg-opacity-25 border-info" : "")"
                                                 @onclick="() => SelectItem(item)">
 
                                             @item.ItemCode
@@ -236,40 +236,47 @@ else
                 @if ((CustomerViewTallyInOut != null && CustomerViewTallyInOut.Any()) || (SupplierViewTallyInOut != null && SupplierViewTallyInOut.Any()))
                 {
                     <div class="col-12 mt-3 mb-2">
+
                         <div class="card shadow-sm border-1" style="background: linear-gradient(135deg, #f9f9f9, #ffffff); border: 1px solid #e0e6ed;">
 
                             <div class="card-header bg-primary-subtle text-dark">
 
-                                <div class="d-flex justify-content-between align-items-center">
+                                <div class="card-header bg-primary-subtle text-dark">
 
-                                    <span class="fw-bold fs-6">Tally Dc Item Details</span>
+                                    <div class="d-flex flex-wrap align-items-center gap-2">
 
-                                    <div class="col-6 col-md-2" title="Show / Hide Table Columns">
+                                        <!-- Title -->
+                                        <span class="fw-bold fs-6 me-auto">
+                                            Tally Dc Item Details
+                                        </span>
+
+                                        <!-- Column Menu -->
                                         <ColumnMenu Columns="@(Topic != "SubContract" ? CustomerColumns : SupplierColumns)"
                                                     ScreenName="@ScreenName"
                                                     UserId="@UserName"
-                                                    MaxVisible=int.MaxValue
+                                                    MaxVisible="int.MaxValue"
                                                     OnChanged="HandleColumnChange" />
-                                    </div>
 
-                                    <div class="col-md-2">
-                                        <button class="btn btn-outline-primary btn-sm shadow-sm w-100 w-md-auto"
-                                                @onclick="HandleExport" title="Export Report to Excel">
+                                        <!-- Print -->
+                                        <button class="btn btn-outline-primary btn-sm text-nowrap"
+                                                @onclick="HandleExport"
+                                                title="Export Report to Excel">
                                             <i class="bi bi-printer me-1"></i> Print
                                         </button>
-                                    </div>
 
-                                    <div class="input-group" style="max-width: 250px;">
-                                        <span class="input-group-text bg-white border-end-0">
-                                            <i class="bi bi-search text-muted"></i>
-                                        </span>
+                                        <!-- Search -->
+                                        <div class="input-group" style="width:300px;">
+                                            <span class="input-group-text bg-white">
+                                                <i class="bi bi-search text-muted"></i>
+                                            </span>
 
-                                        <input type="text"
-                                               class="form-control border-start-0"
-                                               placeholder="Search here..."
-                                               value="@searchText"
-                                               @oninput="OnInputChanged"
-                                               title="Filter data by Labour Track, Customer Name, ItemCode, HSN, UOM..." />
+                                            <input type="text"
+                                                   class="form-control"
+                                                   placeholder="Search here..."
+                                                   value="@searchText"
+                                                   @oninput="OnInputChanged" />
+                                        </div>
+
                                     </div>
 
                                 </div>
@@ -278,10 +285,10 @@ else
 
                             <div class="card-body p-2">
 
-                               @*  <div class="table-responsive" style="overflow-x:auto;"> *@
+                                @*  <div class="table-responsive" style="overflow-x:auto;"> *@
                                 <div class="table-responsive border rounded" style="max-height:600px; overflow-x:auto; overflow-y:auto;">
 
-                                    <table class="table table-bordered table-sm mb-0 align-middle"  style="min-width:1900px; white-space:nowrap;">
+                                    <table class="table table-bordered table-sm mb-0 align-middle" style="min-width:1900px; white-space:nowrap;">
 
                                         <thead class="custom-blue text-center align-middle sticky-top">
 
@@ -294,8 +301,9 @@ else
                                                             @col.Title
                                                         </th>
                                                     }
-                                                    
-                                                }else if (Topic == "SubContract")
+
+                                                }
+                                                else if (Topic == "SubContract")
                                                 {
                                                     @foreach (var col in SupplierColumns.Where(x => x.IsVisible))
                                                     {
@@ -304,7 +312,7 @@ else
                                                         </th>
                                                     }
                                                 }
-                                                
+
 
                                             </tr>
 
@@ -415,7 +423,7 @@ else
                                                                         @row.Qty_Out
                                                                         break;
 
-                                                         @*            case "ItemCode_Out":
+                                                                    @*            case "ItemCode_Out":
                                                                         @row.ItemCode_Out
                                                                         break;
 
@@ -442,6 +450,9 @@ else
                                                                     case "Qty":
                                                                         @row.Qty
                                                                         break;
+                                                                    case "Process":
+                                                                        @row.Process
+                                                                        break;
                                                                 }
 
                                                             </td>
@@ -450,7 +461,8 @@ else
                                                     </tr>
                                                 }
 
-                                            }else if (Topic == "SubContract")
+                                            }
+                                            else if (Topic == "SubContract")
                                             {
                                                 @foreach (var row in FilteredTallyInOutSupplierData)
                                                 {
@@ -572,7 +584,7 @@ else
 
 
                                         </tbody>
-                                        
+
 
                                     </table>
 
@@ -754,9 +766,11 @@ else
                     new() { Title="Invoice Date", Field="InvDate", Width="130px" },
 
                     new() { Title="Invoice Qty", Field="Qty", Width="120px", Align="text-end" },
+
+                    new() { Title="Process", Field="Process", Width="120px" },
                 };
             }
-            else if(Topic == "SubContract")
+            else if (Topic == "SubContract")
             {
                 SupplierColumns = new List<GridColumn>
                 {
@@ -873,7 +887,8 @@ else
             {
                 CustomerColumns = updated;
 
-            }else if(Topic == "SubContract")
+            }
+            else if (Topic == "SubContract")
             {
                 SupplierColumns = updated;
             }
@@ -938,20 +953,20 @@ else
         s.RefDcNo.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
 
        (!string.IsNullOrEmpty(s.RefDcDate) &&
-        s.RefDcDate.Contains(searchText, StringComparison.OrdinalIgnoreCase))||
+        s.RefDcDate.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
 
        (!string.IsNullOrEmpty(s.SCNNo) &&
         s.SCNNo.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
 
        (!string.IsNullOrEmpty(s.SCNDate) &&
-        s.SCNDate.Contains(searchText, StringComparison.OrdinalIgnoreCase))||
+        s.SCNDate.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
 
 
        (!string.IsNullOrEmpty(s.PONo) &&
         s.PONo.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
 
        (!string.IsNullOrEmpty(s.PODate) &&
-        s.PODate.Contains(searchText, StringComparison.OrdinalIgnoreCase))||
+        s.PODate.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
 
 
        (!string.IsNullOrEmpty(s.DcNoOut) &&
@@ -965,8 +980,10 @@ else
         s.InvoiceNo.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
 
        (!string.IsNullOrEmpty(s.InvDate) &&
-        s.InvDate.Contains(searchText, StringComparison.OrdinalIgnoreCase)) 
+        s.InvDate.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
 
+        (!string.IsNullOrEmpty(s.Process) &&
+        s.Process.Contains(searchText, StringComparison.OrdinalIgnoreCase))
 
         //  (!string.IsNullOrEmpty(s.ItemCode_Out) &&
         // s.ItemCode_Out.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
@@ -1218,11 +1235,12 @@ else
         if (string.IsNullOrWhiteSpace(searchText))
             return;
 
-        if (CustomerViewTallyInOut is null || !CustomerViewTallyInOut.Any() && Topic=="Sales")
+        if (CustomerViewTallyInOut is null || !CustomerViewTallyInOut.Any() && Topic == "Sales")
         {
             await _JS.ToastrWarning("No data available to search.");
             return;
-        }else if (SupplierViewTallyInOut is null || !SupplierViewTallyInOut.Any() && Topic=="SubContract")
+        }
+        else if (SupplierViewTallyInOut is null || !SupplierViewTallyInOut.Any() && Topic == "SubContract")
         {
             await _JS.ToastrWarning("No data available to search.");
             return;

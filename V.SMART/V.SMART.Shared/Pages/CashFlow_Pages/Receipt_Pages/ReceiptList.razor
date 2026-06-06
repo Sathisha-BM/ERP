@@ -131,7 +131,7 @@ else
                                                 <PropertyColumn Title="ReceiptId" Property="@(c => c.ReceiptId)" Sortable="true" />
                                                 break;
                                             case "ReceiptNo":
-                                                <PropertyColumn Title="Receipt No." Property="@(c => c.ReceiptNo)" Sortable="true" />
+                                                <PropertyColumn Title="Receipt No." Property="@(c => $"{c.ReceiptNo}{c.Suffix ?? string.Empty}")" Sortable="true" />
                                                 break;
                                             case "ReceiptDate":
                                                 <PropertyColumn Title="Receipt Date" Property="@(c => c.ReceiptDate)" Format="dd/MM/yyyy" />
@@ -140,10 +140,10 @@ else
                                                 <PropertyColumn Title="Suffix" Property="@(c => c.Suffix)" />
                                                 break;
                                             case "PayFromRefCode":
-                                                <PropertyColumn Title="Vendor ID" Property="@(c => c.PayFromRefCode)" Sortable="true" />
+                                                <PropertyColumn Title="Cust ID" Property="@(c => c.PayFromRefCode)" Sortable="true" />
                                                 break;
                                           case "PayFromName":
-                                               <PropertyColumn Title="Vendor Name" Property="@(c => c.PayFromName ?? string.Empty)" />
+                                               <PropertyColumn Title="Customer Name" Property="@(c => c.PayFromName ?? string.Empty)" />
                                                 break;
                                             case "InComeName":
                                                 <PropertyColumn Title="InComeName" Property="@(c => c.InComeName)" />

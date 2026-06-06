@@ -415,16 +415,18 @@ else
                                                     <th style="width:120px;">Qty Received</th>
                                                     <th style="width:120px;">Accept Qty</th>
                                                     <th style="width:120px;">Reject Qty</th>
-                                                     @if (ParameterRequired)
-                                                     {
-                                                         <th style="width:120px;">Parameter</th>
-                                                     }
+                                                      
                                                     <th style="width:120px;">Rework Qty</th>
                                                     @if(LabourSCNVMs.SCNId>0)
                                                     {
                                                        <th style="width:100px;">Bal Qty</th>
                                                     }
                                                     <th style="width:100px;">Stock Qty</th>
+                                                      @if(IsRejectionSelection)
+                                                    {
+                                                        <th style="width:200px;">RejectionCode</th>
+                                                    }
+                                                      <th style="width:200px;">Remarks</th>
                                                     <th style="width:100px;">Qty To Stock</th>
                                                     <th style="width:120px;">Unit Price</th>
                                                     <th style="width:120px;">Ref GRN No.</th>
@@ -436,12 +438,7 @@ else
                                                     <th style="width:120px;">Batch No.</th>
                                                     <th style="width:120px;">Heat No.</th>
                                                     <th style="width:120px;">Weight</th>
-                                                    @if(!ParameterRequired)
-                                                    {
-                                                        <th style="width:200px;">Remarks</th>
-                                                    }
-                                                    
-
+                                                  
                                                     <th style="width:150px;">Cost-Center</th>
                                              
                                                     <th style="width:170px;">Category</th>
@@ -553,27 +550,6 @@ else
                                                             }
                                                         </td>
 
-                                                          @if (ParameterRequired)
-                                                          {
-                                                              @if (subitem.IsEditable)
-                                                              {
-                                                                  <td>
-                                                                      <select class="form-select" @bind=subitem.Remark>
-                                                                          <option value="">select</option>
-                                                                          <option value="Dents">Dents</option>
-                                                                          <option value="Rust">Rust</option>
-                                                                          <option value="Scratches">Scratches</option>
-                                                                          <option value="Shortage">Shortage</option>
-                                                                          <option value="Excess">Excess</option>
-
-                                                                      </select>
-                                                                  </td>
-                                                              }
-                                                              else
-                                                              {
-                                                                  <td>@subitem.Remark</td> 
-                                                              }
-                                                          }
 
                                                          <td>
 
@@ -605,7 +581,55 @@ else
                                                         <td>
                                                             <span class="text-danger">@subitem.StockQty?.ToString("0.###")</span>
                                                         </td>
+                                                          @if (IsRejectionSelection)
+                                                          {
+                                                              <td>
+                                                                  @if (subitem.IsEditable)
+                                                                  {
+                                                                      <select class="form-select"
+                                                                              @bind="subitem.RejectionId"
+                                                                              @bind:after="() => OnRejectionChanged(subitem)">
 
+                                                                          <option value="">-- Select Rejection --</option>
+
+                                                                          @foreach (var rejection in RejectionMasterVMs)
+                                                                          {
+                                                                              <option value="@rejection.RejectionId">
+                                                                                  @rejection.RejectionCode
+                                                                              </option>
+                                                                          }
+                                                                      </select>
+                                                                  }
+                                                                  else
+                                                                  {
+                                                                      @(RejectionMasterVMs
+                                                                          .FirstOrDefault(x => x.RejectionId == subitem.RejectionId)
+                                                                          ?.RejectionCode ?? "")
+                                                                  }
+                                                              </td>
+           
+           
+                                                          }
+                                                           <!-- Remarks -->
+                                                        
+                                                   
+
+                                                            <td>
+                                                                @if (subitem.IsEditable)
+                                                                {
+                                                                    <InputTextArea @bind-Value="subitem.Remark"
+                                                                                    class="form-control form-control-sm"
+                                                                                    placeholder="Enter Remarks" 
+                                                                                    rows ="1"/>
+                                                                    <ValidationMessage For="@(() => subitem.Remark)" />
+                                                                }
+                                                                else
+                                                                {
+                                                                    @subitem.Remark
+                                                                }
+                                                            </td>
+                                                        
+                                                         
                                                         <td>
                                                             <span>@subitem.QtyConvert?.ToString("0.###")</span>
                                                         </td>
@@ -694,27 +718,7 @@ else
 
                                                          <td>@subitem.Weight</td>
 
-                                                         <!-- Remarks -->
                                                         
-                                                        @if(!ParameterRequired)
-                                                        {
-
-                                                            <td>
-                                                                @if (subitem.IsEditable)
-                                                                {
-                                                                    <InputTextArea @bind-Value="subitem.Remark"
-                                                                                    class="form-control form-control-sm"
-                                                                                    placeholder="Enter Remarks" 
-                                                                                    rows ="1"/>
-                                                                    <ValidationMessage For="@(() => subitem.Remark)" />
-                                                                }
-                                                                else
-                                                                {
-                                                                    @subitem.Remark
-                                                                }
-                                                            </td>
-                                                        }
-                                                         
 
                                                         <!-- Cost Center -->
                                                         <td>
@@ -1003,6 +1007,10 @@ else
         new PageHeader.BreadcrumbItem { Text = "Store Credit Note", IsLast = true }
     };
 
+    private bool IsRejectionSelection{ get; set; } = false;
+
+    private List<RejectionMasterVM> RejectionMasterVMs = new();
+
     #region Initialization
     protected override async Task OnInitializedAsync()
     {
@@ -1018,6 +1026,8 @@ else
              ParameterRequired=await _scnService.GetParamemterLisAsync();
             DecimalPlaces = await _scnService.GetDecimalPlacesAsync();
             screenCode = await _scnService.GetScreenCodeByScreenNameAsync(ScreenName);
+             IsRejectionSelection = await _scnService.GetRejectionSelectionEnableAsync();
+            RejectionMasterVMs = await _scnService.GetAllRejectionReasonAsync();
 
             if (SCNId.HasValue)
             {
@@ -2851,4 +2861,15 @@ else
             isProcessing = false;
         }
     }
+
+      private void OnRejectionChanged(LabourSCNSubVM subitem)
+      {
+          var selected = RejectionMasterVMs
+              .FirstOrDefault(x => x.RejectionId == subitem.RejectionId);
+
+          if (selected != null)
+          {
+              subitem.Remark = selected.RejectionDescription;
+          }
+      }
 }

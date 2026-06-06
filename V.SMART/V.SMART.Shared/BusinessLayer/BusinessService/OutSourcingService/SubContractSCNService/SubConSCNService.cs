@@ -65,9 +65,13 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
 
             public async Task<Companydetails?> GetCompanyDetailsAsync()
                 => await _commonService.GetCompanyDetailsAsync();
+        public async Task<bool> GetRejectionSelectionEnableAsync()
+              => await _commonService.GetRejectionSelectionEnableAsync();
+        public async Task<List<RejectionMasterVM>> GetAllRejectionReasonAsync()
+             => await _commonService.GetAllRejectionReasonAsync();
 
-            //Stock
-            public async Task<Dictionary<int, decimal>> GetStockForItemsAsync(IEnumerable<int> itemIds, int storeId)
+        //Stock
+        public async Task<Dictionary<int, decimal>> GetStockForItemsAsync(IEnumerable<int> itemIds, int storeId)
             {
                 return await _stockManagerService.GetStockForItemsAsync(itemIds, storeId);
             }

@@ -7,9 +7,11 @@ using IQSMART.Shared.BusinessLayer.BusinessService.CashFlowService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IAccountsService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ICashFlowService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IDebitNote_Service;
+using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITaxDetailsReportService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService;
 using IQSMART.Shared.BusinessLayer.BusinessService.MasterService.AccountsService;
 using IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.DebitNote_Service;
+using IQSMART.Shared.BusinessLayer.BusinessService.ReportService.TaxDeatilsReportService;
 using IQSMART.Shared.BusinessLayer.BusinessService.ReportService.TrackReportService;
 using IQSMART.Shared.Repository.AccountsRepository;
 using IQSMART.Shared.Repository.IRepository.IAccountRepository.IPaymentsRepository;
@@ -208,7 +210,7 @@ namespace V.SMART
             //    options.UseSqlServer("Server=154.61.76.112,1533;Database=IQSmartDb_Master;User Id=bspl;Password=U^b1p7j61;TrustServerCertificate=True;MultipleActiveResultSets=true;"));
 
             builder.Services.AddDbContext<MasterDbContext>(options =>
-                options.UseSqlServer("Server=BSPLSERVER\\SQLEXPRESS;Database=IQSmartDb_Master;User Id=sa;Password=aDMIN@123;TrustServerCertificate=True;MultipleActiveResultSets=true;"));
+                options.UseSqlServer("Server=DESKTOP-R60MNGC\\SQLEXPRESS;Database=IQSmartDb_Master;User Id=sa;Password=aDMIN@123;TrustServerCertificate=True;MultipleActiveResultSets=true;"));
 
             //builder.Services.AddDbContext<MasterDbContext>(options =>
             //    options.UseSqlServer("Server=VK-7-HP\\SQLEXPRESS;Database=IQSmartDb_Master;User Id=sa;Password=aDMIN@123;TrustServerCertificate=True;MultipleActiveResultSets=true;"));
@@ -533,9 +535,11 @@ namespace V.SMART
             builder.Services.AddScoped<IViewTallyDCInOutTrackService, ViewTallyDCInOutTrackService>();
             builder.Services.AddScoped<IPoPendingServices, PoPendingServices>();
             builder.Services.AddScoped<IItemWiseReportService, ItemWiseReportService>();
+            builder.Services.AddScoped<ITaxDetailsService, TaxDetailsService>();
             //Stock Analysis
             builder.Services.AddScoped<IStockLedgerReportService, StockLedgerReportService>();
             builder.Services.AddScoped<IStockAnalysisService, StockAnalysisService>();
+            builder.Services.AddScoped<IItemModificationReportServices, ItemModificationReportServices>();
 
             //Accounts Service
 
@@ -549,8 +553,9 @@ namespace V.SMART
             builder.Services.AddScoped<IPendingBillsService, PendingBillsService>();
             builder.Services.AddScoped<IPaidBillsService, PaidBillsService>();
             builder.Services.AddScoped<IPendingStatementsService, PendingStatementsService>();
+            builder.Services.AddScoped<IProfit_LossAccountService, Profit_LossAccountsService>();
             builder.Services.AddScoped<IAccountReportService, AccountReportService>();//Confirmation of accounts
-
+            builder.Services.AddScoped<IRejectionMasterService, RejectionMasterService>();
 
             // =========================
             // Blazor / UI

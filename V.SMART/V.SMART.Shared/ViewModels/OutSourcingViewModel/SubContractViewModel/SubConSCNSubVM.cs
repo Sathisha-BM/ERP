@@ -76,6 +76,12 @@ namespace V.SMART.Shared.ViewModels.OutSourcingViewModel.SubContractViewModel
         [StringLength(250, ErrorMessage = "Remarks cannot exceed 250 characters.")]
         public string? Remark { get; set; }
 
+        public int? RejectionId { get; set; }
+
+        public string? RejectionCode { get; set; }
+
+        public string? RejectionDescription { get; set; }
+
         // 🔹 UI Helpers
         public bool IsEditable { get; set; } = true;
     }

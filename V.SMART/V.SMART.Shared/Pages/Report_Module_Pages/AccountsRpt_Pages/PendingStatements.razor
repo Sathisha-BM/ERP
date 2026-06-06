@@ -48,13 +48,13 @@
 
     .hero-section {
         background: linear-gradient(135deg, #4c1d95, #7c3aed, #0f766e);
-        padding: 30px 35px;
-        border-radius: 24px;
+        padding: 10px 10px;
+        border-radius: 16px;
         color: white;
         display: flex;
         justify-content: space-between;
         align-items: center;
-        margin-bottom: 28px;
+        margin-bottom: 12px;
         overflow: hidden;
         position: relative;
         box-shadow: 0 18px 40px rgba(109, 40, 217, 0.25);
@@ -71,19 +71,22 @@
             right: -80px;
         }
 
-        .hero-section h1 {
+        .hero-section h5 {
             margin: 0;
-            font-size: 32px;
-            font-weight: 800;
+            font-size: 20px;
+            font-weight: 500;
             font-family: Georgia, serif;
             letter-spacing: 0.5px;
         }
 
         .hero-section p {
-            margin-top: 8px;
+            margin-top: 6px;
             opacity: 0.92;
-            font-size: 15px;
+            font-size: 12px;
         }
+
+    
+
 
     /* FILTER CARD */
 
@@ -93,7 +96,7 @@
         padding: 24px;
         box-shadow: 0 4px 18px rgba(15,23,42,0.06);
         border: 1px solid var(--border);
-        margin-bottom: 24px;
+        margin-bottom: 12px;
     }
 
     /* FORM */
@@ -131,7 +134,7 @@
     }
 
     .filter-heading {
-        font-size: 18px;
+        font-size: 16px;
         font-weight: 700;
         color: #334155;
         margin-bottom: 12px;
@@ -151,6 +154,7 @@
         justify-content: flex-end;
         gap: 32px;
         flex-wrap: wrap;
+        font-family: Georgia, serif;
     }
 
     /* RADIO ITEM */
@@ -161,7 +165,7 @@
         gap: 8px;
         margin: 0;
         cursor: pointer;
-        font-size: 20px;
+        font-size: 16px;
         font-weight: 600;
         color: #1e293b;
         white-space: nowrap;
@@ -202,7 +206,7 @@
 
     .table-card {
         background: white;
-        border-radius: 22px;
+        border-radius: 20px;
         padding: 22px;
         box-shadow: 0 4px 18px rgba(15,23,42,0.06);
         border: 1px solid var(--border);
@@ -214,7 +218,7 @@
         display: flex;
         justify-content: space-between;
         align-items: center;
-        margin-bottom: 20px;
+        margin-bottom: 10px;
     }
 
     .table-title {
@@ -233,7 +237,7 @@
     }
 
         .custom-table thead {
-            background: linear-gradient(135deg,#2563eb,#3b82f6);
+            background: linear-gradient(135deg, #2f5d9f, #4a90e2);
             color: white;
         }
 
@@ -247,7 +251,7 @@
         .custom-table td {
             padding: 18px;
             border-bottom: 1px solid #eef2f7;
-            font-size: 15px;
+            font-size: 10px;
             color: #334155;
         }
 
@@ -362,7 +366,7 @@
             font-size: 15px;
         }
 
-        .page-title {
+        .page-title { 
             font-size: 30px;
         }
 
@@ -396,14 +400,10 @@ else
 
                 <!-- PAGE TITLE -->
 
-               @*  <div class="page-title">
-                    Pending Statements
-                </div> *@
-              
                 <div class="hero-section">
 
                     <div>
-                        <h1>Pending Statement</h1>
+                        <h5>Pending Statement</h5>
                         <p>Track all Total Pending Statements  with smart filtering & analytics</p>
                     </div>
 
@@ -414,80 +414,6 @@ else
 
                 </div>
                
-                <!-- RADIO FILTER -->
-
-              @*   <div class="filter-card">
-
-                    <div class="top-filter-layout">
-
-                        <!-- LEFT SIDE -->
-
-                        <div class="row align-items-end g-3">
-
-                            <!-- From Date -->
-                            <div class="col-12 col-md-2">
-                                <div class="filter-item">
-                                    <label class="form-label">From Date</label>
-                                    <input type="date"
-                                           @bind="FromDate"
-                                           class="form-control" />
-                                </div>
-                            </div>
-
-                            <!-- To Date -->
-                            <div class="col-12 col-md-2">
-                                <div class="filter-item">
-                                    <label class="form-label">To Date</label>
-                                    <input type="date"
-                                           @bind="ToDate"
-                                           class="form-control" />
-                                </div>
-                            </div>
-
-                            <!-- Topic Section -->
-                            <div class="col-12 col-md-8">
-
-                                <div class="d-flex align-items-center gap-4 flex-wrap">
-
-                                    <div class="filter-heading mb-0">
-                                        Select Topic
-                                    </div>
-
-                                    <InputRadioGroup TValue="string"
-                                                     Value="@SelectedType"
-                                                     ValueChanged="@OnPartyTypeChanged"
-                                                     ValueExpression="() => SelectedType">
-
-                                        <div class="radio-wrapper d-flex align-items-center gap-4">
-
-                                            <label class="radio-item d-flex align-items-center gap-2 mb-0">
-                                                <InputRadio Value="@("Customer")" />
-                                                <span>Customer</span>
-                                            </label>
-
-                                            <label class="radio-item d-flex align-items-center gap-2 mb-0">
-                                                <InputRadio Value="@("Supplier")" />
-                                                <span>Supplier</span>
-                                            </label>
-
-                                            <label class="radio-item d-flex align-items-center gap-2 mb-0">
-                                                <InputRadio Value="@("Vendor")" />
-                                                <span>Vendor</span>
-                                            </label>
-
-                                        </div>
-
-                                    </InputRadioGroup>
-
-                                </div>
-
-                            </div>
-
-                        </div>
-                    </div>
-
-                </div> *@
-
                 <div class="filter-card">
 
                     <div class="top-filter-layout">
@@ -570,20 +496,12 @@ else
 
                     <div class="table-header">
 
-                        <h2>
+                        <h5 class="text-primary fw-bold">
                             <i class="bi bi-receipt-cutoff me-2"></i>
                             Pending Statement List
-                        </h2>
+                        </h5>
 
-                       @*  <div class="action-buttons">
-
-                         
-                            <button class="action-btn">
-                                Print
-                            </button>
-
-                        </div> *@
-
+                      
                         <button class="custom-print-btn"
                                 @onclick="OnPrintPendingTrack">
 
@@ -594,17 +512,20 @@ else
 
                     </div>
 
-                    <div class="table-responsive">
+                    <div class="table-responsive border rounded" style="max-height:600px; overflow-x:auto; overflow-y:auto;">
 
-                        <table class="custom-table">
+                        <table class="table table-bordered table-sm mb-0 align-middle" style="white-space:nowrap;">
 
-                            <thead>
+                            <thead class="custom-blue text-center align-middle sticky-top">
 
                                 <tr>
-                                 
+
+                                    <th>Sl No.</th>
                                     <th>PartyName</th>
-                                    <th>Total Invoice Amount</th>
-                                    <th>Balance</th>
+                                  @*   <th>Total Invoice Amount</th>
+                                    <th>Balance</th> *@
+                                    <th class="text-end">Total Invoice Amount</th>
+                                    <th class="text-end">Balance</th>
                                     
                                 </tr>
 
@@ -614,11 +535,15 @@ else
 
                                 @if (PendingStatementsList != null && PendingStatementsList.Any())
                                 {
+                                    i = 1;
                                     @foreach (var item in PendingStatementsList)
                                     {
                                         <tr>
 
-                                            <td>@item.PartyName</td>
+                                            <td class="fw-bold ">@i</td>
+                                            <td class="text-dark small">
+                                                @item.PartyName
+                                            </td>
 
                                             <td class="balance-amount">
                                                 ₹ @item.Total
@@ -629,10 +554,8 @@ else
                                                 ₹ @item.PendingBalance
                                             </td>
 
-                                           
-
-                                         
                                         </tr>
+                                        i++;
                                     }
                                 }
                                 else
@@ -705,67 +628,6 @@ else
 
                     </div>
 
-                   @*  <div class="summary-container">
-
-                        <!-- Total Vendors -->
-                        <div class="summary-box">
-
-                            <div class="summary-icon vendors-icon">
-                                <i class="bi bi-buildings"></i>
-                            </div>
-
-                            <div>
-                                <div class="summary-title vendors-text">
-                                    Total Vendors
-                                </div>
-
-                                <div class="summary-value">
-                                    @PendingStatementsList.Select(x => x.PartyName).Distinct().Count()
-                                </div>
-                            </div>
-
-                        </div>
-
-
-                        <!-- Total Purchase Pending -->
-                        <div class="summary-box">
-
-                            <div class="summary-icon purchase-icon">
-                                <i class="bi bi-cart-check"></i>
-                            </div>
-
-                            <div>
-                                <div class="summary-title purchase-text">
-                                    Total Purchase Pending
-                                </div>
-
-                                <div class="summary-value">
-                                    ₹ @PendingStatementsList.Sum(x => x.PendingBalance).ToString("N2")
-                                </div>
-                            </div>
-
-                        </div>
-
-                        <!-- Grand Total -->
-                        <div class="summary-box">
-
-                            <div class="summary-icon total-icon">
-                                <i class="bi bi-cash-stack"></i>
-                            </div>
-
-                            <div>
-                                <div class="summary-title total-text">
-                                    Grand Total
-                                </div>
-
-                                <div class="summary-value">
-                                    ₹ @PendingStatementsList.Sum(x => x.Total).ToString("N2")
-                                </div>
-                            </div>
-
-                        </div>
-
-                    </div> *@
 
                 </div>
 
@@ -793,6 +655,7 @@ else
     public DateTime? ToDate { get; set; }
 
     private string? UserName;
+    private int i = 0;
 
     private List<PageHeader.BreadcrumbItem> PendingStatementBreadcrumbs = new()
     {

@@ -39,6 +39,7 @@ namespace V.SMART.Shared.ViewModels.PlanningViewModel.JobOrderViewModel
         public DateTime? RefPODate { get; set; }
         public int? RefPoId { get; set; }
         public int? RefPoSubId { get; set; }
+        public int? LineNo { get; set; }
 
 
         [Precision(18, 3)]

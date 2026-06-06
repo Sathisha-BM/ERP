@@ -274,7 +274,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
                     .Include(q => q.JobOrderSubs).ThenInclude(s => s.CostCenter)
                     .Include(q => q.Customer)
                     .Include(q => q.AssyItem)
-                    .Include(q => q.MfgPo)
+                    .Include(q => q.MfgPo).ThenInclude(s=>s.MfgPoSubs)
                     .Include(q => q.Staff)
                     .FirstOrDefaultAsync(q => q.JobId == jobId);
 

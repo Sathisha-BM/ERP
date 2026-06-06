@@ -1113,7 +1113,7 @@ else
 @code
 {
 
-    #region Parameters & Properties
+        #region Parameters & Properties
 
     protected override string ScreenName => "Sub-Contract DC-Out";
 
@@ -1543,12 +1543,20 @@ else
 
                 var maxAllowedQtyExisting = original.Qty + extraAllowedQty;
 
-                if (newQty > maxAllowedQtyExisting)
+                if (SubVM.RefPoSubId > 0 || SubVM.RcSubId > 0)
                 {
-                    SubVM.Qty = maxAllowedQtyExisting;
-                    SubVM.BalQty = maxAllowedQtyExisting - alreadyTransacted;
+                    if (newQty > maxAllowedQtyExisting)
+                    {
+                        SubVM.Qty = maxAllowedQtyExisting;
+                        SubVM.BalQty = maxAllowedQtyExisting - alreadyTransacted;
 
-                    await _JS.ToastrWarning($"Qty cannot be greater than {maxAllowedQtyExisting}.");
+                        await _JS.ToastrWarning($"Qty cannot be greater than {maxAllowedQtyExisting}.");
+                    }
+                    else
+                    {
+                        SubVM.Qty = newQty;
+                        SubVM.BalQty = newQty - alreadyTransacted;
+                    }
                 }
                 else
                 {

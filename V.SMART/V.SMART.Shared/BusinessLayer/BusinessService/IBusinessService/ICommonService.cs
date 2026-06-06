@@ -245,6 +245,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService
         Task<string> GetBasicDirectory();
 
         Task<IEnumerable<T>> ExecuteStatusSPAsync<T>(string spName, string? status) where T : class;
+        Task<bool> GetRejectionSelectionEnableAsync();
+        Task<List<RejectionMasterVM>> GetAllRejectionReasonAsync();
+        Task<RejectionMasterVM?> GetRejectionReasonByIdAsync(int? rejectionId);
 
     }
 }

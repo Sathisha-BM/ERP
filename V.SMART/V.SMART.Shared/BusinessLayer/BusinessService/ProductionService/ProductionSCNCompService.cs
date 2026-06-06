@@ -85,6 +85,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
         //Screen
         public async Task<int> GetScreenCodeByScreenNameAsync(string screenName)
             => await _commonService.GetScreenCodeByScreenNameAsync(screenName);
+        public async Task<List<RejectionMasterVM>> GetAllRejectionReasonAsync()
+            => await _commonService.GetAllRejectionReasonAsync();
+
+        public async Task<bool> GetRejectionSelectionEnableAsync()
+            => await _commonService.GetRejectionSelectionEnableAsync();
 
 
 

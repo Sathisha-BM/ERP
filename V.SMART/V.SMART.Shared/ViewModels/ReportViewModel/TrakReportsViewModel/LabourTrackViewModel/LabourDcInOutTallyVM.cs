@@ -59,5 +59,7 @@ namespace V.SMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel.LabourT
         public string? InvDate { get; set; }
         public decimal Qty { get; set; }
         public string? BatchNo { get; set; }
+
+        public string? Process { get; set; }
     }
 }

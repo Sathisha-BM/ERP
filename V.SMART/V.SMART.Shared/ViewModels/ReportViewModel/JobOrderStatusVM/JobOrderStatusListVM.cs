@@ -20,6 +20,7 @@ namespace V.SMART.Shared.ViewModels.ReportViewModel.JobOrderStatusVM
 
         public string? Customer { get; set; }
 
+        public int? LineNo { get; set; }
         public string? Assembly { get; set; }
 
         public string? SubAssembly { get; set; }

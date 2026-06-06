@@ -10,6 +10,7 @@ using System.ComponentModel.DataAnnotations.Schema;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.Data.Master.Rejection_Module;
 
 namespace V.SMART.Shared.Data.OutSourcing.PurchaseSCN
 {
@@ -88,6 +89,11 @@ namespace V.SMART.Shared.Data.OutSourcing.PurchaseSCN
 
         [MaxLength(30)]
         public string? BatchNo { get; set; }
+
+        public int? RejectionId { get; set; }
+
+        [ForeignKey(nameof(RejectionId))]
+        public virtual RejectionMaster? RejectionMaster { get; set; }
 
 
     }

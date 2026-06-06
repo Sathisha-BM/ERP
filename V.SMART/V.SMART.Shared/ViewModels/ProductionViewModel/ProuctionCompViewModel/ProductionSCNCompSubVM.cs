@@ -79,6 +79,12 @@ namespace V.SMART.Shared.ViewModels.ProductionViewModel.ProuctionCompViewModel
         [MaxLength(250)]
         public string? Remark { get; set; }
 
+        public int? RejectionId { get; set; }
+
+        public string? RejectionCode { get; set; }
+
+        public string? RejectionDescription { get; set; }
+
         // UI-only field
         public bool IsEditable { get; set; } = false;
 

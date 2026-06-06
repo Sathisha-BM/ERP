@@ -184,11 +184,6 @@ else
             </a>
 
 
-            <button class="btn btn-outline-warning" @onclick="GenerateTagsprint">
-                <i class="bi bi-tags"></i> Tags Print
-            </button>
-
-
             <button class="btn btn-outline-success" @onclick="GenerateAndOpenPdf">
                 <i class="bi bi-printer"></i> Print
             </button>
@@ -300,14 +295,7 @@ else
             "Error in GenerateAndOpenPdf Labour GRN");
     }
 
-    private async Task GenerateTagsprint()
-    {
-        await GenerateAndOpenPdfCommon(
-            "LabGRNPrintingStickerLabel.frx",
-            "Tags",
-            "Sp_Print_GRNDetailsLabelPrint",
-            "Error in GenerateTagsprint Labour GRN");
-    }
+
 
     private async Task GenerateAndOpenPdfCommon(string reportFileName,string screenName,string storedProcedure,string logMessage)
     {

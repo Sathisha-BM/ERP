@@ -170,6 +170,7 @@
                                     <MudNavLink Href="state">States Master</MudNavLink>
                                     <MudNavLink Href="master-upload">Master Upload</MudNavLink>
                                     <MudNavLink Href="contractReviewMasterList">Contract Review Master</MudNavLink>
+                                    <MudNavLink Href="RejectionMaster">RejectionMaster</MudNavLink>
                                 </MudNavGroup>
                                 <MudNavGroup Title="Account Master" Icon="@Icons.Material.Filled.AccountBalance" Expanded="false">
                                     <MudNavLink Href="expense">Expense Master</MudNavLink>
@@ -317,6 +318,7 @@
                                 <MudNavGroup Title="Accounts" Icon="@Icons.Material.Filled.PendingActions" Expanded="false">
                                     <MudNavLink Href="confirmationaccounts">Confirmation Of Accounts</MudNavLink>
                                     <MudNavLink Href="PaidBills">Bills Paid List</MudNavLink>
+                                    <MudNavLink Href="Profit_LossAccounts">Profit_LossAccounts</MudNavLink>
                                     <MudNavLink Href="taxDetailsList">Tax Details</MudNavLink>
                                 </MudNavGroup>
 
@@ -329,6 +331,7 @@
                                 <MudNavGroup Title="Analysis Reports" Icon="@Icons.Material.Filled.EventNote" Expanded="false">
                                     <MudNavLink Href="StockLedger">Stock Ledger</MudNavLink>
                                     <MudNavLink Href="StockAnalysis">Stock Analysis</MudNavLink>
+                                    <MudNavLink Href="ItemModificationReport">Item Modification</MudNavLink>
                                 </MudNavGroup>
 
                                 <MudNavGroup Title="Pending Report" Icon="@Icons.Material.Filled.PendingActions" Expanded="false">
@@ -400,245 +403,260 @@
         // DASHBOARD
         // ═══════════════════════════════════════
         ["Dashboard"] = new(Icons.Material.Filled.Dashboard, new()
-    {
-        new("Dashboard",                           "dashboard"),
-        new("Instant Search",                 "instantSearch"),
-    }),
+        {
+            new("Dashboard",                           "dashboard"),
+            new("Instant Search",                 "instantSearch"),
+        }),
 
         // ═══════════════════════════════════════
         // MASTER
         // ═══════════════════════════════════════
         ["Master"] = new(Icons.Material.Filled.MenuBook, new()
-    {
-        // Admin
-        new("User Master",                    "user"),
-        new("User Rights Master",             "userRights"),
-        new("Authority Manage Master",        "userLevelAuthorization"),
+        {
+            // Admin
+            new("User Master",                    "user"),
+            new("User Rights Master",             "userRights"),
+            new("Authority Manage Master",        "userLevelAuthorization"),
 
-        // Inventory
-        new("Category Master",                "category"),
-        new("Measurement Unit Master",        "uom"),
-        new("Stores Master",                  "stores"),
-        new("Store Mapping Master",           "store-map"),
-        new("HSN/SAC Master",                 "hsnMaster"),
-        new("Material Master",                "rawMaterialList"),
-        new("Item Master",                    "itemList"),
-        new("BOM Master",                     "bomList"),
-        new("Process Master",                 "processList"),
-        new("Factors Master",                 "factorlist"),
-        new("Grouping Master",                "groupingList"),
+            // Inventory
+            new("Category Master",                "category"),
+            new("Measurement Unit Master",        "uom"),
+            new("Stores Master",                  "stores"),
+            new("Store Mapping Master",           "store-map"),
+            new("HSN/SAC Master",                 "hsnMaster"),
+            new("Material Master",                "rawMaterialList"),
+            new("Item Master",                    "itemList"),
+            new("BOM Master",                     "bomList"),
+            new("Process Master",                 "processList"),
+            new("Factors Master",                 "factorlist"),
+            new("Grouping Master",                "groupingList"),
 
-        // Costing
-        new("Item Price Update",              "ItemRate_Updation"),
-        new("Labour Cost Management",         "LabourCostManagement"),
-        new("BOM Cost Estimation",            "costcalculator"),
+            // Costing
+            new("Item Price Update",              "ItemRate_Updation"),
+            new("Labour Cost Management",         "LabourCostManagement"),
+            new("BOM Cost Estimation",            "costcalculator"),
 
-        // General
-        new("Customer Master",                "customer"),
-        new("Vendor Master",                  "vendor"),
-        new("Machine Master",                 "machineList"),
-        new("Terms & Conditions",             "terms-and-conditions"),
-        new("States Master",                  "state"),
-        new("Master Upload",                  "master-upload"),
-        new("Contract Review Master",         "contractReviewMasterList"),
+            // General
+            new("Customer Master",                "customer"),
+            new("Vendor Master",                  "vendor"),
+            new("Machine Master",                 "machineList"),
+            new("Terms & Conditions",             "terms-and-conditions"),
+            new("States Master",                  "state"),
+            new("Master Upload",                  "master-upload"),
+            new("Contract Review Master",         "contractReviewMasterList"),
+            new("RejectionMaster",         "RejectionMaster"),
 
-        // Accounts
-        new("Expense Master",                 "expense"),
-        new("Income Master",                  "income"),
-        new("Bank Detail Master",             "bank"),
-        new("Currency Master",                "currency"),
-        new("Currency Today Master",          "currency_today"),
-        new("Project Type Master",            "project-type-master"),
-        new("Cost Centre Master",             "costCenter"),
+          
 
-        // HR
-        new("Employee Master",                "Staff"),
-        new("Holiday Master",                 "hrMaster/holidayList"),
-        new("Leave Master",                   "leaveType"),
-        new("Leave Allocation Master",        "employeeLeaveBalance"),
-        new("Shift Allocation Master",        "shiftAllocation"),
+            // Accounts
+            new("Expense Master",                 "expense"),
+            new("Income Master",                  "income"),
+            new("Bank Detail Master",             "bank"),
+            new("Currency Master",                "currency"),
+            new("Currency Today Master",          "currency_today"),
+            new("Project Type Master",            "project-type-master"),
+            new("Cost Centre Master",             "costCenter"),
 
-        // Settings
-        new("Screen Manage Master",           "screenManagement"),
-        new("General Setting Master",         "generalSettings"),
+            // HR
+            new("Employee Master",                "Staff"),
+            new("Holiday Master",                 "hrMaster/holidayList"),
+            new("Leave Master",                   "leaveType"),
+            new("Leave Allocation Master",        "employeeLeaveBalance"),
+            new("Shift Allocation Master",        "shiftAllocation"),
 
-        // Company
-        new("My Company Details",             "myCompany"),
-    }),
+            // Settings
+            new("Screen Manage Master",           "screenManagement"),
+            new("General Setting Master",         "generalSettings"),
+
+            // Company
+            new("My Company Details",             "myCompany"),
+        }),
 
         // ═══════════════════════════════════════
         // CRM / SALES
         // ═══════════════════════════════════════
         ["CRM / Sales"] = new(Icons.Material.Filled.RequestQuote, new()
-    {
-        new("Leads",                          "Leads"),
-        new("Customer Enquiry",               "enquirySales"),
-        new("Enquiry Feasibility Study",      "enquiryFeasibility"),
-        new("Quotation",                      "mfgQuoteList"),
-        new("Customer Sales Order",           "mfgPOList"),
-        new("Contract Review Check",          "contractReviewCheckList"),
-        new("Proforma Invoice",               "PerformaInvList"),
+        {
+            new("Leads",                          "Leads"),
+            new("Customer Enquiry",               "enquirySales"),
+            new("Enquiry Feasibility Study",      "enquiryFeasibility"),
+            new("Quotation",                      "mfgQuoteList"),
+            new("Customer Sales Order",           "mfgPOList"),
+            new("Contract Review Check",          "contractReviewCheckList"),
+            new("Proforma Invoice",               "PerformaInvList"),
 
-        // Manufacturing
-        new("Delivery Challan",               "mfgDcList"),
-        new("Domestic Tax Invoice",           "mfgInvList"),
-        new("Export Invoice",                 "expInvList"),
+            // Manufacturing
+            new("Delivery Challan",               "mfgDcList"),
+            new("Domestic Tax Invoice",           "mfgInvList"),
+            new("Export Invoice",                 "expInvList"),
 
-        // Labour
-        new("Goods Received Note cum DC",     "labourGRNList"),
-        new("Store Credit Note",              "labourSCNList"),
-        new("Labour Delivery Challan",        "labourDcoutgoingList"),
-        new("Labour Invoice",                 "LabourInvoiceList"),
+            // Labour
+            new("Goods Received Note cum DC",     "labourGRNList"),
+            new("Store Credit Note",              "labourSCNList"),
+            new("Labour Delivery Challan",        "labourDcoutgoingList"),
+            new("Labour Invoice",                 "LabourInvoiceList"),
 
-        new("Credit Note",                    "creditNoteList"),
-    }),
+            new("Credit Note",                    "creditNoteList"),
+        }),
 
         // ═══════════════════════════════════════
         // PURCHASE / OUTSOURCING
         // ═══════════════════════════════════════
         ["Purchase"] = new(Icons.Material.Filled.ShoppingCart, new()
-    {
-        new("Material Requisition",           "materialRequisitionList"),
-        new("Purchase Enquiry",               "EnquiryPurchase"),
-        new("Vendor Quotation",               "purchaseQuoteList"),
-        new("Price Comparison",               "rate-comparison"),
-        new("Purchase Order",                 "PurchPOList"),
+        {
+            new("Material Requisition",           "materialRequisitionList"),
+            new("Purchase Enquiry",               "EnquiryPurchase"),
+            new("Vendor Quotation",               "purchaseQuoteList"),
+            new("Price Comparison",               "rate-comparison"),
+            new("Purchase Order",                 "PurchPOList"),
 
-        // Purchase
-        new("Purchase GRN",                   "purchaseGRNList"),
-        new("Purchase Store Credit Note",     "purchaseSCNList"),
-        new("Purchase Tax Invoice",           "purchaseInvoiceList"),
+            // Purchase
+            new("Purchase GRN",                   "purchaseGRNList"),
+            new("Purchase Store Credit Note",     "purchaseSCNList"),
+            new("Purchase Tax Invoice",           "purchaseInvoiceList"),
 
-        // Sub Contract
-        new("Sub Contract DC",                "subConDcOutList"),
-        new("Sub Contract GRN",               "subConGrnList"),
-        new("Sub Contract SCN",               "subConScnList"),
-        new("Sub Contract Invoice",           "subConInvList"),
+            // Sub Contract
+            new("Sub Contract DC",                "subConDcOutList"),
+            new("Sub Contract GRN",               "subConGrnList"),
+            new("Sub Contract SCN",               "subConScnList"),
+            new("Sub Contract Invoice",           "subConInvList"),
 
-        new("Debit Note",                     "debitNoteList"),
-    }),
+            new("Debit Note",                     "debitNoteList"),
+        }),
 
         // ═══════════════════════════════════════
         // PLANNING & CONTROL
         // ═══════════════════════════════════════
         ["Planning"] = new(Icons.Material.Filled.EventNote, new()
-    {
-        new("Authorisation",                  "approval"),
-        new("Job Card",                       "jobOrderList"),
-        new("Route Card Release",             "rcReleaseList"),
-        new("Route Card",                     "routeCardList"),
-        new("Material Requirement Analysis",  "materialReqAnalysis"),
-        new("Assembly Requirement Analysis",  "assemblyReqAnalysis"),
-    }),
+        {
+            new("Authorisation",                  "approval"),
+            new("Job Card",                       "jobOrderList"),
+            new("Route Card Release",             "rcReleaseList"),
+            new("Route Card",                     "routeCardList"),
+            new("Material Requirement Analysis",  "materialReqAnalysis"),
+            new("Assembly Requirement Analysis",  "assemblyReqAnalysis"),
+        }),
 
         // ═══════════════════════════════════════
         // PRODUCTION
         // ═══════════════════════════════════════
         ["Production"] = new(Icons.Material.Filled.PrecisionManufacturing, new()
-    {
-        // Assembly
-        new("Jobcard Material Issue",         "productionIssueList"),
-        new("Assembly Goods Received",        "productionReturnAssyList"),
-        new("Assembly Store Credit Note",     "productionAssySCNList"),
+        {
+            // Assembly
+            new("Jobcard Material Issue",         "productionIssueList"),
+            new("Assembly Goods Received",        "productionReturnAssyList"),
+            new("Assembly Store Credit Note",     "productionAssySCNList"),
 
-        // Component
-        new("Component Material Issue",       "productionCompIssueList"),
-        new("Component Goods Received",       "productionCompReturnList"),
-        new("Component Store Credit Note",    "productionCompSCNList"),
+            // Component
+            new("Component Material Issue",       "productionCompIssueList"),
+            new("Component Goods Received",       "productionCompReturnList"),
+            new("Component Store Credit Note",    "productionCompSCNList"),
 
-        new("Daily Production Log",           "productionLogList"),
-    }),
+            new("Daily Production Log",           "productionLogList"),
+        }),
 
         // ═══════════════════════════════════════
         // INVENTORY & STORES
         // ═══════════════════════════════════════
         ["Inventory"] = new(Icons.Material.Filled.Warehouse, new()
-    {
-        new("Stock Position",                 "stockPosition"),
-        new("Stock Position With WIP",        "stockPositionInternalExternal"),
-        new("Stock Transfer Note",            "scnGenList"),
-        new("Consumable Issue Note",          "minIssList"),
-        new("Tool Crib Issue Note",           "tcIssueList"),
-        new("Tool Crib Return Note",          "tcReturnList"),
-        new("Inter Store Transfer",           "storeIntertransList"),
-        new("BOM to Indent / STN",            "bomPRScn"),
-    }),
+        {
+            new("Stock Position",                 "stockPosition"),
+            new("Stock Position With WIP",        "stockPositionInternalExternal"),
+            new("Stock Transfer Note",            "scnGenList"),
+            new("Consumable Issue Note",          "minIssList"),
+            new("Tool Crib Issue Note",           "tcIssueList"),
+            new("Tool Crib Return Note",          "tcReturnList"),
+            new("Inter Store Transfer",           "storeIntertransList"),
+            new("BOM to Indent / STN",            "bomPRScn"),
+        }),
 
         // ═══════════════════════════════════════
         // QUALITY CONTROL
         // ═══════════════════════════════════════
         ["Quality Control"] = new(Icons.Material.Filled.FactCheck, new()
-    {
-        new("Inspection Master",              "MasterInspection"),
-        new("Defects Master",                 "DefectInfo"),
-        new("Final Inspection",               "FinalInspection"),
-        new("GRN Inspection",                 "IncomingInspection"),
-    }),
+        {
+            new("Inspection Master",              "MasterInspection"),
+            new("Defects Master",                 "DefectInfo"),
+            new("Final Inspection",               "FinalInspection"),
+            new("GRN Inspection",                 "IncomingInspection"),
+        }),
 
         // ═══════════════════════════════════════
         // MAINTENANCE
         // ═══════════════════════════════════════
         ["Maintenance"] = new(Icons.Material.Filled.Build, new()
-    {
-        new("Machine Maintenance Schedule",   "MaintenanceSchedule"),
-        new("Machine Maintenance Process",    "MaintenanceProcess"),
-        new("Breakdown Maintenance",          "BreakdownMaintenance"),
-        new("Calibration History",            "CalibrationMaintenance"),
-    }),
+        {
+            new("Machine Maintenance Schedule",   "MaintenanceSchedule"),
+            new("Machine Maintenance Process",    "MaintenanceProcess"),
+            new("Breakdown Maintenance",          "BreakdownMaintenance"),
+            new("Calibration History",            "CalibrationMaintenance"),
+        }),
 
         // ═══════════════════════════════════════
         // HUMAN RESOURCE
         // ═══════════════════════════════════════
         ["Human Resource"] = new(Icons.Material.Filled.Groups, new()
-    {
-        new("Leave Application",              "leaveApplication"),
-        new("Employee Master",                "Staff"),
-        new("Holiday Master",                 "hrMaster/holidayList"),
-        new("Leave Master",                   "leaveType"),
-    }),
+        {
+            new("Leave Application",              "leaveApplication"),
+            new("Employee Master",                "Staff"),
+            new("Holiday Master",                 "hrMaster/holidayList"),
+            new("Leave Master",                   "leaveType"),
+        }),
 
         // ═══════════════════════════════════════
         // FINANCE & ACCOUNTS
         // ═══════════════════════════════════════
         ["Finance"] = new(Icons.Material.Filled.AccountBalanceWallet, new()
-    {
-        new("Payments",                       "PaymentList"),
-        new("Receipts",                       "ReceiptList"),
-        new("Advance Adjustment",             "AdvanceAdjustmentList"),
-        new("Service Bills",                  "serviceBills"),
-        new("Bank Transactions",              "Fundtransactions"),
-    }),
+        {
+            new("Payments",                       "PaymentList"),
+            new("Receipts",                       "ReceiptList"),
+            new("Advance Adjustment",             "AdvanceAdjustmentList"),
+            new("Service Bills",                  "serviceBills"),
+            new("Bank Transactions",              "Fundtransactions"),
+        }),
 
         // ═══════════════════════════════════════
         // REPORTS & ANALYTICS
         // ═══════════════════════════════════════
         ["Reports"] = new(Icons.Material.Filled.Analytics, new()
-    {
-        // Accounts
-        new("Bills Paid List",                "PaidBills"),
+        {
+            //Issue Summary
+             new("ToolCrib Issue Summary",       "ToolCribReport"),
 
-        // Track Reports
-        new("Sales Track",                    "SalesTrack"),
-        new("Labour Track",                   "labourTrack"),
-        new("Tally DC Inwards & Outwards",    "dc-inout-report"),
+            // Accounts
+            new("Confirmation Of Accounts",       "confirmationaccounts"),
+            new("Bills Paid List",                "PaidBills"),
+            new("Profit And Loss Statements",     "Profit_LossAccounts"),
+            new("Tax Details",                    "taxDetailsList"),
+           
 
-        // Analysis
-        new("Stock Ledger",                   "StockLedger"),
-        new("Stock Analysis",                 "StockAnalysis"),
+            // Track Reports
+            new("Sales Track",                    "SalesTrack"),
+            new("Labour Track",                   "labourTrack"),
+            new("Tally DC Inwards & Outwards",    "dc-inout-report"),
 
-        // Pending
-        new("PO Pending List",                "SalesPoPending"),
-        new("Bills Pending List",             "Pending_Bills"),
-    }),
+            // Analysis
+            new("Stock Ledger",                   "StockLedger"),
+            new("Stock Analysis",                 "StockAnalysis"),
+            new("Item Modification",                 "ItemModificationReport"),
+
+            // Pending
+            new("PO Pending List",                "SalesPoPending"),
+            new("Bills Pending List",             "Pending_Bills"),
+            new("Pending Statements",             "PendingStatements"),
+
+            //History
+            new("Item History",                   "ItemWiseReport"),
+        }),
 
         // ═══════════════════════════════════════
         // TOOLS & UTILITIES
         // ═══════════════════════════════════════
         ["Utilities"] = new(Icons.Material.Filled.Extension, new()
-    {
-        new("Correspondence",                 "correspondenceList"),
-        new("Instant Search",                 "instantSearch"),
-    }),
+        {
+            new("Correspondence",                 "correspondenceList"),
+            new("Instant Search",                 "instantSearch"),
+        }),
     };
 
     // ── Flyout show/hide ──────────────────────────────────────────────────

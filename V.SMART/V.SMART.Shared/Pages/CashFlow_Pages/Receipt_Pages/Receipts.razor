@@ -749,20 +749,11 @@ else
                     </div>
                 </div>
 
-                @* <EditForm Model="ReceiptsVMs" OnValidSubmit="UpsertReceipts">
-                    <DataAnnotationsValidator />
-                    <ValidationSummary /> *@
+               
 
                     <!-- Step 1: Payment Method -->
                     <div class="unique-card">
-                        @* <div class="card-header card-header-primary">
-                            <div class="d-flex align-items-center">
-                                <div class="header-content">
-                                    <h6>Receipts Method</h6>
-                                    <p>Choose how you want to make the Receipts</p>
-                                </div>
-                            </div>
-                        </div> *@
+                        
                         <div class="card-body">
                             <div class="method-toggle">
                                 <button type="button"
@@ -936,6 +927,7 @@ else
                         </div>
                         <div class="card-body">
                             <div class="row">
+
                                 <!-- Left: Amount & Party Summary -->
                                 <div class="col-lg-4">
                                     <div class="amount-section">
@@ -982,15 +974,38 @@ else
                                         </div>
                                     </div>
                                 </div>
+
                                 <!-- Middle: Available Bills -->
                                 <div class="col-lg-3">
                                     <div class="bills-section">
-                                        <div class="section-header">
+                                        @* <div class="section-header">
                                             <h6 class="mb-0">
                                                 <i class="bi bi-receipt me-2"></i>
                                                 Available Bills
                                             </h6>
+
                                             <span class="badge bg-warning">@FilteredBills.Count</span>
+
+                                        </div> *@
+                                        <div class="section-header">
+                                            <div>
+                                                <h6 class="mb-0">
+                                                    <i class="bi bi-receipt me-2"></i>
+                                                    Available Bills
+                                                </h6>
+                                            </div>
+
+                                            <div class="d-flex align-items-center gap-2">
+                                                <input type="text"
+                                                       class="form-control"
+                                                       placeholder="Search Bill..."
+                                                       value="@BillSearchText"
+                                                       @oninput="OnSearchChanged" />
+
+                                                <span class="badge bg-warning">
+                                                    @FilteredBills.Count
+                                                </span>
+                                            </div>
                                         </div>
                                         <div class="scroll-container">
                                             @if (!PartySelected)
@@ -1225,6 +1240,8 @@ else
     private bool ShowVendorDropdown = false;
     private bool IsDefaultIncome = false;
 
+    private string BillSearchText = string.Empty;
+
     // Bill search functionality
     private string BillSearch { get; set; } = "";
     bool IsBank = true;
@@ -1329,6 +1346,28 @@ else
             isProcessing = false;
         }
     }
+    private void OnSearchChanged(ChangeEventArgs e)
+    {
+        BillSearchText = e.Value?.ToString() ?? "";
+        SearchBills();
+    }
+    private void SearchBills()
+    {
+        if (string.IsNullOrWhiteSpace(BillSearchText))
+        {
+            FilteredBills = Bills.ToList();
+        }
+        else
+        {
+            FilteredBills = Bills
+                .Where(x =>
+                    (x.BillNo?.Contains(BillSearchText, StringComparison.OrdinalIgnoreCase) ?? false))
+                .ToList();
+        }
+    }
+   
+
+
     //////////////qrcode
     decimal BillAmount => ReceiptsVMs.Amount;
     string BillNote => $"Receipt-{ReceiptsVMs.ReceiptNo}-{SelectedParty?.PartyName ?? "Party"}";

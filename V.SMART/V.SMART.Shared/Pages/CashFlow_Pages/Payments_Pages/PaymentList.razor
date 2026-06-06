@@ -131,7 +131,8 @@ else
                                                 <PropertyColumn Title="PaymentId" Property="@(c => c.PaymentId)" Sortable="true" />
                                                 break;
                                             case "PaymentNo":
-                                                <PropertyColumn Title="Payment No." Property="@(c => c.PaymentNo)" Sortable="true" />
+                                               
+                                                <PropertyColumn Title="Payment No." Property="@(c => $"{c.PaymentNo}{c.Suffix ?? string.Empty}")" Sortable="true" />
                                                 break;
                                             case "PaymentDate":
                                                 <PropertyColumn Title="Payment Date" Property="@(c => c.PaymentDate)" Format="dd/MM/yyyy" />

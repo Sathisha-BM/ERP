@@ -74,6 +74,12 @@ namespace V.SMART.Shared.ViewModels.OutSourcingViewModel.PurchaseSCNVM
         public string? BatchNo { get; set; }
         public string? HeatNo { get; set; }
 
+        public int? RejectionId { get; set; }
+
+        public string? RejectionCode { get; set; }
+
+        public string? RejectionDescription { get; set; }
+
         public decimal? BalQty { get; set; }
         [Precision(18, 3)]
 

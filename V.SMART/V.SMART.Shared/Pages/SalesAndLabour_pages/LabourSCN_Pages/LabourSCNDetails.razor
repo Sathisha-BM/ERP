@@ -196,6 +196,10 @@ else
                         <i class="bi bi-check2-square"></i> Inspection Print
                     </button>
 
+                    <button class="btn btn-outline-warning" @onclick="GenerateTagsprint">
+                        <i class="bi bi-tags"></i> Tags Print
+                    </button>
+
                     <button class="btn btn-outline-success" @onclick="GenerateAndOpenPdf">
                         <i class="bi bi-printer"></i> Print
                     </button>
@@ -333,6 +337,19 @@ else
         }
     }
 
+    private async Task GenerateTagsprint()
+    {
+        isProcessing = true;
+        pdfBase64 = null;
+
+        var pdfBytes = await reportService.Generate_Report(SCNId, "LabGRNPrintingStickerLabel.frx", "GRNId", LabourSCNVMs.SCNCancel, "Tags", "Sp_Print_GRNDetailsLabelPrint");
+
+        if (pdfBytes != null && pdfBytes.Length > 0)
+        {
+            pdfBase64 = Convert.ToBase64String(pdfBytes);
+            await _JS.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
+        }
+    }
     private async Task GenerateInspectionprint()
     {
         try

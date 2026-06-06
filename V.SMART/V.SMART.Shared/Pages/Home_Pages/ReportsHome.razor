@@ -28,6 +28,39 @@
 
     <div class="row g-3">
 
+        <div class="col-12"><div class="erp-group-divider"><span>Issue Summary Reports</span></div></div>
+
+        @foreach (var item in _issuesummary)
+        {
+            var href = item.Href; var label = item.Label;
+            <div class="col-12 col-sm-6 col-xl-4">
+                <div class="erp-link-card" @onclick='() => Nav.NavigateTo("/" + href)'>
+                    <div class="erp-link-dot dot-cyan"></div>
+                    <div class="erp-link-body">
+                        <div class="erp-link-title">@label</div>
+                        <div class="erp-link-path">/@href</div>
+                    </div>
+                    <i class="bi bi-arrow-right-short erp-link-arr"></i>
+                </div>
+            </div>
+        }
+        <div class="col-12"><div class="erp-group-divider"><span>Account Reports</span></div></div>
+
+        @foreach (var item in _accounts)
+        {
+            var href = item.Href; var label = item.Label;
+            <div class="col-12 col-sm-6 col-xl-4">
+                <div class="erp-link-card" @onclick='() => Nav.NavigateTo("/" + href)'>
+                    <div class="erp-link-dot dot-blue"></div>
+                    <div class="erp-link-body">
+                        <div class="erp-link-title">@label</div>
+                        <div class="erp-link-path">/@href</div>
+                    </div>
+                    <i class="bi bi-arrow-right-short erp-link-arr"></i>
+                </div>
+            </div>
+        }
+
         <div class="col-12"><div class="erp-group-divider"><span>Track Reports</span></div></div>
 
         @foreach (var item in _track)
@@ -61,6 +94,39 @@
                 </div>
             </div>
         }
+        <div class="col-12"><div class="erp-group-divider"><span>Pending Reports</span></div></div>
+
+        @foreach (var item in _pendings)
+        {
+            var href = item.Href; var label = item.Label;
+            <div class="col-12 col-sm-6 col-xl-4">
+                <div class="erp-link-card" @onclick='() => Nav.NavigateTo("/" + href)'>
+                    <div class="erp-link-dot dot-purple"></div>
+                    <div class="erp-link-body">
+                        <div class="erp-link-title">@label</div>
+                        <div class="erp-link-path">/@href</div>
+                    </div>
+                    <i class="bi bi-arrow-right-short erp-link-arr"></i>
+                </div>
+            </div>
+        }
+
+        <div class="col-12"><div class="erp-group-divider"><span>History Reports</span></div></div>
+
+        @foreach (var item in _history)
+        {
+            var href = item.Href; var label = item.Label;
+            <div class="col-12 col-sm-6 col-xl-4">
+                <div class="erp-link-card" @onclick='() => Nav.NavigateTo("/" + href)'>
+                    <div class="erp-link-dot dot-cyan"></div>
+                    <div class="erp-link-body">
+                        <div class="erp-link-title">@label</div>
+                        <div class="erp-link-path">/@href</div>
+                    </div>
+                    <i class="bi bi-arrow-right-short erp-link-arr"></i>
+                </div>
+            </div>
+        }
 
         <div class="col-12"><div class="erp-group-divider"><span>Utilities</span></div></div>
 
@@ -78,6 +144,7 @@
                 </div>
             </div>
         }
+       
 
     </div>
 </div>
@@ -99,6 +166,18 @@
 
     public void Dispose() => ThemeStateService.OnChange -= ThemeChanged;
 
+    private readonly (string Href, string Label)[] _issuesummary = {
+        ("ToolCribReport",    "ToolCrib Issue Summary"),
+
+    };
+
+    private readonly (string Href, string Label)[] _accounts = {
+        ("confirmationaccounts",    "Confirmation Of Accounts"),
+        ("PaidBills",  "Bills Paid List"),
+        ("Profit_LossAccounts", "Profit And Loss Statements"),
+        ("taxDetailsList", "Tax Details"),
+    };
+
     private readonly (string Href, string Label)[] _track = {
         ("SalesTrack",      "Sales Track"),
         ("labourTrack",     "Labour Track"),
@@ -108,7 +187,17 @@
     private readonly (string Href, string Label)[] _analysis = {
         ("StockLedger",    "Stock Ledger"),
         ("StockAnalysis",  "Stock Analysis"),
-        ("SalesPoPending", "PO Pending List"),
+        ("ItemModificationReport", "Item Modification"),
+    };
+
+    private readonly (string Href, string Label)[] _pendings = {
+        ("SalesPoPending",    "PO Pending List"),
+        ("Pending_Bills",  "Bills Pending List"),
+        ("PendingStatements", "Pending Statements"),
+    };
+
+    private readonly (string Href, string Label)[] _history = {
+        ("ItemWiseReport",    "Item History"),
     };
 
     private readonly (string Href, string Label)[] _utilities = {

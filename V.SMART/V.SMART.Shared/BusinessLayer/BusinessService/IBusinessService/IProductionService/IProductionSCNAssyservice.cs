@@ -55,5 +55,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProduct
         Task<List<ProductionSCNAssySubVM>> GetDistinctRefGRNNOsbySCNIdAsync(int SCNId);
 
         Task<List<ProductionSCNAssyStatusVM>> GetProductionSCNAssyStatusListAsync(string status);
+        Task<bool> GetRejectionSelectionEnableAsync();
+        Task<List<RejectionMasterVM>> GetAllRejectionReasonAsync();
     }
 }

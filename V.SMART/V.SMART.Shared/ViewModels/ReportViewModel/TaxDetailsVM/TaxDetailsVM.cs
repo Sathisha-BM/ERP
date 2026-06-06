@@ -44,6 +44,7 @@ namespace IQSMART.Shared.ViewModels.ReportViewModel.TaxDetailsReportViewModel
         // ================= E-INVOICE =================
         public string? ACKNO { get; set; }
         public string? IRNNo { get; set; }
+        public string? Process { get; set; }
 
         // ================= ITEM =================
         public string? ItemCode { get; set; }
@@ -59,6 +60,7 @@ namespace IQSMART.Shared.ViewModels.ReportViewModel.TaxDetailsReportViewModel
         public decimal? DiscountAmount { get; set; }
 
         // ================= ITEM GST =================
+        public decimal? LineBasicAmount { get; set; }
         public decimal? UnitPrice { get; set; }
 
         public decimal? LineCGSTRate { get; set; }

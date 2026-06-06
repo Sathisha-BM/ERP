@@ -12,6 +12,7 @@ using System.ComponentModel.DataAnnotations.Schema;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.Data.Master.Rejection_Module;
 
 namespace V.SMART.Shared.Data.Production.ProductionComponent
 {
@@ -73,6 +74,11 @@ namespace V.SMART.Shared.Data.Production.ProductionComponent
 
         [MaxLength(250)]
         public string? Remark { get; set; }
+
+        public int? RejectionId { get; set; }
+
+        [ForeignKey(nameof(RejectionId))]
+        public virtual RejectionMaster? RejectionMaster { get; set; }
 
 
     }

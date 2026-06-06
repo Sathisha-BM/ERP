@@ -1,5 +1,5 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<Report ScriptLanguage="CSharp" DoublePass="true" ReportInfo.Created="01/12/2026 17:47:30" ReportInfo.Modified="04/18/2026 12:18:38" ReportInfo.CreatorVersion="2026.2.0.0">
+<Report ScriptLanguage="CSharp" DoublePass="true" ReportInfo.Created="01/12/2026 17:47:30" ReportInfo.Modified="05/30/2026 19:52:04" ReportInfo.CreatorVersion="2026.2.0.0">
   <ScriptText>using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -73,7 +73,7 @@ namespace FastReport
 }
 </ScriptText>
   <Dictionary>
-    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlqM7gJFg/iaLrqMhRfGy5lGlwbGei+ldzpVmR4C+4S0cCabfGKkbMDACcFgqyfR2YiUCfPt4rDOs9imRw6wO3LIM+uhn8VortHu+PTdhi5Ba6rQZDH8gc0AMtO/hVjPGcjF/g+ETyVM8Na1qVBLKR/pfPKm+tjYJni844gM9fASI9vzjyoI+obrKAeKUqXVSQFhYis9TO962aWgpGUEUSI12wnGLArGwGLQP5l1uA9VMo=">
+    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlqM7gJFg/iaLrqMhRfGy5lGlwbGei+ldzpVmR4C+4S0cCabfGKkbMDACcFgqyfR2YiUCfPt4rDOs9imRw6wO3LIM+uhn8VortHu+PTdhi5Ba6rQZDH8gc0AMtO/hVjPGcjF/g+ETyVM8Na1qVBLKR/pfPKm+tjYJni844gM9fASI9vzjyoI+obrKAeKUqXVSQFhYis9TO962aWgpGUEUSI14+ic0MoQoiF1ksRcLhzVBM=">
       <ProcedureDataSource Name="Sp_Print_CompanyDetails" DataType="System.Int32" Enabled="true" TableName="Sp_Print_CompanyDetails" SelectCommand="Sp_Print_CompanyDetails">
         <Column Name="CompanyName" DataType="System.String"/>
         <Column Name="RegisteredAddress" DataType="System.String"/>
@@ -206,7 +206,7 @@ namespace FastReport
         <Column Name="PackAmount" DataType="System.String"/>
         <Column Name="DiscSymbol" DataType="System.String"/>
         <Column Name="DiscountAmount" DataType="System.String"/>
-        <ProcedureParameter Name="@InvId" DataType="8" DefaultValue="20" Direction="Input"/>
+        <ProcedureParameter Name="@InvId" DataType="8" DefaultValue="119" Direction="Input"/>
       </ProcedureDataSource>
     </MsSqlDataConnection>
     <Parameter Name="CopyName" DataType="System.String" AsString=""/>
@@ -313,7 +313,7 @@ namespace FastReport
       <TextObject Name="Text40" Left="361.73" Top="1.01" Width="68.85" Height="34.02" Border.Lines="Right, Bottom" Text="HSN / SAC" Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 11pt, style=Bold"/>
       <TextObject Name="Text41" Left="473.74" Top="0.36" Width="48.71" Height="34.78" Border.Lines="Right, Bottom" Text="UOM" Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 11pt, style=Bold"/>
     </ColumnHeaderBand>
-    <DataBand Name="Data1" Top="448.36" Width="718.2" Height="32.87" CanGrow="true">
+    <DataBand Name="Data1" Top="448.36" Width="718.2" Height="32.87" CanGrow="true" DataSource="Sp_Print_MfgInv">
       <LineObject Name="Line6" Width="718.2"/>
       <TextObject Name="Text154" Left="-1.27" Width="39.32" Height="26.46" Border.Lines="Right, Bottom" CanGrow="true" GrowToBottom="true" CanBreak="false" Text="[Sp_Print_MfgInv.SlNo]" VertAlign="Center" Font="Calibri, 10pt"/>
       <TextObject Name="Text155" Left="35.8" Width="91.75" Height="26.46" Border.Lines="Right, Bottom" CanGrow="true" GrowToBottom="true" CanBreak="false" Text="[Sp_Print_MfgInv.ItemCode]" VertAlign="Center" Font="Calibri, 10pt"/>

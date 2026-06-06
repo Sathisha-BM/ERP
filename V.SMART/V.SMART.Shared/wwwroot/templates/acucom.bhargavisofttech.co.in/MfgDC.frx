@@ -1,7 +1,7 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<Report ScriptLanguage="CSharp" ReportInfo.Created="01/12/2026 17:47:30" ReportInfo.Modified="04/17/2026 15:09:05" ReportInfo.CreatorVersion="2026.2.0.0">
+<Report ScriptLanguage="CSharp" ReportInfo.Created="01/12/2026 17:47:30" ReportInfo.Modified="06/01/2026 11:50:25" ReportInfo.CreatorVersion="2026.2.0.0">
   <Dictionary>
-    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlqM7gJFg/iaLrqMhRfGy5lGpagSBJhAq8NibV4KnnwAL+z3FQGZ0CavsZZtDl9t5M0b8c/YSygX2rMu9Mj7lPAMBTWVqEfZlsnFtEqsFKx3f7QkqZbeKwbX/hY0z+tvKF/RBmW91RGK9z7Hrx5dAaxRbB3izB4laUcXdq9g00f25R5XrT2LAkemCS+C5q2q91cKzeM8N4NN26mt/sOP8cJ+w==">
+    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlqM7gJFg/iaLrqMhRfGy5lGpagSBJhAq8NibV4KnnwAL+z3FQGZ0CavsZZtDl9t5M0b8c/YSygX2rMu9Mj7lPAMBTWVqEfZlsnFtEqsFKx3f7QkqZbeKwbX/hY0z+tvKF/RBmW91RGK9z7Hrx5dAaxRbB3izB4laUcXdq9g00f25R5XrT2LAkemCS+C5q2q91cYxeH5YnXLW5CvrmBwfkOhg==">
       <ProcedureDataSource Name="Sp_Print_CompanyDetails" DataType="System.Int32" Enabled="true" TableName="Sp_Print_CompanyDetails" SelectCommand="Sp_Print_CompanyDetails">
         <Column Name="CompanyName" DataType="System.String"/>
         <Column Name="RegisteredAddress" DataType="System.String"/>
@@ -119,8 +119,8 @@
       <TextObject Name="Text127" Left="-378" Top="-378" Width="15.46" Height="31.06" Text="[Sp_Print_MFGDC.Symbol]" HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt"/>
       <TextObject Name="Text129" Left="597.24" Top="1.89" Width="116.75" Height="18.9" Text="[CopyName]" Font="Calibri, 11pt, style=Bold"/>
     </ReportTitleBand>
-    <PageHeaderBand Name="PageHeader1" Top="127.01" Width="718.2" Fill.Color="White">
-      <ChildBand Name="Child1" Top="131.01" Width="718.2" Height="277.81" Guides="183.33">
+    <PageHeaderBand Name="PageHeader1" Top="126.21" Width="718.2" Fill.Color="White">
+      <ChildBand Name="Child1" Top="129.41" Width="718.2" Height="277.81" Guides="183.33">
         <TextObject Name="Text27" Left="380.52" Top="3.8" Width="117.18" Height="18.9" Text="DC No" Padding="0, 0, 0, 0" Font="Calibri, 11pt, style=Bold"/>
         <TextObject Name="txtDCNo" Left="530.8" Top="3.8" Width="180.64" Height="18.9" Text="[Sp_Print_MFGDC.DcNo]" Padding="0, 0, 0, 0" Font="Calibri, 11pt"/>
         <TextObject Name="Text28" Left="381.74" Top="34.05" Width="117.18" Height="18.9" Text="DC Date" Padding="0, 0, 0, 0" Font="Calibri, 11pt, style=Bold"/>
@@ -128,7 +128,7 @@
         <TextObject Name="Text29" Left="381.91" Top="63.69" Width="117.18" Height="18.9" Text="PO No" Padding="0, 0, 0, 0" Font="Calibri, 11pt, style=Bold"/>
         <TextObject Name="Text30" Left="526.13" Top="63.71" Width="185.92" Height="18.9" Text="[Sp_Print_MFGDC.RefPoNo]" Padding="0, 0, 0, 0" Font="Calibri, 11pt"/>
         <TextObject Name="Text31" Left="381.15" Top="93.83" Width="115.29" Height="18.9" Text="PO Date" Padding="0, 0, 0, 0" Font="Calibri, 11pt, style=Bold"/>
-        <TextObject Name="txtPODate" Left="527.92" Top="93.83" Width="182.14" Height="18.9" Text="[Sp_Print_MFGDC.RefPoDate]" Padding="0, 0, 0, 0" Font="Calibri, 11pt"/>
+        <TextObject Name="txtPODate" Left="527.92" Top="93.83" Width="182.14" Height="18.9" Text="[Sp_Print_MFGDC.RefPoDate]" Padding="0, 0, 0, 0" Format="Date" Format.Format="d" Font="Calibri, 11pt"/>
         <TextObject Name="Text32" Left="380.77" Top="182.98" Width="122.85" Height="18.9" Text="Mode of Transport" Padding="0, 0, 0, 0" Font="Calibri, 11pt, style=Bold"/>
         <TextObject Name="txtTrans" Left="527.83" Top="182.98" Width="184.75" Height="18.9" Text="[Sp_Print_MFGDC.TransMode]" Padding="0, 0, 0, 0" Font="Calibri, 11pt"/>
         <TextObject Name="Text34" Left="381.54" Top="213.75" Width="120.96" Height="18.9" Text="Vehicle No" Padding="0, 0, 0, 0" Font="Calibri, 11pt, style=Bold"/>
@@ -192,7 +192,7 @@
         <TextObject Name="Text130" Left="81.99" Top="38.55" Width="290.41" Height="50.72" Text="[Sp_Print_MFGDC.CustAddr]" Font="Calibri, 10pt"/>
       </ChildBand>
     </PageHeaderBand>
-    <ColumnHeaderBand Name="ColumnHeader1" Top="412.82" Width="718.2" Height="34.58" Fill.Color="White">
+    <ColumnHeaderBand Name="ColumnHeader1" Top="410.42" Width="718.2" Height="34.58" Fill.Color="White">
       <LineObject Name="Line4" Left="0.88" Top="-1" Width="715.92"/>
       <TableObject Name="Table1" Left="0.22" Top="0.56" Width="716.2" Height="34.02">
         <TableColumn Name="Column1" Width="39.34"/>
@@ -226,7 +226,7 @@
       <TextObject Name="Text37" Left="0.01" Top="-0.38" Width="38.18" Height="34.02" Border.Lines="Left, Right" Text="Sl. No." Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 11pt, style=Bold"/>
       <LineObject Name="Line3" Left="375.8" Top="-1.33" Height="-278.74"/>
     </ColumnHeaderBand>
-    <DataBand Name="Data1" Top="451.4" Width="718.2" Height="34.7">
+    <DataBand Name="Data1" Top="448.2" Width="718.2" Height="34.7" DataSource="Sp_Print_MFGDC">
       <LineObject Name="Line6" Width="715.92"/>
       <TextObject Name="Text116" Left="0.38" Top="0.75" Width="37.8" Height="31.44" Border.Lines="Right" CanGrow="true" GrowToBottom="true" CanBreak="false" Text="[Sp_Print_MFGDC.slno]" HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt"/>
       <TextObject Name="Text117" Left="38.56" Top="0.36" Width="108.18" Height="31.44" Border.Lines="Right" CanGrow="true" GrowToBottom="true" CanBreak="false" Text="[Sp_Print_MFGDC.ItemCode]" VertAlign="Center" Font="Calibri, 10pt"/>
@@ -239,7 +239,7 @@
       <TextObject Name="Text124" Left="640.87" Top="0.74" Width="77.4" Height="31.06" CanGrow="true" GrowToBottom="true" CanBreak="false" Text="[Sp_Print_MFGDC.ItemAmount]" Format="Number" Format.UseLocale="true" Format.DecimalDigits="2" VertAlign="Center" WordWrap="false" Font="Calibri, 10pt" Trimming="EllipsisCharacter"/>
       <TextObject Name="Text125" Left="625.04" Top="1.88" Width="15.46" Height="31.82" Text="[Sp_Print_MFGDC.Symbol]" HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt"/>
     </DataBand>
-    <ReportSummaryBand Name="ReportSummary1" Top="494.1" Width="718.2" Height="66.68" Border.Lines="Top, Bottom" PrintOnBottom="true">
+    <ReportSummaryBand Name="ReportSummary1" Top="489.3" Width="718.2" Height="66.68" Border.Lines="Top, Bottom" PrintOnBottom="true">
       <TextObject Name="Text52" Left="0.7" Top="27.66" Width="72.97" Height="37.8" Text="Remarks" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 12pt, style=Bold"/>
       <TextObject Name="txtNote" Left="92" Top="28.88" Width="586.45" Height="37.8" CanGrow="true" GrowToBottom="true" CanBreak="false" Text="[Sp_Print_MFGDC.MainRemarks]" VertAlign="Center" Font="Calibri, 11pt"/>
       <TextObject Name="Text76" Left="78.14" Top="37.59" Width="11.34" Height="18.9" Text=":" Font="Arial, 10pt, style=Bold"/>
@@ -251,14 +251,14 @@
       <TextObject Name="Text128" Left="585.32" Top="1.91" Width="17.74" Height="18.95" Text="[Sp_Print_MFGDC.Symbol]" HorzAlign="Right" VertAlign="Center" Font="Calibri, 10pt"/>
       <LineObject Name="Line39" Left="-1.26" Top="23.06" Width="718.94"/>
     </ReportSummaryBand>
-    <ColumnFooterBand Name="ColumnFooter1" Top="490.1" Width="718.2" Border.Lines="Top, Bottom"/>
-    <PageFooterBand Name="PageFooter1" Top="564.78" Width="718.2" Height="110.31" Border.Lines="Top, Bottom">
+    <ColumnFooterBand Name="ColumnFooter1" Top="486.1" Width="718.2" Border.Lines="Top, Bottom"/>
+    <PageFooterBand Name="PageFooter1" Top="559.18" Width="718.2" Height="110.31" Border.Lines="Top, Bottom">
       <TextObject Name="Text51" Left="2.51" Top="82.87" Width="369" Height="18.9" Text="Receiver's Seal and Sign" HorzAlign="Center" VertAlign="Center" Font="Calibri, 11pt, style=Bold"/>
       <LineObject Name="Line37" Left="381.76" Top="0.77" Height="80.81" CanGrow="true" GrowToBottom="true"/>
       <TextObject Name="Text103" Left="386.88" Top="2.5" Width="30.24" Height="18.9" Text="For" Font="Calibri, 11pt, style=Bold"/>
       <TextObject Name="txtFor" Left="409.09" Top="2.22" Width="302.75" Height="18.9" CanGrow="true" Text="[Sp_Print_CompanyDetails.CompanyName]" HorzAlign="Center" VertAlign="Center" Font="Calibri, 11pt, style=Bold"/>
       <TextObject Name="Text49" Left="389.32" Top="82.87" Width="326.44" Height="18.9" Text="Authorised Signatory" HorzAlign="Center" VertAlign="Center" Font="Calibri, 11pt, style=Bold"/>
-      <ChildBand Name="Child2" Top="679.09" Width="718.2" Height="21.14">
+      <ChildBand Name="Child2" Top="672.69" Width="718.2" Height="21.14">
         <TextObject Name="Text3" Left="561.91" Top="2.24" Width="152.72" Height="18.9" Text="[PageNofM]" HorzAlign="Center" VertAlign="Center" Font="Calibri, 12pt, style=Bold"/>
         <TextObject Name="Text114" Left="2.93" Top="0.74" Width="220" Height="18.9" Text="Subject to Bangalore Jurisdiction." HorzAlign="Center" Font="Calibri, 11pt, style=Bold"/>
       </ChildBand>
