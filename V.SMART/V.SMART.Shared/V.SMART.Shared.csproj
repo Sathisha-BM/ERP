@@ -74,7 +74,6 @@
     <Folder Include="BusinessLayer\BusinessService\ReportService\TaxDetailsService\" />
     <Folder Include="BusinessLayer\BusinessService\ServiceBillService\" />
     <Folder Include="Data\Inspection\DefectInfo\" />
-    <Folder Include="Pages\Inspection_Pages\" />
     <Folder Include="Pages\Report_Module_Pages\AccountsRpt_Pages\" />
     <Folder Include="Pages\Report_Module_Pages\History_Pages\" />
     <Folder Include="Pages\Report_Module_Pages\TaxDet_Pages\" />

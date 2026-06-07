@@ -113,10 +113,9 @@ else
                                     </button>
                                 }
                             </div>
+
                             <div class="col-6 col-md-3 mt-3">
-                                <a href="stores" class="btn btn-secondary w-100" disabled="@isProcessing">
-                                    <i class="bi bi-arrow-bar-left me-1"></i> Back To List
-                                </a>
+                                <SmartBackButton Url="/stores" />
                             </div>
 
                         </div>
@@ -213,7 +212,9 @@ else
 
             await _js.ToastrSuccess(result.Message);
 
-            await Task.Delay(700);
+            // Discard popup Clear
+            await _js.InvokeVoidAsync("NavigationGuard.clear");
+
             _navigationManager.NavigateTo("/stores");
         }
         catch (Exception ex)

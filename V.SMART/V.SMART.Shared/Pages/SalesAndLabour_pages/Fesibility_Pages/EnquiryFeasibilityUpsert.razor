@@ -490,17 +490,8 @@ else
                            @if(refEnqId>0 || selectedEnqId>0)
                            {
                                <div class="col-xxl-3 col-12">
-                                    <a href="@($"enquirySales/update/{(refEnqId > 0 ? refEnqId : selectedEnqId)}")"
-                                       class="btn w-100" title="Back To Enquiry" style="background-color: #28a745;color: #fff;                                       font-weight: 600; 
-                                              font-size: 14px; 
-                                              border-radius: 8px; 
-                                              display: flex; 
-                                              align-items: center; 
-                                              justify-content: center;">
-                                        <i class="bi bi-arrow-left-circle me-2" style="font-size:16px;"></i>
-                                        Back To Enquiry
-                                    </a>
-                                </div>
+                                    <SmartBackButton Url="@($"enquirySales/update/{(refEnqId > 0 ? refEnqId : selectedEnqId)}")" />
+                               </div>
                            }
                            
                         </div>
@@ -715,6 +706,9 @@ else
                     await _JS.ToastrSuccess("Enquiry saved successfully.");
                 else
                     await _JS.ToastrSuccess("Enquiry updated successfully.");
+
+                // Discard popup Clear
+                await _JS.InvokeVoidAsync("NavigationGuard.clear");
 
                 _navigationManager.NavigateTo("/enquiryfeasibility");
             }

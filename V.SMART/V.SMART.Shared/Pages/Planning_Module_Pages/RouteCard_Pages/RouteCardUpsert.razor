@@ -991,12 +991,7 @@ else
                             }
 
                             <div class="col-12 col-md-3">
-                                <a href="/routeCardList"
-                                    class="btn btn-secondary w-100 rounded-3 d-flex align-items-center justify-content-center"
-                                    disabled="@isProcessing">
-                                    <i class="bi bi-arrow-left-circle me-2"></i>
-                                    Back to List
-                                </a>
+                                <SmartBackButton Url="/routeCardList" />
                             </div>
 
                         </div>
@@ -1612,6 +1607,9 @@ else
                 await _js.ToastrSuccess("Route Card saved successfully.");
             else
                 await _js.ToastrSuccess("Route Card updated successfully.");
+
+            // Discard popup Clear
+            await _js.InvokeVoidAsync("NavigationGuard.clear");
 
             _navigationManager.NavigateTo("/routeCardList");
         }

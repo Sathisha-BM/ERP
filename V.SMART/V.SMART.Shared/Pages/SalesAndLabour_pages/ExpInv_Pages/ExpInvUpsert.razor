@@ -1802,10 +1802,7 @@ else
 
 
                         <div class="col-4 col-md-3 mt-3">
-                            
-                             <a href="@($"/expInvList?currentPage={currentPage}")" class="btn btn-secondary w-100 rounded-3" disabled="@isProcessing">
-                                    <i class="bi bi-arrow-bar-left me-1"></i> Back To List
-                             </a>
+                            <SmartBackButton Url="@($"/expInvList?currentPage={currentPage}")" />
                         </div>
                         @if(ExpInvVMs.ExpInvId>0)
                         {
@@ -3625,6 +3622,9 @@ else
                 await _js.ToastrSuccess("Export Invoice saved successfully.");
             else
                 await _js.ToastrSuccess("Export Invoice updated successfully.");
+
+            // Discard popup Clear
+            await _js.InvokeVoidAsync("NavigationGuard.clear");
 
             _navigationManager.NavigateTo("/expInvList");
         }

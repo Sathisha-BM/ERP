@@ -1108,9 +1108,7 @@ else
                             }
 
                             <div class="col- col-md-3 mt-3">
-                                 <a href="@($"/mfgDcList?currentPage={currentPage}")" class="btn btn-secondary w-100 rounded-3" disabled="@isProcessing">
-                                    <i class="bi bi-arrow-bar-left me-1"></i> Back To List
-                                </a>
+                                <SmartBackButton Url="@($"/mfgDcList?currentPage={currentPage}")" />
                             </div>
                         </div>
 
@@ -2679,6 +2677,9 @@ else
                 await _js.ToastrSuccess("Sales DC saved successfully.");
             else
                 await _js.ToastrSuccess("Sales DC updated successfully.");
+
+            // Discard popup Clear
+            await _js.InvokeVoidAsync("NavigationGuard.clear");
 
             _navigationManager.NavigateTo("/mfgDcList");
         }

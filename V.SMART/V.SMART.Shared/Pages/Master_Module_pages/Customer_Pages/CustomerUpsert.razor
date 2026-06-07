@@ -660,12 +660,8 @@ else
                             }
                             @if (!isCustModelVisible)
                             {
-                                       
-
                                 <div class="col-md-3">
-                                    <a href="@($"/customer?currentPage={currentPage}")" class="btn btn-secondary w-100 rounded-3" disabled="@isProcessing">
-                                        <i class="bi bi-arrow-bar-left me-1"></i> Back To List
-                                    </a>
+                                    <SmartBackButton Url="@($"/customer?currentPage={currentPage}")" />
                                 </div>
                             }
 
@@ -1102,6 +1098,9 @@ else
 
                 await _js.ToastrSuccess("Customer Updated Successfully");
             }
+
+            // Discard popup Clear
+            await _js.InvokeVoidAsync("NavigationGuard.clear");
 
             if (!isCustModelVisible)
             {

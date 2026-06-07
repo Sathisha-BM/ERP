@@ -868,13 +868,10 @@ else
                                 <i class="bi bi-floppy2-fill me-1"></i> @(IncomingInspectionVM.Id > 0 ? "Update" : "Create")
                             </button>
                         </div>
-
                     }
 
                     <div class="col-6 col-md-3 mt-3">
-                        <a href="/IncomingInspection" class="btn btn-secondary w-100 rounded-3" disabled="@isProcessing">
-                            <i class="bi bi-arrow-bar-left me-1"></i> Back To List
-                        </a>
+                        <SmartBackButton Url="/IncomingInspection" />
                     </div>
 
                 </div>
@@ -1510,6 +1507,8 @@ else
                 await _js.ToastrSuccess("Inspection updated successfully.");
             }
 
+            // Discard popup Clear
+            await _js.InvokeVoidAsync("NavigationGuard.clear");
 
             _navigationManager.NavigateTo("/IncomingInspection");
 

@@ -271,12 +271,7 @@ else
                         }
 
                         <div class="col-12 col-sm-6 col-md-4 col-lg-3">
-                            <a href="/bomList"
-                               class="btn btn-secondary w-100 d-flex justify-content-center align-items-center">
-                                <i class="bi bi-arrow-bar-left me-2"></i>
-                                <span class="d-none d-sm-inline">Back To List</span>
-                                <span class="d-inline d-sm-none">Back</span>
-                            </a>
+                            <SmartBackButton Url="/bomList" />
                         </div>
 
                     </div>
@@ -610,7 +605,6 @@ else
     }
 
 
-
     private async Task ConvertToPR()
     {
         try
@@ -618,6 +612,9 @@ else
             isProcessing = true;
             await _assyDefService.ConvertBOMToPRAsync(assemblyDef.AssmblyID.Value, bomRows);
             await _js.ToastrSuccess("Selected BOM items converted to PR successfully.");
+
+            // Discard popup Clear
+            await _js.InvokeVoidAsync("NavigationGuard.clear");
 
              //_navigationManager.NavigateTo("/materialRequisitionList");
 
@@ -634,7 +631,6 @@ else
         }
     }
 
-
     private async Task AddToStock()
     {
         try
@@ -643,6 +639,9 @@ else
             await _assyDefService.AddStockFromBOM(assemblyDef.AssmblyID.GetValueOrDefault(),SelectedSubAssyId,SelectedSubAssyId2,
                                                   SelectedSubAssyId3,bomRows);
             await _js.ToastrSuccess("Selected BOM items Added Stock successfully.");
+
+            // Discard popup Clear
+            await _js.InvokeVoidAsync("NavigationGuard.clear");
 
            // _navigationManager.NavigateTo("/");
             StateHasChanged();
@@ -657,7 +656,6 @@ else
             isProcessing = false;
         }
     }
-
 
     #endregion
 

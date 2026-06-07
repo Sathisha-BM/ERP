@@ -1134,10 +1134,7 @@ else
                         {
                             <div class="row g-3 mt-4 mb-2 justify-content-end">
                                 <div class="col-12 col-md-3">
-                                  <a href="@($"/jobOrderList?currentPage={currentPage}")" class="btn btn-secondary w-100 rounded-3" disabled="@isProcessing">
-                                        <i class="bi bi-arrow-bar-left me-1"></i> Back To List
-                                  </a>
-                               
+                                    <SmartBackButton Url="@($"/jobOrderList?currentPage={currentPage}")" />
                                 </div>
                             </div>
                         }
@@ -2073,6 +2070,9 @@ else
                 await _js.ToastrSuccess("Job Order saved successfully.");
             else
                 await _js.ToastrSuccess("Job Order updated successfully.");
+
+            // Discard popup Clear
+            await _js.InvokeVoidAsync("NavigationGuard.clear");
 
             _navigationManager.NavigateTo("/jobOrderList");
         }

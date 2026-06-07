@@ -1499,10 +1499,7 @@ else
                         }
 
                         <div class="col-4 col-md-3 mt-3">
-                            <a href="@($"/LabourInvoiceList?currentPage={currentPage}")" class="btn btn-secondary w-100 rounded-3" disabled="@isProcessing">
-                                <i class="bi bi-arrow-bar-left me-1"></i> Back To List
-                            </a>
-                          
+                            <SmartBackButton Url="@($"/LabourInvoiceList?currentPage={currentPage}")" />
                         </div>
                     </div>
                    
@@ -3088,6 +3085,9 @@ else
                 await _js.ToastrSuccess("Labour Invoice saved successfully.");
             else
                 await _js.ToastrSuccess("Labour Invoice  updated successfully.");
+
+            // Discard popup Clear
+            await _js.InvokeVoidAsync("NavigationGuard.clear");
 
             _navigationManager.NavigateTo("/LabourInvoiceList");
         }

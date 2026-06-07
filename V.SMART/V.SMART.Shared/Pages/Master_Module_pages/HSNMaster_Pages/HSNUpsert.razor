@@ -77,7 +77,7 @@ else
                             </button>
                         </div>
                         <div class="col-6 col-md-3 mt-3">
-                            <a href="/hsnMaster" class="btn btn-secondary w-100">Back To List</a>
+                            <SmartBackButton Url="/hsnMaster" />
                         </div>
                     </div>
                 </EditForm>
@@ -253,6 +253,10 @@ else
             }
 
             isProcessing = false;
+
+            // Discard popup Clear
+            await _js.InvokeVoidAsync("NavigationGuard.clear");
+
             _navigationManager.NavigateTo("/hsnMaster");
         }
         catch (Exception ex)

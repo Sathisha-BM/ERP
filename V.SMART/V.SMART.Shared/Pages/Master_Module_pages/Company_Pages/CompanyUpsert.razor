@@ -44,7 +44,7 @@ else
                         <DataAnnotationsValidator />
                         <ValidationSummary />
 
-                        
+
                         @if (Company != null && Company.CompanyId > 0 && !string.IsNullOrWhiteSpace(Company.CompanyName))
                         {
                             <CorrespondenceStatus ReferenceType="CompanyDetails"
@@ -200,10 +200,10 @@ else
 
                             <div class="col-md-4">
                                 <div class="form-floating">
-                                    <InputText @bind-Value="Company.PhoneNumber" 
-                                    class="form-control" id="PhoneNumber" 
-                                    placeholder="Phone Number" 
-                                    oninput="this.value = this.value.replace(/[^0-9+]/g, '')" />
+                                    <InputText @bind-Value="Company.PhoneNumber"
+                                               class="form-control" id="PhoneNumber"
+                                               placeholder="Phone Number"
+                                               oninput="this.value = this.value.replace(/[^0-9+]/g, '')" />
                                     <label for="PhoneNumber">Phone Number</label>
                                     <ValidationMessage For="@(() => Company.PhoneNumber)" class="text-danger small" />
                                 </div>
@@ -751,7 +751,7 @@ else
                                                 <small class="text-muted">Set how many digits to display for amounts (0-4)</small>
                                             </div>
 
-                                           
+
                                         </div>
                                     </div>
                                 </div>
@@ -823,15 +823,12 @@ else
                                                         Sales, Export and Labour - ONE COMBINED BOOK
                                                     </label>
                                                 </div>
-
                                             </InputRadioGroup>
-
                                         </div>
                                     </div>
 
                                 </div>
                             }
-
 
                         </div>
 
@@ -866,20 +863,29 @@ else
                             </div>
                         </div>
 
-                        <div class="row mt-5 justify-content-start">
+                        <div class="row mt-5 g-3">
+
                             @if (CanCreate || CanEdit)
                             {
-                                <div class="col-auto">
-                                    <button type="submit" class="btn btn-success px-5 py-2 rounded-pill" disabled="@isProcessing">
-                                        <i class="bi bi-floppy2-fill me-2"></i> @(CompanyId == 0 || CompanyId == null ? "Create Company" : "Update Company")
+                                <div class="col-12 col-sm-6 col-md-4 col-lg-3">
+                                    <button type="submit"
+                                            class="btn btn-success w-100 py-2 rounded-pill"
+                                            disabled="@isProcessing">
+
+                                        <i class="bi bi-floppy2-fill me-2"></i>
+
+                                        @(CompanyId == 0 || CompanyId == null
+                                        ? "Create Company"
+                                        : "Update Company")
+
                                     </button>
                                 </div>
                             }
-                            <div class="col-auto">
-                                <a href="/" class="btn btn-outline-secondary px-5 py-2 rounded-pill" disabled="@isProcessing">
-                                    <i class="bi bi-arrow-left-circle me-2"></i> Back to Company List
-                                </a>
+
+                            <div class="col-12 col-sm-6 col-md-4 col-lg-3">
+                                <SmartBackButton Url="/" />
                             </div>
+
                         </div>
                     </EditForm>
                 </div>
@@ -911,10 +917,10 @@ else
     private string btnColour = string.Empty;
 
     private List<PageHeader.BreadcrumbItem> companyBreadcrumbs = new()
-    {
-        new PageHeader.BreadcrumbItem { Text = "Master" },
-        new PageHeader.BreadcrumbItem { Text = "My Company Details", IsLast = true }
-    };
+  {
+    new PageHeader.BreadcrumbItem { Text = "Master" },
+    new PageHeader.BreadcrumbItem { Text = "My Company Details", IsLast = true }
+  };
 
     protected override async Task OnInitializedAsync()
     {
@@ -1178,11 +1184,19 @@ else
         if (success)
         {
             await _js.ToastrSuccess(message);
+
+            // Discard popup Clear
+            await _js.InvokeVoidAsync("NavigationGuard.clear");
+
             _navigationManager.NavigateTo("/myCompany");
         }
         else
         {
             await _js.ToastrError(message);
+
+            // Discard popup Clear
+            await _js.InvokeVoidAsync("NavigationGuard.clear");
+
         }
     }
 }

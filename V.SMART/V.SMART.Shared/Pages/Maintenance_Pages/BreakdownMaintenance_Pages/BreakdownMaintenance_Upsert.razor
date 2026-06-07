@@ -153,9 +153,7 @@ else
                             }
 
                             <div class="col-6 col-md-3 mt-3">
-                                <a href="/BreakdownMaintenance" class="btn btn-secondary w-100" disabled="@isProcessing">
-                                    <i class="bi bi-arrow-bar-left me-1"></i> Back To List
-                                </a>
+                                <SmartBackButton Url="/BreakdownMaintenance" />
                             </div>
                         </div>
                     </EditForm>
@@ -384,6 +382,9 @@ else
             }
 
             isProcessing = false;
+
+            // Discard popup Clear
+            await _js.InvokeVoidAsync("NavigationGuard.clear");
 
             // Navigate back to list page
             _navigationManager.NavigateTo("/BreakdownMaintenance");

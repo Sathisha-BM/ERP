@@ -118,9 +118,7 @@ else
                                 </div>
                             }
                             <div class="col-6 col-md-3 mt-3">
-                                <a href="/rawMaterialList" class="btn btn-secondary w-100" disabled="@isProcessing">
-                                    <i class="bi bi-arrow-bar-left me-1"></i> Back To List
-                                </a>
+                                <SmartBackButton Url="/rawMaterialList" />
                             </div>
                         </div>
                     </EditForm>
@@ -217,6 +215,9 @@ else
             await rmService.UpsertRMAsync(RawmaterialVMs);
 
             await _js.ToastrSuccess(isNew ? "Raw-Material created successfully" : "Raw-Material updated successfully");
+            // Discard popup Clear
+            await _js.InvokeVoidAsync("NavigationGuard.clear");
+
             _navigationManager.NavigateTo("/rawMaterialList");
         }
         catch (Exception ex)

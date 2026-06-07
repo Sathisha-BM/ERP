@@ -235,9 +235,7 @@ else
 
                     <div class="shadow rounded-4 border-0 p-3">
                         <div class="col-12 col-lg-4 ms-lg-auto">
-                            <a href="/CalibrationMaintenance" class="btn btn-secondary w-100" disabled="@isProcessing">
-                                <i class="bi bi-arrow-bar-left me-1"></i> Back To List
-                            </a>
+                            <SmartBackButton Url="/CalibrationMaintenance" />
                         </div>
                     </div>
 
@@ -415,6 +413,9 @@ else
                     additionalInfo: $"ItemId: {instrumentDetails.ItemId}, CreatedDate: {instrumentDetails.CreatedDate}");
             }
             StateHasChanged();
+
+            // Discard popup Clear
+            await _js.InvokeVoidAsync("NavigationGuard.clear");
            
         }
         catch (Exception ex)

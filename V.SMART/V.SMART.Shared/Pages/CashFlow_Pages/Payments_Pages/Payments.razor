@@ -16,7 +16,9 @@
 @inject IBankService bankService
 
 <PageTitle>Payments</PageTitle>
+
 @* <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" /> *@
+
 <style>
     :root {
         --primary: #7e22ce;
@@ -741,9 +743,9 @@ else
                                 }
                             </p>
                         </div>
-                        <button type="button" class="btn btn-light" @onclick="HandleBackClick">
-                            <i class="bi bi-arrow-left me-1"></i>Back
-                        </button>
+
+                        <SmartBackButton OnNavigate="HandleBackClick" />
+
                     </div>
                 </div>
 
@@ -1174,6 +1176,7 @@ else
                             <i class="bi bi-qr-code-scan me-2"></i>
                             Generate QR
                         </button>
+
 
                         <button type="button" class="action-btn btn-outline" @onclick="HandleBackClick">
                             <i class="bi bi-x-circle me-2"></i>
@@ -2455,6 +2458,10 @@ else
                 await JS.ToastrSuccess(isNewEnquiry
                     ? "Payments saved successfully."
                     : "Payments updated successfully.");
+
+                // Discard popup Clear
+                await JS.InvokeVoidAsync("NavigationGuard.clear");
+
                 _navigationManager.NavigateTo("/PaymentList");
             }
         }

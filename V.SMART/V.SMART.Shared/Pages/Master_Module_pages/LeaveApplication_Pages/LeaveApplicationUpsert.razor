@@ -225,9 +225,8 @@ else
                                     <i class="bi bi-floppy2-fill me-1"></i> @(LeaveAppID == 0 ? "Create" : "Update")
                                 </button>
                             }
-                            <a href="/leaveApplication" class="btn btn-secondary px-4 py-2" disabled="@isProcessing">
-                                <i class="bi bi-arrow-bar-left me-1"></i> Back To List
-                            </a>
+
+                            <SmartBackButton Url="/leaveApplication" />
 
                             @if (LeaveAppID > 0 && LeaveApplication?.LeaveStatus == "Pending")
                             {
@@ -407,11 +406,19 @@ else
         if (message.Contains("Successfully"))
         {
             await _js.ToastrSuccess(message);
+
+            // Discard popup Clear
+            await _js.InvokeVoidAsync("NavigationGuard.clear");
+
             _navigationManager.NavigateTo("/leaveApplication");
         }
         else
         {
             await _js.ToastrError(message);
+
+            // Discard popup Clear
+            await _js.InvokeVoidAsync("NavigationGuard.clear");
+
         }
         isProcessing = false;
     }

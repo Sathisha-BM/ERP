@@ -552,11 +552,11 @@ else
                                                     </button>
                                                 </div>
                                             }
-                                        <div class="col-6 col-lg-3 mb-2">
-                                                    <a href="/Leads" class="btn btn-secondary w-100" disabled="@isProcessing">
-                                                        <i class="bi bi-arrow-bar-left me-1"></i> Back To List
-                                                    </a>
-                                                </div>
+
+                                            <div class="col-6 col-lg-3 mb-2">
+                                                <SmartBackButton Url="/Leads" />
+                                            </div>
+
                                             @if (!IsCustomer)
                                             {
                                             <div class="col-6 col-lg-3 mb-2">
@@ -1056,8 +1056,11 @@ else
             else
             {
                 await _js.ToastrSuccess("Leads Updated Successfully");
-
             }
+
+            // Discard popup Clear
+            await _js.InvokeVoidAsync("NavigationGuard.clear");
+
             _navigationManager.NavigateTo("/Leads");
 
         }

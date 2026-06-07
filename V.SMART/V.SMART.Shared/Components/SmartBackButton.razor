@@ -1,117 +1,56 @@
-﻿@inject IJSRuntime JS
+﻿@implements IDisposable
+@inject IJSRuntime JS
 @inject NavigationManager Nav
-
 @inject ThemeStateService ThemeStateService
 
 <div class="clann-guard-root @(_isDark ? "theme-dark" : "theme-light")">
-
-    @* ── Floating particles (rendered by JS) ── *@
-    <div class="crystal-particles" id="clann-particles-@_instanceId"></div>
-
-    @* ── Back Button ── *@
-    <button type="button"
-            class="glass-back-btn"
-            @onclick="GoBack">
-        <span class="btn-shimmer"></span>
-        <span class="btn-top-edge"></span>
-        <i class="bi bi-arrow-left-circle-fill btn-icon"></i>
-        <span class="btn-label">Back To List</span>
-    </button>
-
-    @* ── Unsaved Changes Modal ── *@
-    @if (_showModal)
+    @if (RenderAsLink)
     {
-        <div class="clann-overlay"
-             role="dialog"
-             aria-modal="true"
-             aria-labelledby="modal-title-@_instanceId"
-             @onclick="HandleOverlayClick">
-
-            <div class="crystal-card @(_animateIn ? "animate-in" : "")"
-                 @onclick:stopPropagation="true">
-
-                @* Top shimmer edge *@
-                <div class="card-top-edge"></div>
-                @* Corner facet reflection *@
-                <div class="card-facet"></div>
-
-                <div class="card-inner">
-
-                    @* Warning header strip *@
-                    <div class="modal-warn-header">
-                        <div class="warn-icon-wrap" aria-hidden="true">
-                            <i class="bi bi-exclamation-triangle-fill"></i>
-                        </div>
-                        <h5 class="modal-title-text" id="modal-title-@_instanceId">
-                            Unsaved Changes
-                        </h5>
-                    </div>
-
-                    @* Body *@
-                    <p class="modal-body-text">
-                        Some changes have been made to this record.<br />
-                        Do you want to <strong>continue editing</strong> or
-                        <strong>discard</strong> the changes?
-                    </p>
-
-                    @* Action buttons *@
-                    <div class="btn-row">
-                        <button type="button"
-                                class="glass-btn btn-continue"
-                                @onclick="ContinueEditing">
-                            <span class="btn-shimmer"></span>
-                            <span class="btn-top-edge"></span>
-                            <i class="bi bi-pencil-fill" aria-hidden="true"></i>
-                            Continue
-                        </button>
-                        <button type="button"
-                                class="glass-btn btn-discard"
-                                @onclick="Discard">
-                            <span class="btn-shimmer"></span>
-                            <span class="btn-top-edge"></span>
-                            <i class="bi bi-trash3-fill" aria-hidden="true"></i>
-                            Discard
-                        </button>
-                    </div>
-
-                    @* Divider *@
-                    <div class="crystal-divider"></div>
-
-                    @* Cancel / stay *@
-                    <button type="button"
-                            class="glass-cancel-btn"
-                            @onclick="ContinueEditing">
-                        <span class="btn-shimmer"></span>
-                        <i class="bi bi-x-circle" aria-hidden="true"></i>
-                        Cancel
-                    </button>
-
-                </div>
-            </div>
-        </div>
+        <a href="javascript:void(0)" class="@CssClass" @onclick="GoBack">
+            @ChildContent
+        </a>
+    }
+    else
+    {
+        <button type="button" class="glass-back-btn" @onclick="GoBack">
+            <span class="btn-shimmer"></span>
+            <span class="btn-top-edge"></span>
+            <i class="bi bi-arrow-left-circle-fill btn-icon"></i>
+            <span class="btn-label">Back To List</span>
+        </button>
     }
 </div>
 
+@* Outside the root div — IsDark passed so modal has correct tokens *@
+@if (_showModal)
+{
+    <UnsavedChangesModal Visible="_showModal"
+                         Animate="_animateIn"
+                         IsDark="_isDark"
+                         OnContinue="ContinueEditing"
+                         OnDiscard="Discard"
+                         OnCancel="ContinueEditing" />
+}
+
 @code {
-    [Parameter, EditorRequired]
-    public string Url { get; set; } = string.Empty;
+    [Parameter] public string Url { get; set; } = "";
+    [Parameter] public EventCallback OnNavigate { get; set; }
+    [Parameter] public bool RenderAsLink { get; set; }
+    [Parameter] public string CssClass { get; set; } = "";
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public EventCallback OnConfirm { get; set; }
 
-    private bool _isDark = false;
-
-    // ── Private state ─────────────────────────────────────────────
+    private bool _isDark;
     private bool _showModal;
     private bool _animateIn;
     private readonly string _instanceId = Guid.NewGuid().ToString("N")[..8];
 
-    // ── Lifecycle ─────────────────────────────────────────────────
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (!firstRender) return;
-
         _isDark = ThemeStateService.IsDarkMode;
         ThemeStateService.OnChange += ThemeChanged;
-
-        await JS.InvokeVoidAsync("ClannGuard.spawnParticles",$"clann-particles-{_instanceId}");
+        await JS.InvokeVoidAsync("ClannGuard.spawnParticles", $"clann-particles-{_instanceId}");
     }
 
     private void ThemeChanged()
@@ -120,7 +59,6 @@
         InvokeAsync(StateHasChanged);
     }
 
-    // ── Handlers ──────────────────────────────────────────────────
     private async Task GoBack()
     {
         bool dirty = await JS.InvokeAsync<bool>("NavigationGuard.hasChanges");
@@ -129,32 +67,35 @@
             _showModal = true;
             _animateIn = false;
             StateHasChanged();
-            // Trigger enter animation on next frame
             await Task.Delay(20);
             _animateIn = true;
             StateHasChanged();
         }
         else
         {
-            Nav.NavigateTo(Url);
+            await NavigateInternal();
         }
     }
 
-    private void ContinueEditing()
-    {
-        _showModal = false;
-    }
+    private void ContinueEditing() => _showModal = false;
 
     private async Task Discard()
     {
         await JS.InvokeVoidAsync("NavigationGuard.clear");
         _showModal = false;
-        Nav.NavigateTo(Url);
+        if (OnConfirm.HasDelegate)
+            await OnConfirm.InvokeAsync();
+        else
+            await NavigateInternal();
     }
 
-    private void HandleOverlayClick()
+    private async Task NavigateInternal()
     {
-        // Clicking the backdrop = same as Continue (keep editing)
-        ContinueEditing();
+        if (OnNavigate.HasDelegate)
+            await OnNavigate.InvokeAsync();
+        else if (!string.IsNullOrWhiteSpace(Url))
+            Nav.NavigateTo(Url);
     }
+
+    public void Dispose() => ThemeStateService.OnChange -= ThemeChanged;
 }

@@ -668,9 +668,7 @@ else
                             }
 
                             <div class="col-6 col-md-3 mt-3">
-                                <a href="/scnGenList" class="btn btn-secondary w-100 rounded-3" disabled="@isProcessing">
-                                    <i class="bi bi-arrow-bar-left me-1"></i> Back To List
-                                </a>
+                                <SmartBackButton Url="/scnGenList" />
                             </div>
 
                             @if(SCNGenId == 0 || SCNGenId == null)
@@ -2014,6 +2012,9 @@ else
                 await _js.ToastrSuccess("Store Transfer Note saved successfully.");
             else
                 await _js.ToastrSuccess("Store Transfer Note updated successfully.");
+
+            // Discard popup Clear
+            await _js.InvokeVoidAsync("NavigationGuard.clear");
 
             _navigationManager.NavigateTo("/scnGenList");
         }

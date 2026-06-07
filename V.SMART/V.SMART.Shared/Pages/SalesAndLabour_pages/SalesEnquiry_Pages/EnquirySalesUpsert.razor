@@ -712,13 +712,7 @@ else
 
                             <!-- Back to List -->
                             <div class="col-12 col-sm-6 col-lg-3">
-                                <button type="button"
-                                        class="btn btn-secondary w-100 h-100"
-                                        disabled="@isProcessing"
-                                        @onclick="NavigateBack">
-                                    <i class="bi bi-arrow-bar-left me-1"></i>
-                                    Back To List
-                                </button>
+                                <SmartBackButton OnNavigate="NavigateBack" />
                             </div>
 
                             @if (EnquiryId == 0 || EnquiryId == null)
@@ -1594,6 +1588,9 @@ else
                     await _js.ToastrSuccess("Enquiry saved successfully.");
                 else
                     await _js.ToastrSuccess("Enquiry updated successfully.");
+
+                // Discard popup Clear
+                await _js.InvokeVoidAsync("NavigationGuard.clear");
 
                 _navigationManager.NavigateTo("/enquirySales");
             }

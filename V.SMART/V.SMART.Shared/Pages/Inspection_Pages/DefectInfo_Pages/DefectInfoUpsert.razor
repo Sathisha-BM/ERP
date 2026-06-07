@@ -133,11 +133,7 @@ else
                             }
 
                             <div class="col-6 col-md-3 mt-3">
-                                <a href="/DefectInfo"
-                                   class="btn btn-secondary w-100">
-                                    <i class="bi bi-arrow-bar-left me-1"></i>
-                                    Back To List
-                                </a>
+                                <SmartBackButton Url="/DefectInfo" />
                             </div>
 
                         </div>
@@ -230,6 +226,10 @@ else
             String message = await _defectInfoService.UpsertDefect(DefectInfos);
             await _js.ToastrInfo(message);
             isProcessing = false;
+
+            // Discard popup Clear
+            await _js.InvokeVoidAsync("NavigationGuard.clear");
+
             _navigationManager.NavigateTo("/DefectInfo");
         }
         catch (Exception ex)

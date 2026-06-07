@@ -120,9 +120,7 @@ else
                                 </div>
                             }
                             <div class="col-6 col-md-3 mt-3">
-                                <a href="/expense" class="btn btn-secondary w-100" disabled="@isProcessing">
-                                    <i class="bi bi-arrow-bar-left me-1"></i> Back To List
-                                </a>
+                                <SmartBackButton Url="/expense" />
                             </div>
                         </div>
                     </EditForm>
@@ -231,6 +229,9 @@ else
                 additionalInfo: $"ExpenseName: {Expense.ExpenseName}");
                 await _js.ToastrSuccess("Expense updated successfully.");
             }
+
+            // Discard popup Clear
+            await _js.InvokeVoidAsync("NavigationGuard.clear");
 
             isProcessing = false;
             _navigationManager.NavigateTo("/expense");

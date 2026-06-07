@@ -13,6 +13,15 @@
 
 @inject IItemService itemService
 
+@if (_showTabDirtyModal)
+{
+    <UnsavedChangesModal Visible="_showTabDirtyModal"
+                         Animate="_animateTabModal"
+                         IsDark="false"
+                         OnContinue="ContinueEditingTab"
+                         OnDiscard="DiscardAndSwitchTab"
+                         OnCancel="ContinueEditingTab" />
+}
 
 <BsModal OnModalConfirmation="HandleModalConfirmation"
          Title="@ModalTitle"
@@ -88,16 +97,23 @@ else
                                     <!-- Item Details -->
                                     <div class="col-6 col-md-2 p-0">
                                         <button type="button"
-                                                style="width:100%; padding:8px 12px; border:1px solid #ccc; 
-                                                        background:#f7f7f7; border-radius:6px; 
-                                                        box-shadow:0 2px 4px rgba(0,0,0,0.1); 
-                                                        cursor:pointer; transition:0.2s;"
-                                                @onclick="@(() => SetTab("itemDetails"))">
+                                                style="width:100%;
+                                                padding:8px 12px;
+                                                border:1px solid #ccc;
+                                                background:#f7f7f7;
+                                                border-radius:6px;
+                                                box-shadow:0 2px 4px rgba(0,0,0,0.1);
+                                                cursor:pointer;
+                                                transition:0.2s;"
+                                                @onclick='() => SetTab("itemDetails")'>
+
                                             <i class="bi bi-person-circle me-1"></i>
-                                            <span style="font-weight:@(activeTab == "itemDetails" ? "700" : "500"); 
-                                                            color:@(activeTab == "itemDetails" ? "#0d6efd" : "#333");">
+
+                                            <span style="font-weight:@(activeTab == "itemDetails" ? "700" : "500");
+                                                color:@(activeTab == "itemDetails" ? "#0d6efd" : "#333");">
                                                 Item Details
                                             </span>
+
                                         </button>
                                     </div>
 
@@ -108,17 +124,23 @@ else
                                             <!-- More Details -->
                                             <div class="col-6 col-md-2 p-0">
                                                 <button type="button"
-                                                        style="width:100%; padding:8px 12px; border:1px solid #ccc; 
-                                                                background:#f7f7f7; border-radius:6px; 
-                                                                     OnConfirm="@(() => ChangeTab("moreDetails"))">
-                                                                box-shadow:0 2px 4px rgba(0,0,0,0.1); 
-                                                                cursor:pointer; transition:0.2s;"
-                                                        @onclick="@(() => SetTab("moreDetails"))">
+                                                        style="width:100%;
+                                                       padding:8px 12px;
+                                                       border:1px solid #ccc;
+                                                       background:#f7f7f7;
+                                                       border-radius:6px;
+                                                       box-shadow:0 2px 4px rgba(0,0,0,0.1);
+                                                       cursor:pointer;
+                                                       transition:0.2s;"
+                                                        @onclick='() => SetTab("moreDetails")'>
+
                                                     <i class="bi bi-menu-down me-1"></i>
+
                                                     <span style="font-weight:@(activeTab == "moreDetails" ? "700" : "500");
-                                                                    color:@(activeTab == "moreDetails" ? "#0d6efd" : "#333");">
+                                                        color:@(activeTab == "moreDetails" ? "#0d6efd" : "#333");">
                                                         More Details
                                                     </span>
+
                                                 </button>
                                             </div>
                                         }
@@ -160,8 +182,8 @@ else
                                     {
                                         <div class="col-md-4 d-flex justify-content-end align-items-center">
                                             <CorrespondenceStatus ReferenceType="@ScreenName"
-                                                                    ReferenceId="@Items.ItemId"
-                                                                    ReferenceTypeName="@Items.ItemCode" />
+                                                                  ReferenceId="@Items.ItemId"
+                                                                  ReferenceTypeName="@Items.ItemCode" />
                                         </div>
                                     }
 
@@ -987,14 +1009,11 @@ else
                                     }
 
                                     <!-- Back To List -->
-                                    @if(!isModelVisible)
+                                    @if (!isModelVisible)
                                     {
-                                       <div class="col-12 col-md-6 col-lg-3">
-                                            <a href="@($"/itemList?currentPage={currentPage}")" class="btn btn-secondary w-100 d-flex align-items-center justify-content-center" disabled="@isProcessing">
-                                                <i class="bi bi-arrow-left-circle me-2"></i> Back To List
-                                            </a>
-                                       </div>
-
+                                        <div class="col-12 col-md-6 col-lg-3">
+                                            <SmartBackButton Url="@($"/itemList?currentPage={currentPage}")" />
+                                        </div>
                                     }
                                 
 
@@ -1686,12 +1705,7 @@ else
                                                             @if(!isModelVisible)
                                                             {
                                                                 <div class="col-12 col-md-6 col-lg-3">
-                                                                    <button class="btn btn-secondary w-100 d-flex align-items-center justify-content-center"
-                                                                            @onclick="OnProcessBackClick"
-                                                                            disabled="@isProcessing">
-                                                                        <i class="bi bi-arrow-left-circle me-2"></i>
-                                                                        Back to List
-                                                                    </button>
+                                                                    <SmartBackButton OnNavigate="OnProcessBackClick" />
                                                                 </div>
                                                             }
                                                         </div>
@@ -2073,6 +2087,11 @@ else
     [SupplyParameterFromQuery]
     public int currentPage { get; set; } = 1;
 
+    // Dirty check for tab switching
+    private bool _showTabDirtyModal = false;
+    private bool _animateTabModal = false;
+    private string _pendingTab = string.Empty;
+
     // Modal properties
     private string ModalTitle = string.Empty;
     private string btnText = string.Empty;
@@ -2151,18 +2170,48 @@ else
 
     private async Task SetTab(string tabName)
     {
-        if (activeTab == tabName)
+        if (activeTab == tabName) return;
+
+        // Check if form is dirty before switching tab
+        bool dirty = await _js.InvokeAsync<bool>("NavigationGuard.hasChanges");
+        if (dirty)
         {
+            _pendingTab = tabName;
+            _showTabDirtyModal = false;
+            StateHasChanged();
+            await Task.Delay(20);
+            _showTabDirtyModal = true;
+            _animateTabModal = true;
+            StateHasChanged();
             return;
         }
 
+        await ApplyTab(tabName);
+    }
+
+    private void ContinueEditingTab()
+    {
+        _showTabDirtyModal = false;
+        _pendingTab = string.Empty;
+    }
+
+    private async Task DiscardAndSwitchTab()
+    {
+        await _js.InvokeVoidAsync("NavigationGuard.clear");
+        _showTabDirtyModal = false;
+        var tab = _pendingTab;
+        _pendingTab = string.Empty;
+        await ApplyTab(tab);
+    }
+
+    private async Task ApplyTab(string tabName)
+    {
         activeTab = tabName;
 
         if (activeTab == "assignTo")
         {
             isProcessing = true;
             StateHasChanged();
-
             try
             {
                 await LoadItemSub();
@@ -2182,7 +2231,6 @@ else
         {
             isProcessing = true;
             StateHasChanged();
-
             try
             {
                 await LoaditemProductAssign();
@@ -2190,7 +2238,7 @@ else
             }
             catch (Exception ex)
             {
-                await _logger.LogDeveloperError(ex, "Error loading itemSubstitution data for itemSubstitution To tab.");
+                await _logger.LogDeveloperError(ex, "Error loading itemSubstitution data.");
             }
             finally
             {
@@ -2201,10 +2249,8 @@ else
 
         if (activeTab == "moreDetails")
         {
-
             isProcessing = true;
             StateHasChanged();
-
             try
             {
                 await LoadAllMoreDetailsData();
@@ -2220,6 +2266,7 @@ else
                 StateHasChanged();
             }
         }
+
         StateHasChanged();
     }
 
@@ -2665,6 +2712,8 @@ else
             else
                 await _js.ToastrSuccess("Item updated successfully.");
 
+            // Discard popup Clear
+            await _js.InvokeVoidAsync("NavigationGuard.clear");
 
             if(!isModelVisible)
             {
@@ -2725,6 +2774,12 @@ else
     }
 
     #endregion
+
+
+    private void NavigateBack()
+    {
+        _navigationManager.NavigateTo("/itemList?currentPage={currentPage}");
+    }
 
     #endregion
 
@@ -3547,6 +3602,9 @@ else
                 await _js.ToastrSuccess("Raw-Material And Process Flow saved successfully.");
             else
                 await _js.ToastrSuccess("Raw-Material And Process Flow  updated successfully.");
+            
+            // Discard popup Clear
+            await _js.InvokeVoidAsync("NavigationGuard.clear");
 
             await LoadAllMoreDetailsData();
         }

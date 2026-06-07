@@ -521,9 +521,7 @@ else
                                 </div>
                             }
                             <div class="col-xxl-3 col-12">
-                                <a href="/contractReviewCheckList" class="btn btn-secondary w-100" disabled="@isProcessing">
-                                    <i class="bi bi-arrow-bar-left me-1"></i> Back To List
-                                </a>
+                                <SmartBackButton Url="/contractReviewCheckList" />
                             </div>
 
                            @if(refPoId>0 || selectedPoId>0)
@@ -857,6 +855,8 @@ else
                 else
                     await _js.ToastrSuccess("ContractReview updated successfully.");
 
+                // Discard popup Clear
+                await _js.InvokeVoidAsync("NavigationGuard.clear");
                 // _navigationManager.NavigateTo("/contractReviewCheckList");
             }
         }

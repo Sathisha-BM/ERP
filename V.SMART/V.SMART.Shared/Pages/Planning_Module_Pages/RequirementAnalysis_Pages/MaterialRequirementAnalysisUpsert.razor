@@ -411,10 +411,10 @@ else
                             </div>
                         }
 
-                        <!-- Back Button Always Visible -->
-                        <a href="/" class="btn btn-secondary mt-2 mt-md-0">
-                            <i class="bi bi-arrow-left-circle"></i> Back To Home
-                        </a>
+                        <div class="d-flex justify-content-end p-3">
+                            <SmartBackButton Url="/" />
+                        </div>
+
                     </div>
                 </div>
             </div>
@@ -1089,6 +1089,10 @@ else
                 await ConfirmCreate_Click(isConfirmed);
             else
                 await _js.ToastrWarning("Unknown confirmation action.");
+
+            // Discard popup Clear
+            await _js.InvokeVoidAsync("NavigationGuard.clear");
+
         }
         catch (Exception ex)
         {

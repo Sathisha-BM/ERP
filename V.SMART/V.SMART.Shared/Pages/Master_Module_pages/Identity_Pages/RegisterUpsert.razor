@@ -35,8 +35,8 @@ else
             <div class="card shadow-sm border-1">
 
                 <PageHeader TitleText="@userTitle"
-                    TitleIcon="@userIcon"
-                    Breadcrumbs="@userBreadcrumbs" />
+                            TitleIcon="@userIcon"
+                            Breadcrumbs="@userBreadcrumbs" />
 
                 <div class="card-body p-4">
                     <EditForm Model="UserVMs"
@@ -75,10 +75,10 @@ else
                                             <div class="form-check me-3 mb-0">
                                                 <InputCheckbox
                                                     @key="IsViewOnlyDisabled"
-                                                    @bind-Value="UserVMs.IsViewOnly"
-                                                    class="form-check-input"
-                                                    id="viewOnlyCheckbox"
-                                                    disabled="@IsViewOnlyDisabled" />
+                                                               @bind-Value="UserVMs.IsViewOnly"
+                                                               class="form-check-input"
+                                                               id="viewOnlyCheckbox"
+                                                               disabled="@IsViewOnlyDisabled" />
 
                                             </div>
 
@@ -100,18 +100,18 @@ else
                                         <div class="col-md-6">
                                             <div class="form-floating">
                                                 <InputText @bind-Value="UserVMs.UserName"
-                                                            class="form-control"
-                                                            id="UserName"
-                                                            placeholder="User Name"
-                                                            @attributes="@(new Dictionary<string, object>
-                                                            {
-                                                                ["autocomplete"] = "off",
-                                                                ["name"] = Guid.NewGuid().ToString()
-                                                            })" />
-                                                <label for="UserName">User Name</label>
-                                            </div>
-                                            <ValidationMessage For="@(() => UserVMs.UserName)" />
-                                        </div>
+                                                           class="form-control"
+                                                           id="UserName"
+                                                           placeholder="User Name"
+                                                           @attributes="@(new Dictionary<string, object>
+                                                           {
+                                                           ["autocomplete"] = "off",
+                                                                                                       ["name"] = Guid.NewGuid().ToString()
+                                                                                                   })" />
+                                                                                          <label for="UserName">User Name</label>
+                                                                                      </div>
+                                                                                      <ValidationMessage For="@(() => UserVMs.UserName)" />
+                                                                                  </div>
                                     }
                                     else if (UserVMs.UserId > 0)
                                     {
@@ -119,19 +119,19 @@ else
                                         <div class="col-md-6">
                                             <div class="form-floating">
                                                 <InputText @bind-Value="UserVMs.UserName"
-                                                            class="form-control"
-                                                            id="UserName"
-                                                            placeholder="User Name"
-                                                            @attributes="@(new Dictionary<string, object>
-                                                            {
-                                                                ["autocomplete"] = "off",
-                                                                ["name"] = Guid.NewGuid().ToString()
-                                                            })" 
+                                                           class="form-control"
+                                                           id="UserName"
+                                                           placeholder="User Name"
+                                                           @attributes="@(new Dictionary<string, object>
+                                                           {
+                                                           ["autocomplete"] = "off",
+                                                                                                       ["name"] = Guid.NewGuid().ToString()
+                                                                                                   })"
                                                             readonly/>
-                                                <label for="UserName">User Name</label>
-                                            </div>
-                                            <ValidationMessage For="@(() => UserVMs.UserName)" />
-                                        </div>
+                                                                                          <label for="UserName">User Name</label>
+                                                                                      </div>
+                                                                                      <ValidationMessage For="@(() => UserVMs.UserName)" />
+                                                                                  </div>
                                     }
                                     else
                                     {
@@ -174,7 +174,7 @@ else
                                         </div>
                                         <ValidationMessage For="@(() => UserVMs.Role)" />
                                     </div>
-                                    
+
                                 }
                                 else
                                 {
@@ -188,13 +188,13 @@ else
                                                        readonly
                                                        @attributes="@(new Dictionary<string, object>
                                                        {
-                                                           ["autocomplete"] = "off",
-                                                           ["name"] = Guid.NewGuid().ToString()
-                                                       })" />
-                                            <label for="UserName">User Name</label>
-                                        </div>
-                                        <ValidationMessage For="@(() => UserVMs.UserName)" />
-                                    </div>
+                                                       ["autocomplete"] = "off",
+                                                                                                  ["name"] = Guid.NewGuid().ToString()
+                                                                                              })" />
+                                                                                     <label for="UserName">User Name</label>
+                                                                                 </div>
+                                                                                 <ValidationMessage For="@(() => UserVMs.UserName)" />
+                                                                             </div>
 
                                     <div class="col-md-6">
                                         <div class="form-floating">
@@ -441,21 +441,19 @@ else
                             </div>
                         </div>
 
-                       
+
                         <div class="row mt-5">
                             <div class="col-md-3">
                                 <button type="submit" class="btn btn-primary w-100" disabled="@isProcessing">
                                     <i class="bi bi-save-fill me-1"></i> @(UserVMs.UserId == 0 ? "Create" : "Update")
                                 </button>
                             </div>
-                            
+
                             <div class="col-md-3">
-                                <button type="button" class="btn btn-secondary w-100" @onclick="NavigateBack">
-                                    <i class="bi bi-arrow-left-circle me-1"></i> Back To List
-                                </button>
+                                <SmartBackButton OnNavigate="NavigateBack" />
                             </div>
                         </div>
-                        
+
                     </EditForm>
                 </div>
             </div>
@@ -613,6 +611,9 @@ else
             await _js.ToastrSuccess(isNew
                 ? "User created successfully"
                 : "User updated successfully");
+
+            // Discard popup Clear
+            await _js.InvokeVoidAsync("NavigationGuard.clear");
 
             _navigationManager.NavigateTo("/user");
         }

@@ -810,9 +810,7 @@
                                         </div>
                                         }
                                     <div class="col-md-3">
-                                        <a href="/Staff" class="btn btn-secondary w-100" disabled="@isProcessing">
-                                            <i class="bi bi-arrow-bar-left me-1"></i> Back To List
-                                        </a>
+                                        <SmartBackButton Url="/Staff" />
                                     </div>
                                 </div>
                         </EditForm>
@@ -1416,6 +1414,10 @@
             }
 
             await transaction.CommitAsync();
+
+            // Discard popup Clear
+            await _js.InvokeVoidAsync("NavigationGuard.clear");
+
             _navigationManager.NavigateTo("/Staff");
         }
         catch (DbUpdateException ex)

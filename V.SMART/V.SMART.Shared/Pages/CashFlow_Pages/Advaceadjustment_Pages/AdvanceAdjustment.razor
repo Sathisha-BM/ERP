@@ -250,7 +250,7 @@
         font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
     }
 
-    
+
     /* Dropdown Lists */
     .dropdown-list, .vendor-list {
         position: absolute;
@@ -752,19 +752,17 @@ else
                                     <h6 class="mb-1 fw-bold">AdvanceAdjustment </h6>
                                     <p class="adjustment-subtitle mb-0 d-flex align-items-center gap-2">
                                         <i class="bi bi-hash"></i>
-                                        <h6>Reference: @AdvaceadjustmentVMs.AdvaceadjustmentNo</h6> 
-                                     </p>
+                                        <h6>Reference: @AdvaceadjustmentVMs.AdvaceadjustmentNo</h6>
+                                    </p>
                                 </div>
 
-                                <button type="button" class="btn btn-light" @onclick="HandleBackClick">
-                                    <i class="bi bi-arrow-left me-1"></i>Back
-                                </button>
-                             
+                                <SmartBackButton OnNavigate="HandleBackClick" />
+
                             </div>
                         </div>
 
                         <div class="card-body">
-                           
+
                             <!-- Banks Container -->
                             <div class="banks-container @(IsBank ? "show" : "")">
                                 @foreach (var bank in bankList.Where(b => b.BankName != "CASH"))
@@ -829,10 +827,9 @@ else
                                         <input class="form-control"
                                                value="@(IsIncome? AdvaceadjustmentVMs.IncomeName: AdvaceadjustmentVMs.ExpenseName)"
                                                @oninput="TypeSearchChanged"
-                                               placeholder="Search..."
-                                                />
+                                               placeholder="Search..." />
 
-                                     
+
 
                                         @if (ShowTypeDropdown)
                                         {
@@ -1280,9 +1277,9 @@ else
             }
 
             bankList = await bankService.GetAllBanksAsync();
-            var  list = (await _unitOfWork.Expenses.GetAllAsync()).ToList();
+            var list = (await _unitOfWork.Expenses.GetAllAsync()).ToList();
             expense = list
-            .Where((item, index) => index != 1 && index != 3 && index !=6)
+            .Where((item, index) => index != 1 && index != 3 && index != 6)
             .ToList();
 
             var lists = (await _unitOfWork.Incomes.GetAllAsync()).ToList();
@@ -1459,7 +1456,7 @@ else
         {
             if (bill.AdjustSubId == 0)
             {
-                if (totalAdjusted >SelectedParty.AdvancePaid)
+                if (totalAdjusted > SelectedParty.AdvancePaid)
                     AdvaceadjustmentVMs.Amount = SelectedParty.AdvancePaid;
             }
 
@@ -1535,7 +1532,7 @@ else
 
             if (AdvaceadjustmentVMs.PayToRefCode.HasValue && AdvaceadjustmentVMs.PayToRefCode > 0)
             {
-                if(!AdvaceadjustmentVMs.IsIncome)
+                if (!AdvaceadjustmentVMs.IsIncome)
                 {
                     var vendor = await _PaymentsService.GetVendorByIdAsync(AdvaceadjustmentVMs.PayToRefCode.Value);
                     if (vendor != null)
@@ -1562,14 +1559,14 @@ else
                         SelectedParty = PartyMapper.FromCustomer(customer);
 
                         PartySearch = SelectedParty.PartyName;
-                        await LoadBillsPendings(SelectedParty.PartyCode, AdvaceadjustmentVMs.IncomeName??"");
-                        SelectedExpenseType = AdvaceadjustmentVMs.IncomeName??"";
-                        await LoadReceiptsTypes(AdvaceadjustmentVMs.IncomeName??"");
+                        await LoadBillsPendings(SelectedParty.PartyCode, AdvaceadjustmentVMs.IncomeName ?? "");
+                        SelectedExpenseType = AdvaceadjustmentVMs.IncomeName ?? "";
+                        await LoadReceiptsTypes(AdvaceadjustmentVMs.IncomeName ?? "");
                         var paymentType = PaymentTypeList.FirstOrDefault(pt =>
                         pt.PaymentTypeName == AdvaceadjustmentVMs.PaymentTypeName);
                         SelectedPaymentTypeId = paymentType?.PaymentTypeId ?? 0;
 
-                        SelectedParty.AdvancePaid = await _ReceiptsService.GetAdvanceAmountPaid(SelectedExpenseType, paymentType?.PaymentTypeName??"", AdvaceadjustmentVMs.PayToRefCode.Value);
+                        SelectedParty.AdvancePaid = await _ReceiptsService.GetAdvanceAmountPaid(SelectedExpenseType, paymentType?.PaymentTypeName ?? "", AdvaceadjustmentVMs.PayToRefCode.Value);
                         await FilterBills();
                     }
 
@@ -1660,7 +1657,7 @@ else
             FilteredExpenses.Clear();
             AdvaceadjustmentVMs.AdvaceadjustmentSubVM.Clear();
             Bills.Clear();
-            await LoadPaymentTypes(AdvaceadjustmentVMs.ExpenseName??"");
+            await LoadPaymentTypes(AdvaceadjustmentVMs.ExpenseName ?? "");
             AdvaceadjustmentVMs.PaymentTypeId = 0;
             AdvaceadjustmentVMs.PaymentTypeName = "";
             PartySearch = "";
@@ -1683,13 +1680,13 @@ else
         {
             AdvaceadjustmentVMs.IncomeName = selectedExpense.IncomeName;
             AdvaceadjustmentVMs.IncomeCode = selectedExpense.IncomeCode;
-            ExpenseSearch = selectedExpense.IncomeName??"";
-            SelectedExpenseType = selectedExpense?.IncomeName??"";
+            ExpenseSearch = selectedExpense.IncomeName ?? "";
+            SelectedExpenseType = selectedExpense?.IncomeName ?? "";
             ShowTypeDropdown = false;
             FilteredIncomes.Clear();
             AdvaceadjustmentVMs.AdvaceadjustmentSubVM.Clear();
             Bills.Clear();
-            await  LoadReceiptsTypes(AdvaceadjustmentVMs.IncomeName??"");
+            await LoadReceiptsTypes(AdvaceadjustmentVMs.IncomeName ?? "");
             AdvaceadjustmentVMs.PaymentTypeId = 0;
             AdvaceadjustmentVMs.PaymentTypeName = "";
             PartySearch = "";
@@ -1860,13 +1857,13 @@ else
             {
                 if (!AllPartys.Any())
                 {
-                    if(IsIncome)
+                    if (IsIncome)
                     {
-                        await LoadCustomerByIncomeType(AdvaceadjustmentVMs.IncomeName??"");
+                        await LoadCustomerByIncomeType(AdvaceadjustmentVMs.IncomeName ?? "");
                     }
                     else
                     {
-                        await LoadVendorByExpenseType(AdvaceadjustmentVMs.ExpenseName??"");
+                        await LoadVendorByExpenseType(AdvaceadjustmentVMs.ExpenseName ?? "");
                     }
 
                 }
@@ -1933,13 +1930,13 @@ else
             AdvaceadjustmentVMs.PayToName = v.PartyName;
             PartyVMs.OpeningBalancePending = SelectedParty.OpeningBalancePending;
             //PartyVMs.AdvancePaid = SelectedParty.AdvancePaid;
-            if(IsIncome)
+            if (IsIncome)
             {
                 await LoadBillsPendings(Convert.ToInt32(AdvaceadjustmentVMs.PayToRefCode), AdvaceadjustmentVMs.IncomeName ?? "");
             }
             else
             {
-                await LoadBillsPending(Convert.ToInt32(AdvaceadjustmentVMs.PayToRefCode), AdvaceadjustmentVMs.ExpenseName??"");
+                await LoadBillsPending(Convert.ToInt32(AdvaceadjustmentVMs.PayToRefCode), AdvaceadjustmentVMs.ExpenseName ?? "");
             }
 
 
@@ -2090,7 +2087,7 @@ else
         {
             var oldItem = new AdvaceadjustmentSub
             {
-                RefId = bill.RefId ,
+                RefId = bill.RefId,
                 AdjustAmount = bill.AdjustAmount
             };
 
@@ -2262,7 +2259,7 @@ else
         decimal originalPaymentAmount = AdvaceadjustmentVMs.Amount;
 
         if (AdvaceadjustmentVMs.PaymentTypeName == "Automatic Adjust")
-        { 
+        {
 
             originalPaymentAmount = Bills.Sum(b => b.Balance);
         }
@@ -2286,7 +2283,7 @@ else
 
             if (totalBillBalance > adjustedAmount)
             {
-                totalBillBalance= adjustedAmount  ;
+                totalBillBalance = adjustedAmount;
                 AdvaceadjustmentVMs.Amount = adjustedAmount;
                 await JS.ToastrError($"Payment reduced to Total Bill Balance: {adjustedAmount}");
             }
@@ -2480,6 +2477,10 @@ else
                 await JS.ToastrSuccess(isNewEnquiry
                     ? "AdvanceAdjustment saved successfully."
                     : "AdvanceAdjustment updated successfully.");
+
+                // Discard popup Clear
+                await JS.InvokeVoidAsync("NavigationGuard.clear");
+
                 _navigationManager.NavigateTo("/AdvanceAdjustmentList");
             }
         }

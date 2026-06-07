@@ -176,9 +176,7 @@ else
                                 </div>
                             }
                             <div class="col-md-3">
-                                <a href="/shiftAllocation" class="btn btn-secondary w-100">
-                                    <i class="bi bi-arrow-bar-left me-1"></i> Back To List
-                                </a>
+                                <SmartBackButton Url="/shiftAllocation" />
                             </div>
                         </div>
                     </EditForm>
@@ -337,6 +335,9 @@ else
 
                 await _js.ToastrSuccess("Shift Allocation Updated Successfully");
             }
+
+            // Discard popup Clear
+            await _js.InvokeVoidAsync("NavigationGuard.clear");
 
             _navigationManager.NavigateTo("/shiftAllocation");
         }

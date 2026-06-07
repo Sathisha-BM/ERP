@@ -74,9 +74,7 @@ else
                         @if (!isModelVisible)
                         {
                             <div class="col-6 col-md-3 mt-3">
-                                <a href="/terms-and-conditions" class="btn btn-secondary w-100">
-                                    <i class="bi bi-arrow-bar-left me-1"></i> Back To List
-                                </a>
+                                <SmartBackButton Url="/terms-and-conditions" />
                             </div>
                         }
                        
@@ -158,6 +156,9 @@ else
                 await termsService.UpdateAsync(Terms);
 
             await _js.ToastrSuccess($"Terms & Conditions {(Terms.Id == 0 ? "created" : "updated")} successfully.");
+
+             // Discard popup Clear
+            await _js.InvokeVoidAsync("NavigationGuard.clear");
 
             if (!isModelVisible)
             {

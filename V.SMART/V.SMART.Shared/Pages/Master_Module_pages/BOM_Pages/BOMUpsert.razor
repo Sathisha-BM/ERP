@@ -321,11 +321,7 @@ else
 
                                             }
                                             <div class="col-6 col-md-3 mt-3">
-
-                                                <a href="@($"/bomList?currentPage={currentPage}")" class="btn btn-secondary w-100 rounded-3" disabled="@isProcessing">
-                                                    <i class="bi bi-arrow-bar-left me-1"></i> Back To List
-                                                </a>
-
+                                                <SmartBackButton Url="@($"/bomList?currentPage={currentPage}")" />
                                             </div>
                                         </div>
                                     </EditForm>
@@ -974,6 +970,9 @@ else
                 await _js.ToastrSuccess("BOM created successfully.");
             else
                 await _js.ToastrSuccess("BOM updated successfully.");
+
+            // Discard popup Clear
+            await _js.InvokeVoidAsync("NavigationGuard.clear");
 
             _navigationManager.NavigateTo("/bomList");
         }

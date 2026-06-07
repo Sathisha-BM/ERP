@@ -622,9 +622,7 @@ else
                                 </div>
                             }
                             <div class="col-md-3">
-                                <a href="/costCenter" class="btn btn-secondary w-100" disabled="@isProcessing">
-                                    <i class="bi bi-arrow-bar-left me-1"></i> Back To List
-                                </a>
+                                <SmartBackButton Url="/costCenter" />
                             </div>
                         </div>
                     </EditForm>
@@ -758,6 +756,10 @@ else
 
 
                 }
+
+                // Discard popup Clear
+                await _js.InvokeVoidAsync("NavigationGuard.clear");
+
                 _navigationManager.NavigateTo("/costcenter");
             }
         }

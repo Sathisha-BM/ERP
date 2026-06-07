@@ -773,9 +773,7 @@ else
                                 }
 
                                 <div class="col-md-3">
-                                    <a href="/enquiryPurchase" class="btn btn-secondary w-100" disabled="@isProcessing">
-                                        <i class="bi bi-arrow-bar-left me-1"></i> Back To List
-                                    </a>
+                                    <SmartBackButton Url="/enquiryPurchase" />
                                 </div>
                             </div>
 
@@ -1480,6 +1478,9 @@ else
                 await _JS.ToastrSuccess(isNewEnquiry
                     ? "Enquiry saved successfully."
                     : "Enquiry updated successfully.");
+
+                // Discard popup Clear
+                await _JS.InvokeVoidAsync("NavigationGuard.clear");
 
                 _navigationManager.NavigateTo("/enquiryPurchase");
             }

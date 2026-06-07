@@ -909,10 +909,7 @@ else
                             }
 
                             <div class="col-6 col-md-3 mt-3">
-                               
-                                 <a href="@($"/labourSCNList?currentPage={currentPage}")" class="btn btn-secondary w-100 rounded-3" disabled="@isProcessing">
-                                    <i class="bi bi-arrow-bar-left me-1"></i> Back To List
-                                </a>
+                                <SmartBackButton Url="@($"/labourSCNList?currentPage={currentPage}")" />
                             </div>
                         </div>
                     </div>
@@ -2621,6 +2618,9 @@ else
                 await _JS.ToastrSuccess("Labour SCN saved successfully.");
             else
                 await _JS.ToastrSuccess("Labour SCN updated successfully.");
+                
+            // Discard popup Clear
+            await _JS.InvokeVoidAsync("NavigationGuard.clear");
 
             _navigation.NavigateTo("/labourSCNList");
         }

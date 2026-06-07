@@ -119,9 +119,7 @@ else
                             @if (!IsModal)
                             {
                                 <div class="col-6 col-md-3 mt-3">
-                                    <a href="/currency" class="btn btn-secondary w-100" disabled="@isProcessing">
-                                        <i class="bi bi-arrow-bar-left me-1"></i> Back To List
-                                    </a>
+                                    <SmartBackButton Url="/currency" />
                                 </div>
                             }
                         </div>
@@ -244,6 +242,9 @@ else
             }
 
             isProcessing = false;
+
+            // Discard popup Clear
+            await _js.InvokeVoidAsync("NavigationGuard.clear");
 
             if (IsModal)
             {
