@@ -1,8 +1,11 @@
 ﻿@page "/"
+@using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices
 @inject NavigationManager Nav
 @inject ThemeStateService ThemeStateService
 @inject ILoggingService LoggingService
 @inject IJSRuntime JS
+@inject AuthenticationStateProvider AuthStateProvider
+@inject ICompanyService _companyService
 
 <PageTitle>V.SMART ERP — Bhargavi Soft-Tech</PageTitle>
 
@@ -36,7 +39,8 @@ else
                     <div class="erp-nav-brand" @onclick='() => ScrollTo("top")'>
                         <div class="erp-nav-logo-badge">
                             <img src="/_content/V.SMART.Shared/images/bspllogo.jpg"
-                                 class="erp-logo-img" alt="BSPL Logo" />
+                                 class="erp-logo-img" alt="BSPL Logo"
+                                 style="mix-blend-mode: multiply; background: transparent;" />
                         </div>
                         <img src="/_content/V.SMART.Shared/images/bsplimage.png"
                              class="erp-brand-img" alt="BSPL Brand" />
@@ -491,11 +495,30 @@ else
                                 </div>
                             </div>
                         </div>
-                        <div class="col-lg-4 d-none d-lg-flex justify-content-center">
-                            <div class="erp-hero-deco">
-                                <i class="bi bi-cpu-fill"></i>
+
+                            <div class="col-lg-4 d-none d-lg-flex justify-content-center">
+                                <div class="erp-hero-deco">
+                                @if (!string.IsNullOrWhiteSpace(_companyLogoUrl))
+                                    {
+                                        <img src="@_companyLogoUrl"
+                                             alt="Company Logo"
+                                             style="max-width:160px; max-height:160px;
+                                            object-fit:contain; border-radius:16px;
+                                            mix-blend-mode:multiply;" />
+                                    }
+                                    else
+                                    {
+                                        
+                                        <img src="/_content/V.SMART.Shared/images/bspllogo.jpg"
+                                                alt="BSPL Logo"
+                                             style="max-width:160px; max-height:160px;
+                                                    object-fit:contain; border-radius:16px;
+                                                    mix-blend-mode:multiply;" />
+                                    }
+                                </div>
                             </div>
-                        </div>
+
+
                     </div>
                 </div>
 
@@ -564,8 +587,16 @@ else
     </div>
 }
 
+
 <style>
     /* ── NAV BRAND OVERRIDES (page-scoped) ─────────────────────── */
+    .erp-logo-img,
+    .erp-brand-img {
+        mix-blend-mode: multiply;
+        background: transparent;
+        background-color: transparent;
+    }
+
     .erp-nav-brand {
         display: flex;
         align-items: center;
@@ -642,6 +673,8 @@ else
     private bool mobileMenuOpen;
     private string activeSection = "home";
 
+    private string? _companyLogoUrl;
+
     protected override async Task OnInitializedAsync()
     {
         try
@@ -665,7 +698,28 @@ else
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender)
+        {
             await JS.InvokeVoidAsync("erpNavbarInit", DotNetObjectReference.Create(this));
+            await LoadCompanyLogoAsync();
+        }
+    }
+
+    private async Task LoadCompanyLogoAsync()
+    {
+        try
+        {
+            var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+            if (authState.User.Identity?.IsAuthenticated == true)
+            {
+                _companyLogoUrl = await _companyService.GetCompanyLogoUrlAsync();
+                StateHasChanged();
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Failed to load company logo.");
+            _companyLogoUrl = null;
+        }
     }
 
     [JSInvokable]

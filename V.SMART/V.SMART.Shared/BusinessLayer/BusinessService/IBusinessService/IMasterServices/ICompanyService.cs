@@ -13,6 +13,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterS
 {
     public interface ICompanyService
     {
+        Task<string?> GetCompanyLogoUrlAsync();
         Task<Companydetails> GetCompanyDetailsAsync();
         Task<(bool success, string message)> UpsertCompanyAsync(Companydetails company);
         Task<BankDetailsResponse> GetBankDetailsByIFSCAsync(string ifscCode);

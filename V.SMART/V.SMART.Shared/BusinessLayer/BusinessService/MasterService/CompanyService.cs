@@ -1,17 +1,18 @@
-﻿using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices;
-using V.SMART.Shared.Data.Master.Accounts;
-using V.SMART.Shared.Data.Master.Company_Module;
-using V.SMART.Shared.Data.Master.General;
-using V.SMART.Shared.Repository.IRepository;
-using V.SMART.Shared.Services;
-using V.SMART.Shared.ViewModels;
-using Microsoft.AspNetCore.Components.Forms;
+﻿using Microsoft.AspNetCore.Components.Forms;
+using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net.Http.Json;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices;
+using V.SMART.Shared.Data.Master.Accounts;
+using V.SMART.Shared.Data.Master.Company_Module;
+using V.SMART.Shared.Data.Master.General;
+using V.SMART.Shared.Repository.IRepository;
+using V.SMART.Shared.Services;
+using V.SMART.Shared.ViewModels;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService
 {
@@ -31,6 +32,16 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService
             _fileUploadService = fileUploadService;
             _httpClient = httpClient;
         }
+
+        public async Task<string?> GetCompanyLogoUrlAsync()
+        {
+            var logo = await _unitOfWork.Companies.GetQueryable()
+                                        .Select(c => c.LogoUrl)
+                                        .FirstOrDefaultAsync();
+
+            return string.IsNullOrWhiteSpace(logo) ? null : logo;
+        }
+
 
         // New methods to load data
         public async Task<Companydetails> GetCompanyDetailsAsync()
