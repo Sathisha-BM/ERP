@@ -218,6 +218,7 @@ else
                                                                value="@CostCenter.BroughtOutMechanical"
                                                                @oninput="e => OnBudgetChanged(e, nameof(CostCenter.BroughtOutMechanical))"
                                                                class="form-control"
+                                                               step="any"
                                                                placeholder="Brought-Out Mechanical" />
                                                         <label for="BroughtOutMechanical">Brought-Out Mechanical</label>
                                                     </div>
@@ -230,6 +231,7 @@ else
                                                                value="@CostCenter.MechanicalFabricated"
                                                                @oninput="e => OnBudgetChanged(e, nameof(CostCenter.MechanicalFabricated))"
                                                                class="form-control"
+                                                               step="any"
                                                                placeholder="Mechanical Fabricated" />
                                                         <label for="MechanicalFabricated">Mechanical Fabricated</label>
                                                     </div>
@@ -242,6 +244,7 @@ else
                                                                value="@CostCenter.CEFieldElement"
                                                                @oninput="e => OnBudgetChanged(e, nameof(CostCenter.CEFieldElement))"
                                                                class="form-control"
+                                                               step="any"
                                                                placeholder="CE Field Element" />
 
                                                         <label for="CEFieldElement">CE Field Element</label>
@@ -256,6 +259,7 @@ else
                                                                id="CePanelElement"
                                                                @oninput="e => OnBudgetChanged(e, nameof(CostCenter.CePanelElement))"
                                                                class="form-control"
+                                                               step="any"
                                                                placeholder="CE Panel Element" />
 
                                                         <label for="CePanelElement">CE Panel Element</label>
@@ -270,6 +274,7 @@ else
                                                                id="RawMaterial"
                                                                @oninput="e => OnBudgetChanged(e, nameof(CostCenter.RawMaterial))"
                                                                class="form-control"
+                                                               step="any"
                                                                placeholder="Raw Material" />
                                                         <label for="RawMaterial">Raw Material</label>
                                                     </div>
@@ -282,6 +287,7 @@ else
                                                                id="ToolingCost"
                                                                @oninput="e => OnBudgetChanged(e, nameof(CostCenter.ToolingCost))"
                                                                class="form-control"
+                                                               step="any"
                                                                placeholder="Tooling Cost" />
                                                         <label for="ToolingCost">Tooling Cost </label>
                                                     </div>
@@ -294,6 +300,7 @@ else
                                                                id="Fabrication"
                                                                @oninput="e => OnBudgetChanged(e, nameof(CostCenter.Fabrication))"
                                                                class="form-control"
+                                                               step="any"
                                                                placeholder="Fabrication" />
                                                         <label for="Fabrication">Fabrication </label>
                                                     </div>
@@ -305,6 +312,7 @@ else
                                                         <input type="number"
                                                                value="@CostCenter.Machining"
                                                                id="Machining"
+                                                               step="any"
                                                                @oninput="e => OnBudgetChanged(e, nameof(CostCenter.Machining))"
                                                                class="form-control"
                                                                placeholder="Machining" />
@@ -316,6 +324,7 @@ else
                                                     <div class="form-floating">
                                                         <input type="number"
                                                                value="@CostCenter.Finishing"
+                                                               step="any"
                                                                id="Finishing" @oninput="e => OnBudgetChanged(e, nameof(CostCenter.Finishing))"
                                                                class="form-control" placeholder="Finishing" />
                                                         <label for="Finishing">Finishing</label>
@@ -327,6 +336,7 @@ else
                                                         <input type="number"
                                                                value="@CostCenter.DesignCost"
                                                                id="DesignCost"
+                                                               step="any"
                                                                @oninput="e => OnBudgetChanged(e, nameof(CostCenter.DesignCost))"
                                                                class="form-control" placeholder="Design Cost" />
                                                         <label for="DesignCost">Design Cost</label>
@@ -338,6 +348,7 @@ else
                                                         <input type="number"
                                                                value="@CostCenter.AssemblyFAT"
                                                                id="AssemblyFAT"
+                                                               step="any"
                                                                @oninput="e => OnBudgetChanged(e, nameof(CostCenter.AssemblyFAT))"
                                                                class="form-control" placeholder="Assembly FAT" />
                                                         <label for="AssemblyFAT">Assembly FAT</label>
@@ -349,6 +360,7 @@ else
                                                         <input type="number"
                                                                value="@CostCenter.Installation"
                                                                id="Installation"
+                                                               step="any"
                                                                @oninput="e => OnBudgetChanged(e, nameof(CostCenter.Installation))"
                                                                class="form-control" placeholder="Installation" />
                                                         <label for="Installation">Installation</label>
@@ -363,6 +375,7 @@ else
                                                         <input type="number"
                                                                value="@CostCenter.Documentation"
                                                                id="Documentation"
+                                                               step="any"
                                                                @oninput="e => OnBudgetChanged(e, nameof(CostCenter.Documentation))"
                                                                class="form-control" placeholder="Documentation" />
                                                         <label for="Documentation">Documentation</label>
@@ -374,6 +387,7 @@ else
                                                         <input type="number"
                                                                value="@CostCenter.Logistics"
                                                                id="Logistics"
+                                                               step="any"
                                                                @oninput="e => OnBudgetChanged(e, nameof(CostCenter.Logistics))"
                                                                class="form-control" placeholder="Logistics" />
                                                         <label for="Logistics">Logistics</label>
@@ -385,6 +399,7 @@ else
                                                         <input type="number"
                                                                value="@CostCenter.FinancialCost"
                                                                id="FinancialCost"
+                                                               step="any"
                                                                @oninput="e => OnBudgetChanged(e, nameof(CostCenter.FinancialCost))" class="form-control"
                                                                placeholder="FinancialCost" />
                                                         <label for="FinancialCost">FinancialCost </label>
@@ -397,6 +412,7 @@ else
                                                         <input type="number"
                                                                value="@CostCenter.AdminOverHead"
                                                                id="AdminOverHead"
+                                                               step="any"
                                                                @oninput="e => OnBudgetChanged(e, nameof(CostCenter.AdminOverHead))"
                                                                class="form-control" placeholder="Admin Over Head" />
                                                         <label for="AdminOverHead">Admin Over Head</label>
@@ -409,6 +425,7 @@ else
                                                         <input type="number"
                                                                value="@CostCenter.ConsumableAmt"
                                                                id="ConsumableAmt"
+                                                               step="any"
                                                                @oninput="e => OnBudgetChanged(e, nameof(CostCenter.ConsumableAmt))"
                                                                class="form-control" placeholder="Consumable Amount" />
                                                         <label for="ConsumableAmt">Consumable Amount</label>
@@ -420,6 +437,7 @@ else
                                                         <input type="number"
                                                                value="@CostCenter.MaintenanceAmt"
                                                                id="MaintenanceAmt"
+                                                               step="any"
                                                                @oninput="e => OnBudgetChanged(e, nameof(CostCenter.MaintenanceAmt))"
                                                                class="form-control" placeholder="Maintenance Amount" />
                                                         <label for="MaintenanceAmt">Maintenance Amount</label>
@@ -431,6 +449,7 @@ else
                                                         <input type="number"
                                                                value="@CostCenter.SafetyAmt"
                                                                id="SafetyAmt "
+                                                               step="any"
                                                                @oninput="e => OnBudgetChanged(e, nameof(CostCenter.SafetyAmt))"
                                                                class="form-control" placeholder="Safety Amount " />
                                                         <label for="SafetyAmt ">Safety Amount </label>
@@ -443,6 +462,7 @@ else
                                                         <input type="number"
                                                                value="@CostCenter.ServiceDabaspetAmt"
                                                                id="ServiceDabaspetAmt"
+                                                               step="any"
                                                                @oninput="e => OnBudgetChanged(e, nameof(CostCenter.ServiceDabaspetAmt))"
                                                                class="form-control" placeholder="ServiceDabaspet Amount" />
                                                         <label for="ServiceDabaspetAmt">ServiceDabaspet Amount</label>
@@ -454,6 +474,7 @@ else
                                                         <input type="number"
                                                                value="@CostCenter.ServiceHalolAmt"
                                                                d="ServiceHalolAmt"
+                                                               step="any"
                                                                @oninput="e => OnBudgetChanged(e, nameof(CostCenter.ServiceHalolAmt))"
                                                                class="form-control" placeholder="ServiceHalol Amount" />
                                                         <label for="ServiceHalolAmt">ServiceHalol Amount</label>
@@ -465,6 +486,7 @@ else
                                                         <input type="number"
                                                                value="@CostCenter.CapexAmt"
                                                                id="CapexAmt "
+                                                               step="any"
                                                                @oninput="e => OnBudgetChanged(e, nameof(CostCenter.CapexAmt))"
                                                                class="form-control" placeholder="Capex Amount " />
                                                         <label for="CapexAmt ">Capex Amount </label>
@@ -477,6 +499,7 @@ else
                                                         <input type="number"
                                                                value="@CostCenter.Others"
                                                                id="Others"
+                                                               step="any"
                                                                @oninput="e => OnBudgetChanged(e, nameof(CostCenter.Others))"
                                                                class="form-control" placeholder="Others" />
                                                         <label for="Others">Others</label>

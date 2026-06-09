@@ -30,6 +30,20 @@
     }
 </MasterModal>
 
+<style>
+    .table-responsive {
+        max-height: 600px;
+        overflow-y: auto;
+    }
+
+    .quickgrid th {
+        position: sticky;
+        top: 0;
+        background: white;
+        z-index: 10;
+    }
+</style>
+
 @if (isProcessing)
 {
     <ProcessingOverlay Visible="@isProcessing" Message="Please wait..." />

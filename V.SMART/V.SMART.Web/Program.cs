@@ -533,6 +533,7 @@ builder.Services.AddScoped<ISalesTrackReportService, SalesTrackReportService>();
 builder.Services.AddScoped<IViewTallyDCInOutTrackService, ViewTallyDCInOutTrackService>();
 builder.Services.AddScoped<IPoPendingServices, PoPendingServices>();
 builder.Services.AddScoped<IItemWiseReportService, ItemWiseReportService>();
+builder.Services.AddScoped<IDaybookService, DaybookService>();
 builder.Services.AddScoped<IToolCribServices, ToolCribServices>();
 builder.Services.AddScoped<ITaxDetailsService, TaxDetailsService>();
 

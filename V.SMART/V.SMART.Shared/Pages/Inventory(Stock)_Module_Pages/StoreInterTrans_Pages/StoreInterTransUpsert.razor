@@ -289,6 +289,7 @@ else
                                                                        class="form-control form-control-sm"
                                                                        placeholder="Issue Qty"
                                                                        title="Enter Issue Qty"
+                                                                       step="any"
                                                                        @bind="subitem.Qty"
                                                                        @bind:event="oninput"
                                                                        @onchange="@(e => OnQtyChange(e, subitem))" />

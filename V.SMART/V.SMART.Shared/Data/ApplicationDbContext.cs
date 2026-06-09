@@ -909,6 +909,12 @@ namespace V.SMART.Shared.Data
                 entity.ToView(null);
             });
 
+            builder.Entity<DaybookVM>(entity =>
+            {
+                entity.HasNoKey();
+                entity.ToView(null);
+            });
+
             builder.Entity<Item>()
                  .ToTable(tb => tb.HasTrigger("TR_ItemHistory"));
 
@@ -1088,7 +1094,8 @@ namespace V.SMART.Shared.Data
                 new Screens { Id = 123, ScreenCode = 123, ScreenName = "TaxDetails Report", IsPrintRequired = false },
                 new Screens { Id = 124, ScreenCode = 124, ScreenName = "Profit & Loss Accounts", IsPrintRequired = false },
                 new Screens { Id = 125, ScreenCode = 125, ScreenName = "Item Modification", IsPrintRequired = false },
-                new Screens { Id = 126, ScreenCode = 126, ScreenName = "RejectionMaster", IsPrintRequired = false }
+                new Screens { Id = 126, ScreenCode = 126, ScreenName = "RejectionMaster", IsPrintRequired = false },
+                new Screens { Id = 127, ScreenCode = 127, ScreenName = "Day Book", IsPrintRequired = false }
 
             );
 

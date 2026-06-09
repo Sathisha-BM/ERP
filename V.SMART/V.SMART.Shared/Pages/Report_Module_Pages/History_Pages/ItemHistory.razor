@@ -64,7 +64,7 @@ else
 
                 <!-- ITEM -->
 
-                <div class="col-xl-5 col-lg-4 col-md-12">
+                <div class="col-xl-3 col-lg-4 col-md-6">
 
                     <label class="form-label fw-bold text-dark">
                         Item
@@ -86,9 +86,27 @@ else
 
                 </div>
 
+                <div class="col-xl-3 col-lg-4 col-md-6">
+
+                    <div class="input-group shadow-sm rounded-3 overflow-hidden border">
+
+                        <span class="input-group-text bg-white border-0">
+                            <i class="bi bi-search text-muted"></i>
+                        </span>
+
+                        <input type="text"
+                                class="form-control border-start-0"
+                                placeholder="Search Doc No.,To,Vendor,ItemCode..."
+                                @bind="searchText"
+                                @bind:event="oninput" />
+
+                    </div>
+
+                </div>
+
                 <!-- EXPORT BUTTON -->
 
-                <div class="col-xl-3 col-lg-2 col-md-12">
+                <div class="col-xl-2 col-lg-2 col-md-6">
 
                     <button class="btn btn-success w-100 shadow-sm"
                             style="height:42px;
@@ -147,9 +165,9 @@ else
 
                     <tbody>
 
-                        @if (reportList != null && reportList.Count > 0)
+                        @if (FilteredTaxDetailsData != null && FilteredTaxDetailsData.Any())
                         {
-                            @foreach (var item in reportList)
+                            @foreach (var item in FilteredTaxDetailsData)
                             {
                                 <tr>
 
@@ -235,6 +253,7 @@ else
     protected override string ScreenName => "ItemHistory";
 
     private ItemVM? SelectedItem;
+    private string searchText = string.Empty;
 
     private DateTime fromDate =DateTime.Today.AddMonths(-1);
 
@@ -255,7 +274,7 @@ else
                 _navigation.NavigateTo("/access-denied");
                 return;
             }
-           
+
         }
         catch (Exception ex)
         {
@@ -266,6 +285,36 @@ else
             isProcessing = false;
         }
     }
+
+    IEnumerable<ItemWiseReportVM> FilteredTaxDetailsData =>
+    reportList?.Where(s =>
+
+    string.IsNullOrWhiteSpace(searchText)
+
+    ||
+
+    (s.DocNo != null &&
+     s.DocNo.ToString()!.Contains(searchText,
+     StringComparison.OrdinalIgnoreCase))
+
+    ||
+
+    (!string.IsNullOrEmpty(s.FromToWhom) &&
+     s.FromToWhom.Contains(searchText,
+     StringComparison.OrdinalIgnoreCase))
+
+    ||
+
+    (!string.IsNullOrEmpty(s.ItemCode) &&
+     s.ItemCode.Contains(searchText,
+     StringComparison.OrdinalIgnoreCase))
+
+    ||
+
+     (!string.IsNullOrEmpty(s.Heading) &&
+     s.Heading.Contains(searchText,
+     StringComparison.OrdinalIgnoreCase))
+     );
 
     private List<PageHeader.BreadcrumbItem> PoBreadcrumbs = new()
     {
@@ -307,9 +356,23 @@ else
     // ITEM CHANGE
     private async Task OnItemChanged(ItemVM? item)
     {
-        SelectedItem = item;
+        try
+        {
+            isProcessing = true;
 
-        await LoadReport();
+            SelectedItem = item;
+
+            await LoadReport();
+        }
+        catch (Exception ex)
+        {
+
+            throw;
+        }
+        finally
+        {
+            isProcessing = false;
+        }
     }
 
     // LOAD REPORT
@@ -322,7 +385,7 @@ else
                 reportList = new();
                 return;
             }
-            reportList =await reportService.GetItemWiseReport(SelectedItem.ItemCode,fromDate, toDate);
+            reportList =await reportService.GetItemWiseReport(SelectedItem.ItemId,fromDate, toDate);
 
             StateHasChanged();
         }

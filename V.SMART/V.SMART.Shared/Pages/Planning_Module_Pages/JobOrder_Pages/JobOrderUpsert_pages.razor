@@ -154,24 +154,25 @@ else
                                 <ValidationMessage For="@(() => JobOrderVMs.MfgORLab)" />
                             </div>
                         </div>
+                         @if (!ManuallyJobButton)
+                        {
+                            <!-- Manual JobOrder Toggle -->
+                            <div class="col-12 col-md-3 d-flex justify-content-end align-items-center">
 
-                        <!-- Manual JobOrder Toggle -->
-                        <div class="col-12 col-md-3 d-flex justify-content-end align-items-center">
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" id="ManualJobSwitch"
+                                    checked="@JobOrderVMs.IsManual"
+                                    disabled="@JobOrderVMs.JobOrderSubVMs.Any(x => !string.IsNullOrEmpty(x.ItemCode))"
+                                    @onchange="(e) => OnManualJObToggle(e)" />
+                                    <label class="form-check-label fw-semibold @(JobOrderVMs.IsManual ? "text-primary" : "")"
+                                    for="ManualJobSwitch">
+                                        <i class="bi bi-folder2-open me-1"></i> Manual
+                                    </label>
+                                </div>
+                                <ValidationMessage For="@(() => JobOrderVMs.IsManual)" />
 
-                            <div class="form-check form-switch">
-                                <input class="form-check-input" type="checkbox" id="ManualJobSwitch"
-                                        checked="@JobOrderVMs.IsManual"
-                                        disabled="@JobOrderVMs.JobOrderSubVMs.Any(x => !string.IsNullOrEmpty(x.ItemCode))"
-                                        @onchange="(e) => OnManualJObToggle(e)" />
-                                <label class="form-check-label fw-semibold @(JobOrderVMs.IsManual ? "text-primary" : "")"
-                                        for="ManualJobSwitch">
-                                    <i class="bi bi-folder2-open me-1"></i> Manual
-                                </label>
                             </div>
-                            <ValidationMessage For="@(() => JobOrderVMs.IsManual)" />
-                            
-                        </div>
-
+                        }
                         <!-- Correspondence Status -->
                         <div class="col-12 col-md-3 d-flex justify-content-end align-items-center">
                             @if (JobOrderVMs.JobId > 0 && !string.IsNullOrWhiteSpace(JobOrderVMs.JobNo))
@@ -610,7 +611,7 @@ else
                                                 <small>Job Order Qty</small>
                                             </label>
                                             <div class="col-12 col-sm-9">
-                                                <input type="number" class="form-control form-control-sm rounded-3 w-100"
+                                                <input type="number" class="form-control form-control-sm rounded-3 w-100" step="any"
                                                        @bind-value="JobOrderVMs.JobOrderQty"
                                                        @bind-value:event="oninput"
                                                        @onchange="OnJobOrderQtyChanged" />
@@ -833,7 +834,7 @@ else
                                                 <small>Utility Qty.</small>
                                             </label>
                                             <div class="col-12 col-sm-9">
-                                                <input type="number"
+                                                <input type="number" step="any"
                                                        class="form-control form-control-sm rounded-3"
                                                        @bind="JobOrderVMs.UtilQty"
                                                        readonly />
@@ -845,7 +846,7 @@ else
                                                 <small>Line No.</small>
                                             </label>
                                             <div class="col-12 col-sm-9">
-                                                <input type="number"
+                                                <input type="number" 
                                                        class="form-control form-control-sm rounded-3"
                                                        @bind="JobOrderVMs.LineNo"
                                                        readonly />
@@ -1202,7 +1203,7 @@ else
     private List<string> LatestBOMFields = new() { "ItemId", "ItemCode", "ItemName", "UOM", "UtilQty"};
     private List<string> LatestBOMHiddenColumns = new() { "Item Id" };
     private bool IsAllSelected { get; set; }
-
+      public bool ManuallyJobButton {get;set;} = false;
 
 
     #endregion
@@ -1225,6 +1226,7 @@ else
             }
 
             IsAssignJobOrderDepartment = await jobOrderService.IsAssignJobOrderDepartmenWise();
+            ManuallyJobButton = await jobOrderService.IsManualyJobOrderHiden();
 
             if(IsAssignJobOrderDepartment)
             {

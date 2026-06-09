@@ -1248,8 +1248,7 @@ else
     }
 
     IEnumerable<TaxDetailsVM> FilteredTaxDetailsData =>
-FilteredData?
-.Where(s =>
+    FilteredData?.Where(s =>
 
     string.IsNullOrWhiteSpace(searchText)
 

@@ -114,10 +114,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
                 var poItems = await _unitOfWork.MfgPoSubs.GetQueryable()
                     .AsNoTracking()
                     .Where(sub =>
-                        poIds.Contains(sub.PoId) &&
-                        sub.IndentBalQty > 0 &&
-                        !sub.ItemCancel
-                    )
+                       poIds.Contains(sub.PoId) &&
+                                       !sub.ItemCancel &&
+                                       sub.BalQty > 0 &&
+                                       sub.IndentBalQty > 0)
                     .Select(sub => new MRAPoItems
                     {
                         IsSelected = false,
@@ -500,7 +500,149 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
             }
             await _unitOfWork.SaveAsync();
         }
+        public async Task<Dictionary<int, List<BOMItem>>> GetBOMHierarchiesBatchAsync(
+IEnumerable<int> rootAssemblyIds)
+        {
+            var result = new Dictionary<int, List<BOMItem>>();
 
+            var assemblyIds = await _unitOfWork.AssmblyDefs
+                .GetQueryable()
+                .AsNoTracking()
+                .Select(x => x.AssmblyID)
+                .Distinct()
+                .ToHashSetAsync();
+
+            foreach (var rootId in rootAssemblyIds.Distinct())
+            {
+                var leafItems = new List<BOMItem>();
+
+                var processed = new HashSet<int>();
+                var pending = new Queue<int>();
+
+                pending.Enqueue(rootId);
+
+                while (pending.Count > 0)
+                {
+                    var currentId = pending.Dequeue();
+
+                    if (!processed.Add(currentId))
+                        continue;
+
+                    var bomRows = await _unitOfWork.AssmblyDefs
+                        .GetQueryable()
+                        .AsNoTracking()
+                        .Include(a => a.PartItem)
+                        .Where(a =>
+                            a.AssmblyID == currentId &&
+                            a.PartItem != null)
+                        .Select(a => new BOMItem
+                        {
+                            Id = a.Id,
+                            AssmblyID = a.AssmblyID,
+                            ItemID = a.ItemId,
+                            UtilQty = a.UtilQty,
+                            ItemCode = a.PartItem!.ItemCode,
+                            ItemName = a.PartItem.ItemName,
+                            categoryCode = a.PartItem.CategoryCode,
+                            IsLabourMaterial = a.IsLabourMaterial
+                        })
+                        .ToListAsync();
+
+                    foreach (var item in bomRows)
+                    {
+                        if (assemblyIds.Contains(item.ItemID))
+                        {
+                            pending.Enqueue(item.ItemID);
+                        }
+                        else
+                        {
+                            leafItems.Add(item);
+                        }
+                    }
+                }
+
+                result[rootId] = leafItems;
+            }
+
+            return result;
+        }
+        public async Task<Dictionary<int, List<CompMasterVM>>> GetRawMaterialsForComponentsBatchAsync(
+       IEnumerable<int> componentIds)
+        {
+            try
+            {
+                var ids = componentIds
+                    .Distinct()
+                    .ToList();
+
+                if (!ids.Any())
+                    return new Dictionary<int, List<CompMasterVM>>();
+
+                var allMappings = await _unitOfWork.CompMasters
+                    .GetQueryable()
+                    .AsNoTracking()
+                    .Include(x => x.RawMaterial)
+                    .Where(x =>
+                        ids.Contains(x.CompItemId ?? 0) &&
+                        x.RawMaterial != null)
+                    .Select(x => new
+                    {
+                        x.CompItemId,
+                        x.RMId,
+                        x.Weight,
+                        x.IsDefaultRM,
+                        RMCode = x.RawMaterial.ItemCode
+                    })
+                    .ToListAsync();
+
+                var result = new Dictionary<int, List<CompMasterVM>>();
+
+                foreach (var group in allMappings.GroupBy(x => x.CompItemId))
+                {
+                    var defaultRm =
+                        group.FirstOrDefault(x => x.IsDefaultRM);
+
+                    if (defaultRm != null)
+                    {
+                        result[group.Key.Value] =
+                        [
+                            new CompMasterVM
+               {
+                   RMId = defaultRm.RMId,
+                   RMCode = defaultRm.RMCode,
+                   Weight = defaultRm.Weight,
+                   IsDefaultRM = true
+               }
+                        ];
+                    }
+                    else
+                    {
+                        var first = group.First();
+
+                        result[group.Key.Value] =
+                        [
+                            new CompMasterVM
+               {
+                   RMId = first.RMId,
+                   RMCode = first.RMCode,
+                   Weight = first.Weight,
+                   IsDefaultRM = first.IsDefaultRM
+               }
+                        ];
+                    }
+                }
+
+                return result;
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(
+                    ex,
+                    nameof(GetRawMaterialsForComponentsBatchAsync));
+
+                return new Dictionary<int, List<CompMasterVM>>();
+            }
+        }
 
     }
 }

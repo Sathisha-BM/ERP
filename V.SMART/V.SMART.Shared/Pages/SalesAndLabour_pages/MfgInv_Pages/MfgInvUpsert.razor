@@ -832,7 +832,7 @@ else
                                                             </label>
                                                             <div class="col-12 col-sm-9">
                                                                <div class="d-flex align-items-center">
-                                                                    <input type="number"
+                                                                    <input type="number" step="any"
                                                                            class="form-control form-control-sm rounded-3"
                                                                            @bind="MfgInvVMs.TDSAmount" />
                                                                 </div>
@@ -1160,7 +1160,7 @@ else
                                                             <td>
                                                                 @if (subitem.IsEditable)
                                                                 {
-                                                                    <input type="number" class="form-control form-control-sm" placeholder="Disc Amt" title="Enter Discount Amount"
+                                                                    <input type="number" class="form-control form-control-sm" placeholder="Disc Amt" step="any" title="Enter Discount Amount"
                                                                             @bind="subitem.LineDiscountAmount" @bind:event="oninput"
                                                                             @bind:after='() => _calculationService.UpdateTotalsAsync(MfgInvVMs)' />
                                                                     <ValidationMessage For="@(() => subitem.LineDiscountAmount)" />

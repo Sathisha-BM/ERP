@@ -1086,7 +1086,7 @@ else
                                                             <td>
                                                                 @if (subitem.IsEditable)
                                                                 {
-                                                                    <input type="number" class="form-control form-control-sm" placeholder="Disc Amt" title="Enter Discount Amount"
+                                                                    <input type="number" class="form-control form-control-sm" step="any" placeholder="Disc Amt" title="Enter Discount Amount"
                                                                             @bind="subitem.LineDiscountAmount" @bind:event="oninput"
                                                                             @bind:after='() => _calculationService.UpdateTotalsAsync(ExpInvVMs)' />
                                                                     <ValidationMessage For="@(() => subitem.LineDiscountAmount)" />

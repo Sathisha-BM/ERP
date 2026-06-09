@@ -148,6 +148,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InventoryService.StockAdd
             query = query
                 .Include(s => s.Item)
                     .ThenInclude(i => i.Category)
+                 .Include(i => i.Item).ThenInclude(a=>a.ItemCustomerAssigns).ThenInclude(c=>c.Customer)
                 .Include(s => s.Store)
                 .Include(s => s.Screen);
 

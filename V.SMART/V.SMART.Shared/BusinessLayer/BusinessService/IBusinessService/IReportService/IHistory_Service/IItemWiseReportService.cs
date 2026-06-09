@@ -6,7 +6,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportS
 {
     public interface IItemWiseReportService
     {
-        Task<List<ItemWiseReportVM>> GetItemWiseReport(string itemCode,DateTime fromDate,DateTime toDate);
+        Task<List<ItemWiseReportVM>> GetItemWiseReport(int ItemId, DateTime fromDate, DateTime toDate);
 
         Task<IEnumerable<ItemVM>> SearchItemAsync(string searchText);
     }

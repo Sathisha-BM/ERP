@@ -360,6 +360,18 @@ else
                                         <label for="EmailPortNo">Email Port No</label>
                                     </div>
                                 </div>
+                                <div class="col-md-6">
+                                    <div class="form-check form-switch mt-3">
+                                        <InputCheckbox @bind-Value="UserVMs.HideManualJobOrderButton"
+                                                       class="form-check-input"
+                                                       id="HideManualJobOrderButton"
+                                                       title="When enabled, the Manual Job Order button will be hidden. By default, the button is visible." />
+
+                                        <label class="form-check-label" for="HideManualJobOrderButton">
+                                            Hide Manual Job Order Button
+                                        </label>
+                                    </div>
+                                </div>
                             </div>
                         }
 

@@ -1070,7 +1070,7 @@ else
                                                                                        value="@bill.AdjustAmount"
                                                                                        min="0"
                                                                                        max="@bill.BalanceAmount"
-                                                                                       step="0.01"
+                                                                                       step="any"
                                                                                        disabled="@(bill.BalanceAmount <= 0)"
                                                                                        @oninput="(e) => ValidateBillAdjust(e, bill)" />
                                                                             </div>

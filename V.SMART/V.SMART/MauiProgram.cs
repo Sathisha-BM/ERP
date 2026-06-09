@@ -535,11 +535,14 @@ namespace V.SMART
             builder.Services.AddScoped<IViewTallyDCInOutTrackService, ViewTallyDCInOutTrackService>();
             builder.Services.AddScoped<IPoPendingServices, PoPendingServices>();
             builder.Services.AddScoped<IItemWiseReportService, ItemWiseReportService>();
+            builder.Services.AddScoped<IDaybookService, DaybookService>();
             builder.Services.AddScoped<ITaxDetailsService, TaxDetailsService>();
             //Stock Analysis
             builder.Services.AddScoped<IStockLedgerReportService, StockLedgerReportService>();
             builder.Services.AddScoped<IStockAnalysisService, StockAnalysisService>();
             builder.Services.AddScoped<IItemModificationReportServices, ItemModificationReportServices>();
+
+    
 
             //Accounts Service
 

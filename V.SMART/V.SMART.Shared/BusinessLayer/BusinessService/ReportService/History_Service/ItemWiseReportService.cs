@@ -23,11 +23,11 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ReportService.TrackReport
             _commonService = commonService;
         }
 
-        public async Task<List<ItemWiseReportVM>> GetItemWiseReport(string itemCode, DateTime fromDate, DateTime toDate)
+        public async Task<List<ItemWiseReportVM>> GetItemWiseReport(int ItemId, DateTime fromDate, DateTime toDate)
         {
             var parameters = new[]
             {
-                new SqlParameter("@ItemCode", itemCode),
+                new SqlParameter("@ItemId", ItemId),
                 new SqlParameter("@FromDate", fromDate),
                 new SqlParameter("@ToDate", toDate)
             };

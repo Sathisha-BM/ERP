@@ -34,6 +34,7 @@ namespace V.SMART.Shared.ViewModels.InventoryViewModel.StockAddVM
         public decimal? ROL { get; set; }
         public decimal? MOL { get; set; }
         public string? Category { get; set; }
+        public string? Customer { get; set; }
 
         // --- Store Info ---
         [Required(ErrorMessage = "Store is required.")]

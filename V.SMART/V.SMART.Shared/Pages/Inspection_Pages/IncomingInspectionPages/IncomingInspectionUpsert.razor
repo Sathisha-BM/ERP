@@ -332,12 +332,12 @@ else
                                     <div class="col-sm-9">
                                         @if (IsnotDc)
                                         {
-                                            <input type="number" class="form-control form-control-sm text-end"
+                                            <input type="number" class="form-control form-control-sm text-end" step="any"
                                                    @onchange="GenerateAllSheets" />
                                         }
                                         else
                                         {
-                                            <input type="number" class="form-control form-control-sm text-end"
+                                            <input type="number" class="form-control form-control-sm text-end" step="any"
                                                    @bind-value="IncomingInspectionVM.Qty" />
                                         }
                                     </div>
@@ -352,7 +352,7 @@ else
                                                 Accept Qty
                                             </label>
                                             <div class="col-6">
-                                                <InputNumber class="form-control form-control-sm text-end border-success"
+                                                <InputNumber class="form-control form-control-sm text-end border-success" step="any"
                                                              @bind-Value="IncomingInspectionVM.AcceptQty" />
                                             </div>
                                         </div>
@@ -521,7 +521,7 @@ else
                                                         {
 
                                                             <td class="bg-warning-subtle text-center">
-                                                                <input type="number" class="form-control form-control-sm"
+                                                            <input type="number" class="form-control form-control-sm" step="any"
                                                                         @bind-value="row.SlNo" readonly />
                                                             </td>
 
@@ -532,19 +532,19 @@ else
                                                             </td>
 
                                                             <td class="bg-warning-subtle">
-                                                                <input type="number" class="form-control form-control-sm"
+                                                            <input type="number" class="form-control form-control-sm" step="any"
                                                                         @bind="row.Dimens"
                                                                         />
                                                             </td>
 
                                                             <td class="bg-warning-subtle">
-                                                                <input type="number" class="form-control form-control-sm"
+                                                            <input type="number" class="form-control form-control-sm" step="any"
                                                                         @bind="row.LoTol"
                                                                         />
                                                             </td>
 
                                                             <td class="bg-warning-subtle">
-                                                                <input type="number" class="form-control form-control-sm"
+                                                            <input type="number" class="form-control form-control-sm" step="any"
                                                                         @bind="row.HiTol"
                                                                         />
                                                             </td>

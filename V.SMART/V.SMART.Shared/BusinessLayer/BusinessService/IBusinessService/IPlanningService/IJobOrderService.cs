@@ -67,6 +67,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPlannin
 
         Task<List<JobOrderStatusListVM>> GetJobOrderStatusListAsync(string status);
 
+        Task<bool> IsManualyJobOrderHiden();
+
 
 
     }

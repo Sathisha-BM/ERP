@@ -1344,5 +1344,25 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
                 throw;
             }
         }
+
+        public async Task<bool> IsManualyJobOrderHiden()
+        {
+            try
+            {
+                var userId = await _currentUserService.GetUserIdAsync();
+
+
+                var user = await _unitOfWork.Users.GetQueryable()
+                    .FirstOrDefaultAsync(x => x.UserId == userId);
+
+                return user?.HideManualJobOrderButton ?? false;
+
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"[IsManualyJobOrderHiden] Error ");
+                throw new InvalidOperationException("Failed to IsManualyJobOrderHiden. Please contact support.");
+            }
+        }
     }
 }

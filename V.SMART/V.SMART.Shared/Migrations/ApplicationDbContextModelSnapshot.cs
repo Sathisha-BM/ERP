@@ -1118,6 +1118,9 @@ namespace V.SMART.Shared.Migrations
                     b.Property<string>("ItemName")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<decimal?>("LineBasicAmount")
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<decimal?>("LineCGSTRate")
                         .HasColumnType("decimal(18,2)");
 
@@ -1140,6 +1143,9 @@ namespace V.SMART.Shared.Migrations
                         .HasColumnType("datetime2");
 
                     b.Property<string>("PONo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Process")
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<decimal?>("Qty")
@@ -1190,6 +1196,40 @@ namespace V.SMART.Shared.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.ToTable("ComboModelVM");
+                });
+
+            modelBuilder.Entity("IQSMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel.DaybookVM", b =>
+                {
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("DocDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DocNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("FromToWhom")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Heading")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Item")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal?>("Qty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<long>("SlNo")
+                        .HasColumnType("bigint");
+
+                    b.ToTable((string)null);
+
+                    b.ToView(null, (string)null);
                 });
 
             modelBuilder.Entity("IQSMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel.ItemWiseReportVM", b =>
@@ -4075,6 +4115,9 @@ namespace V.SMART.Shared.Migrations
                         .HasMaxLength(150)
                         .HasColumnType("nvarchar(150)");
 
+                    b.Property<bool>("HideManualJobOrderButton")
+                        .HasColumnType("bit");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
 
@@ -4147,6 +4190,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             UserId = 1,
                             EmailId = "admin@example.com",
+                            HideManualJobOrderButton = false,
                             IsActive = true,
                             IsViewOnly = false,
                             LevelAuthorization = false,
@@ -6757,7 +6801,12 @@ namespace V.SMART.Shared.Migrations
                     b.HasIndex("Hide", "ItemCode")
                         .HasDatabaseName("IX_Item_Hide_ItemCode");
 
-                    b.ToTable("Item");
+                    b.ToTable("Item", t =>
+                        {
+                            t.HasTrigger("TR_ItemHistory");
+                        });
+
+                    b.HasAnnotation("SqlServer:UseSqlOutputClause", false);
                 });
 
             modelBuilder.Entity("V.SMART.Shared.Data.Master.Inventory.ItemProductAssign", b =>
@@ -9058,6 +9107,13 @@ namespace V.SMART.Shared.Migrations
                             IsPrintRequired = false,
                             ScreenCode = 126,
                             ScreenName = "RejectionMaster"
+                        },
+                        new
+                        {
+                            Id = 127,
+                            IsPrintRequired = false,
+                            ScreenCode = 127,
+                            ScreenName = "Day Book"
                         });
                 });
 
@@ -20181,6 +20237,9 @@ namespace V.SMART.Shared.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("PONo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Process")
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<decimal>("Qty")

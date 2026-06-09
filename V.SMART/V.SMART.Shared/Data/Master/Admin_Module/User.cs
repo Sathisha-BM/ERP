@@ -65,6 +65,8 @@ namespace V.SMART.Shared.Data.Master.Admin
 
         public bool IsViewOnly { get; set; } = false;
 
+        public bool HideManualJobOrderButton { get; set; } = false;
+
         [StringLength(100)]
         public string? CreatedBy { get; set; }
 

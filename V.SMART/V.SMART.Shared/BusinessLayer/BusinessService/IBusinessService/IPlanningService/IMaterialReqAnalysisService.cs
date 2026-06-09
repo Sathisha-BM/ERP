@@ -25,6 +25,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPlannin
                     string selectedFilter,
                     List<MRAPoItems> poItems,
                     List<MRAPoSubItemsVM> mraPOSubItems);
-      Task<bool> IsItemROlDisplayEnabledAsync();
+        Task<Dictionary<int, List<BOMItem>>> GetBOMHierarchiesBatchAsync(IEnumerable<int> itemIds);
+        Task<Dictionary<int, List<CompMasterVM>>> GetRawMaterialsForComponentsBatchAsync(IEnumerable<int> componentIds);
+        Task<bool> IsItemROlDisplayEnabledAsync();
     }
 }

@@ -314,12 +314,12 @@ else
                                             <div class="col-6">
                                                 @if (IsnotDc)
                                                 {
-                                                    <input type="number" class="form-control form-control-sm text-end"
+                                                    <input type="number" class="form-control form-control-sm text-end" step="any"
                                                            @bind-value="FinalInspectionVM.Qty" @bind-value:event="oninput" @onchange="GenerateAllSheets" />
                                                 }
                                                 else
                                                 {
-                                                    <input type="number" class="form-control form-control-sm text-end"
+                                                    <input type="number" class="form-control form-control-sm text-end" step="any"
                                                            @bind-value="FinalInspectionVM.Qty" readonly="@IsEditingMode" />
                                                 }
                                             </div>
@@ -501,17 +501,17 @@ else
                                                         </td>
 
                                                         <td class="bg-warning-subtle">
-                                                            <input type="number" class="form-control form-control-sm"
+                                                            <input type="number" class="form-control form-control-sm" step="any"
                                                                    @bind="row.Dimens" />
                                                         </td>
 
                                                         <td class="bg-warning-subtle">
-                                                            <input type="number" class="form-control form-control-sm"
+                                                            <input type="number" class="form-control form-control-sm" step="any"
                                                                    @bind="row.LoTol" />
                                                         </td>
 
                                                         <td class="bg-warning-subtle">
-                                                            <input type="number" class="form-control form-control-sm"
+                                                            <input type="number" class="form-control form-control-sm" step="any"
                                                                    @bind="row.HiTol" />
                                                         </td>
 

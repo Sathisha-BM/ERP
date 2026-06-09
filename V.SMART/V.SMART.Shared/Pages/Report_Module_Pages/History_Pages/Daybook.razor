@@ -1,0 +1,374 @@
+﻿@page "/Daybook"
+
+@using IQSMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel
+@using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService
+@using Microsoft.AspNetCore.Components.QuickGrid
+
+@inject IDaybookService DaybookService
+@inject IExcelTemplateService excelTemplateService
+@inject IJSRuntime JS
+
+@inherits BaseUserRightsComponent
+@inject ILoggingService LoggingService
+@inject NavigationManager _navigation
+
+@if (isProcessing)
+{
+    <ProcessingOverlay Visible="@isProcessing" Message="Please wait..." />
+}
+else if (!CanView)
+{
+    <RedirectToLogin />
+    return;
+}
+else
+{
+    <div class="container-fluid px-2 px-md-4 mt-4">
+
+        <div class="card shadow-sm">
+
+            <PageHeader TitleText="Day Book Report"
+                        TitleIcon="bi bi-receipt-cutoff"
+                        Breadcrumbs="@PoBreadcrumbs" />
+
+            <div class="card-body p-4">
+
+                <div class="row g-3 align-items-end">
+
+                    <div class="col-md-2">
+                        <label class="form-label fw-bold">From Date</label>
+                        <InputDate @bind-Value="FromDate"
+                                   class="form-control" />
+                    </div>
+
+                    <div class="col-md-2">
+                        <label class="form-label fw-bold">To Date</label>
+                        <InputDate @bind-Value="ToDate"
+                                   class="form-control" />
+                    </div>
+
+                    <div class="col-md-2">
+                        <button class="btn btn-primary w-100"
+                                @onclick="LoadData">
+                            <i class="bi bi-search"></i> View
+                        </button>
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label fw-bold">Search</label>
+
+                        <input type="text"
+                               class="form-control"
+                               placeholder="Search by Heading, Doc No, Party, Item, User..."
+                               @bind="searchText"
+                               @bind:event="oninput" />
+                    </div>
+
+                    <div class="col-md-2">
+
+                        <button class="btn btn-success"
+                                @onclick="ExportToExcel">
+
+                            <i class="bi bi-file-earmark-excel"></i>
+                            Excel
+
+                        </button>
+
+
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            @if (IsLoading)
+            {
+                <div class="alert alert-info m-2">
+                    Loading...
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive border rounded" style="max-height:600px; overflow-x:auto; overflow-y:auto;">
+
+                    <table class="table table-bordered table-sm mb-0 align-middle" style="min-width:1900px; white-space:nowrap;">
+
+                        <thead class="custom-blue text-center align-middle sticky-top">
+
+                            <tr>
+                                <th class="text-center">Sl No.</th>
+                                <th class="text-center">Date</th>
+                                <th>Heading</th>
+                                <th>Doc No.</th>
+                                <th>From / To Whom</th>
+                                <th>Item</th>
+                                <th class="text-end">Qty</th>
+                                <th>Created By</th>
+                                <th>Modified By</th>
+                            </tr>
+
+                        </thead>
+
+                        <tbody>
+
+                            @if (FilteredReportList.Any())
+                            {
+                                @foreach (var item in FilteredReportList)
+                                {
+                                    <tr>
+
+                                        <td class="text-center">
+                                            @item.SlNo
+                                        </td>
+
+                                        <td class="text-center">
+                                            @item.DocDate.ToString("dd-MM-yyyy")
+                                        </td>
+
+                                        <td>
+                                            @item.Heading
+                                        </td>
+
+                                        <td>
+                                            @item.DocNo
+                                        </td>
+
+                                        <td>
+                                            @item.FromToWhom
+                                        </td>
+
+                                        <td>
+                                            @item.Item
+                                        </td>
+
+                                        <td class="text-end">
+                                            @(item.Qty?.ToString("N2"))
+                                        </td>
+
+                                        <td>
+                                            @item.CreatedBy
+                                        </td>
+
+                                        <td>
+                                            @item.ModifiedBy
+                                        </td>
+
+                                    </tr>
+                                }
+                            }
+                            else
+                            {
+                                <tr>
+                                    <td colspan="9"
+                                        class="text-center text-muted py-4">
+                                        No records found
+                                    </td>
+                                </tr>
+                            }
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+            }
+
+        </div>
+
+    </div>
+
+}
+
+
+
+@code
+{
+    protected override string ScreenName => "Day Book";
+
+    private List<DaybookVM> DaybookList = new();
+
+    private bool isProcessing = true;
+
+    private DateTime FromDate = DateTime.Today;
+    private DateTime ToDate = DateTime.Today;
+
+    private string searchText = string.Empty;
+
+    private bool IsLoading;
+
+    private List<DaybookVM> reportList = new();
+
+    private List<PageHeader.BreadcrumbItem> PoBreadcrumbs = new()
+    {
+        new()
+        {
+            Text = "Report"
+        },
+        new()
+        {
+            Text = "History"
+        },
+
+        new()
+        {
+            Text = "Day Book",
+            IsLast = true
+        }
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            await LoadRightsAsync();
+
+            if (!CanView)
+            {
+                _navigation.NavigateTo("/access-denied");
+                return;
+            }
+            await LoadData();
+
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error in Day Book OnInitializedAsync");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task LoadData()
+    {
+        try
+        {
+            IsLoading = true;
+
+            DaybookList = await DaybookService.GetDayBookAsync(
+                FromDate,
+                ToDate);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine(ex.Message);
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+    }
+
+    private IEnumerable<DaybookVM> FilteredReportList =>
+        string.IsNullOrWhiteSpace(searchText)
+            ? DaybookList
+            : DaybookList.Where(x =>
+
+                (x.Heading?.Contains(searchText,
+                    StringComparison.OrdinalIgnoreCase) ?? false)
+
+                ||
+
+                (x.DocNo?.Contains(searchText,
+                    StringComparison.OrdinalIgnoreCase) ?? false)
+
+                ||
+
+                (x.FromToWhom?.Contains(searchText,
+                    StringComparison.OrdinalIgnoreCase) ?? false)
+
+                ||
+
+                (x.Item?.Contains(searchText,
+                    StringComparison.OrdinalIgnoreCase) ?? false)
+
+                ||
+
+                (x.DocDate.ToString("dd-MM-yyyy")
+                    .Contains(searchText,
+                    StringComparison.OrdinalIgnoreCase))
+
+                ||
+
+                (x.Qty?.ToString()
+                    .Contains(searchText) ?? false)
+
+                ||
+
+                (x.CreatedBy?.Contains(searchText,
+                    StringComparison.OrdinalIgnoreCase) ?? false)
+
+                ||
+
+                (x.ModifiedBy?.Contains(searchText,
+                    StringComparison.OrdinalIgnoreCase) ?? false)
+            );
+
+    private async Task ExportToExcel()
+    {
+        try
+        {
+            if (DaybookList == null || !DaybookList.Any())
+            {
+                await JS.InvokeVoidAsync(
+                    "alert",
+                    "No records available to export.");
+
+                return;
+            }
+
+            string[] headers =
+            {
+            "Sl No",
+            "Doc Date",
+            "Heading",
+            "Doc No",
+            "From To Whom",
+            "Item",
+            "Qty",
+            "Created By",
+            "Modified By"
+        };
+
+            int slNo = 1;
+
+            var exportData = DaybookList.Select(x => new
+            {
+                SlNo = slNo++,
+
+                DocDate = x.DocDate.ToString("dd-MM-yyyy"),
+
+                Heading = x.Heading ?? string.Empty,
+
+                DocNo = x.DocNo ?? string.Empty,
+
+                FromToWhom = x.FromToWhom ?? string.Empty,
+
+                Item = x.Item ?? string.Empty,
+
+                Qty = x.Qty?.ToString("N2") ?? "0.00",
+
+                CreatedBy = x.CreatedBy ?? string.Empty,
+
+                ModifiedBy = x.ModifiedBy ?? string.Empty
+            }).ToList();
+
+            var fileBytes =
+                await excelTemplateService.CreateTemplateAsync(
+                    sheetName: "Day Book Report",
+                    headers: headers,
+                    sampleData: exportData);
+
+            var base64 =
+                Convert.ToBase64String(fileBytes);
+
+            await JS.InvokeVoidAsync("downloadExcelFile", base64, $"DayBookReport_{DateTime.Now:yyyyMMddHHmmss}.xlsx");
+        }
+        catch (Exception ex)
+        {
+            await JS.InvokeVoidAsync("alert", $"Export Failed : {ex.Message}");
+        }
+    }
+}

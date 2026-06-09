@@ -28,6 +28,7 @@ namespace V.SMART.Shared.Mappings.Inventory_Stock.StockAddProfile
 
                 .ForMember(dest => dest.Category, opt => opt.MapFrom(src => src.Item.Category.CategoryName != null ? src.Item.Category.CategoryName : string.Empty))
 
+               .ForMember(dest => dest.Customer,opt => opt.MapFrom(src => src.Item.ItemCustomerAssigns.Select(x => x.Customer.CustName).FirstOrDefault() ?? string.Empty))
                 // Add Stores
                 .ForMember(dest => dest.AddStoreName, opt => opt.MapFrom(src => src.Store != null ? src.Store.StoreName : string.Empty))
 

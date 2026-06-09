@@ -82,7 +82,7 @@ else
                                         @if (CanEdit || CanCreate)
                                         {
                                             <td>
-                                                <input type="number" class="form-control form-control-sm"
+                                                <input type="number" class="form-control form-control-sm" step="any"
                                                        @bind="item.value.Rate" @bind:event="oninput" />
                                             </td>
                                         }

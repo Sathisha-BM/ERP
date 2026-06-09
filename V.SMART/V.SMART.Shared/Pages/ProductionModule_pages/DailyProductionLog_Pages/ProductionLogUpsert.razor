@@ -578,7 +578,7 @@ else
                                                 </label>
                                                 <div class="col-md-2">
                                                     <input type="number"
-                                                           class="form-control form-control-sm fw-bold text-success"
+                                                           class="form-control form-control-sm fw-bold text-success" step="any"
                                                            @bind="ProductionLogVMs.AccQty"
                                                            @bind:event="oninput"
                                                            @onchange="@(e => OnResultQtyChanged(e, ProductionLogVMs))"/>
@@ -601,7 +601,7 @@ else
 
                                                 <div class="col-md-2">
                                                     <input type="number"
-                                                           class="form-control form-control-sm fw-bold text-danger"
+                                                           class="form-control form-control-sm fw-bold text-danger" step="any"
                                                            @bind="ProductionLogVMs.RejQty"
                                                            @bind:event="oninput"
                                                            @onchange="@(e => OnResultQtyChanged(e, ProductionLogVMs))"/>
@@ -626,7 +626,7 @@ else
 
                                                 <div class="col-md-2">
                                                     <input type="number"
-                                                           class="form-control form-control-sm fw-bold text-warning"
+                                                           class="form-control form-control-sm fw-bold text-warning" step="any"
                                                            @bind="ProductionLogVMs.RewQty"
                                                            @bind:event="oninput"
                                                            @onchange="@(e => OnResultQtyChanged(e, ProductionLogVMs))"/>

@@ -57,6 +57,7 @@ namespace V.SMART.Shared.ViewModels.MasterViewModel.AdminViewmodel
 
         public string? ModifiedBy { get; set; }
         public DateTime? ModifiedDate { get; set; }
+        public bool HideManualJobOrderButton { get; set; } = false;
 
         public List<int> StateCodes { get; set; } = new();
 

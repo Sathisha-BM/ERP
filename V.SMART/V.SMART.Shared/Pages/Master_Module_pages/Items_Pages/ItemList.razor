@@ -36,6 +36,20 @@
     }
 </MasterModal>
 
+<style>
+    .table-responsive {
+        max-height: 600px;
+        overflow-y: auto;
+    }
+
+    .quickgrid th {
+        position: sticky;
+        top: 0;
+        background: white;
+        z-index: 10;
+    }
+</style>
+
 @if (isProcessing)
 {
     <ProcessingOverlay Visible="@isProcessing" Message="Please wait..." />
@@ -319,7 +333,13 @@ else
                                             case "Rev":
                                                 <PropertyColumn Title="Rev" Property="@(c => c.Rev)" />
                                                 break;
-
+                                            case "TotalArea":
+                                                <PropertyColumn Title="Total Area" Property="@(c => c.TotalArea)" />
+                                                break;
+                                            case "Remarks":
+                                                <PropertyColumn Title="Remarks" Property="@(c => c.Remarks)" />
+                                                break;
+                                               
                                             // Audit Fields
                                             case "CreatedBy":
                                                 <PropertyColumn Title="Created By" Property="@(c => c.CreatedBy)" Sortable="true" />
@@ -422,7 +442,7 @@ else
                                         @onclick="HandleExport">
 
                                     <i class="bi bi-download me-1"></i>
-                                    Export Po's
+                                    Export Item's
 
                                 </button>
 
@@ -599,6 +619,8 @@ else
 
                 // Revision
                 new() { Title = "Rev", Field = "Rev", IsVisible = false },
+                new() { Title = "Total Area", Field = "TotalArea", IsVisible = false },
+                new() { Title = "Remarks", Field = "Remarks", IsVisible = false },
 
                 // Audit Fields
                 new() { Title = "Created By", Field = "CreatedBy", IsVisible = true },

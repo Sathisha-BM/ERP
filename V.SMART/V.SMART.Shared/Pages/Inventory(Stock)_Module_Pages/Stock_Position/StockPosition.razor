@@ -297,9 +297,9 @@ else
                         </div>
 
                         <div class="card-body p-2">
-                            <div class="table-responsive" style="overflow-x:auto;">
-                                <table class="table table-bordered table-sm align-middle text-center mb-0" style="table-layout: fixed; min-width: 1700px;">
-                                    <thead class="custom-blue">
+                            <div class="table-responsive border rounded" style="max-height:600px; overflow-x:auto; overflow-y:auto;">
+                                <table class="table table-bordered table-sm align-middle text-center mb-0" style="min-width:1900px; white-space:nowrap;">
+                                    <thead class="custom-blue text-center align-middle sticky-top">
                                         <tr>
                                             <th style="width:50px;">Sl.No</th>
                                             <th style="width:200px;">Item Code</th>
@@ -330,6 +330,7 @@ else
                                             <th style="width:120px;">Reference Date</th>
                                             <th style="width:100px;">Added By</th>
                                             <th style="width:100px;">Added Date</th>
+                                            <th style="width:100px;">Customer</th>
 
                                         </tr>
                                     </thead>
@@ -408,6 +409,8 @@ else
                                                     <td>@subitem.RefDate?.ToString("dd/MM/yyyy")</td>
                                                     <td>@subitem.AddedBy</td>
                                                     <td>@subitem.AddDate.ToString("dd/MM/yyyy")</td>
+
+                                                    <td>@subitem.Customer</td>
 
                                                 </tr>
                                             }
@@ -614,7 +617,10 @@ else
          s.RefNo.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
 
         (!string.IsNullOrEmpty(s.AddedBy) &&
-         s.AddedBy.Contains(searchText, StringComparison.OrdinalIgnoreCase))
+         s.AddedBy.Contains(searchText, StringComparison.OrdinalIgnoreCase))||
+
+        (!string.IsNullOrEmpty(s.Customer) &&
+         s.Customer.Contains(searchText, StringComparison.OrdinalIgnoreCase))
     )
     ?? Enumerable.Empty<StockAddVM>();
 
@@ -826,7 +832,8 @@ else
                                 RefNo=g.First().RefNo,
                                 RefDate=g.First().RefDate,
                                 AddedBy=g.First().AddedBy,
-                                AddDate=g.First().AddDate
+                                AddDate=g.First().AddDate,
+                                Customer=g.First().Customer
 
                             })
                             .ToList();

@@ -638,7 +638,7 @@ else
                                                         <td>
                                                             @if (subitem.IsEditable)
                                                             {
-                                                                <input type="number" class="form-control form-control-sm" placeholder="Price" title="Enter Unit Price"
+                                                                <input type="number" class="form-control form-control-sm"  placeholder="Price" title="Enter Unit Price"
                                                                        @bind="subitem.UnitPrice" step="any"/>
                                                                 <ValidationMessage For="@(() => subitem.UnitPrice)" />
                                                             }

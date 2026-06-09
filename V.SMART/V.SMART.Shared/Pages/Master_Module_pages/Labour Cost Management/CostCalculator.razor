@@ -214,6 +214,7 @@ else
                                                                                class="form-control form-control-sm"
                                                                                placeholder="Utility Qty"
                                                                                title="Enter Utility Qty"
+                                                                               step="any"
                                                                                @bind="row.UtilQty"
                                                                                @bind:event="oninput"
                                                                                @onchange="@(async (e) => await OnUtilQtyChanged(e, row))" />
@@ -385,15 +386,14 @@ else
                                                         @if (charge.IsAmount)
                                                         {
                                                             <input type="number"
-                                                                   class="form-control form-control-sm text-end"
+                                                                   class="form-control form-control-sm text-end" step="any"
                                                                    @bind="charge.Amount"
                                                                    @bind:event="oninput"
                                                                    @bind:after="RecalculateAllCharges" />
                                                         }
                                                         else
                                                         {
-                                                            <input type="number"
-                                                                   class="form-control form-control-sm text-end"
+                                                            <input type="number" class="form-control form-control-sm text-end" step="any"
                                                                    @bind="charge.Percent"
                                                                    @bind:event="oninput"
                                                                    @bind:after="RecalculateAllCharges" />

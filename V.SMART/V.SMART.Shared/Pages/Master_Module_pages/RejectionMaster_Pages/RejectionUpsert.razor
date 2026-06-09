@@ -973,6 +973,18 @@ else
 
                     existing.RejectionId =
                         item.RejectionId;
+
+                    if (!editedItems.ContainsKey(existing.RejectionId))
+                    {
+                        editedItems[existing.RejectionId] = new RejectionMasterVM
+                        {
+                            RejectionId = existing.RejectionId,
+                            RejectionCode = existing.RejectionCode,
+                            RejectionDescription = existing.RejectionDescription,
+                            IsActive = existing.IsActive
+                        };
+                    }
+                    rejectionList.Add(item);
                 }
                 else
                 {
