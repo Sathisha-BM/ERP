@@ -1,7 +1,9 @@
-﻿@page "/register"
+﻿
+@page "/register"
 @page "/user/create"
 @page "/user/update/{UserId:int}"
 
+@using QRCoder
 @using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices.IAdminService
 @using V.SMART.Shared.Data.Master.Admin
 @using V.SMART.Shared.Data.Master.Admin_Module
@@ -62,6 +64,21 @@ else
                                     </button>
                                 </li>
                             }
+
+                            @if (UserVMs.IsQrEnabled && currentUserRole == UserRole.Administrator)
+                            {
+                                <li class="nav-item">
+                                    <button class="nav-link @(activeTab == "qr" ? "active" : "")"
+                                            type="button"
+                                            @onclick="@(() => SetTab("qr"))">
+
+                                        <i class="bi bi-qr-code me-1"></i>
+                                        QR Login
+
+                                    </button>
+                                </li>
+                            }
+
                         </ul>
 
                         @if (activeTab == "details")
@@ -75,11 +92,10 @@ else
                                             <div class="form-check me-3 mb-0">
                                                 <InputCheckbox
                                                     @key="IsViewOnlyDisabled"
-                                                               @bind-Value="UserVMs.IsViewOnly"
-                                                               class="form-check-input"
-                                                               id="viewOnlyCheckbox"
-                                                               disabled="@IsViewOnlyDisabled" />
-
+                                                    @bind-Value="UserVMs.IsViewOnly"
+                                                    class="form-check-input"
+                                                    id="viewOnlyCheckbox"
+                                                    disabled="@IsViewOnlyDisabled" />
                                             </div>
 
                                             <label class="form-check-label fw-bold fs-5 flex-grow-1 mb-0" for="viewOnlyCheckbox">
@@ -106,12 +122,13 @@ else
                                                            @attributes="@(new Dictionary<string, object>
                                                            {
                                                            ["autocomplete"] = "off",
-                                                                                                       ["name"] = Guid.NewGuid().ToString()
-                                                                                                   })" />
-                                                                                          <label for="UserName">User Name</label>
-                                                                                      </div>
-                                                                                      <ValidationMessage For="@(() => UserVMs.UserName)" />
-                                                                                  </div>
+                                                            ["name"] = Guid.NewGuid().ToString()
+                                                        })" />
+                                                <label for="UserName">User Name</label>
+                                            </div>
+                                            <ValidationMessage For="@(() => UserVMs.UserName)" />
+                                        </div>
+
                                     }
                                     else if (UserVMs.UserId > 0)
                                     {
@@ -125,13 +142,13 @@ else
                                                            @attributes="@(new Dictionary<string, object>
                                                            {
                                                            ["autocomplete"] = "off",
-                                                                                                       ["name"] = Guid.NewGuid().ToString()
-                                                                                                   })"
-                                                            readonly/>
-                                                                                          <label for="UserName">User Name</label>
-                                                                                      </div>
-                                                                                      <ValidationMessage For="@(() => UserVMs.UserName)" />
-                                                                                  </div>
+                                                            ["name"] = Guid.NewGuid().ToString()
+                                                        })"
+                                                        readonly/>
+                                                <label for="UserName">User Name</label>
+                                            </div>
+                                            <ValidationMessage For="@(() => UserVMs.UserName)" />
+                                        </div>
                                     }
                                     else
                                     {
@@ -305,6 +322,40 @@ else
                                         </div>
                                     </div>
                                 }
+
+                                @if (currentUserRole == UserRole.Administrator && UserVMs.UserId != 0)
+                                {
+                                    <div class="col-md-6">
+                                        <div class="card border-0 shadow-sm">
+                                            <div class="card-body py-3 d-flex align-items-center justify-content-between">
+
+                                                <div class="d-flex align-items-center gap-2">
+                                                    <i class="bi bi-qr-code text-success fs-4"></i>
+
+                                                    <label class="form-check-label fw-semibold mb-0"
+                                                           for="QrLoginSwitch">
+
+                                                        Enable QR Login
+
+                                                        <span class="badge bg-secondary ms-2">
+                                                            Security
+                                                        </span>
+
+                                                    </label>
+                                                </div>
+
+                                                <div class="form-check form-switch m-0">
+
+                                                    <InputCheckbox @bind-Value="UserVMs.IsQrEnabled"
+                                                                   class="form-check-input fs-5"
+                                                                   id="QrLoginSwitch" />
+
+                                                </div>
+
+                                            </div>
+                                        </div>
+                                    </div>
+                                }
                             </div>
 
                             <!-- Email Config -->
@@ -373,9 +424,38 @@ else
                                     </div>
                                 </div>
                             </div>
+
+                            <div class="row g-3 mt-2">
+                                <div class="col-6 col-md-3">
+                                    <div class="form-floating">
+                                        <InputText @bind-Value="UserVMs.CreatedBy" class="form-control" id="CreatedBy" placeholder="Created By" CssClass="form-control" disabled />
+                                        <label for="CreatedBy">Created By</label>
+                                    </div>
+                                </div>
+
+                                <div class="col-6 col-md-3">
+                                    <div class="form-floating">
+                                        <input class="form-control" id="CreatedDate" value="@UserVMs.CreatedDate?.ToString("dd/MM/yyyy")" disabled />
+                                        <label for="CreatedDate">Created Date</label>
+                                    </div>
+                                </div>
+
+                                <div class="col-6 col-md-3">
+                                    <div class="form-floating">
+                                        <InputText @bind-Value="UserVMs.ModifiedBy" class="form-control" id="ModifiedBy" placeholder="Modified By" CssClass="form-control" disabled />
+                                        <label for="ModifiedBy">Modified By</label>
+                                    </div>
+                                </div>
+
+                                <div class="col-6 col-md-3">
+                                    <div class="form-floating">
+                                        <input class="form-control" id="ModifiedDate" value="@UserVMs.ModifiedDate?.ToString("dd/MM/yyyy")" disabled />
+                                        <label for="ModifiedDate">Modified Date</label>
+                                    </div>
+                                </div>
+                            </div>
+
                         }
-
-
 
                         @if (activeTab == "states")
                         {
@@ -423,35 +503,223 @@ else
                             }
                         }
 
-                        <div class="row g-3 mt-2">
-                            <div class="col-6 col-md-3">
-                                <div class="form-floating">
-                                    <InputText @bind-Value="UserVMs.CreatedBy" class="form-control" id="CreatedBy" placeholder="Created By" CssClass="form-control" disabled />
-                                    <label for="CreatedBy">Created By</label>
-                                </div>
-                            </div>
 
-                            <div class="col-6 col-md-3">
-                                <div class="form-floating">
-                                    <input class="form-control" id="CreatedDate" value="@UserVMs.CreatedDate?.ToString("dd/MM/yyyy")" disabled />
-                                    <label for="CreatedDate">Created Date</label>
-                                </div>
-                            </div>
+                        @if (activeTab == "qr" && UserVMs.IsQrEnabled)
+                        {
+                            <div class="card shadow-sm border-0">
 
-                            <div class="col-6 col-md-3">
-                                <div class="form-floating">
-                                    <InputText @bind-Value="UserVMs.ModifiedBy" class="form-control" id="ModifiedBy" placeholder="Modified By" CssClass="form-control" disabled />
-                                    <label for="ModifiedBy">Modified By</label>
-                                </div>
-                            </div>
+                                <div class="card-header bg-primary text-white d-flex align-items-center">
 
-                            <div class="col-6 col-md-3">
-                                <div class="form-floating">
-                                    <input class="form-control" id="ModifiedDate" value="@UserVMs.ModifiedDate?.ToString("dd/MM/yyyy")" disabled />
-                                    <label for="ModifiedDate">Modified Date</label>
+                                    <div>
+                                        <h5 class="mb-0">
+                                            <i class="bi bi-qr-code-scan me-2"></i>
+                                            QR Login Management
+                                        </h5>
+
+                                        <small>
+                                            Generate, Print and Manage ERP QR Login
+                                        </small>
+                                    </div>
+
+                                    <div class="ms-auto">
+
+                                        @if (UserVMs.QrToken.HasValue)
+                                        {
+                                            <span class="badge bg-success">
+                                                <i class="bi bi-check-circle-fill"></i>
+                                                Active
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-danger">
+                                                <i class="bi bi-x-circle-fill"></i>
+                                                Not Generated
+                                            </span>
+                                        }
+
+                                    </div>
+
                                 </div>
+
+                                <div class="card-body">
+
+                                    <div class="row">
+
+                                        <!-- Information -->
+
+                                        <div class="col-lg-7">
+
+                                            <div class="card border shadow-sm h-100">
+
+                                                <div class="card-body">
+
+                                                    <h6 class="text-primary mb-3">
+                                                        QR Information
+                                                    </h6>
+
+                                                    <table class="table table-sm align-middle">
+
+                                                        <tbody>
+
+                                                            <tr>
+                                                                <th width="180">
+                                                                    <i class="bi bi-key"></i>
+                                                                    QR Token
+                                                                </th>
+
+                                                                <td class="text-break">
+                                                                    @(UserVMs.QrToken ?? Guid.Empty)
+                                                                </td>
+                                                            </tr>
+
+                                                            <tr>
+                                                                <th>
+                                                                    <i class="bi bi-calendar-plus"></i>
+                                                                    Created Date
+                                                                </th>
+
+                                                                <td>
+                                                                    @(UserVMs.QrCreatedDate?.ToString("dd-MMM-yyyy") ?? "--")
+                                                                </td>
+                                                            </tr>
+
+                                                            <tr>
+                                                                <th>
+                                                                    <i class="bi bi-calendar-x"></i>
+                                                                    Expiry Date
+                                                                </th>
+
+                                                                <td>
+                                                                    @(UserVMs.QrExpiryDate?.ToString("dd-MMM-yyyy") ?? "--")
+                                                                </td>
+                                                            </tr>
+
+                                                            <tr>
+                                                                <th>
+                                                                    <i class="bi bi-clock-history"></i>
+                                                                    Last Login
+                                                                </th>
+
+                                                                <td>
+                                                                    @(UserVMs.LastQrLogin?.ToString("dd-MMM-yyyy hh:mm tt") ?? "--")
+                                                                </td>
+                                                            </tr>
+
+                                                            <tr>
+                                                                <th>
+                                                                    <i class="bi bi-building"></i>
+                                                                    Production User
+                                                                </th>
+
+                                                                <td>
+
+                                                                    <div class="form-check form-switch">
+
+                                                                        <InputCheckbox @bind-Value="UserVMs.IsProductionBased"
+                                                                                       class="form-check-input" />
+
+                                                                    </div>
+
+                                                                </td>
+                                                            </tr>
+
+                                                        </tbody>
+
+                                                    </table>
+
+                                                </div>
+
+                                            </div>
+
+                                        </div>
+
+                                        <!-- QR Preview -->
+
+                                        <div class="col-lg-5">
+
+                                            <div class="card border shadow-sm">
+
+                                                <div class="card-body text-center">
+
+                                                    @if (!string.IsNullOrWhiteSpace(UserVMs.QrCodeImage))
+                                                    {
+                                                        <img src="@UserVMs.QrCodeImage"
+                                                             class="img-fluid mb-3"
+                                                             style="max-height:220px;" />
+
+                                                        <h5>
+                                                            @UserVMs.UserName
+                                                        </h5>
+
+                                                        <div class="text-muted mb-3">
+                                                            ERP QR Login
+                                                        </div>
+
+                                                        <span class="badge bg-info">
+                                                            Valid Till
+                                                            @UserVMs.QrExpiryDate?.ToString("dd-MMM-yyyy")
+                                                        </span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <i class="bi bi-qr-code display-1 text-secondary"></i>
+
+                                                        <div class="text-muted mt-3">
+                                                            QR Code Not Generated
+                                                        </div>
+                                                    }
+
+                                                </div>
+
+                                            </div>
+
+                                        </div>
+
+                                    </div>
+
+                                    <hr />
+
+                                    <div class="d-flex gap-2">
+
+                                        @if (!UserVMs.QrToken.HasValue)
+                                        {
+                                            <button class="btn btn-success"
+                                                    type="button"
+                                                    @onclick="GenerateQr">
+
+                                                <i class="bi bi-qr-code"></i>
+                                                Generate QR
+
+                                            </button>
+                                        }
+                                        else
+                                        {
+                                            <button class="btn btn-warning"
+                                                    type="button"
+                                                    @onclick="RegenerateQr">
+
+                                                <i class="bi bi-arrow-repeat"></i>
+                                                Regenerate
+
+                                            </button>
+
+                                            <button class="btn btn-primary"
+                                                    type="button"
+                                                    @onclick="PrintQr">
+
+                                                <i class="bi bi-printer"></i>
+                                                Print
+
+                                            </button>
+                                        }
+
+                                    </div>
+
+                                </div>
+
                             </div>
-                        </div>
+                        }
 
 
                         <div class="row mt-5">
@@ -472,6 +740,25 @@ else
         </div>
     }
 }
+
+<style>
+    .table th {
+        color: #555;
+        font-weight: 600;
+    }
+
+    .table td {
+        color: #222;
+    }
+
+    .card {
+        border-radius: 12px;
+    }
+
+    .btn {
+        border-radius: 8px;
+    }
+</style>
 
 @code {
 
@@ -535,6 +822,13 @@ else
                 {
                     _navigationManager.NavigateTo("/user");
                     return;
+                }
+
+                if (UserVMs.QrToken.HasValue)
+                {
+                    var qrUrl = $"{_navigationManager.BaseUri.TrimEnd('/')}/qrlogin/{UserVMs.QrToken}";
+
+                    UserVMs.QrCodeImage = GenerateQrImage(qrUrl);
                 }
             }
             else
@@ -648,4 +942,79 @@ else
         else
             _navigationManager.NavigateTo("/");
     }
+
+
+    #region Generate And Regenerate QR And Print QR
+
+    private async Task GenerateQr()
+    {
+        await SaveQrAsync(false);
+    }
+
+    private async Task RegenerateQr()
+    {
+        await SaveQrAsync(true);
+    }
+
+    private async Task SaveQrAsync(bool isRegenerate)
+    {
+        try
+        {
+            isProcessing = true;
+
+            UserVMs.QrToken = Guid.NewGuid();
+            UserVMs.IsQrEnabled = true;
+            UserVMs.QrCreatedDate = DateTime.Now;
+            UserVMs.QrExpiryDate = DateTime.Now.AddYears(1);
+
+            string qrUrl =
+                $"{_navigationManager.BaseUri.TrimEnd('/')}/qrlogin/{UserVMs.QrToken}";
+
+            UserVMs.QrCodeImage =
+                GenerateQrImage(qrUrl);
+
+            await userService.UpsertUserAsync(UserVMs);
+
+            await _js.ToastrSuccess(isRegenerate
+                ? "QR regenerated successfully."
+                : "QR generated successfully.");
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex,"QR Generation Error");
+
+            await _js.ToastrError("Unable to generate QR.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private string GenerateQrImage(string text)
+    {
+        using QRCodeGenerator generator = new();
+
+        using QRCodeData data = generator.CreateQrCode(text, QRCodeGenerator.ECCLevel.Q);
+
+        PngByteQRCode qrCode = new(data);
+
+        return $"data:image/png;base64,{Convert.ToBase64String(qrCode.GetGraphic(20))}";
+    }
+    
+
+    private async Task PrintQr()
+    {
+        if (string.IsNullOrWhiteSpace(UserVMs.QrCodeImage))
+            return;
+
+        await _js.ToastrInfo("Print Implementation pending");
+
+    }
+
+    #endregion
+
+
 }
+
+

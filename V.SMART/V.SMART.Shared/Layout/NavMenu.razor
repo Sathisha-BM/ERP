@@ -1,80 +1,109 @@
 ﻿@using MudBlazor
 @inject NavigationManager NavigationManager
 
+@inject IUserService UserService
+@inject AuthenticationStateProvider AuthenticationStateProvider
+
 <div class="vs-nav-shell">
 
     @if (!DrawerOpen)
     {
         <!-- ══════════════════════════════
-             MINI SIDEBAR
-             ══════════════════════════════ -->
+        MINI SIDEBAR
+        ══════════════════════════════ -->
         <div class="vs-mini-nav">
 
-            <!-- Home -->
-            <div class="vs-mini-item">
 
-                <button class="vs-mini-btn @(IsActive("/") ? "vs-mini-btn--active" : "")"
-                        title="Home"
-                        @onclick='() => Navigate("/")'>
+            @if (!ShowProductionMenu)
+            {
+                <!-- Home -->
+                <div class="vs-mini-item">
 
-                    <MudIcon Icon="@Icons.Material.Filled.Home"
-                             Size="Size.Small" />
+                    <button class="vs-mini-btn @(IsActive("/") ? "vs-mini-btn--active" : "")"
+                            title="Home"
+                            @onclick='() => Navigate("/")'>
 
-                </button>
+                        <MudIcon Icon="@Icons.Material.Filled.Home"
+                                 Size="Size.Small" />
 
-            </div>
+                    </button>
+
+                </div>
+            }
 
             <AuthorizeView Roles="Administrator,ERPAdmin,User">
 
                 <Authorized>
 
-                    <!-- Groups -->
-                    @foreach (var group in NavGroups)
+                    @if (ShowProductionMenu)
                     {
-                        var g = group;
-
                         <div class="vs-mini-item">
 
-                            <!-- ICON BUTTON -->
                             <button class="vs-mini-btn
-                                               @(_activeFlyout == g.Key ? "vs-mini-btn--open" : "")
-                                               @(g.Value.Items.Any(x => IsActive(x.Href))
-                                                                                ? "vs-mini-btn--active"
-                                                                                : "")"
-                            title="@g.Key"
-                            @onclick="() => ToggleFlyout(g.Key)">
+                                        @(IsActive("/productionLogList")
+                                                                                    ? "vs-mini-btn--active"
+                                                                                    : "")"
+                            title="Daily Production Log"
+                            @onclick='() => Navigate("/productionLogList")'>
 
-                                <MudIcon Icon="@g.Value.MudIcon"
+                                <MudIcon Icon="@Icons.Material.Filled.Assignment"
                                          Size="Size.Small" />
 
                             </button>
 
-                            <!-- FLYOUT -->
-                            @if (_activeFlyout == g.Key)
-                            {
-                                <div class="vs-flyout">
-
-                                    <div class="vs-flyout-title">
-                                        @g.Key
-                                    </div>
-
-                                    @foreach (var item in g.Value.Items)
-                                    {
-                                        var i = item;
-
-                                        <a class="vs-flyout-item @(IsActive(i.Href) ? "vs-flyout-item--active" : "")"
-                                           @onclick:preventDefault
-                                           @onclick="() => NavigateAndClose(i.Href)">
-
-                                            @i.Label
-
-                                        </a>
-                                    }
-
-                                </div>
-                            }
-
                         </div>
+                                }
+                    else
+                    {
+                        <!-- Groups -->
+                        @foreach (var group in NavGroups)
+                        {
+                            var g = group;
+
+                            <div class="vs-mini-item">
+
+                                <!-- ICON BUTTON -->
+                                <button class="vs-mini-btn
+                                                                       @(_activeFlyout == g.Key ? "vs-mini-btn--open" : "")
+                                                                       @(g.Value.Items.Any(x => IsActive(x.Href))
+                                                                                                                                                                ? "vs-mini-btn--active"
+                                                                                                                                                                : "")"
+                            title="@g.Key"
+                            @onclick="() => ToggleFlyout(g.Key)">
+
+                                    <MudIcon Icon="@g.Value.MudIcon"
+                                             Size="Size.Small" />
+
+                                </button>
+
+                                <!-- FLYOUT -->
+                    @if (_activeFlyout == g.Key)
+                                {
+                                    <div class="vs-flyout">
+
+                                        <div class="vs-flyout-title">
+                                            @g.Key
+                                        </div>
+
+                                        @foreach (var item in g.Value.Items)
+                                        {
+                                            var i = item;
+
+                                            <a class="vs-flyout-item @(IsActive(i.Href) ? "vs-flyout-item--active" : "")"
+                                               @onclick:preventDefault
+                                               @onclick="() => NavigateAndClose(i.Href)">
+
+                                                @i.Label
+
+                                            </a>
+                                        }
+
+                                    </div>
+                                }
+
+                            </div>
+                        }
+
                     }
 
                 </Authorized>
@@ -121,246 +150,259 @@
 
             <!-- Scrollable nav -->
             <div class="vs-nav-scroll">
-                <MudNavMenu Class="vs-nav-menu">
+                @if (ShowProductionMenu)
+                {
+                    <MudNavMenu>
+                        <MudNavLink Href="productionLogList">
+                            Daily Production Log
+                        </MudNavLink>
+                    </MudNavMenu>
+                }
+                else
+                {
+                    <MudNavMenu Class="vs-nav-menu">
 
-                    <MudNavLink Href="/" Match="NavLinkMatch.All"
-                                Icon="@Icons.Material.Filled.Home">
-                        Home
-                    </MudNavLink>
+                        <MudNavLink Href="/" Match="NavLinkMatch.All"
+                                    Icon="@Icons.Material.Filled.Home">
+                            Home
+                        </MudNavLink>
 
 
-                    <AuthorizeView Roles="Administrator,ERPAdmin,User">
-                        <Authorized>
+                        <AuthorizeView Roles="Administrator,ERPAdmin,User">
+                            <Authorized>
 
-                            <MudNavLink Href="dashboard"
-                                        Match="NavLinkMatch.Prefix"
-                                        Icon="@Icons.Material.Filled.Dashboard">
-                                Dashboard
-                            </MudNavLink>
+                                <MudNavLink Href="dashboard"
+                                            Match="NavLinkMatch.Prefix"
+                                            Icon="@Icons.Material.Filled.Dashboard">
+                                    Dashboard
+                                </MudNavLink>
 
-                            <div class="vs-section-label">Core Modules</div>
+                                <div class="vs-section-label">Core Modules</div>
 
-                            <MudNavGroup Title="Master" Icon="@Icons.Material.Filled.MenuBook" Expanded="false">
-                                <MudNavGroup Title="Admin Master" Icon="@Icons.Material.Filled.AdminPanelSettings" Expanded="false">
-                                    <MudNavLink Href="user">User Master</MudNavLink>
-                                    <MudNavLink Href="userRights">User Rights Master</MudNavLink>
-                                    <MudNavLink Href="userLevelAuthorization">Authority Manage Master</MudNavLink>
-                                </MudNavGroup>
-                                <MudNavGroup Title="Inventory Master" Icon="@Icons.Material.Filled.Inventory" Expanded="false">
-                                    <MudNavLink Href="category">Category Master</MudNavLink>
-                                    <MudNavLink Href="uom">Measurement Unit Master</MudNavLink>
-                                    <MudNavLink Href="stores">Stores Master</MudNavLink>
-                                    <MudNavLink Href="store-map">Store Mapping Master</MudNavLink>
-                                    <MudNavLink Href="hsnMaster">HSN/SAC Master</MudNavLink>
-                                    <MudNavLink Href="rawMaterialList">Material Master</MudNavLink>
-                                    <MudNavLink Href="itemList">Item Master</MudNavLink>
-                                    <MudNavLink Href="bomList">BOM Master</MudNavLink>
-                                    <MudNavLink Href="processList">Process Master</MudNavLink>
-                                    <MudNavLink Href="factorlist">Factors Master</MudNavLink>
-                                    <MudNavLink Href="groupingList">Grouping Master</MudNavLink>
-                                    <MudNavLink Href="ItemRate_Updation">Item Price Update</MudNavLink>
-                                    <MudNavLink Href="LabourCostManagement">Labour Cost Management</MudNavLink>
-                                    <MudNavLink Href="costcalculator">BOM - Cost Estimation</MudNavLink>
-                                </MudNavGroup>
-                                <MudNavGroup Title="General Master" Icon="@Icons.Material.Filled.SettingsApplications" Expanded="false">
-                                    <MudNavLink Href="customer">Customer Master</MudNavLink>
-                                    <MudNavLink Href="vendor">Vendor Master</MudNavLink>
-                                    <MudNavLink Href="machineList">Machine Master</MudNavLink>
-                                    <MudNavLink Href="terms-and-conditions">Terms &amp; Conditions Master</MudNavLink>
-                                    <MudNavLink Href="state">States Master</MudNavLink>
-                                    <MudNavLink Href="master-upload">Master Upload</MudNavLink>
-                                    <MudNavLink Href="contractReviewMasterList">Contract Review Master</MudNavLink>
-                                    <MudNavLink Href="RejectionMaster">RejectionMaster</MudNavLink>
-                                </MudNavGroup>
-                                <MudNavGroup Title="Account Master" Icon="@Icons.Material.Filled.AccountBalance" Expanded="false">
-                                    <MudNavLink Href="expense">Expense Master</MudNavLink>
-                                    <MudNavLink Href="income">Income Master</MudNavLink>
-                                    <MudNavLink Href="bank">Bank Detail Master</MudNavLink>
-                                    <MudNavLink Href="currency">Currency Master</MudNavLink>
-                                    <MudNavLink Href="currency_today">Currency Today Master</MudNavLink>
-                                    <MudNavLink Href="project-type-master">Project Type Master</MudNavLink>
-                                    <MudNavLink Href="costCenter">Cost Centre Master</MudNavLink>
-                                </MudNavGroup>
-                                <MudNavGroup Title="Human Resource Master" Icon="@Icons.Material.Filled.People" Expanded="false">
-                                    <MudNavLink Href="Staff">Employee Master</MudNavLink>
-                                    <MudNavLink Href="hrMaster/holidayList">Holiday Master</MudNavLink>
-                                    <MudNavLink Href="leaveType">Leave Master</MudNavLink>
-                                    <MudNavLink Href="employeeLeaveBalance">Leave Allocation Master</MudNavLink>
-                                    <MudNavLink Href="shiftAllocation">Shift Allocation Master</MudNavLink>
-                                </MudNavGroup>
-                                <MudNavGroup Title="Settings Master" Icon="@Icons.Material.Filled.ManageAccounts" Expanded="false">
-                                    <MudNavLink Href="screenManagement">Screen Manage Master</MudNavLink>
-                                    <MudNavLink Href="generalSettings">General Setting Master</MudNavLink>
-                                </MudNavGroup>
-                                <MudNavLink Href="myCompany" Icon="@Icons.Material.Filled.Business">My Company Details</MudNavLink>
-                            </MudNavGroup>
-
-                            <div class="vs-section-label">Operations</div>
-
-                            <MudNavGroup Title="Sales" Icon="@Icons.Material.Filled.RequestQuote" Expanded="false">
-                                <MudNavLink Href="Leads">Leads</MudNavLink>
-                                <MudNavLink Href="enquirySales">Customer Enquiry</MudNavLink>
-                                <MudNavLink Href="enquiryFeasibility">Enquiry Feasibility Study</MudNavLink>
-                                <MudNavLink Href="mfgQuoteList">Quotation</MudNavLink>
-                                <MudNavLink Href="mfgPOList">Customer Sales Order</MudNavLink>
-                                <MudNavLink Href="contractReviewCheckList">Contract Review Check</MudNavLink>
-                                <MudNavLink Href="PerformaInvList">Proforma Invoice</MudNavLink>
-                                <MudNavGroup Title="Manufacturing Work" Expanded="false">
-                                    <MudNavLink Href="mfgDcList">Delivery Challan</MudNavLink>
-                                    <MudNavLink Href="mfgInvList">Domestic Tax Invoice</MudNavLink>
-                                    <MudNavLink Href="expInvList">Export Invoice</MudNavLink>
-                                </MudNavGroup>
-                                <MudNavGroup Title="Labour Work" Expanded="false">
-                                    <MudNavLink Href="labourGRNList">Goods Received Note cum DC</MudNavLink>
-                                    <MudNavLink Href="labourSCNList">Store Credit Note</MudNavLink>
-                                    <MudNavLink Href="labourDcoutgoingList">Delivery Challan</MudNavLink>
-                                    <MudNavLink Href="LabourInvoiceList">Labour Invoice</MudNavLink>
-                                </MudNavGroup>
-                                <MudNavLink Href="creditNoteList">Credit Note</MudNavLink>
-                            </MudNavGroup>
-
-                            <MudNavGroup Title="Out Sourcing" Icon="@Icons.Material.Filled.LocalShipping" Expanded="false">
-                                <MudNavLink Href="materialRequisitionList">Material Requisition / Indent</MudNavLink>
-                                <MudNavLink Href="EnquiryPurchase">Enquiry</MudNavLink>
-                                <MudNavLink Href="purchaseQuoteList">Vendor Quotation</MudNavLink>
-                                <MudNavLink Href="rate-comparison">Price Comparison</MudNavLink>
-                                <MudNavLink Href="PurchPOList">Purchase Order</MudNavLink>
-                                <MudNavGroup Title="Purchase" Expanded="false">
-                                    <MudNavLink Href="purchaseGRNList">Goods Received Note</MudNavLink>
-                                    <MudNavLink Href="purchaseSCNList">Store Credit Note</MudNavLink>
-                                    <MudNavLink Href="purchaseInvoiceList">Tax Invoice</MudNavLink>
-                                </MudNavGroup>
-                                <MudNavGroup Title="Sub Contract" Expanded="false">
-                                    <MudNavLink Href="subConDcOutList">Delivery Challan</MudNavLink>
-                                    <MudNavLink Href="subConGrnList">Goods Received Note</MudNavLink>
-                                    <MudNavLink Href="subConScnList">Store Credit Note</MudNavLink>
-                                    <MudNavLink Href="subConInvList">Tax Invoice</MudNavLink>
-                                </MudNavGroup>
-                                <MudNavLink Href="debitNoteList">Debit Note</MudNavLink>
-                            </MudNavGroup>
-
-                            <MudNavGroup Title="Production / Shop Floor" Icon="@Icons.Material.Filled.BuildCircle" Expanded="false">
-                                <MudNavGroup Title="Assembly" Expanded="false">
-                                    <MudNavLink Href="productionIssueList">Jobcard Material Issue Note</MudNavLink>
-                                    <MudNavLink Href="productionReturnAssyList">Goods Received Note</MudNavLink>
-                                    <MudNavLink Href="productionAssySCNList">Store Credit Note</MudNavLink>
-                                </MudNavGroup>
-                                <MudNavGroup Title="Component" Expanded="false">
-                                    <MudNavLink Href="productionCompIssueList">Product Material Issue Note</MudNavLink>
-                                    <MudNavLink Href="productionCompReturnList">Goods Received Note</MudNavLink>
-                                    <MudNavLink Href="productionCompSCNList">Store Credit Note</MudNavLink>
-                                </MudNavGroup>
-                                <MudNavLink Href="productionLogList">Daily Production Log</MudNavLink>
-                            </MudNavGroup>
-
-                            <MudNavGroup Title="Planning" Icon="@Icons.Material.Filled.EventNote" Expanded="false">
-                                <MudNavLink Href="approval">Authorisation</MudNavLink>
-                                <MudNavLink Href="jobOrderList">Job Card</MudNavLink>
-                                <MudNavLink Href="rcReleaseList">Route Card Release</MudNavLink>
-                                <MudNavLink Href="routeCardList">Route Card</MudNavLink>
-                                <MudNavLink Href="materialReqAnalysis">Material Requirement Analysis</MudNavLink>
-                                <MudNavLink Href="assemblyReqAnalysis">Assembly Requirement Analysis</MudNavLink>
-                            </MudNavGroup>
-
-                            <div class="vs-section-label">Warehouse &amp; QC</div>
-
-                            <MudNavGroup Title="Inventory / Stock" Icon="@Icons.Material.Filled.Warehouse" Expanded="false">
-                                <MudNavLink Href="stockPosition">Stock Position (Internal)</MudNavLink>
-                                <MudNavLink Href="stockPositionInternalExternal">Stock Position with WIP</MudNavLink>
-                                <MudNavLink Href="scnGenList">Stock Transfer Note</MudNavLink>
-                                <MudNavLink Href="minIssList">Consumable Issue Note</MudNavLink>
-                                <MudNavLink Href="tcIssueList">Tool Crib Issue Note</MudNavLink>
-                                <MudNavLink Href="tcReturnList">Tool Crib Return Note</MudNavLink>
-                                <MudNavLink Href="storeIntertransList">Inter Store Transfer</MudNavLink>
-                                <MudNavLink Href="bomPRScn">BOM to Indent / STN</MudNavLink>
-                            </MudNavGroup>
-
-                            <MudNavGroup Title="Inspection / QC" Icon="@Icons.Material.Filled.FactCheck" Expanded="false">
-                                <MudNavLink Href="MasterInspection">Inspection Master</MudNavLink>
-                                <MudNavLink Href="DefectInfo">Defects Master</MudNavLink>
-                                <MudNavLink Href="FinalInspection">Final Inspection</MudNavLink>
-                                <MudNavLink Href="IncomingInspection">GRN Inspection</MudNavLink>
-                            </MudNavGroup>
-
-                            <MudNavGroup Title="Maintenance" Icon="@Icons.Material.Filled.Assignment" Expanded="false">
-                                <MudNavLink Href="MaintenanceSchedule">Machine Maintenance Schedule</MudNavLink>
-                                <MudNavLink Href="MaintenanceProcess">Machine Maintenance Process</MudNavLink>
-                                <MudNavLink Href="BreakdownMaintenance">Machine Breakdown Maintenance</MudNavLink>
-                                <MudNavLink Href="CalibrationMaintenance">Gauges Calibration &amp; History</MudNavLink>
-                            </MudNavGroup>
-
-                            <div class="vs-section-label">People &amp; Finance</div>
-
-                            <MudNavGroup Title="Human Resource" Icon="@Icons.Material.Filled.People" Expanded="false">
-                                <MudNavLink Href="leaveApplication">Leave Application</MudNavLink>
-                            </MudNavGroup>
-
-                            <MudNavGroup Title="Cash Flow / Accounts" Icon="@Icons.Material.Filled.AccountBalanceWallet" Expanded="false">
-                                <MudNavLink Href="PaymentList">Payments</MudNavLink>
-                                <MudNavLink Href="ReceiptList">Receipts</MudNavLink>
-                                <MudNavLink Href="AdvanceAdjustmentList">Advance Adjustment</MudNavLink>
-                                <MudNavLink Href="serviceBills">Service Bills</MudNavLink>
-                                <MudNavLink Href="Fundtransactions">Bank Transactions</MudNavLink>
-                            </MudNavGroup>
-
-                            <div class="vs-section-label">Tools</div>
-
-                            <MudNavGroup Title="Utilities" Icon="@Icons.Material.Filled.Extension" Expanded="false">
-                                <MudNavLink Href="correspondenceList">Correspondence</MudNavLink>
-                            </MudNavGroup>
-
-                            <MudNavGroup Title="Reports" Icon="@Icons.Material.Filled.Assessment" Expanded="false">
-                                 <MudNavGroup Title="Issue Summary" Icon="@Icons.Material.Filled.Summarize" Expanded="false">
-                                    <MudNavLink Href="ToolCribReport">Tool Crib Issue Summary</MudNavLink>
+                                <MudNavGroup Title="Master" Icon="@Icons.Material.Filled.MenuBook" Expanded="false">
+                                    <MudNavGroup Title="Admin Master" Icon="@Icons.Material.Filled.AdminPanelSettings" Expanded="false">
+                                        <MudNavLink Href="user">User Master</MudNavLink>
+                                        <MudNavLink Href="userRights">User Rights Master</MudNavLink>
+                                        <MudNavLink Href="userLevelAuthorization">Authority Manage Master</MudNavLink>
+                                    </MudNavGroup>
+                                    <MudNavGroup Title="Inventory Master" Icon="@Icons.Material.Filled.Inventory" Expanded="false">
+                                        <MudNavLink Href="category">Category Master</MudNavLink>
+                                        <MudNavLink Href="uom">Measurement Unit Master</MudNavLink>
+                                        <MudNavLink Href="stores">Stores Master</MudNavLink>
+                                        <MudNavLink Href="store-map">Store Mapping Master</MudNavLink>
+                                        <MudNavLink Href="hsnMaster">HSN/SAC Master</MudNavLink>
+                                        <MudNavLink Href="rawMaterialList">Material Master</MudNavLink>
+                                        <MudNavLink Href="itemList">Item Master</MudNavLink>
+                                        <MudNavLink Href="bomList">BOM Master</MudNavLink>
+                                        <MudNavLink Href="processList">Process Master</MudNavLink>
+                                        <MudNavLink Href="factorlist">Factors Master</MudNavLink>
+                                        <MudNavLink Href="groupingList">Grouping Master</MudNavLink>
+                                        <MudNavLink Href="ItemRate_Updation">Item Price Update</MudNavLink>
+                                        <MudNavLink Href="LabourCostManagement">Labour Cost Management</MudNavLink>
+                                        <MudNavLink Href="costcalculator">BOM - Cost Estimation</MudNavLink>
+                                    </MudNavGroup>
+                                    <MudNavGroup Title="General Master" Icon="@Icons.Material.Filled.SettingsApplications" Expanded="false">
+                                        <MudNavLink Href="customer">Customer Master</MudNavLink>
+                                        <MudNavLink Href="vendor">Vendor Master</MudNavLink>
+                                        <MudNavLink Href="machineList">Machine Master</MudNavLink>
+                                        <MudNavLink Href="terms-and-conditions">Terms &amp; Conditions Master</MudNavLink>
+                                        <MudNavLink Href="state">States Master</MudNavLink>
+                                        <MudNavLink Href="master-upload">Master Upload</MudNavLink>
+                                        <MudNavLink Href="contractReviewMasterList">Contract Review Master</MudNavLink>
+                                        <MudNavLink Href="RejectionMaster">RejectionMaster</MudNavLink>
+                                    </MudNavGroup>
+                                    <MudNavGroup Title="Account Master" Icon="@Icons.Material.Filled.AccountBalance" Expanded="false">
+                                        <MudNavLink Href="expense">Expense Master</MudNavLink>
+                                        <MudNavLink Href="income">Income Master</MudNavLink>
+                                        <MudNavLink Href="bank">Bank Detail Master</MudNavLink>
+                                        <MudNavLink Href="currency">Currency Master</MudNavLink>
+                                        <MudNavLink Href="currency_today">Currency Today Master</MudNavLink>
+                                        <MudNavLink Href="project-type-master">Project Type Master</MudNavLink>
+                                        <MudNavLink Href="costCenter">Cost Centre Master</MudNavLink>
+                                    </MudNavGroup>
+                                    <MudNavGroup Title="Human Resource Master" Icon="@Icons.Material.Filled.People" Expanded="false">
+                                        <MudNavLink Href="Staff">Employee Master</MudNavLink>
+                                        <MudNavLink Href="hrMaster/holidayList">Holiday Master</MudNavLink>
+                                        <MudNavLink Href="leaveType">Leave Master</MudNavLink>
+                                        <MudNavLink Href="employeeLeaveBalance">Leave Allocation Master</MudNavLink>
+                                        <MudNavLink Href="shiftAllocation">Shift Allocation Master</MudNavLink>
+                                    </MudNavGroup>
+                                    <MudNavGroup Title="Settings Master" Icon="@Icons.Material.Filled.ManageAccounts" Expanded="false">
+                                        <MudNavLink Href="screenManagement">Screen Manage Master</MudNavLink>
+                                        <MudNavLink Href="generalSettings">General Setting Master</MudNavLink>
+                                    </MudNavGroup>
+                                    <MudNavLink Href="myCompany" Icon="@Icons.Material.Filled.Business">My Company Details</MudNavLink>
                                 </MudNavGroup>
 
-                                <MudNavGroup Title="Accounts" Icon="@Icons.Material.Filled.PendingActions" Expanded="false">
-                                    <MudNavLink Href="confirmationaccounts">Confirmation Of Accounts</MudNavLink>
-                                    <MudNavLink Href="PaidBills">Bills Paid List</MudNavLink>
-                                    <MudNavLink Href="Profit_LossAccounts">Profit_LossAccounts</MudNavLink>
-                                    <MudNavLink Href="taxDetailsList">Tax Details</MudNavLink>
+                                <div class="vs-section-label">Operations</div>
+
+                                <MudNavGroup Title="Sales" Icon="@Icons.Material.Filled.RequestQuote" Expanded="false">
+                                    <MudNavLink Href="Leads">Leads</MudNavLink>
+                                    <MudNavLink Href="enquirySales">Customer Enquiry</MudNavLink>
+                                    <MudNavLink Href="enquiryFeasibility">Enquiry Feasibility Study</MudNavLink>
+                                    <MudNavLink Href="mfgQuoteList">Quotation</MudNavLink>
+                                    <MudNavLink Href="mfgPOList">Customer Sales Order</MudNavLink>
+                                    <MudNavLink Href="contractReviewCheckList">Contract Review Check</MudNavLink>
+                                    <MudNavLink Href="PerformaInvList">Proforma Invoice</MudNavLink>
+                                    <MudNavGroup Title="Manufacturing Work" Expanded="false">
+                                        <MudNavLink Href="mfgDcList">Delivery Challan</MudNavLink>
+                                        <MudNavLink Href="mfgInvList">Domestic Tax Invoice</MudNavLink>
+                                        <MudNavLink Href="expInvList">Export Invoice</MudNavLink>
+                                    </MudNavGroup>
+                                    <MudNavGroup Title="Labour Work" Expanded="false">
+                                        <MudNavLink Href="labourGRNList">Goods Received Note cum DC</MudNavLink>
+                                        <MudNavLink Href="labourSCNList">Store Credit Note</MudNavLink>
+                                        <MudNavLink Href="labourDcoutgoingList">Delivery Challan</MudNavLink>
+                                        <MudNavLink Href="LabourInvoiceList">Labour Invoice</MudNavLink>
+                                    </MudNavGroup>
+                                    <MudNavLink Href="creditNoteList">Credit Note</MudNavLink>
                                 </MudNavGroup>
 
-                                <MudNavGroup Title="Track Reports" Icon="@Icons.Material.Filled.ShowChart" Expanded="false">
-                                    <MudNavLink Href="SalesTrack">Sales Track</MudNavLink>
-                                    <MudNavLink Href="labourTrack">Labour Track</MudNavLink>
-                                    <MudNavLink Href="dc-inout-report">Tally DC Inwards &amp; Outwards</MudNavLink>
-                                    <MudNavLink Href="po-tally">View Po Track </MudNavLink>
+                                <MudNavGroup Title="Out Sourcing" Icon="@Icons.Material.Filled.LocalShipping" Expanded="false">
+                                    <MudNavLink Href="materialRequisitionList">Material Requisition / Indent</MudNavLink>
+                                    <MudNavLink Href="EnquiryPurchase">Enquiry</MudNavLink>
+                                    <MudNavLink Href="purchaseQuoteList">Vendor Quotation</MudNavLink>
+                                    <MudNavLink Href="rate-comparison">Price Comparison</MudNavLink>
+                                    <MudNavLink Href="PurchPOList">Purchase Order</MudNavLink>
+                                    <MudNavGroup Title="Purchase" Expanded="false">
+                                        <MudNavLink Href="purchaseGRNList">Goods Received Note</MudNavLink>
+                                        <MudNavLink Href="purchaseSCNList">Store Credit Note</MudNavLink>
+                                        <MudNavLink Href="purchaseInvoiceList">Tax Invoice</MudNavLink>
+                                    </MudNavGroup>
+                                    <MudNavGroup Title="Sub Contract" Expanded="false">
+                                        <MudNavLink Href="subConDcOutList">Delivery Challan</MudNavLink>
+                                        <MudNavLink Href="subConGrnList">Goods Received Note</MudNavLink>
+                                        <MudNavLink Href="subConScnList">Store Credit Note</MudNavLink>
+                                        <MudNavLink Href="subConInvList">Tax Invoice</MudNavLink>
+                                    </MudNavGroup>
+                                    <MudNavLink Href="debitNoteList">Debit Note</MudNavLink>
                                 </MudNavGroup>
 
-                                <MudNavGroup Title="Analysis Reports" Icon="@Icons.Material.Filled.EventNote" Expanded="false">
-                                    <MudNavLink Href="StockLedger">Stock Ledger</MudNavLink>
-                                    <MudNavLink Href="StockAnalysis">Stock Analysis</MudNavLink>
-                                    <MudNavLink Href="Rejection">Rejection Analysis</MudNavLink>
+                                <MudNavGroup Title="Production / Shop Floor" Icon="@Icons.Material.Filled.BuildCircle" Expanded="false">
+                                    <MudNavGroup Title="Assembly" Expanded="false">
+                                        <MudNavLink Href="productionIssueList">Jobcard Material Issue Note</MudNavLink>
+                                        <MudNavLink Href="productionReturnAssyList">Goods Received Note</MudNavLink>
+                                        <MudNavLink Href="productionAssySCNList">Store Credit Note</MudNavLink>
+                                    </MudNavGroup>
+                                    <MudNavGroup Title="Component" Expanded="false">
+                                        <MudNavLink Href="productionCompIssueList">Product Material Issue Note</MudNavLink>
+                                        <MudNavLink Href="productionCompReturnList">Goods Received Note</MudNavLink>
+                                        <MudNavLink Href="productionCompSCNList">Store Credit Note</MudNavLink>
+                                    </MudNavGroup>
+                                    <MudNavLink Href="productionLogList">Daily Production Log</MudNavLink>
                                 </MudNavGroup>
 
-                                <MudNavGroup Title="Pending Report" Icon="@Icons.Material.Filled.PendingActions" Expanded="false">
-                                    <MudNavLink Href="SalesPoPending">PO Pending List</MudNavLink>
-                                    <MudNavLink Href="Pending_Bills">Bills Pending List</MudNavLink>
-                                    <MudNavLink Href="PendingStatements">Pending Statements</MudNavLink>
-                                    <MudNavLink Href="labourpending">Labour Pending Summary</MudNavLink>
-                                    <MudNavLink Href="ProductionPending">Production Pending Summary</MudNavLink>
+                                <MudNavGroup Title="Planning" Icon="@Icons.Material.Filled.EventNote" Expanded="false">
+                                    <MudNavLink Href="approval">Authorisation</MudNavLink>
+                                    <MudNavLink Href="jobOrderList">Job Card</MudNavLink>
+                                    <MudNavLink Href="rcReleaseList">Route Card Release</MudNavLink>
+                                    <MudNavLink Href="routeCardList">Route Card</MudNavLink>
+                                    <MudNavLink Href="materialReqAnalysis">Material Requirement Analysis</MudNavLink>
+                                    <MudNavLink Href="assemblyReqAnalysis">Assembly Requirement Analysis</MudNavLink>
                                 </MudNavGroup>
 
-                                <MudNavGroup Title="History" Icon="@Icons.Material.Filled.ManageHistory" Expanded="false">
-                                    <MudNavLink Href="Daybook">Day Book</MudNavLink>
-                                    <MudNavLink Href="ItemWiseReport">Item Usage Tracking</MudNavLink>
-                                    <MudNavLink Href="ItemModificationReport">Item Modification</MudNavLink>
+                                <div class="vs-section-label">Warehouse &amp; QC</div>
+
+                                <MudNavGroup Title="Inventory / Stock" Icon="@Icons.Material.Filled.Warehouse" Expanded="false">
+                                    <MudNavLink Href="stockPosition">Stock Position (Internal)</MudNavLink>
+                                    <MudNavLink Href="stockPositionInternalExternal">Stock Position with WIP</MudNavLink>
+                                    <MudNavLink Href="scnGenList">Stock Transfer Note</MudNavLink>
+                                    <MudNavLink Href="minIssList">Consumable Issue Note</MudNavLink>
+                                    <MudNavLink Href="tcIssueList">Tool Crib Issue Note</MudNavLink>
+                                    <MudNavLink Href="tcReturnList">Tool Crib Return Note</MudNavLink>
+                                    <MudNavLink Href="storeIntertransList">Inter Store Transfer</MudNavLink>
+                                    <MudNavLink Href="bomPRScn">BOM to Indent / STN</MudNavLink>
                                 </MudNavGroup>
 
-                            </MudNavGroup>
+                                <MudNavGroup Title="Inspection / QC" Icon="@Icons.Material.Filled.FactCheck" Expanded="false">
+                                    <MudNavLink Href="MasterInspection">Inspection Master</MudNavLink>
+                                    <MudNavLink Href="DefectInfo">Defects Master</MudNavLink>
+                                    <MudNavLink Href="FinalInspection">Final Inspection</MudNavLink>
+                                    <MudNavLink Href="IncomingInspection">GRN Inspection</MudNavLink>
+                                </MudNavGroup>
 
-                            <MudNavLink Href="instantSearch" Icon="@Icons.Material.Filled.ManageSearch">
-                                Instant Search
-                            </MudNavLink>
+                                <MudNavGroup Title="Maintenance" Icon="@Icons.Material.Filled.Assignment" Expanded="false">
+                                    <MudNavLink Href="MaintenanceSchedule">Machine Maintenance Schedule</MudNavLink>
+                                    <MudNavLink Href="MaintenanceProcess">Machine Maintenance Process</MudNavLink>
+                                    <MudNavLink Href="BreakdownMaintenance">Machine Breakdown Maintenance</MudNavLink>
+                                    <MudNavLink Href="CalibrationMaintenance">Gauges Calibration &amp; History</MudNavLink>
+                                </MudNavGroup>
 
-                        </Authorized>
-                        <NotAuthorized>
-                            <MudNavLink Href="login" Icon="@Icons.Material.Filled.Login">Login</MudNavLink>
-                        </NotAuthorized>
-                    </AuthorizeView>
+                                <div class="vs-section-label">People &amp; Finance</div>
 
-                </MudNavMenu>
+                                <MudNavGroup Title="Human Resource" Icon="@Icons.Material.Filled.People" Expanded="false">
+                                    <MudNavLink Href="leaveApplication">Leave Application</MudNavLink>
+                                </MudNavGroup>
+
+                                <MudNavGroup Title="Cash Flow / Accounts" Icon="@Icons.Material.Filled.AccountBalanceWallet" Expanded="false">
+                                    <MudNavLink Href="PaymentList">Payments</MudNavLink>
+                                    <MudNavLink Href="ReceiptList">Receipts</MudNavLink>
+                                    <MudNavLink Href="AdvanceAdjustmentList">Advance Adjustment</MudNavLink>
+                                    <MudNavLink Href="serviceBills">Service Bills</MudNavLink>
+                                    <MudNavLink Href="Fundtransactions">Bank Transactions</MudNavLink>
+                                </MudNavGroup>
+
+                                <div class="vs-section-label">Tools</div>
+
+                                <MudNavGroup Title="Utilities" Icon="@Icons.Material.Filled.Extension" Expanded="false">
+                                    <MudNavLink Href="correspondenceList">Correspondence</MudNavLink>
+                                </MudNavGroup>
+
+                                <MudNavGroup Title="Reports" Icon="@Icons.Material.Filled.Assessment" Expanded="false">
+                                    <MudNavGroup Title="Issue Summary" Icon="@Icons.Material.Filled.Summarize" Expanded="false">
+                                        <MudNavLink Href="ToolCribReport">Tool Crib Issue Summary</MudNavLink>
+                                    </MudNavGroup>
+
+                                    <MudNavGroup Title="Accounts" Icon="@Icons.Material.Filled.PendingActions" Expanded="false">
+                                        <MudNavLink Href="confirmationaccounts">Confirmation Of Accounts</MudNavLink>
+                                        <MudNavLink Href="PaidBills">Bills Paid List</MudNavLink>
+                                        <MudNavLink Href="Profit_LossAccounts">Profit_LossAccounts</MudNavLink>
+                                        <MudNavLink Href="taxDetailsList">Tax Details</MudNavLink>
+                                    </MudNavGroup>
+
+                                    <MudNavGroup Title="Track Reports" Icon="@Icons.Material.Filled.ShowChart" Expanded="false">
+                                        <MudNavLink Href="SalesTrack">Sales Track</MudNavLink>
+                                        <MudNavLink Href="labourTrack">Labour Track</MudNavLink>
+                                        <MudNavLink Href="dc-inout-report">Tally DC Inwards &amp; Outwards</MudNavLink>
+                                        <MudNavLink Href="po-tally">View Po Track </MudNavLink>
+                                    </MudNavGroup>
+
+                                    <MudNavGroup Title="Analysis Reports" Icon="@Icons.Material.Filled.EventNote" Expanded="false">
+                                        <MudNavLink Href="StockLedger">Stock Ledger</MudNavLink>
+                                        <MudNavLink Href="StockAnalysis">Stock Analysis</MudNavLink>
+                                        <MudNavLink Href="Rejection">Rejection Analysis</MudNavLink>
+                                    </MudNavGroup>
+
+                                    <MudNavGroup Title="Pending Report" Icon="@Icons.Material.Filled.PendingActions" Expanded="false">
+                                        <MudNavLink Href="SalesPoPending">PO Pending List</MudNavLink>
+                                        <MudNavLink Href="Pending_Bills">Bills Pending List</MudNavLink>
+                                        <MudNavLink Href="PendingStatements">Pending Statements</MudNavLink>
+                                        <MudNavLink Href="labourpending">Labour Pending Summary</MudNavLink>
+                                        <MudNavLink Href="ProductionPending">Production Pending Summary</MudNavLink>
+                                    </MudNavGroup>
+
+                                    <MudNavGroup Title="History" Icon="@Icons.Material.Filled.ManageHistory" Expanded="false">
+                                        <MudNavLink Href="Daybook">Day Book</MudNavLink>
+                                        <MudNavLink Href="ItemWiseReport">Item Usage Tracking</MudNavLink>
+                                        <MudNavLink Href="ItemModificationReport">Item Modification</MudNavLink>
+                                    </MudNavGroup>
+
+                                </MudNavGroup>
+
+                                <MudNavLink Href="instantSearch" Icon="@Icons.Material.Filled.ManageSearch">
+                                    Instant Search
+                                </MudNavLink>
+
+                            </Authorized>
+                            <NotAuthorized>
+                                <MudNavLink Href="login" Icon="@Icons.Material.Filled.Login">Login</MudNavLink>
+                            </NotAuthorized>
+                        </AuthorizeView>
+
+                    </MudNavMenu>
+                }
+
+
             </div>
 
             <!-- Footer -->
@@ -380,6 +422,15 @@
 
     [Parameter] public bool DrawerOpen { get; set; }
     [Parameter] public EventCallback ToggleDrawer { get; set; }
+
+
+    private CustomAuthStateProvider? CustomAuth =>
+        AuthenticationStateProvider as CustomAuthStateProvider;
+
+    private bool ShowProductionMenu =>
+        CustomAuth?.IsQrLogin == true &&
+        CustomAuth?.IsProductionUser == true;
+
 
     // ── Active route ─────────────────────────────────────────────────────
     private string ActiveHref =>
@@ -450,7 +501,7 @@
             new("Contract Review Master",         "contractReviewMasterList"),
             new("RejectionMaster",         "RejectionMaster"),
 
-          
+
 
             // Accounts
             new("Expense Master",                 "expense"),
@@ -632,7 +683,7 @@
             new("Bills Paid List",                "PaidBills"),
             new("Profit And Loss Statements",     "Profit_LossAccounts"),
             new("Tax Details",                    "taxDetailsList"),
-           
+
 
             // Track Reports
             new("Sales Track",                    "SalesTrack"),
@@ -644,7 +695,7 @@
             new("Stock Ledger",                   "StockLedger"),
             new("Stock Analysis",                 "StockAnalysis"),
             new("Rejection Analysis",                 "Rejection"),
-            
+
 
             // Pending
             new("PO Pending List",                "SalesPoPending"),

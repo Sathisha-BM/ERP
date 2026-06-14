@@ -67,6 +67,21 @@ namespace V.SMART.Shared.Data.Master.Admin
 
         public bool HideManualJobOrderButton { get; set; } = false;
 
+
+        // Newley Added Fields
+        public Guid? QrToken { get; set; }
+
+        public bool IsQrEnabled { get; set; } = false;
+        public bool IsProductionBased { get; set; } = false;
+
+        public DateTime? QrCreatedDate { get; set; }
+
+        public DateTime? QrExpiryDate { get; set; }
+
+        public DateTime? LastQrLogin { get; set; }
+
+
+
         [StringLength(100)]
         public string? CreatedBy { get; set; }
 

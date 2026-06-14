@@ -6,9 +6,11 @@
 @inject IUserRepository _userRepository
 @inject NavigationManager _nav
 @inject IJSRuntime _js
+
 @inject ILoggingService LoggingService
 @inject IUserRightService userRightService
 @inject ThemeStateService ThemeStateService
+@inject IUserService UserService
 
 @if (isProcessing)
 {
@@ -179,7 +181,31 @@ else
                     </EditForm>
 
                     <div class="login-divider">
-                        <span>or</span>
+                        <span>OR</span>
+                    </div>
+
+                    <div class="login-field-group">
+
+                        <label class="login-label">
+
+                            <i class="bi bi-qr-code-scan"></i>
+
+                            Scan QR Code
+
+                        </label>
+
+                        <div class="login-input-wrap">
+
+                            <input type="text"
+                                   class="login-input"
+                                   @bind="QrLoginText"
+                                   @bind:event="oninput"
+                                   @onchange="HandleQrLogin"
+                                   placeholder="Scan QR here..."
+                                   autofocus />
+
+                        </div>
+
                     </div>
 
                     <div class="login-footer-links">
@@ -214,6 +240,8 @@ else
     private bool showPass { get; set; } = false;
     private bool isDark { get; set; } = false;
     private LoginModel LoginModel { get; set; } = new();
+
+    private string QrLoginText { get; set; } = "";
 
     protected override async Task OnInitializedAsync()
     {
@@ -260,7 +288,13 @@ else
 
             if (AuthStateProvider is CustomAuthStateProvider customAuth)
             {
-                customAuth.MarkUserAsAuthenticated(user.UserName, user.UserId, user.Role.ToString());
+                customAuth.MarkUserAsAuthenticated(
+                    user.UserName,
+                    user.UserId,
+                    user.Role.ToString(),
+                    false, // QR Login
+                    false  // Production User
+                );
             }
 
             if (user.UserId == 1)
@@ -281,6 +315,76 @@ else
         finally
         {
             isProcessing = false;
+        }
+    }
+
+    private async Task HandleQrLogin()
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(QrLoginText))
+                return;
+
+            var tokenText = QrLoginText;
+
+            // If full URL scanned
+            if (tokenText.Contains("/"))
+            {
+                tokenText = tokenText.Split('/').Last();
+            }
+
+            if (!Guid.TryParse(tokenText, out Guid token))
+            {
+                await _js.ToastrError("Invalid QR Code");
+
+                QrLoginText = "";
+
+                return;
+            }
+
+            var user =
+                await _userRepository
+                    .GetUserByQrToken(token);
+
+            if (user == null)
+            {
+                await _js.ToastrError("QR Login Failed");
+
+                QrLoginText = "";
+
+                return;
+            }
+
+            var isProductionLog =
+                    await UserService.IsProductionLogEnabledAsync(user.UserId);
+
+            if (AuthStateProvider is CustomAuthStateProvider customAuth)
+            {
+                customAuth.MarkUserAsAuthenticated(
+                    user.UserName,
+                    user.UserId,
+                    user.Role.ToString(),
+                    true,
+                    isProductionLog);
+            }
+
+            await _js.ToastrSuccess("Login Successful");
+
+
+            if (isProductionLog)
+            {
+                _nav.NavigateTo("/productionLog/create");
+            }
+            else
+            {
+                _nav.NavigateTo("/");
+            }
+
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex,"QR Login Error");
+            await _js.ToastrError("QR Login Failed");
         }
     }
 }

@@ -1,0 +1,49 @@
+﻿@page "/qrlogin"
+
+@inject NavigationManager Nav
+@inject IUserRepository UserRepository
+@inject AuthenticationStateProvider AuthStateProvider
+@inject IUserService UserService
+
+<h3>Please wait...</h3>
+
+@code {
+
+    [SupplyParameterFromQuery]
+    public Guid token { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        var user = await UserRepository.GetUserByQrToken(token);
+
+        if (user == null)
+        {
+            Nav.NavigateTo("/login");
+            return;
+        }
+
+        var isProductionLog =
+            await UserService.IsProductionLogEnabledAsync(user.UserId);
+
+        if (AuthStateProvider is CustomAuthStateProvider customAuth)
+        {
+            customAuth.MarkUserAsAuthenticated(
+                user.UserName,
+                user.UserId,
+                user.Role.ToString(),
+                true,
+                isProductionLog);
+        }
+
+
+        if (isProductionLog)
+        {
+            Nav.NavigateTo("/productionLog/create");
+        }
+        else
+        {
+            Nav.NavigateTo("/");
+        }
+    }
+
+}

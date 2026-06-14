@@ -40,6 +40,27 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.AdminServic
         }
 
 
+        public async Task<bool> IsProductionLogEnabledAsync(int userId)
+        {
+            try
+            {
+                return await _unitOfWork.Users
+                    .GetQueryable()
+                    .AsNoTracking()
+                    .Where(x => x.UserId == userId)
+                    .Select(x => x.IsProductionBased)
+                    .FirstOrDefaultAsync();
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(
+                    ex,
+                    $"Error checking production status for UserId : {userId}");
+
+                return false;
+            }
+        }
+
         public async Task<List<State>> GetStatesAsync()
         {
             try

@@ -13,6 +13,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterS
 {
     public interface IUserService
     {
+
+        Task<bool> IsProductionLogEnabledAsync(int userId);
         Task<List<State>> GetStatesAsync();
 
         Task<UserVM> UpsertUserAsync(UserVM vm);

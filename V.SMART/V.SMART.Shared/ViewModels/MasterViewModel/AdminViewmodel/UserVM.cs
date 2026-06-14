@@ -52,6 +52,23 @@ namespace V.SMART.Shared.ViewModels.MasterViewModel.AdminViewmodel
 
         public bool IsViewOnly { get; set; } = false;
 
+
+        // Newley Added Fields
+        public Guid? QrToken { get; set; }
+
+        public string? QrCodeImage { get; set; }
+
+        public bool IsQrEnabled { get; set; } = false;
+
+        public bool IsProductionBased { get; set; } = false;
+
+        public DateTime? QrCreatedDate { get; set; }
+
+        public DateTime? QrExpiryDate { get; set; }
+
+        public DateTime? LastQrLogin { get; set; }
+
+
         public string? CreatedBy { get; set; }
         public DateTime? CreatedDate { get; set; }
 

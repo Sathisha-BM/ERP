@@ -48,5 +48,18 @@ namespace V.SMART.Shared.Repository.MasterRepository.AdminRepository
                 return null;
             }
         }
+
+
+        public async Task<User?> GetUserByQrToken(Guid token)
+        {
+            return await _db.Users
+                                 .Where(x =>
+                                    x.QrToken == token &&
+                                    x.IsQrEnabled &&
+                                    x.IsActive)
+                                 .FirstOrDefaultAsync();
+        }
+
+
     }
 }
