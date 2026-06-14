@@ -340,13 +340,18 @@ else
                         col.IsVisible = match.IsVisible;
                 }
             }
+            await LoadColumnPreferences(UserName);
 
-            isProcessing = false;
+
         }
         catch (Exception ex)
         {
             await LoggingService.LogDeveloperError(ex, "An error occurred while handling the PaymentsList OnInitializedAsync() method");
 
+        }
+        finally
+        {
+            isProcessing = false;
         }
     }
 
@@ -387,6 +392,29 @@ else
 
             await LoggingService.LogDeveloperError(ex, "An error occurred while handling the PaymentsList InitializeColumns() method");
             await _JS.ToastrError("An error occurred while handling the PaymentsList InitializeColumns() method");
+        }
+    }
+
+    private async Task LoadColumnPreferences(string UserName)
+    {
+        try
+        {
+            var saved = await PreferenceService.LoadPreferencesAsync(ScreenName, UserName);
+
+            if (saved != null && saved.Any())
+            {
+                foreach (var col in Columns)
+                {
+                    var match = saved.FirstOrDefault(x => x.Field == col.Field);
+                    if (match != null)
+                        col.IsVisible = match.IsVisible;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error loading column preferences for Debit Note List");
+            await _JS.ToastrError("Failed to load column preferences.");
         }
     }
 

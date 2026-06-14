@@ -15,5 +15,8 @@ namespace IQSMART.Shared.ViewModels.AccountsViewModel
         public DateTime BillDate = DateTime.Now;
         public decimal Balance;
         public string BillType = "";
+        public decimal TDSAmount;
+        public string Suffix = "";
+
     }
 }

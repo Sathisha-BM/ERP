@@ -28,6 +28,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IStockAd
         Task<List<Category>> GetAllActiveCategoriesAsync(int? storeId);
 
         Task<List<ItemVM>> GetStockItemsAsync(int? storeid, int? categorycode);
+        Task<List<StockPositionSummaryVM>> GetStockSummaryAsync(int storeId, int categoryCode, int itemId, bool IsDetailsView);
 
         #region For Stock Position(Internal and external)
         Task<List<StockAddVM>> GetStockDynamicAsync(int? categoryCode, int? itemId);

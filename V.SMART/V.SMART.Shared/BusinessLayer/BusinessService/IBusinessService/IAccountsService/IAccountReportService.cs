@@ -26,5 +26,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportS
         Task<decimal> GetCustSalesOpeningBalance(int custId, DateTime fromDate);
 
         Task<decimal> GetSubcontractOpeningBalance(int subcontractId, DateTime fromDate);
+
+        Task<List<CustomerVM>> GetAllCustomersAsync(string type, DateTime fromdate, DateTime todate);
+
+        Task<List<VendorVM>> GetAllVendorsAsync(string type, DateTime fromdate, DateTime todate);
     }
 }

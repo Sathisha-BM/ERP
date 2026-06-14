@@ -1,6 +1,7 @@
 ﻿using AutoMapper;
 using DocumentFormat.OpenXml.Bibliography;
 using FastReport;
+using IQSMART.Shared.ViewModels.AccountsViewModel;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Conventions;
@@ -1630,6 +1631,160 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
             catch (Exception ex)
             {
                 await _logs.LogDeveloperError(ex, "Error in IsDocumentUploaded()");
+                return false;
+            }
+        }
+
+        public async Task<List<BillsVM>> GetBillsByCustomerAsync(int CustId, string billType)
+        {
+            try
+            {
+                IQueryable<BillsVM> query;
+
+                switch (billType.ToUpper())
+                {
+                    case "SALES":
+                        query = _unitOfWork.MfgInvs.GetQueryable()
+                            .Include(e => e.Customer)
+                            .Where(e => e.Balance > 0 && e.CustId == CustId)
+                            .OrderByDescending(e => e.InvId)
+                            .Select(e => new BillsVM
+                            {
+                                Id = e.InvId,
+                                PartyCode = e.Customer.CustId,
+                                BillNo = e.InvNo,
+                                BillDate = e.InvDate,
+                                Balance = e.Balance
+                            });
+                        break;
+
+                    case "LABOUR WORK":
+                        query = _unitOfWork.LabInvs.GetQueryable()
+                            .Include(e => e.Customer)
+                            .Where(e => e.Balance > 0 && e.CustId == CustId && e.TDSAmount <= 0)
+                            .OrderByDescending(e => e.LabInvId)
+                            .Select(e => new BillsVM
+                            {
+                                Id = e.LabInvId,
+                                PartyCode = e.Customer.CustId,
+                                BillNo = e.LabInvNo,
+                                BillDate = e.LabInvDate,
+                                Balance = e.Balance,
+                                Suffix = e.Suffix
+                            });
+                        break;
+
+                    case "SALES + LABOUR":
+
+                        var salesQuery = _unitOfWork.MfgInvs.GetQueryable()
+                            .Include(e => e.Customer)
+                            .Where(e => e.Balance > 0 && e.CustId == CustId)
+                            .Select(e => new BillsVM
+                            {
+                                Id = e.InvId,
+                                PartyCode = e.Customer.CustId,
+                                BillNo = e.InvNo,
+                                BillDate = e.InvDate,
+                                Balance = e.Balance,
+                                BillType = "SALES"
+                            });
+
+                        var labourQuery = _unitOfWork.LabInvs.GetQueryable()
+                            .Include(e => e.Customer)
+                            .Where(e => e.Balance > 0 && e.CustId == CustId)
+                            .Select(e => new BillsVM
+                            {
+                                Id = e.LabInvId,
+                                PartyCode = e.Customer.CustId,
+                                BillNo = e.LabInvNo,
+                                BillDate = e.LabInvDate,
+                                Balance = e.Balance,
+                                BillType = "LABOUR"
+                            });
+
+                        query = salesQuery
+                            .Concat(labourQuery)
+                            .OrderByDescending(e => e.BillDate);
+
+                        break;
+
+
+
+
+                    case "PURCHASE ORDER ADVANCE":
+                        query = _unitOfWork.PurchPos.GetQueryable()
+                            .Include(e => e.Vendor)
+                            .Where(e => e.AdvanceAmountBal > 0)
+                            .OrderByDescending(e => e.PoId)
+                            .Select(e => new BillsVM
+                            {
+                                Id = e.PoId,
+                                PartyCode = e.Vendor.VendorCode,
+                                BillNo = e.PONo,
+                                BillDate = e.PODate,
+                                Balance = e.AdvanceAmountBal
+                            });
+                        break;
+
+                    default:
+                        return new List<BillsVM>();
+                }
+
+                return await query.ToListAsync();
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Failed to load pending bills: {billType}");
+                throw;
+            }
+        }
+
+        public async Task<bool> UpdateMultipleTDSAmountAsync(List<BillsVM> labInvVMs)
+        {
+            try
+            {
+                if (labInvVMs == null || !labInvVMs.Any())
+                    return false;
+
+                var changes = new StringBuilder();
+
+                foreach (var LabInvVM in labInvVMs)
+                {
+                    var entity = await _unitOfWork.LabInvs.GetQueryable()
+                                .FirstOrDefaultAsync(x => x.LabInvId == LabInvVM.Id &&
+                                x.Suffix == LabInvVM.Suffix && x.LabInvNo == LabInvVM.BillNo);
+
+                    if (entity == null)
+                        continue;
+
+                    var parentChanges = GetPropertyChanges(entity, LabInvVM);
+
+                    if (!string.IsNullOrWhiteSpace(parentChanges))
+                    {
+                        changes.AppendLine($"Invoice : {LabInvVM.BillNo}\n{parentChanges}");
+                    }
+
+                    // Update values
+                    entity.TDSAmount = LabInvVM.TDSAmount;
+
+                    entity.Balance = (entity.Balance) - (LabInvVM.TDSAmount);
+
+                    if (entity.Balance < 0)
+                        entity.Balance = 0;
+
+                    await _unitOfWork.LabInvs.UpdateAsync(entity);
+                }
+
+                // Single save for performance
+                await _unitOfWork.SaveAsync();
+
+                await LogChangesAsync(changes, "Multiple Labour Invoice TDS Updated");
+
+                return true;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Error Updating Multiple TDS Amount");
                 return false;
             }
         }

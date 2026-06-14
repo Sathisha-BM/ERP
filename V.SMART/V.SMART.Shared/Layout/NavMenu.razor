@@ -310,7 +310,6 @@
                             </MudNavGroup>
 
                             <MudNavGroup Title="Reports" Icon="@Icons.Material.Filled.Assessment" Expanded="false">
-
                                  <MudNavGroup Title="Issue Summary" Icon="@Icons.Material.Filled.Summarize" Expanded="false">
                                     <MudNavLink Href="ToolCribReport">Tool Crib Issue Summary</MudNavLink>
                                 </MudNavGroup>
@@ -326,23 +325,27 @@
                                     <MudNavLink Href="SalesTrack">Sales Track</MudNavLink>
                                     <MudNavLink Href="labourTrack">Labour Track</MudNavLink>
                                     <MudNavLink Href="dc-inout-report">Tally DC Inwards &amp; Outwards</MudNavLink>
+                                    <MudNavLink Href="po-tally">View Po Track </MudNavLink>
                                 </MudNavGroup>
 
                                 <MudNavGroup Title="Analysis Reports" Icon="@Icons.Material.Filled.EventNote" Expanded="false">
                                     <MudNavLink Href="StockLedger">Stock Ledger</MudNavLink>
                                     <MudNavLink Href="StockAnalysis">Stock Analysis</MudNavLink>
-                                    <MudNavLink Href="ItemModificationReport">Item Modification</MudNavLink>
+                                    <MudNavLink Href="Rejection">Rejection Analysis</MudNavLink>
                                 </MudNavGroup>
 
                                 <MudNavGroup Title="Pending Report" Icon="@Icons.Material.Filled.PendingActions" Expanded="false">
                                     <MudNavLink Href="SalesPoPending">PO Pending List</MudNavLink>
                                     <MudNavLink Href="Pending_Bills">Bills Pending List</MudNavLink>
                                     <MudNavLink Href="PendingStatements">Pending Statements</MudNavLink>
+                                    <MudNavLink Href="labourpending">Labour Pending Summary</MudNavLink>
+                                    <MudNavLink Href="ProductionPending">Production Pending Summary</MudNavLink>
                                 </MudNavGroup>
 
                                 <MudNavGroup Title="History" Icon="@Icons.Material.Filled.ManageHistory" Expanded="false">
                                     <MudNavLink Href="Daybook">Day Book</MudNavLink>
-                                    <MudNavLink Href="ItemWiseReport">Item History</MudNavLink> 
+                                    <MudNavLink Href="ItemWiseReport">Item Usage Tracking</MudNavLink>
+                                    <MudNavLink Href="ItemModificationReport">Item Modification</MudNavLink>
                                 </MudNavGroup>
 
                             </MudNavGroup>
@@ -635,20 +638,25 @@
             new("Sales Track",                    "SalesTrack"),
             new("Labour Track",                   "labourTrack"),
             new("Tally DC Inwards & Outwards",    "dc-inout-report"),
+            new("View Po Track",                  "po-tally"),
 
             // Analysis
             new("Stock Ledger",                   "StockLedger"),
             new("Stock Analysis",                 "StockAnalysis"),
-            new("Item Modification",                 "ItemModificationReport"),
+            new("Rejection Analysis",                 "Rejection"),
+            
 
             // Pending
             new("PO Pending List",                "SalesPoPending"),
             new("Bills Pending List",             "Pending_Bills"),
             new("Pending Statements",             "PendingStatements"),
+            new("Labour Pending Summary",             "labourpending"),
+            new("Production Pending Summary",      "ProductionPending"),
 
             //History
             new("Day Book",                       "Daybook"),
-            new("Item History",                   "ItemWiseReport"),
+            new("Item Usage Tracking",               "ItemWiseReport"),
+            new("Item Modification",                 "ItemModificationReport"),
         }),
 
         // ═══════════════════════════════════════

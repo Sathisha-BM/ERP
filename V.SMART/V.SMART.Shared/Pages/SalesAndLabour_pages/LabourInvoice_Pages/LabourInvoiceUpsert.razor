@@ -59,6 +59,10 @@
         <CorrespondenceListByReference refType="Item" refId="@AttachItemSelected.ItemId"
                                        refName="@AttachItemSelected.ItemCode" docType="Drawing" isModelVisible="true" />
     }
+    else if (ActiveModal == "TDS")
+    {
+     <TDSEntryModal isDcListDetailsModelVisible=true CustId=@LabourInvoiceVM.CustId Customer=@LabourInvoiceVM.CustName DcType="LabourDc" OnClose="CloseModal" />
+    }
 </MasterModal>
 
 <style>
@@ -1498,6 +1502,16 @@ else
                                 </div>
                         }
 
+                         @if(LabourInvoiceVM.LabInvId>0)
+                         {
+                                <div class="col-4 col-md-3 mt-3">
+                                     <button type="button" class="btn btn-warning w-100 rounded-3" @onclick='() => OpenModal("TDS")'>
+                                         <i class="bi bi-graph-down-arrow"></i> TDS
+                                     </button>
+                                </div>
+                         }
+
+
                         <div class="col-4 col-md-3 mt-3">
                             <SmartBackButton Url="@($"/LabourInvoiceList?currentPage={currentPage}")" />
                         </div>
@@ -2419,6 +2433,7 @@ else
                 "Item" => "Add New Item",
                 "Terms" => "Add New Terms and Conditions",
                 "Attachments" => "Attached Drawings",
+                "TDS" => "TDS Details",
                 _ => "Modal"
             };
             isModalVisible = true;

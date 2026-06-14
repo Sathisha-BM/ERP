@@ -78,6 +78,7 @@ using V.SMART.Shared.Data.Utilities;
 using V.SMART.Shared.Data.Utilities.Correspondence;
 using V.SMART.Shared.Pages.Report_Module_Pages.TrackReports_Pages;
 using V.SMART.Shared.ViewModels;
+using V.SMART.Shared.ViewModels.InventoryViewModel.StockAddVM;
 using V.SMART.Shared.ViewModels.MasterViewModel.InventoryViewModel;
 using V.SMART.Shared.ViewModels.ProductionViewModel.ProuctionCompViewModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.AccountsVM;
@@ -88,6 +89,7 @@ using V.SMART.Shared.ViewModels.ReportViewModel.GRNPendingVM;
 using V.SMART.Shared.ViewModels.ReportViewModel.JobOrderStatusVM;
 using V.SMART.Shared.ViewModels.ReportViewModel.LabourStatusVM;
 using V.SMART.Shared.ViewModels.ReportViewModel.PoPendingModel;
+using V.SMART.Shared.ViewModels.ReportViewModel.POTrackVM;
 using V.SMART.Shared.ViewModels.ReportViewModel.ProdAssStatusVM;
 using V.SMART.Shared.ViewModels.ReportViewModel.ProdCompStatusVM;
 using V.SMART.Shared.ViewModels.ReportViewModel.PurchaseGRNStatusViewModel;
@@ -915,6 +917,45 @@ namespace V.SMART.Shared.Data
                 entity.ToView(null);
             });
 
+            builder.Entity<InwardPOTrack>(entity =>
+            {
+                entity.HasNoKey();
+                entity.ToView(null);
+            });
+            builder.Entity<PurchasePOTrack>(entity =>
+            {
+                entity.HasNoKey();
+                entity.ToView(null);
+            });
+
+            builder.Entity<StockPositionSummaryVM>()
+             .HasNoKey()
+             .ToView(null);
+
+            builder.Entity<LabourPendingVM>(entity =>
+            {
+                entity.HasNoKey();
+                entity.ToView(null); // query type only
+            });
+
+            builder.Entity<LabourPendingSummaryVM>(entity =>
+            {
+                entity.HasNoKey();
+                entity.ToView(null); // query type only
+            });
+
+            builder.Entity<ProductionPendingVM>(entity =>
+            {
+                entity.HasNoKey();
+                entity.ToView(null); // query type only
+            });
+
+            builder.Entity<RejectionVM>(entity =>
+            {
+                entity.HasNoKey();
+                entity.ToView(null);
+            });
+
             builder.Entity<Item>()
                  .ToTable(tb => tb.HasTrigger("TR_ItemHistory"));
 
@@ -1095,7 +1136,10 @@ namespace V.SMART.Shared.Data
                 new Screens { Id = 124, ScreenCode = 124, ScreenName = "Profit & Loss Accounts", IsPrintRequired = false },
                 new Screens { Id = 125, ScreenCode = 125, ScreenName = "Item Modification", IsPrintRequired = false },
                 new Screens { Id = 126, ScreenCode = 126, ScreenName = "RejectionMaster", IsPrintRequired = false },
-                new Screens { Id = 127, ScreenCode = 127, ScreenName = "Day Book", IsPrintRequired = false }
+                new Screens { Id = 127, ScreenCode = 127, ScreenName = "Day Book", IsPrintRequired = false },
+                new Screens { Id = 128, ScreenCode = 128, ScreenName = "Labour Pending", IsPrintRequired = false },
+                new Screens { Id = 129, ScreenCode = 129, ScreenName = "View Po Track", IsPrintRequired = false },
+                new Screens { Id = 130, ScreenCode = 130, ScreenName = "Production Pending Summary", IsPrintRequired = false }
 
             );
 

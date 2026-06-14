@@ -311,7 +311,7 @@ else
             <a href="@($"/debitNote/update/{DbId}")" class="btn btn-outline-primary">
                 <i class="bi bi-pencil-square"></i> Modify
             </a>
-            <button class="btn btn-outline-success" onclick="window.print()">
+            <button class="btn btn-outline-success" @onclick="GenerateAndOpenPdf">
                 <i class="bi bi-printer"></i> Print
             </button>
         </div>

@@ -147,10 +147,9 @@ else
                                            id="BO"
                                            checked="@IsExpense"
                                            @onchange="ToggleExpense" />
-
                                 </div>
 
-                               
+
                             </div>
 
                         </div>
@@ -170,21 +169,6 @@ else
 
                 <div class="row g-3">
 
-                    <div class="col-md-3">
-
-                        <label class="form-label fw-semibold">
-                            @selecttype
-                        </label>
-                        <div class="form-check">
-                            <select class="form-select" @onchange="OnTypeChanged">
-                                @foreach(var item in AccountTypes)
-                                {
-                                    <option value="@item.Value">@item.Value</option>
-                                }
-
-                            </select>
-                        </div>
-                    </div>
 
                     <div class="col-md-2">
 
@@ -193,7 +177,7 @@ else
                         </label>
 
                         <input type="date"
-                               class="form-control" @bind="FromDate"/>
+                               class="form-control" @bind="FromDate" />
 
                     </div>
 
@@ -211,60 +195,65 @@ else
 
 
                     <div class="col-md-3">
+                        <label class="form-label fw-semibold">
+                            @selecttype
+                        </label>
 
-                     
+                        <select class="form-select" @onchange="OnTypeChanged">
+                            <option value="" disabled selected>Select Type</option>
+                            @foreach (var item in AccountTypes)
+                            {
+                                <option value="@item.Value">@item.Value</option>
+                            }
+
+                        </select>
+
+                    </div>
+
+                    <div class="col-md-3">
                         @if (IsIncome)
                         {
                             <label class="form-label fw-semibold">
-                            Select Customer
+                                Select Vendor/Supplier
                             </label>
-                            <MudAutocomplete T="CustomerVM"
-                                             Value="SelectedCustomer"
-                                             ValueChanged="@(async c => await OnCustomerChanged(c))"
-                                             ToStringFunc="@(c => c?.CustName ?? string.Empty)"
-                                             SearchFunc="SearchCustomers"
-                                             Dense="true"
-                                             Variant="Variant.Outlined"
-                                             Placeholder="Search Customer"
-                                             Title="Search atleast 3 letters in Customer"
-                                             Class="w-100 autocomplete-sm"
-                                             MaxItems="50"
-                                             Clearable="true"
-                                             ResetValueOnEmptyText="true"
-                                             Required="true"
-                                             AvoidSubmit="true"/>
+
+                            <select class="form-select" @onchange="OnCustomerChanged">
+                                <option value="" disabled selected>Select Type</option>
+                                @foreach (var item in allCustomers)
+                                {
+                                    <option value="@item.CustId">@item.CustName</option>
+                                }
+
+                            </select>
                         }
                         else
                         {
                             <label class="form-label fw-semibold">
-                               Select Vendor/Supplier
+                                Select Vendor/Supplier
                             </label>
-                            <MudAutocomplete T="VendorVM"
-                                             Value="SelectedVendor"
-                                             ValueChanged="@(async c => await OnVendorChanged(c))"
-                                             ToStringFunc="@(c => c?.VendorName ?? string.Empty)"
-                                             SearchFunc="SearchVendors"
-                                             Dense="true"
-                                             Variant="Variant.Outlined"
-                                             Placeholder="Search vendor or supplier"
-                                             Title="Search atleast 3 letters in Vendor/Supplier"
-                                             Class="w-100 autocomplete-sm"
-                                             MaxItems="50"
-                                             Clearable="true"
-                                             ResetValueOnEmptyText="true"
-                                             Required="true"
-                                             AvoidSubmit="true"/>
+
+                            <select class="form-select" @onchange="OnVendorChanged">
+                                <option value="" disabled selected>Select Type</option>
+                                @foreach (var item in allVendors)
+                                {
+                                    <option value="@item.VendorCode">@item.VendorName</option>
+                                }
+
+                            </select>
+
                         }
 
                     </div>
 
 
-                    <div class="col-md-2 d-flex align-items-end">
+                    <div class="col-md-2">
+                        <label class="form-label">&nbsp;</label>
 
-                        <button class="btn btn-outline-success w-100" @onclick="PrintAccounts">
-                            <i class="bi bi-file-earmark-excel-fill"></i> Export To Excel
+                        <button class="btn btn-outline-success w-100"
+                                @onclick="PrintAccounts">
+                            <i class="bi bi-file-earmark-excel-fill"></i>
+                            Export To Excel
                         </button>
-
                     </div>
 
                 </div>
@@ -307,7 +296,7 @@ else
 
                             <!-- Icon Circle -->
 
-                            <div class="bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center"
+                            <div class="bg-info-subtle rounded-circle d-flex align-items-center justify-content-center"
                                  style="width:60px;height:60px;">
 
                                 <i class="bi bi-wallet2 text-primary fs-3"></i>
@@ -344,7 +333,7 @@ else
                             </div>
 
                             <!-- Icon Circle -->
-                            <div class="bg-success bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center"
+                            <div class="bg-success-subtle rounded-circle d-flex align-items-center justify-content-center"
                                  style="width:60px;height:60px;">
                                 <i class="bi bi-arrow-down text-success"></i>
                             </div>
@@ -378,7 +367,7 @@ else
                             </div>
 
                             <!-- Icon Circle -->
-                            <div class="bg-danger bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center"
+                            <div class="bg-danger-subtle rounded-circle d-flex align-items-center justify-content-center"
                                  style="width:60px;height:60px;">
                                 <i class="bi bi-arrow-up text-danger"></i>
                             </div>
@@ -416,7 +405,7 @@ else
 
                             <!-- Icon Circle -->
 
-                            <div class="bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center"
+                            <div class="bg-info-subtle rounded-circle d-flex align-items-center justify-content-center"
                                  style="width:60px;height:60px;">
 
                                 <i class="bi bi-wallet2 text-primary fs-3"></i>
@@ -438,16 +427,18 @@ else
         <div class="card border-0 shadow-lg rounded-4 overflow-hidden">
 
             <!-- Header -->
-            <div class="card-header bg-primary text-white py-3">
+            <div class="card-header bg-warning-subtle border-bottom py-3">
                 <div class="d-flex justify-content-between align-items-center">
-                    <h5 class="mb-0 fw-bold">
-                        <i class="bi bi-cash-stack me-2"></i>
+
+                    <h5 class="mb-0 fw-semibold text-dark">
+                        <i class="bi bi-cash-stack me-2 text-primary"></i>
                         Transaction Summary
                     </h5>
 
-                    <span class="badge bg-light text-primary px-3 py-2">
+                    <span class="badge bg-primary-subtle text-primary px-3 py-2">
                         Total : @Transactions.Count
                     </span>
+
                 </div>
             </div>
 
@@ -459,8 +450,7 @@ else
                     <table class="table table-hover align-middle mb-0"
                            style="min-width: 1100px; font-size: 15px;">
 
-                        <thead class="table-primary"
-                               style="position: sticky; top: 0; z-index: 10;">
+                        <thead class="table-light" style="position: sticky; top: 0; z-index: 10;">
 
                             <tr class="text-nowrap">
 
@@ -493,7 +483,7 @@ else
                         </thead>
 
                         <tbody>
-                            @if(Transactions != null && Transactions.Any())
+                            @if (Transactions != null && Transactions.Any())
                             {
                                 @foreach (var item in Transactions)
                                 {
@@ -570,7 +560,7 @@ else
                                     </td>
                                 </tr>
                             }
-                            
+
                         </tbody>
 
                     </table>
@@ -594,7 +584,6 @@ else
     private List<PageHeader.BreadcrumbItem> CAA = new()
     {
         new PageHeader.BreadcrumbItem { Text = "Reports" },
-        new PageHeader.BreadcrumbItem { Text = "Accounts" },
         new PageHeader.BreadcrumbItem { Text = "Confirmation Of Accounts", IsLast = true }
     };
 
@@ -610,17 +599,20 @@ else
     private decimal TotalInflow { get; set; }
     private decimal TotalOutflow { get; set; }
     private decimal ClosingBalance { get; set; }
-    private decimal OpeningBalance{get; set;}
+    private decimal OpeningBalance { get; set; }
 
     private bool IsExpense = true;
 
     private bool IsIncome = false;
 
+    private List<CustomerVM> allCustomers = new();
+    private List<VendorVM> allVendors = new();
+
     private CustomerVM? SelectedCustomer;
     private VendorVM? SelectedVendor;
-    public string? selectedType { get; set; } = "PURCHASE";
+    public string? selectedType { get; set; }
 
-    private string? selecttype{ get; set; }
+    private string? selecttype { get; set; } = "Select Expense Type";
 
     protected override async Task OnInitializedAsync()
     {
@@ -634,15 +626,17 @@ else
                 return;
             }
             AccountTypes = await AccountReportService.GetAllExpenseList();
-        }    
+            allCustomers = await AccountReportService.GetAllCustomersAsync(selectedType, FromDate ?? DateTime.Now.AddDays(-7), ToDate ?? DateTime.Now);
+            allVendors = await AccountReportService.GetAllVendorsAsync(selectedType, FromDate ?? DateTime.Now.AddDays(-7), ToDate ?? DateTime.Now);
+        }
         catch (Exception ex)
         {
-            // Handle exceptions (e.g., log the error, show a notification, etc.)
-            await _loggingService.LogDeveloperError(ex,"Error loading data");
+            await _loggingService.LogDeveloperError(ex, "Error loading data");
         }
         finally
         {
             isProcessing = false;
+            StateHasChanged();
         }
     }
     private async Task ToggleExpense(ChangeEventArgs e)
@@ -654,6 +648,11 @@ else
             if (IsExpense)
             {
                 IsIncome = false;
+            }
+            //Sathish
+            else
+            {
+                IsIncome = true;
             }
             Transactions.Clear();
             OpeningBalance = 0;
@@ -683,7 +682,11 @@ else
             {
                 IsExpense = false;
             }
-
+            //Sathish
+            else
+            {
+                IsExpense = true;
+            }
             Transactions.Clear();
             OpeningBalance = 0;
             ClosingBalance = 0;
@@ -696,7 +699,7 @@ else
             AccountTypes = await AccountReportService.GetAllIncomeList();
         }
         catch (Exception ex)
-        {   
+        {
             await _loggingService.LogDeveloperError(ex, "Error toggling income");
         }
     }
@@ -706,6 +709,8 @@ else
         try
         {
             selectedType = e.Value.ToString();
+            allCustomers = await AccountReportService.GetAllCustomersAsync(selectedType, FromDate ?? DateTime.Now.AddDays(-7), ToDate ?? DateTime.Now);
+            allVendors = await AccountReportService.GetAllVendorsAsync(selectedType, FromDate ?? DateTime.Now.AddDays(-7), ToDate ?? DateTime.Now);
 
         }
         catch (Exception ex)
@@ -714,11 +719,14 @@ else
         }
     }
 
-    private async Task OnCustomerChanged(CustomerVM? customer)
+    private async Task OnCustomerChanged(ChangeEventArgs e)
     {
         try
         {
-            if(selectedType == null)
+            var customerId = e.Value.ToString();
+            var customer = allCustomers.FirstOrDefault(c => c.CustId.ToString() == customerId);
+
+            if (selectedType == null)
             {
                 await _js.ToastrWarning("Please select income type first.");
                 return;
@@ -732,34 +740,12 @@ else
         }
     }
 
-    private async Task<IEnumerable<CustomerVM>> SearchCustomers(string value, CancellationToken token)
-    {
-        if (string.IsNullOrWhiteSpace(value) || value.Length < 3)
-            return Enumerable.Empty<CustomerVM>();
-
-        try
-        {
-            var results = await AccountReportService.SearchCustomersAsync(value);
-            return results?.Take(50) ?? Enumerable.Empty<CustomerVM>();
-        }
-        catch (OperationCanceledException)
-        {
-            return Enumerable.Empty<CustomerVM>();
-        }
-        catch (Exception ex)
-        {
-            await _loggingService.LogDeveloperError(ex, $"SearchCustomers failed for value: {value}");
-            await _js.ToastrError("Failed to search customers. Please try again.");
-            return Enumerable.Empty<CustomerVM>();
-        }
-    }
-
     private async Task ApplyCustomerSelectionAsync(CustomerVM? customer)
     {
         try
         {
             SelectedCustomer = customer;
-            if(SelectedCustomer == null)
+            if (SelectedCustomer == null)
             {
                 Transactions.Clear();
                 OpeningBalance = 0;
@@ -777,8 +763,8 @@ else
             }
 
             Transactions = await AccountReportService.GetAccountsAsync("Income", selectedType, FromDate, ToDate, SelectedCustomer.CustId);
-            TotalInflow = Transactions.Sum(t => t.Inflow??0);
-            TotalOutflow = Transactions.Sum(t => t.Outflow??0);
+            TotalInflow = Transactions.Sum(t => t.Inflow ?? 0);
+            TotalOutflow = Transactions.Sum(t => t.Outflow ?? 0);
             ClosingBalance = OpeningBalance + TotalInflow - TotalOutflow;
             StateHasChanged();
         }
@@ -795,7 +781,7 @@ else
         {
             SelectedVendor = vendor;
 
-            if(SelectedVendor == null)
+            if (SelectedVendor == null)
             {
                 Transactions.Clear();
                 OpeningBalance = 0;
@@ -803,14 +789,14 @@ else
                 return;
             }
 
-            if (selectedType== "PURCHASE")
+            if (selectedType == "PURCHASE")
             {
                 OpeningBalance = await AccountReportService.GetVendorOpeningBalance(SelectedVendor.VendorCode, FromDate ?? DateTime.Now);
             }
             else if (selectedType == "SUBCONTRACT")
             {
                 OpeningBalance = await AccountReportService.GetSubcontractOpeningBalance(SelectedVendor.VendorCode, FromDate ?? DateTime.Now);
-            } 
+            }
 
             Transactions = await AccountReportService.GetAccountsAsync("Expense", selectedType, FromDate, ToDate, SelectedVendor.VendorCode);
             TotalInflow = Transactions.Sum(t => t.Inflow ?? 0);
@@ -826,16 +812,18 @@ else
         }
     }
 
-    private async Task OnVendorChanged(VendorVM? vendor)
+    private async Task OnVendorChanged(ChangeEventArgs e)
     {
         try
         {
+            var vendorId = e.Value.ToString();
+            var vendor = allVendors.FirstOrDefault(v => v.VendorCode.ToString() == vendorId);
+
             if (vendor == null)
             {
                 await _js.ToastrWarning("Please select vendor or supplier first.");
                 return;
             }
-
             await ApplyVendorSelectionAsync(vendor);
         }
         catch (Exception ex)
@@ -844,8 +832,8 @@ else
             await _loggingService.LogDeveloperError(ex, "Error in OnVendorChanged");
             await _js.ToastrError("Error while selecting");
         }
-    } 
-    
+    }
+
     private async Task<IEnumerable<VendorVM>> SearchVendors(string value, CancellationToken token)
     {
         if (string.IsNullOrWhiteSpace(value) || value.Length < 3)
@@ -912,10 +900,10 @@ else
                 sampleData: exportData
             );
 
-            
+
             if (fileBytes == null || fileBytes.Length == 0)
             {
-                await _js.InvokeVoidAsync("alert","Failed to generate Excel file.");
+                await _js.InvokeVoidAsync("alert", "Failed to generate Excel file.");
                 return;
             }
 
@@ -926,9 +914,9 @@ else
         }
         catch (Exception ex)
         {
-            await _loggingService.LogDeveloperError(ex,"Error while exporting Pending Bills Excel");
+            await _loggingService.LogDeveloperError(ex, "Error while exporting Pending Bills Excel");
 
-            await _js.InvokeVoidAsync("alert","Error occurred while exporting Excel.");
+            await _js.InvokeVoidAsync("alert", "Error occurred while exporting Excel.");
         }
     }
 

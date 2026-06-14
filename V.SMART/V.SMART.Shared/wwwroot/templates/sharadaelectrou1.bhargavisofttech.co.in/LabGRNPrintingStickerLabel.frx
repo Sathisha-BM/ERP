@@ -1,7 +1,7 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<Report ScriptLanguage="CSharp" ReportInfo.Created="02/26/2026 12:28:01" ReportInfo.Modified="04/05/2026 10:18:22" ReportInfo.CreatorVersion="2026.1.4.0">
+<Report ScriptLanguage="CSharp" ReportInfo.Created="02/26/2026 12:28:01" ReportInfo.Modified="06/12/2026 09:28:35" ReportInfo.CreatorVersion="2026.1.4.0">
   <Dictionary>
-    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlq2C5rfBekhIxQouaddX4EjwAuvpzuVmLRp+80E8RE0yTkKI0fWgP2Pm+sp6F6gh3UFbtHHaCtxsB6PV9V34e+z+wGZzQzh1ANY9H1N0pwoloo0XDFnQXYHfbWX1ocIGgS/wIb/ZntCpUD8e+7/UkGNOXNJk4kvpjNzPuPkShIC/1SK7OiQ2CxwFj2HVMaLzNa99lwGNdVgoeVcccot6NbIA==">
+    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlq2C5rfBekhIxQouaddX4EjwAuvpzuVmLRp+80E8RE0yTkKI0fWgP2Pm+sp6F6gh3UFbtHHaCtxsB6PV9V34e+z2vZaCbJj6lOSuezYKL/XyRLcpSyE3GFN5waJ8R9ts/lHuZ2FevEq3Q+QXvwWndfvyNB3aJkXqEbR4Q6gR0XKXgNh9Vx4diDeWA3o5xc0lAqQlIemC5rKfEY7KLgeW1wD4u4Vdg7ds5QK9zfot9tzeM=">
       <ProcedureDataSource Name="Sp_Print_CompanyDetails" DataType="System.Int32" Enabled="true" TableName="Sp_Print_CompanyDetails" SelectCommand="Sp_Print_CompanyDetails">
         <Column Name="CompanyName" DataType="System.String"/>
         <Column Name="RegisteredAddress" DataType="System.String"/>
@@ -78,7 +78,7 @@
         <Column Name="Image" DataType="System.Byte[]" BindableControl="Picture"/>
         <Column Name="GRNNoWithSuffix" DataType="System.String"/>
         <Column Name="Qty" DataType="System.Decimal"/>
-        <ProcedureParameter Name="@GRNId" DataType="8" DefaultValue="14" Direction="Input"/>
+        <ProcedureParameter Name="@GRNId" DataType="8" DefaultValue="1021" Direction="Input"/>
       </ProcedureDataSource>
     </MsSqlDataConnection>
   </Dictionary>
@@ -102,7 +102,7 @@
         <TableRow Name="Row4" Height="29.64">
           <TableCell Name="Cell16" Border.Lines="All" Text="SQFT" VertAlign="Bottom" Font="Arial, 10pt, style=Bold"/>
           <TableCell Name="Cell17" Border.Lines="Right" Text="[Sp_Print_GRNDetailsLabelPrint.TotalArea]" VertAlign="Bottom" Font="Arial, 10pt, style=Bold">
-            <PictureObject Name="ItemDrawing" Left="189" Width="169.2" Height="136.95" Border.Lines="Left, Top" DataColumn="Sp_Print_GRNDetailsLabelPrint.FilePath"/>
+            <PictureObject Name="ItemDrawing" Left="189" Width="169.2" Height="136.95" Border.Lines="Left, Top" DataColumn="Sp_Print_GRNDetailsLabelPrint.Image"/>
           </TableCell>
         </TableRow>
         <TableRow Name="Row5" Height="27.43">

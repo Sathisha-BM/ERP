@@ -1,0 +1,400 @@
+﻿@page "/Rejection"
+
+@using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService
+@using IQSMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel
+@using Microsoft.AspNetCore.Components.QuickGrid
+
+@inject IRejectionService RejectionService
+@inject IJSRuntime JS
+@inject IJSRuntime _JS
+@inject IExcelTemplateService excelTemplateService
+
+<PageTitle>Rejection Analysis Report</PageTitle>
+
+<div class="container-fluid px-2 px-md-4 mt-4">
+
+    <!-- HEADER -->
+    <div class="card shadow-sm mb-3">
+        <PageHeader TitleText="Rejection Analysis/Return"
+                    TitleIcon="bi bi-receipt-cutoff"
+                    Breadcrumbs="@PoBreadcrumbs" />
+    </div>
+
+            <div class="row g-3 align-items-end">
+
+                <!-- From Date -->
+                <div class="col-md-2">
+                    <label class="form-label">From Date</label>
+                    <InputDate class="form-control" @bind-Value="fromDate" />
+                </div>
+
+                <!-- To Date -->
+                <div class="col-md-2">
+                    <label class="form-label">To Date</label>
+                    <InputDate class="form-control" @bind-Value="toDate" />
+                </div>
+
+                <!-- Report Type -->
+                <div class="col-md-1">
+                    <label class="form-label">Report Type</label>
+                    <InputSelect class="form-select"
+                                 @bind-Value="reportType"
+                                 @bind-Value:after="LoadDropdowns">
+                        <option value="0">Sales</option>
+                        <option value="1">Labour</option>
+                        <option value="2">Sub Contract</option>
+                        <option value="3">Purchase</option>
+                    </InputSelect>
+                </div>
+
+                <!-- Party -->
+                <div class="col-md-2">
+                    <label class="form-label">Party</label>
+                    <InputSelect class="form-select"
+                                 @bind-Value="selectedParty"
+                                 @bind-Value:after="LoadItems">
+
+                        @* <option value="0">-- All --</option> *@
+
+                        @if (reportType == 0 || reportType == 1)
+                        {
+                            @foreach (var p in CustomerList)
+                            {
+                                <option value="@p.CustId">@p.CustName</option>
+                            }
+                        }
+                        else
+                        {
+                            @foreach (var p in VendorList)
+                            {
+                                <option value="@p.VendorCode">@p.VendorName</option>
+                            }
+                        }
+                    </InputSelect>
+                </div>
+
+                <!-- Item -->
+                <div class="col-md-2">
+                    <label class="form-label">Item</label>
+                    <InputSelect class="form-select" @bind-Value="selectedItem"  @bind-Value:after="OnItemChanged">
+                        <option value="0">-- All --</option>
+
+                        @foreach (var i in itemList)
+                        {
+                            <option value="@i.ItemId">@i.ItemCode</option>
+                        }
+                    </InputSelect>
+                </div>
+
+                <!-- Search -->
+                <div class="col-md-2">
+                    <label class="form-label">Search</label>
+                    <input type="text"
+                           class="form-control"
+                           placeholder="Search..."
+                           @bind="searchText"
+                           @bind:event="oninput" />
+                </div>
+
+                <!-- Export -->
+                <div class="col-md-1">
+                    <button class="btn btn-success w-100"
+                            @onclick="ExportToExcel"
+                            disabled="@isProcessing">
+
+                       <i class="bi bi-file-earmark-excel"></i> Print
+                    </button>
+                </div>
+
+            </div>
+
+            <hr />
+
+@if (isLoading)
+{
+    <div class="text-center p-4">
+        <div class="spinner-border"></div>
+    </div>
+}
+else if (!reportList.Any())
+{
+    <div class="alert alert-warning">
+        No records found.
+    </div>
+}
+else 
+{
+    @if (FilteredReportList.Any())
+    {
+            <!-- Summary -->
+            <div class="border-top border-bottom py-2 mb-2 text-center fw-bold text-danger">
+                Total :-&nbsp; Quantity : @TotalQuantity.ToString("N0")&nbsp;&nbsp;
+                Rejection : @TotalRejected.ToString("N0")
+                (@RejectionPercentage.ToString("0.00")%)
+                &nbsp;&nbsp;
+                Rework : @TotalReworked.ToString("N0")
+                (@ReworkPercentage.ToString("0.00")%)
+            </div>
+         <div class="table-wrapper">
+
+             <div class="table-responsive border rounded" style="max-height:600px; overflow-x:auto; overflow-y:auto;">
+
+                <table class="table table-bordered table-sm mb-0 align-middle" style="min-width:1900px; white-space:nowrap;">
+
+                    <thead  class="custom-blue text-center align-middle sticky-top">
+                        <tr>
+                            <th>Sl No</th>
+                            <th>Party Name</th>
+                            <th>Part No</th>
+                            <th>Part Name</th>
+                            <th class="text-end">Qty</th>
+                            <th class="text-end">Rejected Qty</th>
+                            <th class="text-end">Reworked Qty</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @foreach (var row in FilteredReportList.Select((item, index) => new { item, index }))
+                        {
+                            <tr>
+                                <td>@(row.index + 1)</td>
+                                <td>@row.item.PartyName</td>
+                                <td>@row.item.PartNo</td>
+                                <td>@row.item.PartName</td>
+                                <td class="text-end">@row.item.Quantity.ToString("N3")</td>
+                                <td class="text-end">@row.item.QuantityRejected.ToString("N3")</td>
+                                <td class="text-end">@row.item.QuantityReworked.ToString("N3")</td>
+                            </tr>
+                        }
+                    </tbody>
+
+                </table>
+
+            </div>
+        </div>
+
+    }
+    else
+    {
+        <div class="alert alert-warning">
+            No matching records found.
+        </div>
+    }
+}
+</div>
+
+@code
+{
+    private DateTime fromDate = DateTime.Today.AddMonths(-1);
+    private DateTime toDate = DateTime.Today;
+
+    private int reportType = 0;
+    private int selectedParty = 0;
+    private int selectedItem = 0;
+
+    private bool isLoading = false;
+    private bool isProcessing = false;
+    private string searchText = string.Empty;
+    private string selectedIssuedTo = string.Empty;
+
+    //Calculation
+    private decimal TotalQuantity => FilteredReportList.Sum(x => x.Quantity);
+    private decimal TotalRejected => FilteredReportList.Sum(x => x.QuantityRejected);
+    private decimal TotalReworked => FilteredReportList.Sum(x => x.QuantityReworked);
+
+    private decimal RejectionPercentage =>
+        TotalQuantity == 0 ? 0 : (TotalRejected / TotalQuantity) * 100;
+
+    private decimal ReworkPercentage =>
+        TotalQuantity == 0 ? 0 : (TotalReworked / TotalQuantity) * 100;
+
+    private List<RejectionVM> reportList = new();
+    private List<CustomerVM> CustomerList = new();
+    private List<VendorVM> VendorList = new();
+    private List<ItemVM> itemList = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadDropdowns();
+    }
+
+    private async Task LoadDropdowns()
+    {
+        reportList = new List<RejectionVM>();
+        itemList = new List<ItemVM>();
+        CustomerList = new List<CustomerVM>();
+        VendorList = new List<VendorVM>();
+
+        if (reportType == 0) // Sales
+        {
+            CustomerList = await RejectionService.GetCustomersAsync(fromDate, toDate, "Sales");
+            itemList = await RejectionService.GetItemsAsync(fromDate, toDate, "Sales", selectedParty);
+        }
+        else if (reportType == 1) // Labour
+        {
+            CustomerList = await RejectionService.GetCustomersAsync(fromDate, toDate, "Labour");
+            itemList = await RejectionService.GetItemsAsync(fromDate, toDate, "Labour", selectedParty);
+        }
+        else if (reportType == 2) // Sub Contract
+        {
+
+            VendorList = await RejectionService.GetVendorsAsync(fromDate, toDate, "Sub Contract");
+            itemList = await RejectionService.GetItemsAsync(fromDate, toDate, "Sub Contract", selectedParty);
+        }
+        else if (reportType == 3) // Purchase
+        {
+            VendorList = await RejectionService.GetVendorsAsync(fromDate, toDate, "Purchase");
+            itemList = await RejectionService.GetItemsAsync(fromDate, toDate, "Purchase", selectedParty);
+        }
+    }
+
+    private async Task LoadItems()
+    {
+        if (reportType == 0)
+        {
+            itemList = await RejectionService.GetItemsAsync(
+                fromDate,
+                toDate,
+                "Sales",
+                selectedParty);
+        }
+        else if (reportType == 1)
+        {
+            itemList = await RejectionService.GetItemsAsync(
+                fromDate,
+                toDate,
+                "Labour",
+                selectedParty);
+        }
+        else if (reportType == 2)
+        {
+            itemList = await RejectionService.GetItemsAsync(
+            fromDate,
+            toDate,
+            "Sub Contract",
+            selectedParty);
+        }
+        else if (reportType == 3)
+        {
+            itemList = await RejectionService.GetItemsAsync(
+            fromDate,
+            toDate,
+            "Purchase",
+            selectedParty);
+        }
+
+        StateHasChanged();
+    }
+
+    private async Task LoadReport()
+    {
+        isLoading = true;
+
+        try
+        {
+            reportList = await RejectionService.GetRejectionAnalysisAsync(
+                reportType,
+                fromDate,
+                toDate,
+                selectedParty,
+                selectedItem);
+
+            long sl = 1;
+            foreach (var item in reportList)
+            {
+                item.SlNo = sl++;
+            }
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private List<PageHeader.BreadcrumbItem> PoBreadcrumbs = new()
+    {
+        new PageHeader.BreadcrumbItem { Text = "Report" },
+        new PageHeader.BreadcrumbItem { Text = "Rejection Analysis", IsLast = true }
+    };
+
+    private async Task ExportExcel()
+    {
+        if (!reportList.Any())
+        {
+            await JS.InvokeVoidAsync("alert", "No records found.");
+        }
+    }
+
+    // FILTERED DATA
+    private IEnumerable<RejectionVM> FilteredReportList =>
+        reportList
+            .Where(x =>
+                (string.IsNullOrWhiteSpace(selectedIssuedTo)
+                    || x.PartyName == selectedIssuedTo))
+            .Where(x =>
+                string.IsNullOrWhiteSpace(searchText)
+                || (x.PartyName?.Contains(searchText, StringComparison.OrdinalIgnoreCase) ?? false)
+                || (x.PartNo?.Contains(searchText, StringComparison.OrdinalIgnoreCase) ?? false)
+                || (x.PartName?.Contains(searchText, StringComparison.OrdinalIgnoreCase) ?? false)
+            );
+
+    // EXPORT
+    private async Task ExportToExcel()
+    {
+        try
+        {
+            isProcessing = true;
+
+            if (!FilteredReportList.Any())
+            {
+                await _JS.InvokeVoidAsync("alert", "No records available to export.");
+                return;
+            }
+
+            string[] headers =
+            {
+                "SlNo",
+                "Party Name",
+                "Part No",
+                "Part Name",
+                "Quantity",
+                "Quantity Rejected",
+                "Quantity Reworked"
+            };
+
+            var exportData = FilteredReportList.Select(x => new
+            {
+                x.SlNo,
+               // IssueDate = x.TCIssueDate.ToString("dd-MM-yyyy"),
+                x.PartyName,
+                x.PartNo,
+                x.PartName,
+                x.Quantity,
+                x.QuantityRejected,
+                x.QuantityReworked
+            }).ToList<object>();
+
+            var fileBytes = await excelTemplateService.CreateTemplateAsync(
+                "Rejection Analysis",
+                headers,
+                exportData
+            );
+
+            var base64 = Convert.ToBase64String(fileBytes);
+
+            await _JS.InvokeVoidAsync(
+                "downloadExcelFile",
+                base64,
+                $"RejectionAnalysis_{DateTime.Now:ddMMyyyyHHmmss}.xlsx"
+            );
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+    private async Task OnItemChanged()
+    {
+        await LoadReport();
+    }
+}

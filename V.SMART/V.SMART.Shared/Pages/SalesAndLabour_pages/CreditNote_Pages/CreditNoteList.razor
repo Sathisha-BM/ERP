@@ -556,7 +556,7 @@ else if (!CanView)
                 currentPage = 1;
             }
             await LoadAllCreditNotes();
-           // await LoadColumnPreferences(UserName);
+            await LoadColumnPreferences(UserName);
 
         }
         catch (Exception ex)
@@ -671,6 +671,29 @@ else if (!CanView)
         catch (Exception ex)
         {
             await LoggingService.LogDeveloperError(ex, "An error occurred while handling the CreditNoteList HandleColumnChange() Method");
+        }
+    }
+
+    private async Task LoadColumnPreferences(string UserName)
+    {
+        try
+        {
+            var saved = await PreferenceService.LoadPreferencesAsync(ScreenName, UserName);
+
+            if (saved != null && saved.Any())
+            {
+                foreach (var col in Columns)
+                {
+                    var match = saved.FirstOrDefault(x => x.Field == col.Field);
+                    if (match != null)
+                        col.IsVisible = match.IsVisible;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error loading column preferences for Debit Note List");
+            await _JS.ToastrError("Failed to load column preferences.");
         }
     }
 

@@ -1,5 +1,5 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<Report ScriptLanguage="CSharp" DoublePass="true" ReportInfo.Created="01/12/2026 17:47:30" ReportInfo.Modified="05/27/2026 12:50:38" ReportInfo.CreatorVersion="2026.2.0.0">
+<Report ScriptLanguage="CSharp" DoublePass="true" ReportInfo.Created="01/12/2026 17:47:30" ReportInfo.Modified="06/03/2026 16:10:17" ReportInfo.CreatorVersion="2026.2.0.0">
   <ScriptText>using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -73,7 +73,7 @@ namespace FastReport
 }
 </ScriptText>
   <Dictionary>
-    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlqM7gJFg/iaLrqMhRfGy5lGjEIPeALEFg52RYKBTjJtT10Mrc9Q3rpVFcwOkmfxvPlYxCWNMgDJFPFWrVeZrdrjsuUSlBL/yi8OObaNIRJ3jZJi/tos6iJcNo8Q58S9uHRxh6pe8Ot5LiBpkzA+fXpzy6dg5cRbNJnSp30WEIl5xSZch2owhsgB2fml4MrXUps9TsNmHK1f42pxl83GydvkjNLFa8tfLd5NU+OR5NcprEI4CmzYJxKjBSTI4K85UYD">
+    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlqM7gJFg/iaLrqMhRfGy5lGjEIPeALEFg52RYKBTjJtT10Mrc9Q3rpVFcwOkmfxvPlYxCWNMgDJFPFWrVeZrdrjsuUSlBL/yi8OObaNIRJ3jZJi/tos6iJcNo8Q58S9uHRxh6pe8Ot5LiBpkzA+fXpzy6dg5cRbNJnSp30WEIl5xSZch2owhsgB2fml4MrXUps9TsNmHK1f42pxl83GydvkjNLFa8tfLd5NU+OR5NcprF3XZcP2OP35TcFKo+/F6X+">
       <ProcedureDataSource Name="Sp_Print_CompanyDetails" DataType="System.Int32" Enabled="true" TableName="Sp_Print_CompanyDetails" SelectCommand="Sp_Print_CompanyDetails">
         <Column Name="CompanyName" DataType="System.String"/>
         <Column Name="RegisteredAddress" DataType="System.String"/>
@@ -210,7 +210,7 @@ namespace FastReport
       <TextObject Name="Text234" Left="607.44" Top="3.78" Width="102.1" Height="18.9" Text="[CopyName]" Font="Calibri, 11pt, style=Bold"/>
     </ReportTitleBand>
     <PageHeaderBand Name="PageHeader1" Top="120.02" Width="718.2">
-      <ChildBand Name="Child1" Top="123.22" Width="718.2" Height="146.66" Border.Lines="Top, Bottom">
+      <ChildBand Name="Child1" Top="123.22" Width="718.2" Height="146.66" Border.Lines="Top, Bottom" CanGrow="true">
         <TextObject Name="Text27" Left="364.25" Top="3" Width="123.64" Height="18.9" Text="Credit Note No." Padding="0, 0, 0, 0" Font="Calibri, 11pt, style=Bold"/>
         <TextObject Name="txtInvNo" Left="511.64" Top="3" Width="205.87" Height="18.9" Text="[Sp_Print_CREDITNOTE.CreditNo]" Padding="0, 0, 0, 0" Font="Calibri, 11pt"/>
         <TextObject Name="Text28" Left="364.19" Top="39.39" Width="123.01" Height="18.9" Text="Credit Note Date" Padding="0, 0, 0, 0" Font="Calibri, 11pt, style=Bold"/>
@@ -224,7 +224,7 @@ namespace FastReport
         <TextObject Name="Text134" Left="491.68" Top="80.35" Width="13.23" Height="15.12" Text=":" Font="Arial, 11pt, style=Bold"/>
         <TextObject Name="Text135" Left="491.79" Top="119.9" Width="13.23" Height="15.12" Text=":" Font="Arial, 11pt, style=Bold"/>
         <TextObject Name="Text4" Left="0.79" Top="0.36" Width="355.71" Height="15.86" Text="To Customer Details:" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 11pt, style=Bold"/>
-        <TextObject Name="txtCustAdd" Left="72.66" Top="38.26" Width="286.59" Height="55.2" Text="[Sp_Print_CREDITNOTE.CustAddr]" Padding="0, 0, 0, 0" Font="Calibri, 10pt"/>
+        <TextObject Name="txtCustAdd" Left="72.66" Top="38.26" Width="286.59" Height="55.2" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_CREDITNOTE.CustAddr]" Padding="0, 0, 0, 0" Font="Calibri, 10pt"/>
         <TextObject Name="Text5" Left="0.05" Top="18.09" Width="45.36" Height="20.79" Text="Name" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 11pt, style=Bold"/>
         <TextObject Name="txtCustName" Left="72.66" Top="18.09" Width="285.83" Height="18.9" Text="[Sp_Print_CREDITNOTE.CustName]" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 10pt"/>
         <TextObject Name="Text177" Left="-1.5" Top="39.5" Width="60.48" Height="18.9" Text="Address" VertAlign="Center" Font="Calibri, 11pt, style=Bold"/>
@@ -232,15 +232,18 @@ namespace FastReport
         <TextObject Name="Text192" Left="58.98" Top="39.5" Width="11.34" Height="15.12" Text=":" Font="Arial, 10pt, style=Bold"/>
         <TextObject Name="Text10" Left="0.34" Top="97" Width="43.47" Height="18.9" Text="GSTIN" Padding="0, 0, 0, 0" Font="Calibri, 11pt, style=Bold"/>
         <TextObject Name="Text9" Left="216.97" Top="95.09" Width="72.59" Height="18.9" Text="State Code" Padding="0, 0, 0, 0" Font="Calibri, 11pt, style=Bold"/>
-        <TextObject Name="Text144" Left="290.45" Top="95.2" Width="13.23" Height="15.12" Text=":" Font="Arial, 10pt, style=Bold"/>
+        <TextObject Name="Text144" Left="304.89" Top="95.2" Width="13.23" Height="15.12" Text=":" Font="Arial, 10pt, style=Bold"/>
         <TextObject Name="Text11" Left="1.12" Top="118.49" Width="32.13" Height="18.9" Text="PAN" Padding="0, 0, 0, 0" Font="Calibri, 11pt, style=Bold"/>
-        <TextObject Name="Text146" Left="58.1" Top="118.59" Width="13.23" Height="15.12" Text=":" Font="Arial, 10pt, style=Bold"/>
+        <TextObject Name="Text146" Left="60.38" Top="118.59" Width="13.23" Height="15.12" Text=":" Font="Arial, 10pt, style=Bold"/>
         <TextObject Name="Text182" Left="214.89" Top="117.38" Width="96.4" Height="18.9" Text="Supplier Code" VertAlign="Center" Font="Calibri, 11pt, style=Bold"/>
-        <TextObject Name="Text212" Left="303.24" Top="117.73" Width="13.23" Height="15.12" Text=":" Font="Arial, 10pt, style=Bold"/>
+        <TextObject Name="Text212" Left="305.52" Top="117.73" Width="13.23" Height="15.12" Text=":" Font="Arial, 10pt, style=Bold"/>
         <LineObject Name="Line27" Left="0.77" Top="137.74" Width="716.46"/>
         <TextObject Name="Text213" Left="62.29" Top="96.35" Width="11.34" Height="15.12" Text=":" Font="Arial, 10pt, style=Bold"/>
         <LineObject Name="Line29" Left="-1.14" Top="16.56" Width="361.8"/>
-        <LineObject Name="Line3" Left="361.88" Top="1.25" Height="137.41"/>
+        <LineObject Name="Line3" Left="361.88" Top="1.25" Height="137.41" CanGrow="true" GrowToBottom="true"/>
+        <TextObject Name="Text245" Left="77.11" Top="96.77" Width="137.65" Height="18.9" Text="[Sp_Print_CREDITNOTE.GSTNo]" Font="Calibri, 10pt"/>
+        <TextObject Name="Text246" Left="77.09" Top="116.43" Width="137.62" Height="18.9" Text="[Sp_Print_CREDITNOTE.PANNo]" Font="Calibri, 10pt"/>
+        <TextObject Name="Text247" Left="322.06" Top="93.74" Width="36.74" Height="18.9" Text="[Sp_Print_CREDITNOTE.StateId]" Font="Calibri, 10pt"/>
       </ChildBand>
     </PageHeaderBand>
     <ColumnHeaderBand Name="ColumnHeader1" Top="273.08" Width="718.2" Height="35.82" Guides="24.57">
@@ -390,7 +393,7 @@ namespace FastReport
       <LineObject Name="Line34" Left="346.83" Top="53.68" Height="149.09"/>
       <TextObject Name="Text238" Left="83.67" Top="130.82" Width="261.45" Height="18.9" Text="[Sp_Print_CREDITNOTE.IRNNo]" Format="Date" Format.Format="d" Font="Calibri, 10pt"/>
       <TextObject Name="Text239" Left="128.09" Top="35.62" Width="346.84" Height="15.48" Anchor="Left" Text="[RupeesToWords([Sp_Print_CREDITNOTE.GrandTotal])]" Font="Calibri, 10pt"/>
-      <BarcodeObject Name="Barcode1" Left="351.16" Top="57.77" Width="123" Height="141.61" AutoSize="false" Expression="[Sp_Print_CREDITNOTE.SignedInvoiceQrCode]" Text="" ShowText="false" Barcode="QR Code" Barcode.ErrorCorrection="L" Barcode.Encoding="UTF8" Barcode.QuietZone="true" Barcode.ShowMarker="true" Barcode.Shape="Rectangle" Barcode.UseThinModules="false" Barcode.Angle="0"/>
+      <BarcodeObject Name="Barcode1" Left="351.16" Top="57.77" Width="123" Height="141.61" AutoSize="false" Expression="[Sp_Print_CREDITNOTE.SignedInvoiceQrCode]" Text="" ShowText="false" Barcode="QR Code" Barcode.ErrorCorrection="L" Barcode.Encoding="UTF8" Barcode.QuietZone="true" Barcode.ShowMarker="false" Barcode.Shape="Rectangle" Barcode.UseThinModules="false" Barcode.Angle="0"/>
       <ChildBand Name="Child3" Top="547.36" Width="718.2" Height="105.5" Border.Lines="Top" CanGrow="true" CanShrink="true" PrintOnBottom="true">
         <TextObject Name="Text49" Left="421.14" Top="77.02" Width="298.6" Height="18.9" Text="Authorised Signatory" HorzAlign="Center" VertAlign="Center" Font="Calibri, 11pt, style=Bold"/>
         <TextObject Name="txtFor" Left="442.59" Top="10.21" Width="274.1" Height="18.9" Text="[Sp_Print_CompanyDetails.CompanyName]" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>

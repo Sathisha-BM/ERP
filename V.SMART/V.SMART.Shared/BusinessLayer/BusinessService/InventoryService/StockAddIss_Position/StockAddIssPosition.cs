@@ -16,6 +16,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using Microsoft.Data.SqlClient;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.InventoryService.StockAddIss_Position
 {
@@ -29,6 +31,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InventoryService.StockAdd
         private readonly IStockManagerService _stockManager;
 
         private readonly IStockManagerService _stockManagerService;
+        private readonly IReportExecutor _reportExecutor;
 
         public StockAddIssPosition(
             IUnitOfWork unitOfWork,
@@ -37,7 +40,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InventoryService.StockAdd
             IStockManagerService stockManagerService,
             ILoggingService logs,
             IMapper mapper,
-            IStockManagerService stockManager)
+            IStockManagerService stockManager, IReportExecutor reportExecutor)
         {
             _unitOfWork = unitOfWork;
             _commonService = commonService;
@@ -46,6 +49,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InventoryService.StockAdd
             _logs = logs;
             _mapper = mapper;
             _stockManager = stockManager;
+            _reportExecutor = reportExecutor;
         }
 
 
@@ -69,33 +73,31 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InventoryService.StockAdd
         {
             try
             {
-                IQueryable<StockAdd> query = _unitOfWork.StockAdds
-                                            .GetQueryable()
-                                            .AsNoTracking()
-                                            .AsSplitQuery()
-                                            .Include(s => s.Item)
-                                            .ThenInclude(i => i.Category);
+                var query = _unitOfWork.StockAdds
+                    .GetQueryable()
+                    .AsNoTracking();
 
                 if (storeId.HasValue && storeId.Value > 0)
                     query = query.Where(s => s.StoreId == storeId.Value);
 
-                var categories = await query
-                    .Select(s => new Category
+                return await query
+                    .GroupBy(s => new
                     {
-                        CategoryCode = s.Item.Category.CategoryCode,
-                        CategoryName = s.Item.Category.CategoryName
+                        s.Item.Category.CategoryCode,
+                        s.Item.Category.CategoryName
                     })
-                    .Distinct()
-                    .OrderBy(c => c.CategoryName)
+                    .Select(g => new Category
+                    {
+                        CategoryCode = g.Key.CategoryCode,
+                        CategoryName = g.Key.CategoryName
+                    })
+                    .OrderBy(x => x.CategoryName)
                     .ToListAsync();
-
-                return categories;
-
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex, $"GetAllActiveCategoriesAsync ");
-                return null;
+                await _logs.LogDeveloperError(ex, "GetAllActiveCategoriesAsync");
+                return new List<Category>();
             }
         }
 
@@ -104,38 +106,34 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InventoryService.StockAdd
         {
             try
             {
-                IQueryable<StockAdd> query = _unitOfWork.StockAdds
-                                            .GetQueryable()
-                                            .AsNoTracking()
-                                            .AsSplitQuery()
-                                            .Include(s => s.Item)
-                                            .ThenInclude(i => i.Category);
+                var query = _unitOfWork.StockAdds
+                    .GetQueryable()
+                    .AsNoTracking();
 
-                if (storeid.HasValue && storeid > 0)
+                if (storeid.HasValue && storeid.Value > 0)
                     query = query.Where(s => s.StoreId == storeid.Value);
 
-
-                if (categorycode.HasValue && categorycode > 0)
+                if (categorycode.HasValue && categorycode.Value > 0)
                     query = query.Where(s => s.Item.CategoryCode == categorycode.Value);
 
-                var items = await query
+                return await query
                     .Select(s => new ItemVM
                     {
-                        ItemId = s.Item.ItemId,
+                        ItemId = s.ItemId,
                         ItemCode = s.Item.ItemCode,
                         ItemName = s.Item.ItemName
                     })
                     .Distinct()
                     .OrderBy(i => i.ItemCode)
                     .ToListAsync();
-
-                return items;
-
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex, $"GetStockFromSelectedCategoryAsync Category({categorycode})");
-                return null;
+                await _logs.LogDeveloperError(
+                    ex,
+                    $"GetStockItemsAsync Store({storeid}) Category({categorycode})");
+
+                return new List<ItemVM>();
             }
         }
 
@@ -175,6 +173,29 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InventoryService.StockAdd
 
         }
 
+        public async Task<List<StockPositionSummaryVM>> GetStockSummaryAsync(
+                                int storeId,
+                                int categoryCode,
+                                int itemId, bool IsDetailsView)
+        {
+            try
+            {
+                var result = await _reportExecutor.ExecuteAsync<StockPositionSummaryVM>(
+                            "SP_StockPositionSummary",
+                            new SqlParameter("@StoreId", storeId),
+                            new SqlParameter("@CategoryCode", categoryCode),
+                            new SqlParameter("@ItemId", itemId),
+                            new SqlParameter("@IsDetailsView", IsDetailsView)
+                        );
+
+                return result?.ToList() ?? new List<StockPositionSummaryVM>();
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"GetStockFromSelectedCategoryAsync)");
+                return null;
+            }
+        }
 
 
 

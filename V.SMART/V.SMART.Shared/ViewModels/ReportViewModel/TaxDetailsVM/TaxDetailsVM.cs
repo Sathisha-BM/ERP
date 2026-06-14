@@ -18,6 +18,8 @@ namespace IQSMART.Shared.ViewModels.ReportViewModel.TaxDetailsReportViewModel
         public string? GSTNo { get; set; }
 
         // ================= INVOICE =================
+
+        public int? InvId { get; set; }
         public string? InvNo { get; set; }
         public DateTime? InvDate { get; set; }
 

@@ -71,6 +71,7 @@
     <Folder Include="BusinessLayer\BusinessService\IBusinessService\IServiceBillService\" />
     <Folder Include="BusinessLayer\BusinessService\ReportService\History_Service\" />
     <Folder Include="BusinessLayer\BusinessService\ReportService\IssueSummaryService\" />
+    <Folder Include="BusinessLayer\BusinessService\ReportService\ProductionRptService\" />
     <Folder Include="BusinessLayer\BusinessService\ReportService\TaxDetailsService\" />
     <Folder Include="BusinessLayer\BusinessService\ServiceBillService\" />
     <Folder Include="Data\Inspection\DefectInfo\" />

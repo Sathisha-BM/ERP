@@ -1,5 +1,5 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<Report ScriptLanguage="CSharp" DoublePass="true" ReportInfo.Created="01/12/2026 17:47:30" ReportInfo.Modified="05/27/2026 12:04:40" ReportInfo.CreatorVersion="2026.1.0.0">
+<Report ScriptLanguage="CSharp" DoublePass="true" ReportInfo.Created="01/12/2026 17:47:30" ReportInfo.Modified="06/11/2026 16:09:14" ReportInfo.CreatorVersion="2026.1.0.0">
   <ScriptText>using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -72,7 +72,7 @@ namespace FastReport
 }
 </ScriptText>
   <Dictionary>
-    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlqM7gJFg/iaLrqMhRfGy5lGpOa/+btLFV0xSLlkoVM4TvWo/fQ93r8jTbiKBdu/v7tNmm+j+B91GTBxeUyoUqC+OJgmhA/CBo9kBk4Ksklh46r74lFNGiF82JUzHezpjt588bbUooG9oMeeoVIUMYtst9SgHOS8Yay85A7XJpZog3NSAT/IQ+sSrXbnFNgiNe8wCK25W8jd8R8/HmDhyMuSJq2bHu7KCTXLIOK7c1V4Yk=">
+    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlqM7gJFg/iaLrqMhRfGy5lGpOa/+btLFV0xSLlkoVM4TvWo/fQ93r8jTbiKBdu/v7tNmm+j+B91GTBxeUyoUqC+OJgmhA/CBo9kBk4Ksklh46r74lFNGiF82JUzHezpjt588bbUooG9oMeeoVIUMYtst9SgHOS8Yay85A7XJpZog3NSAT/IQ+sSrXbnFNgiNe8wCK25W8jd8R8/HmDhyMuSIrb444ED4i0ISjSUYg7YKk=">
       <ProcedureDataSource Name="Sp_Print_CompanyDetails" DataType="System.Int32" Enabled="true" TableName="Sp_Print_CompanyDetails" SelectCommand="Sp_Print_CompanyDetails">
         <Column Name="CompanyName" DataType="System.String"/>
         <Column Name="RegisteredAddress" DataType="System.String"/>
@@ -212,8 +212,8 @@ namespace FastReport
       <TextObject Name="txtAdd" Left="104.4" Top="31.8" Width="510.3" Height="85.05" Text="[Sp_Print_CompanyDetails.RegisteredAddress]" HorzAlign="Center" Font="Calibri, 11pt"/>
       <TextObject Left="129.05" Top="113.84" Width="57.37" Height="18.9" Tag="GSTIN" Text="GSTIN" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 14pt, style=Bold"/>
       <TextObject Name="Text1" Left="397.25" Top="114.18" Width="42.7" Height="18.9" Text="PAN" Padding="0, 0, 0, 0" HorzAlign="Right" VertAlign="Center" Font="Calibri, 14pt, style=Bold"/>
-      <TextObject Name="txtGstin" Left="207.1" Top="114.18" Width="151.2" Height="18.9" Tag="GSTIN" Text="[Sp_Print_CompanyDetails.GSTIN]" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 14pt"/>
-      <TextObject Name="txtPan" Left="457.95" Top="114.18" Width="109.62" Height="18.9" Text="[Sp_Print_CompanyDetails.PAN]" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 14pt"/>
+      <TextObject Name="txtGstin" Left="207.1" Top="114.18" Width="170.8" Height="18.9" Tag="GSTIN" Text="[Sp_Print_CompanyDetails.GSTIN]" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 14pt"/>
+      <TextObject Name="txtPan" Left="457.95" Top="114.18" Width="146.86" Height="18.9" Text="[Sp_Print_CompanyDetails.PAN]" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 14pt"/>
       <PictureObject Name="Logo" Left="3" Top="7.45" Width="90.6" Height="76.6" DataColumn="Sp_Print_CompanyDetails.LogoPath" SizeMode="StretchImage"/>
       <PictureObject Name="IsoLogo" Left="619.7" Top="4.34" Width="90.6" Height="84.6" DataColumn="Sp_Print_CompanyDetails.IsoLogoPath" SizeMode="StretchImage"/>
       <TextObject Name="Text185" Left="190" Top="113.84" Width="11.5" Height="18.9" Text=":" Font="Calibri, 11.25pt, style=Bold"/>
@@ -251,8 +251,8 @@ namespace FastReport
         <TextObject Name="Text176" Left="475.3" Top="60.5" Width="11.5" Height="18.9" Text=":" Font="Calibri, 11.25pt, style=Bold"/>
         <LineObject Name="Line1" Left="360.88" Top="116.85" Height="-116.59"/>
         <ChildBand Name="Child1" Top="286.82" Width="718.2" Height="140.54" Border.Lines="Top, Bottom">
-          <TextObject Name="txtVendGstin" Left="75.76" Top="121.16" Width="134.08" Height="17.01" Text="[Sp_Print_PurchasePo.GSTNo]" Padding="0, 0, 0, 0" Font="Calibri, 11pt"/>
-          <TextObject Name="Text75" Left="1.8" Top="121.16" Width="58.14" Height="17.01" Text="GSTIN" Padding="0, 0, 0, 0" Font="Calibri, 11pt, style=Bold"/>
+          <TextObject Name="txtVendGstin" Left="61.76" Top="121.16" Width="148.78" Height="17.01" Text="[Sp_Print_PurchasePo.GSTNo]" Padding="0, 0, 0, 0" Font="Calibri, 11pt"/>
+          <TextObject Name="Text75" Left="1.8" Top="121.16" Width="46.38" Height="17.01" Text="GSTIN" Padding="0, 0, 0, 0" Font="Calibri, 11pt, style=Bold"/>
           <TextObject Name="txtVendPan" Left="262.97" Top="121.16" Width="95.5" Height="17.01" Text="[Sp_Print_PurchasePo.PANNo]" Padding="0, 0, 0, 0" Font="Calibri, 11pt"/>
           <TextObject Name="Text77" Left="214.01" Top="121.16" Width="33.8" Height="17.01" Text="PAN" Padding="0, 0, 0, 0" Font="Calibri, 11pt, style=Bold"/>
           <TextObject Name="Text79" Left="1.8" Top="102.37" Width="100.17" Height="17.01" Text="Contact Person" Padding="0, 0, 0, 0" Font="Calibri, 11pt, style=Bold"/>
@@ -264,21 +264,21 @@ namespace FastReport
           <LineObject Name="Line2" Left="361.1" Top="-1.89" Height="141.75"/>
           <TextObject Name="Text160" Left="359.1" Top="24.9" Width="35.91" Height="18.9" Text="M/s:" Padding="0, 0, 0, 0" Font="Calibri, 11pt, style=Bold"/>
           <TextObject Name="Text157" Left="393.89" Top="103.51" Width="100.17" Height="17.01" Text="Contact Person" Padding="0, 0, 0, 0" Font="Calibri, 11pt, style=Bold"/>
-          <TextObject Name="Text154" Left="393.89" Top="122.3" Width="43.14" Height="17.01" Text="GSTIN" Padding="0, 0, 0, 0" Font="Calibri, 11pt, style=Bold"/>
-          <TextObject Name="Text156" Left="579.1" Top="122.3" Width="32.8" Height="17.01" Text="PAN" Padding="0, 0, 0, 0" Font="Calibri, 11pt, style=Bold"/>
+          <TextObject Name="Text154" Left="367.89" Top="122.3" Width="43.14" Height="17.01" Text="GSTIN" Padding="0, 0, 0, 0" Font="Calibri, 11pt, style=Bold"/>
+          <TextObject Name="Text156" Left="574.1" Top="122.3" Width="32.8" Height="17.01" Text="PAN" Padding="0, 0, 0, 0" Font="Calibri, 11pt, style=Bold"/>
           <TextObject Name="Text177" Left="496.07" Top="104.39" Width="11.5" Height="16.9" Text=":" Font="Calibri, 11.25pt, style=Bold"/>
-          <TextObject Name="Text178" Left="439.26" Top="122.18" Width="11.5" Height="16.9" Text=":" Font="Calibri, 11.25pt, style=Bold"/>
-          <TextObject Name="Text179" Left="614.36" Top="122.18" Width="9.5" Height="16.9" Text=":" Font="Calibri, 11.25pt, style=Bold"/>
+          <TextObject Name="Text178" Left="413.26" Top="122.18" Width="11.5" Height="16.9" Text=":" Font="Calibri, 11.25pt, style=Bold"/>
+          <TextObject Name="Text179" Left="609.36" Top="122.18" Width="9.5" Height="16.9" Text=":" Font="Calibri, 11.25pt, style=Bold"/>
           <TextObject Name="Text180" Left="104.86" Top="102.39" Width="11.5" Height="17.9" Text=":" Font="Calibri, 11.25pt, style=Bold"/>
-          <TextObject Name="Text181" Left="63.27" Top="121.29" Width="9.5" Height="17.9" Text=":" Font="Calibri, 11.25pt, style=Bold"/>
+          <TextObject Name="Text181" Left="50.27" Top="121.29" Width="9.5" Height="17.9" Text=":" Font="Calibri, 11.25pt, style=Bold"/>
           <TextObject Name="Text182" Left="250.15" Top="121.29" Width="10.5" Height="16.9" Text=":" Font="Calibri, 11.25pt, style=Bold"/>
           <LineObject Name="Line3" Top="20.9" Width="716.65"/>
           <TextObject Name="Text188" Left="396.07" Top="25.55" Width="320.73" Height="18.67" Text="[Sp_Print_PurchasePo.AltVendName]" Font="Calibri, 11pt, style=Bold"/>
           <TextObject Name="Text189" Left="395.09" Top="44.23" Width="320.73" Height="52.97" Text="[Sp_Print_PurchasePo.AltVendAdd]" Font="Calibri, 11pt"/>
           <TextObject Name="Text190" Left="506.09" Top="105.16" Width="207.05" Height="18.67" Text="[Sp_Print_PurchasePo.AltContact]" Font="Calibri, 11pt"/>
-          <TextObject Name="Text191" Left="454.05" Top="121.87" Width="122.77" Height="18.67" Text="[Sp_Print_PurchasePo.AltGst]" Font="Arial, 10pt"/>
-          <TextObject Name="Text192" Left="625.06" Top="121.87" Width="94.35" Height="18.67" Text="[Sp_Print_PurchasePo.AltGst]" Font="Arial, 10pt"/>
+          <TextObject Name="Text191" Left="428.05" Top="121.87" Width="144.33" Height="18.67" Text="[Sp_Print_PurchasePo.AltGst]" Font="Calibri, 11pt"/>
           <TextObject Name="Text193" Left="118.92" Top="101.23" Width="237.84" Height="18.67" Text="[Sp_Print_PurchasePo.ContactPerson]" Font="Calibri, 11pt"/>
+          <TextObject Name="Text194" Left="618.18" Top="121.87" Width="99.25" Height="18.67" Text="[Sp_Print_PurchasePo.AltPan]" Font="Calibri, 11pt"/>
         </ChildBand>
       </ChildBand>
     </PageHeaderBand>

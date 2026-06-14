@@ -18,8 +18,8 @@
          ButtonBootstrapStyle="@(confirmation != "Export" ? "btn-danger" : btnColor)"
          ButtonText="@(confirmation != "Export" ? "Delete" : btnText)"
          Title="@(confirmation != "Export"
-                                                                            ? "Are you sure you want to delete this Labour Dc In_Out?"
-                                                                            : ModalTitle)">
+        ? "Are you sure you want to delete this Labour Dc In_Out?"
+        : ModalTitle)">
 </BsModal>
 
 @if (isProcessing)
@@ -126,7 +126,7 @@ else
 
                                         <!-- ALL -->
                                         <button type="button" class="list-group-item list-group-item-action small
-                                                                                     @(SelectedCustomer?.CustId == 0 ? "bg-info bg-opacity-25 border-info" : "")"
+                                                                                             @(SelectedCustomer?.CustId == 0 ? "bg-info bg-opacity-25 border-info" : "")"
                                                 @onclick="() => SelectCustomer(AllCustomer)">
                                             ALL
                                         </button>
@@ -136,7 +136,7 @@ else
                                         {
                                             <button type="button"
                                                     class="list-group-item list-group-item-action small
-                                                                                                                @(SelectedCustomer?.CustId == customer.CustId ? "bg-info bg-opacity-25 border-info" : "")"
+                                                                                                                            @(SelectedCustomer?.CustId == customer.CustId ? "bg-info bg-opacity-25 border-info" : "")"
                                                     @onclick="() => SelectCustomer(customer)">
 
                                                 @customer.CustName
@@ -160,7 +160,7 @@ else
                                         <!-- ALL -->
                                         <button type="button"
                                                 class="list-group-item list-group-item-action small
-                                                                                        @(SelectedSupplier?.VendorCode == 0 ? "bg-info bg-opacity-25 border-info" : "")"
+                                                                                                @(SelectedSupplier?.VendorCode == 0 ? "bg-info bg-opacity-25 border-info" : "")"
                                                 @onclick="() => SelectSupplier(AllVendor)">
                                             ALL
                                         </button>
@@ -170,7 +170,7 @@ else
                                         {
                                             <button type="button"
                                                     class="list-group-item list-group-item-action small
-                                                                                                                @(SelectedSupplier?.VendorCode == supplier.VendorCode ? "bg-info bg-opacity-25 border-info" : "")"
+                                                                                                                            @(SelectedSupplier?.VendorCode == supplier.VendorCode ? "bg-info bg-opacity-25 border-info" : "")"
                                                     @onclick="() => SelectSupplier(supplier)">
 
                                                 @supplier.VendorName
@@ -206,7 +206,7 @@ else
                                     <!-- ALL -->
                                     <button type="button"
                                             class="list-group-item list-group-item-action small
-                                                                        @(SelectedItem?.ItemId == 0 ? "bg-info bg-opacity-25 border-info" : "")"
+                                                                            @(SelectedItem?.ItemId == 0 ? "bg-info bg-opacity-25 border-info" : "")"
                                             @onclick="() => SelectItem(AllItem)">
                                         ALL
                                     </button>
@@ -216,7 +216,7 @@ else
                                     {
                                         <button type="button"
                                                 class="list-group-item list-group-item-action small
-                                                                                        @(SelectedItem?.ItemId == item.ItemId ? "bg-info bg-opacity-25 border-info" : "")"
+                                                                                                @(SelectedItem?.ItemId == item.ItemId ? "bg-info bg-opacity-25 border-info" : "")"
                                                 @onclick="() => SelectItem(item)">
 
                                             @item.ItemCode
@@ -241,7 +241,7 @@ else
 
                             <div class="card-header bg-primary-subtle text-dark">
 
-                                <div class="row g-3 align-items-center mb-3">
+                                <div class="row g-3 align-items-center mb-1">
 
                                     <!-- Title -->
                                     <div class="col-12 col-lg-3">
@@ -250,16 +250,18 @@ else
                                         </span>
                                     </div>
 
-                                    <div class="col-12 col-lg-3">
-                                        <ColumnMenu Columns="@(Topic != "SubContract" ? CustomerColumns : SupplierColumns)"
-                                                    ScreenName="@ScreenName"
-                                                    UserId="@UserName"
-                                                    MaxVisible="@int.MaxValue"
-                                                    OnChanged="HandleColumnChange" />
+                                    <div class="col-12 col-lg-2">
+                                        <div class="dropdown position-relative" style="z-index:1055;">
+                                            <ColumnMenu Columns="@(Topic != "SubContract" ? CustomerColumns : SupplierColumns)"
+                                                        ScreenName="@ScreenName"
+                                                        UserId="@UserName"
+                                                        MaxVisible="@int.MaxValue"
+                                                        OnChanged="HandleColumnChange" />
+                                        </div>
                                     </div>
 
                                     <!-- Print -->
-                                    <div class="col-12 col-lg-3">
+                                    <div class="col-12 col-lg-2 ps-3">
                                         <button class="btn btn-outline-primary w-100 text-nowrap"
                                                 @onclick="HandleExport"
                                                 title="Export Report to Excel">
@@ -324,6 +326,7 @@ else
 
                                             @if (Topic == "Sales")
                                             {
+                                               
                                                 @foreach (var row in FilteredTallyInOutCustomerData)
                                                 {
                                                     <tr>
@@ -456,7 +459,7 @@ else
                                                                     case "Process":
                                                                         @row.Process
                                                                         break;
-                                                                }
+                                                                 }
 
                                                             </td>
                                                         }
@@ -631,6 +634,7 @@ else
     public List<CustomerVM> Customers { get; set; } = new();
     public List<VendorVM> Suppliers { get; set; } = new();
     public List<ItemVM> Items { get; set; } = new();
+
     public List<LabourDcInOutTallyVM> CustomerViewTallyInOut { get; set; } = new();
     public List<SubContractDcInOutVM> SupplierViewTallyInOut { get; set; } = new();
 
@@ -836,6 +840,7 @@ else
             await LoggingService.LogDeveloperError(ex, "Error in InitializeColumns()");
         }
     }
+
     private async Task LoadCustomerColumnPreferences(string UserName)
     {
         try

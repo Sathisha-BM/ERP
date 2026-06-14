@@ -23,5 +23,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportS
         Task<List<TaxDetailsVM>> GetTaxDetailsReportAsync( int? custId, int? vendorCode, string topic, DateTime? fromDate,DateTime? toDate);
         Task<List<Customer>> GetPartiesByTopicAsync(string topic);
 
+        Task<int> GetCorrespondenceAttachmentsCountAsync(int refId, string refType);
+
     }
 }

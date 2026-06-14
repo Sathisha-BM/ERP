@@ -182,23 +182,29 @@
         ("SalesTrack",      "Sales Track"),
         ("labourTrack",     "Labour Track"),
         ("dc-inout-report", "Tally DC Inwards & Outwards"),
+        ("po-tally",        "View Po Track"),
+
     };
 
     private readonly (string Href, string Label)[] _analysis = {
         ("StockLedger",    "Stock Ledger"),
         ("StockAnalysis",  "Stock Analysis"),
-        ("ItemModificationReport", "Item Modification"),
+        ("Rejection",      "Rejection Analysis"),
+        
     };
 
     private readonly (string Href, string Label)[] _pendings = {
         ("SalesPoPending",    "PO Pending List"),
         ("Pending_Bills",  "Bills Pending List"),
         ("PendingStatements", "Pending Statements"),
+        ("labourpending", "Labour Pending Summary"),
+        ("ProductionPending", "Production Pending Summary"),
     };
 
     private readonly (string Href, string Label)[] _history = {
         ("Daybook",    "Day Book"),
-        ("ItemWiseReport",    "Item History"),
+        ("ItemWiseReport",    "Item Usage Tracking"),
+        ("ItemModificationReport", "Item Modification"),
     };
 
     private readonly (string Href, string Label)[] _utilities = {

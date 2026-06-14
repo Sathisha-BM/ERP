@@ -22,6 +22,11 @@
          Title=@ModalTitle>
 </BsModal>
 
+<MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="1200px" OnClose="CloseModal">
+    <CorrespondenceListByReference refType="Labour-Invoice" refId="@(AttachItemSelected.InvId ?? 0)"
+                                   refName="@invoiceNo" docType="Correspondence" isModelVisible="true" />
+</MasterModal>
+
 @if (isProcessing)
 {
     <ProcessingOverlay Visible="@isProcessing" Message="Please wait..." />
@@ -690,7 +695,18 @@ else
                                                                                 }
                                                     @if (IsColumnVisible("InvNo"))
                                                     {
-                                                        <td>@item.InvNo</td>
+                                                        <td>
+                                                            @item.InvNo
+                                                            <!-- Attachment Icon -->
+                                                            @if (attachmentCounts.TryGetValue(item.InvId ?? 0, out var count) && count > 0 && item.InvType=="LABOUR")
+                                                            {
+                                                                <button class="btn btn-link p-0 ms-1"
+                                                                        title="@($"This Invoice has {count} attachment(s). Click to view.")"
+                                                                        @onclick="() => OpenAttachmentButton(item.InvNo, count)">
+                                                                    <i class="bi bi-paperclip" style="font-size:15px;"></i>
+                                                                </button>
+                                                            }
+                                                            </td>
                                                     }
                                                     @if (IsColumnVisible("InvDate"))
                                                     {
@@ -1108,6 +1124,11 @@ else
     private string UserId = "";
     private bool IsAllSelected = false;
 
+    string invoiceNo = string.Empty;
+
+    private TaxDetailsVM? AttachItemSelected = null;
+    private Dictionary<int, int> attachmentCounts = new();
+
     protected override async Task OnInitializedAsync()
     {
         try
@@ -1162,7 +1183,7 @@ else
             new() { Title = "GrandTotal", Field = "GrandTotal", IsVisible = false, IsDetailColumn = false },
             new() { Title = "ACKNO", Field = "ACKNO", IsVisible = false, IsDetailColumn = false },
             new() { Title = "IRNNo", Field = "IRNNo", IsVisible = false, IsDetailColumn = false },
-            
+
             // ================= DETAIL COLUMNS =================
             new() { Title = "RefDCNo", Field = "RefDCNo", IsVisible = true, IsDetailColumn = true },
             new() { Title = "RefDcDate", Field = "RefDcDate", IsVisible = true, IsDetailColumn = true },
@@ -1180,7 +1201,7 @@ else
             new() { Title = "LineCGSTRate", Field = "LineCGSTRate", IsVisible = true, IsDetailColumn = true },
             new() { Title = "LineSGSTRate", Field = "LineSGSTRate", IsVisible = true, IsDetailColumn = true },
             new() { Title = "LineIGSTRate", Field = "LineIGSTRate", IsVisible = true, IsDetailColumn = true },
-           
+
         };
 
             await LoadColumnPreferences(UserName);
@@ -1317,6 +1338,8 @@ else
         CustomerList = new();
         VendorList = new();
 
+        FilteredData = new();
+
         FilteredCustomers = new();
         FilteredVendors = new();
 
@@ -1365,88 +1388,7 @@ else
         StateHasChanged();
     }
 
-    // private async Task OnTopicClick(string topic)
-    // {
-    //     SelectedTopic = topic;
 
-    //     TaxDetailsList = new();
-
-    //     CustomerList = new();
-    //     VendorList = new();
-
-    //     FilteredCustomers = new();
-    //     FilteredVendors = new();
-
-    //     SelectedPartyId = 0;
-
-    //     if (FromDate == null || ToDate == null)
-    //     {
-    //         await _js.ToastrWarning("Please select From Date and To Date");
-    //         return;
-    //     }
-
-    //     if (FromDate > ToDate)
-    //     {
-    //         await _js.ToastrWarning("From Date cannot be greater than To Date");
-    //         return;
-    //     }
-
-    //     if (SelectedTopic == "Sales")
-    //     {
-    //         CustomerList = await customerService.GetCustomerListAsync(
-    //             SelectedTopic,
-    //             FromDate.Value,
-    //             ToDate.Value);
-
-    //         FilteredCustomers = CustomerList.ToList();
-    //     }
-    //     else if (SelectedTopic == "Exports")
-    //     {
-    //         CustomerList = await customerService.GetCustomerListAsync(
-    //             SelectedTopic,
-    //             FromDate.Value,
-    //             ToDate.Value);
-
-    //         FilteredCustomers = CustomerList.ToList();
-    //     }
-    //     else if (SelectedTopic == "Purchase")
-    //     {
-    //         VendorList = await vendorService.GetVendorListAsync(
-    //             SelectedTopic,
-    //             FromDate.Value,
-    //             ToDate.Value);
-
-    //         FilteredVendors = VendorList.ToList();
-    //     }
-    //     // if (SelectedTopic == "Sales" || SelectedTopic == "Exports")
-    //     // {
-    //     //     CustomerList = await customerService.GetCustomerListAsync(
-    //     //         SelectedTopic,
-    //     //         FromDate.Value,
-    //     //         ToDate.Value);
-
-    //     //     FilteredCustomers = CustomerList
-    //     //         .GroupBy(x => x.CustId)
-    //     //         .Select(g => g.First())
-    //     //         .OrderBy(x => x.CustName)
-    //     //         .ToList();
-    //     // }
-    //     // else if (SelectedTopic == "Purchase")
-    //     // {
-    //     //     VendorList = await vendorService.GetVendorListAsync(
-    //     //         SelectedTopic,
-    //     //         FromDate.Value,
-    //     //         ToDate.Value);
-
-    //     //     FilteredVendors = VendorList
-    //     //         .GroupBy(x => x.VendorCode)
-    //     //         .Select(g => g.First())
-    //     //         .OrderBy(x => x.VendorName)
-    //     //         .ToList();
-    //     // }
-
-    //     StateHasChanged();
-    // }
 
     private async Task OnPartyChanged(ChangeEventArgs e)
     {
@@ -1868,76 +1810,85 @@ else
     }
 
     private async Task SelectParty(string selectedText)
-{
-    try
     {
-        partySearch = selectedText;
-
-        IsLoading = true;
-
-        TaxDetailsList = new();
-
-        // ================= ALL =================
-
-        if (selectedText == "ALL")
+        try
         {
+            partySearch = selectedText;
+
+            IsLoading = true;
+
+            TaxDetailsList = new();
+
+            // ================= ALL =================
+
+            if (selectedText == "ALL")
+            {
                 IsAllSelected = true;
                 SelectedPartyId = 0;
                 SelectedVendorCode = 0;
-            TaxDetailsList = await taxDetailsService.GetTaxDetailsReportAsync(null,null,SelectedTopic,FromDate,ToDate);
-        }
-
-        // ================= PURCHASE =================
-
-        else if (SelectedTopic == "Purchase")
-        {
-                IsAllSelected = false;
-            var vendor = VendorList
-                .FirstOrDefault(x =>
-                    x.VendorName == selectedText);
-
-            if (vendor != null)
-            {
-                SelectedVendorCode = vendor.VendorCode;
-
-                TaxDetailsList = await taxDetailsService.GetTaxDetailsReportAsync(null,SelectedVendorCode,SelectedTopic,FromDate,ToDate);
+                TaxDetailsList = await taxDetailsService.GetTaxDetailsReportAsync(null,null,SelectedTopic,FromDate,ToDate);
             }
-        }
 
-        // ================= SALES / EXPORT =================
+            // ================= PURCHASE =================
 
-        else
-        {
-                IsAllSelected = false;
-            var customer = CustomerList
-                .FirstOrDefault(x =>
-                    x.CustName == selectedText);
-
-            if (customer != null)
+            else if (SelectedTopic == "Purchase")
             {
-                SelectedPartyId = customer.CustId;
+                IsAllSelected = false;
+                var vendor = VendorList
+                    .FirstOrDefault(x =>
+                        x.VendorName == selectedText);
 
-                TaxDetailsList = await taxDetailsService.GetTaxDetailsReportAsync(SelectedPartyId,null,SelectedTopic,FromDate,ToDate);
+                if (vendor != null)
+                {
+                    SelectedVendorCode = vendor.VendorCode;
+
+                    TaxDetailsList = await taxDetailsService.GetTaxDetailsReportAsync(null,SelectedVendorCode,SelectedTopic,FromDate,ToDate);
+                }
             }
+
+            // ================= SALES / EXPORT =================
+
+            else
+            {
+                IsAllSelected = false;
+                var customer = CustomerList
+                    .FirstOrDefault(x =>
+                        x.CustName == selectedText);
+
+                if (customer != null)
+                {
+                    SelectedPartyId = customer.CustId;
+
+                    TaxDetailsList = await taxDetailsService.GetTaxDetailsReportAsync(SelectedPartyId,null,SelectedTopic,FromDate,ToDate);
+                }
+            }
+            if (TaxDetailsList != null)
+            {
+                foreach (var item in TaxDetailsList)
+                {
+                    if (item.InvId != null)
+                    {
+                        attachmentCounts[item.InvId??0] = await taxDetailsService.GetCorrespondenceAttachmentsCountAsync(item.InvId??0, "Labour-Invoice");
+                    }
+                }
+            }
+
+            ApplyDetailView();
+
+
+            IsLoading = false;
+
+            StateHasChanged();
         }
+        catch (Exception ex)
+        {
+            IsLoading = false;
 
-      
-        ApplyDetailView();
-
-
-        IsLoading = false;
-
-        StateHasChanged();
+            await _logs.LogDeveloperError(ex, "Error in SelectParty");
+        }
     }
-    catch (Exception ex)
-    {
-        IsLoading = false;
 
-        await _logs.LogDeveloperError(ex, "Error in SelectParty");
-    }
-}
 
-    
 
     private async Task DateChanged()
     {
@@ -1947,29 +1898,29 @@ else
         }
     }
 
-//     private void ApplyDetailView()
-// {
-//     if (TaxDetailsList == null)
-//         return;
+    //     private void ApplyDetailView()
+    // {
+    //     if (TaxDetailsList == null)
+    //         return;
 
-//         FilteredData = IsDetailView
-//         ? TaxDetailsList.ToList()
-//         : TaxDetailsList
-//             .GroupBy(x => new
-//             {
-//                 InvNo = x.InvNo?.Trim(),
-//                 x.InvType
-//             })
-//             .Select(g => g.First())
-//             .ToList();
+    //         FilteredData = IsDetailView
+    //         ? TaxDetailsList.ToList()
+    //         : TaxDetailsList
+    //             .GroupBy(x => new
+    //             {
+    //                 InvNo = x.InvNo?.Trim(),
+    //                 x.InvType
+    //             })
+    //             .Select(g => g.First())
+    //             .ToList();
 
-//     int slNo = 1;
+    //     int slNo = 1;
 
-//     foreach (var item in FilteredData)
-//     {
-//         item.SlNo = slNo++;
-//     }
-// }
+    //     foreach (var item in FilteredData)
+    //     {
+    //         item.SlNo = slNo++;
+    //     }
+    // }
     private void ApplyDetailView()
     {
         if (TaxDetailsList == null)
@@ -1998,6 +1949,60 @@ else
     {
         ApplyDetailView();
         await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task OpenAttachmentButton(string InvNo, int count)
+    {
+        try
+        {
+            if (String.IsNullOrEmpty(InvNo))
+            {
+                await _js.ToastrWarning("Please select Invoice");
+                return;
+            }
+
+            if (count == 0)
+            {
+                await _js.ToastrWarning("No attachments found.");
+                return;
+            }
+
+            AttachItemSelected = TaxDetailsList.FirstOrDefault(i => i.InvNo == InvNo);
+
+            if (AttachItemSelected == null)
+            {
+                await _js.ToastrError("Invoice not found.");
+                return;
+            }
+
+            MasterModalTitle = $"Attachments - {AttachItemSelected.InvNo}";
+
+            invoiceNo = AttachItemSelected.InvNo;
+
+            invoiceNo = invoiceNo.Split('/')[0];
+
+            isModalVisible = true;
+
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(ex, "OpenAttachmentButton");
+            await _js.ToastrError("Error while opening attachments.");
+        }
+    }
+    private async Task CloseModal()
+    {
+        try
+        {
+            isModalVisible = false;
+            ActiveModal = "";
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(ex, $"CloseModal failed for type: {ActiveModal}");
+            await _js.ToastrError("Failed to close modal. Please try again.");
+        }
     }
 
 }

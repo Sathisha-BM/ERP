@@ -16,6 +16,7 @@ using System.Text;
 using System.Threading.Tasks;
 using V.SMART.Shared.ViewModels.ReportViewModel.LabourStatusVM;
 using V.SMART.Shared.Data.Master.Inventory;
+using IQSMART.Shared.ViewModels.AccountsViewModel;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourServices
 {
@@ -106,5 +107,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourS
         Task<bool> ProcessSelectOption();
 
         Task<bool> IsDocumentUploaded(int labourInvoiceId);
+
+        Task<List<BillsVM>> GetBillsByCustomerAsync(int CustId, string billType);
+
+        Task<bool> UpdateMultipleTDSAmountAsync(List<BillsVM> labInvVMs);
     }
 }

@@ -157,5 +157,18 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ReportService.TaxDeatilsR
 
             return new List<Customer>();
         }
+
+        public async Task<int> GetCorrespondenceAttachmentsCountAsync(int refId, string refType)
+        {
+            try
+            {
+                return await _unitOfWork.Correspondances.GetQueryable().Where(c => c.ReferenceId == refId && c.ReferenceType == refType).CountAsync();
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error counting attachments for Invno={refId}, RefType={refType}.");
+                return 0;
+            }
+        }
     }
 }

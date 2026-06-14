@@ -54,6 +54,7 @@ using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProductionS
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPurchaseService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.IAccountReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.IAnalysisReportService;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.IPOTrack_Service;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesService.IEnquiryFesibility;
@@ -86,6 +87,7 @@ using V.SMART.Shared.BusinessLayer.BusinessService.ProductionService;
 using V.SMART.Shared.BusinessLayer.BusinessService.PurchaseService;
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.AccountReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.AnalysisReportService;
+using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.POTrack_Service;
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.TrackReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.SalesService;
 using V.SMART.Shared.BusinessLayer.BusinessService.SalesService.EnqiryFeasibility;
@@ -533,7 +535,11 @@ namespace V.SMART
             builder.Services.AddScoped<ILabourTrackReportService, LabourTrackReportService>();
             builder.Services.AddScoped<ISalesTrackReportService, SalesTrackReportService>();
             builder.Services.AddScoped<IViewTallyDCInOutTrackService, ViewTallyDCInOutTrackService>();
+            builder.Services.AddScoped<IPOTrackService, POTrackService>();
             builder.Services.AddScoped<IPoPendingServices, PoPendingServices>();
+            builder.Services.AddScoped<ILabourPendingService, LabourPendingService>();
+            builder.Services.AddScoped<IProductionPendingService, ProductionPendingService>();
+
             builder.Services.AddScoped<IItemWiseReportService, ItemWiseReportService>();
             builder.Services.AddScoped<IDaybookService, DaybookService>();
             builder.Services.AddScoped<ITaxDetailsService, TaxDetailsService>();
@@ -541,8 +547,9 @@ namespace V.SMART
             builder.Services.AddScoped<IStockLedgerReportService, StockLedgerReportService>();
             builder.Services.AddScoped<IStockAnalysisService, StockAnalysisService>();
             builder.Services.AddScoped<IItemModificationReportServices, ItemModificationReportServices>();
+            builder.Services.AddScoped<IRejectionService, RejectionService>();
 
-    
+
 
             //Accounts Service
 
@@ -559,6 +566,7 @@ namespace V.SMART
             builder.Services.AddScoped<IProfit_LossAccountService, Profit_LossAccountsService>();
             builder.Services.AddScoped<IAccountReportService, AccountReportService>();//Confirmation of accounts
             builder.Services.AddScoped<IRejectionMasterService, RejectionMasterService>();
+           
 
             // =========================
             // Blazor / UI

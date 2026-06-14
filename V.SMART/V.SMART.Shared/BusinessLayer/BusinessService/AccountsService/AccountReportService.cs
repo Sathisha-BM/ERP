@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.IAccountReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService;
+using V.SMART.Shared.Data.Master.General;
 using V.SMART.Shared.Repository;
 using V.SMART.Shared.Repository.IRepository;
 using V.SMART.Shared.Repository.IRepository.IReportRepository.ITrackReportRepository;
@@ -251,6 +252,76 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ReportService.AccountRepo
                 await _logs.LogDeveloperError(ex, "Error executing GetOpeningBalance");
 
                 return 0;
+            }
+        }
+
+        public async Task<List<CustomerVM>> GetAllCustomersAsync(string type, DateTime fromdate, DateTime todate)
+        {
+            try
+            {
+                IQueryable<Customer> query = null;
+
+                if (type == "SALES")
+                {
+                    query = _unitOfWork.MfgInvs.GetQueryable()
+                            .Where(x => x.InvDate.Date >= fromdate.Date && x.InvDate.Date <= todate.Date)
+                            .Select(x => x.Customer);
+                }
+                else if (type == "LABOUR WORK")
+                {
+                    query = _unitOfWork.LabInvs.GetQueryable()
+                            .Where(x => x.LabInvDate.Date >= fromdate.Date && x.LabInvDate.Date <= todate.Date)
+                            .Select(x => x.Customer);
+                }
+
+                if (query == null)
+                    return new List<CustomerVM>();
+
+                var customers = await query
+                    .Distinct()
+                    .ToListAsync();
+
+                return _mapper.Map<List<CustomerVM>>(customers);
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Error executing GetAllCustomersAsync");
+                return new List<CustomerVM>();
+            }
+        }
+
+        public async Task<List<VendorVM>> GetAllVendorsAsync(string type, DateTime fromdate, DateTime todate)
+        {
+            try
+            {
+                IQueryable<Vendor> query = null;
+
+                if (type == "PURCHASE")
+                {
+                    query = _unitOfWork.PurchaseInvoices.GetQueryable()
+                            .Where(x => x.InvDate.Date >= fromdate.Date && x.InvDate.Date <= todate.Date)
+                            .Select(x => x.Vendor);
+                }
+                else if (type == "SUBCONTRACT")
+                {
+                    query = _unitOfWork.SubConInvs.GetQueryable()
+                            .Where(x => x.InvDate.Date >= fromdate.Date && x.InvDate.Date <= todate.Date)
+                            .Select(x => x.Vendor);
+                }
+
+                if (query == null)
+                    return new List<VendorVM>();
+
+                var vendors = await query
+                    .Distinct()
+                    .ToListAsync();
+
+                return _mapper.Map<List<VendorVM>>(vendors);
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Error executing GetAllVendorsAsync");
+                return new List<VendorVM>();
             }
         }
     }
