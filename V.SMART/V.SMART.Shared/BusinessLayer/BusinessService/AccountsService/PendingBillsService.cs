@@ -1,6 +1,7 @@
 ﻿using DocumentFormat.OpenXml.Presentation;
 using FastReport;
 using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 
@@ -70,158 +71,23 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ReportService.TrackReport
             }
         }
 
-        //public async Task<List<PendingBillVM>> GetPendingCustomers(List<PendingBillVM> allData)
-        //{
-        //    try
-        //    {
-        //        if (allData == null || !allData.Any())
-        //            return new List<PendingBillVM>();
-
-        //        var customers = allData
-        //            .Where(x => x.BillType == "Sales" && x.Balance > 0)
-        //            .GroupBy(x => new { x.CustId, x.CustomerName })
-        //            .Select(g => new PendingBillVM
-        //            {
-        //                CustId = g.Key.CustId,
-        //                CustomerName = g.Key.CustomerName
-        //            })
-        //            .OrderBy(x => x.CustomerName)
-        //            .ToList();
-
-        //        return await Task.FromResult(customers);
-        //    }
-        //    catch (Exception)
-        //    {
-        //        throw;
-        //    }
-        //}
-
-        //public async Task<List<CustomerVM>> GetPendingCustomers(string docType)
-        //{
-        //    try
-        //    {
-        //        List<CustomerVM> customers = new List<CustomerVM>();
-
-        //        if (docType == "Sales")
-        //        {
-        //            customers = (await _unitOfWork.MfgInvs.GetAllAsync())
-        //                .Where(i =>
-        //                    i.Balance > 0 &&
-        //                    i.Customer != null
-        //                )
-        //                .GroupBy(i => new
-        //                {
-        //                    i.CustId,
-        //                    CustName = i.Customer.CustName
-        //                })
-        //                .Select(g => new CustomerVM
-        //                {
-        //                    CustId = g.Key.CustId ?? 0,
-        //                    CustName = g.Key.CustName
-        //                })
-        //                .OrderBy(x => x.CustName)
-        //                .ToList();
-        //        }
-        //        else if (docType == "Labour")
-        //        {
-        //            customers = (await _unitOfWork.LabInvs.GetAllAsync())
-        //                .Where(i =>
-        //                    i.Balance > 0 &&
-        //                    i.Customer != null
-        //                )
-        //                .GroupBy(i => new
-        //                {
-        //                    i.CustId,
-        //                    CustName = i.Customer.CustName
-        //                })
-        //                .Select(g => new CustomerVM
-        //                {
-        //                    CustId = g.Key.CustId ?? 0,
-        //                    CustName = g.Key.CustName
-        //                })
-        //                .OrderBy(x => x.CustName)
-        //                .ToList();
-        //        }
-
-        //        return customers;
-        //    }
-        //    catch (Exception)
-        //    {
-        //        throw;
-        //    }
-        //}
-
-        //    public async Task<List<PendingBillVM>> GetPendingBills(
-        // DateTime? fromDate,
-        //DateTime? toDate,
-        //List<PendingBillVM> allData,
-        //int? customerId)
-        //    {
-        //        try
-        //        {
-
-
-        //            if (allData == null || !allData.Any())
-        //                return new List<PendingBillVM>();
-
-        //            // Apply customer filter if selected
-        //            if (customerId.HasValue)
-        //            {
-        //                allData = allData
-        //                    .Where(x => x.CustId == customerId.Value)
-        //                    .ToList();
-        //            }
-
-        //            // Only pending sales bills
-        //            var result = allData
-        //                .Where(x => x.BillType == "Sales" && x.Balance > 0)
-        //                .OrderByDescending(x => x.InvDate)
-        //                .ToList();
-
-        //            return result;
-        //        }
-        //        catch (Exception)
-        //        {
-        //            throw;
-        //        }
-        //    }
-
-    //    public async Task<List<PendingBillVM>> GetPendingBills(
-    //DateTime? fromDate,
-    //DateTime? toDate,
-    //List<PendingBillVM> allData,
-    //int? customerId)
-    //    {
-    //        try
-    //        {
-    //            if (allData == null || !allData.Any())
-    //                return new List<PendingBillVM>();
-
-    //            // Apply customer filter if selected
-    //            if (customerId.HasValue)
-    //            {
-    //                allData = allData
-    //                    .Where(x => x.CustId == customerId.Value)
-    //                    .ToList();
-    //            }
-
-    //            // Only pending Sales + Labour bills
-    //            var result = allData
-    //                .Where(x =>
-    //                    (x.BillType == "Sales" || x.BillType == "Labour")
-    //                    && x.Balance > 0
-    //                )
-    //                .OrderByDescending(x => x.InvDate)
-    //                .ToList();
-
-    //            return result;
-    //        }
-    //        catch (Exception)
-    //        {
-    //            throw;
-    //        }
-    //    }
+        public async Task<int> GetCorrespondenceAttachmentsCountAsync(int refId, string refType)
+        {
+            try
+            {
+                return await _unitOfWork.Correspondances.GetQueryable()
+                    .Where(c => c.ReferenceId == refId && c.ReferenceType == refType)
+                    .CountAsync();
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error counting attachments for RefId={refId}, RefType={refType}.");
+                return 0;
+            }
+        }
     }
+
+
 }
 
 

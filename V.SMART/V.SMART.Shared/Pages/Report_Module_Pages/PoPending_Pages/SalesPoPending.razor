@@ -1,12 +1,11 @@
-﻿
-@page "/SalesPoPending"
+﻿@page "/SalesPoPending"
 @rendermode InteractiveServer
 
 @using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService
 @using IQSMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel
 
 
- @inherits BaseUserRightsComponent 
+@inherits BaseUserRightsComponent
 
 @inject IPoPendingServices PoPendingServices
 @inject IJSRuntime _JS
@@ -129,7 +128,7 @@ else
                         <div class="section-box h-100">
 
                             <label class="fw-bold mb-2">
-                                Days
+                                Due Days
                             </label>
 
                             <InputNumber class="form-control"
@@ -162,7 +161,7 @@ else
                         </div>
                     </div>
 
-                   
+
 
                 </div>
 
@@ -173,7 +172,7 @@ else
 
                         <table class="table table-bordered table-sm mb-0 align-middle" style="min-width:1900px; white-space:nowrap;">
 
-                            <thead  class="custom-blue text-center align-middle sticky-top">
+                            <thead class="custom-blue text-center align-middle sticky-top">
 
                                 <tr>
                                     <th style="width:60px;">Sl No.</th>
@@ -201,10 +200,14 @@ else
 
                             <tbody>
 
+                                @{
+                                    i = 1;
+                                }
+
                                 @foreach (var item in FilteredPoPendingDetails)
                                 {
                                     <tr>
-                                        <td>@item.SlNo</td>
+                                        <td>@i</td>
 
                                         <td>@item.Name</td>
 
@@ -261,6 +264,7 @@ else
 
 
                                     </tr>
+                                    i++;
                                 }
 
                         </tbody>
@@ -297,7 +301,7 @@ else
                                 @onclick="OnPrintPendingTrack"
                                 disabled="@isProcessing">
 
-                            @if (isProcessing)
+                    @if (isProcessing)
                             {
                                 <span>
                                     <span class="spinner-border spinner-border-sm me-1"></span>
@@ -311,10 +315,10 @@ else
                                     Export
                                 </span>
                             }
-                               
+
                         </button>
 
-                       
+
                     </div>
                 }
                 else
@@ -336,11 +340,12 @@ else
 
 
 
-@code 
+@code
 {
     protected override string ScreenName => "Po Pendings";
 
     private bool isProcessing = true;
+    int i = 0;
 
     private DateTime? FromDate = DateTime.Today.AddMonths(-1);
 
@@ -451,7 +456,7 @@ else
     {
         if (selectedType == "Sales")
         {
-            return type == "Sales"  ? "bg-primary text-white fw-bold"  : "bg-success text-white fw-bold";
+            return type == "Sales" ? "bg-primary text-white fw-bold" : "bg-success text-white fw-bold";
         }
         else
         {
@@ -473,7 +478,7 @@ else
         }
     };
 
-   
+
 
     // TYPE CHANGE
     private async Task OnTypeChanged()
@@ -544,12 +549,12 @@ else
             if (SelectedType == Sales)
             {
                 ComboList =
-                    await PoPendingServices.GetCustomerList(0,FromDate,ToDate );
+                    await PoPendingServices.GetCustomerList(0, FromDate, ToDate);
             }
             else
             {
                 ComboList =
-                    await PoPendingServices.GetVendorList(0,FromDate,ToDate);
+                    await PoPendingServices.GetVendorList(0, FromDate, ToDate);
             }
 
             StateHasChanged();
@@ -589,7 +594,7 @@ else
                 isProcessing = false;
             }
 
-           
+
             StateHasChanged();
         }
         catch (Exception ex)
@@ -604,21 +609,20 @@ else
     {
         try
         {
-            // Passed due days
-            int totalDays =
-                (DateTime.Today - dueDate.Date).Days;
+            // Number of days overdue
+            int overdueDays = (DateTime.Today - dueDate.Date).Days;
 
-            // Highlight overdue rows
-            if (totalDays >= NoOfDays && NoOfDays > 0)
+            // Highlight if overdue by NoOfDays or more
+            if (overdueDays >= NoOfDays && NoOfDays > 0)
             {
-                return "due-red";
+                return "bg-danger text-white fw-bold";
             }
 
-            return "";
+            return string.Empty;
         }
         catch
         {
-            return "";
+            return string.Empty;
         }
     }
 
@@ -630,7 +634,7 @@ else
         {
             isProcessing = true;
 
-            if (PoPendingDetailsVMs == null || !PoPendingDetailsVMs.Any())
+            if (!FilteredPoPendingDetails.Any())
             {
                 await _JS.ToastrWarning("No records available to export.");
                 return;
@@ -638,58 +642,49 @@ else
 
             string[] headers =
             {
-                "Sl No.",
-                "Customer/Vendor",
-                "PO No.",
-                "PO Date",
-                "Item Code",
-                "Item Name",
-                "Specification",
-                "UOM",
+                 "Sl No.",
+                 "Customer/Vendor",
+                 "PO No.",
+                 "PO Date",
+                 "Item Code",
+                 "Item Name",
+                 "Specification",
+                 "UOM",
                  "HSN Code",
-                "Qty",
-                "Bal Qty",
-                "Stock Qty",
-                "Due Date",
-               
-                "ROL",
-                "MOL",
-                "Type"
-            };
+                 "Qty",
+                 "Bal Qty",
+                 "Stock Qty",
+                 "Due Date",
+                 "ROL",
+                 "MOL",
+                 "Type"
+             };
 
-            var exportData = PoPendingDetailsVMs
-                .Select(x => new
-                {
-                    x.SlNo,
-                    x.Name,
-                    x.PoNo,
-                    PODate = x.PoDate.ToString("dd-MM-yyyy"),
-                    x.ItemCode,
-                    x.ItemName,
-                    x.Specification,
-                    x.UOM,
-                    x.HSNCode,
-                    x.Qty,
-                    x.BalQty,
-                    x.StockQty,
-                    DueDate = x.DueDate.ToString("dd-MM-yyyy"),
-                    x.ROL,
-                    x.MOL,
-                    x.Type
-                })
-                .ToList<object>();
+            var exportData = FilteredPoPendingDetails
+            .Select((x, index) => new
+            {
+                SlNo = index + 1,
+                x.Name,
+                x.PoNo,
+                PODate = x.PoDate.ToString("dd-MM-yyyy"),
+                x.ItemCode,
+                x.ItemName,
+                x.Specification,
+                x.UOM,
+                x.HSNCode,
+                x.Qty,
+                x.BalQty,
+                x.StockQty,
+                DueDate = x.DueDate.ToString("dd-MM-yyyy"),
+                x.ROL,
+                x.MOL,
+                x.Type
+            }).ToList<object>();
 
-            var fileBytes =
-                await excelTemplateService.CreateTemplateAsync(sheetName: "PO Pending Track",   headers: headers, sampleData: exportData );
+            var fileBytes = await excelTemplateService.CreateTemplateAsync(sheetName: "PO Pending Track",headers: headers, sampleData: exportData);
+            var base64 = Convert.ToBase64String(fileBytes);
 
-            var base64 =
-                Convert.ToBase64String(fileBytes);
-
-            await _JS.InvokeVoidAsync("downloadExcelFile",base64,"PoPendingTrack.xlsx");
-        }
-        catch (Exception)
-        {
-            await _JS.ToastrError("Export failed." );
+            await _JS.InvokeVoidAsync("downloadExcelFile", base64, "PoPendingTrack.xlsx");
         }
         finally
         {

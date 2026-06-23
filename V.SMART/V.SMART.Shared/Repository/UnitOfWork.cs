@@ -423,6 +423,8 @@ namespace V.SMART.Shared.Repository
         public IServiceBillsSubRepository ServiceBillsSubs { get; private set; }
 
         public IRejectionMasterRepository RejectionMasters { get; private set; }
+        public IUserColumnPreferenceRepository UserColumnPreferences { get; private set; }
+
 
 
         // Reports 
@@ -710,6 +712,8 @@ namespace V.SMART.Shared.Repository
             ServiceBillsSubs = new ServiceBillsSubRepository(_db, loggingService, currentUserService);
 
             RejectionMasters = new RejectionMasterRepository(_db, loggingService, currentUserService);
+
+            UserColumnPreferences = new UserColumnPreferenceRepository(_db, loggingService);
         }
 
         public async Task<int> SaveAsync()

@@ -17,17 +17,16 @@ namespace V.SMART.Shared.Repository.MasterRepository.AdminRepository
         private readonly IPasswordHasher<User> _passwordHasher;
         private readonly CurrentUserService _currentUserService;
 
-        public UserRepository(
-            ApplicationDbContext db,
-            IPasswordHasher<User> passwordHasher,
-            ILoggingService loggingService,
-            CurrentUserService currentUserService)
+        private readonly UserSession _session;
+
+        public UserRepository(ApplicationDbContext db,IPasswordHasher<User> passwordHasher,ILoggingService loggingService,  CurrentUserService currentUserService)
             : base(db, loggingService)
         {
             _db = db;
             _passwordHasher = passwordHasher;
             _loggingService = loggingService;
             _currentUserService = currentUserService;
+           
         }
 
 

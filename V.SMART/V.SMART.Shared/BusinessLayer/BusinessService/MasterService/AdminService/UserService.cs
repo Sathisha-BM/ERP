@@ -1,4 +1,20 @@
 ﻿using AutoMapper;
+using ClosedXML.Excel;
+using DocumentFormat.OpenXml.InkML;
+using FastReport;
+using FastReport.Export.PdfSimple;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using QRCoder;
+using System;
+using System.Collections.Generic;
+using System.Data;
+using System.Drawing;
+using System.Drawing.Imaging;
+using System.Linq;
+using System.Security.Claims;
+using System.Text;
+using System.Threading.Tasks;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices.IAdminService;
 using V.SMART.Shared.Data.Enum;
@@ -8,14 +24,9 @@ using V.SMART.Shared.Data.Master.HumanResourceMaster_Module.V.SMART.Shared.Data.
 using V.SMART.Shared.Repository.IRepository;
 using V.SMART.Shared.Services;
 using V.SMART.Shared.ViewModels.MasterViewModel.AdminViewmodel;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Security.Claims;
-using System.Text;
-using System.Threading.Tasks;
+using ZXing;
+using ZXing.Common;
+
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.AdminService
 {
@@ -28,8 +39,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.AdminServic
         private readonly ICommonService _commonService;
         private readonly IPasswordHasher<User> _passwordHasher;
 
+        private readonly IPathProvider _pathProvider;
+
         public UserService(IUnitOfWork unitOfWork, ILoggingService loggingService, CurrentUserService currentUserService, 
-                            IMapper mapper,ICommonService commonService,IPasswordHasher<User> passwordHasher)
+                            IMapper mapper,ICommonService commonService,IPasswordHasher<User> passwordHasher, IPathProvider pathProvider)
         {
             _unitOfWork = unitOfWork;
             _loggingService = loggingService;
@@ -37,6 +50,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.AdminServic
             _mapper = mapper;
             _commonService = commonService;
             _passwordHasher = passwordHasher;
+            _pathProvider = pathProvider;
         }
 
 
@@ -534,6 +548,165 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.AdminServic
             );
         }
 
+        public async Task<List<UserVM>> GetQrUsers(int? userId = null)
+        {
+            try
+            {
+                var query = _unitOfWork.Users.GetQueryable()
+                    .Join(
+                        _unitOfWork.Staffs.GetQueryable(),
+                        u => u.StaffId,
+                        s => s.StaffID,
+                        (u, s) => new { u, s }
+                    )
+                    .Where(x => x.s.Status == "Active");
+
+                if (userId.HasValue && userId.Value > 0)
+                {
+                    query = query.Where(x => x.u.UserId == userId.Value);
+                }
+
+                return await query
+                    .OrderBy(x => x.u.UserName)
+                    .Select(x => new UserVM
+                    {
+                       
+                        UserName = x.u.UserName,
+                        StaffRefId = x.s.StaffRefId,
+                        QrToken = x.u.QrToken
+                    })
+                    .ToListAsync();
+            }
+            catch (Exception)
+            {
+                throw;
+            }
+        }
+
+
+
+
+        public async Task<byte[]> PrintQrCards(int UserId)
+        {
+            try
+            {
+                return await PrintBulkQrExcel(UserId);
+            }
+            catch (Exception ex)
+            {
+
+                await _loggingService.LogDeveloperError(ex, "Error generating PrintQrCards");
+                return Array.Empty<byte>();
+            }
+        }
+
+        private byte[] GenerateQrImage(string text)
+        {
+           
+            using QRCodeGenerator qrGenerator = new QRCodeGenerator();
+
+            using QRCodeData qrCodeData =
+                qrGenerator.CreateQrCode(text,QRCodeGenerator.ECCLevel.Q);
+            PngByteQRCode qrCode = new PngByteQRCode(qrCodeData);
+
+            return qrCode.GetGraphic(20);
+        }
+
+        public async Task<byte[]> PrintBulkQrExcel(int UserId)
+        {
+            try
+            {
+
+                var users = await GetQrUsers(UserId);
+
+                var companyName = (await _commonService.GetCompanyDetailsAsync())?.CompanyName;
+
+
+                string templatePath = Path.Combine(_pathProvider.GetReportTemplatePath(), "Bin_QR-Code.xlsx");
+
+                if (!File.Exists(templatePath))
+                {
+                    throw new FileNotFoundException("Excel template not found.", templatePath);
+                }
+
+                using XLWorkbook workbook = new XLWorkbook(templatePath);
+
+                var ws = workbook.Worksheet(1);
+
+                int row = 2;
+                int col = 1;
+
+                
+
+                foreach (var user in users)
+                {
+                    if (!user.QrToken.HasValue)
+                        continue;
+
+                    if (companyName != null)
+                    {
+                        ws.Cell(row-1, col).Value = companyName;
+
+                        ws.Cell(row -1, col).Style.Alignment.Horizontal =
+                            XLAlignmentHorizontalValues.Center;
+
+                        ws.Cell(row -1, col).Style.Alignment.Vertical =
+                            XLAlignmentVerticalValues.Center;
+
+                        ws.Cell(row - 1, col).Style.Alignment.WrapText = true;
+
+                        ws.Cell(row - 1, col).Style.Font.FontSize = 6;
+
+                        ws.Row(row - 1).Height = 30;
+                    }
+
+                    byte[] qr = GenerateQrImage(user.QrToken.Value.ToString());
+
+                    using MemoryStream imgStream = new MemoryStream(qr);
+
+                    // QR Code
+                    ws.AddPicture(imgStream)
+                      .MoveTo(ws.Cell(row, col), 30, 10) 
+                      .WithSize(60, 60);
+
+                    // Employee ID + User Name in same cell
+                    ws.Cell(row + 1, col).Value = $"Emp Id:{user.StaffRefId}\n Name:{user.UserName}";
+
+                    ws.Cell(row + 1, col).Style.Alignment.Horizontal =
+                        XLAlignmentHorizontalValues.Center;
+
+                    ws.Cell(row + 1, col).Style.Alignment.Vertical =
+                        XLAlignmentVerticalValues.Center;
+
+                    ws.Cell(row + 1, col).Style.Alignment.WrapText = true;
+
+                    ws.Cell(row + 1, col).Style.Font.FontSize = 7;
+
+                    ws.Row(row + 1).Height = 30;
+
+                    col++;
+
+                    // 3 cards per row
+                    if (col > 5)
+                    {
+                        col = 1;
+                        row += 3;
+                    }
+                }
+
+                using MemoryStream output = new MemoryStream();
+
+                workbook.SaveAs(output);
+
+                return output.ToArray();
+
+            }
+            catch (Exception ex)
+            {
+
+                throw;
+            }
+        }
 
     }
 }

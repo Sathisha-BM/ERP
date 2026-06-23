@@ -38,13 +38,16 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ReportService.TrackReport
             _report = report;
         }
 
-        public async Task<List<LabourPendingVM>> GetAccountsAsync(bool? IsDetails, string? DocType, DateTime? fromDate, DateTime? toDate, int? custId)
+        public async Task<bool> IsPOWiseLabDcOutEnabledAsync()
+             => await _commonService.GetScreenPermissionsAsync("Labour GRN", "PO Wise Labour DC Outgoing");
+
+        public async Task<List<LabourPendingVM>> GetAccountsAsync(bool? IsPoWiseLabDcOut, bool? IsDetails, string? DocType, DateTime? fromDate, DateTime? toDate, int? custId)
         {
             try
             {
                 var parameters = new[]
                 {
-
+                    new SqlParameter("@IsPoWise", IsPoWiseLabDcOut==null? DBNull.Value : IsPoWiseLabDcOut),
                     new SqlParameter("@IsDetails", IsDetails==null? DBNull.Value : IsDetails),
                     new SqlParameter("@DocType", string.IsNullOrWhiteSpace(DocType) ? DBNull.Value : DocType),
                     new SqlParameter("@fromDate", fromDate ?? (object)DBNull.Value),
@@ -62,12 +65,13 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ReportService.TrackReport
             }
         }
 
-        public async Task<List<LabourPendingSummaryVM>> GetAccountDetailsAsync(bool? IsDetails, string? DocType, DateTime? fromDate, DateTime? toDate, int? custId)
+        public async Task<List<LabourPendingSummaryVM>> GetAccountDetailsAsync(bool? IsPoWiseLabDcOut, bool? IsDetails, string? DocType, DateTime? fromDate, DateTime? toDate, int? custId)
         {
             try
             {
                 var parameters = new[]
                 {
+                    new SqlParameter("@IsPoWise", IsPoWiseLabDcOut==null? DBNull.Value : IsPoWiseLabDcOut),
                     new SqlParameter("@IsDetails", IsDetails==null? DBNull.Value : IsDetails),
                     new SqlParameter("@DocType", string.IsNullOrWhiteSpace(DocType) ? DBNull.Value : DocType),
                     new SqlParameter("@fromDate", fromDate ?? (object)DBNull.Value),
@@ -84,6 +88,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ReportService.TrackReport
                 return new List<LabourPendingSummaryVM>();
             }
         }
+
 
     }
 }

@@ -35,6 +35,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProduct
 
         // 🔹 Production Logs logic
 
+        Task<int?> GetPendingProductionLogIdAsync(string operatorName);
         Task<(bool CanDelete, string Message)> CanDeleteProductionLog(long logId);
         Task<bool> DeleteProductionLogByLogId(long logId, int screenCode);
         Task<ProductionLogVM?> GetProductionLogByLogIdAsync(long logId, int screenCode);

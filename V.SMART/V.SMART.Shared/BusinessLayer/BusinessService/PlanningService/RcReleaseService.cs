@@ -323,7 +323,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
             {
                 bool isSubOrAssembly = await _unitOfWork.ItemRepositories
                     .GetQueryable()
-                    .AnyAsync(x => x.ItemId == comp.ItemID && (x.CategoryCode == 3 || x.CategoryCode == 7));
+                    .AnyAsync(x => x.ItemId == comp.ItemID && (x.CategoryCode != 2 ));
 
                 if (isSubOrAssembly)
                     continue;

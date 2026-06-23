@@ -1384,5 +1384,28 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
                 return string.Empty;
             }
         }
+
+        public async Task<byte[]> GetDrawingPath(int itemId)
+        {
+            try
+            {
+                var filePath = await _unitOfWork.Correspondances
+                    .GetQueryable()
+                    .Where(x => x.ReferenceId == itemId
+                             && x.DocumentType == "Drawing"
+                             && x.ReferenceType == "Item")
+                    .OrderBy(x => x.Id) // or CreatedDate
+                    .Select(x => x.Image)
+                    .FirstOrDefaultAsync();
+
+                return filePath;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Failed to get drawing path for Item.");
+                return Array.Empty<byte>();
+            }
+        }
+
     }
 }

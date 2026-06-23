@@ -72,6 +72,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<Dictionary<int, decimal>> GetBulkLastUnitPricesAsync(List<int> itemIds, int? custId);
         Task UpdatedCancelStatusAndAddOrRevertQty(MaterialReqVM materialReqVM);
         Task<decimal> GetROLByItemIdAsync(int itemId);
+        Task<List<Dictionary<string, object>>> GetRolitemDetailAsync();
+        Task<List<Dictionary<string, object>>> GetRolitemDetailsAsync(int storeid);
 
     }
 }

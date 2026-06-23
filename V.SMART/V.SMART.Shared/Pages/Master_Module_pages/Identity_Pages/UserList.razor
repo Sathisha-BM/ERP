@@ -241,29 +241,50 @@ else
                     </div>
 
                     <div class="pagination-fixed bg-white shadow-sm py-2 border-top">
-                        <div class="d-flex align-items-center gap-2 justify-content-center">
 
-                            <button class="btn btn-outline-primary" title="First Page" @onclick="FirstPage" disabled="@(currentPage == 1)">
-                                <i class="bi bi-skip-backward-fill"></i>
-                            </button>
+                        <div class="container-fluid">
 
-                            <button class="btn btn-outline-primary" title="Previous Page" @onclick="PreviousPage" disabled="@(currentPage == 1)">
-                                <i class="bi bi-arrow-left-circle"></i>
-                            </button>
+                            <div class="d-flex align-items-center justify-content-center gap-2 flex-wrap">
 
-                            <span class="px-3 fw-semibold">
-                                Page @currentPage of @totalPages
-                            </span>
+                                <button class="btn btn-outline-primary btn-sm"
+                                        @onclick="FirstPage"
+                                        disabled="@(currentPage == 1)">
+                                    <i class="bi bi-skip-backward-fill"></i>
+                                </button>
 
-                            <button class="btn btn-outline-primary" title="Next Page" @onclick="NextPage" disabled="@(currentPage >= totalPages)">
-                                <i class="bi bi-arrow-right-circle"></i>
-                            </button>
+                                <button class="btn btn-outline-primary btn-sm"
+                                        @onclick="PreviousPage"
+                                        disabled="@(currentPage == 1)">
+                                    <i class="bi bi-arrow-left-circle"></i>
+                                </button>
 
-                            <button class="btn btn-outline-primary" title="Last Page" @onclick="LastPage" disabled="@(currentPage >= totalPages)">
-                                <i class="bi bi-skip-forward-fill"></i>
-                            </button>
+                                <span class="fw-semibold small px-1">
+                                    Page @currentPage of @totalPages
+                                </span>
+
+                                <button class="btn btn-outline-primary btn-sm"
+                                        @onclick="NextPage"
+                                        disabled="@(currentPage >= totalPages)">
+                                    <i class="bi bi-arrow-right-circle"></i>
+                                </button>
+
+                                <button class="btn btn-outline-primary btn-sm"
+                                        @onclick="LastPage"
+                                        disabled="@(currentPage >= totalPages)">
+                                    <i class="bi bi-skip-forward-fill"></i>
+                                </button>
+
+                                <button class="btn btn-success btn-sm d-flex align-items-center ms-5"
+                                        @onclick="getPrint">
+
+                                    <i class="bi bi-download me-1"></i>Print All QR Code                                   
+
+                                </button>
+
+                            </div>
 
                         </div>
+
                     </div>
                 }
                 else
@@ -647,7 +668,7 @@ else
             if (!isConfirmed) return;
 
             isProcessing = true;
-           
+
             var deleted = await userService.DeleteUserbyUserIdAsync(DeleteUserId);
 
             if (deleted)
@@ -682,13 +703,20 @@ else
     {
         try
         {
+            isProcessing = true;
             await _JS.InvokeVoidAsync("HideConfirmationModal");
 
             if (!isConfirmed)
                 return;
 
             if (confirmation == "Delete")
+            {
                 await ConfirmDelete_Click(isConfirmed);
+            }else if (confirmation == "Print")
+            {
+                await PrintQr();
+            }
+
             else
                 await _JS.ToastrWarning("Unknown confirmation action.");
         }
@@ -696,6 +724,10 @@ else
         {
             await LoggingService.LogDeveloperError(ex, $"HandleModalConfirmation failed for action: {confirmation}");
             await _JS.ToastrError("An error occurred while processing your action. Please try again.");
+        }
+        finally
+        {
+            isProcessing = false;
         }
     }
 
@@ -774,7 +806,7 @@ else
             SearchFilters = new();
             selectedStatus = e.Value?.ToString() ?? "";
 
-           if (string.IsNullOrWhiteSpace(selectedStatus))
+            if (string.IsNullOrWhiteSpace(selectedStatus))
                 SearchFilters.Remove("Status");
             else
                 SearchFilters["Status"] = selectedStatus;
@@ -794,5 +826,60 @@ else
     }
 
     #endregion 
+
+    private async Task getPrint()
+    {
+        try
+        {
+            if (!UserVMs.Any(x => x.QrToken.HasValue))
+            {
+                await _JS.ToastrWarning("No QR codes have been generated for any user.");
+                return;
+            }
+           
+            ModalTitle = "Are you sure you want to print QR codes for all users?";
+            btnColor = "btn-danger";
+            btnText = "Yes! Print";
+            confirmation = "Print";
+            showCancelReasonBox = false;
+
+            await _JS.InvokeVoidAsync("ShowConfirmationModal");
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"Error initiating getPrint method");
+            await _JS.ToastrError(ex.Message+"Failed to getPrint() operation.");
+        }
+    }
+
+    private async Task PrintQr()
+    {
+        try
+        {
+            isProcessing = true;
+
+            if (UserVMs == null && UserVMs.Any()==false)
+                return;
+
+            byte[] excelBytes = await userService.PrintQrCards(0);
+
+            if (excelBytes == null || excelBytes.Length == 0)
+                return;
+
+            string excelBase64 = Convert.ToBase64String(excelBytes);
+
+            await _JS.InvokeVoidAsync("downloadExcelFile", excelBase64, "EmployeeQrCodes.xlsx");
+        }
+        catch (Exception ex)
+        {
+
+            await _JS.ToastrError("Print Implementation pending");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+
+    }
 
 }

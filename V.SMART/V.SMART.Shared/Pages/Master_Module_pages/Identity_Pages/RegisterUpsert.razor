@@ -769,6 +769,8 @@ else
     private bool isProcessing = true;
     private string activeTab = "details";
 
+    string? pdfBase64;
+
     private UserVM UserVMs = new();
     private List<State> StateList = new();
     private List<Staff> Staffs = new();
@@ -797,6 +799,10 @@ else
     private string userIcon = "bi bi-person";
 
     private void SetTab(string tab) => activeTab = tab;
+    //-----------------------------------------------19-06-2026-------------
+    private bool redirectToAccessDenied;
+    private bool redirectToUser;
+    //-------------------------------------------------
 
     // ================= INIT =================
     protected override async Task OnInitializedAsync()
@@ -807,7 +813,10 @@ else
 
             if (!CanView)
             {
-                _navigationManager.NavigateTo("/access-denied");
+                //19-06-2026
+                // _navigationManager.NavigateTo("/access-denied");
+                // return;
+                redirectToAccessDenied = true;
                 return;
             }
 
@@ -820,7 +829,10 @@ else
 
                 if (UserVMs == null)
                 {
-                    _navigationManager.NavigateTo("/user");
+                    //19-06-2026
+                    // _navigationManager.NavigateTo("/user");
+                    // return;
+                    redirectToUser = true;
                     return;
                 }
 
@@ -967,21 +979,22 @@ else
             UserVMs.QrCreatedDate = DateTime.Now;
             UserVMs.QrExpiryDate = DateTime.Now.AddYears(1);
 
-            string qrUrl =
-                $"{_navigationManager.BaseUri.TrimEnd('/')}/qrlogin/{UserVMs.QrToken}";
+            // string qrUrl = http://iqsmart.bhargavisofttech.co.in/qrlogin/{UserVMs.QrToken}  Example
 
-            UserVMs.QrCodeImage =
-                GenerateQrImage(qrUrl);
+            string qrUrl = $"{_navigationManager.BaseUri.TrimEnd('/')}/qrlogin/{UserVMs.QrToken}";
+
+            UserVMs.QrCodeImage = GenerateQrImage(qrUrl);
 
             await userService.UpsertUserAsync(UserVMs);
 
-            await _js.ToastrSuccess(isRegenerate
-                ? "QR regenerated successfully."
-                : "QR generated successfully.");
+            await _js.ToastrSuccess(
+                isRegenerate
+                    ? "QR regenerated successfully."
+                    : "QR generated successfully.");
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex,"QR Generation Error");
+            await LoggingService.LogDeveloperError(ex, "QR Generation Error");
 
             await _js.ToastrError("Unable to generate QR.");
         }
@@ -1001,20 +1014,63 @@ else
 
         return $"data:image/png;base64,{Convert.ToBase64String(qrCode.GetGraphic(20))}";
     }
-    
+
 
     private async Task PrintQr()
     {
-        if (string.IsNullOrWhiteSpace(UserVMs.QrCodeImage))
-            return;
+        try
+        {
+            isProcessing = true;
 
-        await _js.ToastrInfo("Print Implementation pending");
+            if (string.IsNullOrWhiteSpace(UserVMs.QrCodeImage))
+            {
+                await _js.ToastrWarning("No QR codes have been generated for this user.");
+                return;
+            }
+           
+
+            byte[] excelBytes = await userService.PrintQrCards(UserVMs.UserId);
+
+            if (excelBytes == null || excelBytes.Length == 0)
+                return;
+
+            string excelBase64 = Convert.ToBase64String(excelBytes);
+
+            await _js.InvokeVoidAsync("downloadExcelFile", excelBase64,"EmployeeQrCodes.xlsx");
+        }
+        catch (Exception ex)
+        {
+
+            await _js.ToastrError("Print Implementation pending");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
 
     }
+   
 
     #endregion
 
+    //19-06-2026
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
 
+        if (redirectToAccessDenied)
+        {
+            _navigationManager.NavigateTo("/access-denied", true);
+            return;
+        }
+
+        if (redirectToUser)
+        {
+            _navigationManager.NavigateTo("/user", true);
+            return;
+        }
+    }
 }
 
 

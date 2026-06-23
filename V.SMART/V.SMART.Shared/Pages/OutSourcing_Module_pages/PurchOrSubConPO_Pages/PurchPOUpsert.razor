@@ -644,6 +644,30 @@ else
                                                         <label class="btn btn-outline-primary rounded-end-pill" for="discountTogglePercent">%</label>
                                                     </div>
                                                 </div>
+                                                 <div class="dropdown">
+                                                    <button class="btn btn-sm btn-outline-secondary dropdown-toggle"
+                                                            type="button"
+                                                            data-bs-toggle="dropdown">
+                                                        <i class="bi bi-layout-three-columns"></i> Columns
+                                                    </button>
+
+                                                    <div class="dropdown-menu p-2  bg-light" style="max-height:300px;overflow-y:auto;min-width:250px;">
+                                                            @foreach (var col in Columns.OrderBy(x => x.Title))
+                                                            {
+                                                                <div class="form-check">
+                                                                    <input class="form-check-input"
+                                                                            type="checkbox"
+                                                                            checked="@col.IsVisible"
+                                                                            @onchange="@(async (e) => await OnColumnChanged(col, e))" />
+
+                                                                    <label class="form-check-label">
+                                                                        @col.Title
+                                                                    </label>
+                                                                </div>
+                                                            }
+
+                                                    </div>
+                                                </div>
 
                                                 <!-- Add Item Button -->
                                                     <button type="button" class="btn btn-sm btn-success rounded-3" @onclick='() => OpenModal("Item")'>
@@ -656,536 +680,743 @@ else
 
                                     <div class="card-body p-2">
                                         <div class="table-responsive" style="overflow-x:auto;">
-                                            <table class="table table-bordered table-sm align-middle text-center mb-0" style="table-layout: fixed; min-width: 1700px;">
-                                                <thead class="custom-blue">
-                                                    <tr>
-                                                        <th style="width:50px;">Sl.No</th>
-                                                  
-                                                        <th style="width:200px;">Item Code</th>
-                                                        <th style="width:170px;">Item Name</th>
-                                                        <th style="width:60px;">UOM</th>
-                                                        <th style="width:70px;">HSN</th>
-                                                        <th style="width:120px;">Qty</th>
-                                                        <th style="width:120px;">Unit Price</th>
-                                                        @* SNS *@
-                                                         @if(IsItemROLenable)
-                                                         {
-                                                             <th style="width:120px;">ROL</th>
-                                                         }
-
-                                                        <th style="width:130px;">Gross Amount</th>
-
-                                                        @if (!PurchPoVMs.IsItemWiseDiscAmtOrPerReq)
-                                                        {
-                                                            <th style="width:110px;">Disc %</th>
-                                                            <th style="width:110px;">Disc Amt</th>
-                                                        }
-                                                        else
-                                                        {
-                                                            <th style="width:110px;">Disc Amt</th>
-                                                        }
-
-                                                        @if (SelectedVendor?.TaxValidate == false)
-                                                        {
-                                                            @if(SelectedVendor?.BusiType == "Local")
-                                                            {
-                                                                <th style="width:110px;">CGST %</th>
-                                                                <th style="width:110px;">SGST %</th>
-                                                            }
-                                                            else if(SelectedVendor?.BusiType == "InterState")
-                                                            {
-                                                                <th style="width:110px;">IGST %</th>
-                                                            }
-                                                        }
-
-                                                        <th style="width:130px;">Basic Amount</th>
-                                                 
-                                                        <th style="width:130px;"> Due Date</th>
-                                                        <th style="width:200px;">Remarks</th>
-
-                                                        @if(PurchPoVMs.PurchPoSubVMs.Any( x=> x.RefMReqSubId.GetValueOrDefault() > 0))
-                                                        {
-                                                            <th style="width:110px;">Indent No.</th>
-                                                            <th style="width:110px;" >Indent Date</th>
-                                                        }
-
-                                                        @if(PurchPoVMs.PurchPoSubVMs.Any( x=> x.RefQuoteSubId.GetValueOrDefault() > 0))
-                                                        {
-                                                            <th style="width:110px;">Ref Quote No.</th>
-                                                            <th style="width:110px;">Ref Quote Dt.</th>
-                                                        }
-
-                                                        <th style="width:150px;">Cost-Center</th>
-
-                                                       @if (!PurchPoVMs.PoCancl && PoId.GetValueOrDefault() > 0)
-                                                        {
-                                                            <th style="width:130px;">Item Cancel</th>
-                                                            <th style="width:190px;">Cancel Remarks</th>
-                                                        }
-
-                                                        @if(!PurchPoVMs.PurchORSubCon)
-                                                        {
-                                                            <th style="width:200px;">Rc No.</th>
-                                                            <th style="width:150px;">Process</th>
-                                                        }
-
-                                                        @if(!PurchPoVMs.PoCancl && !PurchPoVMs.PoShortClose)
-                                                        {
-                                                            <th style="width:90px;" class="freeze-last-col text-end">Action</th>
-                                                            
-                                                        }
-                                                    </tr>
-                                                </thead>
-
-                                                <tbody class="custom-size">
-                                                    @foreach (var subitem in PurchPoVMs.PurchPoSubVMs)
-                                                    {
-
-                                                        <tr class="@(subitem.ItemCancel ? "table-danger" : "")" @key="subitem">
-
-                                                            <td>@subitem.SlNo</td>
-
-                                                            <!-- Item Code + Attachments -->
-                                                            <td>
-                                                                <div class="row g-1 align-items-center">
-                                                                    <div class="col-10">
-                                                                        @if (subitem.IsEditable && subitem.CanEditItem)
-                                                                        {
-                                                                            <MudAutocomplete T="ItemVM"
-                                                                                                Value="subitem.SelectedItem"
-                                                                                                ValueChanged="@(async item => await OnItemChanged(subitem, item))"
-                                                                                                ToStringFunc="@(item => item?.ItemCode ?? string.Empty)"
-                                                                                                SearchFunc="SearchItems"
-                                                                                                Dense="true"
-                                                                                                Variant="Variant.Outlined"
-                                                                                                Placeholder="Search Item Code"
-                                                                                                Title="Search Atleast 3 Letters in Item-Code"
-                                                                                                Class="w-100 autocomplete-sm"
-                                                                                                MaxItems="50" />
-                                                                            <ValidationMessage For="@(() => subitem.ItemId)" />
-                                                                        }
-                                                                        else
-                                                                        {
-                                                                            @subitem.ItemCode
-                                                                        }
-                                                                    </div>
-                                                                    <div class="col-2 text-center">
-                                                                        @if (subitem.ItemId is not null && subitem.ItemId > 0
-                                                                                && attachmentCounts.TryGetValue(subitem.ItemId.Value, out var count) && count > 0)
-                                                                        {
-                                                                            <MudIconButton Icon="@Icons.Material.Filled.AttachFile"
-                                                                                            Size="Size.Small"
-                                                                                            Color="Color.Primary"
-                                                                                            OnClick="@(async () => await OpenAttachmentButton(subitem.ItemId.Value, count))"
-                                                                                            Edge="Edge.End"
-                                                                                            Title=@($"This Item has {count} attachment(s). Click to view.") />
-                                                                        }
-                                                                    </div>
-                                                                </div>
-                                                            </td>
-
-                                                            <td>@subitem.ItemName</td>
-                                                            <td>@subitem.MeasureUnit</td>
-                                                            <td>@subitem.HSNCode</td>
-
-                                                            <!-- Qty -->
-                                                            <td>
-
-                                                                @if (subitem.IsEditable)
-                                                                {
-                                                                        <input type="number"
-                                                                                class="form-control form-control-sm"
-                                                                                placeholder="Qty"
-                                                                                title="Enter Quantity"
-                                                                                step="any"
-                                                                                min="0"
-                                                                                @bind="subitem.Qty"
-                                                                                @bind:event="oninput"
-                                                                                @onchange="@(e => OnQtyChange(e, subitem))" 
-                                                                                readonly="@(PurchPoVMs.IsRevision && (subitem.RefMReqSubId>0 || subitem.RefQuoteSubId>0))" />
-                                                                    <ValidationMessage For="@(() => subitem.Qty)"/>
-                                                                }
-                                                                else
-                                                                {
-                                                                    <span>@subitem.Qty</span>
-                                                                }
-                                                            </td>
-
-                                                            <!-- Unit Price -->
-                                                            <td>
-                                                                @if (subitem.IsEditable)
-                                                                {
-                                                                    <input type="number" class="form-control form-control-sm" placeholder="Price" title="Enter Unit Price"
-                                                                            step="any"
-                                                                            min="0"
-                                                                            @bind="subitem.UnitPrice" @bind:event="oninput"
-                                                                            @bind:after='() => _calculationService.UpdateTotalsAsync(PurchPoVMs)' />
-                                                                    <ValidationMessage For="@(() => subitem.UnitPrice)" />
-                                                                }
-                                                                else
-                                                                {
-                                                                    @FormatDecimal(subitem.UnitPrice)
-                                                                }
-                                                            </td>
+                                            <div class="table-responsive" style="overflow-x:auto;">
+                                                 <table class="table table-bordered table-sm align-middle text-center mb-0" style="table-layout: fixed; min-width: 1700px;">
+                                                     <thead class="custom-blue">
+                                                         <tr>
+                                                             @if (ShowColumn(nameof(PurchPoSubVM.SlNo)))
+                                                             {
+                                                             <th style="width:50px;">Sl.No</th>
+                                                              }
+                                                                @if (ShowColumn(nameof(PurchPoSubVM.ItemCode)))
+                                                             {
+                                                             <th style="width:200px;">Item Code</th>
+                                                             }
+                                                              @if (ShowColumn(nameof(PurchPoSubVM.ItemName)))
+                                                             {
+                                                                 <th style="width:170px;">Item Name</th>
+                                                             }
+                                                              @if (ShowColumn(nameof(PurchPoSubVM.MeasureUnit)))
+                                                             {
+                                                               <th style="width:60px;">UOM</th>
+                                                             }
+                                                               @if (ShowColumn(nameof(PurchPoSubVM.HSNCode)))
+                                                             {
+                                                             <th style="width:70px;">HSN</th>
+                                                             }
+                                                               @if (ShowColumn(nameof(PurchPoSubVM.Qty)))
+                                                             {
+                                                             <th style="width:120px;">Qty</th>
+                                                             }
+                                                               @if (ShowColumn(nameof(PurchPoSubVM.UnitPrice)))
+                                                             {
+                                                             <th style="width:120px;">Unit Price</th>
+                                                             }
+              
+                                                             @* SNS *@
                                                               @if(IsItemROLenable)
-                                                                {
-                                                                    <td>@subitem.ROL</td>
-                                                                }
-                                                            <!-- Line Gross -->
-                                                            <td>@FormatDecimal(subitem.LineGross)</td>
+                                                              {
+                                                                  @if (ShowColumn(nameof(PurchPoSubVM.ROL)))
+                                                                 {
+                                                                      <th style="width:120px;">ROL</th>
+                                                                 }
+                                                              }
+                 
+                                                               @if (ShowColumn(nameof(PurchPoSubVM.LineGross)))
+                                                             {
+                                                                 <th style="width:130px;">Gross Amount</th>
+                                                             }
+              
+                                                             @if (!PurchPoVMs.IsItemWiseDiscAmtOrPerReq)
+                                                             {
+                                                                      @if (ShowColumn(nameof(PurchPoSubVM.LineDiscountPercent)))
+                                                                 {
+                                                                     <th style="width:110px;">Disc %</th>
+                                                                 }
+                                                                      @if (ShowColumn(nameof(PurchPoSubVM.LineDiscountAmount)))
+                                                                 {
+                                                                     <th style="width:110px;">Disc Amt</th>
+                                                                 }
+                                                             }
+                                                             else
+                                                             {
+                                                                  @if (ShowColumn(nameof(PurchPoSubVM.LineDiscountAmount)))
+                                                                 {
+                                                                     <th style="width:110px;">Disc Amt</th>
+                                                                 }
+                                                             }
 
-                                                            <!-- Discount -->
-                                                            @if (!PurchPoVMs.IsItemWiseDiscAmtOrPerReq)
+                                                             @if (SelectedVendor?.TaxValidate == false)
+                                                             {
+                                                                 @if(SelectedVendor?.BusiType == "Local")
+                                                                 {
+                                                                          @if (ShowColumn(nameof(PurchPoSubVM.LineCGSTRate)))
+                                                                         {
+                                                                                 <th style="width:110px;">CGST %</th>
+
+                                                                         }
+                                                                              @if (ShowColumn(nameof(PurchPoSubVM.LineSGSTRate)))
+                                                                         {
+                                                                                 <th style="width:110px;">SGST %</th>
+                                                                         }
+                                                                 }
+                                                                 else if(SelectedVendor?.BusiType == "InterState")
+                                                                 {
+                                                                          @if (ShowColumn(nameof(PurchPoSubVM.LineIGSTRate)))
+                                                                         {
+                                                                                 <th style="width:110px;">IGST %</th>
+                                                                         }
+                                                                 }
+                                                             }
+
+                                                                  @if (ShowColumn(nameof(PurchPoSubVM.LineBasicAmount)))
+                                                             {
+                                                             <th style="width:130px;">Basic Amount</th>
+                                                             }
+          
+                                                               @if (ShowColumn(nameof(PurchPoSubVM.DueDate)))
                                                             {
-                                                                <td>
-                                                                    @if (subitem.IsEditable)
-                                                                    {
-                                                                        <input type="number" class="form-control form-control-sm" placeholder="Disc %" title="Enter Discount %"
-                                                                                step="any"
-                                                                                @bind="subitem.LineDiscountPercent" @bind:event="oninput"
-                                                                                @bind:after='() => OnLineDiscountPercentChanged(subitem)' />
-                                                                        <ValidationMessage For="@(() => subitem.LineDiscountPercent)" />
-                                                                    }
-                                                                    else
-                                                                    {
-                                                                        @FormatDecimal(subitem.LineDiscountPercent)
-                                                                    }
-                                                                </td>
-                                                                <td>@FormatDecimal(subitem.LineDiscountAmount)</td>
+                                                                <th style="width:130px;"> Due Date</th>
                                                             }
-                                                            else
-                                                            {
-                                                                <td>
-                                                                    @if (subitem.IsEditable)
-                                                                    {
-                                                                        <input type="number" class="form-control form-control-sm" placeholder="Disc Amt" title="Enter Discount Amount"
-                                                                                step="any"
-                                                                                @bind="subitem.LineDiscountAmount" @bind:event="oninput"
-                                                                                @bind:after='() => _calculationService.UpdateTotalsAsync(PurchPoVMs)' />
-                                                                        <ValidationMessage For="@(() => subitem.LineDiscountAmount)" />
-                                                                    }
-                                                                    else
-                                                                    {
-                                                                        @FormatDecimal(subitem.LineDiscountAmount)
-                                                                    }
-                                                                </td>
-                                                            }
+                                                              @if (ShowColumn(nameof(PurchPoSubVM.Remark)))
+                                                             {
+                                                                 <th style="width:200px;">Remarks</th>
+                                                             }
 
-                                                            <!-- Taxes -->
-                                                            @if (SelectedVendor?.TaxValidate == false)
-                                                            {
-                                                                @if (SelectedVendor?.BusiType == "Local")
-                                                                {
-                                                                    <td>
-                                                                        @if (subitem.IsEditable)
-                                                                        {
-                                                                            <select class="form-select form-select-sm" 
-                                                                                value="@subitem.LineCGSTRate"
-                                                                                @onchange="e => OnTaxRateChanged(e, subitem)">
-                                                                                <option value="" disabled selected>CGST %</option>
-                                                                                @foreach (var rate in CommonConstants.GSTRates)
-                                                                                {
-                                                                                    <option value="@rate">@rate</option>
-                                                                                }
-                                                                            </select>
-                                                                            <ValidationMessage For="@(() => subitem.LineCGSTRate)" />
-                                                                        }
-                                                                        else
-                                                                        {
-                                                                            @FormatDecimal(subitem.LineCGSTRate)
-                                                                        }
-                                                                    </td>
-                                                                    <td>
-                                                                        @if (subitem.IsEditable)
-                                                                        {
-                                                                            <select class="form-select form-select-sm" 
-                                                                                value="@subitem.LineSGSTRate"
-                                                                                @onchange="e => OnTaxRateChanged(e, subitem)">
-                                                                                <option value="" disabled selected>SGST %</option>
-                                                                                @foreach (var rate in CommonConstants.GSTRates)
-                                                                                {
-                                                                                    <option value="@rate">@rate</option>
-                                                                                }
-                                                                            </select>
-                                                                            <ValidationMessage For="@(() => subitem.LineSGSTRate)" />
+                                                             @if(PurchPoVMs.PurchPoSubVMs.Any( x=> x.RefMReqSubId.GetValueOrDefault() > 0))
+                                                             {
+                                                                  @if (ShowColumn(nameof(PurchPoSubVM.RefMReqNo)))
+                                                                 {
+                                                                     <th style="width:110px;">Indent No.</th>
+                                                                 }
+                                                                  @if (ShowColumn(nameof(PurchPoSubVM.RefMReqDate)))
+                                                                 {
+                                                                     <th style="width:110px;" >Indent Date</th>
+                                                                 }
+                                                             }
 
-                                                                        }
-                                                                        else
-                                                                        {
-                                                                            @FormatDecimal(subitem.LineSGSTRate)
-                                                                        }
-                                                                    </td>
-                                                                }
-                                                                else if (SelectedVendor?.BusiType == "InterState")
-                                                                {
-                                                                    <td>
-                                                                        @if (subitem.IsEditable)
-                                                                        {
-                                                                            <select class="form-select form-select-sm" @bind="subitem.LineIGSTRate" @bind:event="oninput"
-                                                                                    @bind:after='() => _calculationService.UpdateTotalsAsync(PurchPoVMs)'>
-                                                                                <option value="" disabled selected>IGST %</option>
-                                                                                @foreach (var rate in CommonConstants.IGSTRates)
-                                                                                {
-                                                                                    <option value="@rate">@rate</option>
-                                                                                }
-                                                                            </select>
-                                                                            <ValidationMessage For="@(() => subitem.LineIGSTRate)" />
-                                                                        }
-                                                                        else
-                                                                        {
-                                                                            @FormatDecimal(subitem.LineIGSTRate)
-                                                                        }
-                                                                    </td>
-                                                                }
-                                                            }
-
-                                                            <!-- Basic Amount -->
-                                                            <td>@FormatDecimal(subitem.LineBasicAmount)</td>
-
-                                                            <td>
-                                                                @if (subitem.IsEditable)
-                                                                {
-                                                                    <InputDate @bind-Value="subitem.DueDate"
-                                                                                class="form-control form-control-sm" 
-                                                                                placeholder="Enter Due Date" />
-                                                                    <ValidationMessage For="@(() => subitem.DueDate)" />
-                                                                }
-                                                                else
-                                                                {
-                                                                    @subitem.DueDate.ToString("dd/MM/yyyy")
-                                                                }
-                                                            </td>
-
-                                                            <!-- Remarks -->
-                                                            <td>
-                                                                @if (subitem.IsEditable)
-                                                                {
-                                                                    <InputTextArea @bind-Value="subitem.Remark"
-                                                                                class="form-control form-control-sm" 
-                                                                                placeholder="Enter Remarks"
-                                                                                rows="1"/>
-                                                                    <ValidationMessage For="@(() => subitem.Remark)" />
-                                                                }
-                                                                else
-                                                                {
-                                                                    @subitem.Remark
-                                                                }
-                                                            </td>
-
-                                                            @if(PurchPoVMs.PurchPoSubVMs.Any(x=> x.RefMReqSubId> 0))
-                                                            {
-                                                                <td>@subitem.RefMReqNo</td>
-                                                                <td>@subitem.RefMReqDate?.ToString("dd/MM/yyyy")</td>
-                                                            }
-                                                            @if(PurchPoVMs.PurchPoSubVMs.Any(x=> x.RefQuoteSubId> 0))
-                                                            {
-                                                                <td>@subitem.RefQuoteNo</td>
-                                                                <td>@subitem.RefQuoteDate?.ToString("dd/MM/yyyy")</td>
-                                                            }
-
-                                                            <!-- Cost Center -->
-                                                            <td>
-                                                                @if (subitem.IsEditable && (subitem.RefQuoteSubId == 0 || subitem.RefQuoteSubId == null) && subitem.Qty == subitem.BalQty)
-                                                                {
-                                                                    <select class="form-select form-select-sm" 
-                                                                        value="@subitem.CostId"
-                                                                        @onchange="(e => OnCostCenterChanged(e, subitem))">
-                                                                        <option value="">select CostCentre</option>
-                                                                        @foreach (var cost in CostCenterVMs.Where(c =>
-                                                                                !PurchPoVMs.PurchPoSubVMs.Any(r => r != subitem && r.CostId == c.Id)))
-                                                                        {
-                                                                            <option value="@cost.Id">@cost.ProjectNo</option>
-                                                                        }
-                                                                    </select>
-                                                                    <ValidationMessage For="@(() => subitem.CostId)" />
-                                                                }
-                                                                else
-                                                                {
-                                                                    @subitem.ProjectNo
-                                                                }
-                                                            </td>
+                                                             @if(PurchPoVMs.PurchPoSubVMs.Any( x=> x.RefQuoteSubId.GetValueOrDefault() > 0))
+                                                             {
+                                                                  @if (ShowColumn(nameof(PurchPoSubVM.RefQuoteNo)))
+                                                                 {
+                                                                     <th style="width:110px;">Ref Quote No.</th>
+                                                                 }
+                                                                      @if (ShowColumn(nameof(PurchPoSubVM.RefQuoteDate)))
+                                                                 {
+                                                                     <th style="width:110px;">Ref Quote Dt.</th>
+                                                                 }
+                                                             }
+                                                              @if (ShowColumn(nameof(PurchPoSubVM.ProjectNo)))
+                                                             {
+                                                                 <th style="width:150px;">Cost-Center</th>
+                                                             }
 
                                                             @if (!PurchPoVMs.PoCancl && PoId.GetValueOrDefault() > 0)
-                                                            {
-                                                                <td>
-                                                                    <div class="text-center align-middle">
-                                                                        <div class="form-check form-switch d-flex justify-content-center mb-2">
-                                                                            <InputCheckbox 
-                                                                                @bind-Value="subitem.ItemCancel"
-                                                                                @bind-Value:event="onchange"
-                                                                                ValueChanged="@(async (value) => await OnItemCancelChanged(subitem))"
-                                                                                class="form-check-input border border-2 shadow-lg focus-ring focus-ring-primary p-2 fs-4 rounded-pill" />
-                                                                        </div>
-                                                                    </div>
-                                                                </td>
-
-                                                                <td>
-                                                                    @subitem.ItemCancelReason
-                                                                </td>
-                                                            }
-                                                               @if(!PurchPoVMs.PurchORSubCon)
+                                                             {
+                                                                 @if (ShowColumn(nameof(PurchPoSubVM.ItemCancel)))
+                                                                  {
+                                                                     <th style="width:130px;">Item Cancel</th>
+                                                                 }
+                                                                 @if (ShowColumn(nameof(PurchPoSubVM.ItemCancelReason)))
+                                                                 {
+                                                                     <th style="width:190px;">Cancel Remarks</th>
+                                                                 }
+                                                             }
+                                                             @if(!PurchPoVMs.PurchORSubCon)
+                                                             {
+                                                                @if (ShowColumn(nameof(PurchPoSubVM.RefRcNo)))
                                                                 {
-                                                                       <td>
-                                                                    @if (subitem.IsEditable &&
-                                                                        (subitem.PoSubId == 0 || subitem.PoSubId == null) &&
-                                                                        subitem.Qty == subitem.BalQty &&
-                                                                        subitem.CategoryCode == 2)
+                                                                    <th style="width:200px;">Rc No.</th>
+                                                                }
+                                                                @if (ShowColumn(nameof(PurchPoSubVM.ProcessName)))
+                                                                {
+                                                                    <th style="width:150px;">Process</th>
+                                                                }
+                                                             }
+               
+
+                                                             @if(!PurchPoVMs.PoCancl && !PurchPoVMs.PoShortClose)
+                                                             {
+                    
+                                                                     <th style="width:90px;" class="freeze-last-col text-end">Action</th>
+                     
+                     
+                                                             }
+                                                         </tr>
+                                                     </thead>
+
+                                                     <tbody class="custom-size">
+                                                         @foreach (var subitem in PurchPoVMs.PurchPoSubVMs)
+                                                         {
+
+                                                             <tr class="@(subitem.ItemCancel ? "table-danger" : "")" @key="subitem">
+                                                                   @if (ShowColumn(nameof(PurchPoSubVM.SlNo)))
+                                                                     {
+                                                                         <td>@subitem.SlNo</td>
+                                                                     }
+                                                                    @if (ShowColumn(nameof(PurchPoSubVM.ItemCode)))
+                                                                   {
+                                                                     <!-- Item Code + Attachments -->
+                                                                     <td>
+                                                                         <div class="row g-1 align-items-center">
+                                                                             <div class="col-10">
+                                                                                 @if (subitem.IsEditable && subitem.CanEditItem)
+                                                                                 {
+                                                                                     <MudAutocomplete T="ItemVM"
+                                                                                                         Value="subitem.SelectedItem"
+                                                                                                         ValueChanged="@(async item => await OnItemChanged(subitem, item))"
+                                                                                                         ToStringFunc="@(item => item?.ItemCode ?? string.Empty)"
+                                                                                                         SearchFunc="SearchItems"
+                                                                                                          Dense="true"
+                                                                                                         Variant="Variant.Outlined"
+                                                                                                         Placeholder="Search Item Code"
+                                                                                                         Title="Search Atleast 3 Letters in Item-Code"
+                                                                                                         Class="w-100 autocomplete-sm"
+                                                                                                         MaxItems="50" />
+                                                                                     <ValidationMessage For="@(() => subitem.ItemId)" />
+                                                                                 }
+                                                                                 else
+                                                                                 {
+                                                                                     @subitem.ItemCode
+                                                                                 }
+                                                                             </div>
+                                                                             <div class="col-2 text-center">
+                                                                                 @if (subitem.ItemId is not null && subitem.ItemId > 0
+                                                                                         && attachmentCounts.TryGetValue(subitem.ItemId.Value, out var count) && count > 0)
+                                                                                 {
+                                                                                     <MudIconButton Icon="@Icons.Material.Filled.AttachFile"
+                                                                                                     Size="Size.Small"
+                                                                                                     Color="Color.Primary"
+                                                                                                     OnClick="@(async () => await OpenAttachmentButton(subitem.ItemId.Value, count))"
+                                                                                                     Edge="Edge.End"
+                                                                                                     Title=@($"This Item has {count} attachment(s). Click to view.") />
+                                                                                 }
+                                                                             </div>
+                                                                         </div>
+                                                                     </td>
+                                                                     }
+                                                           @if (ShowColumn(nameof(PurchPoSubVM.ItemName)))
+                                                             {
+                                                                 <td>@subitem.ItemName</td>
+                                                             }
+                                                               @if (ShowColumn(nameof(PurchPoSubVM.MeasureUnit)))
+                                                             {
+                                                                 <td>@subitem.MeasureUnit</td>
+                                                             } 
+                                                             @if (ShowColumn(nameof(PurchPoSubVM.HSNCode)))
+                                                             {
+                                                                 <td>@subitem.HSNCode</td>
+                                                             }
+                                                               @if (ShowColumn(nameof(PurchPoSubVM.Qty)))
+                                                             {
+                                                                 <!-- Qty -->
+                                                                 <td>
+
+                                                                     @if (subitem.IsEditable)
+                                                                     {
+                                                                             <input type="number"
+                                                                                     class="form-control form-control-sm"
+                                                                                     placeholder="Qty"
+                                                                                     title="Enter Quantity"
+                                                                                     step="any"
+                                                                                     min="0"
+                                                                                     @bind="subitem.Qty"
+                                                                                     @bind:event="oninput"
+                                                                                     @onchange="@(e => OnQtyChange(e, subitem))" 
+                                                                                     readonly="@(PurchPoVMs.IsRevision && (subitem.RefMReqSubId>0 || subitem.RefQuoteSubId>0))" />
+                                                                         <ValidationMessage For="@(() => subitem.Qty)"/>
+                                                                     }
+                                                                     else
+                                                                     {
+                                                                         <span>@subitem.Qty</span>
+                                                                     }
+                                                                 </td>
+                                                              }
+                                                                 <!-- Unit Price -->
+                                                              @if (ShowColumn(nameof(PurchPoSubVM.UnitPrice)))
+                                                             {
+                                                                 <td>
+                                                                     @if (subitem.IsEditable)
+                                                                     {
+                                                                         <input type="number" class="form-control form-control-sm" placeholder="Price" title="Enter Unit Price"
+                                                                                 step="any"
+                                                                                 min="0"
+                                                                                 @bind="subitem.UnitPrice" @bind:event="oninput"
+                                                                                 @bind:after='() => _calculationService.UpdateTotalsAsync(PurchPoVMs)' />
+                                                                         <ValidationMessage For="@(() => subitem.UnitPrice)" />
+                                                                     }
+                                                                     else
+                                                                     {
+                                                                         @FormatDecimal(subitem.UnitPrice)
+                                                                     }
+                                                                 </td>
+                                                                 }
+                                                                 @if(IsItemROLenable)
+                                                                {
+                                                                    @if (ShowColumn(nameof(PurchPoSubVM.ROL)))
                                                                     {
-                                                                        <MudAutocomplete T="RouteCardVM"
-                                                                                         Dense="true"
-                                                                                         Variant="Variant.Outlined"
-                                                                                         Margin="Margin.Dense"
-                                                                                         ResetValueOnEmptyText="true"
-                                                                                         CoerceText="true"
-                                                                                         CoerceValue="true"
-                                                                                         Clearable="true"
-
-                                                                                         Value="subitem.SelectedRouteCard"
-
-                                                                                         ValueChanged="@(async (RouteCardVM rc) =>
-                                                                                         {
-                                                                                             subitem.SelectedRouteCard = rc;
-
-                                                                                             subitem.RCId = rc?.RCId;
-
-                                                                                             subitem.ProcessId = null;
-                                                                                             ProcessFlowChartVMs.Clear();
-
-                                                                                             if (rc?.RCId > 0)
-                                                                                             {
-                                                                                                 ProcessFlowChartVMs =
-                                                                                                     await purchPoSevice
-                                                                                                         .GetProcessByRcIdAsync(rc.RCId);
-                                                                                             }
-
-                                                                                             StateHasChanged();
-                                                                                         })"
-
-                                                                                         SearchFunc="@(async (string value, CancellationToken token) =>
-                                                                                         {
-                                                                                             // Load only first time
-                                                                                             if (subitem.RouteCards == null ||
-                                                                                                 !subitem.RouteCards.Any())
-                                                                                             {
-                                                                                                 subitem.RouteCards =
-                                                                                                     await purchPoSevice
-                                                                                                         .GetRcdetailsByCompIdAsync(subitem.ItemId ?? 0);
-                                                                                             }
-
-                                                                                             if (string.IsNullOrWhiteSpace(value))
-                                                                                                 return subitem.RouteCards;
-
-                                                                                             return subitem.RouteCards
-                                                                                                 .Where(x => x.RCNo.Contains(value,
-                                                                                                     StringComparison.OrdinalIgnoreCase));
-                                                                                         })"
-
-                                                                                         ToStringFunc="@(x => x?.RCNo)"
-                                                                                         Placeholder="Search Route Card" />
+                                                                                <td>@subitem.ROL</td>
                                                                     }
-                                                                    else
+                                                                }
+                                                             @if (ShowColumn(nameof(PurchPoSubVM.LineGross)))
+                                                             {
+                                                                 <!-- Line Gross -->
+                                                                 <td>@FormatDecimal(subitem.LineGross)</td>
+                                                             }
+
+                                                                 <!-- Discount -->
+                                                                 @if (!PurchPoVMs.IsItemWiseDiscAmtOrPerReq)
+                                                                 {
+                                                                    @if (ShowColumn(nameof(PurchPoSubVM.LineDiscountPercent)))
                                                                     {
-                                                                        @subitem.RefRcNo
-                                                                    }
+                                                                            <td>
+                                                                                @if (subitem.IsEditable)
+                                                                                {
+                                                                                    <input type="number" class="form-control form-control-sm" placeholder="Disc %" title="Enter Discount %"
+                                                                                            step="any"
+                                                                                            @bind="subitem.LineDiscountPercent" @bind:event="oninput"
+                                                                                            @bind:after='() => OnLineDiscountPercentChanged(subitem)' />
+                                                                                    <ValidationMessage For="@(() => subitem.LineDiscountPercent)" />
+                                                                                }
+                                                                                else
+                                                                                {
+                                                                                    @FormatDecimal(subitem.LineDiscountPercent)
+                                                                                }
+                                                                            </td>
+                                                                     }
+                                                              @if (ShowColumn(nameof(PurchPoSubVM.LineDiscountAmount)))
+                                                             {
+                                                                     <td>@FormatDecimal(subitem.LineDiscountAmount)</td>
+                                                             }
+                                                                 }
+                                                                 else
+                                                                 {
+                                                              @if (ShowColumn(nameof(PurchPoSubVM.LineDiscountAmount)))
+                                                             {
+                                                                     <td>
+                                                                         @if (subitem.IsEditable)
+                                                                         {
+                                                                             <input type="number" class="form-control form-control-sm" placeholder="Disc Amt" title="Enter Discount Amount"
+                                                                                     step="any"
+                                                                                     @bind="subitem.LineDiscountAmount" @bind:event="oninput"
+                                                                                     @bind:after='() => _calculationService.UpdateTotalsAsync(PurchPoVMs)' />
+                                                                             <ValidationMessage For="@(() => subitem.LineDiscountAmount)" />
+                                                                         }
+                                                                         else
+                                                                         {
+                                                                             @FormatDecimal(subitem.LineDiscountAmount)
+                                                                         }
+                                                                     </td>
+                                                                     }
+                                                                 }
 
-                                                                    </td>
-                                                                   <td>
-                                                                            @if (subitem.IsEditable &&
-                                                                                (subitem.PoSubId == 0 || subitem.PoSubId == null) &&
-                                                                                subitem.Qty == subitem.BalQty &&
-                                                                                subitem.CategoryCode == 2)
+                                                                 <!-- Taxes -->
+                                                                 @if (SelectedVendor?.TaxValidate == false)
+                                                                 {
+                                                                     @if (SelectedVendor?.BusiType == "Local")
+                                                                     {
+                                                                          @if (ShowColumn(nameof(PurchPoSubVM.LineCGSTRate)))
+                                                                         {
+                                                                                     <td>
+                                                                                         @if (subitem.IsEditable)
+                                                                                         {
+                                                                                             <select class="form-select form-select-sm" 
+                                                                                                 value="@subitem.LineCGSTRate"
+                                                                                                 @onchange="e => OnTaxRateChanged(e, subitem)">
+                                                                                                 <option value="" disabled selected>CGST %</option>
+                                                                                                 @foreach (var rate in CommonConstants.GSTRates)
+                                                                                                 {
+                                                                                                     <option value="@rate">@rate</option>
+                                                                                                 }
+                                                                                             </select>
+                                                                                             <ValidationMessage For="@(() => subitem.LineCGSTRate)" />
+                                                                                         }
+                                                                                         else
+                                                                                         {
+                                                                                             @FormatDecimal(subitem.LineCGSTRate)
+                                                                                         }
+                                                                                     </td>
+                                                                         }
+                                                                     @if (ShowColumn(nameof(PurchPoSubVM.LineSGSTRate)))
+                                                                     {
+                                                                                 <td>
+                                                                                     @if (subitem.IsEditable)
+                                                                                     {
+                                                                                         <select class="form-select form-select-sm" 
+                                                                                             value="@subitem.LineSGSTRate"
+                                                                                             @onchange="e => OnTaxRateChanged(e, subitem)">
+                                                                                             <option value="" disabled selected>SGST %</option>
+                                                                                             @foreach (var rate in CommonConstants.GSTRates)
+                                                                                             {
+                                                                                                 <option value="@rate">@rate</option>
+                                                                                             }
+                                                                                         </select>
+                                                                                         <ValidationMessage For="@(() => subitem.LineSGSTRate)" />
+
+                                                                                     }
+                                                                                     else
+                                                                                     {
+                                                                                         @FormatDecimal(subitem.LineSGSTRate)
+                                                                                     }
+                                                                                 </td>
+                                                                                 }
+                                                                     }
+                                                                    else if (SelectedVendor?.BusiType == "InterState")
+                                                                    {
+                                                                        @if (ShowColumn(nameof(PurchPoSubVM.LineIGSTRate)))
+                                                                        {
+                                                                                    <td>
+                                                                                        @if (subitem.IsEditable)
+                                                                                        {
+                                                                                            <select class="form-select form-select-sm" @bind="subitem.LineIGSTRate" @bind:event="oninput"
+                                                                                                    @bind:after='() => _calculationService.UpdateTotalsAsync(PurchPoVMs)'>
+                                                                                                <option value="" disabled selected>IGST %</option>
+                                                                                                @foreach (var rate in CommonConstants.IGSTRates)
+                                                                                                {
+                                                                                                    <option value="@rate">@rate</option>
+                                                                                                }
+                                                                                            </select>
+                                                                                            <ValidationMessage For="@(() => subitem.LineIGSTRate)" />
+                                                                                        }
+                                                                                        else
+                                                                                        {
+                                                                                            @FormatDecimal(subitem.LineIGSTRate)
+                                                                                        }
+                                                                                    </td>
+                                                                        }
+                                                                    }
+                                                                    }
+                                                             @if (ShowColumn(nameof(PurchPoSubVM.LineBasicAmount)))
+                                                             {
+                                                                 <!-- Basic Amount -->
+                                                                 <td>@FormatDecimal(subitem.LineBasicAmount)</td>
+                                                             }
+
+                                                                           @if (ShowColumn(nameof(PurchPoSubVM.DueDate)))
+                                                             {
+                                                                 <td>
+                                                                     @if (subitem.IsEditable)
+                                                                     {
+                                                                         <InputDate @bind-Value="subitem.DueDate"
+                                                                                     class="form-control form-control-sm" 
+                                                                                     placeholder="Enter Due Date" />
+                                                                         <ValidationMessage For="@(() => subitem.DueDate)" />
+                                                                     }
+                                                                     else
+                                                                     {
+                                                                         @subitem.DueDate.ToString("dd/MM/yyyy")
+                                                                     }
+                                                                 </td>
+                                                                 }
+                                                                @if (ShowColumn(nameof(PurchPoSubVM.Remark)))
+                                                               {
+                                                                 <!-- Remarks -->
+                                                                 <td>
+                                                                     @if (subitem.IsEditable)
+                                                                     {
+                                                                         <InputTextArea @bind-Value="subitem.Remark"
+                                                                                     class="form-control form-control-sm" 
+                                                                                     placeholder="Enter Remarks"
+                                                                                     rows="1"/>
+                                                                         <ValidationMessage For="@(() => subitem.Remark)" />
+                                                                     }
+                                                                     else
+                                                                     {
+                                                                         @subitem.Remark
+                                                                     }
+                                                                 </td>
+                                                                 }
+
+                                                                 @if(PurchPoVMs.PurchPoSubVMs.Any(x=> x.RefMReqSubId> 0))
+                                                                 {
+                                                                     @if (ShowColumn(nameof(PurchPoSubVM.RefMReqNo)))
+                                                                     {
+                                                                             <td>@subitem.RefMReqNo</td>
+                                                                     }
+                                                                                   @if (ShowColumn(nameof(PurchPoSubVM.RefMReqDate)))
+                                                                     {
+                                                                             <td>@subitem.RefMReqDate?.ToString("dd/MM/yyyy")</td>
+                                                                     }
+                                                                 }
+                                                                 @if(PurchPoVMs.PurchPoSubVMs.Any(x=> x.RefQuoteSubId> 0))
+                                                                 {
+                                                                     @if (ShowColumn(nameof(PurchPoSubVM.RefQuoteNo)))
+                                                                     {
+                                                                             <td>@subitem.RefQuoteNo</td>
+                                                                     }
+                                                                    @if (ShowColumn(nameof(PurchPoSubVM.RefQuoteDate)))
+                                                                     {
+                                                                             <td>@subitem.RefQuoteDate?.ToString("dd/MM/yyyy")</td>
+                                                                     }
+                                                                 }
+                                                             @if (ShowColumn(nameof(PurchPoSubVM.ProjectNo)))
+                                                             {
+
+                                                                 <!-- Cost Center -->
+                                                                        <td>
+                                                                            @if (subitem.IsEditable && (subitem.RefQuoteSubId == 0 || subitem.RefQuoteSubId == null) && subitem.Qty == subitem.BalQty)
                                                                             {
-                                                                                <InputSelect class="@($"form-select form-select-sm {(subitem.RCId > 0 && !(subitem.ProcessId > 0) ? "border border-danger" : "")}")"
-                                                                                             TValue="int?"
-                                                                                             Value="subitem.ProcessId"
-                                                                                             ValueChanged="@(async (int? value) => await OnProcessChanged(value, subitem))"
-                                                                                             ValueExpression="@(() => subitem.ProcessId)"
-
-                                                                                             disabled="@(subitem.RCId == null || subitem.RCId <= 0)"
-                                                                                             required="@(subitem.RCId > 0)"
-                                                                                             title="@(subitem.RCId > 0 && !(subitem.ProcessId > 0)
-                                                                                                     ? "Process is mandatory"
-                                                                                                     : "")">
-
-                                                                                    <option value="">Select Process</option>
-
-                                                                                    @foreach (var process in ProcessFlowChartVMs)
+                                                                                <select class="form-select form-select-sm" 
+                                                                                    value="@subitem.CostId"
+                                                                                    @onchange="(e => OnCostCenterChanged(e, subitem))">
+                                                                                    <option value="">select CostCentre</option>
+                                                                                    @foreach (var cost in CostCenterVMs.Where(c =>
+                                                                                            !PurchPoVMs.PurchPoSubVMs.Any(r => r != subitem && r.CostId == c.Id)))
                                                                                     {
-                                                                                        <option value="@process.Id">
-                                                                                            @process.ProcessName
-                                                                                        </option>
+                                                                                        <option value="@cost.Id">@cost.ProjectNo</option>
                                                                                     }
-
-                                                                                </InputSelect>
+                                                                                </select>
+                                                                                <ValidationMessage For="@(() => subitem.CostId)" />
                                                                             }
                                                                             else
                                                                             {
-                                                                                @subitem.ProcessName
+                                                                                @subitem.ProjectNo
                                                                             }
-       
-                                                                </td>
-                                                           }
+                                                                        </td>
+                                                              }
 
-                                                            
-                                                                
-                                   
-                                                            <!-- Action Buttons -->
-                                                            <td class="freeze-last-col text-end">
-                                                                @if (!PurchPoVMs.PoCancl && !PurchPoVMs.PoShortClose)
-                                                                { 
-                                                                    @if (subitem.IsEditable)
+                                                            @if (!PurchPoVMs.PoCancl && PoId.GetValueOrDefault() > 0)
+                                                            {
+                                                                     @if (ShowColumn(nameof(PurchPoSubVM.ItemCancel)))
                                                                     {
-                                                                        <button type="button" class="btn btn-success btn-icon btn-sm" title="Save" 
-                                                                                @onclick="async () => await SaveRow(subitem)" disabled="@subitem.ItemCancel">
-                                                                            <i class="bi bi-check-lg"></i>
-                                                                        </button>
-                                                                        <button type="button" class="btn btn-secondary btn-icon btn-sm" title="Cancel" 
-                                                                                @onclick="async () => await CancelEdit(subitem, PurchPoVMs)" disabled="@subitem.ItemCancel">
-                                                                            <i class="bi bi-x-lg"></i>
-                                                                        </button>
-                                                                    }
-                                                                    else
+                                                                     <td>
+                                                                         <div class="text-center align-middle">
+                                                                             <div class="form-check form-switch d-flex justify-content-center mb-2">
+                                                                                 <InputCheckbox 
+                                                                                     @bind-Value="subitem.ItemCancel"
+                                                                                     @bind-Value:event="onchange"
+                                                                                     ValueChanged="@(async (value) => await OnItemCancelChanged(subitem))"
+                                                                                     class="form-check-input border border-2 shadow-lg focus-ring focus-ring-primary p-2 fs-4 rounded-pill" />
+                                                                             </div>
+                                                                         </div>
+                                                                     </td>
+                                                                     }
+                                                                      @if (ShowColumn(nameof(PurchPoSubVM.ItemCancelReason)))
+                                                                     {
+
+                                                                             <td>
+                                                                                 @subitem.ItemCancelReason
+                                                                             </td>
+                                                                     }
+                                                             }
+
+                                                              @if(!PurchPoVMs.PurchORSubCon)
+                                                             {
+                                                               @if (ShowColumn(nameof(PurchPoSubVM.RefRcNo)))
+                                                               {
+                                                                 <td>
+                                                                 @if (subitem.IsEditable &&
+                                                                     (subitem.PoSubId == 0 || subitem.PoSubId == null) &&
+                                                                     subitem.Qty == subitem.BalQty &&
+                                                                     subitem.CategoryCode == 2)
+                                                                 {
+                                                                     <MudAutocomplete T="RouteCardVM"
+                                                                                      Dense="true"
+                                                                                      Variant="Variant.Outlined"
+                                                                                      Margin="Margin.Dense"
+                                                                                      ResetValueOnEmptyText="true"
+                                                                                      CoerceText="true"
+                                                                                      CoerceValue="true"
+                                                                                      Clearable="true"
+
+                                                                                      Value="subitem.SelectedRouteCard"
+
+                                                                                      ValueChanged="@(async (RouteCardVM rc) =>
+                                                                                      {
+                                                                                          subitem.SelectedRouteCard = rc;
+
+                                                                                          subitem.RCId = rc?.RCId;
+
+                                                                                          subitem.ProcessId = null;
+                                                                                          ProcessFlowChartVMs.Clear();
+
+                                                                                          if (rc?.RCId > 0)
+                                                                                          {
+                                                                                              ProcessFlowChartVMs =
+                                                                                                  await purchPoSevice
+                                                                                                      .GetProcessByRcIdAsync(rc.RCId);
+                                                                                          }
+
+                                                                                          StateHasChanged();
+                                                                                      })"
+
+                                                                                      SearchFunc="@(async (string value, CancellationToken token) =>
+                                                                                      {
+                                                                                          // Load only first time
+                                                                                          if (subitem.RouteCards == null ||
+                                                                                              !subitem.RouteCards.Any())
+                                                                                          {
+                                                                                              subitem.RouteCards =
+                                                                                                  await purchPoSevice
+                                                                                                      .GetRcdetailsByCompIdAsync(subitem.ItemId ?? 0);
+                                                                                          }
+
+                                                                                          if (string.IsNullOrWhiteSpace(value))
+                                                                                              return subitem.RouteCards;
+
+                                                                                          return subitem.RouteCards
+                                                                                              .Where(x => x.RCNo.Contains(value,
+                                                                                                  StringComparison.OrdinalIgnoreCase));
+                                                                                      })"
+
+                                                                                      ToStringFunc="@(x => x?.RCNo)"
+                                                                                      Placeholder="Search Route Card" />
+                                                                 }
+                                                                 else
+                                                                 {
+                                                                     @subitem.RefRcNo
+                                                                 }
+
+                                                                 </td>
+                                                               }
+                                                                @if (ShowColumn(nameof(PurchPoSubVM.ProcessName)))
                                                                     {
-                                                                        <button type="button" class="btn btn-primary btn-icon btn-sm" title="Edit" disabled="@subitem.ItemCancel"
-                                                                                @onclick="async () => await EditRowAsync(subitem)">
-                                                                            <i class="bi bi-pencil"></i>
-                                                                        </button>
-                                                                        <button type="button" class="btn btn-danger btn-icon btn-sm" title="Delete" disabled="@subitem.ItemCancel"
-                                                                                @onclick="async () => await RemoveRow(subitem)">
-                                                                            <i class="bi bi-trash"></i>
-                                                                        </button>
-                                                                    }
-                                                                } 
-                                                            </td>
-                                                        </tr>
-                                                    }
-                                                </tbody>
+                                                                        <td>
+                                                                                    @if (subitem.IsEditable &&
+                                                                                        (subitem.PoSubId == 0 || subitem.PoSubId == null) &&
+                                                                                        subitem.Qty == subitem.BalQty &&
+                                                                                        subitem.CategoryCode == 2)
+                                                                                    {
+                                                                                        <InputSelect class="@($"form-select form-select-sm {(subitem.RCId > 0 && !(subitem.ProcessId > 0) ? "border border-danger" : "")}")"
+                                                                                                    TValue="int?"
+                                                                                                    Value="subitem.ProcessId"
+                                                                                                    ValueChanged="@(async (int? value) => await OnProcessChanged(value, subitem))"
+                                                                                                    ValueExpression="@(() => subitem.ProcessId)"
 
-                                                <!-- Totals -->
-                                                @if (PurchPoVMs.PurchPoSubVMs?.Any() == true)
-                                                {
-                                                    <tfoot class="table-warning text-dark">
-                                                        <tr>
-                                                            <td colspan="5" class="text-end fw-bold">Totals:</td>
+                                                                                                    disabled="@(subitem.RCId == null || subitem.RCId <= 0)"
+                                                                                                    required="@(subitem.RCId > 0)"
+                                                                                                    title="@(subitem.RCId > 0 && !(subitem.ProcessId > 0)
+                                                                                                            ? "Process is mandatory"
+                                                                                                            : "")">
 
-                                                            <td>@PurchPoVMs.TotalQty</td>
-                                                            <td>Avg: @FormatDecimal(PurchPoVMs.AvgUnitPrice)</td>
-                                                            <td>@FormatDecimal(PurchPoVMs.TotalLineGross)</td>
+                                                                                            <option value="">Select Process</option>
 
-                                                            <td>@(PurchPoVMs.IsItemWiseDiscAmtOrPerReq ? FormatDecimal(PurchPoVMs.TotalLineDiscountAmount) : "")</td>
-                                                            <td>@(!PurchPoVMs.IsItemWiseDiscAmtOrPerReq ? FormatDecimal(PurchPoVMs.TotalLineDiscountAmount) : "")</td>
+                                                                                            @foreach (var process in ProcessFlowChartVMs)
+                                                                                            {
+                                                                                                <option value="@process.Id">
+                                                                                                    @process.ProcessName
+                                                                                                </option>
+                                                                                            }
 
-                                                            <td>@(SelectedVendor?.TaxValidate == false && SelectedVendor?.BusiType == "Local" ? "" : "")</td>
-                                                            <td>@(SelectedVendor?.TaxValidate == false && SelectedVendor?.BusiType == "Local" ? "" : "")</td>
+                                                                                        </InputSelect>
+                                                                                    }
+                                                                                    else
+                                                                                    {
+                                                                                        @subitem.ProcessName
+                                                                                    }
+    
+                                                                        </td>
+                                                                     }
+                                                                 }
+                                                                 <!-- Action Buttons -->
+                                                                 <td class="freeze-last-col text-end align-middle">
+                                                                     @if (!PurchPoVMs.PoCancl && !PurchPoVMs.PoShortClose)
+                                                                     { 
+                                                                         <div class="d-inline-flex gap-1 justify-content-end w-100">
+                                                                             @if (subitem.IsEditable)
+                                                                             {
+                                                                                 <button type="button" class="btn btn-success btn-icon btn-sm" title="Save" 
+                                                                                         @onclick="async () => await SaveRow(subitem)" disabled="@subitem.ItemCancel">
+                                                                                     <i class="bi bi-check-lg"></i>
+                                                                                 </button>
+                                                                                 <button type="button" class="btn btn-secondary btn-icon btn-sm" title="Cancel" 
+                                                                                         @onclick="async () => await CancelEdit(subitem, PurchPoVMs)" disabled="@subitem.ItemCancel">
+                                                                                     <i class="bi bi-x-lg"></i>
+                                                                                 </button>
+                                                                             }
+                                                                             else
+                                                                             {
+                                                                                 <button type="button" class="btn btn-primary btn-icon btn-sm" title="Edit" disabled="@subitem.ItemCancel"
+                                                                                         @onclick="async () => await EditRowAsync(subitem)">
+                                                                                     <i class="bi bi-pencil"></i>
+                                                                                 </button>
+                                                                                 <button type="button" class="btn btn-danger btn-icon btn-sm" title="Delete" disabled="@subitem.ItemCancel"
+                                                                                         @onclick="async () => await RemoveRow(subitem)">
+                                                                                     <i class="bi bi-trash"></i>
+                                                                                 </button>
+                                                                             }
+                                                                         </div>
+                                                                     } 
+                                                                 </td>
+                                                             </tr>
+                                                         }
+                                                     </tbody>
 
-                                                            <td>@FormatDecimal(PurchPoVMs.TotalLineBasicAmount)</td>
-                                                            <td colspan="11"></td>
-                                                        </tr>
-                                                    </tfoot>
+                                                     <!-- Totals -->
+                                                     @if (PurchPoVMs.PurchPoSubVMs?.Any() == true)
+                                                     {
+                  
+                                                                 <tfoot class="table-warning text-dark">
+                     
+                                                                     <tr>
 
-                                                }
+                                                                         <td colspan="@GetVisibleColumnsBeforeQty()"
+                                                                             class="text-end fw-bold">
+                                                                             Totals:
+                                                                         </td>
 
-                                            </table>
+                                                                         @if (ShowColumn(nameof(PurchPoSubVM.Qty)))
+                                                                         {
+                                                                             <td>@PurchPoVMs.TotalQty</td>
+                                                                         }
+
+                                                                         @if (ShowColumn(nameof(PurchPoSubVM.UnitPrice)))
+                                                                         {
+                                                                             <td>Avg: @FormatDecimal(PurchPoVMs.AvgUnitPrice)</td>
+                                                                         }
+
+                                                                         @if (IsItemROLenable && ShowColumn(nameof(PurchPoSubVM.ROL)))
+                                                                         {
+                                                                             <td></td>
+                                                                         }
+
+                                                                         @if (ShowColumn(nameof(PurchPoSubVM.LineGross)))
+                                                                         {
+                                                                             <td>@FormatDecimal(PurchPoVMs.TotalLineGross)</td>
+                                                                         }
+
+                                                                         @if (ShowColumn(nameof(PurchPoSubVM.LineDiscountPercent)))
+                                                                         {
+                                                                             <td></td>
+                                                                         }
+
+                                                                         @if (ShowColumn(nameof(PurchPoSubVM.LineDiscountAmount)))
+                                                                         {
+                                                                            <td></td>
+                                                                         }
+
+                                                                         @if (ShowColumn(nameof(PurchPoSubVM.LineCGSTRate)))
+                                                                         {
+                                                                             <td></td>
+                                                                         }
+
+                                                                         @if (ShowColumn(nameof(PurchPoSubVM.LineSGSTRate)))
+                                                                         {
+                                                                             <td></td>
+                                                                         }
+                                                                         @if (SelectedVendor?.BusiType == "InterState")
+                                                                         {
+                                                                             @if (ShowColumn(nameof(PurchPoSubVM.LineIGSTRate)))
+                                                                             {
+                                                                                 <td></td>
+                                                                             }
+                                                                         }
+
+                                                                         @if (ShowColumn(nameof(PurchPoSubVM.LineBasicAmount)))
+                                                                         {
+                                                                             <td>@FormatDecimal(PurchPoVMs.TotalLineBasicAmount)</td>
+                                                                         }
+                                                                          <td colspan="@GetRemainingFooterColumns()"></td>
+
+
+                                                                     </tr>
+                                                                 </tfoot>
+                   
+
+                                                     }
+
+                                                 </table>
+                                             </div>
                                         </div>
 
                                         @if(!PurchPoVMs.PoCancl && !PurchPoVMs.PoShortClose)
@@ -1858,6 +2089,7 @@ else
         {
             isProcessing = true;
             await LoadRightsAsync();
+             await LoadColumns();
             if (!CanView)
             {
                 _navigationManager.NavigateTo("/access-denied");
@@ -4239,6 +4471,94 @@ else
           Console.WriteLine(ex.Message);
       }
   }
+      private async Task OnColumnChanged( ColumnPreferenceVM column,  ChangeEventArgs e)
+    {
+        column.IsVisible = Convert.ToBoolean(e.Value);
 
+        await SaveColumnPreferences();
+
+        StateHasChanged();
+    }
+    private int GetVisibleColumnsBeforeQty()
+    {
+        int count = 0;
+
+        if (ShowColumn(nameof(PurchPoSubVM.SlNo))) count++;
+
+        if (ShowColumn(nameof(PurchPoSubVM.ItemCode))) count++;
+        if (ShowColumn(nameof(PurchPoSubVM.ItemName))) count++;
+        if (ShowColumn(nameof(PurchPoSubVM.MeasureUnit))) count++;
+        if (ShowColumn(nameof(PurchPoSubVM.HSNCode))) count++;
+
+        return count;
+    }
+    private int GetRemainingFooterColumns()
+    {
+        int totalVisible = Columns.Count(x => x.IsVisible);
+
+        int usedColumns = 0;
+
+        @if (ShowColumn(nameof(PurchPoSubVM.DueDate)))
+        {
+        usedColumns++;
+        }
+                @if (ShowColumn(nameof(PurchPoSubVM.Remark)))
+        {
+            usedColumns++;
+        }
+
+        @if(PurchPoVMs.PurchPoSubVMs.Any( x=> x.RefMReqSubId.GetValueOrDefault() > 0))
+        {
+                    @if (ShowColumn(nameof(PurchPoSubVM.RefMReqNo)))
+        {
+            usedColumns++;
+        }
+                @if (ShowColumn(nameof(PurchPoSubVM.RefMReqDate)))
+        {
+            usedColumns++;
+        }
+        }
+
+        @if(PurchPoVMs.PurchPoSubVMs.Any( x=> x.RefQuoteSubId.GetValueOrDefault() > 0))
+        {
+                    @if (ShowColumn(nameof(PurchPoSubVM.RefQuoteNo)))
+        {
+            usedColumns++;
+        }
+                @if (ShowColumn(nameof(PurchPoSubVM.RefQuoteDate)))
+        {
+            usedColumns++;
+        }
+        }
+                @if (ShowColumn(nameof(PurchPoSubVM.ProjectNo)))
+        {
+            usedColumns++;
+        }
+
+        @if (!PurchPoVMs.PoCancl && PoId.GetValueOrDefault() > 0)
+        {
+                    @if (ShowColumn(nameof(PurchPoSubVM.ItemCancel)))
+        {
+            usedColumns++;
+        }
+                @if (ShowColumn(nameof(PurchPoSubVM.ItemCancelReason)))
+        {
+            usedColumns++;
+        }
+        }
+        @if(!PurchPoVMs.PurchORSubCon)
+        {
+                    @if (ShowColumn(nameof(PurchPoSubVM.RefRcNo)))
+        {
+                usedColumns++;
+        }
+                @if (ShowColumn(nameof(PurchPoSubVM.ProcessName)))
+        {
+                usedColumns++;
+        }
+        }
+
+    return Math.Max(0, usedColumns+1);
+}
   #endregion 
 }

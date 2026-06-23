@@ -96,14 +96,15 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
 
         public async Task<(List<JobOrderVM> jobOrderVMs, int TotalCount)>SearchWithDynamicFilterAsync(int pageNumber, int pageSize,Dictionary<string, object>? filters)
         {
-            var query = _unitOfWork.JobOrders.GetQueryable()
-                .Include(j => j.Customer)
-                .Include(j => j.JobOrderSubs)
-                    .ThenInclude(s => s.Item)
-                .Include(j => j.MfgPo)
-                .Include(j => j.AssyItem)
-                .Include(j => j.Staff)
-                .AsQueryable();
+            var query = _unitOfWork.JobOrders.GetQueryable().AsSplitQuery()
+                        .Include(j => j.Customer)
+                        .Include(j => j.JobOrderSubs)
+                            .ThenInclude(s => s.Item)
+                        .Include(j => j.MfgPo)
+                          .ThenInclude(j => j.MfgPoSubs)
+                        .Include(j => j.AssyItem)
+                        .Include(j => j.Staff)
+                        .AsQueryable();
 
             // Apply Dynamic Filters
             if (filters != null)

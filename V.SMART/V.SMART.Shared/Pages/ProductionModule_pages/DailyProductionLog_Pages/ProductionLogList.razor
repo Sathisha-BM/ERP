@@ -1,4 +1,6 @@
 ﻿@page "/productionLogList"
+@page "/productionLogList/{IsProduction:bool}"
+
 
 @using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProductionService
 @using V.SMART.Shared.Pages.InstantSearch_Pages
@@ -53,9 +55,13 @@ else
     <div class="container-fluid px-2 px-md-5 mt-4">
         <div class="card shadow-sm border-1">
 
-            <PageHeader TitleText="Daily Production Log List"
-                        TitleIcon="bi bi-receipt-cutoff"
-                        Breadcrumbs="@prouctionLogBreadcrumbs" />
+            @if (!IsProduction)
+            {
+                <PageHeader TitleText="Daily Production Log List"
+                            TitleIcon="bi bi-receipt-cutoff"
+                            Breadcrumbs="@prouctionLogBreadcrumbs" />
+            }
+            
 
             <div class="card-body p-4">
 
@@ -109,13 +115,28 @@ else
 
                     @if (CanCreate)
                     {
-                       <div class="col-12 col-md-2 ms-md-auto text-end">
-                            <a href="productionLog/create"
-                               class="btn btn-success btn-sm shadow-sm d-block d-md-inline-block w-100 w-md-auto"
-                               title="Create New">
-                                <i class="bi-box-seam"></i> Add New
-                            </a>
-                       </div>
+                        @if (!IsProduction)
+                        {
+                            <div class="col-12 col-md-2 ms-md-auto text-end">
+                                <a href="productionLog/create"
+                                   class="btn btn-success btn-sm shadow-sm d-block d-md-inline-block w-100 w-md-auto"
+                                   title="Create New">
+                                    <i class="bi-box-seam"></i> Add New
+                                </a>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="col-12 col-md-2 ms-md-auto text-end">
+                                <a href="@($"productionLog/create/{true}")"
+                                   class="btn btn-success btn-sm shadow-sm d-block d-md-inline-block w-100 w-md-auto"
+                                   title="Create New">
+                                    <i class="bi-box-seam"></i> Add New
+                                </a>
+                            </div>
+                           
+                        }
+
                     }
 
                 </div>
@@ -282,19 +303,43 @@ else
                                 <div class="d-flex justify-content-end gap-2">
                                     @if (CanEdit)
                                     {
-                                        <a href="@($"productionLog/update/{c.LogId}")"
-                                           class="btn btn-sm btn-outline-primary"
-                                           title="Edit">
-                                            <i class="bi bi-pencil-square"></i>
-                                        </a>
+                                        @if (!IsProduction)
+                                        {
+                                            <a href="@($"productionLog/update/{c.LogId}")"
+                                               class="btn btn-sm btn-outline-primary"
+                                               title="Edit">
+                                                <i class="bi bi-pencil-square"></i>
+                                            </a>
+                                        }
+                                        else
+                                        {
+                                            <a href="@($"productionLog/update/{c.LogId}/true")"
+                                               class="btn btn-sm btn-outline-primary"
+                                               title="Edit">
+                                                <i class="bi bi-pencil-square"></i>
+                                            </a>
+                                        }
+
                                     }
                                     @if (CanView)
                                     {
-                                        <a href="@($"productionlog/details/{c.LogId}")"
-                                           class="btn btn-sm btn-outline-info"
-                                           title="View">
-                                            <i class="bi bi-eye"></i>
-                                        </a>
+                                        @if (!IsProduction)
+                                        {
+                                            <a href="@($"productionlog/details/{c.LogId}")"
+                                               class="btn btn-sm btn-outline-info"
+                                               title="View">
+                                                <i class="bi bi-eye"></i>
+                                            </a>
+                                        }
+                                        else
+                                        {
+                                            <a href="@($"productionlog/details/{c.LogId}/true")"
+                                               class="btn btn-sm btn-outline-info"
+                                               title="View">
+                                                <i class="bi bi-eye"></i>
+                                            </a>
+                                        }
+
                                     }
                                     @if (CanDelete)
                                     {
@@ -355,6 +400,11 @@ else
     #region === Screen Configuration ===
 
     protected override string ScreenName => "Daily Production Log";
+
+    [Parameter]
+    [SupplyParameterFromQuery]
+    public bool IsProduction { get; set; }
+
     private bool isProcessing = true;
     private bool preferencesLoaded = false;
     private string? UserName;

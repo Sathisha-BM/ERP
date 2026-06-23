@@ -1,4 +1,5 @@
-﻿using System;
+﻿using DocumentFormat.OpenXml.VariantTypes;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -9,8 +10,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportS
 {
     public interface ILabourPendingService
     {
-        Task<List<LabourPendingVM>> GetAccountsAsync(bool? Type, string? ExpenseType, DateTime? fromDate, DateTime? toDate, int? custId);
+        Task<bool> IsPOWiseLabDcOutEnabledAsync();
 
-        Task<List<LabourPendingSummaryVM>> GetAccountDetailsAsync(bool? IsDetails, string? DocType, DateTime? fromDate, DateTime? toDate, int? custId);
+        Task<List<LabourPendingVM>> GetAccountsAsync(bool? IsPoWiseLabDcOut, bool? Type, string? ExpenseType, DateTime? fromDate, DateTime? toDate, int? custId);
+
+        Task<List<LabourPendingSummaryVM>> GetAccountDetailsAsync(bool? IsPoWiseLabDcOut, bool? IsDetails, string? DocType, DateTime? fromDate, DateTime? toDate, int? custId);
     }
 }

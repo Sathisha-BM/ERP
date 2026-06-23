@@ -374,6 +374,8 @@ namespace V.SMART.Shared.Data
         public DbSet<PoPendingDetailsVM> PoPendingDetailsVM { get; set; }
 
         public DbSet<RejectionMaster> RejectionMaster { get; set; }
+        public DbSet<UserColumnPreference> UserColumnPreference { get; set; }
+
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
@@ -1139,7 +1141,8 @@ namespace V.SMART.Shared.Data
                 new Screens { Id = 127, ScreenCode = 127, ScreenName = "Day Book", IsPrintRequired = false },
                 new Screens { Id = 128, ScreenCode = 128, ScreenName = "Labour Pending", IsPrintRequired = false },
                 new Screens { Id = 129, ScreenCode = 129, ScreenName = "View Po Track", IsPrintRequired = false },
-                new Screens { Id = 130, ScreenCode = 130, ScreenName = "Production Pending Summary", IsPrintRequired = false }
+                new Screens { Id = 130, ScreenCode = 130, ScreenName = "Production Pending Summary", IsPrintRequired = false },
+                new Screens { Id = 131, ScreenCode = 131, ScreenName = "Rejection Analysis", IsPrintRequired = false }
 
             );
 

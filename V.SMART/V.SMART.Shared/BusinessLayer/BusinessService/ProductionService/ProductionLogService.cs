@@ -135,6 +135,28 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
 
 
         // 🔹 Production Log operations
+
+
+        public async Task<int?> GetPendingProductionLogIdAsync(string operatorName)
+        {
+            try
+            {
+                return await _unitOfWork
+                    .ProductionLogs
+                    .GetQueryable()
+                    .Where(x => x.Operator == operatorName)
+                    .OrderByDescending(x => x.LogId)
+                    .Where(x => (x.AccQty + x.RejQty + x.RewQty + x.ReturnQty) == 0)
+                    .Select(x => (int?)x.LogId)
+                    .FirstOrDefaultAsync();
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex,"Error getting pending production log.");
+                return null;
+            }
+        }
+
         public async Task<ProductionLogVM?> GetActiveProductionLogAsync(int rcId, int processId, int screenCode)
         {
             try
@@ -635,6 +657,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                     .Include(q => q.IssueStore)
                     .Include(q => q.AddStore)
                     .Include(q => q.CostCenter)
+                    .Include(r=>r.RouteCard)
                     .FirstOrDefaultAsync(q => q.LogId == logId);
 
                 if (entity == null)
@@ -921,17 +944,32 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
 
         public async Task<ProductionLogVM> GetRCProcessDetailsByRcIdAndProcessId(int rcId, int processId, int issueStoreid, int screenCode)
         {
+
+            var query = _unitOfWork.RouteCardSubs.GetQueryable()
+                    .Include(x => x.RouteCard)
+                        .ThenInclude(x => x.Customer)
+                    .Include(x => x.RouteCard)
+                        .ThenInclude(x => x.CostCenter)
+                    .Include(x => x.OutgoingItem)
+                    .Include(x => x.IncomingItem)
+                    .Include(x => x.Machine)
+                    .Include(x => x.Process)
+                    .Where(x => x.RCId == rcId && x.ProcessId == processId);
+
+                            var sql = query.ToQueryString();
+
             var data = await _unitOfWork.RouteCardSubs.GetQueryable()
-                .Include(x => x.RouteCard)
-                    .ThenInclude(x => x.Customer)
-                .Include(x => x.RouteCard)
-                    .ThenInclude(x => x.CostCenter)
-                .Include(x => x.OutgoingItem)
-                .Include(x => x.IncomingItem)
-                .Include(x => x.Machine)
-                .Include(x => x.Process)
-                .Where(x => x.RCId == rcId && x.ProcessId == processId)
-                .FirstOrDefaultAsync();
+                            .Include(x => x.RouteCard)
+                                .ThenInclude(x => x.Customer)
+                            .Include(x => x.RouteCard)
+                                .ThenInclude(x => x.CostCenter)
+                            .Include(x => x.OutgoingItem)
+                            .Include(x => x.IncomingItem)
+                            .Include(x => x.Machine)
+                            .Include(x => x.Process)
+                            .Where(x => x.RCId == rcId && x.ProcessId == processId)
+                            .FirstOrDefaultAsync();
+
 
             if (data == null)
                 return null;
@@ -1041,26 +1079,47 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
         {
             try
             {
-                decimal usedQty = data.AccQty + data.RejQty + data.RewQty;
-
-                if (data.SeqNo == 1)
-                    return data.RouteCard.RcQty - usedQty;
-
-                int? prevSeqNo = await GetEffectivePreviousSeqNoAsync(data.RCId, data.SeqNo.Value);
-
-                if (prevSeqNo == null)
+                if (data == null)
                     return 0;
 
-                decimal prevMinNextQty = await GetPrevSeqMinNextQtyAsync(data.RCId, prevSeqNo.Value);
+                decimal usedQty = (data.AccQty) +(data.RejQty) +(data.RewQty);
+
+                if (!data.SeqNo.HasValue)
+                    return 0;
+
+                if (data.SeqNo.Value == 1)
+                {
+                    return (data.RouteCard?.RcQty ?? 0) - usedQty;
+                }
+
+                int? prevSeqNo =
+                    await GetEffectivePreviousSeqNoAsync(
+                        data.RCId,
+                        data.SeqNo.Value);
+
+                if (!prevSeqNo.HasValue)
+                    return 0;
+
+                decimal prevMinNextQty =
+                    await GetPrevSeqMinNextQtyAsync(
+                        data.RCId,
+                        prevSeqNo.Value);
 
                 decimal qtyIn = prevMinNextQty - usedQty;
 
                 return qtyIn < 0 ? 0 : qtyIn;
-
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex, $"Error calculating QtyIn for RCSubId={data.RCSubId}");
+                await _logs.LogDeveloperError(
+                    ex,
+                    $"RCSubId={data?.RCSubId}, " +
+                    $"RCId={data?.RCId}, " +
+                    $"SeqNo={data?.SeqNo}, " +
+                    $"AccQty={data?.AccQty}, " +
+                    $"RejQty={data?.RejQty}, " +
+                    $"RewQty={data?.RewQty}");
+
                 throw;
             }
         }

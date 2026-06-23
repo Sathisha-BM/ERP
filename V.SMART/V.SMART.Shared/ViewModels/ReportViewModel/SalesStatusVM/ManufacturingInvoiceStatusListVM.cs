@@ -21,7 +21,7 @@ namespace V.SMART.Shared.ViewModels.ReportViewModel.SalesStatusVM
 
         public string? RefPoNo { get; set; }
         public string? RefPoDate { get; set; }
-
+        public int? LineNo { get; set; }
         public string? MainRemarks { get; set; }
 
         public string? InvoiceStatus { get; set; }

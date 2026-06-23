@@ -7,6 +7,8 @@
 @inject AuthenticationStateProvider AuthStateProvider
 @inject IUserThemePreferenceService UserThemePreferenceService
 @inject NavigationManager NavigationManager
+@inject SessionTimeoutService SessionService
+@inject UserSession session
 
 <MudThemeProvider Theme="@_appTheme" @bind-IsDarkMode="_isDark" />
 <MudPopoverProvider />
@@ -36,8 +38,18 @@
                 <span class="vs-appbar-company">Bhargavi Soft-Tech Pvt Ltd</span>
             </div>
         </div>
-
+       
         <MudSpacer />
+
+        <div class="d-flex align-center me-4">
+            <MudIcon Icon="@Icons.Material.Filled.AccountCircle"
+                     Color="Color.Inherit"
+                     Class="me-1" />
+
+            <MudText Typo="Typo.body2" Class="text-white">
+                @(session?.UserName ?? "Guest")
+            </MudText>
+        </div>
 
         <!-- Theme toggle -->
         <MudIconButton Icon="@(_isDark? Icons.Material.Filled.LightMode : Icons.Material.Filled.DarkMode)"
@@ -79,13 +91,57 @@
     <!-- ══════════════════════════════════════════
          MAIN CONTENT
          ══════════════════════════════════════════ -->
-    <MudMainContent Class="@($"vs-main {(_drawerOpen ? "vs-main--open" : "vs-main--mini")}")">
+    <MudMainContent Class="@($"vs-main {(_drawerOpen ? "vs-main--open" : "vs-main--mini")}")"
+                    @onclick="TrackActivity"
+                    @onmousemove="TrackActivity"
+                    @onkeydown="TrackActivity">
         <div class="vs-content-shell">
             @Body
         </div>
     </MudMainContent>
 
 </MudLayout>
+@if (_showSessionWarning)
+{
+    <MudOverlay Visible="true" DarkBackground="true">
+        <MudPaper Class="pa-6 mx-auto mt-12"
+                  Elevation="10"
+                  Style="width:450px;">
+
+            <MudText Typo="Typo.h5"
+                     Color="Color.Warning"
+                     Align="MudBlazor.Align.Center">
+                Session Timeout Warning
+            </MudText>
+
+            <MudDivider Class="my-3" />
+
+            <MudText Typo="Typo.body1"
+                     Align="MudBlazor.Align.Center">
+                You have been inactive.
+            </MudText>
+
+            <MudText Typo="Typo.h4"
+                     Color="@(_countdown <= 10 ? Color.Error : Color.Warning)"
+                     Align="MudBlazor.Align.Center">
+                @_countdown Seconds
+            </MudText>
+
+            <MudText Align="MudBlazor.Align.Center">
+                Your session will be closed automatically.
+            </MudText>
+
+            <div class="d-flex justify-center mt-4">
+                <MudButton Color="Color.Success"
+                           Variant="Variant.Filled"
+                           OnClick="ContinueSession">
+                    Continue Session
+                </MudButton>
+            </div>
+
+        </MudPaper>
+    </MudOverlay>
+}
 
 
 @code {
@@ -93,9 +149,25 @@
     private bool _drawerOpen = false;
     private bool _isDark = false;
 
+    private bool _showSessionWarning;
+
+    private PeriodicTimer? _idleTimer;
+    private PeriodicTimer? _countdownTimer;
+
+    private int _countdown = 30;
+
     protected override void OnInitialized()
     {
         NavigationManager.LocationChanged += OnLocationChanged;
+
+        SessionService.Touch();
+
+        _idleTimer = new PeriodicTimer(
+            TimeSpan.FromSeconds(1));
+
+        _ = MonitorIdleTime();
+
+       
     }
 
     private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
@@ -105,6 +177,7 @@
     }
 
     private void DrawerToggle() => _drawerOpen = !_drawerOpen;
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (!firstRender) return;
@@ -172,4 +245,83 @@
             ActionDefault = "#94a3b8",
         },
     };
+
+    private async Task MonitorIdleTime()
+    {
+        while (await _idleTimer!.WaitForNextTickAsync())
+        {
+            if (!_showSessionWarning &&
+                SessionService.IsIdle(2)) // 2 minutes
+            {
+                await InvokeAsync(async () =>
+                {
+                    _showSessionWarning = true;
+                    _countdown = 30;
+
+                    StateHasChanged();
+
+                    _ = StartCountdown();
+
+                    await Task.CompletedTask;
+                });
+            }
+        }
+    }
+
+    private async Task StartCountdown()
+    {
+        _countdownTimer?.Dispose();
+
+        _countdownTimer =
+            new PeriodicTimer(TimeSpan.FromSeconds(1));
+
+        while (_showSessionWarning &&
+               await _countdownTimer.WaitForNextTickAsync())
+        {
+            _countdown--;
+
+            await InvokeAsync(StateHasChanged);
+
+            if (_countdown <= 0)
+            {
+                _showSessionWarning = false;
+
+                await InvokeAsync(() =>
+                {
+                    LogoutUser();
+                });
+
+                return;
+            }
+        }
+    }
+
+    private void ContinueSession()
+    {
+        SessionService.Touch();
+
+        _showSessionWarning = false;
+
+        _countdown = 30;
+
+        _countdownTimer?.Dispose();
+
+        StateHasChanged();
+    }
+
+    private void TrackActivity()
+    {
+        SessionService.Touch();
+
+        if (_showSessionWarning)
+        {
+            ContinueSession();
+        }
+    }
+
+    private void LogoutUser()
+    {
+        NavigationManager.NavigateTo("/login", true);
+    }
+
 }

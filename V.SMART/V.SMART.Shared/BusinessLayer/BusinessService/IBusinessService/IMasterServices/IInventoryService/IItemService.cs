@@ -72,6 +72,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterS
 
         Task<string> GetAssignedCustomer(int itemId);
 
+        Task<byte[]> GetDrawingPath(int itemId);
+
     }
 
 }

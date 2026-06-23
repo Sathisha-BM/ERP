@@ -39,15 +39,11 @@
                     {
                         <div class="vs-mini-item">
 
-                            <button class="vs-mini-btn
-                                        @(IsActive("/productionLogList")
-                                                                                    ? "vs-mini-btn--active"
-                                                                                    : "")"
+                            <button class="vs-mini-btn   @(IsActive("/productionLogList") ? "vs-mini-btn--active" : "")"
                             title="Daily Production Log"
-                            @onclick='() => Navigate("/productionLogList")'>
+                            @onclick='() => Navigate("/productionLogList/true")'>
 
-                                <MudIcon Icon="@Icons.Material.Filled.Assignment"
-                                         Size="Size.Small" />
+                                <MudIcon Icon="@Icons.Material.Filled.Assignment" Size="Size.Small" />
 
                             </button>
 
@@ -64,10 +60,10 @@
 
                                 <!-- ICON BUTTON -->
                                 <button class="vs-mini-btn
-                                                                       @(_activeFlyout == g.Key ? "vs-mini-btn--open" : "")
-                                                                       @(g.Value.Items.Any(x => IsActive(x.Href))
-                                                                                                                                                                ? "vs-mini-btn--active"
-                                                                                                                                                                : "")"
+                                    @(_activeFlyout == g.Key ? "vs-mini-btn--open" : "")
+                                    @(g.Value.Items.Any(x => IsActive(x.Href))
+                                    ? "vs-mini-btn--active"
+                                    : "")"
                             title="@g.Key"
                             @onclick="() => ToggleFlyout(g.Key)">
 
@@ -152,8 +148,13 @@
             <div class="vs-nav-scroll">
                 @if (ShowProductionMenu)
                 {
-                    <MudNavMenu>
+                    @* <MudNavMenu>
                         <MudNavLink Href="productionLogList">
+                            Daily Production Log
+                        </MudNavLink>
+                    </MudNavMenu> *@
+                    <MudNavMenu>
+                        <MudNavLink Href="@(ShowProductionMenu ? "productionLogList/true" : "productionLogList")">
                             Daily Production Log
                         </MudNavLink>
                     </MudNavMenu>
@@ -289,7 +290,9 @@
                                         <MudNavLink Href="productionCompReturnList">Goods Received Note</MudNavLink>
                                         <MudNavLink Href="productionCompSCNList">Store Credit Note</MudNavLink>
                                     </MudNavGroup>
-                                    <MudNavLink Href="productionLogList">Daily Production Log</MudNavLink>
+                                   
+                                       <MudNavLink Href="productionLogList">Daily Production Log</MudNavLink> 
+                                    
                                 </MudNavGroup>
 
                                 <MudNavGroup Title="Planning" Icon="@Icons.Material.Filled.EventNote" Expanded="false">
@@ -608,6 +611,8 @@
             new("Component Store Credit Note",    "productionCompSCNList"),
 
             new("Daily Production Log",           "productionLogList"),
+            
+            
         }),
 
         // ═══════════════════════════════════════
@@ -742,6 +747,8 @@
     private void NavigateAndClose(string href)
     {
         _activeFlyout = null;
+
         NavigationManager.NavigateTo(href);
     }
+
 }

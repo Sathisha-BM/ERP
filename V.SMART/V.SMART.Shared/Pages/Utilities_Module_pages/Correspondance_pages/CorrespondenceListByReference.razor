@@ -82,6 +82,15 @@ else
                             <tr>
                                 <th style="width:130px"><i class="bi bi-file-earmark-text me-1"></i> File Name</th>
                                 <th style="width:180px">Reference Type Name</th>
+                                @if (refType == "Item")
+                                {
+                                    <th style="width:100px">Part-Weight</th>
+                                    <th style="width:100px">Total-Area</th>
+                                    <th style="width:100px">Length</th>
+                                    <th style="width:100px">Width</th>
+                                    <th style="width:300px">Process</th>
+                                }
+
                                 <th style="width:300px">Remarks</th>
                                 <th style="width:130px">Uploaded On</th>
                                 <th style="width:130px">Uploaded By</th>
@@ -102,6 +111,14 @@ else
                                             </a>
                                         </td>
                                         <td>@item.ReferenceTypeName</td>
+                                        @if (refType == "Item")
+                                        {
+                                            <td>@PartWeight</td>
+                                            <td>@TotalArea</td>
+                                            <td>@Length</td>
+                                            <td>@Width</td>
+                                            <td>@Process</td>
+                                        }
                                         <td>@item.Remarks</td>
                                         <td>@item.UploadedOn?.ToString("g")</td>
                                         <td>@item.UploadedBy</td>
@@ -206,6 +223,12 @@ else
     [Parameter, SupplyParameterFromQuery]
     public string docType { get; set; }
 
+    public decimal PartWeight { get; set; }
+    public decimal TotalArea { get; set; }
+    public decimal Length { get; set; }
+    public decimal Width { get; set; }
+    public string Process { get; set; }
+
     protected override async Task OnInitializedAsync()
     {
         try
@@ -227,6 +250,19 @@ else
                     c.DocumentType == docType);
 
                 CorrespondenceList = data?.ToList() ?? new();
+
+                if (refType == "Item")
+                {
+                    var item = await _unitOfWork.ItemRepositories.GetQueryable().FirstOrDefaultAsync(x => x.ItemId == refId);
+                    if (item != null)
+                    {
+                        PartWeight = item.PartWeight;
+                        TotalArea = item.TotalArea;
+                        Length = item.Length;
+                        Width = item.Width;
+                        Process = item.Remarks;
+                    }
+                }
             }
         }
         catch (Exception ex)
@@ -373,6 +409,12 @@ else
             "Route Card" => $"routeCard/update/{refId}",
 
             "Credit Note" => $"creditNote/update/{refId}",
+            "Labour-Invoice" => $"LabourInvoice/update/{refId}",
+            "Labour-GRN" => $"labourGRN/update/{refId}",
+            "Labour-SCN" => $"labourSCN/update/{refId}",
+            "Labour-DcOutgoing" => $"labourDcOutgoing/update/{refId}",
+
+
 
             _ => null
         };

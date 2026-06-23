@@ -30,6 +30,16 @@
               OnSelectedItems="OnPoSelectedAsync">
 </DetailsModal>
 
+<RolItemDetailModel Title="Indent For ROL Items"
+                    Columns="@RolItemColumns"
+                    ColumnFields="@RolItemFields"
+                    HiddenColumns="@RolItemHiddenColumns"
+                    Data="@RolItemData"
+                    IsVisible="@ISRolItemVisible"
+                    IsVisibleChanged="@((val) => ISRolItemVisible = val)"
+                    OnSelectedItems="OnrolItemSelectedAsync">
+</RolItemDetailModel>
+
 <!-- Shared Modal -->
 <MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="1200px" OnClose="CloseModal">
     @if (ActiveModal == "Customer")
@@ -225,6 +235,25 @@ else
                                                         class="btn btn-sm btn-primary w-100 d-flex align-items-center justify-content-center"
                                                         @onclick="ShowPoDetails"> 
                                                     <i class="bi bi-list-ul me-1"></i> Sales Order Details
+                                                </button>
+                                            </div>
+                                        </div>
+                                    }
+
+                                    <!-- Reference Re order  Item Det -->
+                                    @if (MaterialReqVMs != null && !MaterialReqVMs.MreqCancel && !MaterialReqVMs.ShortClose
+                                                                    && MaterialReqVMs.IsManual && !IsIndentGeneratedFromMRA && !IsIndentGeneratedFromBOM)
+                                    {
+                                        <div class="mb-2 row">
+                                            <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                                <small> For ROL Items</small>
+                                            </label>
+
+                                            <div class="col-12 col-sm-9 position-relative">
+                                                <button type="button"
+                                                        class="btn btn-sm btn-primary w-100 d-flex align-items-center justify-content-center"
+                                                        @onclick="ShowRolItemDetails">
+                                                    <i class="bi bi-list-ul me-1"></i> ReOrder Level Item Details
                                                 </button>
                                             </div>
                                         </div>
@@ -838,6 +867,14 @@ else
     private List<string> PoColumns = new() {"RefPoId", "RefPoSubId","CustId","Customer Name","Sales Order No", "Order Date","ItemId", "Item Code", "Item Name","MeasureUnit", "Category","Qty","Bal Qty.","CostCenterId","Project No" };
     private List<string> PoFields = new() { "RefPoId", "RefPoSubId","CustId","CustName","PoNo","PoDate","ItemId" ,"ItemCode", "ItemName","MeasureUnit", "Category","Qty", "BalQty","CostCenterId" ,"ProjectNo"};
     private List<string> PoHiddenColumns = new() { "RefPoId","RefPoSubId", "CustId","ItemId", "CostCenterId" };
+
+    private bool ISRolItemVisible = false;
+    private List<Dictionary<string, object>>? RolItemData;
+
+    private List<string> RolItemColumns = new() { "ItemId", "Item Code", "Item Name", "MeasureUnit", "Category", "HSNCode", "ROL", "MOL", "StockQty", "CostCenterId", "StoreName", "Project No" };
+    private List<string> RolItemFields = new() { "ItemId", "ItemCode", "ItemName", "MeasureUnit", "Category", "HSNCode", "ROL", "MOL", "StockQty", "CostCenterId", "StoreName", "ProjectNo" };
+    private List<string> RolItemHiddenColumns = new() { "ItemId", "CostCenterId" };
+
 
     private List<PageHeader.BreadcrumbItem> MaterialReqFormBreadcrumbs = new()
     {
@@ -2473,4 +2510,121 @@ else
     }
 
     #endregion
+
+    private async Task OnrolItemSelectedAsync(List<Dictionary<string, object>> selectedRolItems)
+    {
+        if (MaterialReqVMs.MaterialReqSubVMs == null)
+            MaterialReqVMs.MaterialReqSubVMs = new List<MaterialReqSubVM>();
+
+        try
+        {
+            var itemIds = selectedRolItems
+            .Where(i => i.ContainsKey("Itemid") && i["Itemid"] != null)
+            .Select(i => Convert.ToInt32(i["Itemid"]))
+            .Distinct()
+            .ToList();
+
+            if (!itemIds.Any())
+                return;
+
+            var stockDict = await _mreqService.GetStockForItemsAsync(itemIds, null);
+
+            foreach (var item in selectedRolItems)
+            {
+                int itemId = item.ContainsKey("Itemid") && item["Itemid"] != null
+                    ? Convert.ToInt32(item["Itemid"])
+                    : 0;
+
+                if (itemId == 0)
+                    continue;
+
+                int custId = item.ContainsKey("CustId") && item["CustId"] != null
+                    ? Convert.ToInt32(item["CustId"])
+                    : 0;
+
+                var priceDict = await _mreqService.GetBulkLastUnitPricesAsync(new List<int> { itemId }, custId);
+
+                int? RefPoSubId = item.ContainsKey("RefPoSubId") && item["RefPoSubId"] != null
+                    ? Convert.ToInt32(item["RefPoSubId"])
+                    : (int?)null;
+
+                int? RefPoId = item.ContainsKey("RefPoId") && item["RefPoId"] != null
+                    ? Convert.ToInt32(item["RefPoId"])
+                    : (int?)null;
+
+                if (MaterialReqVMs.MaterialReqSubVMs.Any(x => x.ItemId == itemId && x.RefPoSubId == RefPoSubId))
+                    continue;
+
+                decimal stockQty = stockDict.TryGetValue(itemId, out var stock) ? stock : 0;
+
+                var balQty = item.ContainsKey("ROL") && item["ROL"] != null
+                    ? Convert.ToDecimal(item["ROL"])
+                    : 0;
+
+                var subVm = new MaterialReqSubVM
+                {
+                    RefPoId = RefPoId,
+                    RefPoSubId = RefPoSubId,
+                    CustId = null,
+                    CustomerName = item.ContainsKey("CustName") ? item["CustName"]?.ToString() : "",
+                    RefPoNo = item.ContainsKey("PoNo") ? item["PoNo"]?.ToString() : "",
+                    RefPoDate = item.ContainsKey("PoDate") && item["PoDate"] != null
+                        ? Convert.ToDateTime(item["PoDate"])
+                        : null,
+
+                
+
+                    ItemId = itemId,
+                    ItemCode = item.ContainsKey("ItemCode") ? item["ItemCode"]?.ToString() : "",
+                    ItemName = item.ContainsKey("ItemName") ? item["ItemName"]?.ToString() : "",
+                    UOM = item.ContainsKey("MeasureUnit") ? item["MeasureUnit"]?.ToString() : "",
+                    CategoryName = item.ContainsKey("Category") ? item["Category"]?.ToString() : "",
+
+                    PurchQty = balQty,
+                    BalQty = balQty,
+
+                    StockQty = stockQty,
+
+                    UnitPrice = priceDict.TryGetValue(itemId, out var price) ? price : 0,
+
+                    CostId = item.ContainsKey("CostCenterId") && item["CostCenterId"] != null
+                        ? (Convert.ToInt32(item["CostCenterId"]) == 0 ? (int?)null : Convert.ToInt32(item["CostCenterId"]))
+                        : (int?)null,
+
+                    ProjectNo = item.ContainsKey("ProjectNo") ? item["ProjectNo"]?.ToString() : "",
+                    IsEditable = false
+                };
+
+                MaterialReqVMs.MaterialReqSubVMs.Add(subVm);
+            }
+
+            await ResetSlno();
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(ex, "OnPoSelectedAsync failed.");
+            await _js.ToastrError("Error processing selected Sales Order items.");
+        }
+    }
+    private async Task ShowRolItemDetails()
+    {
+        try
+        {
+            isProcessing = true;
+            int sid = MaterialReqVMs.StoreId ?? 0;
+            RolItemData = await _mreqService.GetRolitemDetailsAsync(sid);
+            ISRolItemVisible = true;
+            //StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(ex, "ShowPoDetails failed.");
+            await _js.ToastrError("Error fetching Sales Order details.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
 }

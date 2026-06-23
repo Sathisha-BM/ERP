@@ -205,6 +205,8 @@ namespace V.SMART.Shared.ViewModels
 
         public string? AssignedCustomerName { get; set; }
 
+        public byte[]? DrawingImage { get; set; }
+
         /// </summary>
 
 

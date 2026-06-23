@@ -47,6 +47,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
         public async Task<bool> IsItemROlDisplayEnabledAsync()
            => await _commonService.GetScreenPermissionsAsync("Purchase Order", "ROL");
 
+        public async Task<List<CustomerVM>> GetAllActiveCustomersAsync()
+                => await _commonService.GetAllActiveCustomersAsync();
+
         public async Task<IEnumerable<CustomerVM>> SearchCustomersAsync(string searchText)
         {
             try
@@ -175,9 +178,57 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
                 return new List<MRAPoItems>();
             }
         }
-
-
         public async Task<List<BOMItem>> GetBOMHierarchyAsync(int assyId)
+        {
+            var result = new List<BOMItem>();
+
+            try
+            {
+                async Task AddChildrenAsync(int parentId, decimal parentUtilQty)
+                {
+                    var children = await _unitOfWork.AssmblyDefs.GetQueryable()
+                        .Include(a => a.PartItem)
+                        .Where(a => a.AssmblyID == parentId && a.PartItem != null)
+                        .Select(a => new BOMItem
+                        {
+                            Id = a.Id,
+                            AssmblyID = a.AssmblyID,
+                            ItemID = a.ItemId,
+                            UtilQty = a.UtilQty,
+                            ItemCode = a.PartItem!.ItemCode,
+                            ItemName = a.PartItem.ItemName,
+                            categoryCode = a.PartItem.CategoryCode,
+                            IsLabourMaterial = a.IsLabourMaterial
+                        })
+                        .ToListAsync();
+
+                    foreach (var child in children)
+                    {
+                        child.UtilQty = parentUtilQty * child.UtilQty;
+
+                        result.Add(child);
+
+                        await AddChildrenAsync(
+                            child.ItemID,
+                            child.UtilQty);
+                    }
+                }
+
+                await AddChildrenAsync(assyId, 1);
+
+                return result
+                    .Where(r => r.categoryCode != 3 && r.categoryCode != 7)
+                    .ToList();
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, "Error in GetBOMHierarchyAsync");
+
+                return new List<BOMItem>();
+            }
+        }
+
+        public async Task<List<BOMItem>> GetBOMHierarchyAsync1(int assyId)//Old 22062023 changes
         {
             var result = new List<BOMItem>();
 

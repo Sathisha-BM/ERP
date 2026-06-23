@@ -316,6 +316,11 @@
 
 </style>
 
+<MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="1200px" OnClose="CloseModal">
+    <CorrespondenceListByReference refType="Labour-Invoice" refId="@AttachItemSelected.InvId"
+                                       refName="@AttachItemSelected.InvNo" docType="Correspondence" isModelVisible="true" />
+</MasterModal>
+
 @if (isProcessing)
 {
     <ProcessingOverlay Visible="@isProcessing" Message="Please wait..." />
@@ -445,6 +450,7 @@ else
                                 <th>TDS</th>
                                 <th>Amount Received</th>
                                 <th>Balance</th>
+                                <th>OverDue Days</th>
                             </tr>
 
                         </thead>
@@ -459,7 +465,18 @@ else
 
                                         <td>@item.CustomerName</td>
 
-                                        <td>@item.InvNo</td>
+                                        <td>@item.InvNo
+
+                                                @if (item.InvId > 0 && attachmentCounts.TryGetValue(item.InvId, out var count) && count > 0)
+                                                {
+                                                    <button class="btn btn-link p-0 ms-1"
+                                                            title="@($"This Invoice has {count} attachment(s). Click to view.")"
+                                                            @onclick="() => OpenAttachmentButton(item.InvId, count)">
+                                                        <i class="bi bi-paperclip" style="font-size:15px;"></i>
+                                                    </button>
+                                                }
+                                        
+                                        </td>
 
                                         <td>@item.InvDate</td>
 
@@ -481,6 +498,10 @@ else
 
                                         <td class="balance-amount">
                                             ₹ @item.Balance
+                                        </td>
+
+                                        <td>
+                                            @item.OverDueDays
                                         </td>
 
                                     </tr>
@@ -520,13 +541,27 @@ else
 
     public string SelectedBillType { get; set; }
 
+    private Dictionary<int, int> attachmentCounts = new();
+
     private List<PendingBillVM> PendingBillVMs = new();
 
     private List<PendingBillVM> PendingCustomers { get; set; } = new();
 
+    private PendingBillVM? AttachItemSelected = null;
+
     private bool isProcessing = true;
 
     private string? UserName;
+
+    private bool isModalVisible = false;
+    private string ActiveModal = "";
+    private string MasterModalTitle = "";
+
+    private string ModalTitle = string.Empty;
+    private string btnText = string.Empty;
+    private string confirmation = string.Empty;
+    private string btnColor = string.Empty;
+    private bool showCancelReasonBox = false;
 
     private int? SelectedCustomerId { get; set; }
 
@@ -590,11 +625,20 @@ else
 
         if (!string.IsNullOrEmpty(SelectedBillType))
         {
-            AllData = await pendingBillsService.GetPendingBills(
-                SelectedBillType,
-                FromDate,
-                ToDate
-            );
+            AllData = await pendingBillsService.GetPendingBills(SelectedBillType, FromDate, ToDate);
+
+            PendingBillVMs = AllData;
+
+            if (PendingBillVMs != null)
+            {
+                foreach (var item in PendingBillVMs)
+                {
+                    if (item.InvNo != null)
+                    {
+                        attachmentCounts[item.InvId] = await pendingBillsService.GetCorrespondenceAttachmentsCountAsync(item.InvId, "Labour-Invoice");
+                    }
+                }
+            }
 
             PendingBillVMs = AllData;
 
@@ -721,6 +765,63 @@ else
                 "alert",
                 "Error occurred while exporting Excel."
             );
+        }
+    }
+
+    private async Task OpenAttachmentButton(int ItemId, int count)
+    {
+        try
+        {
+            if (ItemId == 0)
+            {
+                await _JS.ToastrWarning("Please select Invoice");
+                return;
+            }
+
+            if (count == 0)
+            {
+                await _JS.ToastrWarning("No attachments found.");
+                return;
+            }
+
+            AttachItemSelected = PendingBillVMs.FirstOrDefault(i => i.InvId == ItemId);
+
+            if (AttachItemSelected == null)
+            {
+                await _JS.ToastrError("Invoice not found.");
+                return;
+            }
+
+            MasterModalTitle = $"Attachments - {AttachItemSelected.InvNo}";
+
+            AttachItemSelected.InvNo = AttachItemSelected.InvNo.Split('/')[0];
+
+            isModalVisible = true;
+
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(
+                ex,
+                "OpenAttachmentButton");
+
+            await _JS.ToastrError(
+                "Error while opening attachments.");
+        }
+    }
+
+    private async Task CloseModal()
+    {
+        try
+        {
+            isModalVisible = false;
+            ActiveModal = "";
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"CloseModal failed for type: {ActiveModal}");
+            await _JS.ToastrError("Failed to close modal. Please try again.");
         }
     }
 }

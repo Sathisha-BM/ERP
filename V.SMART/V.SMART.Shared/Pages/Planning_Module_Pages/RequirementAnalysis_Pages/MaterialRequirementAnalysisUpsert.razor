@@ -9,7 +9,7 @@
 @inject IMaterialReqAnalysisService _mraService
 @inject ILoggingService _logs
 @inject NavigationManager _navigationManager
-@inject IJSRuntime _js 
+@inject IJSRuntime _js
 @inject IExcelTemplateService excelTemplateService
 
 
@@ -57,16 +57,18 @@ else
 
                                         <!-- Autocomplete Search -->
                                         <MudAutocomplete T="CustomerVM"
-                                                            Value="SearchCustomer"
-                                                            ValueChanged="OnCustomerSelected"
-                                                            ToStringFunc="@(c => c?.CustName ?? string.Empty)"
-                                                            SearchFunc="SearchCustomers"
-                                                            Dense="true"
-                                                            Variant="Variant.Outlined"
-                                                            Placeholder="Search Customer (min 3 letters)"
-                                                            Clearable="true"
-                                                            Class="w-100" />
-
+                                                         Label="Choose an existing Customer"
+                                                         Value="SearchCustomer"
+                                                         ValueChanged="OnCustomerSelected"
+                                                         ToStringFunc="@(c => c?.CustName ?? string.Empty)"
+                                                         SearchFunc="SearchCustomers"
+                                                         Dense="true"
+                                                         Variant="Variant.Outlined"
+                                                         Adornment="Adornment.Start"
+                                                         Placeholder="Search Customer (min 3 letters)"
+                                                         Clearable="true"
+                                                         Class="w-100" />
+                                        
                                         <!-- Selected Customers -->
                                         <MudChipSet T="CustomerVM" MultiSelection="true" Class="mt-2">
                                             @foreach (var cust in SelectedCustomers)
@@ -117,8 +119,8 @@ else
 
                                         <div class="border rounded p-2 bg-white shadow-sm d-flex flex-wrap gap-2" style="max-height: 160px; overflow-y: auto;">
                                             @foreach (var po in pendingPOs
-                                                    .Where(x => string.IsNullOrWhiteSpace(searchPOText) ||
-                                                    x.PONo.Contains(searchPOText, StringComparison.OrdinalIgnoreCase)))
+                                                                                .Where(x => string.IsNullOrWhiteSpace(searchPOText) ||
+                                                                                x.PONo.Contains(searchPOText, StringComparison.OrdinalIgnoreCase)))
                                             {
                                                 bool isSelected = selectedPOIds.Contains(po.PoId);
 
@@ -181,7 +183,7 @@ else
                                     </div>
                                 </div>
 
-                              @*   <div class="table-responsive" style="overflow-x:auto;">
+                                @*   <div class="table-responsive" style="overflow-x:auto;">
                                     <table class="table table-bordered table-sm align-middle text-center mb-0" style="table-layout: fixed; min-width: 1200px;">
                                         <thead class="custom-blue"> *@
 
@@ -264,7 +266,7 @@ else
                                                             @item.MaterialType
                                                         </span>
                                                     </td>
-                                                  
+
                                                 </tr>
                                             }
                                         </tbody>
@@ -300,7 +302,7 @@ else
                                                 <th class="d-none">Assy Item ID</th>
                                                 <th class="d-none">Cust Id</th>
                                                 <th style="width: 20px;">Sl No.</th>
-                                                
+
                                                 <th style="width: 200px;">Customer Name</th>
                                                 <th style="width: 270px;">Assy/Item Code</th>
                                                 <th style="width: 250px;">Item Name</th>
@@ -324,119 +326,119 @@ else
                                             </tr>
                                         </thead>
 
-                                         <tbody class="custom-size">
-                                             @{
+                                        <tbody class="custom-size">
+                                            @{
                                                 slno = 1;
-                                             }
-                                            
+                                            }
+
                                             @foreach (var item in mrapoSubItems)
                                             {
-                                                
-                                                @functions 
-                                                {
-                                                    string FormatQty(decimal? qty) => qty?.ToString("F3") ?? "";
-                                                }
 
-                                                <tr>
-                                                    <td class="d-none">@item.AssyCompItemId</td>
-                                                    <td class="d-none">@item.CustId</td>
-                                                    <td >@slno</td>
-                                                    <td>@item.CustName</td>
-                                                    <td>@item.AssyCompCode</td>
-                                                    <td>@item.AssyCompName</td>
-                                                    <td class="d-none">@item.RefPoId</td>
-                                                    <td>@item.RefPoNo</td>
-                                                    <td>@item.RefPoDate.ToString("dd/MM/yyyy")</td>
-                                                    <td class="d-none">@item.RefPoSubId</td>
-                                                    <td>@FormatQty(item.AssyCompUtilityQty)</td>
-                                                    <td>@FormatQty(item.AssyCompReqQty)</td>
-                                                    @* <td class="text-danger fw-bold">@FormatQty(item.AssyCompStokQty)</td>
+                                    @functions
+                                    {
+                                        string FormatQty(decimal? qty) => qty?.ToString("F3") ?? "";
+                                    }
+
+                                    <tr>
+                                        <td class="d-none">@item.AssyCompItemId</td>
+                                        <td class="d-none">@item.CustId</td>
+                                        <td>@slno</td>
+                                        <td>@item.CustName</td>
+                                        <td>@item.AssyCompCode</td>
+                                        <td>@item.AssyCompName</td>
+                                        <td class="d-none">@item.RefPoId</td>
+                                        <td>@item.RefPoNo</td>
+                                        <td>@item.RefPoDate.ToString("dd/MM/yyyy")</td>
+                                        <td class="d-none">@item.RefPoSubId</td>
+                                        <td>@FormatQty(item.AssyCompUtilityQty)</td>
+                                        <td>@FormatQty(item.AssyCompReqQty)</td>
+                                        @* <td class="text-danger fw-bold">@FormatQty(item.AssyCompStokQty)</td>
                                                     <td>@FormatQty(item.AssyCompDiffQty)</td> *@
-                                                    <td class="fw-bold @(item.AssyCompStokQty > 0 ? "text-success" : "text-danger")">
-                                                        @FormatQty(item.AssyCompStokQty)
-                                                    </td>
+                                        <td class="fw-bold @(item.AssyCompStokQty > 0 ? "text-success" : "text-danger")">
+                                            @FormatQty(item.AssyCompStokQty)
+                                        </td>
 
-                                                    <td class="fw-bold @(item.AssyCompDiffQty > 0 ? "bg-danger text-white" : "bg-success text-white")">
-                                                        @FormatQty(item.AssyCompDiffQty)
-                                                    </td>
+                                        <td class="fw-bold @(item.AssyCompDiffQty > 0 ? "bg-danger text-white" : "bg-success text-white")">
+                                            @FormatQty(item.AssyCompDiffQty)
+                                        </td>
 
-                                                    <td class="d-none">@item.RMItemId</td>
-                                                    <td>@item.RMItemCode</td>
-                                                    <td>@FormatQty(item.RMUtilityQty)</td>
-                                                    <td>@FormatQty(item.RMReqQty)</td>
-                                                    <td class="text-danger fw-bold">@FormatQty(item.RMStockQty)</td>
-                                                    <td>@FormatQty(item.RMDiffQty)</td>
-                                                    <td>@item.Type</td>
-                                                    <td>@item.ProjectNo</td>
-                                                    <td>
-                                                        <span class="badge @(item.IsLabourMaterial ? "bg-warning text-dark" : "bg-secondary")">
-                                                            @item.MaterialType
-                                                        </span>
-                                                    </td>
-                                                </tr>
-                                                slno++;
-                                            }
-                                         </tbody>
-                                    </table>
-                                </div>
-                            </div>
-                        }
+                                        <td class="d-none">@item.RMItemId</td>
+                                        <td>@item.RMItemCode</td>
+                                        <td>@FormatQty(item.RMUtilityQty)</td>
+                                        <td>@FormatQty(item.RMReqQty)</td>
+                                        <td class="text-danger fw-bold">@FormatQty(item.RMStockQty)</td>
+                                        <td>@FormatQty(item.RMDiffQty)</td>
+                                        <td>@item.Type</td>
+                                        <td>@item.ProjectNo</td>
+                                        <td>
+                                            <span class="badge @(item.IsLabourMaterial ? "bg-warning text-dark" : "bg-secondary")">
+                                                @item.MaterialType
+                                            </span>
+                                        </td>
+                                    </tr>
+                                    slno++;
+                                                                        }
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
+                                        }
+                </div>
 
-                    <!-- Actions -->
-                    <div class="d-flex flex-column flex-md-row flex-wrap gap-2 gap-md-3 justify-content-end align-items-start align-items-md-center mb-3">
+                <!-- Actions -->
+                <div class="d-flex flex-column flex-md-row flex-wrap gap-2 gap-md-3 justify-content-end align-items-start align-items-md-center mb-3">
 
-                        @if (mrapoSubItems?.Any() == true)
-                        {
-                            <!-- Radio Filters -->
-                            <div class="d-flex flex-wrap gap-2 align-items-center">
+                    @if (mrapoSubItems?.Any() == true)
+                    {
+                        <!-- Radio Filters -->
+                        <div class="d-flex flex-wrap gap-2 align-items-center">
 
-                                <div class="form-check form-check-inline">
-                                    <input class="form-check-input" type="radio" name="itemFilter" id="radioPending" value="Pending"
-                                           @onchange="FilterChanged" checked="@(selectedFilter == "Pending")">
-                                    <label class="form-check-label @(selectedFilter == "Pending" ? "text-success fw-bold" : "")" for="radioPending">
-                                        Only Pending Items
-                                    </label>
-                                </div>
-
-                                <div class="form-check form-check-inline">
-                                    <input class="form-check-input" type="radio" name="itemFilter" id="radioDeficit" value="Deficit"
-                                           @onchange="FilterChanged" checked="@(selectedFilter == "Deficit")">
-                                    <label class="form-check-label @(selectedFilter == "Deficit" ? "text-danger fw-bold" : "")" for="radioDeficit">
-                                        Only Deficit Items
-                                    </label>
-                                </div>
-                                 <div class="form-check form-check-inline">
-                                     <input class="form-check-input" type="radio" name="itemFilter" id="radioCustomer" value="In-House"
-                                            @onchange="FilterChanged" checked="@(selectedFilter == "In-House")">
-                                     <label class="form-check-label @(selectedFilter == "In-House" ? "text-warning fw-bold" : "")" for="radioCustomer">
-                                         Only In-House Material
-                                     </label>
-                                 </div>
-
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="radio" name="itemFilter" id="radioPending" value="Pending"
+                                       @onchange="FilterChanged" checked="@(selectedFilter == "Pending")">
+                                <label class="form-check-label @(selectedFilter == "Pending" ? "text-success fw-bold" : "")" for="radioPending">
+                                    Only Pending Items
+                                </label>
                             </div>
 
-                            <!-- Action Buttons -->
-                            <div class="d-flex flex-wrap gap-2">
-                                <button class="btn btn-primary" id="btnAutoIndent" @onclick="AutoIndentAsync">
-                                    <i class="bi bi-diagram-3"></i> Auto Indent
-                                </button>
-
-                                <button class="btn btn-success" id="btnPRPrint" @onclick="ExportBOMToExcel">
-                                    <i class="bi bi-printer"></i> Print
-                                </button>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="radio" name="itemFilter" id="radioDeficit" value="Deficit"
+                                       @onchange="FilterChanged" checked="@(selectedFilter == "Deficit")">
+                                <label class="form-check-label @(selectedFilter == "Deficit" ? "text-danger fw-bold" : "")" for="radioDeficit">
+                                    Only Deficit Items
+                                </label>
                             </div>
-                        }
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="radio" name="itemFilter" id="radioCustomer" value="In-House"
+                                       @onchange="FilterChanged" checked="@(selectedFilter == "In-House")">
+                                <label class="form-check-label @(selectedFilter == "In-House" ? "text-warning fw-bold" : "")" for="radioCustomer">
+                                    Only In-House Material
+                                </label>
+                            </div>
 
-                        <div class="d-flex justify-content-end p-3">
-                            <SmartBackButton Url="/" />
                         </div>
 
+                        <!-- Action Buttons -->
+                        <div class="d-flex flex-wrap gap-2">
+                            <button class="btn btn-primary" id="btnAutoIndent" @onclick="AutoIndentAsync">
+                                <i class="bi bi-diagram-3"></i> Auto Indent
+                            </button>
+
+                            <button class="btn btn-success" id="btnPRPrint" @onclick="ExportBOMToExcel">
+                                <i class="bi bi-printer"></i> Print
+                            </button>
+                        </div>
+                    }
+
+                    <div class="d-flex justify-content-end p-3">
+                        <SmartBackButton Url="/" />
                     </div>
+
                 </div>
             </div>
         </div>
     </div>
+</div>
 }
 
 
@@ -449,7 +451,7 @@ else
     private CustomerVM? SearchCustomer;
     private List<CustomerVM> SelectedCustomers = new();
     private List<CustomerVM> CustomerList = new();
-
+   
     private List<MfgPo> pendingPOs = new();
     private List<int> selectedPOIds = new();
     private List<MRAPoItems> poItems = new();
@@ -457,7 +459,7 @@ else
 
     private Dictionary<int, decimal> _runningItemStock = new();   // Items / Components
     private Dictionary<int, decimal> _runningCompStock = new();   // BOM Components
-    private Dictionary<int, decimal> _runningRMStock = new();  
+    private Dictionary<int, decimal> _runningRMStock = new();
 
     private string searchPOText = string.Empty;
 
@@ -507,6 +509,7 @@ else
                 _navigationManager.NavigateTo("/access-denied");
                 return;
             }
+            CustomerList = await _mraService.GetAllActiveCustomersAsync();
         }
         catch (Exception ex)
         {
@@ -592,17 +595,21 @@ else
                 mrapoSubItems = mrapoSubItems.ToList();
                 break;
         }
-        StateHasChanged(); 
+        StateHasChanged();
     }
-
     private async Task<IEnumerable<CustomerVM>> SearchCustomers(string value, CancellationToken token)
     {
         if (string.IsNullOrWhiteSpace(value) || value.Length < 3)
-            return Enumerable.Empty<CustomerVM>();
+            return CustomerList;
 
         try
         {
-            return await _mraService.SearchCustomersAsync(value);
+            var result = CustomerList.Where(c =>
+                c.CustName.Contains(value, StringComparison.OrdinalIgnoreCase) ||
+                (!string.IsNullOrWhiteSpace(c.GSTNo) &&
+                 c.GSTNo.Contains(value, StringComparison.OrdinalIgnoreCase)));
+
+            return result;
         }
         catch (Exception ex)
         {
@@ -610,6 +617,23 @@ else
             return Enumerable.Empty<CustomerVM>();
         }
     }
+
+    // private async Task<IEnumerable<CustomerVM>> SearchCustomers(string value, CancellationToken token)
+    // {
+    //     if (string.IsNullOrWhiteSpace(value) || value.Length < 3)
+    //         return Enumerable.Empty<CustomerVM>();
+
+    //     try
+    //     {
+    //         return await _mraService.SearchCustomersAsync(value);
+    //     }
+    //     catch (Exception ex)
+    //     {
+    //         await _logs.LogDeveloperError(ex, $"SearchCustomers failed for: {value}");
+    //         return Enumerable.Empty<CustomerVM>();
+    //     }
+
+    // }
 
     private async Task RemoveCustomer(CustomerVM customer)
     {
@@ -730,16 +754,17 @@ else
             isProcessing = true;
             mrapoSubItems.Clear();
 
-            var invalidItems = poItems .Where(p => p.IsSelected
-                                && (p.RequiredQty <= 0 || string.IsNullOrWhiteSpace(p.ItemCode) || 
-                                string.IsNullOrWhiteSpace(p.Type) || string.IsNullOrWhiteSpace(p.CategoryName))) .ToList();
+            var invalidItems = poItems.Where(p => p.IsSelected
+                                && (p.RequiredQty <= 0 || string.IsNullOrWhiteSpace(p.ItemCode) ||
+                                string.IsNullOrWhiteSpace(p.Type) || string.IsNullOrWhiteSpace(p.CategoryName))).ToList();
 
-            if (invalidItems.Any()) 
-            { 
-                foreach (var item in invalidItems) 
-                { 
+            if (invalidItems.Any())
+            {
+                foreach (var item in invalidItems)
+                {
                     await _js.ToastrWarning($"Item '{item.ItemCode ?? "(No Code)"}' skipped — RequiredQty, ItemCode, Type, or Category is missing/invalid.");
-                } return;
+                }
+                return;
             }
 
             var validItems = poItems.Where(p => p.IsSelected).ToList();
@@ -750,9 +775,9 @@ else
                 return;
             }
 
-                // ✅ Initialize running stock with ALL items (PO + BOM + RM)
-                // ** important Getting Stock  **
-                await InitializeRunningStockAsync(validItems);
+            // ✅ Initialize running stock with ALL items (PO + BOM + RM)
+            // ** important Getting Stock  **
+            await InitializeRunningStockAsync(validItems);
 
             var allSubItems = new List<MRAPoSubItemsVM>();
 
@@ -771,7 +796,7 @@ else
                     await AddAssemblyBOMItems(item, allSubItems);
                 else if (type == "manufacturing" && category == "component")
                     await AddComponentWithRawMaterials(item, allSubItems);
-                else if ((type == "purchase" && category == "component") ||(type == "purchase" && category == "assembly") )
+                else if ((type == "purchase" && category == "component") || (type == "purchase" && category == "assembly"))
                     AddSingleItemRunningStock(item, allSubItems);
 
             }
@@ -866,7 +891,7 @@ else
 
             AssyCompItemId = item.ItemId,
             AssyCompCode = item.ItemCode,
-            AssyCompName=item.ItemName,
+            AssyCompName = item.ItemName,
             AssyCompUtilityQty = 1,
             AssyCompReqQty = reqQty,
             AssyCompStokQty = originalStock,
@@ -875,7 +900,7 @@ else
             Type = item.Type,
             CostId = item.CostId,
             ProjectNo = item.ProjectNo,
-            IsLabourMaterial=item.IsLabourMaterial
+            IsLabourMaterial = item.IsLabourMaterial
 
         });
     }
@@ -994,7 +1019,7 @@ else
                 CostId = parentItem.CostId,
                 ProjectNo = parentItem.ProjectNo,
                 IsLabourMaterial = comp.IsLabourMaterial
-                
+
             });
         }
     }
@@ -1157,10 +1182,10 @@ else
         if (mrapoSubItems == null || !mrapoSubItems.Any())
             return;
 
-    var headers = mrapoSubItems.First().GetType()
-                     .GetProperties()
-                     .Select(p => p.Name)
-                     .ToArray();
+        var headers = mrapoSubItems.First().GetType()
+                         .GetProperties()
+                         .Select(p => p.Name)
+                         .ToArray();
 
         // Call your service
         var fileBytes = await excelTemplateService.CreateTemplateAsync(

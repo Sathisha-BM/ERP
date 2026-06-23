@@ -445,15 +445,15 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
 
                 bool hasTransactions = false;
 
-                if (hasGrn)
-                {
-                    // Check GRN references
-                    hasTransactions = await _unitOfWork.LabourSCNSubs
-                        .GetQueryable()
-                        .AnyAsync(pqs =>
-                            pqs.RefGRNSubId.HasValue &&
-                            GrnSubIds.Contains(pqs.RefGRNSubId.Value));
-                }
+                //if (hasGrn)
+                //{
+                //    // Check GRN references
+                //    hasTransactions = await _unitOfWork.LabourSCNSubs
+                //        .GetQueryable()
+                //        .AnyAsync(pqs =>
+                //            pqs.RefGRNSubId.HasValue &&
+                //            GrnSubIds.Contains(pqs.RefGRNSubId.Value));
+                //}
 
                 // Quantity mismatch check
                 bool qtyMismatch = false;
@@ -1420,7 +1420,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                                           && !ps.ItemCancel
                                           && p.MfgORLab == false
                                           && p.IsAuthorized == true
-                                          && ((!p.IsOpenPO && ps.BalQty > 0) || (p.IsOpenPO))
+                                          && ((!p.IsOpenPO && ps.BalQty > 0) || (p.IsOpenPO)) && !p.ShortClose
 
                                     select new
                                     {

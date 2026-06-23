@@ -1,0 +1,291 @@
+﻿@* @page "/viewGraphs"
+@using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.IAnalysisReportService
+
+@inject ISummaryGraphService reportService
+
+<MudPaper Class="pa-4">
+
+    <MudGrid>
+
+        <MudItem xs="12" md="2">
+            <MudDatePicker Label="From Date"
+                           @bind-Date="FromDate" />
+        </MudItem>
+
+        <MudItem xs="12" md="2">
+            <MudDatePicker Label="To Date"
+                           @bind-Date="ToDate" />
+        </MudItem>
+
+        <MudItem xs="12" md="3">
+            <MudSelect T="string"
+                       Label="Topic"
+                       Value="SelectedTopic"
+                       ValueChanged="OnTopicChanged">
+
+                @foreach (var item in Topics)
+                {
+                    <MudSelectItem Value="@item">@item</MudSelectItem>
+                }
+
+            </MudSelect>
+        </MudItem>
+
+        <MudItem xs="12" md="2">
+            <MudSelect T="string"
+                       Label="Category"
+                       @bind-Value="SelectedCategory">
+
+                @foreach (var item in Categories)
+                {
+                    <MudSelectItem Value="@item">@item</MudSelectItem>
+                }
+
+            </MudSelect>
+        </MudItem>
+
+        <MudItem xs="12" md="3">
+            <MudSelect T="string"
+                       Label="Chart Type"
+                       @bind-Value="SelectedChartType">
+
+                @foreach (var item in ChartTypes)
+                {
+                    <MudSelectItem Value="@item">@item</MudSelectItem>
+                }
+
+            </MudSelect>
+        </MudItem>
+
+        <MudItem xs="12">
+
+            <MudCheckBox @bind-Value="IsSummary"
+                         Label="Summary" />
+
+            <MudCheckBox @bind-Value="IsTranspose"
+                         Label="Transform" />
+
+        </MudItem>
+
+        <MudItem xs="12" md="4">
+            <MudTextField Label="Chart Title"
+                          @bind-Value="ChartTitle" />
+        </MudItem>
+
+        <MudItem xs="12" md="4">
+            <MudTextField Label="X Axis Title"
+                          @bind-Value="XAxisTitle" />
+        </MudItem>
+
+        <MudItem xs="12" md="4">
+            <MudTextField Label="Y Axis Title"
+                          @bind-Value="YAxisTitle" />
+        </MudItem>
+
+        <MudItem xs="12" md="4">
+            <MudTextField Label="Search"
+                          Immediate="true"
+                          @bind-Value="SearchText" />
+        </MudItem>
+
+        <MudItem xs="12">
+
+            <MudButton Variant="Variant.Filled"
+                       Color="Color.Primary"
+                       OnClick="LoadData">
+
+                View
+
+            </MudButton>
+
+            <MudButton Variant="Variant.Filled"
+                       Color="Color.Success"
+                       OnClick="ExportExcel"
+                       Class="ms-2">
+
+                Export
+
+            </MudButton>
+
+        </MudItem>
+
+    </MudGrid>
+
+</MudPaper>
+
+<MudPaper Class="pa-2 mt-2">
+
+    <MudTable T="Dictionary<string, object>"
+              Items="@FilteredRows"
+              Dense="true"
+              Hover="true"
+              Bordered="true">
+
+        <HeaderContent>
+
+            @foreach (var col in Columns)
+            {
+                <MudTh>@col</MudTh>
+            }
+
+        </HeaderContent>
+
+        <RowTemplate>
+
+            @foreach (var col in Columns)
+            {
+                <MudTd>
+                    @(context.ContainsKey(col) ? context[col] : "")
+                </MudTd>
+            }
+
+        </RowTemplate>
+
+    </MudTable>
+
+</MudPaper>
+
+@code
+{
+    private DateTime? FromDate = DateTime.Today.AddDays(-30);
+    private DateTime? ToDate = DateTime.Today;
+
+    private string SelectedTopic = "";
+    private string SelectedCategory = "";
+    private string SelectedChartType = "";
+
+    private string ChartTitle = "";
+    private string XAxisTitle = "";
+    private string YAxisTitle = "";
+
+    private bool IsSummary;
+    private bool IsTranspose;
+
+    private string SearchText = "";
+
+    private List<string> Topics = new();
+    private List<string> Categories = new();
+    private List<string> ChartTypes = new();
+
+    private List<Dictionary<string, object>> GridData = new();
+    private List<string> Columns = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        Topics = await GetTopicsAsync();
+
+        SelectedTopic = Topics.FirstOrDefault() ?? "";
+
+        await LoadCategories();
+
+        LoadChartTypes();
+    }
+
+    private IEnumerable<Dictionary<string, object>> FilteredRows =>
+        GridData.Where(row =>
+            string.IsNullOrWhiteSpace(SearchText)
+            || row.Values.Any(v =>
+                v?.ToString()?.Contains(
+                    SearchText,
+                    StringComparison.OrdinalIgnoreCase) == true));
+
+    private async Task<List<string>> GetTopicsAsync()
+    {
+        return
+        [
+            "Manufacturing(Tax & Export)",
+            "Labour Work",
+            "Manufacturing & Labour Work",
+            "Purchase",
+            "Sub Contract",
+            "Rejections - Mfg",
+            "Rejections - Labour",
+            "Rejections - Mfg & Labour",
+            "Rejections - Vendor",
+            "Rejections - Supplier",
+            "Expense - All",
+            "Income - All",
+            "Expense - Cash Only",
+            "Income - Cash Only"
+        ];
+    }
+
+    private async Task OnTopicChanged(string value)
+    {
+        SelectedTopic = value;
+
+        await LoadCategories();
+
+        StateHasChanged();
+    }
+
+    private Task LoadCategories()
+    {
+        Categories.Clear();
+
+        switch (SelectedTopic)
+        {
+            case "Rejections - Mfg":
+            case "Rejections - Labour":
+            case "Rejections - Mfg & Labour":
+                Categories.Add("Customer Wise");
+                break;
+
+            case "Rejections - Vendor":
+                Categories.Add("Vendor Wise");
+                break;
+
+            case "Rejections - Supplier":
+                Categories.Add("Supplier Wise");
+                break;
+        }
+
+        Categories.Add("Component Wise");
+
+        SelectedCategory =
+            Categories.FirstOrDefault() ?? "";
+
+        return Task.CompletedTask;
+    }
+
+    private void LoadChartTypes()
+    {
+        ChartTypes =
+        [
+            "Line Marks",
+            "Pie Chart",
+            "Column Clustered",
+            "Column Stacked",
+            "Column Cylinder",
+            "Column Pyramid",
+            "Column Cone",
+            "Bar Clustered",
+            "Bar Stacked",
+            "Bar Cylinder",
+            "Bar Pyramid",
+            "Bar Cone"
+        ];
+
+        SelectedChartType =
+            ChartTypes.FirstOrDefault() ?? "";
+    }
+
+    private async Task LoadData()
+    {
+        GridData = await reportService.GetGraphReport(
+            SelectedTopic,
+            SelectedCategory,
+            FromDate,
+            ToDate);
+
+        Columns = GridData.Any()
+            ? GridData.First().Keys.ToList()
+            : new List<string>();
+    }
+
+    private async Task ExportExcel()
+    {
+        // TODO: Export Logic
+        await Task.CompletedTask;
+    }
+} *@

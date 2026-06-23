@@ -606,14 +606,11 @@ else
         {
             isProcessing = true;
             pageSize = int.Parse(e.Value?.ToString() ?? "10");
-            currentPage = 1;
+            // currentPage = 1;
             await LoadAllLabourGRNDetailsAsync();
 
-            // if (e?.Value is not null && int.TryParse(e.Value.ToString(), out int pageSize))
-            // {
-            //     pagination.ItemsPerPage = pageSize;
-            //     await InvokeAsync(StateHasChanged);
-            // }
+           
+            
         }
         catch (Exception ex)
         {

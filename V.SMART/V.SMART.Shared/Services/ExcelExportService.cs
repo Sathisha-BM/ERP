@@ -1,4 +1,5 @@
 ﻿using ClosedXML.Excel;
+using MudBlazor;
 using System.Data;
 using System.Reflection;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService;
@@ -20,55 +21,90 @@ public class ExcelExportService
 
     }
 
-    public byte[] ExportListToExcel<T>(List<T> dataList, string sheetName = "Sheet1", params object[] Name1)
+    public byte[] ExportListToExcel<T>( List<T> dataList,   string sheetName = "Sheet1",  params object[] lockColumns)
     {
         try
         {
             var dataTable = ToDataTable(dataList);
 
-            using (var workbook = new XLWorkbook())
+            using var workbook = new XLWorkbook();
+
+            var worksheet = workbook.Worksheets.Add(dataTable, sheetName);
+
+            // Auto-fit columns
+            worksheet.Columns().AdjustToContents();
+
+            // Header formatting
+            var headerRow = worksheet.Row(1);
+
+            headerRow.Style.Font.Bold = true;
+            headerRow.Style.Font.FontColor = XLColor.White;
+            headerRow.Style.Fill.BackgroundColor = XLColor.SteelBlue;
+            headerRow.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
+            headerRow.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
+
+            // Borders & alignment
+            var usedRange = worksheet.RangeUsed();
+
+            if (usedRange != null)
             {
-                var worksheet = workbook.Worksheets.Add(dataTable, sheetName);
+                usedRange.Style.Border.OutsideBorder = XLBorderStyleValues.Thin;
+                usedRange.Style.Border.InsideBorder = XLBorderStyleValues.Thin;
 
-                //---------------------------------------------------------------------------
-                //To lock Required columns in Excel sheet
-                if (Name1 != null && Name1.Length > 0)
-                {
-
-                    worksheet.Cells().Style.Protection.SetLocked(false);
-
-                    var headerRow = worksheet.Row(1);
-
-                    foreach (var colNameObj in Name1)
-                    {
-                        string colNameStr = Convert.ToString(colNameObj)?.Trim() ?? string.Empty;
-                        if (string.IsNullOrEmpty(colNameStr)) continue;
-
-                        var headerCell = headerRow.Cells().FirstOrDefault(c => string.Equals(c.GetString().Trim(), colNameStr.ToString().Trim(), StringComparison.OrdinalIgnoreCase));
-
-                        if (headerCell == null) continue;
-                        int colIndex = headerCell.Address.ColumnNumber;
-
-                        worksheet.Column(colIndex).Cells().Style.Protection.SetLocked(true);
-                    }
-                    var protection = worksheet.Protect("Admin@123");
-                    protection.AllowedElements = XLSheetProtectionElements.FormatColumns
-                                               | XLSheetProtectionElements.SelectLockedCells
-                                               | XLSheetProtectionElements.SelectUnlockedCells;
-
-                }
-                ///----------------------------------------------------------------------------
-
-                using (var stream = new MemoryStream())
-                {
-                    workbook.SaveAs(stream);
-                    return stream.ToArray();
-                }
+                usedRange.Style.Alignment.Vertical =
+                    XLAlignmentVerticalValues.Center;
             }
+
+            // Freeze first row
+            worksheet.SheetView.FreezeRows(1);
+
+            // Make all cells editable by default
+            worksheet.Cells().Style.Protection.SetLocked(false);
+
+            // Lock specific columns
+            if (lockColumns != null && lockColumns.Length > 0)
+            {
+                foreach (var colNameObj in lockColumns)
+                {
+                    string colName =
+                        Convert.ToString(colNameObj)?.Trim() ?? string.Empty;
+
+                    if (string.IsNullOrWhiteSpace(colName))
+                        continue;
+
+                    var headerCell = headerRow.Cells()
+                        .FirstOrDefault(c =>
+                            string.Equals(
+                                c.GetString().Trim(),
+                                colName,
+                                StringComparison.OrdinalIgnoreCase));
+
+                    if (headerCell == null)
+                        continue;
+
+                    int colIndex = headerCell.Address.ColumnNumber;
+
+                    worksheet.Column(colIndex)
+                             .Cells()
+                             .Style
+                             .Protection
+                             .SetLocked(true);
+                }
+
+                // Protect worksheet
+                worksheet.Protect("Admin@123");
+            }
+
+            using var stream = new MemoryStream();
+            workbook.SaveAs(stream);
+            return stream.ToArray();
         }
         catch (Exception ex)
         {
-            _logger.LogDeveloperError(ex, "Error in ExcelExportService on ExportListToExcel method");
+            _logger.LogDeveloperError(
+                ex,
+                "Error in ExcelExportService on ExportListToExcel method");
+
             return null;
         }
     }
@@ -120,10 +156,78 @@ public class ExcelExportService
                     worksheet.Cell(5, 8).Value = "Generated On: " + DateTime.Now;
                 }
 
-                    // ✅ INSERT TABLE STARTING FROM ROW 8
-                    worksheet.Cell(8, 1).InsertTable(dataTable);
+                // ✅ INSERT TABLE STARTING FROM ROW 8
+                // worksheet.Cell(8, 1).InsertTable(dataTable);
+                var table = worksheet.Cell(8, 1).InsertTable(dataTable);
+
+                var imageColumn = dataTable.Columns["DrawingImage"];
+
+                if (imageColumn != null)
+                {
+                    int imageColIndex = imageColumn.Ordinal + 1;
+
+                    for (int i = 0; i < dataTable.Rows.Count; i++)
+                    {
+                        int excelRow = i + 9;
+
+                        worksheet.Cell(excelRow, imageColIndex).Value = "";
+
+                        var imageObj = dataTable.Rows[i]["DrawingImage"];
+
+                        if (imageObj is byte[] imageBytes && imageBytes.Length > 0)
+                        {
+                            worksheet.Row(excelRow).Height = 60;
+
+                            using var stream = new MemoryStream(imageBytes);
+
+                            worksheet.AddPicture(stream)
+                                .MoveTo(worksheet.Cell(excelRow, imageColIndex))
+                                .WithSize(80, 80);
+                        }
+                    }
+
+                    worksheet.Column(imageColIndex).Width = 15;
+                }
 
                 var range = worksheet.RangeUsed();
+
+                foreach (var column in table.DataRange.Columns())
+                {
+                    bool isNumericColumn = true;
+
+                    foreach (var cell in column.Cells())
+                    {
+                        if (cell.IsEmpty())
+                            continue;
+
+                        object value = cell.Value;
+
+                        if (value == null)
+                            continue;
+
+                        if (!decimal.TryParse(value.ToString(), out _))
+                        {
+                            isNumericColumn = false;
+                            break;
+                        }
+                    }
+
+                    if (isNumericColumn)
+                    {
+                        foreach (var cell in column.Cells())
+                        {
+                            if (cell.IsEmpty())
+                                continue;
+
+                            if (decimal.TryParse(cell.Value.ToString(), out decimal num))
+                            {
+                                cell.Value = num;
+                            }
+                        }
+
+                        //column.Style.NumberFormat.Format = "#,##0.00";
+                    }
+                }
 
                 // ✅ AUTO FIT COLUMNS
                 worksheet.Columns().AdjustToContents();
@@ -155,26 +259,16 @@ public class ExcelExportService
                         string colNameStr = Convert.ToString(colNameObj)?.Trim() ?? string.Empty;
                         if (string.IsNullOrEmpty(colNameStr)) continue;
 
-                        var headerCell = headerRow.Cells()
-                            .FirstOrDefault(c => string.Equals(
-                                c.GetString().Trim(),
-                                colNameStr,
-                                StringComparison.OrdinalIgnoreCase));
+                        var headerCell = headerRow.Cells().FirstOrDefault(c => string.Equals(c.GetString().Trim(), colNameStr,StringComparison.OrdinalIgnoreCase));
 
                         if (headerCell == null) continue;
 
                         int colIndex = headerCell.Address.ColumnNumber;
 
                         // Lock full column
-                        worksheet.Column(colIndex).Cells()
-                            .Style.Protection.SetLocked(true);
+                        worksheet.Column(colIndex).Cells().Style.Protection.SetLocked(true);
                     }
 
-                    //var protection = worksheet.Protect("Admin@123");
-                    //protection.AllowedElements =
-                    //    XLSheetProtectionElements.FormatColumns |
-                    //    XLSheetProtectionElements.SelectLockedCells |
-                    //    XLSheetProtectionElements.SelectUnlockedCells;
                 }
                 //---------------------------------------------------------------------------
 
@@ -209,7 +303,11 @@ public class ExcelExportService
             // CREATE COLUMNS
             foreach (var key in dictItems.First().Keys)
             {
-                dataTable.Columns.Add(key);
+                var firstValue = dictItems.First()[key];
+
+                Type columnType = firstValue?.GetType() ?? typeof(string);
+
+                dataTable.Columns.Add(key, columnType);
             }
 
             // CREATE ROWS

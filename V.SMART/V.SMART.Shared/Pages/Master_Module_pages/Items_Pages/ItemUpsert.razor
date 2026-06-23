@@ -1353,7 +1353,17 @@ else
                                                                     <td>
                                                                         @if (processFlow.IsEditable)
                                                                         {
+                                                                            @* <select class="form-control form-control-sm"
+                                                                                    value="@processFlow.ProcId"
+                                                                                    @onchange="e => OnProcessChanged(e, processFlow)">
+                                                                                <option value="0">-- Select Process --</option>
+                                                                                @foreach (var process in _process)
+                                                                                {
+                                                                                    <option value="@process.ProcessId">@process.ProcessName</option>
+                                                                                }
+                                                                            </select> *@
                                                                             <select class="form-control form-control-sm"
+                                                                                    @ref="processSelectRef"
                                                                                     value="@processFlow.ProcId"
                                                                                     @onchange="e => OnProcessChanged(e, processFlow)">
                                                                                 <option value="0">-- Select Process --</option>
@@ -1392,10 +1402,17 @@ else
                                                                     <td>
                                                                         @if (processFlow.IsEditable)
                                                                         {
-                                                                            <InputNumber class="form-control form-control-sm"
+                                                                            @* <InputNumber class="form-control form-control-sm"
                                                                             @bind-Value="processFlow.CompWt"
                                                                             placeholder="Comp Wt" 
-                                                                            readonly = "@compMaster.LabWORM" />
+                                                                            readonly = "@compMaster.LabWORM" /> *@
+                                                                            <InputNumber TValue="decimal?"
+                                                                                         class="form-control form-control-sm"
+                                                                                         Value="processFlow.CompWt"
+                                                                                         ValueChanged="@(async (decimal? value) => await OnCompWeightChange(value, processFlow))"
+                                                                                         ValueExpression="@(() => processFlow.CompWt)"
+                                                                                         placeholder="Comp Wt"
+                                                                                         readonly="@compMaster.LabWORM" />
                                                                         }
                                                                         else
                                                                         {
@@ -1500,7 +1517,12 @@ else
                                                                     <td>
                                                                         @if (processFlow.IsEditable)
                                                                         {
-                                                                            <InputText class="form-control form-control-sm" @bind-Value="processFlow.Program" placeholder="Program No."/>
+                                                                           @*  <InputText class="form-control form-control-sm" @bind-Value="processFlow.Program" placeholder="Program No."/> *@
+                                                                            <InputText class="form-control form-control-sm"
+                                                                                       Value="@processFlow.Program"
+                                                                                       ValueChanged="@(value => OnProgramChanged(value, processFlow))"
+                                                                                       ValueExpression="@(() => processFlow.Program)"
+                                                                                       placeholder="Program No." />
                                                                         }
                                                                         else
                                                                         {
@@ -2165,6 +2187,9 @@ else
     private string itemIcon = "bi bi-box-seam";
 
     private string itemTitle => (ItemId == 0 || ItemId == null) ? "Create Item" : "Update Item";
+
+    private bool focusDetInput;
+    private ElementReference processSelectRef;
 
     #region Tab Control
 
@@ -3316,6 +3341,8 @@ else
                 GroupKey = Guid.NewGuid().ToString()   // NEW GROUP
             });
 
+            _focusProcess = true;
+
             await ResetProcessFlowChartSlno();
             StateHasChanged();
         }
@@ -3352,6 +3379,7 @@ else
                     IsEditable = true,
                     GroupKey = Guid.NewGuid().ToString()
                 });
+                _focusProcess = true;
             }
 
             await ResetProcessFlowChartSlno();
@@ -3369,6 +3397,10 @@ else
         try
         {
             row.IsEditable = true;
+
+            _focusProcess = false;
+
+            StateHasChanged();
         }
         catch (Exception ex)
         {
@@ -3585,6 +3617,21 @@ else
                 await itemService.EnsureSingleDefaultRMAsync(compMaster.CompItemId.Value);
             }
 
+            var duplicatePrograms = compMaster.ProcessFlowCharts
+            .Where(x => !string.IsNullOrWhiteSpace(x.Program))
+            .GroupBy(x => x.Program.Trim(), StringComparer.OrdinalIgnoreCase)
+            .Where(g => g.Count() > 1)
+            .Select(g => g.Key)
+            .ToList();
+
+            if (duplicatePrograms.Any())
+            {
+                await _js.ToastrWarning(
+                    $"Duplicate Program Number(s): {string.Join(", ", duplicatePrograms)}");
+                return;
+            }
+
+
             // Save
             var isNew = compMaster.Id == 0;
 
@@ -3602,7 +3649,7 @@ else
                 await _js.ToastrSuccess("Raw-Material And Process Flow saved successfully.");
             else
                 await _js.ToastrSuccess("Raw-Material And Process Flow  updated successfully.");
-            
+
             // Discard popup Clear
             await _js.InvokeVoidAsync("NavigationGuard.clear");
 
@@ -4208,7 +4255,7 @@ else
             {
                 SelectedCustomerVM = null;
                 itemSub.CustomerId = null;
-               
+
             }
 
             StateHasChanged();
@@ -4257,7 +4304,7 @@ else
                 // Reset when deselected
                 SelectedVendorVM = null;
                 itemSub.VendorId = null;
-               
+
             }
 
             StateHasChanged();
@@ -4488,6 +4535,65 @@ else
     }
 
     #endregion
+
+    private async Task OnCompWeightChange(decimal? newQty, ProcessFlowChartVM procesFlVM)
+    {
+        try
+        {
+            if (!newQty.HasValue || newQty <= 0)
+            {
+                await _js.ToastrWarning("Component Weight must be a positive number.");
+                return;
+            }
+
+            procesFlVM.CompWt = newQty.Value;
+            procesFlVM.ScrapWt = procesFlVM.RmWt - procesFlVM.CompWt;
+
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await _logger.LogDeveloperError(ex,
+                $"OnCompWeightChange failed for ItemId: {procesFlVM?.CompItemId}");
+
+            await _js.ToastrError("Failed to update component weight. Please try again.");
+        }
+    }
+
+    private bool _focusProcess = false;
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusProcess)
+        {
+            _focusProcess = false;
+            await processSelectRef.FocusAsync();
+        }
+    }
+
+
+    private async Task OnProgramChanged(string? value, ProcessFlowChartVM processFlow)
+    {
+        processFlow.Program = value;
+
+        // Program is optional
+        if (string.IsNullOrWhiteSpace(value))
+            return;
+
+        bool isDuplicate = compMaster.ProcessFlowCharts
+            .Any(x => x != processFlow &&
+                      !string.IsNullOrWhiteSpace(x.Program) &&
+                      x.Program.Trim().Equals(value.Trim(), StringComparison.OrdinalIgnoreCase));
+
+        if (isDuplicate)
+        {
+            _focusProcess = true;
+            processFlow.Program = string.Empty;
+
+            await _js.ToastrWarning($"Program No '{value}' already exists.");
+            _focusProcess = false;
+        }
+    }
+
 }
 
 

@@ -344,5 +344,7 @@ namespace V.SMART.Shared.Repository.IRepository
         IServiceBillsSubRepository ServiceBillsSubs { get; }
 
         IRejectionMasterRepository RejectionMasters { get; }
+
+        IUserColumnPreferenceRepository UserColumnPreferences { get; }
     }
 }

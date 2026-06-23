@@ -12,14 +12,22 @@ namespace IQSMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel
 
         public string? PartyName { get; set; }
 
+        public string? DocNo { get; set; }
+
         public string? PartNo { get; set; }
 
         public string? PartName { get; set; }
 
-        public decimal Quantity { get; set; }
+        public decimal TotalQty { get; set; }
+
+        public decimal AcceptQty { get; set; }
 
         public decimal QuantityRejected { get; set; }
 
         public decimal QuantityReworked { get; set; }
+
+        public decimal RejPer { get; set; }
+
+        public decimal RewPer { get; set; }
     }
 }

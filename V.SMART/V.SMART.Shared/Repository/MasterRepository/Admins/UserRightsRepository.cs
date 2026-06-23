@@ -3,6 +3,7 @@ using V.SMART.Shared.Data.Master.Admin;
 using V.SMART.Shared.Repository.IRepository.IMasterRepository.IAdminRepository;
 using V.SMART.Shared.Services;
 using Microsoft.EntityFrameworkCore;
+using V.SMART.Shared.Data.Master.Admin_Module;
 
 namespace V.SMART.Shared.Repository.MasterRepository.AdminRepository
 {
@@ -25,5 +26,18 @@ namespace V.SMART.Shared.Repository.MasterRepository.AdminRepository
                 .Where(r => r.UserId == userId)
                 .ToListAsync();
         }
+    }
+
+    public class UserColumnPreferenceRepository : Repository<UserColumnPreference>, IUserColumnPreferenceRepository
+    {
+        private readonly ApplicationDbContext _db;
+        private readonly ILoggingService _loggingService;
+
+        public UserColumnPreferenceRepository(ApplicationDbContext db, ILoggingService loggingService) : base(db, loggingService)
+        {
+            _db = db;
+            _loggingService = loggingService;
+        }
+
     }
 }

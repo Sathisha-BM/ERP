@@ -3,6 +3,7 @@ using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportServi
 using IQSMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel;
 using Microsoft.Data.SqlClient;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService;
+using V.SMART.Shared.ViewModels.ReportViewModel.HistoryVM;
 
 namespace IQSMART.Shared.BusinessLayer.BusinessService.ReportService.TrackReportService
 {
@@ -15,9 +16,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ReportService.TrackReport
             _report = report;
         }
 
-        public async Task<List<DaybookVM>> GetDayBookAsync(
-            DateTime fromDate,
-            DateTime toDate)
+        public async Task<List<DaybookVM>> GetDayBookAsync( DateTime fromDate, DateTime toDate)
         {
             var parameters = new[]
             {
@@ -37,6 +36,22 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ReportService.TrackReport
             {
                 throw;
             }
+        }
+
+
+        public async Task<List<CashFlowVM>> GetCashFlowAsync(DateTime fromDate,DateTime toDate)
+        {
+            var parameters = new[]
+            {
+                new SqlParameter("@FromDate", fromDate),
+                new SqlParameter("@ToDate", toDate)
+            };
+
+            var result = await _report.ExecuteAsync<CashFlowVM>(
+                "SP_GetCashFlow",
+                parameters);
+
+            return result ?? new List<CashFlowVM>();
         }
     }
 }

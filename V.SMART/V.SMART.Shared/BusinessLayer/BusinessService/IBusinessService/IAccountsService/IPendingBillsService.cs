@@ -14,14 +14,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportS
 
         Task<List<PendingBillVM>> GetPendingBills(string? billType,DateTime? fromDate,DateTime? toDate);
 
-        //Task<List<CustomerVM>> GetPendingCustomers(string doctype);
-
-        //Task<List<PendingBillVM>> GetPendingBills(
-        // DateTime? fromDate,
-        // DateTime? toDate,
-        // List<PendingBillVM> allData,
-        // int? customerId
-        //               );
+        Task<int> GetCorrespondenceAttachmentsCountAsync(int refId, string refType);
 
     }
 }

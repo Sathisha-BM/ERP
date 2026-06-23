@@ -549,6 +549,8 @@ builder.Services.AddScoped<IStockAnalysisService, StockAnalysisService>();
 builder.Services.AddScoped<IItemModificationReportServices, ItemModificationReportServices>();
 builder.Services.AddScoped<IRejectionService, RejectionService>();
 
+builder.Services.AddScoped<ISummaryGraphService, SummaryGraphService>();
+
 
 //Accounts Service
 
@@ -566,6 +568,8 @@ builder.Services.AddScoped<IProfit_LossAccountService, Profit_LossAccountsServic
 //Confirmation of accounts
 builder.Services.AddScoped<IAccountReportService, AccountReportService>();
 builder.Services.AddScoped<IRejectionMasterService, RejectionMasterService>();
+builder.Services.AddSingleton<SessionTimeoutService>();
+
 
 
 // ===============================

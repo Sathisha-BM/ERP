@@ -1,4 +1,7 @@
 ﻿@page "/productionlog/details/{ProductionlogId:int}"
+
+@page "/productionlog/details/{ProductionlogId:int}/{IsProduction:bool}"
+
 @using V.SMART.Shared.ViewModels.PlanningViewModel.RouteCardViewModel
 @using V.SMART.Shared.ViewModels.ProductionViewModel.ProductionLogViewModel
 
@@ -340,12 +343,28 @@ else
 
             <!-- Actions -->
             <div class="d-flex gap-2 justify-content-end">
-                <a href="/productionLogList" class="btn btn-outline-secondary">
-                    <i class="bi bi-arrow-left-circle"></i> Back To List
-                </a>
-                <a href="@($"/productionlog/update/{ProductionlogId}")" class="btn btn-outline-primary">
-                    <i class="bi bi-pencil-square"></i> Modify
-                </a>
+
+                @if (!IsProduction)
+                {
+
+                    <a href="/productionLogList" class="btn btn-outline-secondary">
+                        <i class="bi bi-arrow-left-circle"></i> Back To List
+                    </a>
+                    <a href="@($"/productionlog/update/{ProductionlogId}")" class="btn btn-outline-primary">
+                        <i class="bi bi-pencil-square"></i> Modify
+                    </a>
+                }
+                else
+                {
+                    <a href="/productionLogList/true" class="btn btn-outline-secondary">
+                        <i class="bi bi-arrow-left-circle"></i> Back To List
+                    </a>
+                    <a href="@($"/productionlog/update/{ProductionlogId}/true")" class="btn btn-outline-primary">
+                        <i class="bi bi-pencil-square"></i> Modify
+                    </a>
+                    
+                }
+
                 <button class="btn btn-outline-success" onclick="window.print()">
                     <i class="bi bi-printer"></i> Print
                 </button>
@@ -360,6 +379,10 @@ else
 
     [Parameter]
     public int ProductionlogId { get; set; }
+
+    [Parameter]
+    [SupplyParameterFromQuery]
+    public bool IsProduction { get; set; }
 
     private int screenCode { get; set; }
     private bool isProcessing { get; set; } = true;

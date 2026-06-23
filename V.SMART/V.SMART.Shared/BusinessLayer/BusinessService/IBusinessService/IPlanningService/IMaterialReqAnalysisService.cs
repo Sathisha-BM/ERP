@@ -28,5 +28,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPlannin
         Task<Dictionary<int, List<BOMItem>>> GetBOMHierarchiesBatchAsync(IEnumerable<int> itemIds);
         Task<Dictionary<int, List<CompMasterVM>>> GetRawMaterialsForComponentsBatchAsync(IEnumerable<int> componentIds);
         Task<bool> IsItemROlDisplayEnabledAsync();
+
+        Task<List<CustomerVM>> GetAllActiveCustomersAsync();
     }
 }

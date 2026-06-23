@@ -283,6 +283,7 @@ else
 
                                             @if (Topic == "Sales")
                                             {
+                                                i = 1;
 
                                                 @foreach (var row in FilteredPoTrackCustomerData)
                                                 {
@@ -295,7 +296,7 @@ else
                                                                 @switch (col.Field)
                                                                 {
                                                                     case "SlNo":
-                                                                        @row.SlNo
+                                                                        <text>@i</text>
                                                                         break;
 
                                                                     case "Customer":
@@ -421,11 +422,14 @@ else
                                                         }
 
                                                     </tr>
+                                                    i++;
                                                 }
 
                                             }
                                             else if (Topic == "SubContract")
                                             {
+                                                i = 1;
+
                                                 @foreach (var row in FilteredPoTrackVendorData)
                                                 {
                                                     <tr class="@(row.Type == "Purchase" ? "table-warning" : "table-light")">
@@ -437,7 +441,7 @@ else
                                                                 @switch (col.Field)
                                                                 {
                                                                     case "SlNo":
-                                                                        @row.SlNo
+                                                                        <text>@i</text>
                                                                         break;
 
                                                                     case "Supplier":
@@ -564,6 +568,7 @@ else
                                                         }
 
                                                     </tr>
+                                                    i++;
                                                 }
                                             }
 
@@ -612,6 +617,7 @@ else
     private int SelectedCustId { get; set; }
     private int SelectedSupplierCode { get; set; }
     private int SelectedItemId { get; set; }
+
     int i = 0;
 
     public List<CustomerVM> Customers { get; set; } = new();

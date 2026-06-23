@@ -28,10 +28,17 @@ namespace V.SMART.Shared.ViewModels.ReportViewModel.AccountsVM
         public int? ItemId { get; set; }
         public string? ItemCode { get; set; }
         public string? ItemName { get; set; }
+        public string? ChildItemCode { get; set; }
+        public string? childItemName { get; set; }
+
         public string? ItemSpecification { get; set; }
         public string? MeasureUnit { get; set; }
         public decimal? Qty { get; set; }
         public decimal? BalQty { get; set; }
+        public decimal? UtilQty { get; set; }
+        public decimal? RequiredQty { get; set; }
+        public decimal? ReceivedQty { get; set; }
+        public decimal? PendingQty { get; set; }
         public string? TransType { get; set; }
 
         public string? PONo { get; set; }

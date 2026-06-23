@@ -283,7 +283,7 @@ else
             await _js.InvokeVoidAsync("HideConfirmationModal");
             if (!isConfirm) return;
 
-            var exportData = Item.Select(x => new ItemVM
+            var exportData = Item.Select(x => new ItemExportVM
             {
                 ItemId = x.ItemId,
                 ItemCode = x.ItemCode,
@@ -516,5 +516,13 @@ else
              await LoggingService.LogDeveloperError(ex, "Error in Item Rate Updation on  HandelModelConfirmation event");
             
         }
+    }
+
+    public class ItemExportVM
+    {
+        public int ItemId { get; set; }
+        public string ItemCode { get; set; } = string.Empty;
+        public string ItemName { get; set; } = string.Empty;
+        public decimal Rate { get; set; }
     }
 }

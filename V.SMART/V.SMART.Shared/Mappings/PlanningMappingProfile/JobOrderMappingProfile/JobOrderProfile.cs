@@ -32,6 +32,12 @@ namespace V.SMART.Shared.Mappings.PlanningMappingProfile.JobOrderMappingProfile
                 .ForMember(dest => dest.RefPODate,
                     opt => opt.MapFrom(src => src.MfgPo != null ? src.MfgPo.PODate : null))
 
+                  .ForMember(dest => dest.LineNo,
+                            opt => opt.MapFrom(src =>
+                                src.MfgPoSub != null
+                                    ? src.MfgPoSub.LineNo.ToString()
+                                    : string.Empty))
+
                 .ForMember(dest => dest.LineNo, opt => opt.MapFrom(src => src.MfgPoSub != null  ? src.MfgPoSub.LineNo : 0))
 
                 .ForMember(dest => dest.AssemblyItemCode,

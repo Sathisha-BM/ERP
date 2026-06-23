@@ -9,6 +9,7 @@ using System.ComponentModel.DataAnnotations.Schema;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.Data.Planning.ComponentRouteCard;
 
 namespace V.SMART.Shared.Data.Production.ProductionIssueWOAssy
 {
@@ -63,6 +64,13 @@ namespace V.SMART.Shared.Data.Production.ProductionIssueWOAssy
 
         [ForeignKey(nameof(CostId))]
         public virtual CostCenter? CostCenter { get; set; }
+
+        public int? RcSubId { get; set; }
+
+
+
+        [ForeignKey(nameof(RcSubId))]
+        public virtual RouteCardSub? RouteCardSub { get; set; }
 
     }
 }

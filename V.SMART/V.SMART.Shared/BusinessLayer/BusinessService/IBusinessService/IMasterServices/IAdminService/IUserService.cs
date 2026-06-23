@@ -27,5 +27,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterS
         Task<UserVM> GetNewUserAsync();
         Task<List<Staff>> GetAvailableStaffAsync();
         Task<bool> IsAssignStatesFeatureEnabledAsync();
+
+        Task<byte[]> PrintQrCards(int UserId);
     }
 }

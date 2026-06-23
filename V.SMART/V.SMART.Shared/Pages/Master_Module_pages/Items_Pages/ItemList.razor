@@ -626,7 +626,9 @@ else
                 new() { Title = "Created By", Field = "CreatedBy", IsVisible = true },
                 new() { Title = "Created Date", Field = "CreatedDate", IsVisible = true },
                 new() { Title = "Modified By", Field = "ModifiedBy", IsVisible = false },
-                new() { Title = "Modified Date", Field = "ModifiedDate", IsVisible = false }
+                new() { Title = "Modified Date", Field = "ModifiedDate", IsVisible = false },
+
+                new() { Title = "DrawingImage", Field = "DrawingImage", IsVisible = true }
 
             };
         }
@@ -688,6 +690,8 @@ else
                         attachmentCounts[item.ItemId] = await itemService.GetCorrespondenceAttachmentsCountAsync(item.ItemId, "Item");
 
                         item.AssignedCustomerName = await itemService.GetAssignedCustomer(item.ItemId);
+
+                        item.DrawingImage = await itemService.GetDrawingPath(item.ItemId);
                     }
                 }
             }

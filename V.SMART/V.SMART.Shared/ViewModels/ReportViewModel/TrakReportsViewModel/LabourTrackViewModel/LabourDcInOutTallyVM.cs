@@ -43,6 +43,8 @@ namespace V.SMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel.LabourT
         public string? PONo { get; set; }
         public string? PODate { get; set; }
 
+        public int? LineNo { get; set; }
+
         // DC Out
         public string? DcNoOut { get; set; }
         public string? DcDate { get; set; }

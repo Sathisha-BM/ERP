@@ -1506,5 +1506,122 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
             }
         }
 
+        public async Task<List<Dictionary<string, object>>> GetRolitemDetailsAsync(int storeid)
+        {
+            try
+            {
+                var result = await (
+                        from I in _unitOfWork.ItemRepositories.GetQueryable()
+
+                        join SA in _unitOfWork.StockAdds.GetQueryable()
+                            on I.ItemId equals SA.ItemId into stockGroup
+
+                        let totalQty = stockGroup
+                            .Where(x => x.StoreId == storeid)
+                            .Sum(x => (decimal?)x.BalQty) ?? 0
+
+                        where totalQty < I.ROL
+
+                        select new
+                        {
+                            I.ItemId,
+                            I.ItemCode,
+                            I.ItemName,
+                            I.HSNCode,
+                            I.MeasureUnit,
+                            CategoryName = I.Category.CategoryName,
+                            I.ROL,
+                            I.MOL,
+                            BalQty = totalQty,
+                            StoreId = storeid
+                        }
+
+                    ).ToListAsync();
+
+                return result.Select(r => new Dictionary<string, object>
+                {
+                    ["Selected"] = false,
+                    ["Itemid"] = r.ItemId,
+                    ["ItemCode"] = r.ItemCode ?? string.Empty,
+                    ["ItemName"] = r.ItemName ?? string.Empty,
+                    ["MeasureUnit"] = r.MeasureUnit ?? string.Empty,
+                    ["Category"] = r.CategoryName ?? string.Empty,
+                    ["HSNCode"] = r.HSNCode ?? string.Empty,
+                    ["ROL"] = r.ROL,
+                    ["MOL"] = r.MOL,
+                    ["StockQty"] = r.BalQty
+                }).ToList();
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error fetching po details");
+                throw new InvalidOperationException("Failed to retrieve po details. Please try again.");
+            }
+        }
+
+
+        public async Task<List<Dictionary<string, object>>> GetRolitemDetailAsync()
+        {
+            var result = await (
+                           from SA in _unitOfWork.StockAdds.GetQueryable()
+
+                           join I in _unitOfWork.ItemRepositories.GetQueryable()
+                           on SA.ItemId equals I.ItemId
+                           join S in _unitOfWork.Stores.GetQueryable()
+                            on SA.StoreId equals S.StoreId
+
+                           group new { SA, I, S } by new
+                           {
+                               I.ItemId,
+                               I.ItemCode,
+                               I.ItemName,
+                               I.HSNCode,
+                               I.MeasureUnit,
+                               CategoryName = I.Category.CategoryName,
+                               I.ROL,
+                               I.MOL,
+                               S.StoreName,
+                               I.CategoryCode,
+                               SA.StoreId
+                           }
+                           into g
+
+                           select new
+                           {
+                               g.Key.ItemId,
+                               g.Key.ItemCode,
+                               g.Key.ItemName,
+                               g.Key.HSNCode,
+                               g.Key.MeasureUnit,
+                               g.Key.CategoryName,
+                               g.Key.ROL,
+                               g.Key.MOL,
+                               g.Key.StoreName,
+                               g.Key.CategoryCode,
+                               g.Key.StoreId,
+                               TotalBalQty = g.Sum(x => x.SA.BalQty)
+                           }
+                           ).ToListAsync();
+            return result.Select(r => new Dictionary<string, object>
+            {
+                ["Selected"] = false,
+                ["Itemid"] = r.ItemId,  
+                ["ItemCode"] = r.ItemCode ?? string.Empty,
+                ["ItemName"] = r.ItemName ?? string.Empty,
+                ["MeasureUnit"] = r.MeasureUnit ?? string.Empty,
+                ["Category"] = r.CategoryName ?? string.Empty,
+                ["HSNCode"] = r.HSNCode ?? string.Empty,
+                ["ROL"] = r.ROL,
+                ["MOL"] = r.MOL,
+                ["StockQty"] = r.TotalBalQty,
+                ["StoreName"] = r.StoreName,
+                ["StoreId"] = r.StoreId,
+                ["CategoryCode"] = r.CategoryCode
+
+            }).ToList();
+
+        }
+
     }
+
 }

@@ -126,8 +126,7 @@ else
                         else
                         {
                             <span>
-                                <i class="bi bi-file-earmark-excel-fill me-2"></i>
-                                Export Excel
+                                <i class="bi bi-printer"></i>  Print
                             </span>
                         }
 
@@ -148,7 +147,7 @@ else
                         <tr>
 
                             <th>Sl No.</th>
-                            <th>Heading</th>
+                            <th>Screen Name</th>
                             <th>Doc No.</th>
                             <th>Doc Date</th>
                             <th>From To Whom</th>
@@ -167,12 +166,14 @@ else
 
                         @if (FilteredTaxDetailsData != null && FilteredTaxDetailsData.Any())
                         {
+                                i = 1;
+
                             @foreach (var item in FilteredTaxDetailsData)
                             {
                                 <tr>
 
                                     <td class="text-center">
-                                        @item.SlNo
+                                        @i
                                     </td>
 
                                     <td>
@@ -215,8 +216,9 @@ else
                                         @item.Rate
                                     </td>
 
-                                </tr>
-                            }
+                                    </tr>
+                                    i++;
+                                }
                         }
                         else
                         {
@@ -262,6 +264,8 @@ else
     private bool isProcessing = true;
 
     private List<ItemWiseReportVM> reportList = new();
+
+    int i = 0;
 
     protected override async Task OnInitializedAsync()
     {
@@ -404,20 +408,12 @@ else
     {
         try
         {
-            bool confirm = await _JS.InvokeAsync<bool>(
-                "confirm",
-                "Do you want to Export Item Wise Report to Excel ?");
-
-            if (!confirm)
-                return;
-
+            
             isProcessing = true;
 
             if (reportList == null || !reportList.Any())
             {
-                await _JS.InvokeVoidAsync(
-                    "alert",
-                    "No records available to export.");
+                await _JS.ToastrWarning("No records available to export.");
 
                 return;
             }
@@ -438,43 +434,34 @@ else
         };
 
             var exportData = reportList
-                .Select(x => new
+                .Select((x, index) => new
                 {
-                    x.SlNo,
-                    x.Heading,
-                    x.DocNo,
+                    SlNo = index + 1,
+                    Heading = x.Heading ?? string.Empty,
+                    DocNo = x.DocNo ?? string.Empty,
                     Date = x.Date.ToString("dd-MM-yyyy"),
-                    x.FromToWhom,
-                    x.ItemCode,
+                    FromToWhom = x.FromToWhom ?? string.Empty,
+                    ItemCode = x.ItemCode ?? string.Empty,
                     QtyOut = x.QtyOut,
                     QtyIn = x.QtyIn,
                     RejectQty = x.RejQty,
-                    ReworkQty = x.ReworkQty,    
+                    ReworkQty = x.ReworkQty,
                     Rate = x.Rate
                 })
                 .ToList<object>();
 
-            var fileBytes =
-                await excelTemplateService.CreateTemplateAsync(
-                    sheetName: "Item Wise Report",
-                    headers: headers,
-                    sampleData: exportData
-                );
+            var fileBytes = await excelTemplateService.CreateTemplateAsync(
+                sheetName: "Item Wise Report",
+                headers: headers,
+                sampleData: exportData);
 
-            var base64 =
-                Convert.ToBase64String(fileBytes);
+            var base64 = Convert.ToBase64String(fileBytes);
 
-            await _JS.InvokeVoidAsync(
-                "downloadExcelFile",
-                base64,
-                "ItemWiseReport.xlsx"
-            );
+            await _JS.InvokeVoidAsync("downloadExcelFile", base64, $"ItemWiseReport_{DateTime.Now:yyyyMMddHHmmss}.xlsx");
         }
         catch (Exception ex)
         {
-            await _JS.InvokeVoidAsync(
-                "alert",
-                $"Export failed : {ex.Message}");
+            await _JS.ToastrError($"Export failed: {ex.Message}");
         }
         finally
         {

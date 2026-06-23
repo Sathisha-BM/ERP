@@ -8,7 +8,7 @@
 
 @rendermode InteractiveServer
 
-@inherits BaseUserRightsComponent 
+@inherits BaseUserRightsComponent
 
 
 @inject IJSRuntime _JS
@@ -66,6 +66,7 @@ else
                                 @onchange="OnTypeChanged"
                                 value="@selectedType">
                             <option value="">--Select--</option>
+                            <option value="Sales Po">Sales Po</option>
                             <option value="Labour GRN">Labour GRN</option>
                             <option value="Labour SCN">Labour SCN</option>
                             <option value="Labour Dc-Out">Labour Dc-Out</option>
@@ -121,128 +122,160 @@ else
                             <span class="input-group-text">
                                 <i class="bi bi-search"></i>
                             </span>
-
-                            <InputText class="form-control"
+                            @* <InputText class="form-control"
                                        placeholder="Search here..."
                                        @bind-Value="searchText"
-                                       @oninput="e => searchText = e.Value?.ToString()" />
+                                       @oninput="e => searchText = e.Value?.ToString()" /> *@
+
+                            <input type="text"
+                                   class="form-control border-start-0"
+                                   placeholder="Search DCNo.,Customer,GRNNo.,ItemCode..."
+                                   @bind="searchText"
+                                   @bind:event="oninput" />
                         </div>
                     </div>
 
                 </div>
 
                 <!-- TABLE -->
-                @if (FilteredLabourPending.Any())
+                @if ((!IsDetailsView && FilteredLabourPending.Any()) || (IsDetailsView && FilteredLabourPendingDetails.Any()))
                 {
                     <div class="table-responsive border rounded" style="max-height:500px; overflow-x:auto; overflow-y:auto;">
 
                         <table class="table table-bordered table-sm mb-0 align-middle" style="min-width:1900px; table-layout:fixed;">
 
-                            <thead  class="custom-blue text-center align-middle sticky-top">
+                            <thead class="custom-blue text-center align-middle sticky-top">
 
-                               <tr>
+                                <tr>
 
-                                <th width="50">Sl No.</th>
+                                    <th width="50">Sl No.</th>
 
-                                @if (IsColumnVisible("CustName"))
-                                {
-                                   <th width="250">Customer Name</th>
-                                }
-
-                                @if (IsColumnVisible("DocNo"))
-                                {
-                                   <th width="100">Doc No</th>
-                                }
-
-                                @if (IsColumnVisible("DocDate"))
-                                {
-                                    <th width="100">Doc Date</th>
-                                }
-
-                                @if (IsColumnVisible("RefDcNo"))
-                                {
-                                    <th width="150">Ref DcNo</th>
-                                }
-
-                                @if (IsColumnVisible("RefDcDate"))
-                                {
-                                    <th width="50">Ref DcDate</th>
-                                }
-
-                                @if (IsColumnVisible("BatchNo"))
-                                {
-                                    <th width="50">Batch No</th>
-                                }
-
-                                @if (IsColumnVisible("NoofItems"))
-                                {
-                                    <th width="50">No of Items</th>
-                                }
-
-                                @if (IsDetailsView)
-                                {
-                                    @if(IsColumnVisible("LineNo"))
+                                    @if (IsColumnVisible("CustName"))
                                     {
-                                         <th width="50">Line No</th>
-                                    }
-                                    @if (IsColumnVisible("ItemCode"))
-                                    {
-                                         <th width="200">Item Code</th>
+                                        <th width="250">Customer Name</th>
                                     }
 
-                                    @if (IsColumnVisible("ItemName"))
+                                    @if (IsDetailsView)
                                     {
-                                         <th width="100">Item Name</th>
+                                        @if (IsColumnVisible("LineNo"))
+                                        {
+                                            <th width="50">Line No</th>
+                                        }
                                     }
 
-                                    @if (IsColumnVisible("ItemSpecification"))
+                                    @if (IsColumnVisible("DocNo"))
                                     {
-                                         <th width="150">Item Specification</th>
+                                        <th width="100">Doc No</th>
                                     }
 
-                                    @if (IsColumnVisible("MeasureUnit"))
+                                    @if (IsColumnVisible("DocDate"))
                                     {
-                                         <th width="50">UOM</th>
+                                        <th width="100">Doc Date</th>
                                     }
 
-                                    @if (IsColumnVisible("Qty"))
+                                    @if (IsColumnVisible("RefDcNo"))
                                     {
-                                        <th width="80">Qty</th>
+                                        <th width="150">Ref DcNo</th>
                                     }
 
-                                    @if (IsColumnVisible("BalQty"))
+                                    @if (IsColumnVisible("RefDcDate"))
                                     {
-                                         <th width="80">Bal Qty</th>
-                                    }
-                                    @if(IsColumnVisible("TransType"))
-                                    {
-                                         <th width="50">Trans Type</th>
+                                        <th width="100">Ref DcDate</th>
                                     }
 
-                                    @if(IsColumnVisible("PONo"))
+                                    @if (IsColumnVisible("BatchNo"))
                                     {
-                                         <th width="150">PO No</th>
+                                        <th width="50">Batch No</th>
                                     }
-                                    @if(IsColumnVisible("PODate"))
+
+                                    @if (IsColumnVisible("NoofItems"))
                                     {
-                                         <th width="100">PO Date</th>
+                                        <th width="50">No of Items</th>
                                     }
-                                }
 
-                                @if (IsColumnVisible("createdBy"))
-                                {
-                                        <th width="100">Created By</th>
-                                }
+                                    @if (IsDetailsView)
+                                    {
+                                        @if (IsColumnVisible("ItemCode"))
+                                        {
+                                            <th width="200">Item Code</th>
+                                        }
 
-                                @if (IsColumnVisible("CreatedDate"))
-                                {
+                                        @if (IsColumnVisible("ItemName"))
+                                        {
+                                            <th width="150">Item Name</th>
+                                        }
+                                        @if (IsColumnVisible("ChildItemCode"))
+                                        {
+                                            <th width="150">Child Item Code</th>
+                                        }
+                                        @if (IsColumnVisible("childItemName"))
+                                        {
+                                            <th width="150">Child Item Name</th>
+                                        }
+
+                                        @if (IsColumnVisible("ItemSpecification"))
+                                        {
+                                            <th width="150">Item Specification</th>
+                                        }
+
+                                        @if (IsColumnVisible("MeasureUnit"))
+                                        {
+                                            <th width="50">UOM</th>
+                                        }
+
+                                        @if (IsColumnVisible("Qty"))
+                                        {
+                                            <th width="80">Qty</th>
+                                        }
+
+                                        @if (IsColumnVisible("BalQty"))
+                                        {
+                                            <th width="80">Bal Qty</th>
+                                        }
+                                        @if (IsColumnVisible("UtilQty"))
+                                        {
+                                            <th width="80">Util Qty</th>
+                                        }
+                                        @if (IsColumnVisible("RequiredQty"))
+                                        {
+                                            <th width="80">Required Qty</th>
+                                        }
+                                        @if (IsColumnVisible("ReceivedQty"))
+                                        {
+                                            <th width="80">Received Qty</th>
+                                        }
+                                        @if (IsColumnVisible("PendingQty"))
+                                        {
+                                            <th width="80">Pending Qty</th>
+                                        }
+                                        @if (IsColumnVisible("TransType"))
+                                        {
+                                            <th width="50">Trans Type</th>
+                                        }
+                                        @if (IsColumnVisible("PONo"))
+                                        {
+                                            <th width="150">PO No</th>
+                                        }
+                                        @if (IsColumnVisible("PODate"))
+                                        {
+                                            <th width="100">PO Date</th>
+                                        }
+                                    }
+
+                                    @if (IsColumnVisible("createdBy"))
+                                    {
+                                        <th width="120">Created By</th>
+                                    }
+
+                                    @if (IsColumnVisible("CreatedDate"))
+                                    {
                                         <th width="100">Created Date</th>
-                                }
-                            </tr>
+                                    }
+                                </tr>
 
                             </thead>
                             @{
-                               slno = 1;
+                                slno = 1;
                             }
                             <tbody>
                                 @if (!IsDetailsView)
@@ -313,6 +346,10 @@ else
                                             {
                                                 <td>@item.CustName</td>
                                             }
+                                            @if (IsColumnVisible("LineNo"))
+                                            {
+                                                <td>@item.LineNo</td>
+                                            }
 
                                             @if (IsColumnVisible("DocNo"))
                                             {
@@ -343,11 +380,6 @@ else
                                             {
                                                 <td>@item.NoofItems</td>
                                             }
-                                            @if (IsColumnVisible("LineNo"))
-                                            {
-                                                <td>@item.LineNo</td>
-                                            }
-
                                             @if (IsColumnVisible("ItemCode"))
                                             {
                                                 <td>@item.ItemCode</td>
@@ -356,6 +388,14 @@ else
                                             @if (IsColumnVisible("ItemName"))
                                             {
                                                 <td>@item.ItemName</td>
+                                            }
+                                            @if (IsColumnVisible("ChildItemCode"))
+                                            {
+                                                <td>@item.ChildItemCode</td>
+                                            }
+                                            @if (IsColumnVisible("childItemName"))
+                                            {
+                                                <td>@item.childItemName</td>
                                             }
 
                                             @if (IsColumnVisible("ItemSpecification"))
@@ -377,6 +417,22 @@ else
                                             {
                                                 <td>@item.BalQty</td>
                                             }
+                                            @if (IsColumnVisible("UtilQty"))
+                                            {
+                                                <td>@item.UtilQty</td>
+                                            }
+                                            @if (IsColumnVisible("RequiredQty"))
+                                            {
+                                                <td>@item.RequiredQty</td>
+                                            }
+                                            @if (IsColumnVisible("ReceivedQty"))
+                                            {
+                                                <td>@item.ReceivedQty</td>
+                                            }
+                                            @if (IsColumnVisible("PendingQty"))
+                                            {
+                                                <td>@item.PendingQty</td>
+                                            }
                                             @if (IsColumnVisible("TransType"))
                                             {
                                                 <td>@item.TransType</td>
@@ -389,7 +445,6 @@ else
                                             {
                                                 <td>@item.PODate</td>
                                             }
-
                                             @if (IsColumnVisible("createdBy"))
                                             {
                                                 <td>@item.createdBy</td>
@@ -405,10 +460,10 @@ else
                                         slno++;
                                     }
                                 }
-                           
+
                             </tbody>
 
-                         </table>
+                        </table>
 
                     </div>
 
@@ -433,19 +488,17 @@ else
                                     Export
                                 </span>
                             }
-                               
+
                         </button>
 
-                       
+
                     </div>
                 }
                 else
                 {
                     <div class="alert alert-warning mt-4 rounded-4 shadow-sm">
-
                         <i class="bi bi-exclamation-triangle me-2"></i>
                         No records found.
-
                     </div>
                 }
 
@@ -454,13 +507,13 @@ else
         </div>
 
     </div>
-  }
+}
 
 
 
-@code 
+@code
 {
-    protected override string ScreenName => "Labour Pending";
+    protected override string ScreenName => "Po Pendings";
 
     private bool isProcessing = true;
 
@@ -479,6 +532,8 @@ else
     private int SelectedId = 0;
 
     private bool isPurchase = false;
+
+    private bool IsPoWiseLabDcOut { get; set; } = false;
 
     private string searchText = string.Empty;
 
@@ -512,6 +567,7 @@ else
             _navigation.NavigateTo("/access-denied");
             return;
         }
+        IsPoWiseLabDcOut = await labourpend.IsPOWiseLabDcOutEnabledAsync();
         UserName = await currentUserService.GetUsernameAsync();
         await InitializeColumns();
         await LoadCombo();
@@ -533,14 +589,21 @@ else
                 new() { Title = "No of Items", Field = "NoofItems", IsVisible = true },
                 new() { Title = "Created By", Field = "createdBy", IsVisible = true },
                 new() { Title = "Created Date", Field = "CreatedDate", IsVisible = true },
-                new() { Title = "Item Code", Field = "ItemCode", IsVisible = true },
-
                 new() { Title = "Line No", Field = "LineNo", IsVisible = true },
+                new() { Title = "Item Code", Field = "ItemCode", IsVisible = true },
                 new() { Title = "Item Name", Field = "ItemName", IsVisible = true },
+                new() { Title = "Child ItemCode", Field = "ChildItemCode", IsVisible = false },
+                new() { Title = "Child ItemName", Field = "childItemName", IsVisible = false },
                 new() { Title = "Item Specification", Field = "ItemSpecification", IsVisible = false },
                 new() { Title = "Measure Unit", Field = "MeasureUnit", IsVisible = false },
                 new() { Title = "Qty", Field = "Qty", IsVisible = false },
                 new() { Title = "BalQty", Field = "BalQty", IsVisible = false },
+                new() { Title = "Util Qty", Field = "UtilQty", IsVisible = false },
+                new() { Title = "Required Qty", Field = "RequiredQty", IsVisible = false },
+                new() { Title = "Received Qty", Field = "ReceivedQty", IsVisible = false },
+                new() { Title = "Pending Qty ", Field = "PendingQty", IsVisible = false },
+                new() { Title = "Created By", Field = "createdBy", IsVisible = false },
+                new() { Title = "No of Items", Field = "NoofItems", IsVisible = false },
                 new() { Title = "Trans Type", Field = "TransType", IsVisible = false },
                 new() { Title = "PO No", Field = "PONo", IsVisible = false },
                 new() { Title = "PO Date", Field = "PODate", IsVisible = false }
@@ -599,80 +662,91 @@ else
         }
     }
 
-    private IEnumerable<LabourPendingSummaryVM> FilteredLabourPendingDetails
-    {
-        get
-        {
-            if (string.IsNullOrWhiteSpace(searchText))
-                return PoPendingDetailsVMs;
+    private IEnumerable<LabourPendingSummaryVM> FilteredLabourPendingDetails =>
+        PoPendingDetailsVMs?.Where(x =>
 
-            return PoPendingDetailsVMs.Where(x =>
+            string.IsNullOrWhiteSpace(searchText)
 
-                (!string.IsNullOrEmpty(x.DocNo) &&
-                 x.DocNo.Contains(searchText,
-                 StringComparison.OrdinalIgnoreCase))
+            ||
 
-                ||
+            (!string.IsNullOrEmpty(x.DocNo) &&
+             x.DocNo.Contains(searchText, StringComparison.OrdinalIgnoreCase))
 
-                (!string.IsNullOrEmpty(x.RefDcNo) &&
-                 x.RefDcNo.Contains(searchText,
-                 StringComparison.OrdinalIgnoreCase))
+            ||
 
-                ||
+            (!string.IsNullOrEmpty(x.RefDcNo) &&
+             x.RefDcNo.Contains(searchText, StringComparison.OrdinalIgnoreCase))
 
-                (!string.IsNullOrEmpty(x.CustName) &&
-                 x.CustName.Contains(searchText,
-                 StringComparison.OrdinalIgnoreCase))
+            ||
 
-                ||
+            (!string.IsNullOrEmpty(x.CustName) &&
+             x.CustName.Contains(searchText, StringComparison.OrdinalIgnoreCase))
 
-                (!string.IsNullOrEmpty(x.BatchNo) &&
-                 x.BatchNo.Contains(searchText,
-                 StringComparison.OrdinalIgnoreCase)) ||
+            ||
 
-                 (!string.IsNullOrEmpty(x.createdBy) &&
-                 x.createdBy.Contains(searchText,
-                 StringComparison.OrdinalIgnoreCase)) ||
+            (!string.IsNullOrEmpty(x.BatchNo) &&
+             x.BatchNo.Contains(searchText, StringComparison.OrdinalIgnoreCase))
 
-                 (!string.IsNullOrEmpty(x.ItemCode) &&
-                 x.ItemCode.Contains(searchText,
-                 StringComparison.OrdinalIgnoreCase)) ||
+            ||
 
-                (!string.IsNullOrEmpty(x.ItemName) &&
-                x.ItemName.Contains(searchText,
-                StringComparison.OrdinalIgnoreCase)) || 
+            (!string.IsNullOrEmpty(x.createdBy) &&
+             x.createdBy.Contains(searchText, StringComparison.OrdinalIgnoreCase))
 
-                (!string.IsNullOrEmpty(x.ItemSpecification) &&
-                x.ItemSpecification.Contains(searchText,
-                StringComparison.OrdinalIgnoreCase))  ||
+            ||
 
-                (!string.IsNullOrEmpty(x.MeasureUnit) &&
-                x.MeasureUnit.Contains(searchText,
-                StringComparison.OrdinalIgnoreCase)) ||
+            (!string.IsNullOrEmpty(x.ItemName) &&
+             x.ItemName.Contains(searchText, StringComparison.OrdinalIgnoreCase))
 
-                (x.Qty.ToString().Contains(searchText,
-                StringComparison.OrdinalIgnoreCase))
+            ||
 
-        );
-        }
-    }
+             (!string.IsNullOrEmpty(x.ItemCode) &&
+             x.ItemCode.Contains(searchText, StringComparison.OrdinalIgnoreCase))
+
+            ||
+
+              (!string.IsNullOrEmpty(x.ChildItemCode) &&
+             x.ItemCode.Contains(searchText, StringComparison.OrdinalIgnoreCase))
+
+            ||
+
+              (!string.IsNullOrEmpty(x.childItemName) &&
+             x.ItemCode.Contains(searchText, StringComparison.OrdinalIgnoreCase))
+
+            ||
+
+            (!string.IsNullOrEmpty(x.ItemSpecification) &&
+             x.ItemSpecification.Contains(searchText, StringComparison.OrdinalIgnoreCase))
+
+            ||
+
+            (!string.IsNullOrEmpty(x.MeasureUnit) &&
+             x.MeasureUnit.Contains(searchText, StringComparison.OrdinalIgnoreCase))
+
+            ||
+
+            x.Qty.ToString().Contains(searchText, StringComparison.OrdinalIgnoreCase)
+
+        ) ?? Enumerable.Empty<LabourPendingSummaryVM>();
+
+
 
 
     private async Task OnDetailsViewChanged(ChangeEventArgs e)
     {
         IsDetailsView = (bool)e.Value;
+
         await LoadCombo();
     }
 
     // TYPE CHANGE
     private async Task OnTypeChanged(ChangeEventArgs e)
-    { 
+    {
         try
         {
             isProcessing = true;
             selectedType = e.Value.ToString() ?? string.Empty;
             LabourPendingList.Clear();
-
+            PoPendingDetailsVMs.Clear();
             await LoadCombo();
 
             StateHasChanged();
@@ -696,24 +770,23 @@ else
             isProcessing = true;
             if (IsDetailsView)
             {
-
-                TempPoPendingDetailsVMs = await labourpend.GetAccountDetailsAsync(IsDetailsView, selectedType, FromDate, ToDate, SelectedId);
+                TempPoPendingDetailsVMs = await labourpend.GetAccountDetailsAsync(IsPoWiseLabDcOut, IsDetailsView, selectedType, FromDate, ToDate, SelectedId);
 
                 if (TempPoPendingDetailsVMs.Any())
                 {
                     PoPendingDetailsVMs = TempPoPendingDetailsVMs;
-                    CustomerDictionary=  PoPendingDetailsVMs.GroupBy(x => x.CustId??0).ToDictionary(g => g.Key, g => g.First().CustName??string.Empty);
+                    //CustomerDictionary=  PoPendingDetailsVMs.GroupBy(x => x.CustId??0).ToDictionary(g => g.Key, g => g.First().CustName??string.Empty);
                 }
             }
             else
             {
 
-                TempLabourPendingList = await labourpend.GetAccountsAsync(IsDetailsView, selectedType, FromDate, ToDate, SelectedId);
+                TempLabourPendingList = await labourpend.GetAccountsAsync(IsPoWiseLabDcOut, IsDetailsView, selectedType, FromDate, ToDate, SelectedId);
 
                 if (TempLabourPendingList.Any())
                 {
                     LabourPendingList = TempLabourPendingList;
-                    CustomerDictionary= LabourPendingList.GroupBy(x => x.CustId).ToDictionary(g => g.Key, g => g.First().CustName??string.Empty);
+                    CustomerDictionary = LabourPendingList.GroupBy(x => x.CustId).ToDictionary(g => g.Key, g => g.First().CustName ?? string.Empty);
                 }
             }
 
@@ -743,7 +816,7 @@ else
             SelectedId = Convert.ToInt32(e.Value);
             if (!IsDetailsView)
             {
-                if(SelectedId == 0)
+                if (SelectedId == 0)
                 {
                     LabourPendingList = TempLabourPendingList;
                 }
@@ -752,7 +825,7 @@ else
                     LabourPendingList = TempLabourPendingList.Where(x => x.CustId == SelectedId).ToList();
                 }
             }
-            else 
+            else
             {
                 if (SelectedId == 0)
                 {
@@ -760,7 +833,7 @@ else
                 }
                 else
                 {
-                    PoPendingDetailsVMs = PoPendingDetailsVMs.Where(x => x.CustId == SelectedId).ToList();
+                    PoPendingDetailsVMs = TempPoPendingDetailsVMs.Where(x => x.CustId == SelectedId).ToList();
                 }
             }
         }
@@ -799,7 +872,8 @@ else
 
                 headers =
                 ["Sl No.","Customer","Doc No.","Doc Date","Ref DC No.","Ref DC Date","Batch No.","No of Items",
-                "LineNo","Item Code","Item Name","Item Specification","UOM","Qty","Bal Qty","Trans Type","PO No","PO Date","Created By", "Created Date"];
+                "LineNo","Item Code","Item Name","ChildItemCode","childItemName","Item Specification","UOM","Qty","Bal Qty",
+                "UtilQty","RequiredQty","ReceivedQty","PendingQty","Trans Type","PO No","PO Date","Created By", "Created Date"];
 
                 exportData = PoPendingDetailsVMs
                     .Select(x => new
@@ -815,10 +889,16 @@ else
                         x.LineNo,
                         x.ItemCode,
                         x.ItemName,
+                        x.ChildItemCode,
+                        x.childItemName,
                         x.ItemSpecification,
                         x.MeasureUnit,
                         x.Qty,
                         x.BalQty,
+                        x.UtilQty,
+                        x.RequiredQty,
+                        x.ReceivedQty,
+                        x.PendingQty,
                         x.TransType,
                         x.PONo,
                         x.PODate,

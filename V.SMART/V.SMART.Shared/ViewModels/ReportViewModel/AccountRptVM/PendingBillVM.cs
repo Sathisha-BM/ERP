@@ -35,6 +35,8 @@ namespace V.SMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel.LabourT
       
         public decimal? TDSAmount { get; set; }
 
+        public int? OverDueDays { get; set; }
+
 
     }
 }

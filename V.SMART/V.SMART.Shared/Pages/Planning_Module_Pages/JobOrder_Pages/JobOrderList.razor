@@ -203,6 +203,10 @@ else
                                                 <PropertyColumn Title="Customer Name" Property="@(c => c.CustomerName)" Sortable="true" />
                                                 break;
 
+                                            case "LineNo":
+                                                <PropertyColumn Title="Ref Line No." Property="@(c => c.LineNo)" />
+                                                break;
+
                                             case "RefPoNo":
                                                 <PropertyColumn Title="Ref PO No" Property="@(c => c.RefPoNo)" />
                                                 break;
@@ -566,6 +570,7 @@ else
                 new() { Title = "Customer ID", Field = "CustId", IsVisible = false },
                 new() { Title = "Customer Name", Field = "CustomerName", IsVisible = true },
 
+                 new() { Title = "Ref Line No.", Field = "LineNo", IsVisible = false },
                 new() { Title = "Ref PO No", Field = "RefPoNo", IsVisible = true },
                 new() { Title = "Ref PO Date", Field = "RefPODate", IsVisible = false },
 

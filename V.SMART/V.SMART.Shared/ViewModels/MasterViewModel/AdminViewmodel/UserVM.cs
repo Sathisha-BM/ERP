@@ -28,6 +28,7 @@ namespace V.SMART.Shared.ViewModels.MasterViewModel.AdminViewmodel
         public UserRole Role { get; set; }
 
         public int? StaffId { get; set; }
+        public string? StaffRefId { get; set; }
 
         [Phone(ErrorMessage = "Invalid phone number.")]
         public string? PhoneNumber { get; set; }

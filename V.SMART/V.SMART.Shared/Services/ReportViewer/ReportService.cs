@@ -22,12 +22,7 @@ namespace V.SMART.Shared.Services.ReportViewer
         private readonly ITenantProvider _tenantProvider;
         private readonly ICommonService _commonService;
 
-        public ReportService(
-            ITenantProvider tenantProvider,
-            ICommonService common,
-            IPathProvider pathProvider,
-            ILoggingService logger
-        )
+        public ReportService(ITenantProvider tenantProvider,ICommonService common, IPathProvider pathProvider,ILoggingService logger)
         {
             _tenantProvider = tenantProvider ?? throw new ArgumentNullException(nameof(tenantProvider));
             _commonService = common ?? throw new ArgumentNullException(nameof(common));
@@ -38,13 +33,7 @@ namespace V.SMART.Shared.Services.ReportViewer
                 ?? throw new ArgumentNullException(nameof(pathProvider));
         }
 
-        public async Task<byte[]> Generate_Report(
-            int id,
-            string fileName,
-            string parameter,
-            bool cancel,
-            string screenName,
-            string procedureName)
+        public async Task<byte[]> Generate_Report(int id,string fileName,string parameter, bool cancel, string screenName,string procedureName)
         {
             try
             {

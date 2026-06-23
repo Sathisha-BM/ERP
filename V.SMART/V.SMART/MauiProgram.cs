@@ -21,6 +21,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using MudBlazor.Services;
 using V.SMART.Services;
+
 using V.SMART.Shared.Authentication;
 using V.SMART.Shared.BusinessLayer.BusinessService;
 using V.SMART.Shared.BusinessLayer.BusinessService.DashboardService;
@@ -548,6 +549,7 @@ namespace V.SMART
             builder.Services.AddScoped<IStockAnalysisService, StockAnalysisService>();
             builder.Services.AddScoped<IItemModificationReportServices, ItemModificationReportServices>();
             builder.Services.AddScoped<IRejectionService, RejectionService>();
+            builder.Services.AddScoped<ISummaryGraphService, SummaryGraphService>();
 
 
 
@@ -566,7 +568,9 @@ namespace V.SMART
             builder.Services.AddScoped<IProfit_LossAccountService, Profit_LossAccountsService>();
             builder.Services.AddScoped<IAccountReportService, AccountReportService>();//Confirmation of accounts
             builder.Services.AddScoped<IRejectionMasterService, RejectionMasterService>();
-           
+            builder.Services.AddSingleton<SessionTimeoutService>();
+
+
 
             // =========================
             // Blazor / UI

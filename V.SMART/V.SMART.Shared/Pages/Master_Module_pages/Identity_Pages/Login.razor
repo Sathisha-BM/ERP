@@ -11,6 +11,8 @@
 @inject IUserRightService userRightService
 @inject ThemeStateService ThemeStateService
 @inject IUserService UserService
+@inject IProductionLogService ProductionLogService
+@inject UserSession session
 
 @if (isProcessing)
 {
@@ -241,6 +243,7 @@ else
     private bool isDark { get; set; } = false;
     private LoginModel LoginModel { get; set; } = new();
 
+    private bool _isQrProcessing;
     private string QrLoginText { get; set; } = "";
 
     protected override async Task OnInitializedAsync()
@@ -288,13 +291,11 @@ else
 
             if (AuthStateProvider is CustomAuthStateProvider customAuth)
             {
-                customAuth.MarkUserAsAuthenticated(
-                    user.UserName,
-                    user.UserId,
-                    user.Role.ToString(),
+                customAuth.MarkUserAsAuthenticated( user.UserName, user.UserId, user.Role.ToString(),
                     false, // QR Login
                     false  // Production User
                 );
+                session.UserName=user.UserName;
             }
 
             if (user.UserId == 1)
@@ -318,45 +319,71 @@ else
         }
     }
 
-    private async Task HandleQrLogin()
+    private async Task HandleQrLogin(ChangeEventArgs e)
     {
+        if (_isQrProcessing)
+            return;
+
         try
         {
+            QrLoginText = e.Value?.ToString()?.Trim();
+
             if (string.IsNullOrWhiteSpace(QrLoginText))
                 return;
 
-            var tokenText = QrLoginText;
+            _isQrProcessing = true;
 
-            // If full URL scanned
+            string tokenText = QrLoginText;
+
+            // Scanner may scan full URL
             if (tokenText.Contains("/"))
             {
                 tokenText = tokenText.Split('/').Last();
             }
+
+            // Scanner may append CR/LF
+            tokenText = tokenText
+                .Replace("\r", "")
+                .Replace("\n", "")
+                .Trim();
 
             if (!Guid.TryParse(tokenText, out Guid token))
             {
                 await _js.ToastrError("Invalid QR Code");
 
                 QrLoginText = "";
-
                 return;
             }
 
-            var user =
-                await _userRepository
-                    .GetUserByQrToken(token);
+            var user = await _userRepository.GetUserByQrToken(token);
 
             if (user == null)
             {
                 await _js.ToastrError("QR Login Failed");
 
                 QrLoginText = "";
+                return;
+            }
 
+            if (!user.IsQrEnabled)
+            {
+                await _js.ToastrError("QR Login Disabled");
+
+                QrLoginText = "";
+                return;
+            }
+
+            if (user.QrExpiryDate.HasValue &&
+                user.QrExpiryDate.Value < DateTime.Now)
+            {
+                await _js.ToastrError("QR Expired");
+
+                QrLoginText = "";
                 return;
             }
 
             var isProductionLog =
-                    await UserService.IsProductionLogEnabledAsync(user.UserId);
+                await UserService.IsProductionLogEnabledAsync(user.UserId);
 
             if (AuthStateProvider is CustomAuthStateProvider customAuth)
             {
@@ -370,21 +397,45 @@ else
 
             await _js.ToastrSuccess("Login Successful");
 
+            await Task.Delay(500);
 
             if (isProductionLog)
             {
-                _nav.NavigateTo("/productionLog/create");
+                var pendingLogId =
+                    await ProductionLogService
+                        .GetPendingProductionLogIdAsync(
+                            user.UserName.Trim());
+
+                if (pendingLogId.HasValue)
+                {
+                    _nav.NavigateTo(
+                        $"/productionLog/update/{pendingLogId.Value}/true",
+                        false);
+                }
+                else
+                {
+                    _nav.NavigateTo(
+                        "/productionLog/create/true",
+                        false);
+                }
             }
             else
             {
-                _nav.NavigateTo("/");
+                _nav.NavigateTo("/", false);
             }
-
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex,"QR Login Error");
+            await LoggingService.LogDeveloperError(
+                ex,
+                "QR Login Error");
+
             await _js.ToastrError("QR Login Failed");
+        }
+        finally
+        {
+            QrLoginText = "";
+            _isQrProcessing = false;
         }
     }
 }

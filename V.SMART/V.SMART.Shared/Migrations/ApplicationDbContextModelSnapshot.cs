@@ -4404,6 +4404,43 @@ namespace V.SMART.Shared.Migrations
                     b.ToTable("UserAuthority");
                 });
 
+            modelBuilder.Entity("V.SMART.Shared.Data.Master.Admin_Module.UserColumnPreference", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ColumnJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("ModifiedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ScreenName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("UserName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("UserColumnPreference");
+                });
+
             modelBuilder.Entity("V.SMART.Shared.Data.Master.Company_Module.Companydetails", b =>
                 {
                     b.Property<int>("CompanyId")
@@ -9186,6 +9223,13 @@ namespace V.SMART.Shared.Migrations
                             IsPrintRequired = false,
                             ScreenCode = 130,
                             ScreenName = "Production Pending Summary"
+                        },
+                        new
+                        {
+                            Id = 131,
+                            IsPrintRequired = false,
+                            ScreenCode = 131,
+                            ScreenName = "Rejection Analysis"
                         });
                 });
 

@@ -36,5 +36,8 @@ namespace V.SMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel.LabourT
 
         public string? Description { get; set; }
 
+       
+
+
     }
 }

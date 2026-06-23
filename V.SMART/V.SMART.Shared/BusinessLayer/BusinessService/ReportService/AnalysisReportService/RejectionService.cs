@@ -1,11 +1,5 @@
 ﻿using DocumentFormat.OpenXml.Spreadsheet;
-using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService;
-using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService;
 using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService;
-
-using IQSMART.Shared.Repository.IRepository;
-using IQSMART.Shared.ViewModels;
-
 using IQSMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
@@ -33,7 +27,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ReportService.TrackReport
         // =========================
         // MAIN REPORT
         // =========================
-        public async Task<List<RejectionVM>> GetRejectionAnalysisAsync(int reportType,DateTime fromDate,DateTime toDate,int partyId = 0,int itemId = 0)
+        public async Task<List<RejectionVM>> GetRejectionAnalysisAsync(int reportType, DateTime fromDate, DateTime toDate, int partyId = 0, int itemId = 0)
         {
             var parameters = new[]
             {
@@ -51,7 +45,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ReportService.TrackReport
             return result ?? new List<RejectionVM>();
         }
 
-        public async Task<List<CustomerVM>> GetCustomersAsync( DateTime fromDate, DateTime toDate,string typeOfCustomer)
+        public async Task<List<CustomerVM>> GetCustomersAsync(DateTime fromDate, DateTime toDate, string typeOfCustomer)
         {
             try
             {
@@ -60,20 +54,20 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ReportService.TrackReport
                 if (typeOfCustomer == "Sales")
                 {
                     customers = await (from c in _unitOfWork.Customers.GetQueryable()
-                               join d in _unitOfWork.MfgDcs.GetQueryable()
-                                   on c.CustId equals d.CustId
-                               join e in _unitOfWork.MfgDcSubs.GetQueryable()
-                                   on d.DcId equals e.DcId
-                               where d.DcDate >= fromDate
-                                     && d.DcDate <= toDate
-                                     && (e.RejectQty > 0 || e.ReworkQty > 0)
-                               group c by new { c.CustId, c.CustName } into g
-                               orderby g.Key.CustName
-                               select new CustomerVM
-                               {
-                                   CustId = g.Key.CustId,
-                                   CustName = g.Key.CustName
-                               })
+                                       join d in _unitOfWork.MfgDcs.GetQueryable()
+                                           on c.CustId equals d.CustId
+                                       join e in _unitOfWork.MfgDcSubs.GetQueryable()
+                                           on d.DcId equals e.DcId
+                                       where d.DcDate >= fromDate
+                                             && d.DcDate <= toDate
+                                       //  && (e.RejectQty > 0 || e.ReworkQty > 0)
+                                       group c by new { c.CustId, c.CustName } into g
+                                       orderby g.Key.CustName
+                                       select new CustomerVM
+                                       {
+                                           CustId = g.Key.CustId,
+                                           CustName = g.Key.CustName
+                                       })
                                .ToListAsync();
                 }
                 else
@@ -86,7 +80,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ReportService.TrackReport
                             on d.DcId equals e.DcId
                         where d.DcDate >= fromDate
                               && d.DcDate <= toDate
-                              && (e.RejectQty > 0 || e.ReworkQty > 0)
+                        //  && (e.RejectQty > 0 || e.ReworkQty > 0)
                         where d.DcDate >= fromDate && d.DcDate <= toDate
                         select new CustomerVM
                         {
@@ -115,7 +109,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ReportService.TrackReport
             }
         }
 
-        public async Task<List<VendorVM>> GetVendorsAsync(DateTime fromDate,DateTime toDate,string typeOfVendor)
+        public async Task<List<VendorVM>> GetVendorsAsync(DateTime fromDate, DateTime toDate, string typeOfVendor)
         {
             try
             {
@@ -131,7 +125,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ReportService.TrackReport
                          on s.SCNId equals sub.SCNId
                      where s.SCNDate >= fromDate
                            && s.SCNDate <= toDate
-                           && (sub.RejQty > 0 || sub.RewQty > 0)
+                     // && (sub.RejQty > 0 || sub.RewQty > 0)
                      select new VendorVM
                      {
                          VendorCode = v.VendorCode,
@@ -151,7 +145,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ReportService.TrackReport
                             on p.SCNId equals ps.SCNId
                         where p.SCNDate >= fromDate
                               && p.SCNDate <= toDate
-                              && (ps.RejectQty > 0 || ps.ReworkQty > 0)
+                        //  && (ps.RejectQty > 0 || ps.ReworkQty > 0)
                         select new VendorVM
                         {
                             VendorCode = v.VendorCode,
@@ -181,7 +175,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ReportService.TrackReport
         }
 
 
-        public async Task<List<ItemVM>> GetItemsAsync(DateTime fromDate,DateTime toDate,string typeOfCustomer,int custId)
+        public async Task<List<ItemVM>> GetItemsAsync(DateTime fromDate, DateTime toDate, string typeOfCustomer, int custId)
         {
             try
             {
@@ -190,14 +184,14 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ReportService.TrackReport
                 if (typeOfCustomer == "Sales")
                 {
                     itemIds = await (from sub in _unitOfWork.MfgDcSubs.GetQueryable()
-                                          join dc in _unitOfWork.MfgDcs.GetQueryable()
-                                              on sub.DcId equals dc.DcId
-                                          where dc.DcDate >= fromDate
-                                                && dc.DcDate <= toDate
-                                                && sub.ItemId.HasValue
-                                                && (sub.RejectQty > 0 || sub.ReworkQty > 0)
-                                                && (custId == 0 || dc.CustId == custId)
-                                          select sub.ItemId.Value
+                                     join dc in _unitOfWork.MfgDcs.GetQueryable()
+                                         on sub.DcId equals dc.DcId
+                                     where dc.DcDate >= fromDate
+                                           && dc.DcDate <= toDate
+                                           && sub.ItemId.HasValue
+                                           //    && (sub.RejectQty > 0 || sub.ReworkQty > 0)
+                                           && (custId == 0 || dc.CustId == custId)
+                                     select sub.ItemId.Value
                                       )
                                       .Distinct()
                                       .ToListAsync();
@@ -211,8 +205,8 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ReportService.TrackReport
                         where dc.DcDate >= fromDate
                               && dc.DcDate <= toDate
                               && (custId == 0 || dc.CustId == custId)
-                              && (sub.RejectQty > 0 || sub.ReworkQty > 0)
-                        select sub.ItemId 
+                        //   && (sub.RejectQty > 0 || sub.ReworkQty > 0)
+                        select sub.ItemId
                     )
                     .Distinct()
                     .ToListAsync();
@@ -226,7 +220,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ReportService.TrackReport
                         where scn.SCNDate >= fromDate
                               && scn.SCNDate <= toDate
                               && (custId == 0 || scn.VendorCode == custId)
-                              && (sub.RejQty > 0 || sub.RewQty > 0)
+                        // && (sub.RejQty > 0 || sub.RewQty > 0)
                         select sub.ItemId
                     )
                     .Distinct()
@@ -241,7 +235,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.ReportService.TrackReport
                         where scn.SCNDate >= fromDate
                               && scn.SCNDate <= toDate
                               && (custId == 0 || scn.VendorCode == custId)
-                              && (sub.RejectQty > 0 || sub.ReworkQty > 0)
+                        //   && (sub.RejectQty > 0 || sub.ReworkQty > 0)
                         select sub.ItemId
                     )
                     .Distinct()
