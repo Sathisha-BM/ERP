@@ -247,12 +247,11 @@ else
                                         <span class="fw-bold fs-6">Document Details</span>
 
                                         <!-- Action Buttons -->
-                                        @if (EnquirySalesVM.EnquiryId > 0)
+                                        @if (EnquirySalesVM.EnquiryId > 0 && (CanCreate || CanEdit))
                                         {
                                             <div class="d-flex gap-2 align-items-center">
 
-                                                @if (EnquirySalesVM.EnquirySalesSubVM != null &&
-                                                    !EnquirySalesVM.EnquirySalesSubVM.Any(x => x.ItemCancel))
+                                                @if (EnquirySalesVM.EnquirySalesSubVM != null && !EnquirySalesVM.EnquirySalesSubVM.Any(x => x.ItemCancel))
                                                 {
                                                     <!-- Cancel / Revert -->
                                                     <button type="button"

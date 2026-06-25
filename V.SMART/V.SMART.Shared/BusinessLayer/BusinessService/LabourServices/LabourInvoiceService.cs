@@ -724,7 +724,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                 var result = await (from e in _unitOfWork.LabourDcOutgoings.GetQueryable()
                                     join es in _unitOfWork.LabourDcOutgoingSubs.GetQueryable()
                                         on e.DcId equals es.DcId
-                                    where e.CustId == custId && !e.DcTally && !e.DcCancel && es.BalQty > 0 && es.TransType == "Out" && !e.ReceivedReturnRM && es.DcRowRem.ToUpper() != "NV" && !e.NonReturnDc
+                                    where e.CustId == custId && !e.DcTally && !e.DcCancel && es.BalQty > 0 && es.TransType == "Out" && !e.ReceivedReturnRM && es.DcRowRem.ToUpper() != "NV" && !e.NonReturnDc 
+                                    && !e.ShortClose
                                     select new
                                     {
                                         es.DcSubId,

@@ -146,13 +146,16 @@ else
                                         </label>
 
                                         <div class="col-9">
-                                            <InputSelect class="form-select form-select-sm" @bind-Value="StoreInterTransVMs.StoreIdFrom">
-                                                <option value="0"><small>-- Select --</small></option>
+                                            <select value="@StoreInterTransVMs.StoreIdFrom"
+                                                    @onchange="OnStoreChanged"
+                                                    class="form-select form-select-sm rounded-3 w-100"
+                                                    id="Purchasescn" >
+                                                <option value="0">--Select Issue Store--</option>
                                                 @foreach (var storeid in storesCanIssue)
                                                 {
-                                                    <option value="@storeid.StoreId"><small>@storeid.StoreName</small></option>
+                                                    <option value="@storeid.StoreId">@storeid.StoreName</option>
                                                 }
-                                            </InputSelect>
+                                            </select>
 
                                             <ValidationMessage For="@(() => StoreInterTransVMs.StoreIdFrom)" />
                                         </div>
@@ -178,8 +181,7 @@ else
                                     </div>
 
                                     <!-- Same store validation message -->
-                                    @if (StoreInterTransVMs.StoreIdFrom == StoreInterTransVMs.StoreIdTo
-                                                                    && StoreInterTransVMs.StoreIdFrom > 0)
+                                    @if (StoreInterTransVMs.StoreIdFrom == StoreInterTransVMs.StoreIdTo && StoreInterTransVMs.StoreIdFrom > 0)
                                     {
                                         <div class="text-danger mb-2"><strong>Both stores cannot be the same.</strong></div>
                                     }
@@ -1350,4 +1352,18 @@ else
     }
 
     #endregion
+
+
+    private async Task OnStoreChanged(ChangeEventArgs e)
+    {
+        StoreInterTransVMs.StoreIdFrom = int.Parse(e.Value.ToString());
+        await LoadStockForAllItems(StoreInterTransVMs.StoreIdFrom.Value);
+    }
+    private async Task LoadStockForAllItems(int storeId)
+    {
+        foreach (var item in StoreInterTransVMs.StoreInterTransSubVMs)
+        {
+            item.StockQty = await _storeInterTransService.GetStockQtyFromStockManager(item.ItemId.Value, storeId);
+        }
+    }
 }

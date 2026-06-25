@@ -35,6 +35,12 @@ namespace V.SMART.Shared.ViewModels.OutSourcingViewModel.SubContractViewModel
         public string? ItemName { get; set; }
         public string? MeasureUnit { get; set; }
 
+        public string? ItemSpecification { get; set; }
+        public string? HSNCode { get; set; }
+        public string? Category { get; set; }
+        public int CategoryCode { get; set; }
+
+
 
         // =============== Quantity ================
         [Required(ErrorMessage = "Issued quantity is required.")]
@@ -75,6 +81,8 @@ namespace V.SMART.Shared.ViewModels.OutSourcingViewModel.SubContractViewModel
         // ===== Cost =====
         public int? CostId { get; set; }
         public string? ProjectNo { get; set; }
+
+        public int? GroupId { get; set; }
 
         // ===== Additional =====
 

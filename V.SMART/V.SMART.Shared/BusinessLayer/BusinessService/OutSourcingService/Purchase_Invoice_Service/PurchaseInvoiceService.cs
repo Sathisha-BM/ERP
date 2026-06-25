@@ -206,7 +206,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                         ps.PurchaseSCN.Authorized &&
                         !ps.PurchaseSCN.SCNCancel &&
                         !ps.ItemCancel &&
-                        ps.BalQty > 0
+                        ps.BalQty > 0 && !ps.PurchaseSCN.ShortClose
                     )
                     .Select(ps => new
                     {

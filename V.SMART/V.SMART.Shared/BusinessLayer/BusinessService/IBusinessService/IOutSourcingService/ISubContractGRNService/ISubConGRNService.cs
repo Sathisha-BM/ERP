@@ -121,5 +121,6 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<List<int>> GetDcIdsByRcSubIdsAsync(List<int> RcSubIds);
         Task<List<SubConDcOutSubVM>> GetSubConRcDetailsByDcIdsAsync(List<int> dcIds);
         Task<List<int>> GetDistinctRcSubIdsWithPendingIssueDcAsync();
+        Task<bool> CheckIsSameAsOutItemByPoSubId(int poSubId);
     }
 }

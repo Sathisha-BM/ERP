@@ -1,5 +1,5 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<Report ScriptLanguage="CSharp" DoublePass="true" ReportInfo.Created="01/12/2026 17:47:30" ReportInfo.Modified="06/11/2026 15:59:30" ReportInfo.CreatorVersion="2026.1.4.0">
+<Report ScriptLanguage="CSharp" DoublePass="true" ReportInfo.Created="01/12/2026 17:47:30" ReportInfo.Modified="06/16/2026 12:30:53" ReportInfo.CreatorVersion="2026.1.4.0">
   <ScriptText>using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -73,7 +73,7 @@ namespace FastReport
 }
 </ScriptText>
   <Dictionary>
-    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlqM7gJFg/iaLrqMhRfGy5lGjEIPeALEFg52RYKBTjJtT10Mrc9Q3rpVFcwOkmfxvPlYxCWNMgDJFPFWrVeZrdrjsuUSlBL/yi8OObaNIRJ3jZJi/tos6iJcNo8Q58S9uHRxh6pe8Ot5LiBpkzA+fXpzy6dg5cRbNJnSp30WEIl5xSZch2owhsgB2fml4MrXUps9TsNmHK1f42pxl83GydvkjNLFa8tfLd5NU+OR5NcprFZen1vSxDTNq38pt1dF+nL">
+    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlqM7gJFg/iaLrqMhRfGy5lGjEIPeALEFg52RYKBTjJtT10Mrc9Q3rpVFcwOkmfxvPlYxCWNMgDJFPFWrVeZrdrjsuUSlBL/yi8OObaNIRJ3jZJi/tos6iJcNo8Q58S9uHRxh6pe8Ot5LiBpkzA+fXpzy6dg5cRbNJnSp30WEIl5xSZch2owhsgB2fml4MrXUps9TsNmHK1f42pxl83GydvkjNLFa8tfLd5NU+OR5NcprH8sepxs/ieq79CB12RP1Tk">
       <ProcedureDataSource Name="Sp_Print_CompanyDetails" DataType="System.Int32" Enabled="true" TableName="Sp_Print_CompanyDetails" SelectCommand="Sp_Print_CompanyDetails">
         <Column Name="CompanyName" DataType="System.String"/>
         <Column Name="RegisteredAddress" DataType="System.String"/>
@@ -258,7 +258,7 @@ namespace FastReport
       <TextObject Name="Text154" Left="-1.27" Width="39.32" Height="25.7" Border.Lines="Right, Bottom" CanGrow="true" GrowToBottom="true" CanBreak="false" Text="[Sp_Print_CREDITNOTE.SlNo]" VertAlign="Center" Font="Calibri, 9pt"/>
       <TextObject Name="Text155" Left="35.8" Width="184.75" Height="25.7" Border.Lines="Right, Bottom" CanGrow="true" GrowToBottom="true" CanBreak="false" Text="[Sp_Print_CREDITNOTE.ItemCode]" VertAlign="Center" Font="Calibri, 9pt"/>
       <TextObject Name="Text156" Left="220.08" Width="140.43" Height="25.7" Border.Lines="Right, Bottom" CanGrow="true" GrowToBottom="true" CanBreak="false" Text="[Sp_Print_CREDITNOTE.itemname]" VertAlign="Center" Font="Calibri, 9pt"/>
-      <TextObject Name="Text161" Left="569.9" Width="68.63" Height="25.7" Border.Lines="Right, Bottom" CanGrow="true" GrowToBottom="true" CanBreak="false" Text="[Sp_Print_CREDITNOTE.UnitPrice]" Format="Currency" Format.UseLocale="false" Format.DecimalDigits="2" Format.DecimalSeparator="." Format.GroupSeparator="," Format.CurrencySymbol="₹" Format.PositivePattern="0" Format.NegativePattern="0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 9pt"/>
+      <TextObject Name="Text161" Left="569.9" Width="68.63" Height="25.7" Border.Lines="Right, Bottom" CanGrow="true" GrowToBottom="true" CanBreak="false" Text="[Sp_Print_CREDITNOTE.UnitPrice]" Format="Currency" Format.UseLocale="false" Format.DecimalDigits="3" Format.DecimalSeparator="." Format.GroupSeparator="," Format.CurrencySymbol="₹" Format.PositivePattern="0" Format.NegativePattern="0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 9pt"/>
       <TextObject Name="Text163" Left="638.14" Top="-0.76" Width="77.5" Height="26.46" Border.Lines="Bottom" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_CREDITNOTE.LineBasicAmount]" Format="Currency" Format.UseLocale="false" Format.DecimalDigits="2" Format.DecimalSeparator="." Format.GroupSeparator="," Format.CurrencySymbol="₹" Format.PositivePattern="0" Format.NegativePattern="0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 9pt"/>
       <TextObject Name="Text240" Left="431.05" Top="-0.02" Width="46.93" Height="25.7" Border.Lines="Right, Bottom" CanGrow="true" GrowToBottom="true" CanBreak="false" Text="[Sp_Print_CREDITNOTE.Qty]" Format="Number" Format.UseLocale="true" Format.DecimalDigits="2" HorzAlign="Center" VertAlign="Center" Font="Calibri, 9pt"/>
       <TextObject Name="Text242" Left="522.43" Top="0.7" Width="46.1" Height="24.93" Border.Lines="Right, Bottom" CanGrow="true" GrowToBottom="true" CanBreak="false" Text="[Sp_Print_CREDITNOTE.RejQty]" HorzAlign="Center" VertAlign="Center" Font="Calibri, 9pt"/>

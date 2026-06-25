@@ -1556,7 +1556,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                             }
                             else
                             {
-                                await _stockManagerService.IssueOrUpdateStockAsync(sub.ItemId, existingDC.StoreIssId ?? 0, sub.BalQty,
+                                await _stockManagerService.IssueOrUpdateStockAsync(sub.ItemId, existingDC.StoreIssId ?? 0, sub.Qty,
                                                     sub.UnitPrice, sub.BatchNo, screenCode, sub.DcSubId, existingDC.DcNo, existingDC.DcDate);
 
                             }
@@ -2064,7 +2064,6 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                         on s.SCNId equals ss.SCNId
                     where scnIds.Contains(s.SCNId)
                           && !s.SCNCancel
-
                           && s.Authorized
                           && !ss.ItemCancel
                           && (SCNRejRewReturn ? ss.SCNBalQty > 0 : ss.BalQty > 0)
@@ -2160,7 +2159,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                         && poIds.Contains(g.PoId)
                         && !g.ItemCancel
                         && !g.MfgPo.PoCancl
-                        && !g.MfgPo.MfgORLab && g.BalQty > 0
+                        && !g.MfgPo.MfgORLab && g.BalQty > 0 
 
                     select new
                     {
@@ -2802,7 +2801,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                                 await _stockManagerService.IssueOrUpdateStockAsync(
                                     sub.ItemId,
                                     entity.StoreIssId ?? 0,
-                                    sub.BalQty,
+                                    sub.Qty,
                                     sub.UnitPrice,
                                     sub.BatchNo,
                                     screenCode,
@@ -3180,7 +3179,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                                 await _stockManagerService.IssueOrUpdateStockAsync(
                                     subVM.ItemId,
                                     existingDc.StoreIssId ?? 0,
-                                    subVM.BalQty,
+                                    subVM.Qty.GetValueOrDefault(),
                                     subVM.UnitPrice ?? 0,
                                     subVM.BatchNo,
                                     screenCode,
@@ -3247,7 +3246,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                                 }
                                 else
                                 {
-                                    await _stockManagerService.IssueOrUpdateStockAsync(subVM.ItemId, existingDc.StoreIssId ?? 0, subVM.BalQty,
+                                    await _stockManagerService.IssueOrUpdateStockAsync(subVM.ItemId, existingDc.StoreIssId ?? 0, subVM.Qty.GetValueOrDefault(),
                                    subVM.UnitPrice ?? 0, subVM.BatchNo, screenCode, subVM.DcSubId, existingDc.DcNo, existingDc.DcDate);
                                 }
 
@@ -4613,7 +4612,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                             else
                             {
 
-                                await _stockManagerService.IssueOrUpdateStockAsync(sub.ItemId, entity.StoreIssId ?? 0, sub.BalQty,
+                                await _stockManagerService.IssueOrUpdateStockAsync(sub.ItemId, entity.StoreIssId ?? 0, sub.Qty,
                                                     sub.UnitPrice, sub.BatchNo, screenCode, sub.DcSubId, entity.DcNo, entity.DcDate);
 
                             }
@@ -4794,7 +4793,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                             else
                             {
 
-                                await _stockManagerService.IssueOrUpdateStockAsync(subVM.ItemId, existingDc.StoreIssId ?? 0, subVM.BalQty,
+                                await _stockManagerService.IssueOrUpdateStockAsync(subVM.ItemId, existingDc.StoreIssId ?? 0, subVM.Qty.GetValueOrDefault(),
                                   subVM.UnitPrice ?? 0, subVM.BatchNo, screenCode, newSub.DcSubId, existingDc.DcNo, existingDc.DcDate);
 
                             }
@@ -4860,7 +4859,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                                 }
                                 else
                                 {
-                                    await _stockManagerService.IssueOrUpdateStockAsync(subVM.ItemId, existingDc.StoreIssId ?? 0, subVM.BalQty,
+                                    await _stockManagerService.IssueOrUpdateStockAsync(subVM.ItemId, existingDc.StoreIssId ?? 0, subVM.Qty.GetValueOrDefault(),
                                    subVM.UnitPrice ?? 0, subVM.BatchNo, screenCode, subVM.DcSubId, existingDc.DcNo, existingDc.DcDate);
                                 }
 
@@ -5339,7 +5338,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                             }
                             else
                             {
-                                await _stockManagerService.IssueOrUpdateStockAsync(sub.ItemId, existingDC.StoreIssId ?? 0, sub.BalQty,
+                                await _stockManagerService.IssueOrUpdateStockAsync(sub.ItemId, existingDC.StoreIssId ?? 0, sub.Qty,
                                                     sub.UnitPrice, sub.BatchNo, screenCode, sub.DcSubId, existingDC.DcNo, existingDC.DcDate);
 
                             }
@@ -5996,7 +5995,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                                     && !scn.SCNTally
                                     && !scn.SCNCancel
                                     && !scnSub.ItemCancel
-                                    && scnSub.BalQty > 0
+                                    && scnSub.BalQty > 0 
 
                                     && _unitOfWork.LabourGRNSubs.GetQueryable()
                                         .Any(x => x.GRNId == grnSub.GRNId
@@ -6022,7 +6021,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                                     scn.Authorized
                                     && !scn.SCNCancel
                                     && !scnSub.ItemCancel
-                                    && (scnSub.SCNBalQty > 0 || scnSub.BalQty > 0)
+                                    && (scnSub.SCNBalQty > 0 || scnSub.BalQty > 0) 
 
                                     && _unitOfWork.LabourGRNSubs.GetQueryable()
                                         .Any(x => x.GRNId == grnSub.GRNId
@@ -6062,7 +6061,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                               && !scn.SCNTally
                               && !scn.SCNCancel
                               && !scnSub.ItemCancel
-                              && scnSub.BalQty > 0
+                              && scnSub.BalQty > 0 
                               && scnSub.RefGRNSubId.HasValue
                               && grnSubIds.Contains(scnSub.RefGRNSubId ?? 0)
                           group scn by new
@@ -6089,7 +6088,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                               scn.Authorized
                               && !scn.SCNCancel
                               && !scnSub.ItemCancel
-                              && (scnSub.SCNBalQty > 0 || scnSub.BalQty > 0)
+                              && (scnSub.SCNBalQty > 0 || scnSub.BalQty > 0) 
                               && scnSub.RefGRNSubId.HasValue
                               && grnSubIds.Contains(scnSub.RefGRNSubId ?? 0)
                           group scn by new

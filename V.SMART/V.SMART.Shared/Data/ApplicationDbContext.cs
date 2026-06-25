@@ -88,6 +88,7 @@ using V.SMART.Shared.ViewModels.ReportViewModel.DebitNoteListViewModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.GRNPendingVM;
 using V.SMART.Shared.ViewModels.ReportViewModel.JobOrderStatusVM;
 using V.SMART.Shared.ViewModels.ReportViewModel.LabourStatusVM;
+using V.SMART.Shared.ViewModels.ReportViewModel.NewFolder;
 using V.SMART.Shared.ViewModels.ReportViewModel.PoPendingModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.POTrackVM;
 using V.SMART.Shared.ViewModels.ReportViewModel.ProdAssStatusVM;
@@ -141,6 +142,7 @@ namespace V.SMART.Shared.Data
         public DbSet<GroupingSub> GroupingSub { get; set; }
         public DbSet<HSNMaster> HSNMaster { get; set; }
         public DbSet<Item> Item { get; set; }
+        public DbSet<ItemHistory> ItemHistory { get; set; }
         public DbSet<ItemProductAssign> ItemProductAssign { get; set; }
         public DbSet<AssmblyDef> AssmblyDef { get; set; }
 
@@ -958,8 +960,13 @@ namespace V.SMART.Shared.Data
                 entity.ToView(null);
             });
 
-            builder.Entity<Item>()
-                 .ToTable(tb => tb.HasTrigger("TR_ItemHistory"));
+            builder.Entity<Item>().ToTable(tb => tb.HasTrigger("TR_ItemHistory"));
+
+            builder.Entity<GSTITCVM>(entity =>
+            {
+                entity.HasNoKey();
+                entity.ToView(null);
+            });
 
 
             // Avoid cascade
@@ -1142,7 +1149,8 @@ namespace V.SMART.Shared.Data
                 new Screens { Id = 128, ScreenCode = 128, ScreenName = "Labour Pending", IsPrintRequired = false },
                 new Screens { Id = 129, ScreenCode = 129, ScreenName = "View Po Track", IsPrintRequired = false },
                 new Screens { Id = 130, ScreenCode = 130, ScreenName = "Production Pending Summary", IsPrintRequired = false },
-                new Screens { Id = 131, ScreenCode = 131, ScreenName = "Rejection Analysis", IsPrintRequired = false }
+                new Screens { Id = 131, ScreenCode = 131, ScreenName = "Rejection Analysis", IsPrintRequired = false },
+                new Screens { Id = 132, ScreenCode = 132, ScreenName = "GSTITC04", IsPrintRequired = false }
 
             );
 

@@ -108,6 +108,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
         public async Task<int> GetScreenCodeByScreenNameAsync(string screenName)
             => await _commonService.GetScreenCodeByScreenNameAsync(screenName);
 
+        public async Task<bool> GetIsSameItemasInAsync()
+              => await _commonService.GetScreenPermissionsAsync("Labour GRN", "Restrict Out Item Same As In Item");
+
         //Stores
         public async Task<List<Store>> GetAllActiveStoresAsync()
         {
@@ -521,7 +524,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
             }
         }
 
-        public async Task<List<Dictionary<string, object>>> GetAllOpenRcAsync(int storeId,int vendorcode)
+        public async Task<List<Dictionary<string, object>>> GetAllOpenRcAsync(int storeId, int vendorcode)
         {
             try
             {
@@ -554,7 +557,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                   .Distinct()
                   .ToList();
 
-               
+
                 var stockRateDict =
                     await _stockManagerService.GetStockRateForItemsAsync(allItemIds, storeId);
 
@@ -603,8 +606,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                                       x.PurchORSubCon == false &&
                                       x.VendorCode == vendorcode &&
                                       x.PurchPoSubs.Any(p =>
-                                          p.ProcessId == s.ProcessId &&  p.RefRcSubId==s.RCSubId &&
-                                          p.ItemId == s.ItemIdIn && p.RCId==s.RCId && p.BalQty>0 &&
+                                          p.ProcessId == s.ProcessId && p.RefRcSubId == s.RCSubId &&
+                                          p.ItemId == s.ItemIdIn && p.RCId == s.RCId && p.BalQty > 0 &&
                                           s.BalQty > 0))
                                   .SelectMany(x => x.PurchPoSubs
                                       .Where(p =>
@@ -691,7 +694,6 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                     "Failed to retrieve open Route Card. Please try again.", ex);
             }
         }
-
         public async Task<decimal> GetAvailableStockByItemIdAndRcAndScreenAsync(int itemId, int? storeId, int rcSubId)
         {
             try
@@ -2863,6 +2865,22 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
             }
         }
 
+        public async Task<bool> IsDocumentUploaded(int Dcid)
+        {
+            try
+            {
+                return await _unitOfWork.Correspondances.GetQueryable()
+                    .AnyAsync(c =>
+                        c.ReferenceType == "Sub-Contract DC-Out" &&
+                        c.DocumentType == "Correspondence" &&
+                        c.ReferenceId == Dcid);
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Error in IsDocumentUploaded()");
+                return false;
+            }
+        }
 
     }
 }

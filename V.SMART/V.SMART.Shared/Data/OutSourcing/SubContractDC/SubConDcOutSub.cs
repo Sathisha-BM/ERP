@@ -96,6 +96,8 @@ namespace V.SMART.Shared.Data.OutSourcing.SubContractDC
 
         [MaxLength(50)]
         public string? HeatNo { get; set; }
+
+        public int? GroupId { get; set; }
     }
 
 }

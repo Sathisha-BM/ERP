@@ -365,9 +365,7 @@ else
                                     <div class="card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
                                         <span class="fw-bold fs-6">Purchase Order Details</span>
 
-                                        @if (PoId > 0 &&
-                                            (PurchPoVMs.PurchPoSubVMs == null ||
-                                            !PurchPoVMs.PurchPoSubVMs.Any(x => x.ItemCancel)))
+                                        @if (PoId > 0 && (PurchPoVMs.PurchPoSubVMs == null || !PurchPoVMs.PurchPoSubVMs.Any(x => x.ItemCancel)) && (CanCreate || CanEdit))
                                         {
                                             <div class="d-flex gap-2 ms-auto">
 
@@ -1228,6 +1226,7 @@ else
                                                                                           subitem.RCId = rc?.RCId;
 
                                                                                           subitem.ProcessId = null;
+                                                                                          subitem.RefRcSubId = null;
                                                                                           ProcessFlowChartVMs.Clear();
 
                                                                                           if (rc?.RCId > 0)
@@ -4093,24 +4092,24 @@ else
                 await _js.ToastrError("Cannot save a Purchase Order without valid items.");
                 return;
             }
-             if (PurchPoVMs.PurchPoSubVMs.Any())
-               {
-                   foreach (var rc in PurchPoVMs.PurchPoSubVMs)
-                   {
-                      if (rc.RefRcSubId.HasValue && rc.RefRcSubId.Value > 0)
-                        { 
-                           decimal rcBalQty = await purchPoSevice.GetRcBalQtyyCompIdRcsubidAsync(rc.RefRcSubId ?? 0) ?? 0;
+            if (PurchPoVMs.PurchPoSubVMs.Any())
+            {
+                foreach (var rc in PurchPoVMs.PurchPoSubVMs)
+                {
+                    if (rc.RefRcSubId.HasValue && rc.RefRcSubId.Value > 0)
+                    { 
+                        decimal rcBalQty = await purchPoSevice.GetRcBalQtyyCompIdRcsubidAsync(rc.RefRcSubId ?? 0) ?? 0;
 
-                           if (rc.Qty > rcBalQty)
-                           {
-                               await _js.ToastrError(
-                                   $"Entered Qty ({rc.Qty}) cannot be greater than RC Balance Qty ({rcBalQty}).");
+                        if (rc.Qty > rcBalQty)
+                        {
+                            await _js.ToastrError(
+                                $"Entered Qty ({rc.Qty}) cannot be greater than RC Balance Qty ({rcBalQty}).");
 
-                               return;
-                           }
-                       }
-                   }
-              }
+                            return;
+                        }
+                    }
+                }
+            }
 
             var isNewPo = PurchPoVMs.PoId == 0;
 

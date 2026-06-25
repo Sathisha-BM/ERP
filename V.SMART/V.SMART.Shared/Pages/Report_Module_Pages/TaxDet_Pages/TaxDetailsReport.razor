@@ -590,6 +590,10 @@ else
                                                 {
                                                     <th>PO Date</th>
                                                 }
+                                                @if (IsDetailView && IsColumnVisible("LineNo"))
+                                                {
+                                                    <th>Line No.</th>
+                                                }
 
                                                 @if (IsDetailView && IsColumnVisible("ItemCode"))
                                                 {
@@ -784,6 +788,10 @@ else
                                                     {
                                                         <td>@item.PODate?.ToString("dd/MM/yyyy")</td>
                                                     }
+                                                    @if (IsDetailView && IsColumnVisible("LineNo"))
+                                                    {
+                                                        <td>@item.LineNo</td>
+                                                    }
                                                     @if (IsDetailView && IsColumnVisible("ItemCode"))
                                                     {
                                                         <td>@item.ItemCode</td>
@@ -944,6 +952,10 @@ else
                                                         <td></td>
                                                     }
                                                     @if (IsDetailView && IsColumnVisible("PODate"))
+                                                    {
+                                                        <td></td>
+                                                    }
+                                                    @if (IsDetailView && IsColumnVisible("LineNo"))
                                                     {
                                                         <td></td>
                                                     }
@@ -1189,6 +1201,8 @@ else
             new() { Title = "RefDcDate", Field = "RefDcDate", IsVisible = true, IsDetailColumn = true },
             new() { Title = "PONo", Field = "PONo", IsVisible = true, IsDetailColumn = true },
             new() { Title = "PODate", Field = "PODate", IsVisible = true, IsDetailColumn = true },
+            new() { Title = "LineNo", Field = "LineNo", IsVisible = true, IsDetailColumn = true },
+
             new() { Title = "ItemCode", Field = "ItemCode", IsVisible = true, IsDetailColumn = true },
             new() { Title = "ItemName", Field = "ItemName", IsVisible = true, IsDetailColumn = true },
             new() { Title = "Specification", Field = "Specification", IsVisible = true, IsDetailColumn = true },
@@ -1324,6 +1338,10 @@ else
      (!string.IsNullOrEmpty(s.Process) &&
      s.Process.Contains(searchText,
      StringComparison.OrdinalIgnoreCase))
+
+     ||
+(!string.IsNullOrWhiteSpace(searchText) &&
+ s.LineNo.ToString().Contains(searchText, StringComparison.OrdinalIgnoreCase))
 )
 
 ?? Enumerable.Empty<TaxDetailsVM>();
@@ -1635,6 +1653,9 @@ else
                 if (IsDetailView && IsColumnVisible("PODate"))
                     row.Add("PO Date", item.PODate?.ToString("dd/MM/yyyy"));
 
+                if (IsDetailView && IsColumnVisible("LineNo"))
+                    row.Add("Line No.", item.LineNo);
+
                 if (IsDetailView && IsColumnVisible("ItemCode"))
                     row.Add("Item Code", item.ItemCode);
 
@@ -1898,29 +1919,7 @@ else
         }
     }
 
-    //     private void ApplyDetailView()
-    // {
-    //     if (TaxDetailsList == null)
-    //         return;
-
-    //         FilteredData = IsDetailView
-    //         ? TaxDetailsList.ToList()
-    //         : TaxDetailsList
-    //             .GroupBy(x => new
-    //             {
-    //                 InvNo = x.InvNo?.Trim(),
-    //                 x.InvType
-    //             })
-    //             .Select(g => g.First())
-    //             .ToList();
-
-    //     int slNo = 1;
-
-    //     foreach (var item in FilteredData)
-    //     {
-    //         item.SlNo = slNo++;
-    //     }
-    // }
+    
     private void ApplyDetailView()
     {
         if (TaxDetailsList == null)

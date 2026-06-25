@@ -156,6 +156,8 @@ namespace V.SMART.Shared.ViewModels.OutSourcingViewModel.SubContractViewModel
         public string? ModifiedBy { get; set; }
         public DateTime? ModifiedDate { get; set; }
 
+        public bool IsOutItemSameAsInItem { get; set; } = false;
+
         // ===== Grid =====
         [MinLength(1, ErrorMessage = "At least one Subcontract DC-Out item is required.")]
         [ValidateComplexType]

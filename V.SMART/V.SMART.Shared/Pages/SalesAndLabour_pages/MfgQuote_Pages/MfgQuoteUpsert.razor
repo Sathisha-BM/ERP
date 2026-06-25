@@ -321,7 +321,7 @@ else
                                 <div class="card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
                                     <span class="fw-bold fs-6">Quotation Details</span>
 
-                                    @if (MfgQuoteVM.QuoteId > 0 )
+                                    @if (MfgQuoteVM.QuoteId > 0 && (CanCreate || CanEdit))
                                     {
                                         <div class="d-flex gap-2">
 

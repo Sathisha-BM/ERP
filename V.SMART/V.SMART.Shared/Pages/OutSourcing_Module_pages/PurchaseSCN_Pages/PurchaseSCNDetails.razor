@@ -180,6 +180,10 @@ else
 
                     @if ((!Autharization) || (Autharization && PurchaseSCNVMs.Authorized))
                     {
+                        <button class="btn btn-outline-danger" @onclick="GenerateInspectionprint">
+                            <i class="bi bi-check2-square"></i> Inspection Print
+                        </button>
+
                         <button class="btn btn-outline-success" @onclick="GenerateAndOpenPdf">
                             <i class="bi bi-printer"></i> Print
                         </button>
@@ -320,6 +324,32 @@ else
         {
             await LoggingService.LogDeveloperError(ex, "Error in GenerateAndOpenPdf PurchaseSCN");
             await _js.ToastrError("An unexpected error occurred while generating the PDF in PurchaseSCN.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task GenerateInspectionprint()
+    {
+        try
+        {
+            isProcessing = true;
+            pdfBase64 = null;
+
+            var pdfBytes = await reportService.Generate_Report(SCNId, "PurchaseInspection.frx", "SCNId", PurchaseSCNVMs.SCNCancel, "FinalInspection", "Sp_Print_PurchaseSCN");
+
+            if (pdfBytes != null && pdfBytes.Length > 0)
+            {
+                pdfBase64 = Convert.ToBase64String(pdfBytes);
+                await _js.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error in GenerateInspectionprint Labour GRN");
+            await _js.ToastrError("An unexpected error occurred while generating the GenerateInspectionprint.");
         }
         finally
         {

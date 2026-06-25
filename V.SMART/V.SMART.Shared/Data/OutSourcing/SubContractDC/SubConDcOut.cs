@@ -125,6 +125,8 @@ namespace V.SMART.Shared.Data.OutSourcing.SubContractDC
         [StringLength(13)]
         public string? ContactNumber { get; set; }
 
+        public bool IsOutItemSameAsInItem { get; set; } = false;
+
         // ===== Audit =====
         [Required, StringLength(100)]
         public string CreatedBy { get; set; } = string.Empty;

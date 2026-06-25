@@ -87,7 +87,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
                     .Where(p =>
                         custIds.Contains(p.CustId.Value) &&
                         !p.PoTally &&
-                        !p.PoCancl &&
+                        !p.PoCancl && p.MfgORLab==true &&
                         p.MfgPoSubs.Any(ps => ps.IndentBalQty > 0 && !ps.ItemCancel)
                     )
                     .Select(p => new MfgPo
@@ -616,6 +616,24 @@ IEnumerable<int> rootAssemblyIds)
             }
 
             return result;
+        }
+        public async Task<List<BOMItem>> GetDirectBOMItemsAsync(int assyId)
+        {
+            return await _unitOfWork.AssmblyDefs.GetQueryable()
+                .Include(a => a.PartItem)
+                .Where(a => a.AssmblyID == assyId)
+                .Select(a => new BOMItem
+                {
+                    Id = a.Id,
+                    AssmblyID = a.AssmblyID,
+                    ItemID = a.ItemId,
+                    UtilQty = a.UtilQty,
+                    ItemCode = a.PartItem.ItemCode,
+                    ItemName = a.PartItem.ItemName,
+                    categoryCode = a.PartItem.CategoryCode,
+                    IsLabourMaterial = a.IsLabourMaterial
+                })
+                .ToListAsync();
         }
         public async Task<Dictionary<int, List<CompMasterVM>>> GetRawMaterialsForComponentsBatchAsync(
        IEnumerable<int> componentIds)

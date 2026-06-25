@@ -2,6 +2,13 @@
 using DocumentFormat.OpenXml.InkML;
 using DocumentFormat.OpenXml.VariantTypes;
 using DocumentFormat.OpenXml.Vml.Office;
+using Microsoft.EntityFrameworkCore;
+using MudBlazor;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInventoryService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProductionService;
@@ -20,13 +27,8 @@ using V.SMART.Shared.ViewModels;
 using V.SMART.Shared.ViewModels.PlanningViewModel.RouteCardViewModel;
 using V.SMART.Shared.ViewModels.ProductionViewModel.ProductionLogViewModel;
 using V.SMART.Shared.ViewModels.ProductionViewModel.ProductionSCNAssyViewModel;
-using Microsoft.EntityFrameworkCore;
-using MudBlazor;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+
+
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
 {
@@ -193,6 +195,18 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                     .GetQueryable()
                     .FirstOrDefaultAsync(e => e.LogId == logId);
 
+                var inspection = await _unitOfWork.IncomingInspections.GetQueryable().Where(x => x.ProductionLogId == logId).Select(x => new
+                                 {
+                                     x.Id,
+                                     InspectNo = x.InspectNo + x.Suffix
+                                 }).FirstOrDefaultAsync();
+
+                if (inspection?.Id > 0)
+                {
+                    return (false, $"Sorry! Unable to delete this Production Log because an Inspection {inspection.InspectNo}  exists for this log.");
+                }
+
+
                 if (prodLog == null)
                     return (true, "Production Log can be safely deleted.");
 
@@ -218,6 +232,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                 {
                     return (true, "Next process not started. Safe to delete.");
                 }
+                
 
                 return (false, "Qty already issued to next process. You cannot delete this log.");
             }
@@ -271,7 +286,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                             // ----------------------------
                             var stockAdds = await _unitOfWork.StockAdds
                                 .GetQueryable()
-                                .Where(x => x.SubItemRefID == prodLog.LogId)
+                                .Where(x => x.SubItemRefID == prodLog.LogId && x.ScreenCode==screenCode)
                                 .ToListAsync();
 
 
@@ -320,7 +335,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                         {
                             var stockIssues = await _unitOfWork.StockIssues
                                 .GetQueryable()
-                                .Where(x => x.SubItemRefID == prodLog.LogId)
+                                .Where(x => x.SubItemRefID == prodLog.LogId )
                                 .ToListAsync();
 
                             foreach (var issue in stockIssues)

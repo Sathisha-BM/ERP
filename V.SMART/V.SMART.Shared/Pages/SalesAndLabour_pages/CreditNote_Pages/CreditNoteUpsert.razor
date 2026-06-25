@@ -1867,10 +1867,12 @@ else
             if (SubVM.CrSubId == 0)
             {
                 int.TryParse(SubVM.RefInvSubId.ToString(),out int RefInvSubId);
-
+                int.TryParse(SubVM.LabInvSubId.ToString(),out int RefLabInvSubId);
+                int.TryParse(SubVM.ExpInvSubId.ToString(), out int RefExpInvSubId);
+                decimal invBalQty = 0;
                 if (RefInvSubId > 0)
                 {
-                    decimal invBalQty = 0;
+
                     invBalQty = await GetInvBalQty(RefInvSubId);
 
                     if (newQty <= invBalQty)
@@ -1902,6 +1904,74 @@ else
                         await _js.ToastrWarning($"{cate} Qty {newQty} can't be greater than  Qty ({invBalQty}).");
                         return;
                     }
+                }else if (RefLabInvSubId>0)
+                {
+                    invBalQty = await GetInvBalQty(RefLabInvSubId);
+                    if (newQty <= invBalQty)
+                    {
+                        SubVM.Qty = newQty;
+                        SubVM.CrBalQty = newQty;
+                        if (CreditNoteVMs.Rejection.Value)
+                        {
+                            SubVM.RejQty = newQty;
+                        }
+                        else
+                        {
+                            SubVM.CrDrQty = newQty;
+                        }
+
+                    }
+                    else
+                    {
+                        SubVM.Qty = invBalQty;
+                        SubVM.CrBalQty = invBalQty;
+                        if (CreditNoteVMs.Rejection.Value)
+                        {
+                            SubVM.RejQty = invBalQty;
+                        }
+                        else
+                        {
+                            SubVM.CrDrQty = invBalQty;
+                        }
+                        await _js.ToastrWarning($"{cate} Qty {newQty} can't be greater than  Qty ({invBalQty}).");
+                        return;
+                    }
+
+
+                }else if (RefExpInvSubId>0)
+                {
+                    invBalQty = await GetInvBalQty(RefExpInvSubId);
+                    if (newQty <= invBalQty)
+                    {
+                        SubVM.Qty = newQty;
+                        SubVM.CrBalQty = newQty;
+                        if (CreditNoteVMs.Rejection.Value)
+                        {
+                            SubVM.RejQty = newQty;
+                        }
+                        else
+                        {
+                            SubVM.CrDrQty = newQty;
+                        }
+
+                    }
+                    else
+                    {
+                        SubVM.Qty = invBalQty;
+                        SubVM.CrBalQty = invBalQty;
+                        if (CreditNoteVMs.Rejection.Value)
+                        {
+                            SubVM.RejQty = invBalQty;
+                        }
+                        else
+                        {
+                            SubVM.CrDrQty = invBalQty;
+                        }
+                        await _js.ToastrWarning($"{cate} Qty {newQty} can't be greater than  Qty ({invBalQty}).");
+                        return;
+                    }
+
+
                 }
                 else
                 {
@@ -2865,7 +2935,7 @@ else
                 {
                     decimal.TryParse(unitprice?.ToString(), out price);
                 }
-                
+
 
 
                 if (CreditNoteVMs.CreditNoteSubVMs.Any(x => x.ItemId == itemId && x.RefInvSubId == RefInvSubId))
@@ -2899,7 +2969,7 @@ else
                     Specification = item.ContainsKey("Specification") ? item["Specification"]?.ToString() : "",
                     MeasureUnit = item.ContainsKey("UOM") ? item["UOM"]?.ToString() : "",
                     HsnCode = item.ContainsKey("HSNCode") ? item["HSNCode"]?.ToString() : "",
-                   
+
                     Category = item.ContainsKey("Category") ? item["Category"]?.ToString() : "",
 
                     IsEditable = true,
@@ -2959,7 +3029,7 @@ else
                 return;
             }
 
-            
+
             // Validate each line
             foreach (var line in CreditNoteVMs.CreditNoteSubVMs)
             {
@@ -2972,7 +3042,7 @@ else
 
             try
             {
-                
+
                 if (CreditNoteVMs.Sales.Value)
                 {
                     await _creditNoteService.UpsertCreditNoteAsync(CreditNoteVMs,screenCode,"Sales");
@@ -3038,16 +3108,19 @@ else
             // Qty vs Enquiry / Already Transacted validation
             decimal qtyOut = 0,stkqty=0;
 
-            int RefInvSubId=0;
+            int RefInvSubId = 0, RefLabInvSubId = 0, RefExpInvSubId=0;
 
             int.TryParse(line.RefInvSubId.ToString(),out RefInvSubId);
+            int.TryParse(line.LabInvSubId.ToString(),out RefLabInvSubId);
+            int.TryParse(line.ExpInvSubId.ToString(), out RefExpInvSubId);
 
 
             if (line.CrSubId == 0)
             {
+                decimal invBalQty = 0;
                 if(RefInvSubId>0)
                 {
-                    var invBalQty = await GetInvBalQty(RefInvSubId);
+                    invBalQty = await GetInvBalQty(RefInvSubId);
                     if (line.Qty > invBalQty)
                     {
                         line.Qty = invBalQty;
@@ -3055,6 +3128,28 @@ else
                         await _js.ToastrWarning($"Qty cannot exceed Invoice Balance Qty ({invBalQty}).");
                         return false;
                     }
+                }else if (RefLabInvSubId>0)
+                {
+                    invBalQty = await GetInvBalQty(RefLabInvSubId);
+                    if (line.Qty > invBalQty)
+                    {
+                        line.Qty = invBalQty;
+                        line.RejQty = invBalQty;
+                        await _js.ToastrWarning($"Qty cannot exceed Invoice Balance Qty ({invBalQty}).");
+                        return false;
+                    }
+
+                }else if (RefExpInvSubId>0)
+                {
+                    invBalQty = await GetInvBalQty(RefExpInvSubId);
+                    if (line.Qty > invBalQty)
+                    {
+                        line.Qty = invBalQty;
+                        line.RejQty = invBalQty;
+                        await _js.ToastrWarning($"Qty cannot exceed Invoice Balance Qty ({invBalQty}).");
+                        return false;
+                    }
+                    
                 }
 
             }

@@ -586,7 +586,7 @@ else
                                 <!-- Header -->
                                 <div class="card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
                                     <span class="fw-bold fs-6">Invoice Details</span>
-                                    @if (MfgInvVMs.InvId > 0 && (MfgInvVMs.MfgSubInvVMs == null || !MfgInvVMs.MfgSubInvVMs.Any(x => x.ItemCancel)))
+                                    @if (MfgInvVMs.InvId > 0 && (MfgInvVMs.MfgSubInvVMs == null || !MfgInvVMs.MfgSubInvVMs.Any(x => x.ItemCancel)) && (CanCreate || CanEdit) )
                                     {
                                         <button type="button"
                                                 class="btn btn-sm rounded-3 @(MfgInvVMs.IsCancel ? "btn-success" : "btn-danger")"

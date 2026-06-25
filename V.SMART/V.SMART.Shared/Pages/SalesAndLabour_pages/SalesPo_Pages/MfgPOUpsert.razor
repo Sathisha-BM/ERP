@@ -436,7 +436,7 @@ else
                                         <i class="bi bi-receipt me-1"></i> Sales Order Details
                                     </span>
 
-                                    @if (MfgPoVMs.PoId > 0)
+                                    @if (MfgPoVMs.PoId > 0 && (CanCreate || CanEdit))
                                     {
                                         <div class="d-flex align-items-center gap-2">
 

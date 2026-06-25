@@ -101,7 +101,7 @@ else
 
                         @if (SubConInvVMs.InvId > 0 && !string.IsNullOrWhiteSpace(SubConInvVMs.InvNo))
                         {
-                            <CorrespondenceStatus ReferenceType="Performa-Invoice"
+                            <CorrespondenceStatus ReferenceType="@ScreenName"
                                                     ReferenceId="@SubConInvVMs.InvId"
                                                     ReferenceTypeName="@SubConInvVMs.InvNo" />
                         }
@@ -289,7 +289,7 @@ else
                                 <!-- Header -->
                                 <div class="card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
                                     <span class="fw-bold fs-6">Purchase Invoice Details</span>
-                                    @if (SubConInvVMs.InvId > 0)
+                                    @if (SubConInvVMs.InvId > 0 && (CanCreate || CanEdit))
                                     {
                                         <button type="button"
                                                 class="btn btn-sm rounded-3 @(SubConInvVMs.InvCancel ? "btn-success" : "btn-danger")"

@@ -242,6 +242,20 @@ else
                                                                 Format="dd/MM/yyyy" />
                                                 break;
 
+                                            @* Sathish *@
+                                            case "CorrespondenceStatus":
+                                                <TemplateColumn Title="Correspondence Status">
+                                                    @if (UploadStatus.ContainsKey(context.DcId) && UploadStatus[context.DcId])
+                                                    {
+                                                        <span class="badge bg-success">Uploaded</span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="badge bg-warning text-dark">Not Uploaded</span>
+                                                    }
+                                                </TemplateColumn>
+                                                break;
+
                                             // 🔹 Value
                                             case "DcVal":
                                                 <PropertyColumn Title="DC Value"
@@ -278,6 +292,7 @@ else
                                                     }
                                                 </TemplateColumn>
                                                 break;
+                                          
 
                                             case "DcSign":
                                                 <TemplateColumn Title="DC Signed" Context="c">
@@ -431,6 +446,9 @@ else
     private bool showCancelReasonBox = false;
     public string? cancelReason { get; set; }
 
+    //Sathish
+    private Dictionary<int, bool> UploadStatus = new();
+
 
     private List<PageHeader.BreadcrumbItem> SubconDcbreadcrumbs = new()
     {
@@ -510,7 +528,8 @@ else
                 // ===== Items =====
                 new() { Title = "No Of Items", Field = "NoOfItems", IsVisible = true },
                 new() { Title = "Total Qty", Field = "Qty", IsVisible = true },
-
+                 //Sathish
+                 new() { Title = "Correspondence Status", Field = "CorrespondenceStatus", IsVisible = false },
                 // ===== Transport =====
                 new() { Title = "Vehicle No", Field = "VehicleNo", IsVisible = false },
                 new() { Title = "Transport From", Field = "TransFrom", IsVisible = false },
@@ -558,7 +577,10 @@ else
             var result = await subConDcOutService.SearchWithDynamicFilterAsync(pageNumber: currentPage, pageSize: pageSize, filters: SearchFilters);
             SubConDcOutVMs = result.subConDcOutVMs;
             this.totalItems = result.TotalCount;
-
+            foreach (var item in SubConDcOutVMs)
+            {
+                UploadStatus[item.DcId] = await subConDcOutService.IsDocumentUploaded(item.DcId);
+            }
         }
         catch (Exception ex)
         {

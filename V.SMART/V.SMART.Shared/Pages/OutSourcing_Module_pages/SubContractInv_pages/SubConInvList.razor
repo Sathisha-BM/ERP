@@ -188,6 +188,19 @@ else
                                             case "VendorAddress":
                                                 <PropertyColumn Title="Vendor Address" Property="@(c => c.VendorAddress)" />
                                                 break;
+                                            @* Sathish *@
+                                            case "CorrespondenceStatus":
+                                                <TemplateColumn Title="Correspondence Status">
+                                                    @if (UploadStatus.ContainsKey(context.InvId) && UploadStatus[context.InvId])
+                                                    {
+                                                        <span class="badge bg-success">Uploaded</span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="badge bg-warning text-dark">Not Uploaded</span>
+                                                    }
+                                                </TemplateColumn>
+                                                break;
 
 @*                                             case "VendorGstNo":
                                                 <PropertyColumn Title="Vendor GST No" Property="@(c => c.VendorGstNo)" />
@@ -358,6 +371,7 @@ else
     // Instant Search filter parameter
     [SupplyParameterFromQuery] public string? Filter { get; set; }
     private Dictionary<string, object>? SearchFilters { get; set; } = new();
+    private Dictionary<int, bool> UploadStatus = new();
 
     // Modal state
     private bool isModalVisible = false;
@@ -451,6 +465,8 @@ else
                 new() { Title = "No of Items", Field = "NoOfItems", IsVisible = false },
                 new() { Title = "Remarks", Field = "Remarks", IsVisible = false },
                 new() { Title = "Kind of Attention", Field = "KindOfAttention", IsVisible = false },
+                 //Sathish
+                new() { Title = "Correspondence Status", Field = "CorrespondenceStatus", IsVisible = false },
 
                 new() { Title = "Invoice Status", Field = "InvTally", IsVisible = false },
                 new() { Title = "Created By", Field = "CreatedBy", IsVisible = false },
@@ -486,6 +502,11 @@ else
 
             PurchaseInvoiceVMs = result.Invies;
             totalItems = result.TotalCount;
+
+            foreach (var item in PurchaseInvoiceVMs)
+            {
+                UploadStatus[item.InvId] = await _invService.IsDocumentUploaded(item.InvId);
+            }
 
         }
         catch (Exception ex)

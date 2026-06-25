@@ -390,6 +390,8 @@ else
 
     private bool IsSomeItemsTransMade { get; set; } = false;
 
+    private List<CustomerVM> CustomerList = new();
+
     private List<string> UserList = new();
 
     private List<MfgPoVM> CustomerPendingPOs = new();
@@ -445,6 +447,7 @@ else
             {
                 await InitializeNewRcRelease();
             }
+            CustomerList = await rcReleaseService.GetAllActiveCustomersAsync();
         }
         catch (Exception ex)
         {
@@ -686,24 +689,46 @@ else
     private async Task<IEnumerable<CustomerVM>> SearchCustomers(string value, CancellationToken token)
     {
         if (string.IsNullOrWhiteSpace(value) || value.Length < 3)
-            return Enumerable.Empty<CustomerVM>();
+            return CustomerList;
 
         try
         {
-            var results = await rcReleaseService.SearchCustomersAsync(value);
-            return results?.Take(50) ?? Enumerable.Empty<CustomerVM>();
-        }
-        catch (OperationCanceledException)
-        {
-            return Enumerable.Empty<CustomerVM>();
+            var result = CustomerList.Where(c =>
+                c.CustName.Contains(value, StringComparison.OrdinalIgnoreCase) ||
+                (!string.IsNullOrWhiteSpace(c.GSTNo) &&
+                 c.GSTNo.Contains(value, StringComparison.OrdinalIgnoreCase)));
+
+            return result;
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, $"SearchCustomers failed for value: {value}");
-            await _JS.ToastrError("Failed to search customers. Please try again.");
+            await LoggingService.LogDeveloperError(ex, $"SearchCustomers failed for: {value}");
             return Enumerable.Empty<CustomerVM>();
         }
     }
+
+    //23062026
+    // private async Task<IEnumerable<CustomerVM>> SearchCustomers(string value, CancellationToken token)
+    // {
+    //     if (string.IsNullOrWhiteSpace(value) || value.Length < 3)
+    //         return Enumerable.Empty<CustomerVM>();
+
+    //     try
+    //     {
+    //         var results = await rcReleaseService.SearchCustomersAsync(value);
+    //         return results?.Take(50) ?? Enumerable.Empty<CustomerVM>();
+    //     }
+    //     catch (OperationCanceledException)
+    //     {
+    //         return Enumerable.Empty<CustomerVM>();
+    //     }
+    //     catch (Exception ex)
+    //     {
+    //         await LoggingService.LogDeveloperError(ex, $"SearchCustomers failed for value: {value}");
+    //         await _JS.ToastrError("Failed to search customers. Please try again.");
+    //         return Enumerable.Empty<CustomerVM>();
+    //     }
+    // }
 
     private async Task OnCustomerChanged(CustomerVM? customer)
     {

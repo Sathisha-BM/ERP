@@ -15,6 +15,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInvento
     public interface IStoreInterTransService
     {
         // 🔹 Customer + Item data reused from Common Service
+        Task<decimal> GetStockQtyFromStockManager(int ItemId, int StoreId);
         Task<int> GetDecimalPlacesAsync();
         Task<int> GetCorrespondenceAttachmentsCountAsync(int refId, string refType);
         Task<List<ItemVM>> GetItemVMsByItemIdsAsync(List<int> itemIds);

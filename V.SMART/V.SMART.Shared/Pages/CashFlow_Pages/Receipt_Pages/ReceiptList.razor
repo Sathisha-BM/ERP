@@ -61,15 +61,15 @@ else
 {
     <div class="container-fluid px-2 px-md-5 mt-4">
         <div class="card shadow-sm border-1">
-            <PageHeader TitleText="Enquiry Purchase List"
+            <PageHeader TitleText="Receipt List"
                         TitleIcon="bi bi-list-check"
-                        Breadcrumbs="@EnquirySalesBreadcrumbs" />
+                        Breadcrumbs="@ReceiptBreadcrumbs" />
 
             <div class="card-body p-4">
                 <div class="row g-3 align-items-center mb-3">
 
                     <div class="col-12 col-md-2">
-                        <ColumnMenu Columns="Columns" ScreenName="EnquiryPurchaseList" UserId="@UserName"  MaxVisible="int.MaxValue" OnChanged="HandleColumnChange" />
+                        <ColumnMenu Columns="Columns" ScreenName="@ScreenName" UserId="@UserName" MaxVisible="int.MaxValue" OnChanged="HandleColumnChange" />
                     </div>
 
                     <div class="col-6 col-md-2">
@@ -294,13 +294,9 @@ else
     [Parameter,SupplyParameterFromQuery] public string? Filter { get; set; }
     private Dictionary<string, object>? SearchFilters { get; set; } = new();
 
-    private void AddNewEnquiry()
-    {
+    
 
-        _navigation.NavigateTo("/Vendor/Select?ReturnUrl=/enquiryPurchase/create/{id}");
-    }
-
-    private List<PageHeader.BreadcrumbItem> EnquirySalesBreadcrumbs = new()
+    private List<PageHeader.BreadcrumbItem> ReceiptBreadcrumbs = new()
     {
         new PageHeader.BreadcrumbItem { Text = "CashFlow" },
         new PageHeader.BreadcrumbItem { Text = "Receipt", IsLast = true }
@@ -330,16 +326,7 @@ else
             }
 
             await LoadAllReceipts();
-            var saved = await PreferenceService.LoadPreferencesAsync("ReceiptList", UserName);
-            if (saved?.Any() == true)
-            {
-                foreach (var col in Columns)
-                {
-                    var match = saved.FirstOrDefault(s => s.Field == col.Field);
-                    if (match != null)
-                        col.IsVisible = match.IsVisible;
-                }
-            }
+           
             await LoadColumnPreferences(UserName);
 
             

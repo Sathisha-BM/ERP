@@ -9,8 +9,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportS
 {
     public interface IPendingStatementsService 
     {
- 
-        Task<List<PendingStatementsVM>> GetPendingStatements(string partyType, DateTime? FromDate,
-               DateTime? ToDate);
+
+        Task<List<PendingStatementsVM>> GetPendingStatements(bool detailsview, string partyType, DateTime? fromDate, DateTime? toDate);
     }
 }

@@ -1,4 +1,8 @@
 ﻿using AutoMapper;
+using DocumentFormat.OpenXml.Vml.Office;
+using Microsoft.EntityFrameworkCore;
+using MudBlazor;
+using System.Text;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInventoryService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IPurchaseGRN_Service;
@@ -13,9 +17,6 @@ using V.SMART.Shared.Services;
 using V.SMART.Shared.ViewModels;
 using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
 using V.SMART.Shared.ViewModels.OutSourcingViewModel.PurchaseGRNVM;
-using Microsoft.EntityFrameworkCore;
-using MudBlazor;
-using System.Text;
 using V.SMART.Shared.ViewModels.ReportViewModel.PurchaseGRNStatusViewModel;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchaseGRN_Service
@@ -1326,6 +1327,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                         ? item.AltRate
                         : s.UnitPrice;
 
+                    decimal qtyConvert = (item.UnitConvert > 0) ? (baseQty * item.UnitConvert).Value : baseQty;
+                   
                     scn.PurchaseSCNSubs.Add(new PurchaseSCNSub
                     {
                         SlNo = s.SlNo,
@@ -1334,7 +1337,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
 
                         BalQty = baseQty,
                         AcceptQty = baseQty,
-
+                        QtyConvert = qtyConvert,
                         HeatNo = s.HeatNo,
                         BatchNo = s.BatchNo,
                         UnitPrice = unitPrice,
@@ -1352,28 +1355,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
 
                     await AdjustGRNSubBalanceAsync(sub.RefGRNSubId, 0, (sub.AcceptQty + sub.RejectQty + sub.ReworkQty), "Purchase SCN Creation");
 
-                    await _stockManagerService.IssueOrUpdateStockAsync(
-                        sub.ItemId,
-                        grn.AddStoreId.Value,
-                        sub.AcceptQty,
-                        sub.UnitPrice,
-                        sub.BatchNo,
-                        screenCode,
-                        sub.SCNSubId,
-                        scn.SCNNo,
-                        scn.SCNDate);
+                    await _stockManagerService.IssueOrUpdateStockAsync(sub.ItemId,grn.AddStoreId.Value,sub.AcceptQty,sub.UnitPrice,sub.BatchNo, screenCode, sub.SCNSubId, scn.SCNNo, scn.SCNDate, allowMultipleIssue: true);
+                                               
+                    await _stockManagerService.AddOrUpdateStockAsync(sub.ItemId,addStore,sub.QtyConvert,sub.UnitPrice,sub.BatchNo,screenCode,sub.SCNSubId,scn.SCNNo,scn.SCNDate, sub.Remark, allowMultipleAdd: true);
 
-                    await _stockManagerService.AddOrUpdateStockAsync(
-                        sub.ItemId,
-                        addStore,
-                        sub.QtyConvert, // for Adding to SCN store, use QtyConvert which is in base UOM  == %%% Important %% ==
-                        sub.UnitPrice,
-                        sub.BatchNo,
-                        screenCode,
-                        sub.SCNSubId,
-                        scn.SCNNo,
-                        scn.SCNDate,
-                        null);
                 }
 
                 await LogChangesAsync(changes, "Purchase SCN Created");

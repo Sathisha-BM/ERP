@@ -32,5 +32,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPlannin
         Task<(bool CanDelete, string Message)> CanDeleteRcReleaseAsync(int rcReleaseId);
         Task<bool> DeleteRouteCardReleaseByRcReleaseIdAsync(int rcReleaseId);
         Task<string> GetRcReleaseNoAsync(string suffix);
+
+        Task<List<CustomerVM>> GetAllActiveCustomersAsync();
     }
 }

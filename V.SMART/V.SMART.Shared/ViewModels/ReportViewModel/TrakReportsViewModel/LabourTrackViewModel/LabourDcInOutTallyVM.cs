@@ -63,5 +63,7 @@ namespace V.SMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel.LabourT
         public string? BatchNo { get; set; }
 
         public string? Process { get; set; }
+
+        public int? Duedays { get; set; }
     }
 }

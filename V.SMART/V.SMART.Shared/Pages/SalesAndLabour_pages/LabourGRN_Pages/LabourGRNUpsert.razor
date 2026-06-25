@@ -247,7 +247,8 @@ else
                                  <!-- Header -->
                                 <div class="card-header equal-card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
                                     <span class="fw-bold fs-6">Labour GRN Details</span>
-                                    @if (LabourGRNVMs.GRNId > 0)
+
+                                    @if (LabourGRNVMs.GRNId > 0 && (CanCreate || CanEdit))
                                     {
                                         <div class="d-flex gap-2">
                                             <button type="button"

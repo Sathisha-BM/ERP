@@ -307,6 +307,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InspectionService
                 var query = _unitOfWork.IncomingInspections
                     .GetQueryable()
                     .Include(x => x.Item)
+                    .Include(x => x.ProductionLog.Customer)
                     .AsQueryable();
 
                 // Apply dynamic filters

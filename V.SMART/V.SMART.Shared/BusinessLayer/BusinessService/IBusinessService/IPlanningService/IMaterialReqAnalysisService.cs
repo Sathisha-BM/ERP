@@ -30,5 +30,6 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPlannin
         Task<bool> IsItemROlDisplayEnabledAsync();
 
         Task<List<CustomerVM>> GetAllActiveCustomersAsync();
+        Task<List<BOMItem>> GetDirectBOMItemsAsync(int assyId);
     }
 }

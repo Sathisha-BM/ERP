@@ -39,12 +39,13 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ReportService.TrackReport
         }
   
 
-        public async Task<List<PendingStatementsVM>> GetPendingStatements(string partyType, DateTime? fromDate, DateTime? toDate)
+        public async Task<List<PendingStatementsVM>> GetPendingStatements(bool detailsview,string partyType, DateTime? fromDate, DateTime? toDate)
         {
             try
             {
                 var parameters = new[]
                 {
+                    new SqlParameter("@detailsview", detailsview),
                     new SqlParameter("@partyType", partyType ?? (object)DBNull.Value),
                     new SqlParameter("@FromDate", fromDate ?? (object)DBNull.Value),
                     new SqlParameter("@ToDate", toDate ?? (object)DBNull.Value)

@@ -216,18 +216,6 @@ else
 
                                     <div class="mb-2 row">
                                         <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                            <small>RouteCard Qty</small>
-                                        </label>
-                                        <div class="col-12 col-sm-9">
-                                            <div class="input-group input-group-sm w-100 rounded-3">
-                                                <input type="number" class="form-control form-control-sm rounded-3 w-100"
-                                                    step="any" value="@ProductionLogVMs.RCQty" readonly />
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <div class="mb-2 row">
-                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
                                             <small>Process</small>
                                         </label>
                                         <div class="col-12 col-sm-9">
@@ -254,6 +242,21 @@ else
 
                                         </div>
                                     </div>
+
+
+                                    <div class="mb-2 row">
+                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                            <small>RouteCard Qty</small>
+                                        </label>
+                                        <div class="col-12 col-sm-9">
+                                            <div class="input-group input-group-sm w-100 rounded-3">
+                                                <input type="number" class="form-control form-control-sm rounded-3 w-100"
+                                                       step="any" value="@ProductionLogVMs.RCQty" disabled />
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                   
 
 
                                     <div class="mb-2 row">
@@ -450,14 +453,14 @@ else
                                         <!-- Item Issued -->
                                         <div class="col-sm-3">
                                             <label class="form-label small fw-semibold">Item Code - Iss.</label>
-                                            <input class="form-control form-control-sm" value="@ProductionLogVMs.ItemOutCode" readonly />
+                                            <input class="form-control form-control-sm" value="@ProductionLogVMs.ItemOutCode" disabled />
                                         </div>
 
                                         <div class="col-sm-3">
                                             <label class="form-label small fw-semibold">Qty Iss.</label>
                                             <input class="form-control form-control-sm"
                                                    value="@ProductionLogVMs.QtyOut.ToString("0.###")"
-                                                   readonly />
+                                                   disabled />
                                         </div>
 
                                         <div class="col-sm-3">
@@ -476,13 +479,13 @@ else
                                             <input class="form-control form-control-sm fw-bold text-danger bg-light border-danger"
                                                     value="@ProductionLogVMs.RMStock"
                                                    step="any"
-                                                    readonly />
+                                                   disabled />
                                         </div>
 
                                         <!-- Item Produced -->
                                         <div class="col-sm-3">
                                             <label class="form-label small fw-semibold">Item Code - In</label>
-                                            <input class="form-control form-control-sm" value="@ProductionLogVMs.ItemInCode" readonly />
+                                            <input class="form-control form-control-sm" value="@ProductionLogVMs.ItemInCode" disabled />
                                         </div>
 
                                         <div class="col-sm-3">
@@ -527,17 +530,17 @@ else
                                         <!-- Cycle / Setting / Idle -->
                                         <div class="col-sm-3">
                                             <label class="form-label small fw-semibold">Cycle Time</label>
-                                            <input class="form-control form-control-sm" value="@ProductionLogVMs.CycleTime?.ToString(@"hh\:mm\:ss")" readonly />
+                                            <input class="form-control form-control-sm" value="@ProductionLogVMs.CycleTime?.ToString(@"hh\:mm\:ss")" disabled />
                                         </div>
 
                                         <div class="col-sm-3">
                                             <label class="form-label small fw-semibold">Setting Time</label>
-                                            <input class="form-control form-control-sm" value="@ProductionLogVMs.SettingTime?.ToString(@"hh\:mm\:ss")" readonly />
+                                            <input class="form-control form-control-sm" value="@ProductionLogVMs.SettingTime?.ToString(@"hh\:mm\:ss")" disabled />
                                         </div>
 
                                         <div class="col-sm-3">
                                             <label class="form-label small fw-semibold">M/C Idle Time (Min)</label>
-                                            <input class="form-control form-control-sm bg-light" value="@ProductionLogVMs.MachineIdleTime" readonly />
+                                            <input class="form-control form-control-sm bg-light" value="@ProductionLogVMs.MachineIdleTime" disabled />
                                         </div>
 
                                         <div class="col-12"><hr class="my-2" /></div>
@@ -547,15 +550,15 @@ else
                                         <div class="col-sm-3">
                                             <label class="form-label small fw-semibold">Expected Qty</label>
                                             <input class="form-control form-control-sm text-danger fw-bold" 
-                                                   @bind="ProductionLogVMs.ExpectedQty" 
-                                                   readonly />
+                                                   @bind="ProductionLogVMs.ExpectedQty"
+                                                   disabled />
                                         </div>
 
                                         <div class="col-sm-3">
                                             <label class="form-label small fw-semibold">Target Qty (Total)</label>
                                             <input class="form-control form-control-sm text-success fw-bold" 
-                                                   @bind="ProductionLogVMs.TargetQtyForTotalHours" 
-                                                   readonly />
+                                                   @bind="ProductionLogVMs.TargetQtyForTotalHours"
+                                                   disabled />
                                         </div>
 
 

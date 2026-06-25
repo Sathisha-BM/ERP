@@ -463,6 +463,11 @@ else
                                                                     case "Process":
                                                                         @row.Process
                                                                         break;
+
+                                                                    @* Sathish *@
+                                                                    case "Duedays":
+                                                                        @row.Duedays
+                                                                        break;
                                                                  }
 
                                                             </td>
@@ -786,6 +791,8 @@ else
                     new() { Title="Invoice Qty", Field="Qty", Width="120px", Align="text-end" },
 
                     new() { Title="Process", Field="Process", Width="120px" },
+
+                    new() { Title="Invoice Delay (Days)", Field="Duedays", Width="120px" , IsVisible = false}
                 };
             }
             else if (Topic == "SubContract")

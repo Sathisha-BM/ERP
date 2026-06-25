@@ -95,7 +95,7 @@ else
                             @if (SubConSCNVMs.SCNId > 0 && !string.IsNullOrWhiteSpace(SubConSCNVMs.SCNNo))
                             {
                                 <CorrespondenceStatus 
-                                    ReferenceType="Production SCN Assembly"
+                                    ReferenceType="@ScreenName"
                                     ReferenceId="@SubConSCNVMs.SCNId"
                                     ReferenceTypeName="@SubConSCNVMs.SCNNo" />
                             }
@@ -181,7 +181,7 @@ else
                                 </div> *@
                                   <div class="card-header equal-card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
                                     <span class="fw-bold fs-6">SubCon SCN Details</span>
-                                    @if (SubConSCNVMs.SCNId > 0)
+                                    @if (SubConSCNVMs.SCNId > 0 && (CanCreate || CanEdit))
                                     {
                                    
                                          <div class="d-flex gap-2">

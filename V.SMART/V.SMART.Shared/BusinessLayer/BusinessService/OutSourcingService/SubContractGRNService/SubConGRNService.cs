@@ -185,7 +185,14 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                    
                     if (!grn.Rejection && !grn.Return)
                     {
-                        if (grn.IsManual && sub.RefDcSubId.GetValueOrDefault() > 0 && sub.TransType == "In")
+                        bool isSameItem = false;
+
+                        if (sub.RefPoSubId.HasValue)
+                        {
+                            isSameItem = await CheckIsSameAsOutItemByPoSubId(sub.RefPoSubId.Value);
+                        }
+
+                        if ((grn.IsManual || isSameItem) && sub.RefDcSubId.GetValueOrDefault() > 0 && sub.TransType == "In")
                         {
                             await AdjustDcOutgoingItemBalanceAsync(
                                sub.RefDcSubId.Value,
@@ -537,6 +544,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
 
                         i.CategoryCode,
                         CategoryName = i.Category.CategoryName,
+                        ps.RefPoSubId,
 
                         ps.BalQty,
                         ps.UnitPrice,
@@ -569,7 +577,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
 
                     ["CategoryCode"] = r.CategoryCode,
                     ["CategoryName"] = r.CategoryName ?? string.Empty,
-
+                    ["RefPoSubId"] = r.RefPoSubId == 0 ? null : r.RefPoSubId,
                     ["Qty"] = r.BalQty,
                     ["BalQty"] = r.BalQty,
 
@@ -2355,7 +2363,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                         else if (sub.TransType == "In" && sub.RefDcSubId.GetValueOrDefault() > 0 && !PoWiseDcOut)
                         {
                             await CreateTracksForSubsAndReduceIssueAndUpdateIssueTallyAsync(sub.GRNSubId, sub.RefDcSubId.Value,
-                                sub.ItemId.Value, sub.Qty.GetValueOrDefault(), screenCode, currentUser, now, existingDC.IsManual, dcVM.SubConGRNSubVMs);
+                                sub.ItemId.Value, sub.Qty.GetValueOrDefault(), screenCode, currentUser, now, existingDC.IsManual, dcVM.SubConGRNSubVMs,sub?.RefPoSubId);
 
                             await AdjustDcOutgoingItemBalanceAsync(sub.RefDcSubId.Value, 0, sub.Qty ?? 0, "SubContract GRN Create");
                         }
@@ -2486,7 +2494,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                             else if (sub.TransType == "In" && sub.RefDcSubId.GetValueOrDefault() > 0 && !PoWiseDcOut)
                             {
                                 await CreateTracksForSubsAndReduceIssueAndUpdateIssueTallyAsync(sub.GRNSubId, sub.RefDcSubId.Value,
-                                    sub.ItemId.Value, sub.Qty.GetValueOrDefault(), screenCode, currentUser, now, entity.IsManual, subConGRNVMs.SubConGRNSubVMs);
+                                    sub.ItemId.Value, sub.Qty.GetValueOrDefault(), screenCode, currentUser, now, entity.IsManual, subConGRNVMs.SubConGRNSubVMs,sub?.RefPoSubId);
 
                                 await AdjustDcOutgoingItemBalanceAsync(sub.RefDcSubId.Value, 0, sub.Qty ?? 0, "SubContract GRN Create");
                             }
@@ -2769,7 +2777,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                                 currentUser,
                                 now,
                                 existingProdReturnComp.IsManual,
-                                incomingSubVMs);
+                                incomingSubVMs,entity?.RefPoSubId);
 
                             await AdjustDcOutgoingItemBalanceAsync(
                                 entity.RefDcSubId.Value,
@@ -3632,7 +3640,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                 decimal qtyReturned,
                 int screenCode,
                 string currentUser,
-                DateTime now, bool isManulSelection, List<SubConGRNSubVM> incomingSubVMs)
+                DateTime now, bool isManulSelection, List<SubConGRNSubVM> incomingSubVMs, int? refposubid)
         {
 
          
@@ -3640,7 +3648,83 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
             if (dcIds == null || !dcIds.Any())
                 return;
 
-            if (!isManulSelection)
+            bool isSameItem = false;
+
+            if (refposubid.HasValue && refposubid.Value > 0)
+            {
+                isSameItem = await CheckIsSameAsOutItemByPoSubId(refposubid.Value);
+            }
+            if (isSameItem)
+            {
+                // Auto create track from same item
+                var sameItemOuts = await _unitOfWork.SubConDCOutSubs
+                    .GetQueryable()
+                    .Where(x => dcIds.Contains(x.DcId) &&
+
+                        x.RefPoSubId == refposubid &&
+                        x.TransType == "Out" &&
+                        x.ItemId == itemId &&
+                        (x.BalQty ?? 0) > 0)
+                    .OrderBy(x => x.DcSubId)
+                    .ToListAsync();
+
+                decimal qtyToReduce = qtyReturned;
+
+                foreach (var outSub in sameItemOuts)
+                {
+                    if (qtyToReduce <= 0)
+                        break;
+
+                    decimal deductQty = Math.Min(outSub.BalQty ?? 0, qtyToReduce);
+
+                    await _unitOfWork.SubConGRNTracks.CreateAsync(new SubConGRNTrack
+                    {
+                        RefGRNSubId = returnSubId,
+                        RefDCSubId = outSub.DcSubId,
+                        RefPoSubId = outSub.RefPoSubId,
+
+                        ItemIdIn = itemId,
+                        QtyIn = qtyReturned,
+
+                        ItemIdOut = outSub.ItemId,
+                        QtyOut = deductQty,
+
+                        CreatedBy = currentUser,
+                        CreatedDate = now
+                    });
+
+                    outSub.BalQty = (outSub.BalQty ?? 0) - deductQty;
+
+                    await _unitOfWork.SubConDCOutSubs.UpdateAsync(outSub);
+
+                    qtyToReduce -= deductQty;
+                }
+                await _unitOfWork.SaveAsync();
+
+                var issueIdss = sameItemOuts
+                          .Select(x => x.DcId)
+                          .Distinct()
+                          .ToList();
+
+                foreach (var issueId in issueIdss)
+                {
+                    var totalBalQty = await _unitOfWork.SubConDCOutSubs
+                        .GetQueryable()
+                        .Where(x => x.DcId == issueId)
+                        .SumAsync(x => x.BalQty ?? 0);
+
+                    var issueHead = await _unitOfWork.SubConDCOuts.GetAsync(issueId);
+                    if (issueHead != null)
+                    {
+                        issueHead.DcTally = totalBalQty == 0;
+                        await _unitOfWork.SubConDCOuts.UpdateAsync(issueHead);
+                    }
+                }
+                await _unitOfWork.SaveAsync();
+
+
+            }
+            else if (!isManulSelection)
             {
                 var categoryCode = await _commonService.GetItemCategoryCodeByItemIdAsync(itemId);
 
@@ -5709,6 +5793,23 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                 await _logs.LogDeveloperError(ex, "[UpsertlabourDcOutgoingShortCloseAsync] Unexpected error");
 
             }
+        }
+
+        public async Task<bool> CheckIsSameAsOutItemByPoSubId(int poSubId)
+        {
+            var dc = await _unitOfWork.SubConDCOutSubs
+                 .GetQueryable()
+                 .AsNoTracking()
+                 .Where(x => x.RefPoSubId == poSubId)
+                 .Where(x => !x.SubConDcOut.Cancel && !x.SubConDcOut.ShortClose)
+                 .OrderByDescending(x => x.SubConDcOut.DcId)
+                 .Select(x => new
+                 {
+                     x.SubConDcOut.IsOutItemSameAsInItem
+                 })
+                 .FirstOrDefaultAsync();
+
+            return dc?.IsOutItemSameAsInItem ?? false;
         }
 
     }

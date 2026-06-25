@@ -156,13 +156,38 @@ else
                             <div class="card h-100 shadow-sm">
 
                                 <!-- Header -->
-                                <div class="card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
-                                    <span class="fw-bold fs-6">Vendor Information</span>
-                                    <button type="button" class="btn btn-sm btn-success rounded-3"
+                                 <div class="card-header equal-card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
+                                     <!-- Title -->
+                                    <span class="fw-bold fs-6 mb-0">Customer Information</span>
+                                    <!-- Right Section -->
+                                    <div class="d-flex align-items-center gap-3">
+
+                                       <!-- Checkbox -->
+                                        @if(!SubConDcOutVMs.IsWithoutPoDc)
+                                        {
+                                            <div class="form-check d-flex align-items-center mb-0">
+                                                <input class="form-check-input me-2 mt-0"
+                                                        type="checkbox"
+                                                        id="chkSameItem"
+                                                        style="border:2px solid #6c757d;"
+                                                        checked="@SubConDcOutVMs.IsOutItemSameAsInItem"
+                                                        @onchange="OnSameItemChanged"
+                                                        disabled="@(SubConDcOutVMs.DcId > 0 || (SubConDcOutVMs.SubConDcOutSubVMs?.Any(x => (x.ItemId ?? 0) > 0) ?? false))">
+
+                                                <label class="form-check-label small mb-0" for="chkSameItem">
+                                                    Out Item Same as In Item
+                                                </label>
+                                            </div>                                   
+                                        }
+        
+                                       <button type="button" class="btn btn-sm btn-success rounded-3"
                                              @onclick='() => OpenModal("Vendor")'>
                                         <i class="bi bi-person-add me-1"></i> Add Vendor
                                     </button>
+
+                                    </div>
                                 </div>
+
 
                                 <div class="card-body">
                                     <!-- Customer Autocomplete -->
@@ -385,7 +410,7 @@ else
                                 <div class="card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
                                     <span class="fw-bold fs-6">Delivery Challan Outgoing Details</span>
 
-                                    @if (SubConDcOutVMs.DcId > 0)
+                                    @if (SubConDcOutVMs.DcId > 0 && (CanCreate || CanEdit))
                                     {
                                         <div class="d-flex gap-2">
 
@@ -632,10 +657,11 @@ else
                                 <div class="card-body p-2">
                                     <div class="table-responsive" style="overflow-x:auto;">
                                         <table class="table table-bordered table-sm align-middle text-center mb-0"
-                                               style="table-layout: fixed; min-width: 1200px;">
+                                               style="table-layout: fixed; min-width: 1300px;">
                                             <thead class="custom-blue">
                                                 <tr>
                                                     <th style="width:50px;">Sl.No</th>
+                                                    <th style="width:80px;">Group</th>
                                                     <th style="width:100px;">Trans Type</th>
                                                     <th style="width:200px;">Item-Code</th>
                                                     <th style="width:200px;">Item Name</th>
@@ -681,33 +707,59 @@ else
                                                 {
                                                     @foreach (var subitem in SubConDcOutVMs.SubConDcOutSubVMs)
                                                     {
+                                                        if (subitem.TransType == "Out" && SubConDcOutVMs.IsOutItemSameAsInItem && !SubConDcOutVMs.IsWithoutPoDc)
+                                                        {
+                                                            continue;
+                                                        }
+
                                                         <tr @key="subitem"
                                                             class="@(StockErrorSlNos.Contains(subitem.SlNo) ? "table-danger" : "")">
 
-                                                            <td>@subitem.SlNo</td>
+                                                            @if(!SubConDcOutVMs.IsOutItemSameAsInItem)
+                                                             {
+                                                             <td>@subitem.SlNo</td>
+                                                             }
+                                                             else
+                                                             {
+                                                                 <td>@GetDisplaySlNo(subitem)</td>
+                                                             }
 
-                                                            @if (subitem.IsEditable && SubConDcOutVMs.IsWithoutPoDc)
-                                                            {
-                                                                <td style="width:120px;">
-                                                                    <select class="form-select form-select-sm"
-                                                                            @bind="subitem.TransType">
-                                                                        <option value="In">In</option>
-                                                                        <option value="Out">Out</option>
-                                                                    </select>
-                                                                </td>
-                                                            }
-                                                            else
-                                                            {
-                                                                <td style="width:120px;">
-                                                                    @subitem.TransType
-                                                                </td>
-                                                            }
+                                                              <td>@subitem.GroupId</td>
+
+                                                           @if ((subitem.RefPoSubId == 0 || subitem.RefPoSubId == null) && subitem.IsEditable)
+                                                             {
+                                                                 <td style="width:120px;">
+                                                                     <select class="form-select form-select-sm"
+                                                                             @bind="subitem.TransType"
+                                                                             @bind:after="() => OnTransTypeChanged(subitem)">
+
+                                                                         @if (SubConDcOutVMs.IsWithoutPoDc)
+                                                                         {
+                                                                             <option value="Out">Out</option>
+                                                                             <option value="In">In</option>
+                                                                         }
+                                                                         else
+                                                                         {
+                                                                           <option value="Out">Out</option>
+                                                                              <option value="In">In</option>
+                                                                         }
+
+                                                                     </select>
+                                                                 </td>
+                                                             }
+                                                             else
+                                                             {
+                                                                 <td style="width:120px;">
+                                                                     @subitem.TransType
+                                                                 </td>
+                                                             }
+
 
                                                             <td>
                                                                 <div class="row g-1 align-items-center">
                                                                     <div class="col-10">
                                                                         @if (subitem.IsEditable
-                                                                            && subitem.RefPoSubId == null
+                                                                           && (subitem.RefPoSubId == null || subitem.TransType=="Out")
                                                                             && subitem.RcSubId == null
                                                                             && subitem.Qty.GetValueOrDefault() == subitem.BalQty.GetValueOrDefault())
                                                                         {
@@ -984,14 +1036,14 @@ else
 
                                                         @if(SubConDcOutVMs?.SubConDcOutSubVMs?.Any(x => x.RefPoSubId > 0) == true)
                                                         {
-                                                            <td colspan="7"></td>
+                                                            <td colspan="9"></td>
                                                         }
                                                         else if(SubConDcOutVMs?.SubConDcOutSubVMs?.Any(x => x.RcSubId > 0) == true)
                                                         {
-                                                            <td colspan="9"></td>
+                                                            <td colspan="12"></td>
                                                         }
 
-                                                        <td colspan="5"></td>
+                                                        <td colspan="8"></td>
                                                     </tr>
                                                 </tfoot>
 
@@ -1110,7 +1162,7 @@ else
 @code
 {
 
-        #region Parameters & Properties
+    #region Parameters & Properties
 
     protected override string ScreenName => "Sub-Contract DC-Out";
 
@@ -1267,6 +1319,7 @@ else
             else
             {
                 await InitializeNewSubConDc();
+                SubConDcOutVMs.IsOutItemSameAsInItem = await subConDcOutService.GetIsSameItemasInAsync();
             }
         }
         catch (Exception ex)
@@ -1763,6 +1816,7 @@ else
             });
 
             await ResetSlno();
+            RecalculateGroupIds();
             StateHasChanged();
         }
         catch (Exception ex)
@@ -1794,6 +1848,7 @@ else
             }
 
             await ResetSlno();
+            RecalculateGroupIds();
             StateHasChanged();
         }
         catch (Exception ex)
@@ -1837,6 +1892,7 @@ else
             {
                 issueCompVm.SubConDcOutSubVMs.Remove(item);
                 await ResetSlno();
+                RecalculateGroupIds();
             }
             else
             {
@@ -1912,7 +1968,7 @@ else
 
                 if (!SubConDcOutVMs.SubConDcOutSubVMs.Any())
                     SubConDcOutVMs.SubConDcOutSubVMs = new List<SubConDcOutSubVM>();
-                
+
                 await ResetSlno();
                 StateHasChanged();
                 return;
@@ -2019,49 +2075,6 @@ else
         StateHasChanged();
         return true;
     }
-
-
-    private async Task AddToGroup(SubConDcOutSubVM item)
-    {
-        try
-        {
-            if (item == null)
-            {
-                await _JS.ToastrWarning("Invalid row selected.");
-                return;
-            }
-
-            var list = SubConDcOutVMs?.SubConDcOutSubVMs;
-
-            if (list == null || !list.Any())
-            {
-                await _JS.ToastrWarning("No rows available.");
-                return;
-            }
-
-            int insertIndex = list.IndexOf(item);
-
-            if (insertIndex < 0)
-                insertIndex = list.Count - 1;
-
-            var newRow = new SubConDcOutSubVM
-            {
-                TransType = "OUT",
-                IsEditable = true
-            };
-
-            list.Insert(insertIndex + 1, newRow);
-
-            await ResetSlno();
-            StateHasChanged();
-        }
-        catch (Exception ex)
-        {
-            await LoggingService.LogDeveloperError(ex, $"AddToGroup() failed. ItemId: {item?.ItemId}");
-            await _JS.ToastrError("Error processing AddToGroup().");
-        }
-    }
-
 
 
 
@@ -2373,7 +2386,7 @@ else
                         x.ItemId == itemIdIn &&
                         x.RcSubId == rcSubId &&
                         x.TransType == "In"))
-                   {
+                {
                     SubConDcOutVMs.SubConDcOutSubVMs.Add(
                         new SubConDcOutSubVM
                         {
@@ -2499,6 +2512,7 @@ else
             }
 
             await ResetSlno();
+            RecalculateGroupIds();
             StateHasChanged();
         }
         catch (Exception ex)
@@ -2532,6 +2546,30 @@ else
             {
                 await _JS.ToastrError("Cannot save SubContract Dc-Out without valid items.");
                 return;
+            }
+            if (SubConDcOutVMs.IsOutItemSameAsInItem)
+            {
+                var inRows = SubConDcOutVMs.SubConDcOutSubVMs
+                    .Where(x => x.TransType == "In")
+                    .ToList();
+
+                foreach (var inRow in inRows)
+                {
+                    var outRow = SubConDcOutVMs.SubConDcOutSubVMs
+                        .FirstOrDefault(x =>
+                            x.TransType == "Out" &&
+                            x.SlNo == inRow.SlNo + 1);
+
+                    if (outRow != null)
+                    {
+                        // Keep Out row synchronized with In row
+                        outRow.ItemId = inRow.ItemId;
+                        outRow.Qty = inRow.Qty;
+                        outRow.UnitPrice = inRow.UnitPrice;
+                        outRow.BalQty = inRow.Qty;
+                        outRow.RefPoSubId = inRow.RefPoSubId;
+                    }
+                }
             }
 
             bool hasIn = SubConDcOutVMs.SubConDcOutSubVMs
@@ -2768,8 +2806,12 @@ else
 
                 SubConDcOutVMs.SubConDcOutSubVMs.Add(subVm);
 
+                if (SubConDcOutVMs.IsOutItemSameAsInItem)
+                {
+                    await AddSameItemChildAsync(subVm);
+                }
                 // ================= ASSEMBLY / SUB-ASSEMBLY =================
-                if (categoryName == "ASSEMBLY" || categoryName == "SUB-ASSEMBLY")
+                else if (categoryName == "ASSEMBLY" || categoryName == "SUB-ASSEMBLY")
                 {
                     var assemblyItems = await subConDcOutService.GetAssemblyItemsAsync(itemId);
 
@@ -2857,7 +2899,7 @@ else
 
             // ===== Reset Serial Numbers =====
             await ResetSlno();
-
+            RecalculateGroupIds(); 
             StateHasChanged();
         }
         catch (Exception ex)
@@ -2867,8 +2909,47 @@ else
         }
     }
 
+    private async Task AddSameItemChildAsync(SubConDcOutSubVM parentVm)
+    {
+        try
+        {
+            var item = await subConDcOutService.GetItemByItemIdAsync(parentVm.ItemId ?? 0);
 
+            SubConDcOutVMs.SubConDcOutSubVMs.Add(new SubConDcOutSubVM
+            {
+                SelectedItem = item,
 
+                RefPoSubId = parentVm.RefPoSubId,
+                RefPoNo = parentVm.RefPoNo,
+                RefPoDate = parentVm.RefPoDate,
+                TransType = "Out",
+                IsOpenPo = parentVm.IsOpenPo,
+
+                ItemId = parentVm.ItemId,
+                ItemCode = parentVm.ItemCode,
+                ItemName = parentVm.ItemName,
+
+                MeasureUnit = parentVm.MeasureUnit,
+                StockQty=parentVm.StockQty,
+                Category = parentVm.Category,
+                CategoryCode=parentVm.CategoryCode,
+                Qty = parentVm.Qty,
+                BalQty = parentVm.Qty,
+                UnitPrice = parentVm.UnitPrice,
+                CostId = parentVm.CostId,
+                ProjectNo = parentVm.ProjectNo,
+
+                IsEditable = true
+            });
+
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "AddSameItemChildAsync failed.");
+            await _JS.ToastrError("Error processing AddSameItemChildAsync items.");
+        }
+
+    }
 
     #endregion
     private async Task OnShippingChange(ChangeEventArgs e)
@@ -3070,7 +3151,18 @@ else
             if (e?.Value is bool value)
             {
                 SubConDcOutVMs.IsWithoutPoDc = value;
+
                 SubConDcOutVMs.SubConDcOutSubVMs?.Clear();
+
+                if(SubConDcOutVMs.IsWithoutPoDc)
+                {
+                    SubConDcOutVMs.IsOutItemSameAsInItem = false;
+                }
+                else
+                {
+                     SubConDcOutVMs.IsOutItemSameAsInItem = await subConDcOutService.GetIsSameItemasInAsync();
+                }
+               
             }
         }
         catch (Exception ex)
@@ -3604,4 +3696,145 @@ else
     }
 
     #endregion
+          #region OnSameItemChanged
+
+    private async Task OnSameItemChanged(ChangeEventArgs e)
+    {
+        bool isChecked = Convert.ToBoolean(e.Value);
+
+        if (isChecked && SubConDcOutVMs.IsWithoutPoDc)
+        {
+            SubConDcOutVMs.IsOutItemSameAsInItem = false;
+
+            await _JS.ToastrWarning("'Out Item Same as In Item' cannot be used when 'Without PO DcOut' is enabled.");
+            return;
+        }
+
+        SubConDcOutVMs.IsOutItemSameAsInItem = isChecked;
+    }
+
+    #endregion
+    
+    #region Display SlNo From In Items
+
+    private int GetDisplaySlNo(SubConDcOutSubVM item)
+    {
+        if (!SubConDcOutVMs.IsOutItemSameAsInItem)
+            return item.SlNo;
+
+        var list = SubConDcOutVMs.SubConDcOutSubVMs
+                    .Where(x => x.TransType == "In")
+                    .ToList();
+
+        var index = list.IndexOf(item);
+
+        return index >= 0 ? index + 1 : 0;
+    }
+    #endregion
+      #region Calculate GroupId For IN and OUT items
+
+  private void RecalculateGroupIds()
+{
+    try
+    {
+        var list = SubConDcOutVMs?.SubConDcOutSubVMs
+            ?.OrderBy(x => x.SlNo)
+            .ToList();
+
+        if (list == null || !list.Any())
+            return;
+
+        int groupId = 1;
+        bool hasOutInCurrentGroup = false;
+
+        foreach (var row in list)
+        {
+            if (row.TransType == "In")
+            {
+                // Start new group only after previous group had an OUT
+                if (hasOutInCurrentGroup)
+                {
+                    groupId++;
+                    hasOutInCurrentGroup = false;
+                }
+
+                row.GroupId = groupId;
+            }
+            else // Out
+            {
+                row.GroupId = groupId;
+                hasOutInCurrentGroup = true;
+            }
+        }
+    }
+    catch (Exception ex)
+    {
+        LoggingService.LogDeveloperError(ex, "RecalculateGroupIds() failed.");
+    }
+}
+
+    #endregion
+
+
+    private async Task AddToGroup(SubConDcOutSubVM item)
+    {
+        try
+        {
+            if (item == null)
+            {
+                await _JS.ToastrWarning("Invalid row selected.");
+                return;
+            }
+
+            var list = SubConDcOutVMs?.SubConDcOutSubVMs;
+
+            if (list == null || !list.Any())
+            {
+                await _JS.ToastrWarning("No rows available.");
+                return;
+            }
+
+            if (SubConDcOutVMs.IsOutItemSameAsInItem)
+            {
+                await _JS.ToastrWarning("Out Item Same As In Item enabled. Cannot add group row.");
+                return;
+            }
+
+            int insertIndex = list.IndexOf(item);
+
+            if (insertIndex < 0)
+                insertIndex = list.Count - 1;
+
+            var newRow = new SubConDcOutSubVM
+            {
+                TransType = "Out",
+                IsEditable = true,
+                RefPoSubId=item.RefPoSubId
+                
+            };
+
+            list.Insert(insertIndex + 1, newRow);
+
+           
+
+            await ResetSlno();
+             // Recalculate GroupIds based on Out/In logic
+            RecalculateGroupIds();
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"AddToGroup() failed. ItemId: {item?.ItemId}");
+            await _JS.ToastrError("Error processing AddToGroup().");
+        }
+    }
+       private async Task OnTransTypeChanged(SubConDcOutSubVM subitem)
+    {
+        if (subitem.TransType == "Out" && SubConDcOutVMs.IsOutItemSameAsInItem)
+        {
+            await _JS.ToastrWarning("Out Item cannot be selected when 'Out Item Same as In Item' is enabled.");
+
+            subitem.TransType = "In";
+        }
+    }
 }

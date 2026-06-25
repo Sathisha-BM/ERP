@@ -1249,6 +1249,23 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                 }
             }
 
-       
+        public async Task<bool> IsDocumentUploaded(int Dcid)
+        {
+            try
+            {
+                return await _unitOfWork.Correspondances.GetQueryable()
+                    .AnyAsync(c =>
+                        c.ReferenceType == "Sub-Contract Invoice" &&
+                        c.DocumentType == "Correspondence" &&
+                        c.ReferenceId == Dcid);
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Error in IsDocumentUploaded()");
+                return false;
+            }
+        }
+
+
     }
 }

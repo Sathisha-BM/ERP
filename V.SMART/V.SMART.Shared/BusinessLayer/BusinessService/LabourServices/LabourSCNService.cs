@@ -1067,7 +1067,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                                     && !g.DcTally
                                     && !g.DcCancel
                                     && !gs.ItemCancel
-                                    && gs.ItemId.HasValue &&gs.TransType=="In" && gs.BalQty>0
+                                    && gs.ItemId.HasValue &&gs.TransType=="In" && gs.BalQty>0 && !g.ShortClose
                             select new
                             {
                                 gs.GRNSubId,

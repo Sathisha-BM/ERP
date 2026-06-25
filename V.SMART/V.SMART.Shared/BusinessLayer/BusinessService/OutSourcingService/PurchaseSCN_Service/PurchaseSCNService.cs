@@ -472,7 +472,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                         !g.ShortClose &&
                         !g.GRNTally &&
                         !g.GRNCancel &&
-                        g.AddStoreId == storeId)
+                        g.AddStoreId == storeId && !g.ShortClose)
                     .SelectMany(g => g.PurchaseGRNSubs
                         .Where(gs => !gs.ItemCancel && (gs.BalQty > 0 || gs.ExtraBalQty > 0))
                         .Select(gs => new

@@ -86,6 +86,7 @@
     <Folder Include="ViewModels\ReportViewModel\AccountRptVM\" />
     <Folder Include="ViewModels\ReportViewModel\HistoryVM\" />
     <Folder Include="ViewModels\ReportViewModel\IssueSummaryVM\" />
+    <Folder Include="ViewModels\ReportViewModel\GSTITC4\" />
     <Folder Include="ViewModels\ReportViewModel\TaxDetailsVM\" />
     <Folder Include="ViewModels\ReportViewModel\TrakReportsViewModel\PoPendingModel\" />
     <Folder Include="wwwroot\templates\default\" />

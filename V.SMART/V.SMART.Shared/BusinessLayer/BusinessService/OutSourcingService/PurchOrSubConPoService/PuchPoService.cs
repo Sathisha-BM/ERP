@@ -230,20 +230,23 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
             try
             {
                 var entity = await _unitOfWork.PurchPos.GetQueryable()
-                    .AsNoTracking()
-                    .Include(q => q.PurchPoSubs)
-                    .ThenInclude(s => s.Item)
-                    .Include(q => q.PurchPoSubs)
-                    .ThenInclude(s => s.CostCenter)
-                    .Include(q => q.PurchPoSubs)
-                        .ThenInclude(s => s.PurchaseQuoteSub)
-                            .ThenInclude(s => s.PurchaseQuote)
-                    .Include(q => q.PurchPoSubs)
-                        .ThenInclude(s => s.MaterialReqSub)
-                            .ThenInclude(s => s.MaterialReq)
-                    .Include(q => q.Vendor)
-                    .ThenInclude(c => c.VendorContacts)
-                    .FirstOrDefaultAsync(q => q.PoId == PoId);
+                             .AsNoTracking().Include(q => q.PurchPoSubs)
+                             .ThenInclude(s => s.Item)
+                             .Include(q => q.PurchPoSubs)
+                             .ThenInclude(s => s.CostCenter)
+                             .Include(q => q.PurchPoSubs)
+                             .ThenInclude(s => s.Process)
+                             .Include(q => q.PurchPoSubs)
+                             .ThenInclude(s => s.RouteCardS)
+                             .Include(q => q.PurchPoSubs)
+                             .ThenInclude(s => s.PurchaseQuoteSub)
+                             .ThenInclude(s => s.PurchaseQuote)
+                             .Include(q => q.PurchPoSubs)
+                             .ThenInclude(s => s.MaterialReqSub)
+                             .ThenInclude(s => s.MaterialReq)
+                             .Include(q => q.Vendor)
+                             .ThenInclude(c => c.VendorContacts)
+                             .FirstOrDefaultAsync(q => q.PoId == PoId);
 
                 var terms = await _unitOfWork.TermsAndConditions.GetQueryable()
                          .AsNoTracking()
@@ -2338,8 +2341,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
         }
         public static class PurchaseOrderFilterBuilder
         {
-            public static IQueryable<PurchPo> ApplyFilter(
-                IQueryable<PurchPo> query, string field, object value)
+            public static IQueryable<PurchPo> ApplyFilter(IQueryable<PurchPo> query, string field, object value)
             {
                 if (value == null || string.IsNullOrWhiteSpace(value.ToString()))
                     return query;
@@ -2350,24 +2352,34 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                 {
                     case "PONumber":
                         {
-                            var input = val.ToString()?.Trim();
+                            var input = val?.ToString()?.Trim();
+
                             if (string.IsNullOrEmpty(input))
                                 return query;
 
-                            string part1 = input;
-                            string part2 = "";
+                            string poNo = input.Split('/')[0];
 
-                            int slashIndex = input.IndexOf('/');
+                            int revisionNo = 0;
+                            string suffix = "";
 
-                            if (slashIndex > -1)
+                            var parts = input.Split('/', StringSplitOptions.RemoveEmptyEntries);
+
+                            foreach (var part in parts)
                             {
-                                part1 = input.Substring(0, slashIndex).Trim();
-                                part2 = input.Substring(slashIndex).Trim();
+                                if (part.StartsWith("R", StringComparison.OrdinalIgnoreCase))
+                                {
+                                    int.TryParse(part.Substring(1), out revisionNo);
+                                }
+                                else if (part.Contains('-')) // Financial Year
+                                {
+                                    suffix = "/" + part;
+                                }
                             }
 
                             return query.Where(x =>
-                                (string.IsNullOrEmpty(part1) || x.PONo.StartsWith(part1)) &&
-                                (string.IsNullOrEmpty(part2) || x.Suffix.Contains(part2))
+                                x.PONo.StartsWith(poNo) &&
+                                (revisionNo == 0 || x.RevisionNo == revisionNo) &&
+                                (string.IsNullOrEmpty(suffix) || x.Suffix == suffix)
                             );
                         }
 

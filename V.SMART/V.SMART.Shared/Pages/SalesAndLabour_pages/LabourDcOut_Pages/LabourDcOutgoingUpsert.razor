@@ -466,7 +466,7 @@ else
                                 <div class="card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
                                     <span class="fw-bold fs-6">Delivery Challan Details</span>
 
-                                    @if (LabourDcOutgoingVMs.DcId > 0)
+                                    @if (LabourDcOutgoingVMs.DcId > 0 && (CanCreate || CanEdit))
                                     {
                                         <div class="d-flex gap-2">
                                                 <button type="button"

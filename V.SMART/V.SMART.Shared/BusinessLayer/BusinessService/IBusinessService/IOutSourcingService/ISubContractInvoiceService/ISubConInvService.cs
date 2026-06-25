@@ -52,6 +52,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         #endregion
 
 
+
         #region Invoice Operation
         Task<(List<SubConInvVM> invs, int totalCount)> GetPagedInvoiceAsync(int pageNumber, int pageSize, string search);
 
@@ -103,5 +104,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<(List<SubConInvVM> Invies, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters);
 
         Task<bool> HasAnyItemOrInvoiceDebitNoteAsync(int RefSubInvId);
+
+        Task<bool> IsDocumentUploaded(int Dcid);
     }
 }

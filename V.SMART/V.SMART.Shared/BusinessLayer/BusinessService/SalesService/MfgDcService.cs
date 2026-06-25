@@ -1300,7 +1300,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                                          on p.PoId equals ps.PoId
                                      where p.CustId == custId
                                            && !p.PoTally && p.MfgORLab
-                                           && !p.PoCancl && ps.BalQty > 0 && !ps.ItemCancel && p.IsAuthorized
+                                           && !p.PoCancl && ps.BalQty > 0 && !ps.ItemCancel && p.IsAuthorized && !p.ShortClose
                                      select new
                                      {
                                          ps.PoId,

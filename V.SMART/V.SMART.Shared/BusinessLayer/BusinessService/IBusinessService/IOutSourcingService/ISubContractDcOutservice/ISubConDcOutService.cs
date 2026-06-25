@@ -42,6 +42,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<List<Machine>> GetAllActiveMachinesAsync();
 
 
+
         /////////////
 
         Task<(List<SubConDcOutVM> subConDcOutVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize,
@@ -96,5 +97,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task UpsertSubConDcShortCloseAsync(SubConDcOutVM subConDcOutVM);
         Task<List<EWayDocument>> GetSubConDcByVendorCodeAsync(int VendorCode);
         Task<bool> IsSubConDcTransactionsMatchedwilecancelAsync(int DcId, SubConDcOutVM subConDcOutVM);
+        Task<bool> GetIsSameItemasInAsync();
+
+        Task<bool> IsDocumentUploaded(int Dcid);
     }
 }

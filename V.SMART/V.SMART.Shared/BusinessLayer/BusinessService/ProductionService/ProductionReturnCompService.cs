@@ -2031,82 +2031,82 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
 
             try
             {
-                //var suffix = FinancialYearHelper.GetFinancialYearSuffix(DateTime.Now);
+                var suffix = FinancialYearHelper.GetFinancialYearSuffix(DateTime.Now);
 
 
-                //var MapStoreForProdSCN = await GetMappedStoreForFormAsync("SCNProductionAssyForm");
-                //var addStore = 1;
+                var MapStoreForProdSCN = await GetMappedStoreForFormAsync("SCNProductionForm");
+                var addStore = 1;
 
-                //if (MapStoreForProdSCN.StoreId > 0)
-                //{
-                //    addStore = MapStoreForProdSCN.StoreId;
-                //}
-
-
-                //var scn = new ProductionSCNAssy
-                //{
-                //    Suffix = suffix,
-                //    SCNNo = await _productionSCNAssyService.GetSCNNumberAsync(suffix),
-                //    SCNDate = DateTime.Now,
-                //    IssueStoreId = grn.AddStoreId,
-                //    AddStoreId = addStore,
-                //    CreatedBy = grn.CreatedBy,
-                //    CreatedDate = DateTime.Now,
-                //    MainRemark = "Auto-generated due to No Inspection",
-                //};
-
-                //scn.ProductionSCNAssySubs = grn.ProductionReturnCompSubs.Select(s => new ProductionSCNAssySub
-                //{
-                //    SlNo = s.SlNo,
-                //    SCNId = scn.SCNId,
-                //    ItemId = s.ItemId.Value,
-                //    RefReturnSubId = s.ReturnSubId,
-                //    BalQty = s.QtyReturned.GetValueOrDefault(),
-                //    AccQty = s.QtyReturned.GetValueOrDefault(),
-                //    UnitPrice = s.UnitPrice,
-                //    CostId = s.CostId,
-                //}).ToList();
+                if (MapStoreForProdSCN.StoreId > 0)
+                {
+                    addStore = MapStoreForProdSCN.StoreId;
+                }
 
 
-                //// Save SCN
-                //await _unitOfWork.ProductionSCNAssys.CreateAsync(scn);
-                //await _unitOfWork.SaveAsync();
+                var scn = new ProductionSCNAssy
+                {
+                    Suffix = suffix,
+                    SCNNo = await _productionSCNAssyService.GetSCNNumberAsync(suffix),
+                    SCNDate = DateTime.Now,
+                    IssueStoreId = grn.AddStoreId,
+                    AddStoreId = addStore,
+                    CreatedBy = grn.CreatedBy,
+                    CreatedDate = DateTime.Now,
+                    MainRemark = "Auto-generated due to No Inspection",
+                };
 
-                //foreach (var sub in scn.ProductionSCNAssySubs)
-                //{
-                //    if (sub.RefReturnSubId > 0)
-                //    {
-                //        var ReturnAssySub = await _unitOfWork.ProductionReturnCompSubs.GetAsync(sub.RefReturnSubId.Value);
+                scn.ProductionSCNAssySubs = grn.ProductionReturnCompSubs.Select(s => new ProductionSCNAssySub
+                {
+                    SlNo = s.SlNo,
+                    SCNId = scn.SCNId,
+                    ItemId = s.ItemId.Value,
+                    RefReturnSubId = s.ReturnSubId,
+                    BalQty = s.Qty.GetValueOrDefault(),
+                    AccQty = s.Qty.GetValueOrDefault(),
+                    UnitPrice = s.UnitPrice,
+                    CostId = s.CostId,
+                }).ToList();
 
-                //        if (ReturnAssySub == null)
-                //            throw new InvalidOperationException("Invalid GRN Sub reference.");
 
-                //        ReturnAssySub.BalQty -= sub.AccQty;
+                // Save SCN
+                await _unitOfWork.ProductionSCNAssys.CreateAsync(scn);
+                await _unitOfWork.SaveAsync();
 
-                //        await _unitOfWork.ProductionReturnCompSubs.UpdateAsync(ReturnAssySub);
-                //        await _unitOfWork.SaveAsync();
+                foreach (var sub in scn.ProductionSCNAssySubs)
+                {
+                    if (sub.RefReturnSubId > 0)
+                    {
+                        var ReturnAssySub = await _unitOfWork.ProductionReturnCompSubs.GetAsync(sub.RefReturnSubId.Value);
 
-                //        var totalBalQty = await _unitOfWork.ProductionReturnCompSubs
-                //            .GetQueryable()
-                //            .Where(x => x.ReturnId == ReturnAssySub.ReturnId)
-                //            .SumAsync(x => x.BalQty);
+                        if (ReturnAssySub == null)
+                            throw new InvalidOperationException("Invalid GRN Sub reference.");
 
-                //        grn.ReturnTally = (totalBalQty == 0);
-                //        await _unitOfWork.ProductionReturnComps.UpdateAsync(grn);
-                //        await _unitOfWork.SaveAsync();
-                //    }
+                        ReturnAssySub.BalQty -= sub.AccQty;
 
-                //    var ScnScreenCode = await GetScreenCodeByScreenNameAsync("Production SCN Assembly");
+                        await _unitOfWork.ProductionReturnCompSubs.UpdateAsync(ReturnAssySub);
+                        await _unitOfWork.SaveAsync();
 
-                //    await _stockManagerService.IssueOrUpdateStockAsync(sub.ItemId, grn.AddStoreId.Value, sub.AccQty,
-                //        sub.UnitPrice, null, ScnScreenCode, sub.SCNSubId, scn.SCNNo, scn.SCNDate, allowMultipleIssue: true);
+                        var totalBalQty = await _unitOfWork.ProductionReturnCompSubs
+                            .GetQueryable()
+                            .Where(x => x.ReturnId == ReturnAssySub.ReturnId)
+                            .SumAsync(x => x.BalQty);
 
-                //    await _stockManagerService.AddOrUpdateStockAsync(sub.ItemId, addStore, sub.AccQty,
-                //        sub.UnitPrice, null, ScnScreenCode, sub.SCNSubId, scn.SCNNo, scn.SCNDate, sub.Remark, allowMultipleAdd: true);
+                        grn.ReturnTally = (totalBalQty == 0);
+                        await _unitOfWork.ProductionReturnComps.UpdateAsync(grn);
+                        await _unitOfWork.SaveAsync();
+                    }
 
-                //}
+                    var ScnScreenCode = await GetScreenCodeByScreenNameAsync("Production SCN Component");
 
-                //await LogChangesAsync(changes, "Purchase SCN Created");
+                    await _stockManagerService.IssueOrUpdateStockAsync(sub.ItemId, grn.AddStoreId.Value, sub.AccQty,
+                        sub.UnitPrice, null, ScnScreenCode, sub.SCNSubId, scn.SCNNo, scn.SCNDate, allowMultipleIssue: true);
+
+                    await _stockManagerService.AddOrUpdateStockAsync(sub.ItemId, addStore, sub.AccQty,
+                        sub.UnitPrice, null, ScnScreenCode, sub.SCNSubId, scn.SCNNo, scn.SCNDate, sub.Remark, allowMultipleAdd: true);
+
+                }
+
+                await LogChangesAsync(changes, "Purchase SCN Created");
             }
             catch (Exception)
             {

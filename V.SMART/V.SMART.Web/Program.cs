@@ -53,6 +53,7 @@ using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProductionS
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPurchaseService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.IAccountReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.IAnalysisReportService;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.IGSTITC;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.IPOTrack_Service;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesService;
@@ -86,6 +87,7 @@ using V.SMART.Shared.BusinessLayer.BusinessService.ProductionService;
 using V.SMART.Shared.BusinessLayer.BusinessService.PurchaseService;
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.AccountReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.AnalysisReportService;
+using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.GSTITC;
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.POTrack_Service;
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.TrackReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.SalesService;
@@ -553,7 +555,7 @@ builder.Services.AddScoped<ISummaryGraphService, SummaryGraphService>();
 
 
 //Accounts Service
-
+builder.Services.AddScoped<IGSTITCService, GSTITCService>();
 builder.Services.AddScoped<IPaymentsService, PaymentsService>();
 builder.Services.AddScoped<IAdvaceAdjustmentService, AdvaceAdjustmentService>();
 builder.Services.AddScoped<IFundTransRepository, FundTransRepository>();

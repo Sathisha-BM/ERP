@@ -38,6 +38,42 @@ namespace IQSMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel.LabourT
 
         public string? Remarks { get; set; }
 
+        public string? DrawingNo { get; set; }
+
+        public int? LeadTime { get; set; }
+
+        public string? RackNo { get; set; }
+
+        public decimal? PartWeight { get; set; }
+
+        public decimal? TotalArea { get; set; }
+
+        public string? Make { get; set; }
+
+        public long? RmId { get; set; }
+
+        public string? Shape { get; set; }
+
+        public decimal? Density { get; set; }
+
+        public decimal? Length { get; set; }
+
+        public decimal? Width { get; set; }
+
+        public decimal? Height { get; set; }
+
+        public decimal? Thickness { get; set; }
+
+        public decimal? WallThickness { get; set; }
+
+        public decimal? OuterDia { get; set; }
+
+        public decimal? InnerDia { get; set; }
+
+        public decimal? Weight { get; set; }
+
+        public string? BatchNo { get; set; }
+
         public string? CreatedBy { get; set; }
 
         public DateTime? CreatedDate { get; set; }

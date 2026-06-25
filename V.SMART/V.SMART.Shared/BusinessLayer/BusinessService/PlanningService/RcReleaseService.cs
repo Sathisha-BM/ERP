@@ -53,6 +53,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
         public async Task<CustomerVM?> GetCustomerByIdAsync(int custId)
             => await _commonService.GetCustomerByIdAsync(custId);
 
+        public async Task<List<CustomerVM>> GetAllActiveCustomersAsync()
+               => await _commonService.GetAllActiveCustomersAsync();
+
         #endregion
 
 

@@ -318,7 +318,7 @@
 
 <MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="1200px" OnClose="CloseModal">
     <CorrespondenceListByReference refType="Labour-Invoice" refId="@AttachItemSelected.InvId"
-                                       refName="@AttachItemSelected.InvNo" docType="Correspondence" isModelVisible="true" />
+                                   refName="@invoiceNo" docType="Correspondence" isModelVisible="true" />
 </MasterModal>
 
 @if (isProcessing)
@@ -566,6 +566,7 @@ else
     private int? SelectedCustomerId { get; set; }
 
     public List<PendingBillVM> AllData { get; set; } = new();
+    string invoiceNo = string.Empty;
 
     protected override async Task OnInitializedAsync()
     {
@@ -714,7 +715,8 @@ else
                 "Credit Note",
                 "TDS",
                 "Amount Received",
-                "Balance"
+                "Balance",
+                "Over Due Days"
             };
 
             var exportData = PendingBillVMs
@@ -727,7 +729,8 @@ else
                     x.Credit,
                     x.TDSAmount,
                     x.PaidAmount,
-                    x.Balance
+                    x.Balance,
+                    x.OverDueDays
                 })
                 .ToList();
 
@@ -794,7 +797,9 @@ else
 
             MasterModalTitle = $"Attachments - {AttachItemSelected.InvNo}";
 
-            AttachItemSelected.InvNo = AttachItemSelected.InvNo.Split('/')[0];
+            invoiceNo = AttachItemSelected.InvNo;
+
+            invoiceNo = invoiceNo.Split('/')[0];
 
             isModalVisible = true;
 

@@ -127,7 +127,7 @@ else
                     <div class="row g-3 mb-2 align-items-center">
                         @if (SubConGRNVMs.GRNId > 0 && !string.IsNullOrWhiteSpace(SubConGRNVMs.GRNNo))
                         {
-                            <CorrespondenceStatus ReferenceType="Production Return Assembly"
+                            <CorrespondenceStatus ReferenceType="@ScreenName"
                                                   ReferenceId="@SubConGRNVMs.GRNId"
                                                   ReferenceTypeName="@SubConGRNVMs.GRNNo" />
                         }
@@ -391,7 +391,7 @@ else
                                 <!-- Header -->
                                 <div class="card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
                                     <span class="fw-bold fs-6">Document Details</span>
-                                    @if (SubConGRNVMs.GRNId > 0)
+                                    @if (SubConGRNVMs.GRNId > 0 && (CanCreate || CanEdit))
                                     {
                                         <div class="d-flex gap-2">
                                             <button type="button"
@@ -515,84 +515,6 @@ else
 
                                 </div>
 
-                                       @* <div class="row g-2 mb-2 align-items-stretch">
-
-                                            <!-- No Inspection -->
-                                            <div class="col-12 col-sm-6">
-                                                <div class="card shadow-sm border-2
-                                                     @(SubConGRNVMs.IsNoInspection
-                                                         ? "border-success bg-success-subtle selected-card"
-                                                         : "border-light")
-                                                     @(SubConGRNVMs.GRNId > 0 ? "disabled-card" : "")"
-                                                     style="cursor:@(SubConGRNVMs.GRNId > 0 ? "not-allowed" : "pointer"); height:60px;"
-                                                     @onclick="SubConGRNVMs.GRNId > 0 ? null : (() => ToggleNoInspection(true))">
-
-                                                    <div class="card-body d-flex align-items-center justify-content-center py-2 px-2">
-                                                        <i class="bi 
-                                                            @(SubConGRNVMs.IsNoInspection
-                                                                ? "bi-check-circle-fill text-success"
-                                                                : "bi-circle text-muted") me-2"></i>
-
-                                                        <span class="fw-semibold
-                                                            @(SubConGRNVMs.IsNoInspection
-                                                                ? "text-success"
-                                                                : "text-dark")">
-                                                            No Inspection
-                                                        </span>
-
-                                                    </div>
-                                                </div>
-                                            </div>
-
-
-
-                                          <div class="col-12 col-sm-6">
-                                                <div class="card shadow-sm border-2
-                                                     @(SubConGRNVMs.IsManual
-                                                       ? "border-success bg-success-subtle selected-card"
-                                                       : "border-light")
-                                                     @(SubConGRNVMs.GRNId > 0 ? "disabled-card" : "")"
-                                                     style="cursor:@(SubConGRNVMs.GRNId > 0 ? "not-allowed" : "pointer"); height:60px;"
-                                                     @onclick="SubConGRNVMs.GRNId > 0 ? null : (() => ToggleManualSelection(true))">
-
-                                                    <div class="card-body d-flex align-items-center justify-content-center py-2 px-2">
-                                                        <i class="bi 
-                                                            @(SubConGRNVMs.IsManual 
-                                                                ? "bi-check-circle-fill text-success" 
-                                                                : "bi-circle text-muted") me-2"></i>
-
-                                                        <span class="fw-semibold 
-                                                            @(SubConGRNVMs.IsManual 
-                                                                ? "text-success" 
-                                                                : "text-dark")">
-                                                            Manual Selection
-                                                        </span>
-                                                    </div>
-                                                </div>
-                                            </div>
-
-
-                                            <!-- Manual Selection -->
-                                            <div class="col-12 col-sm-6">
-                                                <div class="card shadow-sm border-2
-                                                     @(SubConGRNVMs.ManualSelection
-                                                       ? "border-success bg-success-subtle"
-                                                       : "border-light")"
-                                                     style="cursor:pointer; height:60px;"
-                                                     @onclick="() => ToggleManualSelection(true)">
-
-                                                    <div class="card-body d-flex align-items-center justify-content-center py-2 px-2">
-                                                        <i class="bi bi-check-circle-fill text-dark me-2"></i>
-                                                        <span class="fw-semibold text-dark">
-                                                            Manual Selection
-                                                        </span>
-                                                    </div>
-                                                </div>
-                                            </div> 
-
-                                        </div> *@
-
-                                        
                                     <!-- Party DC Details -->
                                     <div class="mb-2 row">
                                         <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
@@ -708,7 +630,7 @@ else
                                 <div class="card-body p-2">
                                     <div class="table-responsive" style="overflow-x:auto;">
                                         <table class="table table-bordered table-sm align-middle text-center mb-0"
-                                               style="table-layout: fixed; min-width: 1700px;">
+                                               style="table-layout: fixed; min-width: 1500px;">
 
                                             <thead class="custom-blue">
                                                 <tr>
@@ -742,7 +664,8 @@ else
                                                     <th style="width:120px;">Cost Center</th>
 
                                                     <th style="width:200px;">Remarks</th>
-                                                    <th style="width:90px;" class="freeze-last-col text-end">Action</th>
+                                                   @*  <th style="width:90px;" class="freeze-last-col text-end">Action</th> *@
+                                                    <th style="width:90px;" class="freeze-last-col">Action</th>
                                                 </tr>
                                             </thead>
 
@@ -876,8 +799,8 @@ else
                                                                 }
                                                             </td>
 
-                                                            <td class="freeze-last-col text-end">
-                                                                <div class="d-flex justify-content-end gap-1">
+                                                            <td class="position-sticky end-0 bg-light text-end">
+                                                                @* <div class="d-flex justify-content-end gap-1"> *@
                                                                     @if (subitem.IsEditable)
                                                                     {
                                                                         <button type="button" class="btn btn-success btn-icon btn-sm" title="Save"
@@ -900,7 +823,7 @@ else
                                                                             <i class="bi bi-trash"></i>
                                                                         </button>
                                                                     }
-                                                                </div>
+                                                                @* </div> *@
                                                             </td>
                                                         </tr>
                                                     }
@@ -917,6 +840,22 @@ else
                                                     </tr>
                                                 }
                                             </tbody>
+
+                                            @{
+                                                int remainingCols = 0;
+
+                                                if (SubConGRNVMs.SubConGRNSubVMs.Any(x => x.RefPoSubId > 0))
+                                                    remainingCols += 2;
+
+                                                if (SubConGRNVMs.SubConGRNSubVMs.Any(x => x.RefRcSubId > 0))
+                                                    remainingCols += 4;
+
+                                                if (SubConGRNVMs.IsManual)
+                                                    remainingCols += 2;
+
+                                                // Cost Center + Remarks + Action
+                                                remainingCols += 3;
+                                            }
 
                                           @if (SubConGRNVMs?.SubConGRNSubVMs?.Any() == true)
                                                 {
@@ -937,7 +876,7 @@ else
                                                             <td>@totalQty</td>
                                                             <td>Avg: @avgPrice</td>
                                                             <td>@totalPossible</td>
-                                                            <td colspan="11"></td>
+                                                             <td colspan="@remainingCols"></td>
                                                         </tr>
                                                     </tfoot>
                                                 }
@@ -1035,6 +974,8 @@ else
 
 
 
+
+
     #endregion
 
     #region PO-Model
@@ -1046,11 +987,11 @@ else
     private List<Dictionary<string, object>> AllDcData = new();
 
     private List<string> DcColumns = new() { "DcId","DcSubId", "DC No.", "Dc Date", "ItemId",
-        "Item Code", "Item Name", "Measure Unit","CategoryCode","Category Name", "Qty", "Bal Qty", "Unit Price","Po Due Date","CostCenterId","Project No", "Remark"};
+        "Item Code", "Item Name", "Measure Unit","CategoryCode","Category Name", "Qty", "Bal Qty", "Unit Price","Po Due Date","CostCenterId","Project No", "Remark","RefPoSubId"};
 
     private List<string> DcFields = new() { "DcId","DcSubId", "DcNo", "DcDate", "ItemId",
         "ItemCode", "ItemName", "MeasureUnit","CategoryCode", "CategoryName", "Qty", "BalQty",
-        "UnitPrice","PoDuedate","CostCenterId", "ProjectNo", "Remark" };
+        "UnitPrice","PoDuedate","CostCenterId", "ProjectNo", "Remark","RefPoSubId" };
 
     private List<string> DcHiddenColumns = new() { "DcId", "DcSubId", "ItemId", "CategoryCode", "CostCenterId" };
 
@@ -2443,6 +2384,8 @@ else
 
                 int dcSubId = item.TryGetValue("DcSubId", out var dcSubVal) && dcSubVal != null ? Convert.ToInt32(dcSubVal) : 0;
 
+                  int? poSubId = item.TryGetValue("RefPoSubId", out var dcSubVal1) && dcSubVal1 != null ? Convert.ToInt32(dcSubVal1) : null;
+
                 decimal balQty = item.TryGetValue("BalQty", out var balVal) && balVal != null ? Convert.ToDecimal(balVal) : 0m;
 
                 int categoryCode = item.TryGetValue("CategoryCode", out var catVal) && catVal != null ? Convert.ToInt32(catVal) : 0;
@@ -2460,7 +2403,32 @@ else
                 // =============================
                 if (!SubConGRNVMs.IsManual)
                 {
-                    if (categoryName == "ASSEMBLY" || categoryName == "SUB-ASSEMBLY")
+                     bool isSameItem = false;
+
+                    if (poSubId.HasValue && poSubId.Value > 0)
+                    {
+                        isSameItem = await subConGRNService.CheckIsSameAsOutItemByPoSubId(poSubId.Value);
+                    }
+
+                    // ✅ CASE 1: SAME ITEM (RUNNING BALANCE ✅)
+                    if (isSameItem)
+                    {
+                        if (issuedLookup.TryGetValue(itemId, out decimal availableQty))
+                        {
+                            decimal allocatedQty = Math.Min(availableQty, balQty);
+
+                            possibleQty = allocatedQty;
+
+                            //  Reduce ONLY in scnBalance
+                            issuedLookup[itemId] = availableQty - allocatedQty;
+                        }
+                        else
+                        {
+                            possibleQty = 0;
+                        }
+                    }
+                  
+                  else  if (categoryName == "ASSEMBLY" || categoryName == "SUB-ASSEMBLY")
                     {
                         var bomData = await subConGRNService.GetAssemblyItemsAsync(itemId);
 
@@ -2546,6 +2514,7 @@ else
                     RefDcSubId = dcSubId,
                     RefDcNo = item.TryGetValue("DcNo", out var dcNoVal) ? dcNoVal?.ToString() : null,
                     RefDCDate = dcDate,
+                    RefPoSubId = poSubId,
 
                     CostId = item.TryGetValue("CostCenterId", out var costVal) && costVal != null
                                     ? Convert.ToInt32(costVal)

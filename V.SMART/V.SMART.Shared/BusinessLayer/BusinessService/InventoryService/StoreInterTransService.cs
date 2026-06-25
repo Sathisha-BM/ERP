@@ -98,7 +98,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InventoryService
         public async Task<Companydetails?> GetCompanyDetailsAsync()
            => await _commonService.GetCompanyDetailsAsync();
 
-
+        public async Task<decimal> GetStockQtyFromStockManager(int ItemId, int StoreId)
+           => await _stockManagerService.GetStockForItemAsync(ItemId, StoreId);
         // 🔹 Inter Store Transfer Operations operations
         //public async Task<IEnumerable<StoreInterTransVM>> GetAllISTDetailsAsync()
         //{

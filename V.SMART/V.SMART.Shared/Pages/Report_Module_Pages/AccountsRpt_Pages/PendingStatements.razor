@@ -85,7 +85,7 @@
             font-size: 12px;
         }
 
-    
+
 
 
     /* FILTER CARD */
@@ -142,8 +142,6 @@
         margin-left: 100px;
         padding-right: 275px; /* adjust alignment */
         letter-spacing: 0.5px;
-       
-        
     }
 
     /* RADIO WRAPPER */
@@ -366,7 +364,7 @@
             font-size: 15px;
         }
 
-        .page-title { 
+        .page-title {
             font-size: 30px;
         }
 
@@ -413,7 +411,7 @@ else
                     </div>
 
                 </div>
-               
+
                 <div class="filter-card">
 
                     <div class="top-filter-layout">
@@ -442,40 +440,60 @@ else
                                 </div>
                             </div>
 
+                            @*   <div class="col-12 col-md-2">
+                          
+                            </div> *@
+
                             <!-- RIGHT SIDE -->
                             <div class="col-12 col-md-8">
 
-                                <div class="topic-section">
+                                <div class="d-flex justify-content-end align-items-end gap-4">
 
-                                    <div class="filter-heading">
-                                        Select Topic
+                                    <!-- Details View -->
+                                    <div class="form-check mb-2">
+                                        <input type="checkbox" class="form-check-input"
+                                               checked="@IsDetailsView" title="Click to View Customer-wise Invoice Summary"
+                                               @onchange="OnDetailsViewChanged" />
+
+                                        <label class="form-check-label fw-bold">
+                                            OverAll Summary
+                                        </label>
                                     </div>
 
-                                    <InputRadioGroup TValue="string"
-                                                     Value="@SelectedType"
-                                                     ValueChanged="@OnPartyTypeChanged"
-                                                     ValueExpression="() => SelectedType">
+                                    <!-- Topic Section -->
+                                    <div class="topic-section">
 
-                                        <div class="radio-wrapper">
-
-                                            <label class="radio-item">
-                                                <InputRadio Value="@("Customer")" />
-                                                <span>Customer</span>
-                                            </label>
-
-                                            <label class="radio-item">
-                                                <InputRadio Value="@("Supplier")" />
-                                                <span>Supplier</span>
-                                            </label>
-
-                                            <label class="radio-item">
-                                                <InputRadio Value="@("Vendor")" />
-                                                <span>Vendor</span>
-                                            </label>
-
+                                        <div class="filter-heading">
+                                            Select Topic
                                         </div>
 
-                                    </InputRadioGroup>
+                                        <InputRadioGroup TValue="string"
+                                                         Value="@SelectedType"
+                                                         ValueChanged="@OnPartyTypeChanged"
+                                                         ValueExpression="() => SelectedType">
+
+                                            <div class="radio-wrapper">
+
+                                                <label class="radio-item">
+                                                    <InputRadio Value="@("Customer")" />
+                                                    <span>Customer</span>
+                                                </label>
+
+                                                <label class="radio-item">
+                                                    <InputRadio Value="@("Supplier")" />
+                                                    <span>Supplier</span>
+                                                </label>
+
+                                                <label class="radio-item">
+                                                    <InputRadio Value="@("Vendor")" />
+                                                    <span>Vendor</span>
+                                                </label>
+
+                                            </div>
+
+                                        </InputRadioGroup>
+
+                                    </div>
 
                                 </div>
 
@@ -488,7 +506,7 @@ else
                 </div>
 
 
-               
+
 
                 <!-- TABLE -->
 
@@ -501,7 +519,7 @@ else
                             Pending Statement List
                         </h5>
 
-                      
+
                         <button class="custom-print-btn"
                                 @onclick="OnPrintPendingTrack">
 
@@ -522,11 +540,11 @@ else
 
                                     <th>Sl No.</th>
                                     <th>PartyName</th>
-                                  @*   <th>Total Invoice Amount</th>
+                                    @*   <th>Total Invoice Amount</th>
                                     <th>Balance</th> *@
                                     <th class="text-end">Total Invoice Amount</th>
                                     <th class="text-end">Balance</th>
-                                    
+
                                 </tr>
 
                             </thead>
@@ -592,7 +610,7 @@ else
 
                         </div>
 
-                        
+
 
                         <div class="summary-card">
 
@@ -644,7 +662,7 @@ else
 
     private List<PendingStatementsVM> PendingStatementsList = new();
 
-    private string SelectedType { get; set; } 
+    private string SelectedType { get; set; }
 
     private bool isProcessing = false;
 
@@ -657,14 +675,16 @@ else
     private string? UserName;
     private int i = 0;
 
+    private bool IsDetailsView { get; set; } = false;
+
     private List<PageHeader.BreadcrumbItem> PendingStatementBreadcrumbs = new()
     {
         new PageHeader.BreadcrumbItem { Text = "Reports" },
         new PageHeader.BreadcrumbItem { Text = "Pending Report" },
         new PageHeader.BreadcrumbItem { Text = "Pending Statements", IsLast = true }
     };
-  
-    
+
+
     protected override async Task OnInitializedAsync()
     {
         try
@@ -702,10 +722,10 @@ else
         {
             isProcessing = false;
         }
-       
+
     }
 
- 
+
 
     private async Task OnPartyTypeChanged(string value)
     {
@@ -715,9 +735,7 @@ else
 
         try
         {
-            PendingStatementsList =
-                await PendingStatementsService
-                    .GetPendingStatements(SelectedType, FromDate, ToDate);
+            PendingStatementsList = await PendingStatementsService.GetPendingStatements(IsDetailsView, SelectedType, FromDate, ToDate);
         }
         catch (Exception ex)
         {
@@ -727,6 +745,13 @@ else
         {
             isProcessing = false;
         }
+    }
+
+    private async Task OnDetailsViewChanged(ChangeEventArgs e)
+    {
+        IsDetailsView = (bool)e.Value;
+
+        await OnPartyTypeChanged(SelectedType);
     }
 
     private async Task OnPrintPendingTrack()
@@ -742,19 +767,15 @@ else
                 return;
             }
 
-            string[] headers =
-            {
-                "Party Name",
-                "balance-amount",
-                "Grand Total"
-            };
+            string[] headers = { "Party Name", "Grand Total", "balance-amount" };
 
             var exportData = PendingStatementsList
                 .Select(x => new
                 {
                     x.PartyName,
-                    x.PendingBalance,
-                    x.Total
+                    x.Total,
+                    x.PendingBalance
+
                 })
                 .ToList();
 

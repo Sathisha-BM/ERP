@@ -918,7 +918,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                 var result = await (from e in _unitOfWork.MfgDcs.GetQueryable()
                                     join es in _unitOfWork.MfgDcSubs.GetQueryable()
                                         on e.DcId equals es.DcId
-                                    where e.CustId == custId && !e.DcTally && !e.DcCancel && es.BalQty > 0 && !es.ItemCancel && es.Remark.ToUpper() != "NV"
+                                    where e.CustId == custId && !e.DcTally && !e.DcCancel && es.BalQty > 0 && !es.ItemCancel && es.Remark.ToUpper() != "NV" && !e.DcShortClose
                                     select new
                                     {
                                         es.DcSubId,
@@ -1002,7 +1002,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                 var poLines = await (from e in _unitOfWork.MfgPos.GetQueryable()
                                      join es in _unitOfWork.MfgPoSubs.GetQueryable()
                                          on e.PoId equals es.PoId
-                                     where e.CustId == custId && !e.PoTally && !e.PoCancl && es.BalQty > 0 && !es.ItemCancel
+                                     where e.CustId == custId && !e.PoTally && !e.PoCancl && es.BalQty > 0 && !es.ItemCancel && !e.ShortClose
                                      select new
                                      {
                                          es.PoSubId,

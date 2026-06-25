@@ -27,6 +27,8 @@ namespace IQSMART.Shared.ViewModels.ReportViewModel.TaxDetailsReportViewModel
         public string? PONo { get; set; }
         public DateTime? PODate { get; set; }
 
+        public int? LineNo { get; set; }
+
         // ================= DC / GRN =================
         public string? RefDCNo { get; set; }
         public DateTime? RefDcDate { get; set; }

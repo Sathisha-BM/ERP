@@ -266,7 +266,7 @@ else
 
                                                     @if (EnquiryId > 0 &&
                                                         (EnquiryPurchaseVM.EnquiryPurchaseSubVMs == null ||
-                                                        !EnquiryPurchaseVM.EnquiryPurchaseSubVMs.Any(x => x.ItemCancel)))
+                                                        !EnquiryPurchaseVM.EnquiryPurchaseSubVMs.Any(x => x.ItemCancel)) && (CanCreate || CanEdit))
                                                     {
                                                         <!-- Cancel / Revert Button -->
                                                         <button type="button"
