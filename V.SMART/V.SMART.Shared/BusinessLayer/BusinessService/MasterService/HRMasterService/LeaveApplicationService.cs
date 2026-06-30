@@ -255,5 +255,14 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.HRMasterSer
 
             leaveApplication.TotalDays = (decimal)totalDays;
         }
+
+        public async Task<List<EmployeeLeaveBalance>> GetLeaveHistoryByStaffIdAsync(int employeeId)
+        {
+            return await _unitOfWork.EmployeeLeaveBalances
+                .GetQueryable()
+                .Where(x => x.EmployeeID == employeeId)
+                .ToListAsync();
+        }
+
     }
 }

@@ -1271,20 +1271,56 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
             }
         }
 
-        public async Task<List<MfgPoVM>> GetPendingPOsByCustomerAsync(int custId)
+        public async Task<List<MfgPoVM>> GetPendingPOsByCustomerAsync(int custId,string type)
         {
+            //27062026 commented
+            //try
+            //{
+            //    return await _unitOfWork.MfgPos.GetQueryable()
+            //       .Include(p => p.MfgPoSubs)
+            //       .Where(p => p.CustId == custId && !p.PoTally && !p.PoCancl
+            //                && p.MfgPoSubs.Any(ps => ps.RouteCardBalQty > 0 && !ps.ItemCancel))
+            //       .Select(p => new MfgPoVM
+            //       {
+            //           PoId = p.PoId,
+            //           PONo = $"{p.PONo}{p.Suffix}",
+            //       })
+            //       .ToListAsync();
+            //}
+            //catch (Exception ex)
+            //{
+            //    await _logs.LogDeveloperError(ex, $"Failed to GetPendingPOsByCustomerAsync");
+            //    throw;
+            //}
             try
             {
-                return await _unitOfWork.MfgPos.GetQueryable()
-                   .Include(p => p.MfgPoSubs)
-                   .Where(p => p.CustId == custId && !p.PoTally && !p.PoCancl
-                            && p.MfgPoSubs.Any(ps => ps.RouteCardBalQty > 0 && !ps.ItemCancel))
-                   .Select(p => new MfgPoVM
-                   {
-                       PoId = p.PoId,
-                       PONo = $"{p.PONo}{p.Suffix}",
-                   })
-                   .ToListAsync();
+                var query = _unitOfWork.MfgPos.GetQueryable()
+                    .Include(p => p.MfgPoSubs)
+                    .Where(p => p.CustId == custId
+                             && !p.PoTally
+                             && !p.PoCancl
+                             && p.MfgPoSubs.Any(ps => ps.RouteCardBalQty > 0 && !ps.ItemCancel));
+
+                // Apply filter based on type
+                if (!string.IsNullOrWhiteSpace(type))
+                {
+                    if (type.Equals("Sales", StringComparison.OrdinalIgnoreCase))
+                    {
+                        query = query.Where(p => p.MfgORLab == true);
+                    }
+                    else if (type.Equals("Labour", StringComparison.OrdinalIgnoreCase))
+                    {
+                        query = query.Where(p => p.MfgORLab == false);
+                    }
+                }
+
+                return await query
+                    .Select(p => new MfgPoVM
+                    {
+                        PoId = p.PoId,
+                        PONo = $"{p.PONo}{p.Suffix}"
+                    })
+                    .ToListAsync();
             }
             catch (Exception ex)
             {

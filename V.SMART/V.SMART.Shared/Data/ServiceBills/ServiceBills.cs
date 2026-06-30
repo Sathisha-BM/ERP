@@ -8,7 +8,7 @@ using System.Text;
 using System.Threading.Tasks;
 using V.SMART.Shared.Data.Master.Accounts;
 
-namespace IQSMART.Shared.Data.CashFlow.ServiceBills
+namespace V.SMART.Shared.Data.CashFlow.ServiceBills
 {
     public class ServiceBills
     {

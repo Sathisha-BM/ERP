@@ -1,14 +1,7 @@
 ﻿using AutoMapper;
 using DocumentFormat.OpenXml.Drawing.Charts;
 using DocumentFormat.OpenXml.Drawing.Diagrams;
-using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService;
-using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IAccountsService;
-using IQSMART.Shared.Data;
-using IQSMART.Shared.Data.AccountsModule;
-using IQSMART.Shared.Repository.IRepository;
 
-using IQSMART.Shared.ViewModels;
-using IQSMART.Shared.ViewModels.AccountsViewModel;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
@@ -16,14 +9,17 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IAccountsService;
 using V.SMART.Shared.Data;
+using V.SMART.Shared.Data.AccountsModule;
 using V.SMART.Shared.Data.Master.Company_Module;
 using V.SMART.Shared.Repository.IRepository;
 using V.SMART.Shared.Services;
+using V.SMART.Shared.ViewModels.AccountsViewModel;
 using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
 using static MudBlazor.Icons;
 
-namespace IQSMART.Shared.BusinessLayer.BusinessService.AccountsService
+namespace V.SMART.Shared.BusinessLayer.BusinessService.AccountsService
 {
     public class ReceiptsService : IReceiptsService
     {

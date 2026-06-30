@@ -173,10 +173,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InventoryService.StockAdd
 
         }
 
-        public async Task<List<StockPositionSummaryVM>> GetStockSummaryAsync(
-                                int storeId,
-                                int categoryCode,
-                                int itemId, bool IsDetailsView)
+        public async Task<List<StockPositionSummaryVM>> GetStockSummaryAsync( int storeId,int categoryCode,int itemId, bool IsDetailsView)
         {
             try
             {

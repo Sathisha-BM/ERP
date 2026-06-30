@@ -1,7 +1,6 @@
 ﻿@page "/itemList"
 
 
-
 @inherits BaseUserRightsComponent
 
 @inject ILoggingService LoggingService
@@ -67,6 +66,7 @@ else
 
             <PageHeader TitleText="Items List"
                         TitleIcon="bi bi-card-list"
+                        SearchedFields=@searchValues
                         Breadcrumbs="@itemBreadcrumbs" />
 
             <div class="card-body p-4">
@@ -484,6 +484,8 @@ else
     public string? cancelReason { get; set; }
 
 
+    public string searchValues = "";
+
     private int totalItems;
     private int pageSize { get; set; } = 10;
     private int totalPages => (int)Math.Ceiling((double)totalItems / pageSize);
@@ -498,6 +500,7 @@ else
 
     // Instant Search filter parameter
     [SupplyParameterFromQuery] public string? Filter { get; set; }
+
     private Dictionary<string, object>? SearchFilters { get; set; } = new();
 
     // Modal state
@@ -825,6 +828,7 @@ else
     {
         try
         {
+            searchValues = "";
             isProcessing = true;
             SearchFilters = new Dictionary<string, object>();
             await LoadItems();
@@ -976,6 +980,12 @@ else
     {
         try
         {
+            foreach (var key in filters)
+            {
+                searchValues = searchValues + key.Key + " : " + key.Value + ", ";
+            }
+            
+
             isProcessing = true;
             SearchFilters = filters;
             currentPage = 1;

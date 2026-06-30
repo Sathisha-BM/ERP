@@ -14,5 +14,6 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterS
         Task<(IEnumerable<Staff> Staffs, IEnumerable<LeaveType> LeaveTypes, IEnumerable<EmployeeLeaveBalance> EmployeeLeaveBalances, string LeaveApplicationNo)> GetFormDataAsync();
         Task<string> CreateOrUpdateLeaveApplicationAsync(LeaveApplication leaveApplication);
         void RecalculateTotalDays(LeaveApplication leaveApplication);
+        Task<List<EmployeeLeaveBalance>> GetLeaveHistoryByStaffIdAsync(int employeeId);
     }
 }

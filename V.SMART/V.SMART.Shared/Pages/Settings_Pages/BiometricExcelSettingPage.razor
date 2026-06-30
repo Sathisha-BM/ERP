@@ -1,0 +1,471 @@
+﻿@page "/biometric-Excel"
+
+@inherits BaseUserRightsComponent
+
+@inject NavigationManager _navigationManager
+@inject IJSRuntime _js
+@inject IBiometricExcelSettingService _biometricExcelSetService
+@inject ILoggingService _logs
+
+@if (isProcessing)
+{
+    <div class="position-fixed top-50 start-50 translate-middle d-flex align-items-center justify-content-center"
+         style="width: 100vw; height: 100vh; background-color: rgba(255,255,255,0.5); z-index: 1050;">
+        <img src="/_content/IQSMART.Shared/images/loading.gif" alt="Loading..." />
+    </div>
+}
+else if (!CanView)
+{
+    <RedirectToLogin />
+}
+else
+{
+    <div class="container-fluid px-4 mt-4">
+
+        <div class="card shadow-sm">
+
+            @* <div class="card-header text-black style="background:#902214;">
+                <h5 class="mb-0">
+                    <i class="bi bi-person-workspace me-2"></i>
+                    HR Master Settings
+                </h5>
+            </div> *@
+            <div class="card-header text-white" style="background-color:#902214;">
+                <h5 class="mb-0">
+                    <i class="bi bi-person-workspace me-2"></i>
+                    Biometric Excel Upload Settings
+                </h5>
+            </div>
+
+            <div class="card-body">
+
+                <EditForm Model="BiometricExcelSets" OnValidSubmit="SaveBiometricExcelSet">
+                    <ObjectGraphDataAnnotationsValidator />
+                    <ValidationSummary />
+
+                    <div class="col-12 col-lg-6 mb-2">
+                        <div class="card h-100 shadow-sm">
+
+                            <div class="card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
+                                <span class="fw-bold fs-6">Biometric Excel Upload Settings</span>
+                            </div>
+                            <div class="card-body p-3">
+                                <div class="row mb-1">
+                                    <div class="col-sm-4"></div>
+
+                                    <div class="col-sm-4 text-center">
+                                        <small>Header Names/Col</small>
+                                    </div>
+                                    <div class="col-sm-2 text-center">
+                                        <small>Index</small>
+                                    </div>
+                                    <div class="col-sm-2"></div>
+                                </div>
+
+                                <div class="mb-2 row">
+                                    <label class="col-6 col-sm-4 col-form-label pt-1 text-dark">
+                                        <small>Status</small>
+                                    </label>
+                                    <div class="col-6 col-sm-4">
+                                        <InputText class="form-control form-control-sm rounded-3 w-100"
+                                                   @bind-Value="BiometricExcelSets.StatusName" />
+                                    </div>
+                                    <div class="col-6 col-sm-2">
+                                        @* <input type="text" class="form-control form-control-sm rounded-3 w-100" value="" /> *@
+                                        <InputNumber TValue="int"
+                                                     class="form-control form-control-sm rounded-3 w-100"
+                                                     @bind-Value="@BiometricExcelSets.StatusNameIndexFromInTime" />
+                                    </div>
+                                    <label class="col-6 col-sm-2 col-form-label pt-1 text-dark">
+                                        <small>Row</small>
+                                    </label>
+                                </div>
+
+                                <div class="mb-2 row">
+                                    <label class="col-6 col-sm-4 col-form-label pt-1 text-dark">
+                                        <small>InTime (Base Reference Point)</small>
+                                    </label>
+                                    <div class="col-6 col-sm-4">
+                                        @* <input type="text" class="form-control form-scontrol-sm rounded-3 w-100" value="" /> *@
+                                        <InputText class="form-control form-control-sm rounded-3 w-100"
+                                                   @bind-Value="@BiometricExcelSets.InTimeName" />
+                                    </div>
+                                    <div class="col-6 col-sm-2">
+                                        @* <input type="text" class="form-control form-control-sm rounded-3 w-100" value="" /> *@
+                                        <InputNumber TValue="int"
+                                                     class="form-control form-control-sm rounded-3 w-100"
+                                                     @bind-Value="@BiometricExcelSets.InTimeNameStartRow" />
+                                    </div>
+                                    <label class="col-6 col-sm-2 col-form-label pt-1 text-dark">
+                                        <small>Row</small>
+                                    </label>
+                                </div>
+
+                                <div class="mb-2 row">
+                                    <label class="col-6 col-sm-4 col-form-label pt-1 text-dark">
+                                        <small>OutTime</small>
+                                    </label>
+                                    <div class="col-6 col-sm-4">
+                                        @* <input type="text" class="form-control form-control-sm rounded-3 w-100" value="" /> *@
+                                        <InputText class="form-control form-control-sm rounded-3 w-100"
+                                                   @bind-Value="@BiometricExcelSets.OutTimeName" />
+                                    </div>
+                                    <div class="col-6 col-sm-2">
+                                        @* <input type="text" class="form-control form-control-sm rounded-3 w-100" value="" /> *@
+                                        <InputNumber TValue="int"
+                                                     class="form-control form-control-sm rounded-3 w-100"
+                                                     @bind-Value="@BiometricExcelSets.OutTimeIndexFromInTime" />
+                                    </div>
+                                    <label class="col-6 col-sm-2 col-form-label pt-1 text-dark">
+                                        <small>Row</small>
+                                    </label>
+                                </div>
+
+                                <div class="mb-2 row">
+                                    <label class="col-6 col-sm-4 col-form-label pt-1 text-dark">
+                                        <small>Total hrs/Duration</small>
+                                    </label>
+                                    <div class="col-6 col-sm-4">
+                                        @* <input type="text" class="form-control form-control-sm rounded-3 w-100" value="" /> *@
+                                        <InputText class="form-control form-control-sm rounded-3 w-100"
+                                                   @bind-Value="@BiometricExcelSets.TotalWorkedHrs" />
+                                    </div>
+                                    <div class="col-6 col-sm-2">
+                                        @* <input type="text" class="form-control form-control-sm rounded-3 w-100" value="" /> *@
+                                        <InputNumber TValue="int"
+                                                     class="form-control form-control-sm rounded-3 w-100"
+                                                     @bind-Value="@BiometricExcelSets.TotalWorkHrsIndexFromInTime" />
+                                    </div>
+                                    <label class="col-6 col-sm-2 col-form-label pt-1 text-dark">
+                                        <small>Row</small>
+                                    </label>
+                                </div>
+
+                                <div class="mb-2 row">
+                                    <label class="col-6 col-sm-4 col-form-label pt-1 text-dark">
+                                        <small>Header Start Col</small>
+                                    </label>
+                                    <div class="col-6 col-sm-4">
+                                        @* <input type="text" class="form-control form-control-sm rounded-3 w-100" value="" /> *@
+                                        <InputNumber TValue="int"
+                                                     class="form-control form-control-sm rounded-3 w-100"
+                                                     @bind-Value="@BiometricExcelSets.HeaderInTimeStartCol" />
+                                    </div>
+                                </div>
+
+                                <div class="mb-2 row">
+                                    <label class="col-6 col-sm-4 col-form-label pt-1 text-dark">
+                                        <small>Employee Code/Id</small>
+                                    </label>
+                                    <div class="col-6 col-sm-4">
+                                        @* <input type="text" class="form-control form-control-sm rounded-3 w-100" value="" /> *@
+                                        <InputNumber class="form-control form-control-sm rounded-3 w-100"
+                                                     @bind-Value="@BiometricExcelSets.EmpCodeIndexFromInTime" />
+                                    </div>
+                                    <div class="col-6 col-sm-2">
+                                        @*  <input type="text" class="form-control form-control-sm rounded-3 w-100" value="" /> *@
+                                        <InputNumber TValue="int"
+                                                     class="form-control form-control-sm rounded-3 w-100"
+                                                     @bind-Value="@BiometricExcelSets.EmpIdColIndex" />
+                                    </div>
+                                    <label class="col-6 col-sm-2 col-form-label pt-1 text-dark">
+                                        <small>Row</small>
+                                    </label>
+                                </div>
+
+                                <div class="mb-2 row">
+                                    <label class="col-6 col-sm-4 col-form-label pt-1 text-dark">
+                                        <small>InTime Data Start Col</small>
+                                    </label>
+                                    <div class="col-6 col-sm-4">
+                                        @* <input type="text" class="form-control form-control-sm rounded-3 w-100" value="" /> *@
+                                        <InputNumber TValue="int"
+                                                     class="form-control form-control-sm rounded-3 w-100"
+                                                     @bind-Value="@BiometricExcelSets.InTimeDataStartCol" />
+                                    </div>
+                                    <label class="col-6 col-sm-4 col-form-label pt-1 text-dark">
+                                        <small>Special Char Afr EmpID</small>
+                                    </label>
+                                </div>
+
+                                <div class="mb-2 row">
+                                    <label class="col-6 col-sm-4 col-form-label pt-1 text-dark">
+                                        <small>Prefix Bfr EmpID</small>
+                                    </label>
+                                    <div class="col-6 col-sm-4">
+                                        @* <input type="text" class="form-control form-control-sm rounded-3 w-100" value="" /> *@
+                                        <InputText class="form-control form-control-sm rounded-3 w-100"
+                                                   @bind-Value="@BiometricExcelSets.PrefixBfrID" />
+                                    </div>
+                                    <div class="col-6 col-sm-2">
+                                        @* <input type="text" class="form-control form-control-sm rounded-3 w-100" value="" /> *@
+                                        <InputText class="form-control form-control-sm rounded-3 w-100"
+                                                   @bind-Value="@BiometricExcelSets.SplCharAfterID" />
+                                    </div>
+                                </div>
+
+                                <div class="mb-2 row">
+                                    <label class="col-6 col-sm-4 col-form-label pt-1 text-dark">
+                                        <small>OT</small>
+                                    </label>
+                                    <div class="col-6 col-sm-4">
+                                        @* <input type="text" class="form-control form-control-sm rounded-3 w-100" value="" /> *@
+                                        <InputText class="form-control form-control-sm rounded-3 rounded-3 w-100"
+                                                   @bind-Value="@BiometricExcelSets.OTName" />
+                                    </div>
+                                    <div class="col-6 col-sm-2">
+                                        @* <input type="text" class="form-control form-control-sm rounded-3 w-100" value="" /> *@
+                                        <InputNumber TValue="int"
+                                                     class="form-control form-control-sm rounded-3 w-100"
+                                                     @bind-Value="@BiometricExcelSets.OTNameIndexFromInTime" />
+                                    </div>
+                                </div>
+
+                                <div class="row mb-2">
+                                    <h6 class="fw-bold text-primary mb-2">Status Name References</h6>
+                                    <!-- P -->
+                                    <div class="col-12 col-sm-4 d-flex align-items-center mb-2">
+                                        <label class="col-4 col-form-label pt-1 text-dark">
+                                            <small>P =></small>
+                                        </label>
+                                        <div class="col-8">
+                                            @* <input type="text" class="form-control form-control-sm rounded-3" /> *@
+                                            <InputText class="form-control form-control-sm rounded-3 rounded-3 w-100"
+                                                       @bind-Value="@BiometricExcelSets.P1" />
+                                        </div>
+                                    </div>
+
+                                    <!-- P -->
+                                    <div class="col-12 col-sm-4 d-flex align-items-center mb-2">
+                                        <label class="col-4 col-form-label pt-1 text-dark">
+                                            <small>P =></small>
+                                        </label>
+                                        <div class="col-8">
+                                            @* <input type="text" class="form-control form-control-sm rounded-3" /> *@
+                                            <InputText class="form-control form-control-sm rounded-3 w-100"
+                                                       @bind-Value="@BiometricExcelSets.P2" />
+                                        </div>
+                                    </div>
+
+                                    <!-- L -->
+                                    <div class="col-12 col-sm-4 d-flex align-items-center mb-2">
+                                        <label class="col-4 col-form-label pt-1 text-dark">
+                                            <small>L =></small>
+                                        </label>
+                                        <div class="col-8">
+                                            @* <input type="text" class="form-control form-control-sm rounded-3" /> *@
+                                            <InputText class="form-control form-control-sm rounded-3 w-100"
+                                                       @bind-Value="@BiometricExcelSets.L" />
+                                        </div>
+                                    </div>
+
+                                    <!-- H -->
+                                    <div class="col-12 col-sm-4 d-flex align-items-center mb-2">
+                                        <label class="col-4 col-form-label pt-1 text-dark">
+                                            <small>H =></small>
+                                        </label>
+                                        <div class="col-8">
+                                            @* <input type="text" class="form-control form-control-sm rounded-3" /> *@
+                                            <InputText class="form-control form-control-sm rounded-3 w-100"
+                                                       @bind-Value="@BiometricExcelSets.H" />
+                                        </div>
+                                    </div>
+
+                                    <!-- N -->
+                                    <div class="col-12 col-sm-4 d-flex align-items-center mb-2">
+                                        <label class="col-4 col-form-label pt-1 text-dark">
+                                            <small>N =></small>
+                                        </label>
+                                        <div class="col-8">
+                                            @* <input type="text" class="form-control form-control-sm rounded-3" /> *@
+                                            <InputText class="form-control form-control-sm rounded-3 w-100"
+                                                       @bind-Value="@BiometricExcelSets.N" />
+                                        </div>
+                                    </div>
+
+                                    <!-- A -->
+                                    <div class="col-12 col-sm-4 d-flex align-items-center mb-2">
+                                        <label class="col-4 col-form-label pt-1 text-dark">
+                                            <small>A =></small>
+                                        </label>
+                                        <div class="col-8">
+                                            @* <input type="text" class="form-control form-control-sm rounded-3" /> *@
+                                            <InputText class="form-control form-control-sm rounded-3 w-100"
+                                                       @bind-Value="@BiometricExcelSets.A" />
+                                        </div>
+                                    </div>
+
+                                    <!-- W -->
+                                    <div class="col-12 col-sm-4 d-flex align-items-center mb-2">
+                                        <label class="col-4 col-form-label pt-1 text-dark">
+                                            <small>W =></small>
+                                        </label>
+                                        <div class="col-8">
+                                            @* <input type="text" class="form-control form-control-sm rounded-3" /> *@
+                                            <InputText class="form-control form-control-sm rounded-3 w-100"
+                                                       @bind-Value="@BiometricExcelSets.W1" />
+                                        </div>
+                                    </div>
+
+                                    <!-- M -->
+                                    <div class="col-12 col-sm-4 d-flex align-items-center mb-2">
+                                        <label class="col-4 col-form-label pt-1 text-dark">
+                                            <small>M =></small>
+                                        </label>
+                                        <div class="col-8">
+                                            @* <input type="text" class="form-control form-control-sm rounded-3" /> *@
+                                            <InputText class="form-control form-control-sm rounded-3 w-100"
+                                                       @bind-Value="@BiometricExcelSets.M1" />
+                                        </div>
+                                    </div>
+
+                                    <!-- M -->
+                                    <div class="col-12 col-sm-4 d-flex align-items-center mb-2">
+                                        <label class="col-4 col-form-label pt-1 text-dark">
+                                            <small>M =></small>
+                                        </label>
+                                        <div class="col-8">
+                                            @* <input type="text" class="form-control form-control-sm rounded-3" /> *@
+                                            <InputText class="form-control form-control-sm rounded-3 w-100"
+                                                       @bind-Value="@BiometricExcelSets.M2" />
+                                        </div>
+                                    </div>
+
+                                </div>
+
+                                <table class="table table-sm table-bordered mb-0 small">
+                                    <tbody>
+                                        <tr><td class="text-center fw-bold">A</td><td>Absent</td><td class="text-center fw-bold">P</td><td>Present</td></tr>
+                                        <tr><td class="text-center fw-bold">L</td><td>Leave</td><td class="text-center fw-bold">N</td><td>Half-Day Absent</td></tr>
+                                        <tr><td class="text-center fw-bold">H</td><td>Holiday</td><td class="text-center fw-bold">M</td><td>Half-Day Leave</td></tr>
+                                        <tr><td class="text-center fw-bold">W</td><td>Week Off</td><td class="text-center fw-bold">O</td><td>On Duty</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+
+                        </div>
+                    </div>
+                    <!-- Action Buttons -->
+                    <div class="row mt-3">
+
+                        <div class="col-md-3">
+                            <button type="submit"
+                                    class="btn btn-primary w-100"
+                                    disabled="@isProcessing">
+                                <i class="bi bi-save me-1"></i>
+                                Save
+                            </button>
+                        </div>
+                        <div class="col-md-3">
+                            <button type="button">
+                                <a href="/generalSettings" class="btn btn-outline-secondary">
+                                    <i class="bi bi-arrow-left me-1"></i> Back To List
+                                </a>
+                            </button>
+                        </div>
+                    </div>
+
+                </EditForm>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    protected override string ScreenName => "Biometric Excel Set";
+
+    private bool isProcessing = true;
+    private string searchText = string.Empty;
+
+    private List<PageHeader.BreadcrumbItem> biometricExcelBreadcrumbs = new()
+    {
+        new() { Text = "Master" },
+        new() { Text = "General settings" },
+        new() { Text = "Biometric Excel Set", IsLast = true }
+    };
+
+    private BiometricExcelSetting BiometricExcelSets { get; set; } = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadRightsAsync();
+        if (!CanView)
+        {
+            _navigationManager.NavigateTo("/access-denied");
+            return;
+        }
+
+        await LoadBiometricExcelSets();
+
+        isProcessing = false;
+    }
+
+
+    private async Task SaveBiometricExcelSet()
+    {
+        try
+        {
+            isProcessing = true;
+
+            await _biometricExcelSetService.SaveBiometricExcelSetsAsync(BiometricExcelSets);
+            await _js.ToastrSuccess("HR Master updated successfully.");
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(ex, "Error while saving hr master");
+            await _js.ToastrError("Failed to save hr master.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task LoadBiometricExcelSets()
+    {
+        try
+        {
+            BiometricExcelSets = await _biometricExcelSetService.GetBiometricExcelSetAsync();
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(ex, "Error while loading HR master settings");
+        }
+    }
+
+    private async Task LoadExistingSetting(int Id)
+    {
+        try
+        {
+            BiometricExcelSets =
+                await _biometricExcelSetService.GetBESByIdAsync(Id)
+                ?? new BiometricExcelSetting();
+        }
+        catch (Exception ex)
+        {
+            await _js.ToastrError("Failed to load existing Biometric Excel Setting.");
+        }
+    }
+
+    private async Task UpsertBiometricExcel()
+    {
+        if (isProcessing) return;
+
+        isProcessing = true;
+        try
+        {
+            await _biometricExcelSetService.SaveAsync(BiometricExcelSets);
+
+            await _js.ToastrSuccess("Record updated successfully.");
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(ex, "UpsertBiometricExcel");
+            await _js.ToastrError("Error saving biometric excel settings.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+}

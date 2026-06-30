@@ -182,6 +182,7 @@ else
 
     private bool isProcessing = true;
     private int selectedScreenId;
+   
 
     private string? parentScreenName;
     private List<Screens> screens = new();
@@ -990,8 +991,13 @@ else
             foreach (var f in DynamicFields)
             {
                 var val = f.GetValueAsString();
+
                 if (!string.IsNullOrWhiteSpace(val))
+                {
                     filterDict[f.Key] = val;
+
+                }
+                
             }
 
             var selected = screens.FirstOrDefault(x => x.ScreenCode == selectedScreenId);
@@ -1005,6 +1011,8 @@ else
                 var s when s.Contains("User Level Authorization", StringComparison.OrdinalIgnoreCase) => "userLevelAuthorization",
 
                 //Inventory
+                var s when s.Contains("Item", StringComparison.OrdinalIgnoreCase) => "itemList",
+
                 var s when s.Contains("Store", StringComparison.OrdinalIgnoreCase) => "stores",
                 var s when s.Contains("HSN Master", StringComparison.OrdinalIgnoreCase) => "hsnMaster",
                 var s when s.Contains("BOM", StringComparison.OrdinalIgnoreCase) => "bomList",

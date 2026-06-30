@@ -16,7 +16,8 @@ using System.Text;
 using System.Threading.Tasks;
 using V.SMART.Shared.ViewModels.ReportViewModel.LabourStatusVM;
 using V.SMART.Shared.Data.Master.Inventory;
-using IQSMART.Shared.ViewModels.AccountsViewModel;
+
+using V.SMART.Shared.ViewModels.AccountsViewModel;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourServices
 {

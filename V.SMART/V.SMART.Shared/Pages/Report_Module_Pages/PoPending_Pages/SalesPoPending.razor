@@ -1,8 +1,8 @@
 ﻿@page "/SalesPoPending"
 @rendermode InteractiveServer
 
-@using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService
-@using IQSMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel
+@using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService
+@using V.SMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel
 
 
 @inherits BaseUserRightsComponent
@@ -283,6 +283,41 @@ else
                                                                     .Sum(x => x.BalanceAmount)
                                                                     .ToString("0.00"))
 
+                                </td>
+
+                                <td class="text-end text-danger fw-bold">
+
+                                    @(FilteredPoPendingDetails
+                                                                    .Sum(x => x.BalQty)
+                                                                    .ToString("0.00"))
+
+                                </td>
+
+                                <td class="text-end text-danger fw-bold">
+
+                                    @(FilteredPoPendingDetails
+                                                                    .Sum(x => x.StockQty)
+                                                                    .ToString("0.00"))
+
+                                </td>
+
+                                <td></td>
+
+                                <td class="text-end text-danger fw-bold">
+
+                                    @(FilteredPoPendingDetails
+                                                                    .Sum(x => x.ROL)
+                                                                    .ToString("0.00"))
+
+                                </td>
+
+
+                                <td class="text-end text-danger fw-bold">
+
+                                    @(FilteredPoPendingDetails
+                                                                    .Sum(x => x.MOL)
+                                                                    .ToString("0.00"))
+
                             </td>
 
                                     <td colspan="6"></td>
@@ -368,14 +403,28 @@ else
 
     protected override async Task OnInitializedAsync()
     {
-        await LoadRightsAsync();
-
-        if (!CanView)
+        try
         {
-            _navigation.NavigateTo("/access-denied");
-            return;
+            isProcessing = true;
+
+            await LoadRightsAsync();
+
+            if (!CanView)
+            {
+                _navigation.NavigateTo("/access-denied");
+                return;
+            }
+            await LoadCombo();
         }
-        await LoadCombo();
+        catch (Exception)
+        {
+
+            throw;
+        }
+        finally
+        {
+            isProcessing = false;
+        }
     }
 
     bool IsPurchase

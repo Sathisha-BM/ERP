@@ -1,8 +1,4 @@
-﻿using IQSMART.Shared.Data;
-using IQSMART.Shared.Data.AccountsModule;
-
-
-using IQSMART.Shared.Repository.IRepository.IAccountRepository.IPaymentsRepository;
+﻿
 
 
 using System;
@@ -11,10 +7,12 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using V.SMART.Shared.Data;
+using V.SMART.Shared.Data.AccountsModule;
 using V.SMART.Shared.Repository;
+using V.SMART.Shared.Repository.IRepository.IAccountRepository.IPaymentsRepository;
 using V.SMART.Shared.Services;
 
-namespace IQSMART.Shared.Repository.AccountsRepository
+namespace V.SMART.Shared.Repository.AccountsRepository
 {
     #region payment
     internal class PaymentsSubRepository : Repository<PaymentsSub>, IPaymentsSubRepository

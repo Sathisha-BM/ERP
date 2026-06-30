@@ -8,7 +8,7 @@ using System.Text;
 using System.Threading.Tasks;
 using V.SMART.Shared.Utility_Constants;
 
-namespace IQSMART.Shared.ViewModels.OutSourcingViewModel.DebitNote_VM
+namespace V.SMART.Shared.ViewModels.OutSourcingViewModel.DebitNote_VM
 {
     public class DebitNoteVM: ICalculationDocument
     {

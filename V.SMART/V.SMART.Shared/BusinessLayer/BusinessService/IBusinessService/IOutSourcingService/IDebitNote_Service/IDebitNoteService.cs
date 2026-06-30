@@ -1,8 +1,5 @@
 ﻿
-using IQSMART.Shared.Data.OutSourcing.Debit_Note;
-using IQSMART.Shared.ViewModels;
 
-using IQSMART.Shared.ViewModels.OutSourcingViewModel.DebitNote_VM;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -11,12 +8,14 @@ using System.Threading.Tasks;
 using V.SMART.Shared.Data.Master.Accounts;
 using V.SMART.Shared.Data.Master.Company_Module;
 using V.SMART.Shared.Data.Master.General_Module;
+using V.SMART.Shared.Data.OutSourcing.Debit_Note;
 using V.SMART.Shared.ViewModels;
 using V.SMART.Shared.ViewModels.MasterViewModel.AccountsViewModel;
 using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
+using V.SMART.Shared.ViewModels.OutSourcingViewModel.DebitNote_VM;
 using V.SMART.Shared.ViewModels.ReportViewModel.DebitNoteListViewModel;
 
-namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IDebitNote_Service
+namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IDebitNote_Service
 {
     public interface IDebitNoteService
     {

@@ -488,7 +488,7 @@ else
         }
         catch (Exception ex)
         {
-            await JS.InvokeVoidAsync("alert", ex.Message);
+            await JS.ToastrWarning(ex.Message);
         }
         finally
         {

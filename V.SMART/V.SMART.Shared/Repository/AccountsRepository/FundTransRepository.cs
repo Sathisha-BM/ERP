@@ -1,9 +1,5 @@
 ﻿using DocumentFormat.OpenXml.Spreadsheet;
-using IQSMART.Shared.Data;
-using IQSMART.Shared.Data.AccountsModule;
 
-using IQSMART.Shared.Repository.IRepository.IAccountRepository.IPaymentsRepository;
-using IQSMART.Shared.ViewModels.AccountsViewModel;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
@@ -11,10 +7,13 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using V.SMART.Shared.Data;
+using V.SMART.Shared.Data.AccountsModule;
 using V.SMART.Shared.Repository;
+using V.SMART.Shared.Repository.IRepository.IAccountRepository.IPaymentsRepository;
 using V.SMART.Shared.Services;
+using V.SMART.Shared.ViewModels.AccountsViewModel;
 
-namespace IQSMART.Shared.Repository.AccountsRepository
+namespace V.SMART.Shared.Repository.AccountsRepository
 {
     public class FundTransRepository : Repository<FundTrans>, IFundTransRepository
     {

@@ -1,11 +1,12 @@
-﻿using IQSMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel;
+﻿
 using System;
 using System.Collections.Generic;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using IQSMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel;
 
-namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService
+using V.SMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel;
+
+namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService
 {
     public interface IPoPendingServices
     {

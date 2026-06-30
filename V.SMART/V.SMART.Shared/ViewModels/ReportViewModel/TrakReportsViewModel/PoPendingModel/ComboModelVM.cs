@@ -4,7 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace IQSMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel
+namespace V.SMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel
 {
     public class ComboModelVM
     {

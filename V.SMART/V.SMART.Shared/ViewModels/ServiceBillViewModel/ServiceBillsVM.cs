@@ -8,7 +8,7 @@ using System.Text;
 using System.Threading.Tasks;
 using V.SMART.Shared.Utility_Constants;
 
-namespace IQSMART.Shared.ViewModels.CashFlowViewModel.ServiceBillViewModel
+namespace V.SMART.Shared.ViewModels.CashFlowViewModel.ServiceBillViewModel
 {
     public class ServiceBillsVM : ICalculationDocument
     {

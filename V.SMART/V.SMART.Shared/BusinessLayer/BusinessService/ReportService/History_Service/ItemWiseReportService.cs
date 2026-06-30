@@ -1,14 +1,11 @@
-﻿using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService;
-using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService;
-using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService;
-using IQSMART.Shared.ViewModels;
-using IQSMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel;
+﻿
 using Microsoft.Data.SqlClient;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService;
 using V.SMART.Shared.ViewModels;
+using V.SMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel;
 
-namespace IQSMART.Shared.BusinessLayer.BusinessService.ReportService.TrackReportService
+namespace V.SMART.Shared.BusinessLayer.BusinessService.ReportService.TrackReportService
 {
     public class ItemWiseReportService : IItemWiseReportService
     {

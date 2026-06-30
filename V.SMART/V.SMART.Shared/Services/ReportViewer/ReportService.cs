@@ -12,6 +12,7 @@ using System.Drawing;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISettingsService;
 
 namespace V.SMART.Shared.Services.ReportViewer
 {
@@ -21,13 +22,15 @@ namespace V.SMART.Shared.Services.ReportViewer
         private readonly ILoggingService _logger;
         private readonly ITenantProvider _tenantProvider;
         private readonly ICommonService _commonService;
+        private readonly ISalaryHeadPrintSettingService _salaryHeadPrintSettingService;
 
-        public ReportService(ITenantProvider tenantProvider,ICommonService common, IPathProvider pathProvider,ILoggingService logger)
+
+        public ReportService(ITenantProvider tenantProvider,ICommonService common, IPathProvider pathProvider,ILoggingService logger, ISalaryHeadPrintSettingService salaryHeadPrintSettingService)
         {
             _tenantProvider = tenantProvider ?? throw new ArgumentNullException(nameof(tenantProvider));
             _commonService = common ?? throw new ArgumentNullException(nameof(common));
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
-
+            _salaryHeadPrintSettingService = salaryHeadPrintSettingService;
             // ✅ IMPORTANT: Assign report folder
             _reportFolder = pathProvider?.GetReportTemplatePath()
                 ?? throw new ArgumentNullException(nameof(pathProvider));
@@ -160,6 +163,110 @@ namespace V.SMART.Shared.Services.ReportViewer
             }
         }
 
+
+
+        public async Task<byte[]> GenerateSalarySlipReport(int id, string fileName, string parameter, bool cancel, string screenName, string procedureName)
+        {
+            try
+            {
+                var tenant = _tenantProvider.GetCurrentTenant();
+
+                if (tenant == null || string.IsNullOrWhiteSpace(tenant.ConnectionString))
+                    throw new InvalidOperationException("Tenant connection is not configured.");
+
+                string tenantFolder = tenant.Hostname ?? "default";
+
+                string frxFile = Path.Combine(_reportFolder, tenantFolder, fileName);
+
+                if (!File.Exists(frxFile))
+                {
+                    frxFile = Path.Combine(_reportFolder, "default", fileName);
+
+                    if (!File.Exists(frxFile))
+                        throw new Exception($"Report {fileName} not found.");
+                }
+
+                RegisteredObjects.AddConnection(typeof(MsSqlDataConnection));
+
+                using Report report = new Report();
+
+                report.Load(frxFile);
+
+                report.Dictionary.Connections[0].ConnectionString =
+                    tenant.ConnectionString;
+
+                var dsCompany =
+                    report.GetDataSource("Sp_Print_CompanyDetails") as TableDataSource;
+
+                dsCompany.SelectCommand = "Sp_Print_CompanyDetails";
+
+                var dsMain =
+                    report.GetDataSource(procedureName) as TableDataSource;
+
+                dsMain.SelectCommand = procedureName;
+
+                dsMain.Parameters.Clear();
+
+                dsMain.Parameters.Add(new CommandParameter()
+                {
+                    Name = $"@{parameter}",
+                    DataType = (int)DbType.String,
+                    Value = id.ToString()
+                });
+
+                //--------------------------------------------------
+                // SALARY HEAD SETTINGS
+                //--------------------------------------------------
+
+                var salaryHeads =
+                    await _salaryHeadPrintSettingService
+                        .GetAllSalaryPrintHeadSettingsAsync();
+
+                foreach (var item in salaryHeads)
+                {
+                    string fieldName = item.FieldName.Replace(" ", "").Replace(".", "").Replace("-", "");
+
+                    // Label Object
+                    var lbl =
+                        report.FindObject("txt" + fieldName)
+                        as FastReport.TextObject;
+
+                    if (lbl != null)
+                    {
+                        lbl.Text = item.PrintName;
+                        lbl.Visible = item.IsPrint;
+                    }
+
+                    // Amount Object
+                    var amt =
+                        report.FindObject("txtAmt" + fieldName)
+                        as FastReport.TextObject;
+
+                    if (amt != null)
+                    {
+                        amt.Visible = item.IsPrint;
+                    }
+                }
+
+                //--------------------------------------------------
+
+                report.Prepare();
+
+                using MemoryStream ms = new();
+
+                report.Export(new PDFSimpleExport(), ms);
+
+                return ms.ToArray();
+            }
+            catch (Exception ex)
+            {
+                await _logger.LogDeveloperError(
+                    ex,
+                    "Error in GenerateSalarySlipReport()");
+
+                throw;
+            }
+        }
 
 
     }

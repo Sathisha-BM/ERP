@@ -87,8 +87,27 @@
 
                 </ol>
 
-            </nav>
+               @*  <span>@SearchedFields</span> *@
 
+            </nav>
+            <div class="d-flex align-items-center">
+
+                <h5 class="mb-0 fw-bold">
+
+                    <span class="badge bg-success-subtle text-success fs-6 text-wrap">
+
+                        @if (!string.IsNullOrEmpty(SearchedFields))
+                        {
+                            <i class="@SearchedFields me-2"></i>
+                        }
+
+                        @SearchedFields
+
+                    </span>
+
+                </h5>
+
+            </div>
             <!-- TITLE -->
             <div class="d-flex align-items-center">
 
@@ -136,6 +155,9 @@
 
     [Parameter]
     public string TitleIcon { get; set; } = "bi bi-clock";
+
+    [Parameter]
+    public string SearchedFields { get; set; } = "";
 
     public class BreadcrumbItem
     {

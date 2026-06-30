@@ -46,6 +46,10 @@ namespace V.SMART.Shared.ViewModels.InventoryViewModel.StockAddVM
         public int AttachmentCount { get; set; }
         public string? CustomerNames { get; set; }
 
+        public string? Make { get; set; }
+
+       
+
         public Dictionary<int, decimal> StoreQty { get; set; } = new();
         public Dictionary<int, decimal> StoreValue { get; set; } = new();
     }

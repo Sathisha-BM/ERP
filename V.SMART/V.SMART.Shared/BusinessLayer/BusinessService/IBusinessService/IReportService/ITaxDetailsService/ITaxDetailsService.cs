@@ -1,7 +1,4 @@
 ﻿
-using IQSMART.Shared.ViewModels;
-
-using IQSMART.Shared.ViewModels.ReportViewModel.TaxDetailsReportViewModel;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -10,8 +7,9 @@ using System.Threading.Tasks;
 using V.SMART.Shared.Data.Master.General;
 using V.SMART.Shared.ViewModels;
 using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
+using V.SMART.Shared.ViewModels.ReportViewModel.TaxDetailsReportViewModel;
 
-namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITaxDetailsReportService
+namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITaxDetailsReportService
 {
     public interface ITaxDetailsService
     {

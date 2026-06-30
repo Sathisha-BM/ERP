@@ -74,6 +74,10 @@ namespace V.SMART.Shared.Data.SalesAndLabour_Module.SalesQuotation
         public string? PayTerms { get; set; }
         public string? DeliveryTems { get; set; }
 
+        public int? RevisionQuoteNo { get; set; }
+        public bool IsRevisionNo { get; set; } = false;
+        public int? RefRevisionQuoteId { get; set; }
+
 
         // Calculation fields
         [Precision(18, 4)]

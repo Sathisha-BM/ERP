@@ -10,6 +10,6 @@ namespace V.SMART.Shared.Repository.IRepository.ISalesAndLabourRepository.ISales
 {
     public interface IMfgPoRepository : IRepository<MfgPo>
     {
-        
+        Task ReloadAsync(MfgPo entity);
     }
 }

@@ -90,7 +90,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ReportService.GSTITC
             ).ToListAsync();
 
             }
-            catch (Exception)
+            catch (Exception ex)
             {
 
                 throw;

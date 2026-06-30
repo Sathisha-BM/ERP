@@ -1,21 +1,19 @@
-﻿using IQSMART.Shared.Data.CashFlow.ServiceBills;
-
-using IQSMART.Shared.ViewModels;
-using IQSMART.Shared.ViewModels.CashFlowViewModel.ServiceBillViewModel;
-
+﻿
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.Data.CashFlow.ServiceBills;
 using V.SMART.Shared.Data.Master.Accounts;
 using V.SMART.Shared.Data.Master.Company_Module;
 using V.SMART.Shared.ViewModels;
+using V.SMART.Shared.ViewModels.CashFlowViewModel.ServiceBillViewModel;
 using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
 using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.ManufacturingPoVM;
 using V.SMART.Shared.ViewModels.OutSourcingViewModel.PurchPoVM;
 
-namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ICashFlowService
+namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ICashFlowService
 {
     public interface IServiceBillsService
     {

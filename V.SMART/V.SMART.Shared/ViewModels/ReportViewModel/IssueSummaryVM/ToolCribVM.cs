@@ -1,6 +1,6 @@
 ﻿using System;
 
-namespace IQSMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel
+namespace V.SMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel
 {
     public class ToolCribVM
     {

@@ -1,9 +1,4 @@
-﻿using IQSMART.Shared.Repository.AccountsRepository;
-using IQSMART.Shared.Repository.CashFlowRepository.ServiceBillsRepository;
-using IQSMART.Shared.Repository.IRepository.IAccountRepository.IPaymentsRepository;
-using IQSMART.Shared.Repository.IRepository.ICashFlowRepository.IServiceBillsRepository;
-using IQSMART.Shared.Repository.IRepository.IOutSourcingRepository.IDebitNote_Repository;
-using IQSMART.Shared.Repository.OutSourcingRepository.DebitNote_Repository;
+﻿
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
@@ -14,7 +9,12 @@ using V.SMART.Shared.Data.GeneralSettingsMaster;
 using V.SMART.Shared.Data.Master.Admin;
 using V.SMART.Shared.Data.Planning;
 using V.SMART.Shared.Data.Utilities;
+using V.SMART.Shared.Repository.AccountsRepository;
+using V.SMART.Shared.Repository.CashFlowRepository.ServiceBillsRepository;
 using V.SMART.Shared.Repository.DcRunningNoRep;
+using V.SMART.Shared.Repository.HumanResourceRepository.AttendanceRepository;
+using V.SMART.Shared.Repository.HumanResourceRepository.EmployeeLoanRepository;
+using V.SMART.Shared.Repository.HumanResourceRepository.PayrollRepository;
 using V.SMART.Shared.Repository.InspectionRepository.FinalInspectionRepository;
 using V.SMART.Shared.Repository.InspectionRepository.IncominInspectionRepository;
 using V.SMART.Shared.Repository.InspectionRepository.MasterInspectionRepository;
@@ -26,7 +26,12 @@ using V.SMART.Shared.Repository.InventoryStockRepository.TooCribIssueRepo;
 using V.SMART.Shared.Repository.InventoryStockRepository.ToolCribReturnRepo;
 using V.SMART.Shared.Repository.InvoiceAutoRunnNo;
 using V.SMART.Shared.Repository.IRepository;
+using V.SMART.Shared.Repository.IRepository.IAccountRepository.IPaymentsRepository;
+using V.SMART.Shared.Repository.IRepository.ICashFlowRepository.IServiceBillsRepository;
 using V.SMART.Shared.Repository.IRepository.IDcRunninigNo;
+using V.SMART.Shared.Repository.IRepository.IHumanResourceRepository.IAttendanceRepository;
+using V.SMART.Shared.Repository.IRepository.IHumanResourceRepository.IEmployeeRepository;
+using V.SMART.Shared.Repository.IRepository.IHumanResourceRepository.IPayrollRepository;
 using V.SMART.Shared.Repository.IRepository.IInspectionRepository.IFinalInspection;
 using V.SMART.Shared.Repository.IRepository.IInspectionRepository.IIncomingInspectionRepository;
 using V.SMART.Shared.Repository.IRepository.IInspectionRepository.IMasterInspection;
@@ -54,6 +59,7 @@ using V.SMART.Shared.Repository.IRepository.IMasterRepository.IItemRepository;
 using V.SMART.Shared.Repository.IRepository.IMasterRepository.IItems;
 using V.SMART.Shared.Repository.IRepository.IMasterRepository.IMasterSettings;
 using V.SMART.Shared.Repository.IRepository.IMasterRepository.ITermsAndConditions;
+using V.SMART.Shared.Repository.IRepository.IOutSourcingRepository.IDebitNote_Repository;
 using V.SMART.Shared.Repository.IRepository.IOutSourcingRepository.IMaterialRequisitionRepo;
 using V.SMART.Shared.Repository.IRepository.IOutSourcingRepository.IPurchaseGRN_Repository;
 using V.SMART.Shared.Repository.IRepository.IOutSourcingRepository.IPurchaseInvoice_Repository;
@@ -107,6 +113,7 @@ using V.SMART.Shared.Repository.MasterRepository.Items;
 using V.SMART.Shared.Repository.MasterRepository.ItemsRepository;
 using V.SMART.Shared.Repository.MasterRepository.MasterSettings;
 using V.SMART.Shared.Repository.MasterRepository.TermsAndCondition;
+using V.SMART.Shared.Repository.OutSourcingRepository.DebitNote_Repository;
 using V.SMART.Shared.Repository.OutSourcingRepository.MaterialRequsiationRepo;
 using V.SMART.Shared.Repository.OutSourcingRepository.PurchaseGRN_Repository;
 using V.SMART.Shared.Repository.OutSourcingRepository.PurchaseInvoice_Repository;
@@ -146,6 +153,7 @@ using V.SMART.Shared.Repository.SettingsRepository;
 using V.SMART.Shared.Repository.UtilitiesRepository;
 using V.SMART.Shared.Services;
 using V.SMART.Shared.Services.MultiCompanyService;
+using V.SMARTV.SMART.Shared.Repository.CashFlowRepository.ServiceBillsRepository;
 
 namespace V.SMART.Shared.Repository
 {
@@ -163,6 +171,13 @@ namespace V.SMART.Shared.Repository
         public IStoreMapRepository StoreMaps { get; private set; }
         public IProductionLogSettingRepository ProductionLogSettings { get; private set; }
         public IInspectionSettingsRepository InspectSettings { get; private set; }
+
+        public IHRMasterSettingRepository HRMasterSettings { get; private set; }
+        public IBiometricExcelSettingRepository BiometricExcelSettings { get; private set; }
+        public ISalaryHeadPrintSettingRepository SalaryHeadPrintSettings { get; private set; }
+
+
+        
 
         //Correspondence
         public ICorrespondanceRepository Correspondances { get; private set; }
@@ -426,6 +441,10 @@ namespace V.SMART.Shared.Repository
         public IUserColumnPreferenceRepository UserColumnPreferences { get; private set; }
 
 
+        //Human Resource
+        public IAttendanceRepository Attendances { get; private set; }
+        public ISalaryRepository Salaries { get; private set; }
+        public IStaffLoanRepository StaffLoans { get; private set; }
 
         // Reports 
         #region Track Reports
@@ -511,6 +530,10 @@ namespace V.SMART.Shared.Repository
             PrintSettings = new PrintSettingRepository(_db, loggingService, currentUserService);
             ProductionLogSettings = new ProductionLogSettingsRepository(_db, loggingService, currentUserService);
             InspectSettings = new InspectionSettingsRepository(_db, loggingService, currentUserService);
+
+            HRMasterSettings = new HRMasterSettingRepository(_db, loggingService, currentUserService);
+            BiometricExcelSettings = new BiometricExcelSettingRepository(_db, loggingService, currentUserService);
+            SalaryHeadPrintSettings = new SalaryHeadPrintSettingRepository(_db, loggingService, currentUserService);
 
             //Manufacturing
             Leads = new LeadsRepository(_db, loggingService, currentUserService);
@@ -714,6 +737,13 @@ namespace V.SMART.Shared.Repository
             RejectionMasters = new RejectionMasterRepository(_db, loggingService, currentUserService);
 
             UserColumnPreferences = new UserColumnPreferenceRepository(_db, loggingService);
+
+
+            //Human Resource
+            Attendances = new AttendanceRepository(_db, loggingService, currentUserService);
+            Salaries = new SalaryRepository(_db, loggingService);
+            StaffLoans = new StaffLoanRepository(_db, loggingService, currentUserService);
+
         }
 
         public async Task<int> SaveAsync()

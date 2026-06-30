@@ -5,12 +5,14 @@
 
 @inherits BaseUserRightsComponent
 
+@inject ExcelExportService ExcelExportService
 @inject ILoggingService _logs
 @inject CurrentUserService _userService
 @inject IJSRuntime _js
 @inject IStockAddIssPosition _stockPosition
 @inject NavigationManager _navigation
 @inject IExcelTemplateService excelTemplateService
+@inject IColumnPreferenceService PreferenceService
 
 <BsModal OnModalConfirmation="@HandleModalConfirmation"
          ButtonBootstrapStyle="@btnColor"
@@ -281,6 +283,7 @@ else
                                         <i class="bi bi-layers-half me-1"></i> Stock health
                                     </button>
                                     <div class="vr"></div>
+
                                     <div class="d-flex align-items-center gap-2">
                                         <label class="fw-semibold text-secondary mb-0">Non-moving:</label>
                                         <select class="form-select form-select-sm w-auto" @bind="_nonMovingDays">
@@ -291,6 +294,18 @@ else
                                             <option value="365">12 months</option>
                                         </select>
                                     </div>
+
+                                    <div class="col-12 col-lg-2">
+                                        <div class="dropdown position-relative" style="z-index:1055;">
+                                            <ColumnMenu Columns="StockColumns"
+                                                        ScreenName="@ScreenName"
+                                                        UserId="@UserName"
+                                                        MaxVisible="@int.MaxValue"
+                                                        OnChanged="HandleColumnChange" />
+                                        </div>
+                                    </div>
+
+
                                 </div>
                             </div>
                         </div>
@@ -308,30 +323,21 @@ else
 
                                 <div class="table-responsive border rounded " style="max-height:600px; overflow-x:auto; overflow-y:auto;">
 
-                                    <table class="table table-bordered table-sm mb-0 align-middle table table-striped" style="min-width:1000px; white-space:nowrap;">
+                                    <table class="table table-bordered table-sm mb-0 align-middle table table-striped" style="min-width:1200px; white-space:nowrap;">
 
                                         <thead class="custom-blue text-center align-middle sticky-top">
+                                          
                                             <tr class="small">
-                                                <th style="width: 50px;">#</th>
-                                                <th>Item code</th>
-                                                <th>Item name</th>
-                                                <th>Specification</th>
-                                                <th>UOM</th>
-                                                <th>HSN</th>
-                                                <th class="text-end">Qty on hand</th>
-                                                <th class="text-end">Unit price</th>
-                                                <th class="text-end">Total value</th>
-                                                <th>ROL</th>
-                                                <th>MOL</th>
-                                                <th>Store</th>
-                                                <th>Screen</th>
-                                                <th>Category</th>
-                                                <th>Ref. no.</th>
-                                                <th>Ref. date</th>
-                                                <th>Added by</th>
-                                                <th>Added date</th>
-                                                <th>CustomerNames</th>
+                                                @foreach (var column in StockColumns)
+                                                {
+                                                    if (column.IsVisible)
+                                                    {
+                                                        <th class="text-center">@column.Title</th>
+                                                    }
+                                                }
                                             </tr>
+
+
                                         </thead>
                                         <tbody>
                                             @if (FilteredStockData.Any())
@@ -340,44 +346,98 @@ else
                                                 foreach (var item in FilteredStockData)
                                                 {
                                                     <tr class="small table-hover">
-                                                        <td class="fw-semibold">@(idx++)</td>
-                                                        <td>
-                                                            <div class="d-flex align-items-center gap-1">
-                                                                <span>@item.ItemCode</span>
-                                                                @if (_attachmentCounts.TryGetValue(item.ItemId, out var count) && count > 0)
+
+                                                        @foreach (var col in StockColumns.Where(x => x.IsVisible))
+                                                        {
+                                                            <td class="@col.Align">
+                                                                @switch (col.Field)
                                                                 {
-                                                                    <MudIconButton Icon="@Icons.Material.Filled.AttachFile"
-                                                                                   Size="Size.Small"
-                                                                                   Color="Color.Primary"
-                                                                                   OnClick="@(async () => await OpenAttachmentButton(item.ItemId, count))"
-                                                                                   Title="@($"{count} attachment(s)")" />
-                                                                }
-                                                            </div>
-                                                        </td>
+                                                                    case "SlNo":
+                                                                        <text> @idx</text>
+                                                                        break;
+                                                                    case "ItemCode":
+                                                                        <div class="d-flex align-items-center gap-1">
+                                                                            <span>@item.ItemCode</span>
+                                                                            @if (_attachmentCounts.TryGetValue(item.ItemId, out var count) && count > 0)
+                                                                            {
+                                                                                <MudIconButton Icon="@Icons.Material.Filled.AttachFile"
+                                                                                               Size="Size.Small"
+                                                                                               Color="Color.Primary"
+                                                                                               OnClick="@(async () => await OpenAttachmentButton(item.ItemId, count))"
+                                                                                               Title="@($"{count} attachment(s)")" />
+                                                                            }
+                                                                        </div>
+                                                                        break;
+                                                                    case "ItemName":
+                                                                        <text>@item.ItemName</text>
+                                                                        break;
+                                                                    case "Specification":   
+                                                                        <text>@item.Specification</text>
+                                                                        break;
+                                                                    case "UOM":
+                                                                        <text>@item.MeasureUnit</text>
+                                                                        break;
+                                                                    case "HSN":
+                                                                        <text>@item.HSNCode</text>
+                                                                        break;
+                                                                    case "QtyOnHand":
+                                                                        <span class="fw-bold @GetQtyColorClass(item.BalQty, item.ROL ?? 0, item.MOL ?? 0)">
+                                                                            @item.BalQty.ToString("N2")
+                                                                        </span>
+                                                                        break;
+                                                                    case "UnitPrice":
+                                                                        <text>@item.UnitPrice.ToString("N2")</text>
+                                                                        break;
+                                                                    case "TotalValue":
+                                                                        <span class="fw-semibold">
+                                                                            @((item.BalQty * item.UnitPrice).ToString("N2"))
+                                                                        </span>
+                                                                        break;
+                                                                    case "ROL":
+                                                                        <text>@item.ROL</text>
+                                                                        break;
+                                                                    case "MOL":
+                                                                        <text>@item.MOL</text>
+                                                                        break;
+                                                                    case "Store":
+                                                                        <text>@item.AddStoreName</text>
+                                                                        break;
+                                                                    case "Screen":
+                                                                        <text>@item.ScreenName</text>
+                                                                        break;
+                                                                    case "Category":
+                                                                        <text>@item.Category</text>
+                                                                        break;
+                                                                    case "RefNo":
+                                                                        <text>@item.RefNo</text>
+                                                                        break;
+                                                                    case "RefDate":
+                                                                        <text>@item.RefDate?.ToString("dd/MM/yyyy")</text>
+                                                                        break;
+                                                                    case "Remarks":
+                                                                        <text>@item.Remarks</text>
+                                                                        break;
+                                                                    case "Make":
+                                                                        <text>@item.Make</text>
+                                                                        break;
+                                                                    case "CustomerNames":
+                                                                        <text>@item.CustomerNames</text>
+                                                                        break;
+                                                                    case "AddedBy":
+                                                                        <text>@item.AddedBy</text>
+                                                                        break;
+                                                                    case "AddedDate":
+                                                                        <text>@item.AddDate.ToString("dd/MM/yyyy")</text>
+                                                                        break;
+                                                                            
+                                                                 }
+                                                            </td>
+                                                            
+                                                        }
 
-                                                        <td class="text-start text-wrap">
-                                                            @item.ItemName
-                                                        </td>
 
-                                                        <td class="text-start text-wrap small text-muted">
-                                                            @item.Specification
-                                                        </td>
-                                                        <td>@item.MeasureUnit</td>
-                                                        <td>@item.HSNCode</td>
-                                                        <td class="text-end fw-bold @GetQtyColorClass(item.BalQty, item.ROL ?? 0, item.MOL ?? 0)">@item.BalQty.ToString("N2")</td>
-                                                        <td class="text-end">@item.UnitPrice.ToString("N2")</td>
-                                                        <td class="text-end fw-semibold">@((item.BalQty * item.UnitPrice).ToString("N2"))</td>
-                                                        <td>@item.ROL</td>
-                                                        <td>@item.MOL</td>
-                                                        <td>@item.AddStoreName</td>
-                                                        <td>@item.ScreenName</td>
-                                                        <td>@item.Category</td>
-                                                        <td>@item.RefNo</td>
-                                                        <td>@item.RefDate?.ToString("dd/MM/yyyy")</td>
-                                                        <td>@item.AddedBy</td>
-                                                        <td>@item.AddDate.ToString("dd/MM/yyyy")</td>
-                                                        <td>@item.CustomerNames</td>
                                                     </tr>
+                                                    idx++;
                                                 }
                                             }
                                             else
@@ -492,7 +552,7 @@ else
         new PageHeader.BreadcrumbItem { Text = "Stock Position", IsLast = true }
     };
 
-   
+
     private bool isProcessing = true;
     private string _searchText = string.Empty;
     private bool _rolmolVisible = false;
@@ -505,8 +565,8 @@ else
 
     private List<StockPositionSummaryVM> _allStockData = new();
     private Dictionary<int, int> _attachmentCounts = new();
+    private string? UserName;
 
- 
     private int SelectedStoreId = 0;
     private int SelectedCategoryCode = 0;
     private int SelectedItemId = 0;
@@ -523,6 +583,8 @@ else
     private string btnText = "";
     private string confirmation = "";
     private string btnColor = "";
+
+    public List<GridColumn> StockColumns { get; set; } = new();
 
     private IEnumerable<StockPositionSummaryVM> FilteredStockData
     {
@@ -551,7 +613,8 @@ else
                     (x.ScreenName != null && x.ScreenName.Contains(_searchText, StringComparison.OrdinalIgnoreCase)) ||
                     (x.AddStoreName != null && x.AddStoreName.Contains(_searchText, StringComparison.OrdinalIgnoreCase)) ||
                     (x.RefNo != null && x.RefNo.Contains(_searchText, StringComparison.OrdinalIgnoreCase)) ||
-                    (x.AddedBy != null && x.AddedBy.Contains(_searchText, StringComparison.OrdinalIgnoreCase))||
+                    (x.AddedBy != null && x.AddedBy.Contains(_searchText, StringComparison.OrdinalIgnoreCase)) ||
+                    (x.Make != null && x.Make.Contains(_searchText, StringComparison.OrdinalIgnoreCase)) ||
                     (x.CustomerNames != null && x.CustomerNames.Contains(_searchText, StringComparison.OrdinalIgnoreCase))
                 );
             }
@@ -576,7 +639,7 @@ else
         }
     }
 
-  
+
     protected override async Task OnInitializedAsync()
     {
         try
@@ -587,6 +650,11 @@ else
                 _navigation.NavigateTo("/access-denied");
                 return;
             }
+            await InitializeColumns(IsHidden);
+
+            UserName = await _userService.GetUsernameAsync();
+            await LoadCustomerColumnPreferences(UserName);
+
             await LoadMasterDataAsync();
             await LoadStockDataAsync();
         }
@@ -601,13 +669,83 @@ else
             StateHasChanged();
         }
     }
+    public async Task InitializeColumns(bool Hidden)
+    {
+        try
+        {
+            StockColumns = new List<GridColumn>
+            {
+                new() { Title = "#",             Field = "SlNo",          IsVisible = true },
+                new() { Title = "Item Code",     Field = "ItemCode",      IsVisible = true },
+                new() { Title = "Item Name",     Field = "ItemName",      IsVisible = true },
+                new() { Title = "Specification", Field = "Specification", IsVisible = true },
+                new() { Title = "UOM",           Field = "UOM",           IsVisible = true },
+                new() { Title = "HSN",           Field = "HSN",           IsVisible = true },
+                new() { Title = "Qty on Hand",   Field = "QtyOnHand",     IsVisible = true },
+                new() { Title = "Unit Price",    Field = "UnitPrice",     IsVisible = true },
+                new() { Title = "Total Value",   Field = "TotalValue",    IsVisible = true },
+                new() { Title = "ROL",           Field = "ROL",           IsVisible = true },
+                new() { Title = "MOL",           Field = "MOL",           IsVisible = true },
+                new() { Title = "Store",         Field = "Store",         IsVisible = true },
+                new() { Title = "Screen",        Field = "Screen",        IsVisible = true },
+                new() { Title = "Category",      Field = "Category",      IsVisible = true },
+                new() { Title = "Ref. No.",      Field = "RefNo",         IsVisible = true },
+                new() { Title = "Ref. Date",     Field = "RefDate",       IsVisible = true },
+                new() { Title = "Remarks",       Field = "Remarks",       IsVisible = true },
+                new() { Title = "Make",          Field = "Make",          IsVisible = true },
+                new() { Title = "Customer",      Field = "CustomerNames", IsVisible = true },
+                new() { Title = "Added By",      Field = "AddedBy",       IsVisible = true },
+                new() { Title = "Added Date",    Field = "AddedDate",     IsVisible = true },
+            };
 
-   
+        }
+        catch (Exception ex)
+        {
+
+            throw;
+        }
+    }
+    private async Task HandleColumnChange(List<GridColumn> updated)
+    {
+        try
+        {
+            StockColumns = updated;
+
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(ex, "An error occurred while handling the  Stock Position Track HandleColumnChange() Method");
+        }
+    }
+    private async Task LoadCustomerColumnPreferences(string UserName)
+    {
+        try
+        {
+            var saved = await PreferenceService.LoadPreferencesAsync(ScreenName, UserName);
+
+            if (saved != null && saved.Any())
+            {
+                foreach (var col in StockColumns)
+                {
+                    var match = saved.FirstOrDefault(x => x.Field == col.Field);
+                    if (match != null)
+                        col.IsVisible = match.IsVisible;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(ex, "Error loading column preferences for Stock position Track");
+            await _js.ToastrError("Failed to load column preferences.");
+        }
+    }
+
     private async Task LoadMasterDataAsync()
     {
         Stores = (await _stockPosition.GetAllActiveStoresAsync()).ToList();
         Categories = await _stockPosition.GetAllActiveCategoriesAsync(0);
-      
+
     }
 
     private async Task LoadStockDataAsync()
@@ -637,7 +775,7 @@ else
         }
     }
 
-  
+
     private Task<IEnumerable<int>> SearchStores(string term, CancellationToken token)
     {
         if (string.IsNullOrWhiteSpace(term))
@@ -649,7 +787,7 @@ else
         return Task.FromResult(result);
     }
 
- 
+
     private Task<IEnumerable<int>> SearchCategories(string term, CancellationToken token)
     {
         if (string.IsNullOrWhiteSpace(term))
@@ -661,7 +799,7 @@ else
         return Task.FromResult(result);
     }
 
-   
+
     private Task<IEnumerable<int>> SearchItems(string term, CancellationToken token)
     {
         if (string.IsNullOrWhiteSpace(term))
@@ -682,7 +820,7 @@ else
         Items = new List<ItemVM>();
         await LoadStockDataAsync();
     }
-  
+
     private async Task OnCategoryChanged(int categoryCode)
     {
         SelectedCategoryCode = categoryCode;
@@ -702,7 +840,7 @@ else
         }
     }
 
-    
+
     private async Task ClearStore()
     {
         SelectedStoreId = 0;
@@ -789,14 +927,23 @@ else
     {
         try
         {
-            var dataToExport = FilteredStockData.ToList();
+             isProcessing = true;
+             await _js.InvokeVoidAsync("HideConfirmationModal");
+
+            var dataToExport = GetExportData(FilteredStockData.ToList());
+
+
             if (!dataToExport.Any()) return;
 
-            isProcessing = true;
+            
             StateHasChanged();
 
-            var headers = typeof(StockPositionSummaryVM).GetProperties().Select(p => p.Name).ToArray();
-            var fileBytes = await excelTemplateService.CreateTemplateAsync("Stock Data", headers, dataToExport);
+            // var headers = typeof(StockPositionSummaryVM).GetProperties().Select(p => p.Name).ToArray();
+
+            // var fileBytes = await excelTemplateService.CreateTemplateAsync("Stock Data", headers, dataToExport);
+
+            var fileBytes = await ExcelExportService.ExportPendingListToExcel(dataToExport, "Stock Position", "StockPosition List");
+
             var base64 = Convert.ToBase64String(fileBytes);
             await _js.InvokeVoidAsync("downloadExcelFile", base64, $"StockPosition_{DateTime.Now:yyyyMMdd_HHmmss}.xlsx");
             await _js.ToastrSuccess("Export completed.");
@@ -813,7 +960,7 @@ else
         }
     }
 
-  
+
     private async Task OpenAttachmentButton(int itemId, int count)
     {
         if (itemId == 0 || count == 0) return;
@@ -840,7 +987,7 @@ else
 
     private async Task HandleModalConfirmation(bool isConfirmed)
     {
-        
+
         await Task.CompletedTask;
     }
     private string GetQtyColorClass(decimal balQty, decimal rol, decimal mol)
@@ -873,5 +1020,23 @@ else
 
         await LoadStockDataAsync();
         StateHasChanged();
+    }
+
+    private List<Dictionary<string, object>> GetExportData<T>(List<T> data)
+    {
+        return data.Select(row =>
+        {
+            var dict = new Dictionary<string, object>();
+            foreach (var col in StockColumns.Where(x => x.IsVisible))
+            {
+                var prop = typeof(T).GetProperty(col.Field);
+
+                if (prop != null)
+                {
+                    dict[col.Title] = prop.GetValue(row);
+                }
+            }
+            return dict;
+        }).ToList();
     }
 }

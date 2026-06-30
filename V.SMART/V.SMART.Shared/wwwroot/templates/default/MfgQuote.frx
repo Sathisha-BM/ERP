@@ -1,5 +1,5 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<Report ScriptLanguage="CSharp" DoublePass="true" ReportInfo.Created="01/12/2026 17:47:30" ReportInfo.Modified="03/24/2026 18:45:55" ReportInfo.CreatorVersion="2026.1.3.0">
+<Report ScriptLanguage="CSharp" DoublePass="true" ReportInfo.Created="01/12/2026 17:47:30" ReportInfo.Modified="06/29/2026 18:10:54" ReportInfo.CreatorVersion="2026.2.1.0">
   <ScriptText>using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -72,7 +72,7 @@ namespace FastReport
 }
 </ScriptText>
   <Dictionary>
-    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlqM7gJFg/iaLrqMhRfGy5lGrZVW13oJcVh8BYVSzrCl9GeH+UrZcyalamiu885EJxmWt2EM5tN/CJm8b7u33uDmNvAJAGE43o5/uK7q66FpnGYB1cDjuAQ9ZUtjp18zl4zXben7zTQPRYwT4ufk5iPeeoszNS2Wkvcp4qlqpFNjN2eAbZrA4FOgYqVjG8Quw6euoZX1Lq2gXz4eumcZxDQjA==">
+    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlqM7gJFg/iaLrqMhRfGy5lGrZVW13oJcVh8BYVSzrCl9GeH+UrZcyalamiu885EJxmWt2EM5tN/CJm8b7u33uDmNvAJAGE43o5/uK7q66FpnGYB1cDjuAQ9ZUtjp18zl4zXben7zTQPRYwT4ufk5iPeeoszNS2Wkvcp4qlqpFNjN2eAbZrA4FOgYqVjG8Quw6eqvWGUmJ8Ce2Z5VuczQ2Htw==">
       <ProcedureDataSource Name="Sp_Print_CompanyDetails" DataType="System.Int32" Enabled="true" TableName="Sp_Print_CompanyDetails" SelectCommand="Sp_Print_CompanyDetails">
         <Column Name="CompanyName" DataType="System.String"/>
         <Column Name="IndustryType" DataType="System.String"/>
@@ -306,7 +306,7 @@ namespace FastReport
         <TextObject Name="Text71" Left="610.24" Top="-0.22" Width="26.47" Height="18.9" Border.Lines="Left" Text="[Sp_Print_MfgQuote.Symbol]" Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 11pt"/>
         <TextObject Name="Text93" Left="521.05" Top="-0.22" Width="87.07" Height="18.9" Border.Lines="Left" Text="Total Grass" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 11pt, style=Bold"/>
         <TextObject Name="txtTotAmt" Left="639.71" Top="-0.22" Width="75.6" Height="18.9" Border.Lines="Left" Text="[TotalLineGross]" Padding="0, 0, 0, 0" HorzAlign="Right" VertAlign="Center" Font="Calibri, 11pt, style=Bold"/>
-        <ChildBand Name="Child4" Top="468.22" Width="718.2" Height="245.7">
+        <ChildBand Name="Child4" Top="468.22" Width="718.2" Height="245.7" KeepChild="true">
           <TableObject Name="Table1" Left="422.43" Width="294.58" Height="245.7" Anchor="Left, Right" Border.Lines="All" ShiftMode="Never">
             <TableColumn Name="Column1" Width="129.78"/>
             <TableColumn Name="Column2" Width="65.26"/>
@@ -476,5 +476,17 @@ namespace FastReport
       <TextObject Name="Text3" Left="236.25" Width="151.2" Height="18.9" Text="[PageNofM]" HorzAlign="Center" VertAlign="Center" Font="Calibri, 12pt, style=Bold"/>
       <TextObject Name="Text204" Left="616.9" Width="98.5" Height="18.9" Text="[CopyName]" Font="Arial, 10pt"/>
     </PageFooterBand>
+  </ReportPage>
+  <ReportPage Name="Page2" RawPaperSize="9" Border.Lines="All" Watermark.Font="Arial, 60pt">
+    <ReportTitleBand Name="ReportTitle2" Width="718.2" Height="37.8">
+      <TextObject Name="Text205" Left="340.2" Top="9.45" Width="94.5" Height="18.9" Text="[Sp_Print_CompanyDetails.CompanyName]" Font="Arial, 10pt"/>
+    </ReportTitleBand>
+    <PageHeaderBand Name="PageHeader2" Top="41.8" Width="718.2" Height="28.35">
+      <TextObject Name="Text4" Left="321.3" Width="94.5" Height="18.9" Text="StateName" Font="Arial, 10pt"/>
+    </PageHeaderBand>
+    <DataBand Name="Data2" Top="74.15" Width="718.2" Height="75.6" DataSource="Sp_Print_CompanyDetails">
+      <TextObject Name="Text206" Left="321.3" Top="18.9" Width="94.5" Height="18.9" Text="[Sp_Print_CompanyDetails.StateName]" Font="Arial, 10pt"/>
+    </DataBand>
+    <PageFooterBand Name="PageFooter2" Top="153.75" Width="718.2" Height="18.9"/>
   </ReportPage>
 </Report>

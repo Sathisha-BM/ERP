@@ -78,6 +78,10 @@ namespace V.SMART.Shared.ViewModels.MfgAndlabourViewModel.QuotationVM
         [StringLength(300, ErrorMessage = "Delivery Terms cannot exceed 300 characters.")]
         public string? DeliveryTems { get; set; }
 
+        public int? RevisionQuoteNo { get; set; }
+        public bool IsRevisionNo { get; set; } = false;
+        public int? RefRevisionQuoteId { get; set; }
+
         // Calculation properties
         [Range(0, double.MaxValue, ErrorMessage = "Total Gross Amount must be non-negative.")]
         public decimal TotalGrossAmount { get; set; }

@@ -129,7 +129,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
         {
             return await _stockManagerService.GetStockForItemAsync(itemId, storeId);
         }
-
+   
 
         //SubContract DC-OUT Operations
 
@@ -1369,8 +1369,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
             }
         }
 
-        public async Task<(List<SubConDcOutVM> subConDcOutVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize,
-                    Dictionary<string, object>? filters)
+        public async Task<(List<SubConDcOutVM> subConDcOutVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters)
         {
             var query = _unitOfWork.SubConDCOuts.GetQueryable()
                 .Include(j => j.StoreIssue)
@@ -1408,8 +1407,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
 
         public static class DcFilterBuilder
         {
-            public static IQueryable<SubConDcOut> ApplyFilter(
-                IQueryable<SubConDcOut> query, string field, object value)
+            public static IQueryable<SubConDcOut> ApplyFilter(IQueryable<SubConDcOut> query, string field, object value)
             {
                 if (value == null || string.IsNullOrWhiteSpace(value.ToString()))
                     return query;
@@ -1497,13 +1495,14 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                 return query;
             }
 
-            private static IQueryable<SubConDcOut> ApplyStatusFilter(
-                IQueryable<SubConDcOut> query, string status)
+            private static IQueryable<SubConDcOut> ApplyStatusFilter(IQueryable<SubConDcOut> query, string status)
             {
                 return status switch
                 {
                     "Completed" => query.Where(x => x.DcTally == true),
                     "Pending" => query.Where(x => x.DcTally == false),
+                    "Cancelled" => query.Where(x => x.Cancel == true),
+                    "Short Closed" => query.Where(x => x.ShortClose == true),
                     _ => query
                 };
             }

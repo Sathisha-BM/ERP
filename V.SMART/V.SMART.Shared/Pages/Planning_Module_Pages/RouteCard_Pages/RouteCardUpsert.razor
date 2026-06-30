@@ -1535,9 +1535,13 @@ else
         try
         {
             await ApplyCustomerSelectionAsync(customer);
-            if (customer.CustId > 0)
+            if (customer.CustId > 0 && RouteCardVMs.MfgOrLab)
             {
-                CustomerPendingPOs = await rcService.GetPendingPOsByCustomerAsync(customer.CustId);
+                CustomerPendingPOs = await rcService.GetPendingPOsByCustomerAsync(customer.CustId,"Sales");
+            }
+            else if (customer.CustId > 0 && !RouteCardVMs.MfgOrLab)
+            {
+                CustomerPendingPOs = await rcService.GetPendingPOsByCustomerAsync(customer.CustId,"Labour");
             }
         }
         catch (Exception ex)
@@ -1947,7 +1951,15 @@ else
                 RouteCardVMs.SubAssyItemVM2s = new();
                 RouteCardVMs.SubAssyItemVM3s = new();
 
-                CustomerPendingPOs = await rcService.GetPendingPOsByCustomerAsync(RouteCardVMs.CustId.Value);
+                if (RouteCardVMs.MfgOrLab)
+                {
+                    CustomerPendingPOs = await rcService.GetPendingPOsByCustomerAsync(RouteCardVMs.CustId.Value,"Sales");
+                }
+                else
+                {
+                     CustomerPendingPOs = await rcService.GetPendingPOsByCustomerAsync(RouteCardVMs.CustId.Value,"Labour");
+                }
+
 
                 //await LoadComponentItemsAsync();
             }

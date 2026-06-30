@@ -1,17 +1,16 @@
-﻿using IQSMART.Shared.Data.AccountsModule;
-
-using IQSMART.Shared.ViewModels;
-using IQSMART.Shared.ViewModels.AccountsViewModel;
+﻿
 
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.Data.AccountsModule;
 using V.SMART.Shared.Data.Master.Company_Module;
+using V.SMART.Shared.ViewModels.AccountsViewModel;
 using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
 
-namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IAccountsService
+namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IAccountsService
 {
     public interface IPaymentsService
     {

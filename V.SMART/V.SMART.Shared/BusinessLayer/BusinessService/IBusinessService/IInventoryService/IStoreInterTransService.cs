@@ -44,5 +44,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInvento
         Task<StoreInterTransVM> UpsertISTAsync(StoreInterTransVM istVM, int screenCode);
         Task<(bool CanDelete, string Message)> ToCheck_Stock_Qty_Issued(int ISTId, int screenCode, string refNo);
 
+
+        Task<bool> IsRouteCardStockExistsAsync(int itemId);
+
     }
 }

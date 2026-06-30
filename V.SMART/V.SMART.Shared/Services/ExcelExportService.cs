@@ -125,20 +125,40 @@ public class ExcelExportService
 
                 if (_company != null)
                 {
-                    var cell1 = !(Name1 != null && Name1.Length > 1 && Name1[1] != null)? worksheet.Cell(1, 8): worksheet.Cell(1, 2); 
+                    var cell1 = !(Name1 != null && Name1.Length > 1 && Name1[1] != null)? worksheet.Cell(1, 4): worksheet.Cell(1, 2); 
                     cell1.Value = _company.CompanyName;
                     cell1.Style.Font.FontSize = 16;
                     cell1.Style.Font.Bold = true;
                     cell1.Style.Font.FontColor = XLColor.Blue;
 
-                    var cell2 = !(Name1 != null && Name1.Length > 1 && Name1[1] != null)? worksheet.Cell(2, 8) : worksheet.Cell(2, 2);
-                    cell2.Value = _company.RegisteredAddress;
+                    var cell2 = !(Name1 != null && Name1.Length > 1 && Name1[1] != null)
+                     ? worksheet.Cell(2, 4)
+                     : worksheet.Cell(2, 2);
+
+                    // Merge cells first
+                    if (!(Name1 != null && Name1.Length > 1 && Name1[1] != null))
+                    {
+                        worksheet.Range(2, 4, 2, 8).Merge(); // D2:L2
+                    }
+                    else
+                    {
+                        worksheet.Range(2, 2, 2, 6).Merge();  // B2:F2
+                    }
+
+                    // Set value after merge
+                    cell2.SetValue(_company.RegisteredAddress);
+
+                    // Apply formatting
                     cell2.Style.Alignment.WrapText = true;
-                    worksheet.Row(2).AdjustToContents();
-                    worksheet.Column(12).Width = 30;
+                    cell2.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Left;
+                    cell2.Style.Alignment.Vertical = XLAlignmentVerticalValues.Top;
+
                     cell2.Style.Font.FontSize = 12;
                     cell2.Style.Font.Italic = true;
                     cell2.Style.Font.FontColor = XLColor.DarkGreen;
+
+                    // Set row height
+                    worksheet.Row(2).Height = 40;
                 }
 
                 // ✅ OPTIONAL: HEADER CONTENT ABOVE TABLE
@@ -152,8 +172,8 @@ public class ExcelExportService
                 }
                 else
                 {
-                    worksheet.Cell(4, 8).Value = $"{Name1[0]}";
-                    worksheet.Cell(5, 8).Value = "Generated On: " + DateTime.Now;
+                    worksheet.Cell(4, 4).Value = $"{Name1[0]}";
+                    worksheet.Cell(5, 4).Value = "Generated On: " + DateTime.Now;
                 }
 
                 // ✅ INSERT TABLE STARTING FROM ROW 8
@@ -266,7 +286,7 @@ public class ExcelExportService
                         int colIndex = headerCell.Address.ColumnNumber;
 
                         // Lock full column
-                        worksheet.Column(colIndex).Cells().Style.Protection.SetLocked(true);
+                      //  worksheet.Column(colIndex).Cells().Style.Protection.SetLocked(false);
                     }
 
                 }

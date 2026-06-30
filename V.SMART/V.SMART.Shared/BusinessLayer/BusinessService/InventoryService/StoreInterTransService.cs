@@ -122,6 +122,23 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InventoryService
         //    }
         //}
 
+        public async Task<bool> IsRouteCardStockExistsAsync(int itemId)
+        {
+            try
+            {
+                return await _unitOfWork.StockAdds.GetQueryable()
+                    .AnyAsync(x => x.ItemId == itemId
+                                && x.RcSubID != null
+                                && x.RcSubID > 0 && x.BalQty>0);
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Failed to validate RouteCard stock. ItemId: {itemId}");
+                throw;
+            }
+        }
+
+
         public async Task<IEnumerable<StoreInterTransVM>> GetAllISTDetailsAsync()
         {
             try

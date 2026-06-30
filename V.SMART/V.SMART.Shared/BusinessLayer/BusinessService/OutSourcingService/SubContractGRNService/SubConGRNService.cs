@@ -1212,9 +1212,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
 
 
 
-        public async Task<(List<SubConGRNVM> SubconGRNVMs, int TotalCount)>
-                  SearchWithDynamicFilterAsync(int pageNumber, int pageSize,
-                  Dictionary<string, object>? filters)
+        public async Task<(List<SubConGRNVM> SubconGRNVMs, int TotalCount)>SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters)
         {
             var query = _unitOfWork.SubConGRNs.GetQueryable()
                 .Include(j => j.SubConGRNSubs)
@@ -1249,8 +1247,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
 
         public static class MaterialReturnFilterBuilder
         {
-            public static IQueryable<SubConGRN> ApplyFilter(
-                IQueryable<SubConGRN> query, string field, object value)
+            public static IQueryable<SubConGRN> ApplyFilter(IQueryable<SubConGRN> query, string field, object value)
             {
                 if (value == null || string.IsNullOrWhiteSpace(value.ToString()))
                     return query;
@@ -1259,7 +1256,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
 
                 switch (field)
                 {
-                    case "ReturnNo":
+                    case "GRNNo":
                         {
                             string input = val;
                             if (string.IsNullOrEmpty(input))
@@ -1281,7 +1278,28 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                                 (string.IsNullOrEmpty(part2) || x.Suffix.Contains(part2))
                             );
                         }
+                    case "RefDcNo":
+                        {
+                            string input = val;
+                            if (string.IsNullOrEmpty(input))
+                                return query;
 
+                            string part1 = input;
+                            string part2 = "";
+
+                            int slashIndex = input.IndexOf('/');
+
+                            if (slashIndex > -1)
+                            {
+                                part1 = input.Substring(0, slashIndex).Trim();
+                                part2 = input.Substring(slashIndex + 1).Trim(); // FIXED
+                            }
+
+                            return query.Where(x =>
+                                (string.IsNullOrEmpty(part1) || x.PartyDC.StartsWith(part1)) &&
+                                (string.IsNullOrEmpty(part2) || x.Suffix.Contains(part2))
+                            );
+                        }
                     case "JobNo":
                         {
                             string input = val;
@@ -1345,6 +1363,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                 {
                     "Completed" => query.Where(x => x.GRNTally == true),
                     "Pending" => query.Where(x => x.GRNTally == false),
+                    "Cancelled" => query.Where(x => x.Cancel == true),
+                    "Short Closed" => query.Where(x => x.ShortClose == true),
                     _ => query
                 };
             }

@@ -3,11 +3,12 @@
 @page "/debitNote/update/{DbId:int}"
 
 
-@using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IDebitNote_Service
-@using IQSMART.Shared.ViewModels.OutSourcingViewModel.DebitNote_VM
+
 @using MudBlazor
 @using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IEInvoiceAPI
+@using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IDebitNote_Service
 @using V.SMART.Shared.ViewModels.MasterViewModel.AccountsViewModel
+@using V.SMART.Shared.ViewModels.OutSourcingViewModel.DebitNote_VM
 
 @inherits BaseUserRightsComponent
 @inject ICalculationService _calculationService

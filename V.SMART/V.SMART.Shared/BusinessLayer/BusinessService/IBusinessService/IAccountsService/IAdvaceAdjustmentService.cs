@@ -1,13 +1,13 @@
-﻿using IQSMART.Shared.Data.AccountsModule;
-using IQSMART.Shared.ViewModels;
+﻿
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.Data.AccountsModule;
 using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
 
-namespace IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IAccountsService
+namespace V.SMARTV.Shared.BusinessLayer.BusinessService.IBusinessService.IAccountsService
 {
     public  interface IAdvaceAdjustmentService
     {

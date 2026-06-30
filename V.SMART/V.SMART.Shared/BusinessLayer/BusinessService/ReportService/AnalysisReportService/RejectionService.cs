@@ -1,6 +1,5 @@
 ﻿using DocumentFormat.OpenXml.Spreadsheet;
-using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService;
-using IQSMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel;
+
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService;
@@ -8,8 +7,9 @@ using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportServi
 using V.SMART.Shared.Repository.IRepository;
 using V.SMART.Shared.ViewModels;
 using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
+using V.SMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel;
 
-namespace IQSMART.Shared.BusinessLayer.BusinessService.ReportService.TrackReportService
+namespace V.SMART.Shared.BusinessLayer.BusinessService.ReportService.TrackReportService
 {
     public class RejectionService : IRejectionService
     {

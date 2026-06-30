@@ -1,10 +1,5 @@
 ﻿using AutoMapper;
-using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService;
-using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IAccountsService;
-using IQSMART.Shared.Data;
-using IQSMART.Shared.Data.AccountsModule;
-using IQSMART.Shared.Repository.IRepository;
-using IQSMART.Shared.ViewModels.AccountsViewModel;
+
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion.Internal;
 using System;
@@ -14,11 +9,14 @@ using System.Text;
 using System.Threading.Tasks;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService;
 using V.SMART.Shared.Data;
+using V.SMART.Shared.Data.AccountsModule;
 using V.SMART.Shared.Repository.IRepository;
 using V.SMART.Shared.Services;
+using V.SMART.Shared.ViewModels.AccountsViewModel;
 using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
+using V.SMARTV.Shared.BusinessLayer.BusinessService.IBusinessService.IAccountsService;
 
-namespace IQSMART.Shared.BusinessLayer.BusinessService.AccountsService
+namespace V.SMART.Shared.BusinessLayer.BusinessService.AccountsService
 {
     public class AdvaceAdjustmentService : IAdvaceAdjustmentService
     {

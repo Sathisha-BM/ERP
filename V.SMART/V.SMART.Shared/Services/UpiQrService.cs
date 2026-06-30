@@ -6,7 +6,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace IQSMART.Shared.Services
+namespace V.SMART.Shared.Services
 {
     public static  class UpiQrService
     {

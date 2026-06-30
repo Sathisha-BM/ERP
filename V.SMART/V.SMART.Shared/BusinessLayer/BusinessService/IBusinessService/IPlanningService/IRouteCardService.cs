@@ -80,7 +80,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPlannin
         Task<bool> HasProductionIssueForJobAsync(int itemId, int jobId);
         Task UpdateItemCancelAsync(JobOrderSubVM subItem);
         Task<List<JobOrderSubVM>> GetJobOrderSubByJobIdAsync(int jobId);
-        Task<List<MfgPoVM>> GetPendingPOsByCustomerAsync(int custId);
+        Task<List<MfgPoVM>> GetPendingPOsByCustomerAsync(int custId,string type);
         Task<List<JobOrderAssyPoItemVM>> GetAssemblyItemsByPoIdAsync(int poId);
         Task<List<JobOrderPreviewVM>> GetBOMHierarchyAsync(List<int> assyIds, List<JobOrderAssyPoItemVM> selectedAssys);
         Task<List<BOMItem>> GetBOMItemsByAssyIdAsync(int assyId);

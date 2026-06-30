@@ -10,7 +10,7 @@ using System.Threading.Tasks;
 using V.SMART.Shared.Data.Master.Accounts;
 using V.SMART.Shared.Data.Master.Accounts_Module;
 
-namespace IQSMART.Shared.Data.AccountsModule
+namespace V.SMART.Shared.Data.AccountsModule
 {
     public class Payments
     {

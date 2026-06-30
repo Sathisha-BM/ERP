@@ -27,7 +27,10 @@ namespace V.SMART.Shared.Repository.SalesAndLabourRepository.SalesPoRepository
             _currentUserService = currentUserService;
         }
 
-
+        public virtual async Task ReloadAsync(MfgPo entity)
+        {
+            await _db.Entry(entity).ReloadAsync();
+        }
 
 
 

@@ -1,13 +1,13 @@
 ﻿using AutoMapper;
-using IQSMART.Shared.Data.AccountsModule;
-using IQSMART.Shared.ViewModels.AccountsViewModel;
+
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.Data.AccountsModule;
 
-namespace IQSMART.Shared.Mappings.AccountsProfile.PaymentsProfile
+namespace V.SMART.Shared.Mappings.AccountsProfile.PaymentsProfile
 {
     public class AdvanceAdjustMapping : Profile
     {

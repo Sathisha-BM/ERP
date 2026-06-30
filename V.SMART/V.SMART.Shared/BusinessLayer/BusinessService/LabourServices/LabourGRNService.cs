@@ -1,5 +1,6 @@
 ﻿using AutoMapper;
 using AutoMapper.QueryableExtensions;
+using DocumentFormat.OpenXml.InkML;
 using FastReport;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
@@ -338,6 +339,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                         .SumAsync(e => e.BalQty);
 
                     var po = await _unitOfWork.MfgPos.GetAsync(poSub.PoId);
+
+                    await _unitOfWork.MfgPos.ReloadAsync(po);
+
                     if (po != null)
                     {
                         po.PoTally = (totalBalQty == 0);

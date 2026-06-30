@@ -1,4 +1,4 @@
-﻿using IQSMART.Shared.Data.AccountsModule;
+﻿
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
@@ -7,7 +7,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace IQSMART.Shared.ViewModels.AccountsViewModel
+namespace V.SMART.Shared.ViewModels.AccountsViewModel
 {
     public   class ReceiptsVM
     {

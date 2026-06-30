@@ -1,12 +1,9 @@
-﻿using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService;
-using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService;
-using IQSMART.Shared.ViewModels.ReportViewModel;
-using IQSMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel.LabourTrackViewModel;
+﻿
 using Microsoft.Data.SqlClient;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService;
-using static IQSMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel.LabourTrackViewModel.ItemModificationReportVM;
+using V.SMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel.LabourTrackViewModel;
 
-namespace IQSMART.Shared.BusinessLayer.BusinessService.ReportService.TrackReportService
+namespace V.SMART.Shared.BusinessLayer.BusinessService.ReportService.TrackReportService
 {
     public class ItemModificationReportServices : IItemModificationReportServices
     {

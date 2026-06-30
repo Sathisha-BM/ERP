@@ -1,9 +1,12 @@
-﻿using IQSMART.Shared.Repository.IRepository.IAccountRepository.IPaymentsRepository;
-using IQSMART.Shared.Repository.IRepository.ICashFlowRepository.IServiceBillsRepository;
-using IQSMART.Shared.Repository.IRepository.IOutSourcingRepository.IDebitNote_Repository;
+﻿
 using Microsoft.EntityFrameworkCore.Storage;
 using V.SMART.Shared.Data.Planning;
+using V.SMART.Shared.Repository.IRepository.IAccountRepository.IPaymentsRepository;
+using V.SMART.Shared.Repository.IRepository.ICashFlowRepository.IServiceBillsRepository;
 using V.SMART.Shared.Repository.IRepository.IDcRunninigNo;
+using V.SMART.Shared.Repository.IRepository.IHumanResourceRepository.IAttendanceRepository;
+using V.SMART.Shared.Repository.IRepository.IHumanResourceRepository.IEmployeeRepository;
+using V.SMART.Shared.Repository.IRepository.IHumanResourceRepository.IPayrollRepository;
 using V.SMART.Shared.Repository.IRepository.IInspectionRepository.IFinalInspection;
 using V.SMART.Shared.Repository.IRepository.IInspectionRepository.IIncomingInspectionRepository;
 using V.SMART.Shared.Repository.IRepository.IInspectionRepository.IMasterInspection;
@@ -31,6 +34,7 @@ using V.SMART.Shared.Repository.IRepository.IMasterRepository.IItemRepository;
 using V.SMART.Shared.Repository.IRepository.IMasterRepository.IItems;
 using V.SMART.Shared.Repository.IRepository.IMasterRepository.IMasterSettings;
 using V.SMART.Shared.Repository.IRepository.IMasterRepository.ITermsAndConditions;
+using V.SMART.Shared.Repository.IRepository.IOutSourcingRepository.IDebitNote_Repository;
 using V.SMART.Shared.Repository.IRepository.IOutSourcingRepository.IMaterialRequisitionRepo;
 using V.SMART.Shared.Repository.IRepository.IOutSourcingRepository.IPurchaseGRN_Repository;
 using V.SMART.Shared.Repository.IRepository.IOutSourcingRepository.IPurchaseInvoice_Repository;
@@ -87,6 +91,9 @@ namespace V.SMART.Shared.Repository.IRepository
         IStoreMapRepository StoreMaps { get; }
         IProductionLogSettingRepository ProductionLogSettings { get; }
         IInspectionSettingsRepository InspectSettings { get; }
+        IHRMasterSettingRepository HRMasterSettings { get; }
+        IBiometricExcelSettingRepository BiometricExcelSettings { get; }
+        ISalaryHeadPrintSettingRepository SalaryHeadPrintSettings { get; }
 
         //Utilities
         ICorrespondanceRepository Correspondances { get; }
@@ -346,5 +353,10 @@ namespace V.SMART.Shared.Repository.IRepository
         IRejectionMasterRepository RejectionMasters { get; }
 
         IUserColumnPreferenceRepository UserColumnPreferences { get; }
+
+        //Human Resource    
+        IAttendanceRepository Attendances { get; }
+        ISalaryRepository Salaries { get; }
+        IStaffLoanRepository StaffLoans { get; }
     }
 }

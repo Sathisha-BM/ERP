@@ -1,5 +1,4 @@
 ﻿
-using IQSMART.Shared.ViewModels.AccountsViewModel;
 using System;
 using System.Collections.Generic;
 using System.Linq;

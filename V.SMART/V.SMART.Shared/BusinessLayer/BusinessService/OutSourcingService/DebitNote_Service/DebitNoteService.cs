@@ -1,13 +1,6 @@
 ﻿using AutoMapper;
-using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService;
-using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IDebitNote_Service;
 
-using IQSMART.Shared.Data.OutSourcing.Debit_Note;
-using IQSMART.Shared.Repository.IRepository;
 
-using IQSMART.Shared.ViewModels;
-
-using IQSMART.Shared.ViewModels.OutSourcingViewModel.DebitNote_VM;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
@@ -15,14 +8,17 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IDebitNote_Service;
 using V.SMART.Shared.Data.Master.Accounts;
 using V.SMART.Shared.Data.Master.Company_Module;
 using V.SMART.Shared.Data.Master.General_Module;
+using V.SMART.Shared.Data.OutSourcing.Debit_Note;
 using V.SMART.Shared.Repository.IRepository;
 using V.SMART.Shared.Services;
 using V.SMART.Shared.ViewModels;
 using V.SMART.Shared.ViewModels.MasterViewModel.AccountsViewModel;
 using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
+using V.SMART.Shared.ViewModels.OutSourcingViewModel.DebitNote_VM;
 using V.SMART.Shared.ViewModels.ReportViewModel.DebitNoteListViewModel;
 
 namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.DebitNote_Service

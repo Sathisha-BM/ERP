@@ -11,7 +11,7 @@ using V.SMART.Shared.Data.Master.Inventory;
 using V.SMART.Shared.Data.OutSourcing.PurchasePo;
 using V.SMART.Shared.Data.SalesAndLabour.SalesPo;
 
-namespace IQSMART.Shared.Data.CashFlow.ServiceBills
+namespace V.SMART.Shared.Data.CashFlow.ServiceBills
 {
     public class ServiceBillsSub
     {

@@ -1,11 +1,12 @@
 ﻿using AutoMapper;
-using IQSMART.Shared.Data.OutSourcing.Debit_Note;
-using IQSMART.Shared.ViewModels.OutSourcingViewModel.DebitNote_VM;
+
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.Data.OutSourcing.Debit_Note;
+using V.SMART.Shared.ViewModels.OutSourcingViewModel.DebitNote_VM;
 
 namespace IQSMART.Shared.Mappings.OutsourcingMapping.DebitNote_Profile
 {

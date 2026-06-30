@@ -1,12 +1,12 @@
 ﻿using AutoMapper;
-using IQSMART.Shared.Data.AccountsModule;
 
-using IQSMART.Shared.ViewModels.AccountsViewModel;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.Data.AccountsModule;
+using V.SMART.Shared.ViewModels.AccountsViewModel;
 
 namespace IQSMART.Shared.Mappings.AccountsProfile.PaymentsProfile
 {

@@ -5,8 +5,9 @@ using System.ComponentModel.DataAnnotations.Schema;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.Pages.CashFlow_Pages.Receipt_Pages;
 
-namespace IQSMART.Shared.Data.AccountsModule
+namespace V.SMART.Shared.Data.AccountsModule
 {
     public class ReceiptsSub
     {

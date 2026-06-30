@@ -19,7 +19,7 @@ namespace V.SMART.Shared.Data.OutSourcing.Purchase_Invoice
         public int InvId { get; set; }                         
 
         [Required(ErrorMessage = "Invoice Number is required?,Invoice No. should not be empty")]
-        [MaxLength(20)]
+        [MaxLength(50)]
         public string InvNo { get; set; } = string.Empty;                     
 
         [Required]

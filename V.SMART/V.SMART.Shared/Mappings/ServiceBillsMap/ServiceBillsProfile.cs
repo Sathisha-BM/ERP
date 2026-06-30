@@ -1,11 +1,12 @@
 ﻿using AutoMapper;
-using IQSMART.Shared.Data.CashFlow.ServiceBills;
-using IQSMART.Shared.ViewModels.CashFlowViewModel.ServiceBillViewModel;
+
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.Data.CashFlow.ServiceBills;
+using V.SMART.Shared.ViewModels.CashFlowViewModel.ServiceBillViewModel;
 
 namespace IQSMART.Shared.Mappings.CashFlowMap.ServiceBillsMap
 {

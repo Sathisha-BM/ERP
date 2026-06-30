@@ -1177,6 +1177,9 @@ else
             // -----------------------------
             //   CALCULATE BALANCE QTY
             // -----------------------------
+
+            bool exist = false;
+
             foreach (var line in StoreInterTransVMs.StoreInterTransSubVMs)
             {
                 // Qty is nullable -> must convert safely
@@ -1195,9 +1198,20 @@ else
                 if (line.BalQty < 0)
                     line.BalQty = 0;
 
+
+
                 // Validation
                 bool isValid = await ValidateISTLineAsync(line);
                 if (!isValid) return;
+
+
+                exist = await _storeInterTransService.IsRouteCardStockExistsAsync(line.ItemId.GetValueOrDefault());
+                if (exist)
+                {
+                    await _js.ToastrError($"This item {line.ItemCode} is already linked to a Route Card. Manual issue is not allowed.");
+                    return;
+                }
+
             }
 
 

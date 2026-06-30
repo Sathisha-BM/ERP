@@ -1,14 +1,8 @@
 ﻿using AutoMapper.Configuration.Annotations;
 using DocumentFormat.OpenXml.Vml.Office;
-using IQSMART.Shared.BusinessLayer.BusinessService.AccountsService;
-using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IAccountsService;
 
-using IQSMART.Shared.Data.AccountsModule;
 
-using IQSMART.Shared.Repository.IRepository;
 
-using IQSMART.Shared.ViewModels;
-using IQSMART.Shared.ViewModels.AccountsViewModel;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.EntityFrameworkCore;
 
@@ -19,7 +13,9 @@ using System.Net.Http;
 using System.Net.Http.Json;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IAccountsService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices.IAccountsService;
+using V.SMART.Shared.Data.AccountsModule;
 using V.SMART.Shared.Data.Master.Accounts_Module;
 using V.SMART.Shared.Repository.IRepository;
 using V.SMART.Shared.Services;

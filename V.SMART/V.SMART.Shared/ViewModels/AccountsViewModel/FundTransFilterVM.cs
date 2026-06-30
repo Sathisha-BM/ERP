@@ -8,7 +8,7 @@ using System.Text;
 using V.SMART.Shared.Data.Master.Accounts;
 using V.SMART.Shared.Pages.Master_Module_pages.Bank_Pages;
 
-namespace IQSMART.Shared.ViewModels.AccountsViewModel
+namespace V.SMART.Shared.ViewModels.AccountsViewModel
 {
     public class FundTransFilter
     {

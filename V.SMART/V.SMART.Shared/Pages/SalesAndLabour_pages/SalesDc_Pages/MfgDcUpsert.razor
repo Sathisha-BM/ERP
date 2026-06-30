@@ -3191,6 +3191,9 @@ else
             // contactPersons = await _scnService.GetContactPersonsVendorAsync(vendor.VendorCode);
 
             GRNPendingCount = await mfgDcService.GetRejectionCountAsync(vendor.VendorCode);
+
+            stores = (await mfgDcService.GetAllActiveStoresAsync()).ToList();
+
             StateHasChanged();
         }
         catch (Exception ex)

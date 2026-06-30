@@ -1,17 +1,17 @@
-﻿using IQSMART.Shared.Data.AccountsModule;
-using IQSMART.Shared.Data.CashFlow.ServiceBills;
-using IQSMART.Shared.Data.OutSourcing.Debit_Note;
-using IQSMART.Shared.ViewModels.ReportViewModel.TaxDetailsReportViewModel;
-using IQSMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel;
-using IQSMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel.LabourTrackViewModel;
+﻿
 using Microsoft.EntityFrameworkCore;
 using System.Reflection.Emit;
+using V.SMART.Shared.Data.AccountsModule;
+using V.SMART.Shared.Data.CashFlow.ServiceBills;
 using V.SMART.Shared.Data.Configuration;
 using V.SMART.Shared.Data.Configuration.MasterConfiguration;
 using V.SMART.Shared.Data.DataSeeder;
 using V.SMART.Shared.Data.DcAutoRunning;
 using V.SMART.Shared.Data.Enum;
 using V.SMART.Shared.Data.GeneralSettingsMaster;
+using V.SMART.Shared.Data.HumanResource.Attendance;
+using V.SMART.Shared.Data.HumanResource.Salary;
+using V.SMART.Shared.Data.HumanResource.StaffLoan;
 using V.SMART.Shared.Data.Inspection.FinalInspection;
 using V.SMART.Shared.Data.Inspection.IncomingInspection;
 using V.SMART.Shared.Data.Inspection.MasterInspection;
@@ -41,6 +41,7 @@ using V.SMART.Shared.Data.Master.MasterScreeenManagement;
 using V.SMART.Shared.Data.Master.MasterScreeenManagement_Module;
 using V.SMART.Shared.Data.Master.Rejection_Module;
 using V.SMART.Shared.Data.OutSourcing;
+using V.SMART.Shared.Data.OutSourcing.Debit_Note;
 using V.SMART.Shared.Data.OutSourcing.Purchase_Invoice;
 using V.SMART.Shared.Data.OutSourcing.PurchaseEnquiry;
 using V.SMART.Shared.Data.OutSourcing.PurchaseGRN;
@@ -97,8 +98,10 @@ using V.SMART.Shared.ViewModels.ReportViewModel.PurchaseGRNStatusViewModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.PurchaseSCNStatusViewModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.PurchaseStatusVM;
 using V.SMART.Shared.ViewModels.ReportViewModel.SalesStatusVM;
+using V.SMART.Shared.ViewModels.ReportViewModel.TaxDetailsReportViewModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.ToolCribIssueStatusViewModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.ToolCribReturnStatusViewModel;
+using V.SMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel.LabourTrackViewModel;
 
 namespace V.SMART.Shared.Data
@@ -118,6 +121,11 @@ namespace V.SMART.Shared.Data
         public DbSet<StoreMap> StoreMap { get; set; }
         public DbSet<ProductionLogSetting> ProductionLogSetting { get; set; }
         public DbSet<InspectionSettings> InspectionSettings { get; set; }
+
+        public DbSet<HRMasterSetting> HRMasterSetting { get; set; }
+        public DbSet<BiometricExcelSetting> BiometricExcelSetting { get; set; }
+
+        public DbSet<SalaryHeadPrintSetting> SalaryHeadPrintsSetting { get; set; }
 
 
         //Correspondence
@@ -377,6 +385,11 @@ namespace V.SMART.Shared.Data
 
         public DbSet<RejectionMaster> RejectionMaster { get; set; }
         public DbSet<UserColumnPreference> UserColumnPreference { get; set; }
+
+        //Human Resource
+        public DbSet<Salary> Salary { get; set; }
+        public DbSet<Attendance> Attendance { get; set; }
+        public DbSet<StaffLoan> StaffLoan { get; set; }
 
 
         protected override void OnModelCreating(ModelBuilder builder)
@@ -1150,8 +1163,17 @@ namespace V.SMART.Shared.Data
                 new Screens { Id = 129, ScreenCode = 129, ScreenName = "View Po Track", IsPrintRequired = false },
                 new Screens { Id = 130, ScreenCode = 130, ScreenName = "Production Pending Summary", IsPrintRequired = false },
                 new Screens { Id = 131, ScreenCode = 131, ScreenName = "Rejection Analysis", IsPrintRequired = false },
-                new Screens { Id = 132, ScreenCode = 132, ScreenName = "GSTITC04", IsPrintRequired = false }
+                new Screens { Id = 132, ScreenCode = 132, ScreenName = "GSTITC04", IsPrintRequired = false },
 
+
+                new Screens { Id = 133, ScreenCode = 133, ScreenName = "HRMaster", IsPrintRequired = false },
+                new Screens { Id = 134, ScreenCode = 134, ScreenName = "Biometric Excel Set", IsPrintRequired = false },
+                new Screens { Id = 135, ScreenCode = 135, ScreenName = "Salary Head Print Setting", IsPrintRequired = false },
+
+
+                new Screens { Id = 136, ScreenCode = 136, ScreenName = "Salary", IsPrintRequired = true },
+                new Screens { Id = 137, ScreenCode = 137, ScreenName = "Attendance", IsPrintRequired = false },
+                new Screens { Id = 138, ScreenCode = 138, ScreenName = "StaffLoan", IsPrintRequired = false }
             );
 
 

@@ -609,9 +609,9 @@ else
                                         </label>
 
                                         <div class="col-12 col-sm-9">
-                                            <select @bind="SubConDcOutVMs.StoreIssId"
+                                            <select value="@SubConDcOutVMs.StoreIssId"
                                                     class="form-select form-select-sm rounded-3 w-100"
-                                                    id="SubConDcOut"
+                                                    id="SubConDcOut"  @onchange="OnStoreChanged"
                                                     disabled="@(DcId.GetValueOrDefault() > 0)">
             
                                                 <option value="0">--Select Store--</option>
@@ -3835,6 +3835,20 @@ else
             await _JS.ToastrWarning("Out Item cannot be selected when 'Out Item Same as In Item' is enabled.");
 
             subitem.TransType = "In";
+        }
+    }
+
+
+    private async Task OnStoreChanged(ChangeEventArgs e)
+    {
+        SubConDcOutVMs.StoreIssId = int.Parse(e.Value.ToString());
+        await LoadStockForAllItems(SubConDcOutVMs.StoreIssId.Value);
+    }
+    private async Task LoadStockForAllItems(int storeId)
+    {
+        foreach (var item in SubConDcOutVMs.SubConDcOutSubVMs)
+        {
+            item.StockQty = await subConDcOutService.GetStockForItemsAsync(item.ItemId.Value, storeId);
         }
     }
 }

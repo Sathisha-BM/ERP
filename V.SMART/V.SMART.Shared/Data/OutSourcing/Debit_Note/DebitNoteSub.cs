@@ -12,7 +12,7 @@ using V.SMART.Shared.Data.OutSourcing.Purchase_Invoice;
 using V.SMART.Shared.Data.Master.Accounts_Module;
 using V.SMART.Shared.Data.OutSourcing.SubContractInvoice;
 
-namespace IQSMART.Shared.Data.OutSourcing.Debit_Note
+namespace V.SMART.Shared.Data.OutSourcing.Debit_Note
 {
     public class DebitNoteSub
     {

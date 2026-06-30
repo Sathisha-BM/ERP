@@ -10,7 +10,8 @@ using System.ComponentModel.DataAnnotations.Schema;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
-using IQSMART.Shared.Data.OutSourcing.Debit_Note;
+
+using V.SMART.Shared.Data.OutSourcing.Debit_Note;
 
 namespace V.SMART.Shared.Data.OutSourcing.Purchase_Invoice
 {

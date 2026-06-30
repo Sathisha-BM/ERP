@@ -6,7 +6,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace IQSMART.Shared.Data.AccountsModule
+namespace V.SMART.Shared.Data.AccountsModule
 {
     public class AdvaceadjustmentSubVM
     {

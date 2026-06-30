@@ -10,7 +10,7 @@ using System.Threading.Tasks;
 using V.SMART.Shared.Data.Master.Accounts;
 using V.SMART.Shared.Data.Master.General;
 
-namespace IQSMART.Shared.Data.OutSourcing.Debit_Note
+namespace V.SMART.Shared.Data.OutSourcing.Debit_Note
 {
     public class DebitNote
     {

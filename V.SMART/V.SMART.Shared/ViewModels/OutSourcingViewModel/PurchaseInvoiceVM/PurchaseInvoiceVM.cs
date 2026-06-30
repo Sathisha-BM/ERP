@@ -34,7 +34,7 @@ namespace V.SMART.Shared.ViewModels.OutSourcingViewModel.PurchaseInvoiceVM
         public string? ShippingContactNo { get; set; }
 
         [Required(ErrorMessage = "Invoice Number is required.")]
-        [StringLength(15, ErrorMessage = "Invoice No Length cannot be exceed 15 Characters")]
+        [StringLength(50, ErrorMessage = "Invoice No Length cannot be exceed 50 Characters")]
         public string InvNo { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "Suffix is required.")]

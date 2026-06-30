@@ -231,6 +231,7 @@
                                     <MudNavGroup Title="Settings Master" Icon="@Icons.Material.Filled.ManageAccounts" Expanded="false">
                                         <MudNavLink Href="screenManagement">Screen Manage Master</MudNavLink>
                                         <MudNavLink Href="generalSettings">General Setting Master</MudNavLink>
+
                                     </MudNavGroup>
                                     <MudNavLink Href="myCompany" Icon="@Icons.Material.Filled.Business">My Company Details</MudNavLink>
                                 </MudNavGroup>
@@ -333,8 +334,12 @@
 
                                 <div class="vs-section-label">People &amp; Finance</div>
 
+                                <!--Human Resource-->
                                 <MudNavGroup Title="Human Resource" Icon="@Icons.Material.Filled.People" Expanded="false">
                                     <MudNavLink Href="leaveApplication">Leave Application</MudNavLink>
+                                    <MudNavLink Href="attendanceList">Attendance</MudNavLink>
+                                    <MudNavLink Href="salaryList">Salary</MudNavLink>
+                                    <MudNavLink Href="staffLoanList">StaffLoan</MudNavLink>
                                 </MudNavGroup>
 
                                 <MudNavGroup Title="Cash Flow / Accounts" Icon="@Icons.Material.Filled.AccountBalanceWallet" Expanded="false">
@@ -376,6 +381,8 @@
                                         <MudNavLink Href="StockAnalysis">Stock Analysis</MudNavLink>
                                         <MudNavLink Href="Rejection">Rejection Analysis</MudNavLink>
                                     </MudNavGroup>
+
+
 
                                     <MudNavGroup Title="Pending Report" Icon="@Icons.Material.Filled.PendingActions" Expanded="false">
                                         <MudNavLink Href="SalesPoPending">PO Pending List</MudNavLink>
@@ -522,6 +529,11 @@
             new("Leave Master",                   "leaveType"),
             new("Leave Allocation Master",        "employeeLeaveBalance"),
             new("Shift Allocation Master",        "shiftAllocation"),
+            new("Attendance",                     "attendanceList"),
+            new("Salary",                         "salaryList"),
+            new("Staff Loan",                     "staffLoanList"),
+
+
 
             // Settings
             new("Screen Manage Master",           "screenManagement"),
@@ -662,6 +674,10 @@
             new("Employee Master",                "Staff"),
             new("Holiday Master",                 "hrMaster/holidayList"),
             new("Leave Master",                   "leaveType"),
+
+            new("Attendance",                     "attendanceList"),
+            new("Salary",                         "salaryList"),
+            new("Staff Loan",                     "staffLoanList"),
         }),
 
         // ═══════════════════════════════════════

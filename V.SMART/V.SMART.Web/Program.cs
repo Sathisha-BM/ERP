@@ -2,19 +2,12 @@ using ApexCharts;
 using AutoMapper;
 using Blazored.LocalStorage;
 using DocumentFormat.OpenXml.Office2016.Drawing.ChartDrawing;
-using IQSMART.Shared.BusinessLayer.BusinessService.AccountsService;
-using IQSMART.Shared.BusinessLayer.BusinessService.CashFlowService;
-using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IAccountsService;
-using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.ICashFlowService;
-using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IDebitNote_Service;
-using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITaxDetailsReportService;
-using IQSMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService;
+
 using IQSMART.Shared.BusinessLayer.BusinessService.MasterService.AccountsService;
 using IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.DebitNote_Service;
 using IQSMART.Shared.BusinessLayer.BusinessService.ReportService.TaxDeatilsReportService;
 using IQSMART.Shared.BusinessLayer.BusinessService.ReportService.TrackReportService;
-using IQSMART.Shared.Repository.AccountsRepository;
-using IQSMART.Shared.Repository.IRepository.IAccountRepository.IPaymentsRepository;
+
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
@@ -22,11 +15,21 @@ using Microsoft.EntityFrameworkCore;
 using MudBlazor.Services;
 using V.SMART.Shared.Authentication;
 using V.SMART.Shared.BusinessLayer.BusinessService;
+using V.SMART.Shared.BusinessLayer.BusinessService.AccountsService;
+using V.SMART.Shared.BusinessLayer.BusinessService.CashFlowService;
 using V.SMART.Shared.BusinessLayer.BusinessService.DashboardService;
 using V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService;
+using V.SMART.Shared.BusinessLayer.BusinessService.HumanResourceService.AttendanceService;
+using V.SMART.Shared.BusinessLayer.BusinessService.HumanResourceService.EmployeeLoanService;
+using V.SMART.Shared.BusinessLayer.BusinessService.HumanResourceService.PayrollService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IAccountsService;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ICashFlowService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IDashboardService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IEInvoiceAPI;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IHumanResourceService.IAttendanceService;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IHumanResourceService.IEmployeeLoanService;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IHumanResourceService.IPayrollService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInspectionService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInventoryService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourServices;
@@ -38,6 +41,7 @@ using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServi
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices.IGeneralService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices.IHRMasterservice;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices.IInventoryService;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IDebitNote_Service;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IMaterialRequisitionService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IPurchase_Invoice_Service;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IPurchaseGRN_Service;
@@ -55,6 +59,7 @@ using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportServi
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.IAnalysisReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.IGSTITC;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.IPOTrack_Service;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITaxDetailsReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesService.IEnquiryFesibility;
@@ -97,9 +102,11 @@ using V.SMART.Shared.Data;
 using V.SMART.Shared.Data.Master.Admin;
 using V.SMART.Shared.Mappings;
 using V.SMART.Shared.Repository;
+using V.SMART.Shared.Repository.AccountsRepository;
 using V.SMART.Shared.Repository.InventoryStockRepository;
 using V.SMART.Shared.Repository.InventoryStockRepository.StockAdditionRepository;
 using V.SMART.Shared.Repository.IRepository;
+using V.SMART.Shared.Repository.IRepository.IAccountRepository.IPaymentsRepository;
 using V.SMART.Shared.Repository.IRepository.IInventoryStockRepository;
 using V.SMART.Shared.Repository.IRepository.IInventoryStockRepository.IStockAdditionRepository;
 using V.SMART.Shared.Repository.IRepository.IMasterRepository.IAccounts;
@@ -161,6 +168,7 @@ using V.SMART.Shared.ViewModels;
 using V.SMART.Shared.ViewModels.OutSourcingViewModel.PurchPoVM;
 using V.SMART.Web.Components;
 using V.SMART.Web.Services;
+using V.SMARTV.Shared.BusinessLayer.BusinessService.IBusinessService.IAccountsService;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -372,6 +380,9 @@ builder.Services.AddScoped<BarcodeService>();
 //Screen & User Services
 builder.Services.AddScoped<IPrintSettingService, PrintSettingService>();
 builder.Services.AddScoped<IProdLogSettingsService, ProdLogSettingService>();
+builder.Services.AddScoped<IHRMasterService, HRMasterService>();
+builder.Services.AddScoped<IBiometricExcelSettingService, BiometricExcelSettingService>();
+builder.Services.AddScoped<ISalaryHeadPrintSettingService, SalaryHeadPrintSettingService>();
 
 builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<IUserAuthorityService, UserAuthorityservice>();
@@ -553,6 +564,11 @@ builder.Services.AddScoped<IRejectionService, RejectionService>();
 
 builder.Services.AddScoped<ISummaryGraphService, SummaryGraphService>();
 
+
+//Human Resource
+builder.Services.AddScoped<IAttendanceService, AttendanceService>();
+builder.Services.AddScoped<ISalaryService, SalaryService>();
+builder.Services.AddScoped<IStaffLoanService, StaffLoanService>();
 
 //Accounts Service
 builder.Services.AddScoped<IGSTITCService, GSTITCService>();

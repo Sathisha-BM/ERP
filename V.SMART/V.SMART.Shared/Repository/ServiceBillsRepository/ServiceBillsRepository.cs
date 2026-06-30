@@ -1,17 +1,16 @@
-﻿using IQSMART.Shared.Data;
-using IQSMART.Shared.Data.CashFlow.ServiceBills;
-using IQSMART.Shared.Repository.IRepository.ICashFlowRepository.IServiceBillsRepository;
-using IQSMART.Shared.Services;
+﻿
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using V.SMART.Shared.Data;
+using V.SMART.Shared.Data.CashFlow.ServiceBills;
 using V.SMART.Shared.Repository;
+using V.SMART.Shared.Repository.IRepository.ICashFlowRepository.IServiceBillsRepository;
 using V.SMART.Shared.Services;
 
-namespace IQSMART.Shared.Repository.CashFlowRepository.ServiceBillsRepository
+namespace V.SMART.Shared.Repository.CashFlowRepository.ServiceBillsRepository
 {
     public class ServiceBillsRepository:Repository<ServiceBills>, IServiceBillsRepository
     {

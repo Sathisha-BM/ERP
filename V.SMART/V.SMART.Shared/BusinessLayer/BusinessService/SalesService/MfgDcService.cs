@@ -932,8 +932,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
             catch (Exception ex)
             {
                 await transaction.RollbackAsync();
-                await _logs.LogDeveloperError(ex, $"Failed to upsert Manufacturing DC: {mfgDcVM.DcNo}");
-                throw new InvalidOperationException("Failed to save Manufacturing DC. Please try again.");
+                await _logs.LogDeveloperError(ex,$"Failed to upsert Manufacturing DC: {mfgDcVM.DcNo}");
+                throw new InvalidOperationException(" Failed to save Manufacturing DC. Please try again.");
             }
         }
 
