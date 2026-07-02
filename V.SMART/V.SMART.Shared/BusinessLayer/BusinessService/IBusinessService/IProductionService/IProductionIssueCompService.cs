@@ -1,11 +1,13 @@
 ﻿using V.SMART.Shared.Data.Master.Company_Module;
 using V.SMART.Shared.Data.Master.General_Module;
 using V.SMART.Shared.Data.Master.Inventory;
+using V.SMART.Shared.Data.Production.ProductionComponent;
 using V.SMART.Shared.ViewModels;
 using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
 using V.SMART.Shared.ViewModels.MasterViewModel.InventoryViewModel;
 using V.SMART.Shared.ViewModels.ProductionViewModel.ProuctionCompViewModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.ProdCompStatusVM;
+
 
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProductionService
@@ -28,7 +30,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProduct
         Task<(List<ProductionIssueCompVM> dcout, int totalCount)> GetPagedDcSubConOutAsync(int pageNumber, int pageSize, string search);
         Task<ProductionIssueCompVM> GetDcSubConByIdAsync(int DcId);
         Task<List<ProductionIssueCompSubVM>> GetDcSubConByDcidAsync(int Dcid);
-        Task DeleteAndResequenceAsync(ProductionIssueCompSubVM subitem, ProductionIssueCompVM dcVM);
+        Task DeleteAndResequenceAsync(ProductionIssueCompSubVM subitem, ProductionIssueCompVM dcVM,int screenCode);
         Task<decimal> GetStockForItemsAsync(int itemId, int storeId);
 
         Task<decimal> GetAvailableStockByItemIdAndRcAndScreenAsync(int itemId, int? storeId, int rcSubId);
@@ -57,13 +59,27 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProduct
         Task<int> GetPendingPoCountAsync(int VendorCode);
         Task<decimal> GetPoItemBalQtyFromPoSubId(int poSubId);
         Task<bool> IsOpenPoAsync(int poSubId);
-        Task<bool> DeletePurchaseGRNByIdAsync(int GRNId, int screenCode);
-        Task<(bool CanDelete, string Message)> ToCheck_Stock_Qty_Issued(int GRNId, int screenCode, string refNo);
-
+      
         Task<List<ProductionIssueCompStatusVM>> GetProductionIssueComponentStatusListAsync(string status);
 
         Task<List<BOMAssemblySpVM>> GetBOMAssemblyItems(int assId, int processId, int storeId);
 
         Task<bool> IsBOMAsync(int rcSubId, int processId);
+
+        Task UpdatedCancelStatusAndAddOrRevertQty(ProductionIssueCompVM dcOutVM, int screenCode);
+        Task ValidatePoBalanceBeforeRevertAsync(ProductionIssueCompSub sub);
+        Task ValidateRcBalanceBeforeRevertAsync(ProductionIssueCompSub sub);
+        Task ProductionCompShortCloseAsync(ProductionIssueCompVM ProductionIssueCompVM);
+        Task UpdateIssueTallyStatusAsync(int IssueId);
+        Task<bool> IsProductionTransactionsMatchedwilecancelAsync(int issueid, ProductionIssueCompVM ProductionIssueCompVM);
+        Task<List<ProductionIssueCompSub>> GetProductionComSubDetailsByIssueIdAsync(int IssueId);
+        Task<bool> GetIsSameItemasInAsync();
+        Task<CompMasterVM?> GetDefaultRawMaterialItemAsync(int compItemId);
+
+        Task<(bool CanDelete, string Message)> CanDeleteProductionDcgoingAsync(int IssueId, int screenCode);
+        Task<List<ItemVM>> SearchAssemblyItemsAsync(string value);
+
+
+
     }
 }

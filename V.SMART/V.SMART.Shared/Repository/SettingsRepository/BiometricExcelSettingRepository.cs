@@ -27,6 +27,7 @@ namespace V.SMART.Shared.Repository.SettingsRepository
             _currentUserService = currentUserService;
         }
 
+
         public async Task<BiometricExcelSetting> GetFirstAsync()
         {
             return await _db.BiometricExcelSetting

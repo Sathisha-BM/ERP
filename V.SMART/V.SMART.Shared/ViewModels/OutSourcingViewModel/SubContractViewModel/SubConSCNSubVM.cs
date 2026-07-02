@@ -82,7 +82,11 @@ namespace V.SMART.Shared.ViewModels.OutSourcingViewModel.SubContractViewModel
 
         public string? RejectionDescription { get; set; }
 
+        public decimal? SCNBalQty { get; set; }
+
         // 🔹 UI Helpers
         public bool IsEditable { get; set; } = true;
+
+        public decimal? QtyReceived { get; set; }
     }
 }

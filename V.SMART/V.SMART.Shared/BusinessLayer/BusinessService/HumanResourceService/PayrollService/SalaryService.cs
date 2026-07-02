@@ -29,7 +29,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.HumanResourceService.Payr
         private readonly CurrentUserService _currentUserService;
         private readonly ICommonService _commonService;
         private readonly IMapper _mapper;
-        
+
 
 
         public SalaryService(
@@ -63,11 +63,6 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.HumanResourceService.Payr
         //Fast Report Print
         //public async Task<string> GetReportNameBySceenNameAsync(string screenName)
         //    => await _commonService.GetReportNameBySceenNameAsync(screenName);
-
-        public async Task<string> GetReportNameBySceenNameAsync(string screenName)
-        {
-            return null;
-        }
 
         //Companydetails
         public async Task<Companydetails> GetCompanyDetailsAsync()
@@ -571,7 +566,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.HumanResourceService.Payr
         //}
 
         //22/06/26
-        public void CalculateDeductions(SalaryVM vm,HRMasterSettingVM hr)
+        public void CalculateDeductions(SalaryVM vm, HRMasterSettingVM hr)
         {
             decimal pf = 0;
             decimal esi = 0;
@@ -664,7 +659,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.HumanResourceService.Payr
 
             vm.NetPay = vm.TotalEarnings - vm.TotalDed;
 
-       
+
         }
 
         public decimal CalculatePFWage(

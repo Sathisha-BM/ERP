@@ -17,7 +17,8 @@
 @inject IJSRuntime _js
 @inject ILeaveApplicationService leaveApplicationService
 @inject IBiometricExcelSettingService biometricExcelSettingService
-
+@inject ILeaveTypeService leaveTypeService
+@inject IEmployeeLeavebalanceService leaveBalanceService
 
 <BsModal OnModalConfirmation="HandleModalConfirmation"
          Title="@ModalTitle"
@@ -64,20 +65,20 @@
         user-select: none;
     }
 
-    /* hover */
-    .toggle-option:hover {
-        border-color: #60a5fa;
-        background: #eff6ff;
-    }
+        /* hover */
+        .toggle-option:hover {
+            border-color: #60a5fa;
+            background: #eff6ff;
+        }
 
-    /* selected style */
-    .toggle-option:has(input:checked) {
-        background: #2563eb;
-        color: white;
-        border-color: #2563eb;
-    }
+        /* selected style */
+        .toggle-option:has(input:checked) {
+            background: #2563eb;
+            color: white;
+            border-color: #2563eb;
+        }
 
-   
+
     /* ================= TABLE ================= */
     .attendance-table {
         border-collapse: collapse;
@@ -121,13 +122,13 @@
         padding: 0 !important;
     }
 
-    .day-col input {
-        width: 100%;
-        height: 30px;
-        padding: 0;
-        font-size: 15px;
-        text-align: center;
-    }
+        .day-col input {
+            width: 100%;
+            height: 30px;
+            padding: 0;
+            font-size: 15px;
+            text-align: center;
+        }
 
     /* ================= HEADER ================= */
     thead th.sticky-col {
@@ -149,9 +150,9 @@
         background-color: #dcfce7 !important;
     }
 
-    .status-present input {
-        color: #166534 !important;
-    }
+        .status-present input {
+            color: #166534 !important;
+        }
 
 
     /* ABSENT */
@@ -159,9 +160,9 @@
         background-color: #fee2e2 !important;
     }
 
-    .status-absent input {
-        color: #991b1b !important;
-    }
+        .status-absent input {
+            color: #991b1b !important;
+        }
 
 
     /* LEAVE */
@@ -169,46 +170,45 @@
         background-color: #ede9fe !important;
     }
 
-    .status-leave input {
-        color: #5b21b6 !important;
-    }
+        .status-leave input {
+            color: #5b21b6 !important;
+        }
 
     /* ONLY HOLIDAY STYLE */
     .status-holiday {
         background-color: #fef3c7 !important;
     }
 
-    .status-holiday input {
-        background-color: transparent !important;
-        color: #92400e !important;
-        font-weight: 600;
-        border: none !important;
-    }
+        .status-holiday input {
+            background-color: transparent !important;
+            color: #92400e !important;
+            font-weight: 600;
+            border: none !important;
+        }
 
-    .status-halfdayabsent{
+    .status-halfdayabsent {
         background-color: #ffe4e6 !important;
     }
 
-    .status-halfdayabsent input{
-        color: cadetblue !important;
-    }
+        .status-halfdayabsent input {
+            color: cadetblue !important;
+        }
 
     .status-halfdayleave {
         background-color: #dbeafe !important;
     }
 
-    .status-halfdayleave input {
+        .status-halfdayleave input {
             color: darksalmon !important;
-    }
+        }
 
     .status-onduty {
         background-color: #ccfbf1 !important;
-
     }
 
-    .status-onduty input {
-        color :lightcoral !important;
-    }
+        .status-onduty input {
+            color: lightcoral !important;
+        }
 
 </style>
 
@@ -355,8 +355,8 @@ else
                             @* <label class="fw-bold font:size">
                                 <InputRadio Value="@("Biometric")" /> Biometric Attendance
                             </label> *@
-                        </InputRadioGroup> 
-                       
+                        </InputRadioGroup>
+
                         <!-- Manual Attendance Screen -->
                         @if (AttendanceVM.AttendanceSource == "Manual")
                         {
@@ -466,7 +466,7 @@ else
                                                     <option value="N">N</option>
                                                     <option value="M">M</option>
                                                     <option value="O">O</option>
-                                                   
+
                                                 </select>
 
                                             </div>
@@ -519,147 +519,144 @@ else
                                 </div>
                             </div>
 
-                        <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+                            <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
 
-                            <!-- Employee Type -->
-                            <div class="d-flex flex-wrap align-items-center gap-2">
+                                <!-- Employee Type -->
+                                <div class="d-flex flex-wrap align-items-center gap-2">
 
-                                <label class="fw-bold mb-0 text-dark">
-                                    👨‍💼 Employee Type
-                                </label>
-
-                                <InputRadioGroup @bind-Value="SelectedEmployeeType">
-
-                                    <div class="row g-2">
-
-                                        <!-- ON ROLE -->
-                                        <div class="col-6 col-md-auto">
-
-                                            <label class="d-flex align-items-center justify-content-center gap-1
-                                                          px-2 py-2 rounded border
-                                                          bg-primary-subtle text-primary
-                                                          fw-semibold small w-100">
-
-                                                <InputRadio Value='("On Role")'
-                                                            class="d-none" />
-
-                                                <span>💼</span>
-                                                <span>On Role</span>
-
-                                            </label>
-
-                                        </div>
-
-                                        <!-- TRAINEE -->
-                                        <div class="col-6 col-md-auto">
-
-                                            <label class="d-flex align-items-center justify-content-center gap-1
-                                                          px-2 py-2 rounded border
-                                                          bg-success-subtle text-success
-                                                          fw-semibold small w-100">
-
-                                                <InputRadio Value='("Trainee")'
-                                                            class="d-none" />
-
-                                                <span>🎓</span>
-                                                <span>Trainee</span>
-
-                                            </label>
-
-                                        </div>
-
-                                        <!-- OUT SOURCED -->
-                                        <div class="col-12 col-md-auto">
-
-                                            <label class="d-flex align-items-center justify-content-center gap-1
-                                                          px-2 py-2 rounded border
-                                                          bg-danger-subtle text-danger
-                                                          fw-semibold small w-100">
-
-                                                <InputRadio Value='("Out Sourced")'
-                                                            class="d-none" />
-
-                                                <span>🌐</span>
-                                                <span>Out Sourced</span>
-
-                                            </label>
-
-                                        </div>
-
-                                    </div>
-
-                                </InputRadioGroup>
-                            </div>
-
-                            <div class="row g-2 align-items-center">
-
-                                <!-- In Time -->
-                                <div class="col-12 col-sm-auto">
-
-                                    <div class="d-flex align-items-center gap-2">
-
-                                        <label class="fw-semibold text-primary small mb-0">
-                                            InTime
-                                        </label>
-
-                                        <input type="text"
-                                               class="form-control form-control-sm"
-                                               style="width:85px"
-                                               @bind="InTime"
-                                               placeholder="HH:mm" />
-
-                                    </div>
-
-                                </div>
-
-                                <!-- Out Time -->
-                                <div class="col-12 col-sm-auto">
-
-                                    <div class="d-flex align-items-center gap-2">
-
-                                        <label class="fw-semibold text-danger small mb-0">
-                                            OutTime
-                                        </label>
-
-                                        <input type="text"
-                                               class="form-control form-control-sm"
-                                               style="width:85px"
-                                               @bind="OutTime"
-                                               placeholder="HH:mm" />
-
-                                    </div>
-
-                                </div>
-
-
-                                <div class="col-12 col-sm-auto ms-sm-auto">
-                                    <button type="button"
-                                                class="btn btn-success btn-sm w-100 w-sm-auto mb-0"
-                                            @onclick="UpdateAllTimes">
-                                        Update
-                                    </button>
-                                </div>
-
-                                <!-- Excel Upload -->
-                                <div class="col-12 col-sm-auto ms-sm-auto">
-
-                                    <label class="btn btn-primary btn-sm w-100 w-sm-auto mb-0">
-
-                                        <i class="bi bi-upload me-1"></i>
-                                        Excel Import
-
-                                        <InputFile OnChange="HandleFileSelected"
-                                                   accept=".xlsx,.xls,.xlsm"
-                                                   class="d-none" />
-
+                                    <label class="fw-bold mb-0 text-dark">
+                                        👨‍💼 Employee Type
                                     </label>
 
+                                    <InputRadioGroup @bind-Value="SelectedEmployeeType">
+
+                                        <div class="row g-2">
+
+                                            <!-- ON ROLE -->
+                                            <div class="col-6 col-md-auto">
+
+                                                <label class="d-flex align-items-center justify-content-center gap-1
+                                                                          px-2 py-2 rounded border
+                                                                          bg-primary-subtle text-primary
+                                                                          fw-semibold small w-100">
+
+                                                    <InputRadio Value='("On Role")'
+                                                                class="d-none" />
+
+                                                    <span>💼</span>
+                                                    <span>On Role</span>
+
+                                                </label>
+
+                                            </div>
+
+                                            <!-- TRAINEE -->
+                                            <div class="col-6 col-md-auto">
+
+                                                <label class="d-flex align-items-center justify-content-center gap-1
+                                                                          px-2 py-2 rounded border
+                                                                          bg-success-subtle text-success
+                                                                          fw-semibold small w-100">
+
+                                                    <InputRadio Value='("Trainee")'
+                                                                class="d-none" />
+
+                                                    <span>🎓</span>
+                                                    <span>Trainee</span>
+
+                                                </label>
+
+                                            </div>
+
+                                            <!-- OUT SOURCED -->
+                                            <div class="col-12 col-md-auto">
+
+                                                <label class="d-flex align-items-center justify-content-center gap-1
+                                                                          px-2 py-2 rounded border
+                                                                          bg-danger-subtle text-danger
+                                                                          fw-semibold small w-100">
+
+                                                    <InputRadio Value='("Out Sourced")'
+                                                                class="d-none" />
+
+                                                    <span>🌐</span>
+                                                    <span>Out Sourced</span>
+
+                                                </label>
+
+                                            </div>
+
+                                        </div>
+
+                                    </InputRadioGroup>
                                 </div>
 
+                                <div class="row g-2 align-items-center">
+
+                                    <!-- In Time -->
+                                    <div class="col-12 col-sm-auto">
+
+                                        <div class="d-flex align-items-center gap-2">
+
+                                            <label class="fw-semibold text-primary small mb-0">
+                                                InTime
+                                            </label>
+
+                                            <input type="text"
+                                                   class="form-control form-control-sm"
+                                                   style="width:85px"
+                                                   @bind="InTime"
+                                                   placeholder="HH:mm" />
+
+                                        </div>
+
+                                    </div>
+
+                                    <!-- Out Time -->
+                                    <div class="col-12 col-sm-auto">
+
+                                        <div class="d-flex align-items-center gap-2">
+
+                                            <label class="fw-semibold text-danger small mb-0">
+                                                OutTime
+                                            </label>
+
+                                            <input type="text"
+                                                   class="form-control form-control-sm"
+                                                   style="width:85px"
+                                                   @bind="OutTime"
+                                                   placeholder="HH:mm" />
+
+                                        </div>
+
+                                    </div>
+
+
+                                    <div class="col-12 col-sm-auto ms-sm-auto">
+                                        <button type="button"
+                                                class="btn btn-success btn-sm w-100 w-sm-auto mb-0"
+                                                @onclick="UpdateAllTimes">
+                                            Update
+                                        </button>
+                                    </div>
+
+                                    <!-- Excel Upload -->
+                                    <div class="col-12 col-sm-auto ms-sm-auto">
+
+                                        <label class="btn btn-primary btn-sm w-100 w-sm-auto mb-0">
+
+                                            <i class="bi bi-upload me-1"></i>
+                                            Excel Import
+
+                                            <InputFile OnChange="HandleFileSelected"
+                                                       accept=".xlsx,.xls,.xlsm"
+                                                       class="d-none" />
+
+                                        </label>
+                                    </div>
+                                </div>
                             </div>
 
-                        </div>
-                            
 
                             <!-- ATTENDANCE GRID -->
                             <div class="card mt-3 shadow-sm">
@@ -699,7 +696,7 @@ else
                                                             @sl
                                                         </td>
                                                         <td class="sticky-col name-col fw-bold @(isSelected ? "bg-primary fw-bold text-white" : "")">
-                                                           @*  @emp.Name *@
+                                                            @*  @emp.Name *@
                                                             @emp.Name (@emp.StaffId)
                                                         </td>
                                                         @* @foreach (var d in GetVisibleDays())
@@ -740,13 +737,13 @@ else
                                                             var isFuture = IsFutureDay(d);
 
                                                             <td class="day-col
-                                                                @(mappedStatus == "P" ? "status-present" : "")
-                                                                @(mappedStatus == "A" ? "status-absent" : "")
-                                                                @(mappedStatus == "L" ? "status-leave" : "")
-                                                                @(mappedStatus == "H" ? "status-holiday" : "")
-                                                                @(mappedStatus == "N" ? "status-halfdayabsent" : "")
-                                                                @(mappedStatus == "M" ? "status-halfdayleave" : "")
-                                                                @(mappedStatus == "O" ? "status-onduty" : "")">
+                                                                                                        @(mappedStatus == "P" ? "status-present" : "")
+                                                                                                        @(mappedStatus == "A" ? "status-absent" : "")
+                                                                                                        @(mappedStatus == "L" ? "status-leave" : "")
+                                                                                                        @(mappedStatus == "H" ? "status-holiday" : "")
+                                                                                                        @(mappedStatus == "N" ? "status-halfdayabsent" : "")
+                                                                                                        @(mappedStatus == "M" ? "status-halfdayleave" : "")
+                                                                                                        @(mappedStatus == "O" ? "status-onduty" : "")">
 
                                                                 @* <input type="text"
                                                                        maxlength="5"
@@ -757,9 +754,19 @@ else
                                                                 <input type="text"
                                                                        maxlength="5"
                                                                        class="form-control text-center p-0"
-                                                                       value="@status"
-                                                                       disabled="@isFuture"
-                                                                       @onchange="e => OnStatusChanged(emp, d, e)" />
+                                                                       @bind-value="emp.DailyStatus[d]"
+                                                                       @bind-value:event="onchange"
+                                                                       @bind-value:after="async () => await ValidateStatus(emp, d)"
+                                                                       disabled="@isFuture" />
+                                                                @* <input type="text"
+                                                                       id="STATUS-@emp.StaffId-@d"
+                                                                       maxlength="5"
+                                                                       class="form-control text-center p-0"
+                                                                       @bind-value="emp.DailyStatus[d]"
+                                                                       @bind-value:event="onchange"
+                                                                       @bind-value:after="async () => await ValidateStatus(emp, d)"
+                                                                       @onkeydown="@(async (KeyboardEventArgs e) => await HandleArrowKey(e, emp.StaffId, d, "STATUS"))"
+                                                                       disabled="@isFuture" /> *@
                                                             </td>
                                                         }
                                                     </tr>
@@ -775,30 +782,57 @@ else
 
                                                             <td class="day-col @(isFuture ? "bg-light" : "")">
 
-                                                                <input class="form-control text-center"
+                                                                @* <input class="form-control text-center"
                                                                        disabled="@isFuture"
                                                                        @bind-value="emp.InTime[d]"
                                                                        @bind-value:event="oninput"
                                                                        @bind-value:after="async () =>
                                                                        await OnTimeChanged(emp, d, true)"
                                                                        @onfocus="@(
-                                                                       async () =>
+                                                                                async () =>
+                                                                                {
+                                                                                    if (!isFuture &&
+                                                                                        string.IsNullOrWhiteSpace(emp.InTime[d]))
+                                                                                    {
+                                                                                        emp.InTime[d] = InTime;
+
+                                                                                        await OnTimeChanged(emp, d, true);
+                                                                                    }
+                                                                                })" /> *@
+                                                                <input class="form-control text-center"
+                                                                       disabled="@isFuture"
+                                                                       @bind-value="emp.InTime[d]"
+                                                                       @bind-value:event="oninput"
+                                                                       @onblur="async () => await OnTimeChanged(emp, d, true)"
+                                                                       @onfocus="async () =>
                                                                        {
-                                                                           if (!isFuture &&
-                                                                               string.IsNullOrWhiteSpace(emp.InTime[d]))
+                                                                           if (!isFuture && string.IsNullOrWhiteSpace(emp.InTime[d]))
                                                                            {
                                                                                emp.InTime[d] = InTime;
-
-                                                                               await OnTimeChanged(emp, d, true);
                                                                            }
-                                                                       })" /> 
-                                                               
+                                                                       }" />
+                                                                  @* <input class="form-control text-center"
+                                                                       id="IN-@emp.StaffId-@d"
+                                                                       disabled="@isFuture"
+                                                                       @bind-value="emp.InTime[d]"
+                                                                       @bind-value:event="oninput"
+                                                                       @onblur="async () => await OnTimeChanged(emp, d, true)"
+                                                                       @onkeydown="@(async (KeyboardEventArgs e) => await HandleArrowKey(e, emp.StaffId, d, "IN"))"
+                                                                       @onkeydown:preventDefault="true"
+                                                                       @onfocus="async () =>
+                                                                       {
+                                                                           if (!isFuture && string.IsNullOrWhiteSpace(emp.InTime[d]))
+                                                                           {
+                                                                               emp.InTime[d] = InTime;
+                                                                           }
+                                                                       }" /> *@
+
                                                             </td>
                                                         }
 
                                                     </tr>
 
-                                                   
+
                                                     <tr>
 
                                                         <td class="sticky-col sl-col"></td>
@@ -813,30 +847,54 @@ else
 
                                                             <td class="day-col @(isFuture ? "bg-light" : "")">
 
-                                                                <input class="form-control text-center"
+                                                                @* <input class="form-control text-center"
                                                                        disabled="@isFuture"
                                                                        @bind-value="emp.OutTime[d]"
                                                                        @bind-value:event="oninput"
                                                                        @bind-value:after="async () =>
                                                                        await OnTimeChanged(emp, d, false)"
                                                                        @onfocus="@(
-                                                                       async () =>
+                                                                        async () =>
+                                                                        {
+                                                                            if (!isFuture &&
+                                                                                string.IsNullOrWhiteSpace(emp.OutTime[d]))
+                                                                            {
+                                                                                emp.OutTime[d] = OutTime;
+
+                                                                                await OnTimeChanged(emp, d, false);
+                                                                            }
+                                                                        })" /> *@
+                                                                <input class="form-control text-center"
+                                                                       disabled="@isFuture"
+                                                                       @bind-value="emp.OutTime[d]"
+                                                                       @bind-value:event="oninput"
+                                                                       @onblur="async () => await OnTimeChanged(emp, d, false)"
+                                                                       @onfocus="async () =>
                                                                        {
-                                                                           if (!isFuture &&
-                                                                               string.IsNullOrWhiteSpace(emp.OutTime[d]))
+                                                                           if (!isFuture && string.IsNullOrWhiteSpace(emp.OutTime[d]))
                                                                            {
                                                                                emp.OutTime[d] = OutTime;
-
-                                                                               await OnTimeChanged(emp, d, false);
                                                                            }
-                                                                       })" /> 
+                                                                       }" />
+                                                                  @* <input class="form-control text-center"
+                                                                       id="OUT-@emp.StaffId-@d"
+                                                                       disabled="@isFuture"
+                                                                       @bind-value="emp.OutTime[d]"
+                                                                       @bind-value:event="oninput"
+                                                                       @onblur="async () => await OnTimeChanged(emp, d, false)"
+                                                                       @onkeydown="@(async (KeyboardEventArgs e) => await HandleArrowKey(e, emp.StaffId, d, "OUT"))"
+                                                                       @onfocus="async () =>
+                                                                       {
+                                                                           if (!isFuture && string.IsNullOrWhiteSpace(emp.OutTime[d]))
+                                                                               emp.OutTime[d] = OutTime;
+                                                                       }" /> *@
                                                             </td>
                                                         }
 
                                                     </tr>
 
 
-                                                   @*  <!-- OT ROW -->
+                                                    @*  <!-- OT ROW -->
                                                   
                                                     <tr class="@(emp.OtCount ? "" : "table-secondary")">
                                                         <td class="sticky-col sl-col"></td>
@@ -858,8 +916,8 @@ else
                                                         }
                                                     </tr> *@
 
-                                                    <!-- OT ROW -->
-                                                    @* <tr class="@(emp.OtCount ? "" : "table-secondary")">
+                                                    @* <!-- OT ROW -->
+                                                    <tr class="@(emp.OtCount ? "" : "table-secondary")">
                                                         <td class="sticky-col sl-col"></td>
 
                                                         <td class="sticky-col name-col text-primary">
@@ -880,7 +938,6 @@ else
                                                             </td>
                                                         }
                                                     </tr> *@
-
                                                     <!-- OT ROW -->
                                                     <tr class="@(emp.OtCount ? "" : "table-secondary")">
                                                         <td class="sticky-col sl-col"></td>
@@ -906,6 +963,7 @@ else
                                                             </td>
                                                         }
                                                     </tr>
+
                                                     sl++;
                                                 }
                                             }
@@ -1004,8 +1062,9 @@ else
     // private string DefaultOutTime = "18:00";
 
     private string InTime = "09:00";
-
     private string OutTime = "18:00";
+
+    private Dictionary<string, ElementReference> inputRefs = new();
 
     private List<BiometricRow> BiometricList { get; set; } = new();
     private int DaysInMonth => AttendanceVM.MonthId > 0 ? DateTime.DaysInMonth(AttendanceVM.Year, AttendanceVM.MonthId) : 0;
@@ -1148,7 +1207,7 @@ else
             // STEP 3: NOW LOAD STAFF (FILTER IS READY)
             Employees = await LoadAllStaff();
 
-        
+
             // STEP 4: BUILD GRID
             BuildEmployeeGridFromFiltered();
 
@@ -1208,6 +1267,17 @@ else
                 if (IsFutureDay(d))
                     continue;
 
+                var status = emp.DailyStatus.TryGetValue(d, out var st) ? st : "";
+
+                // Skip auto-fill for Holiday
+                if (status == "H" || status == "L")
+                {
+                    emp.InTime[d] = "";
+                    emp.OutTime[d] = "";
+                    emp.OT[d] = 0;
+                    continue;
+                }
+
                 // InTime
                 emp.InTime[d] = InTime ?? "";
 
@@ -1223,13 +1293,56 @@ else
         StateHasChanged();
     }
 
-    private async Task OnStatusChanged(EmployeeAttendanceRow emp, int day, ChangeEventArgs e)
+    // private async Task OnStatusChanged(EmployeeAttendanceRow emp, int day, ChangeEventArgs e)
+    // {
+    //     var value = e.Value?.ToString()?.Trim().ToUpper() ?? "";
+
+    //     if (!IsValidStatus(value))
+    //     {
+    //         emp.DailyStatus[day] = "";   // Clear the invalid value
+
+    //         await _js.ToastrWarning("Invalid attendance code.");
+
+    //         StateHasChanged();
+    //         return;
+    //     }
+
+    //     emp.DailyStatus[day] = value;
+
+    //     StateHasChanged();
+    // }
+    //     private async Task ValidateStatus(EmployeeAttendanceRow emp, int day)
+    // {
+    //     var value = emp.DailyStatus[day]?.Trim().ToUpper() ?? "";
+
+    //     if (!IsValidStatus(value))
+    //     {
+    //         emp.DailyStatus[day] = "";
+
+    //         await _js.ToastrWarning("Invalid attendance code.");
+
+    //         // Check leave balance
+    //         if (await IsLeaveBalanceExceeded(emp.StaffId, value))
+    //         {
+    //             emp.DailyStatus[day] = "";
+    //             await _js.ToastrWarning($"{value} leave balance exceeded.");
+    //             StateHasChanged();
+    //             return;
+    //         }
+
+    //         StateHasChanged();
+    //         return;
+    //     }
+
+    //     emp.DailyStatus[day] = value;
+    // }
+    private async Task ValidateStatus(EmployeeAttendanceRow emp, int day)
     {
-        var value = e.Value?.ToString()?.Trim().ToUpper() ?? "";
+        var value = emp.DailyStatus[day]?.Trim().ToUpper() ?? "";
 
         if (!IsValidStatus(value))
         {
-            emp.DailyStatus[day] = "";   // Clear the invalid value
+            emp.DailyStatus[day] = "";
 
             await _js.ToastrWarning("Invalid attendance code.");
 
@@ -1237,7 +1350,25 @@ else
             return;
         }
 
+        if (await IsLeaveBalanceExceeded(emp.StaffId, value))
+        {
+            emp.DailyStatus[day] = "";
+
+            await _js.ToastrWarning($"{value} leave balance exceeded.");
+
+            StateHasChanged();
+            return;
+        }
+
         emp.DailyStatus[day] = value;
+
+        // NEW: If it is any Leave code (SL, CL, EL, LOP...)
+        if (MapStatus(value, biometricExcelSetting) == "L")
+        {
+            emp.InTime[day] = "";
+            emp.OutTime[day] = "";
+            emp.OT[day] = 0;
+        }
 
         StateHasChanged();
     }
@@ -1249,14 +1380,13 @@ else
 
         status = status.Trim().ToUpper();
 
-        return IsMatch(status, biometricExcelSetting.P1)
-            || IsMatch(status, biometricExcelSetting.P2)
+        return IsMatch(status, biometricExcelSetting.P)
             || IsMatch(status, biometricExcelSetting.A)
             || IsMatch(status, biometricExcelSetting.L)
             || IsMatch(status, biometricExcelSetting.H)
-            || IsMatch(status, biometricExcelSetting.W1)
-            || IsMatch(status, biometricExcelSetting.M1)
-            || IsMatch(status, biometricExcelSetting.M2)
+            || IsMatch(status, biometricExcelSetting.W)
+            || IsMatch(status, biometricExcelSetting.M)
+            || IsMatch(status, biometricExcelSetting.O)
             || IsMatch(status, biometricExcelSetting.N);
     }
 
@@ -1273,7 +1403,7 @@ else
 
     private string MapStatus(string status, BiometricExcelSetting setting)
     {
-        if (IsMatch(status, setting.P1))
+        if (IsMatch(status, setting.P))
             return "P";
 
         if (IsMatch(status, setting.A))
@@ -1285,16 +1415,86 @@ else
         if (IsMatch(status, setting.H))
             return "H";
 
-        if (IsMatch(status, setting.W1))
+        if (IsMatch(status, setting.W))
             return "WO";
 
-        if (IsMatch(status, setting.M1))
+        if (IsMatch(status, setting.M))
             return "M";
 
         if (IsMatch(status, setting.N))
             return "N";
 
+        if (IsMatch(status, setting.O))
+            return "O";
+
         return status;
+    }
+
+    // private async Task<bool> IsLeaveBalanceExceeded(int employeeId,string status)
+    // {
+    //     var leaveType =
+    //         await leaveTypeService.GetByAttendanceCode(status);
+
+    //     if (leaveType == null)
+    //         return false;
+
+    //     var balance =
+    //         await leaveBalanceService.GetBalanceAsync(
+    //             employeeId,
+    //             leaveType.LeaveTypeId,
+    //             AttendanceVM.Year);
+
+    //     if (balance == null)
+    //         return true;
+
+    //     int used =
+    //         AttendanceVM.EmployeeList
+    //             .First(x => x.StaffId == employeeId)
+    //             .DailyStatus
+    //             .Values
+    //             .Count(x => x == status);
+
+    //     return used > balance.Balance;
+    // }
+    private async Task<bool> IsLeaveBalanceExceeded(int employeeId, string status)
+    {
+        status = status?.Trim().ToUpper() ?? "";
+
+        // Empty status
+        if (string.IsNullOrWhiteSpace(status))
+            return false;
+
+        // Find Leave Type by Attendance Code
+        var leaveType = await leaveTypeService.GetByAttendanceCode(status);
+
+        // Not a Leave Type (P, A, H, WO, etc.)
+        if (leaveType == null)
+            return false;
+
+        // Unpaid Leave (LOP or any future unpaid leave)
+        // Don't check balance
+        if (!leaveType.PaidLeave && leaveType.DeductSalary)
+            return false;
+
+        // Get Employee Leave Balance
+        var balance = await leaveBalanceService.GetBalanceAsync(
+            employeeId,
+            leaveType.LeaveTypeId,
+            AttendanceVM.Year);
+
+        // No allocation found
+        if (balance == null)
+            return true;
+
+        // Count how many of this leave is already entered in attendance
+        int used = AttendanceVM.EmployeeList
+            .First(x => x.StaffId == employeeId)
+            .DailyStatus
+            .Values
+            .Count(x => x.Equals(status, StringComparison.OrdinalIgnoreCase));
+
+        // Exceeded Balance?
+        return used > balance.Balance;
     }
 
     // private async Task LoadExistingAttendance(int attendanceId)
@@ -1548,68 +1748,68 @@ else
     // }
 
     private void BuildGridFromSavedData(List<AttendanceVM> dbRows)
-{
-    var activeIds = Employees.Select(x => x.StaffID).ToHashSet();
-
-    AttendanceVM.EmployeeList = new List<EmployeeAttendanceRow>();
-
-    foreach (var s in dbRows)
     {
-        // 🔥 BLOCK INACTIVE STAFF
-        if (!activeIds.Contains(s.StaffId))
-            continue;
+        var activeIds = Employees.Select(x => x.StaffID).ToHashSet();
+
+        AttendanceVM.EmployeeList = new List<EmployeeAttendanceRow>();
+
+        foreach (var s in dbRows)
+        {
+            // 🔥 BLOCK INACTIVE STAFF
+            if (!activeIds.Contains(s.StaffId))
+                continue;
 
             var staffMaster = Employees.FirstOrDefault(x => x.StaffID == s.StaffId);
 
-        var row = new EmployeeAttendanceRow
-        {
-            StaffId = s.StaffId,
-            Name = s.StaffName,
-            WorkingHrs = s.WorkingHrs,
-            AttendanceSource = s.AttendanceSource,
-
-            // ✅ FIXED: TAKE FROM MASTER STAFF (MOST RELIABLE)
-            OtCount = staffMaster?.OtCount ?? false,
-            DailyStatus = new(),
-            InTime = new(),
-            OutTime = new(),
-            OT = new()
-        };
-
-        for (int d = 1; d <= AttendanceVM.TotalDays; d++)
-        {
-            row.DailyStatus[d] = "";
-            row.InTime[d] = "";
-            row.OutTime[d] = "";
-            row.OT[d] = 0m;
-        }
-
-        var statusArr = (s.Ldetail ?? "").Split(',');
-        var inArr = (s.InTime ?? "").Split(',');
-        var outArr = (s.OutTime ?? "").Split(',');
-        var otArr = (s.OtDetail ?? "").Split(',');
-
-        for (int d = 1; d <= AttendanceVM.TotalDays; d++)
-        {
-            if (d <= statusArr.Length)
-                row.DailyStatus[d] = statusArr[d - 1];
-
-            if (d <= inArr.Length)
-                row.InTime[d] = inArr[d - 1];
-
-            if (d <= outArr.Length)
-                row.OutTime[d] = outArr[d - 1];
-
-            if (d <= otArr.Length &&
-                decimal.TryParse(otArr[d - 1], out var ot))
+            var row = new EmployeeAttendanceRow
             {
-                row.OT[d] = ot;
-            }
-        }
+                StaffId = s.StaffId,
+                Name = s.StaffName,
+                WorkingHrs = s.WorkingHrs,
+                AttendanceSource = s.AttendanceSource,
 
-        AttendanceVM.EmployeeList.Add(row);
+                // ✅ FIXED: TAKE FROM MASTER STAFF (MOST RELIABLE)
+                OtCount = staffMaster?.OtCount ?? false,
+                DailyStatus = new(),
+                InTime = new(),
+                OutTime = new(),
+                OT = new()
+            };
+
+            for (int d = 1; d <= AttendanceVM.TotalDays; d++)
+            {
+                row.DailyStatus[d] = "";
+                row.InTime[d] = "";
+                row.OutTime[d] = "";
+                row.OT[d] = 0m;
+            }
+
+            var statusArr = (s.Ldetail ?? "").Split(',');
+            var inArr = (s.InTime ?? "").Split(',');
+            var outArr = (s.OutTime ?? "").Split(',');
+            var otArr = (s.OtDetail ?? "").Split(',');
+
+            for (int d = 1; d <= AttendanceVM.TotalDays; d++)
+            {
+                if (d <= statusArr.Length)
+                    row.DailyStatus[d] = statusArr[d - 1];
+
+                if (d <= inArr.Length)
+                    row.InTime[d] = inArr[d - 1];
+
+                if (d <= outArr.Length)
+                    row.OutTime[d] = outArr[d - 1];
+
+                if (d <= otArr.Length &&
+                    decimal.TryParse(otArr[d - 1], out var ot))
+                {
+                    row.OT[d] = ot;
+                }
+            }
+
+            AttendanceVM.EmployeeList.Add(row);
+        }
     }
-}
 
 
     private void RestoreSelectedStatusFromGrid()
@@ -1744,45 +1944,45 @@ else
     //     StateHasChanged();
     // }
 
-//     private async Task LoadEmployeesAndBuildGrid()
-// {
-//     AttendanceVM.EmployeeList = new List<EmployeeAttendanceRow>();
+    //     private async Task LoadEmployeesAndBuildGrid()
+    // {
+    //     AttendanceVM.EmployeeList = new List<EmployeeAttendanceRow>();
 
-//     Employees = await LoadAllStaff();
-//     FilteredEmployees = Employees;
+    //     Employees = await LoadAllStaff();
+    //     FilteredEmployees = Employees;
 
-//     if (AttendanceVM.MonthId <= 0 || AttendanceVM.Year <= 0)
-//     {
-//         BuildEmployeeGridFromFiltered();
-//         StateHasChanged();
-//         return;
-//     }
+    //     if (AttendanceVM.MonthId <= 0 || AttendanceVM.Year <= 0)
+    //     {
+    //         BuildEmployeeGridFromFiltered();
+    //         StateHasChanged();
+    //         return;
+    //     }
 
-//     var detailRows = await _attendanceService
-//         .GetAttendanceByMonthYearAsync(
-//             AttendanceVM.MonthId,
-//             AttendanceVM.Year,
-//             SelectedEmployeeType);
+    //     var detailRows = await _attendanceService
+    //         .GetAttendanceByMonthYearAsync(
+    //             AttendanceVM.MonthId,
+    //             AttendanceVM.Year,
+    //             SelectedEmployeeType);
 
-//     // 🔥 IMPORTANT: FILTER SAVED DATA AGAINST ACTIVE STAFF
-//     var activeIds = Employees.Select(x => x.StaffID).ToHashSet();
+    //     // 🔥 IMPORTANT: FILTER SAVED DATA AGAINST ACTIVE STAFF
+    //     var activeIds = Employees.Select(x => x.StaffID).ToHashSet();
 
-//     detailRows = detailRows
-//         .Where(x => activeIds.Contains(x.StaffId))
-//         .ToList();
+    //     detailRows = detailRows
+    //         .Where(x => activeIds.Contains(x.StaffId))
+    //         .ToList();
 
-//     if (detailRows.Any())
-//     {
-//         BuildGridFromSavedData(detailRows);
-//         RestoreHolidayChecks();
-//     }
-//     else
-//     {
-//         BuildEmployeeGridFromFiltered();
-//         }
+    //     if (detailRows.Any())
+    //     {
+    //         BuildGridFromSavedData(detailRows);
+    //         RestoreHolidayChecks();
+    //     }
+    //     else
+    //     {
+    //         BuildEmployeeGridFromFiltered();
+    //         }
 
-//     StateHasChanged();
-// }
+    //     StateHasChanged();
+    // }
 
     private async Task LoadEmployeesAndBuildGrid()
     {
@@ -1857,8 +2057,110 @@ else
         return emp.OutTime.TryGetValue(day, out var v) ? v : "";
     }
 
-    
-    private async Task OnTimeChanged(EmployeeAttendanceRow emp,int day,bool isInTime)
+
+    // private async Task OnTimeChanged(EmployeeAttendanceRow emp, int day, bool isInTime)
+    // {
+    //     // MONTH VALIDATION
+    //     if (AttendanceVM.MonthId <= 0)
+    //     {
+    //         await _js.ToastrWarning("Please select month first");
+
+    //         emp.InTime[day] = string.Empty;
+    //         emp.OutTime[day] = string.Empty;
+
+    //         StateHasChanged();
+    //         return;
+    //     }
+
+    //     // FUTURE MONTH
+    //     if (IsFutureMonth())
+    //     {
+    //         await _js.ToastrWarning("You cannot enter attendance for future month");
+    //         return;
+    //     }
+
+    //     // FUTURE DAY
+    //     if (IsFutureDay(day))
+    //     {
+    //         await _js.ToastrWarning("Future date attendance is not allowed");
+    //         return;
+    //     }
+
+    //     // STATUS CHECK
+    //     var status = emp.DailyStatus.TryGetValue(day, out var st) ? st : "";
+
+    //     if (status == "A" || status == "L")
+    //     {
+    //         emp.InTime[day] = "";
+    //         emp.OutTime[day] = "";
+    //         emp.OT[day] = 0;
+
+    //         await _js.ToastrWarning("In Time and Out Time are not allowed for A or L.");
+
+    //         StateHasChanged();
+    //         return;
+    //     }
+
+    //     // PICK FIELD
+    //     var input = isInTime
+    //         ? emp.InTime[day]
+    //         : emp.OutTime[day];
+
+    //     if (!string.IsNullOrWhiteSpace(input))
+    //     {
+
+    //         var digits = new string(input.Where(char.IsDigit).ToArray());
+
+    //         // User is still typing, don't format yet.
+    //         if (digits.Length < 4)
+    //             return;
+
+    //         // ONLY DIGITS
+    //         var digits = new string(
+    //             input.Where(char.IsDigit).ToArray());
+
+    //         if (digits.Length >= 3)
+    //         {
+    //             digits = digits.Length > 4
+    //                 ? digits.Substring(0, 4)
+    //                 : digits;
+
+    //             var hourPart = digits.Substring(0, 2);
+
+    //             var minutePart = digits.Length > 2
+    //                 ? digits.Substring(2)
+    //                 : "00";
+
+    //             if (int.TryParse(hourPart, out int h) &&
+    //                 int.TryParse(minutePart, out int m))
+    //             {
+    //                 if (h <= 23 && m <= 59)
+    //                 {
+    //                     var formatted = $"{h:D2}:{m:D2}";
+
+    //                     // ASSIGN BACK
+    //                     if (isInTime)
+    //                     {
+    //                         emp.InTime[day] = formatted;
+    //                     }
+    //                     else
+    //                     {
+    //                         emp.OutTime[day] = formatted;
+    //                     }
+    //                 }
+    //             }
+    //         }
+    //     }
+
+    //     // CALCULATE OT
+    //     CalculateOTForDay(emp, day);
+
+    //     AttendanceVM.BuildCommaDataFromEmployee();
+
+    //     StateHasChanged();
+    // }
+
+    private async Task OnTimeChanged(EmployeeAttendanceRow emp, int day, bool isInTime)
     {
         // MONTH VALIDATION
         if (AttendanceVM.MonthId <= 0)
@@ -1889,7 +2191,18 @@ else
         // STATUS CHECK
         var status = emp.DailyStatus.TryGetValue(day, out var st) ? st : "";
 
-        if (status == "A" || status == "L")
+        // if (status == "A" || status == "L")
+        // {
+        //     emp.InTime[day] = "";
+        //     emp.OutTime[day] = "";
+        //     emp.OT[day] = 0;
+
+        //     await _js.ToastrWarning("In Time and Out Time are not allowed for A or L.");
+
+        //     StateHasChanged();
+        //     return;
+        // }
+        if (MapStatus(status, biometricExcelSetting) == "A" || MapStatus(status, biometricExcelSetting) == "L")
         {
             emp.InTime[day] = "";
             emp.OutTime[day] = "";
@@ -1901,52 +2214,79 @@ else
             return;
         }
 
+
         // PICK FIELD
-        var input = isInTime
-            ? emp.InTime[day]
-            : emp.OutTime[day];
+        var input = isInTime ? emp.InTime[day] : emp.OutTime[day];
 
         if (!string.IsNullOrWhiteSpace(input))
         {
-            // ONLY DIGITS
-            var digits = new string(
-                input.Where(char.IsDigit).ToArray());
+            // Keep only digits
+            var digits = new string(input.Where(char.IsDigit).ToArray());
 
-            if (digits.Length >= 3)
+            // Maximum 4 digits
+            if (digits.Length > 4)
+                digits = digits.Substring(0, 4);
+
+            string formatted = "";
+
+            switch (digits.Length)
             {
-                digits = digits.Length > 4
-                    ? digits.Substring(0, 4)
-                    : digits;
+                case 0:
+                    formatted = "";
+                    break;
 
-                var hourPart = digits.Substring(0, 2);
+                case 1:
+                    formatted = digits;
+                    break;
 
-                var minutePart = digits.Length > 2
-                    ? digits.Substring(2)
-                    : "00";
+                case 2:
+                    formatted = digits;
+                    break;
 
-                if (int.TryParse(hourPart, out int h) &&
-                    int.TryParse(minutePart, out int m))
-                {
-                    if (h <= 23 && m <= 59)
-                    {
-                        var formatted = $"{h:D2}:{m:D2}";
+                case 3:
+                    formatted = $"{digits.Substring(0, 2)}:{digits.Substring(2, 1)}";
+                    break;
 
-                        // ASSIGN BACK
-                        if (isInTime)
-                        {
-                            emp.InTime[day] = formatted;
-                        }
-                        else
-                        {
-                            emp.OutTime[day] = formatted;
-                        }
-                    }
-                }
+                case 4:
+                    formatted = $"{digits.Substring(0, 2)}:{digits.Substring(2, 2)}";
+                    break;
+            }
+
+            // Assign formatted value
+            if (isInTime)
+                emp.InTime[day] = formatted;
+            else
+                emp.OutTime[day] = formatted;
+
+            // Don't calculate until full HH:mm entered
+            if (digits.Length < 4)
+            {
+                StateHasChanged();
+                return;
+            }
+
+            // Validate HH:mm
+            if (!TimeSpan.TryParse(formatted, out var ts))
+            {
+                return;
+            }
+
+            if (ts.Hours > 23 || ts.Minutes > 59)
+            {
+                await _js.ToastrWarning("Invalid Time");
+
+                if (isInTime)
+                    emp.InTime[day] = "";
+                else
+                    emp.OutTime[day] = "";
+
+                StateHasChanged();
+                return;
             }
         }
 
         // CALCULATE OT
-        CalculateOTForDay(emp, day);
+        await CalculateOTForDay(emp, day);
 
         AttendanceVM.BuildCommaDataFromEmployee();
 
@@ -2596,7 +2936,7 @@ else
 
             var table = ds.Tables[0];
 
-            // VALIDATE EXCEL MONTH will check tomorrow 
+            // VALIDATE EXCEL MONTH will check tomorrow
             // int dateRow = setting.DateRowIndex;
             // int dateCol = setting.DateColIndex;
 
@@ -2656,8 +2996,8 @@ else
             int startCol = setting.InTimeDataStartCol;
 
 
-            
-            
+
+
 
             // ====================================
             // GET EMPLOYEE CODE FROM EXCEL
@@ -2679,7 +3019,7 @@ else
             }
 
             // string employeeCode = GetCell(table.Rows[employeeRow], employeeCol)?.Trim() ?? "";
-       
+
 
             string employeeCode = GetCell(table.Rows[employeeRow], employeeCol)?.Trim() ?? "";
 
@@ -2771,14 +3111,33 @@ else
                 }
 
                 // Status
+                // if (statusRow < table.Rows.Count)
+                // {
+                //     string status =
+                //         GetCell(table.Rows[statusRow], col);
+
+                //     status = MapStatus(status, setting);
+
+                //     emp.DailyStatus[day] = status;
+                // }
+
                 if (statusRow < table.Rows.Count)
                 {
-                    string status =
-                        GetCell(table.Rows[statusRow], col);
+                    string status = GetCell(table.Rows[statusRow], col);
 
                     status = MapStatus(status, setting);
 
-                    emp.DailyStatus[day] = status;
+                    if (!await IsLeaveBalanceExceeded(emp.StaffId, status))
+                    {
+                        emp.DailyStatus[day] = status;
+                    }
+                    else
+                    {
+                        emp.DailyStatus[day] = "";
+
+                        await _js.ToastrWarning(
+                            $"Employee {emp.Name}: {status} leave balance exceeded on {day}.");
+                    }
                 }
             }
 
@@ -2822,7 +3181,7 @@ else
         }
     }
 
-    
+
     // private string MapStatus(string status,BiometricExcelSetting setting)
     // {
     //     status = status?.Trim() ?? "";
@@ -2868,45 +3227,45 @@ else
 
 
     private async Task ApplyMonthYearChange()
-{
-    AttendanceVM.EmployeeList = new List<EmployeeAttendanceRow>();
-
-    AttendanceVM.TotalDays =
-        DateTime.DaysInMonth(AttendanceVM.Year, AttendanceVM.MonthId);
-
-    LoadHolidayCalendar(AttendanceVM.Year, AttendanceVM.MonthId);
-    RebuildDays();
-
-    Employees = await LoadAllStaff();
-    FilteredEmployees = Employees;
-
-    StateHasChanged();
-
-    var detailRows = await _attendanceService
-        .GetAttendanceByMonthYearAsync(
-            AttendanceVM.MonthId,
-            AttendanceVM.Year,
-            SelectedEmployeeType);
-
-    var activeIds = Employees.Select(x => x.StaffID).ToHashSet();
-
-    detailRows = detailRows
-        .Where(x => activeIds.Contains(x.StaffId))
-        .ToList();
-
-    if (detailRows.Any())
     {
-        BuildGridFromSavedData(detailRows);
-        RestoreHolidayChecks();
-        RestoreSelectedStatusFromGrid();
-    }
-    else
-    {
-        BuildEmployeeGridFromFiltered();
-    }
+        AttendanceVM.EmployeeList = new List<EmployeeAttendanceRow>();
 
-    StateHasChanged();
-}
+        AttendanceVM.TotalDays =
+            DateTime.DaysInMonth(AttendanceVM.Year, AttendanceVM.MonthId);
+
+        LoadHolidayCalendar(AttendanceVM.Year, AttendanceVM.MonthId);
+        RebuildDays();
+
+        Employees = await LoadAllStaff();
+        FilteredEmployees = Employees;
+
+        StateHasChanged();
+
+        var detailRows = await _attendanceService
+            .GetAttendanceByMonthYearAsync(
+                AttendanceVM.MonthId,
+                AttendanceVM.Year,
+                SelectedEmployeeType);
+
+        var activeIds = Employees.Select(x => x.StaffID).ToHashSet();
+
+        detailRows = detailRows
+            .Where(x => activeIds.Contains(x.StaffId))
+            .ToList();
+
+        if (detailRows.Any())
+        {
+            BuildGridFromSavedData(detailRows);
+            RestoreHolidayChecks();
+            RestoreSelectedStatusFromGrid();
+        }
+        else
+        {
+            BuildEmployeeGridFromFiltered();
+        }
+
+        StateHasChanged();
+    }
 
     private bool IsFutureMonth()
     {
@@ -3005,7 +3364,7 @@ else
                 // // =====================================
                 // // ✅ LOAD LEAVE HISTORY
                 // // =====================================
-              //  LeaveHistoryList = await leaveApplicationService.GetLeaveHistoryByStaffIdAsync(id);
+                //  LeaveHistoryList = await leaveApplicationService.GetLeaveHistoryByStaffIdAsync(id);
 
                 // // =====================================
                 // // ✅ OPEN MODAL
@@ -3026,7 +3385,7 @@ else
         }
     }
 
-     #region === Modal Management ===
+    #region === Modal Management ===
     private async Task HandleModalConfirmation(bool isConfirmed)
     {
         try
@@ -3135,7 +3494,7 @@ else
         AttendanceVM.EmployeeList = rows;
     }
 
-    
+
     // private async Task<List<Staff>> LoadAllStaff()
     // {
     //     var staffList = await _unitOfWork.Staffs.GetAllAsync();
@@ -3223,7 +3582,7 @@ else
 
     //             🔥 IMPORTANT OT FIELDS (ADD THESE)
     //             OtCount = x.OtCount,
-               
+
     //         })
     //         .ToList();
     // }
@@ -3442,6 +3801,16 @@ else
                     if (string.IsNullOrWhiteSpace(status))
                         status = "A";
 
+                    // Check leave balance
+                    if (await IsLeaveBalanceExceeded(emp.StaffId, status))
+                    {
+                        await _js.ToastrWarning(
+                            $"{emp.Name} does not have enough {status} balance (Day {d}).");
+
+                        isProcessing = false;
+                        return;
+                    }
+
                     // If Present but time missing, only warn
                     // if (status == "P")
                     // {
@@ -3493,6 +3862,8 @@ else
             }
 
             await _attendanceService.UpsertAttendanceAsync(master, detailRows);
+
+            await leaveBalanceService.UpdateLeaveBalanceFromAttendanceAsync(AttendanceVM.Year);
 
             await _js.ToastrSuccess("Attendance saved successfully.");
 
@@ -3596,5 +3967,49 @@ else
     }
 
 
-   
+    private async Task HandleArrowKey(
+    KeyboardEventArgs e,
+    int staffId,
+    int day,
+    string rowType)
+    {
+        int row = AttendanceVM.EmployeeList.FindIndex(x => x.StaffId == staffId);
+
+        if (row < 0)
+            return;
+
+        switch (e.Key)
+        {
+            case "ArrowRight":
+                day++;
+                break;
+
+            case "ArrowLeft":
+                day--;
+                break;
+
+            case "ArrowDown":
+                row++;
+                break;
+
+            case "ArrowUp":
+                row--;
+                break;
+
+            default:
+                return;
+        }
+
+        if (row < 0 || row >= AttendanceVM.EmployeeList.Count)
+            return;
+
+        if (day < 1 || day > AttendanceVM.TotalDays)
+            return;
+
+        int newStaffId = AttendanceVM.EmployeeList[row].StaffId;
+
+        await _js.InvokeVoidAsync(
+            "focusAttendanceCell",
+            $"{rowType}-{newStaffId}-{day}");
+    }
 }

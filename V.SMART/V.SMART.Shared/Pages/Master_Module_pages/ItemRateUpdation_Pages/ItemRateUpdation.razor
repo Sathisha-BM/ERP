@@ -72,7 +72,8 @@ else
                             </thead>
                             <tbody class="custom-size">
 
-                                @foreach (var item in Item.Select((value, index) => new { value, index }))
+                               @*  @foreach (var item in Item.Select((value, index) => new { value, index })) *@
+                                @foreach (var item in FilteredItems.Select((value, index) => new { value, index }))
                                 {
                                     <tr>
                                         <td>@(item.index + 1)</td>
@@ -145,6 +146,16 @@ else
                             </button>
                         </div>
 
+                        <div class="col-md-3">
+                            <label class="form-label fw-bold">Search</label>
+
+                            <input type="text"
+                                   class="form-control"
+                                   placeholder="Search Item Code or Item Name..."
+                                   @bind="searchText"
+                                   @bind:event="oninput" />
+                        </div>
+
                     </div>
                 </div>
 
@@ -185,6 +196,7 @@ else
     private List<Category> categories = new();
     private int selectedCategoryCode;
     private List<Item> Item = new List<Item>();
+    private List<ItemVM> ItemList = new();
 
     private string Confirmation = "";
 
@@ -192,6 +204,7 @@ else
     private List<string> SheetNames = new();
     private string SelectedSheet { get; set; } = "";
     private IBrowserFile uploadedFile;
+    private string searchText = "";
 
     private List<string> headers = new();
 
@@ -515,6 +528,27 @@ else
             
              await LoggingService.LogDeveloperError(ex, "Error in Item Rate Updation on  HandelModelConfirmation event");
             
+        }
+    }
+
+    private IEnumerable<Item> FilteredItems
+    {
+        get
+        {
+            if (string.IsNullOrWhiteSpace(searchText))
+                return Item;
+
+            string search = searchText.Trim();
+
+            return Item.Where(x =>
+                (!string.IsNullOrWhiteSpace(x.ItemCode) &&
+                 x.ItemCode.Contains(search, StringComparison.OrdinalIgnoreCase))
+                ||
+                (!string.IsNullOrWhiteSpace(x.ItemName) &&
+                 x.ItemName.Contains(search, StringComparison.OrdinalIgnoreCase))
+                ||
+                (x.ItemId.ToString().Contains(search))
+            );
         }
     }
 

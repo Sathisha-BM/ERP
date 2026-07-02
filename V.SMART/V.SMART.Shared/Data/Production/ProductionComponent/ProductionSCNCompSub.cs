@@ -75,6 +75,8 @@ namespace V.SMART.Shared.Data.Production.ProductionComponent
         [MaxLength(250)]
         public string? Remark { get; set; }
 
+        public decimal SCNBalQty { get; set; }
+
         public int? RejectionId { get; set; }
 
         [ForeignKey(nameof(RejectionId))]

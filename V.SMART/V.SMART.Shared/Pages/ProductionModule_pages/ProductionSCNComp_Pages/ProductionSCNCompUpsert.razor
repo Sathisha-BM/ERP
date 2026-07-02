@@ -633,8 +633,8 @@ else
             IssueStores = await productionSCNService.GetAllIssueStoresAsync();
             AddStores = await productionSCNService.GetAllAddStoresAsync();
             prodReturnPendingCount= await productionSCNService.GetReturnPendingCountAsync();
-               IsRejectionSelection = await productionSCNService.GetRejectionSelectionEnableAsync();
-   RejectionMasterVMs = await productionSCNService.GetAllRejectionReasonAsync();
+            IsRejectionSelection = await productionSCNService.GetRejectionSelectionEnableAsync();
+            RejectionMasterVMs = await productionSCNService.GetAllRejectionReasonAsync();
 
             if (SCNId.HasValue)
             {
@@ -1191,56 +1191,6 @@ else
         return await productionSCNService.GetProdReturnItemBalQtyFromReturnSubId(subVM.RefReturnSubId.Value);
     }
 
-    private async Task<bool> ValidateAndAdjustAsync(
-                        ProductionSCNCompSubVM subVM,
-                        decimal newAccp,
-                        decimal newRej,
-                        decimal newRew,
-                        decimal stockQty,
-                        string fieldName)
-    {
-        var issueQty = await GetIssueQtyAsync(subVM);
-
-        var original = await productionSCNService
-            .GetSCNCompItemDetailByScnSubIdAsync(subVM.SCNSubId);
-
-        decimal originalAccp = original?.AccQty ?? 0;
-        decimal originalRej = original?.RejQty ?? 0;
-        decimal originalRew = original?.RewQty ?? 0;
-
-        decimal originalTotal = originalAccp + originalRej + originalRew;
-
-        var currentStock = stockQty;
-
-        decimal effectiveStock = currentStock + originalTotal;
-
-        decimal maxAllowedBasedOnIssue = issueQty + originalTotal;
-        decimal finalMaxAllowed = Math.Min(maxAllowedBasedOnIssue, effectiveStock);
-
-        decimal enteredTotal = newAccp + newRej + newRew;
-
-        if (enteredTotal > finalMaxAllowed)
-        {
-            await _js.ToastrWarning(
-                $"{fieldName} change exceeded limit. Max allowed total is {finalMaxAllowed}. Auto-adjusted.");
-
-            if (fieldName == "Accepted")
-                subVM.AccQty = finalMaxAllowed - (newRej + newRew);
-
-            else if (fieldName == "Rejected")
-                subVM.RejQty = finalMaxAllowed - (newAccp + newRew);
-
-            else if (fieldName == "Rework")
-                subVM.RewQty = finalMaxAllowed - (newAccp + newRej);
-
-            return false;
-        }
-
-        return true;
-    }
-
-
-
     private async Task OnAccpQtyChange(decimal? newValue, ProductionSCNCompSubVM subVM)
     {
         try
@@ -1256,10 +1206,12 @@ else
             var rej = subVM.RejQty.GetValueOrDefault();
             var rew = subVM.RewQty.GetValueOrDefault();
 
-            var stock = subVM.StockQty.GetValueOrDefault();
-
-            if (await ValidateAndAdjustAsync(subVM, accp, rej, rew, stock ,"Accepted"))
+            if (await ValidateAndAdjustAsync(subVM, accp, rej, rew, "Accepted"))
+            {
                 subVM.AccQty = accp;
+                subVM.BalQty = subVM.BalQty;
+            }
+
         }
         catch (Exception ex)
         {
@@ -1267,6 +1219,140 @@ else
             await _js.ToastrError("Failed to update Accepted Qty.");
         }
     }
+
+    private async Task AdjustQty(ProductionSCNCompSubVM subVM, string field, decimal max, decimal accp, decimal rej, decimal rew)
+    {
+        switch (field)
+        {
+            case "Accepted":
+                subVM.AccQty = max - (rej + rew);
+                break;
+
+            case "Rejected":
+                subVM.RejQty = max - (accp + rew);
+
+                break;
+
+            case "Rework":
+                subVM.RewQty = max - (accp + rej);
+
+                break;
+        }
+
+    }
+
+
+    private async Task<bool> ValidateAndAdjustAsync(ProductionSCNCompSubVM subVM, decimal newAccp, decimal newRej, decimal newRew, string fieldName)
+    {
+        var grnBalQty = await productionSCNService
+            .GetProdReturnItemBalQtyFromReturnSubId(subVM.RefReturnSubId!.Value);
+
+        var original = subVM.SCNSubId > 0
+            ? await productionSCNService.GetSCNCompItemDetailByScnSubIdAsync(subVM.SCNSubId)
+            : null;
+
+        decimal origAccp = original?.AccQty ?? 0;
+        decimal origRej = original?.RejQty ?? 0;
+        decimal origRew = original?.RewQty ?? 0;
+        decimal origBal = original?.BalQty ?? 0;
+        decimal origSCnBal = original?.SCNBalQty ?? 0;
+
+        decimal originalTotal = origAccp + origRej + origRew;
+        decimal maxAllowed = grnBalQty + originalTotal;
+        decimal total = newAccp + newRej + newRew;
+        decimal totalRejRew = newRej + newRew;
+
+
+        decimal originalRejRewTotal = origRej + origRew;
+
+        decimal alreadyTransacted = 0;
+        decimal alreadyTransactedSCN = 0;
+
+        if (original != null)
+        {
+            alreadyTransacted = originalTotal - (origBal + origRej + origRew);
+            alreadyTransactedSCN = originalRejRewTotal - origSCnBal;
+        }
+        else
+        {
+            alreadyTransacted = 0;
+        }
+
+        if (subVM.SCNSubId > 0 && total < alreadyTransacted)
+        {
+            alreadyTransacted = alreadyTransacted + origRej + origRew;
+
+            await AdjustQty(subVM, fieldName, alreadyTransacted, newAccp, newRej, newRew);
+            subVM.BalQty = 0m;
+
+            if (originalRejRewTotal < alreadyTransactedSCN)
+            {
+                subVM.SCNBalQty = 0m;
+            }
+
+            await _js.ToastrWarning(
+                $"Total Qty cannot be less than {alreadyTransacted} (already transacted).");
+            return false;
+        }
+        if (subVM.SCNSubId > 0 && totalRejRew < alreadyTransactedSCN)
+        {
+            alreadyTransactedSCN = originalTotal - alreadyTransactedSCN;
+
+            await AdjustQty(subVM, fieldName, alreadyTransactedSCN, newAccp, newRej, newRew);
+            subVM.SCNBalQty = 0m;
+
+            await _js.ToastrWarning(
+                $"Total Qty cannot be less than {alreadyTransacted} (already transacted).");
+            return false;
+        }
+
+        if (total > maxAllowed)
+        {
+            await AdjustQty(subVM, fieldName, maxAllowed, newAccp, newRej, newRew);
+
+            if (original != null)
+            {
+                var diff = subVM.AccQty.GetValueOrDefault() - origAccp;
+                subVM.BalQty = Math.Max(0m, origBal + diff);
+
+                var Diffrej = (subVM.RejQty.GetValueOrDefault() + subVM.RewQty.GetValueOrDefault()) - originalRejRewTotal;
+                subVM.SCNBalQty = Math.Max(0m, alreadyTransactedSCN + Diffrej);
+
+
+            }
+            else
+            {
+                subVM.BalQty = subVM.AccQty;
+                subVM.SCNBalQty =
+                   subVM.RejQty.GetValueOrDefault()
+                  + subVM.RewQty.GetValueOrDefault();
+
+            }
+
+            await _js.ToastrWarning($"{fieldName} change exceeded limit. Max allowed total is {maxAllowed}.");
+            return false;
+        }
+
+        if (original != null)
+        {
+            var diff = subVM.AccQty.GetValueOrDefault() - origAccp;
+
+            subVM.BalQty = Math.Max(0m, origBal + diff);
+
+            var Diffrej = (subVM.RejQty.GetValueOrDefault() + subVM.RewQty.GetValueOrDefault()) - originalRejRewTotal;
+            subVM.SCNBalQty = Math.Max(0m, alreadyTransactedSCN + Diffrej);
+
+        }
+        else
+        {
+            subVM.BalQty = subVM.AccQty;
+            subVM.SCNBalQty = subVM.RejQty.GetValueOrDefault() + subVM.RewQty.GetValueOrDefault();
+        }
+
+        return true;
+    }
+
+
 
     private async Task OnRejQtyChange(decimal? newValue, ProductionSCNCompSubVM subVM)
     {
@@ -1283,11 +1369,9 @@ else
             var accp = subVM.AccQty.GetValueOrDefault();
             var rew = subVM.RewQty.GetValueOrDefault();
 
-            var stock = subVM.StockQty.GetValueOrDefault();
-
-
-            if (await ValidateAndAdjustAsync(subVM, accp, rej, rew,stock, "Rejected"))
+            if (await ValidateAndAdjustAsync(subVM, accp, rej, rew, "Rejected"))
                 subVM.RejQty = rej;
+
         }
         catch (Exception ex)
         {
@@ -1304,6 +1388,7 @@ else
             if (rew < 0)
             {
                 subVM.RewQty = 0;
+
                 await _js.ToastrWarning("Rework Qty must be positive.");
                 return;
             }
@@ -1311,11 +1396,9 @@ else
             var accp = subVM.AccQty.GetValueOrDefault();
             var rej = subVM.RejQty.GetValueOrDefault();
 
-            var stock = subVM.StockQty.GetValueOrDefault();
-
-
-            if (await ValidateAndAdjustAsync(subVM, accp, rej, rew, stock, "Rework"))
+            if (await ValidateAndAdjustAsync(subVM, accp, rej, rew, "Rework"))
                 subVM.RewQty = rew;
+
         }
         catch (Exception ex)
         {
@@ -1323,6 +1406,7 @@ else
             await _js.ToastrError("Failed to update Rework Qty.");
         }
     }
+
 
     #endregion
 
@@ -1551,7 +1635,7 @@ else
                     // IMPORTANT CHANGE HERE
                     AccQty = allowedQty,
                     BalQty = allowedQty,
-
+                    QtyReceived = allowedQty,
                     UnitPrice = item.ContainsKey("UnitPrice") ? Convert.ToDecimal(item["UnitPrice"]) : 0,
 
                     StockQty = stockQty,

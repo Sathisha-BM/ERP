@@ -235,16 +235,33 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                                 string part1 = val;
                                 string part2 = string.Empty;
 
-                                int slashIndex = val.IndexOf('/');
-                                if (slashIndex > -1)
-                                {
-                                    part1 = val[..slashIndex].Trim();
-                                    part2 = val[(slashIndex + 1)..].Trim();
-                                }
+                                if (string.IsNullOrEmpty(part1))
+                                    return query;
 
-                                return query.Where(x => (string.IsNullOrEmpty(part1) || x.QuoteNo.StartsWith(part1)) &&
-                                    (string.IsNullOrEmpty(part2) || (x.Suffix != null && x.Suffix.Contains(part2)))
+                                string quoteNo = val.Split('/')[0];
+
+                                int revisionNo = 0;
+                                string suffix = "";
+
+                                var parts = val.Split('/', StringSplitOptions.RemoveEmptyEntries);
+
+                                foreach (var part in parts)
+                                {
+                                    if (part.StartsWith("R", StringComparison.OrdinalIgnoreCase))
+                                    {
+                                        int.TryParse(part.Substring(1), out revisionNo);
+                                    }
+                                    else if (part.Contains('-')) // Financial Year
+                                    {
+                                        suffix = "/" + part;
+                                    }
+                                }
+                                return query.Where(x =>
+                                    x.QuoteNo.StartsWith(quoteNo) &&
+                                    (revisionNo == 0 || x.RevisionQuoteNo == revisionNo) &&
+                                    (string.IsNullOrEmpty(suffix) || x.Suffix == suffix)
                                 );
+
                             }
 
                         case "EnqNo":
@@ -537,13 +554,45 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
 
 
                     // 🔹 Get last number with locking from repository
-                    var NextNumber = await _unitOfWork.MfgQuotes.GetLastQuoteNoAsync(entity.Suffix);
-                    entity.QuoteNo = NextNumber;
+                    if (!entity.IsRevisionNo)
+                    {
+                        var NextNumber = await _unitOfWork.MfgQuotes.GetLastQuoteNoAsync(entity.Suffix);
+                        entity.QuoteNo = NextNumber;
+                    }
 
-
+                    entity.QuoteNo = quoteVM.QuoteNo;
                     entity.CreatedBy = currentUser;
                     entity.CreatedDate = now;
                     entity.MfgQuoteSub = quoteVM.MfgQuoteSubVM.Select(s => _mapper.Map<MfgQuoteSub>(s)).ToList();
+
+                    if (entity.IsRevisionNo && entity.RevisionQuoteNo.HasValue && entity.RevisionQuoteNo > 0 && entity.RefRevisionQuoteId.HasValue)
+                    {
+                        var previousQuote = await _unitOfWork.MfgQuotes.GetQueryable()
+                                        .Include(p => p.MfgQuoteSub)
+                                        .Where(x => x.QuoteId == entity.RefRevisionQuoteId.Value).FirstOrDefaultAsync();
+
+                        
+
+                        if (previousQuote != null)
+                        {
+                            foreach (var sub in previousQuote.MfgQuoteSub)
+                            {
+                                if (sub.RefEnqSubId.GetValueOrDefault() > 0)
+                                {
+                                    await AdjustEnquiryBalanceAsync(sub.RefEnqSubId, sub.Qty, 0, $"Quote Revised - {entity.QuoteNo}");
+                                   
+                                }
+                            }
+
+                            previousQuote.IsCancel = true;
+                            previousQuote.CancelReason = $"Auto closed due to revision - {entity.QuoteNo}{entity.RevisionQuoteNo}{entity.Suffix}";
+
+                            await _unitOfWork.MfgQuotes.UpdateAsync(previousQuote);
+                            await _unitOfWork.SaveAsync();
+                        }
+
+                    }
+
 
                     await SetSalesQuoteAuthorizationStatusAsync(entity, currentUser);
 
@@ -1090,7 +1139,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                 var lastQuote = await _unitOfWork.MfgQuotes
                     .GetQueryable()
                     .Where(q => q.Suffix == suffix)
-                    .OrderByDescending(q => q.QuoteNo)
+                    .OrderByDescending(q =>Convert.ToInt32(q.QuoteNo))
                     .FirstOrDefaultAsync();
 
                 int nextNumber = 1;
@@ -1410,7 +1459,69 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
             entity.RejectReason = string.Empty;
         }
 
+        #region revise mfg Quotation
+        public async Task<MfgQuoteVM> ReviseQuotationDraftAsync(int QuoteId)
+        {
+            try
+            {
+                var entity = await _unitOfWork.MfgQuotes.GetQueryable()
+                            .AsNoTracking()
+                            .Include(q => q.MfgQuoteSub).ThenInclude(s => s.Item)
+                            .Include(q => q.MfgQuoteSub).ThenInclude(s => s.CostCenter)
+                            .Include(q => q.MfgQuoteSub).ThenInclude(s => s.EnquirySalesSub).ThenInclude(s => s.EnquirySales)
+                            .Include(q => q.Customer).ThenInclude(c => c.CustomerIndirects)
+                            .FirstOrDefaultAsync(q => q.QuoteId == QuoteId);
+
+                if (entity == null)
+                    throw new Exception("Mfg Quotation  not found.");
+
+                var lastRev = await _unitOfWork.MfgQuotes.GetQueryable()
+                    .Where(x => x.RefRevisionQuoteId == QuoteId || x.QuoteId == QuoteId)
+                    .MaxAsync(x => (int?)x.RevisionQuoteNo) ?? 0;
+
+                var newRev = lastRev + 1;
+
+                var newQuote = _mapper.Map<MfgQuote>(entity);
+
+                newQuote.QuoteId = 0;
+                newQuote.RevisionQuoteNo = newRev;
+                newQuote.IsRevisionNo = true;
+                newQuote.QuoteDate = DateTime.Now;
+                newQuote.ApprovalDate = null;
+                newQuote.RefRevisionQuoteId = QuoteId;
+
+                foreach (var sub in newQuote.MfgQuoteSub)
+                {
+                    sub.QuoteSubId = 0;
+                    sub.QuoteId = 0;
+                }
+
+                var vm = _mapper.Map<MfgQuoteVM>(newQuote);
+                return vm;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Failed to revise Mfg Quote: {QuoteId}");
+                throw new InvalidOperationException("Failed to revise Mfg Quote. Please try again.");
+            }
+        }
+        #endregion
 
 
+        public async Task<bool> CheckreviseQuoteByQuoteIdAsyn(string quoteNo)
+        {
+            try
+            {
+                var isQuoteCancelled = await _unitOfWork.MfgQuotes
+                    .AnyAsync(q => q.QuoteNo == quoteNo && q.IsRevisionNo == true);
+
+                return isQuoteCancelled;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error in CheckreviseQuoteByQuoteIdAsyn for QuoteId: {quoteNo}");
+                throw;
+            }
+        }
     }
 }

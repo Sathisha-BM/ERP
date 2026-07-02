@@ -31,18 +31,20 @@ namespace V.SMART.Shared.Repository.SettingsRepository
 
         public async Task<List<SalaryHeadPrintSetting>> GetAllAsync()
         {
-            return await _db.SalaryHeadPrintsSetting.ToListAsync();
+            return await _db.SalaryHeadPrintsSetting
+                .AsNoTracking()
+                .ToListAsync();
         }
+
 
         public async Task SaveAllAsync(List<SalaryHeadPrintSetting> settings)
         {
+            _db.ChangeTracker.Clear();
+
             _db.SalaryHeadPrintsSetting.UpdateRange(settings);
+
             await _db.SaveChangesAsync();
         }
 
-        //public async Task Update(SalaryHeadPrintSetting entity)
-        //{
-        //    _db.SalaryHeadPrintsSetting.Update(entity);
-        //}
     }
 }

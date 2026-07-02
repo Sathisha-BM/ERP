@@ -102,14 +102,17 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.HumanResourceService.Atte
                 .GetAttendanceDetailsAsync(attendanceId);
         }
 
-        public async Task<List<AttendanceVM>> GetAttendanceByMonthYearAsync( int monthId,int year,string SelectedEmployeeType)
+        public async Task<List<AttendanceVM>> GetAttendanceByMonthYearAsync(
+    int monthId,
+    int year, string SelectedEmployeeType)
         {
             return await _unitOfWork.Attendances
                 .GetAttendanceByMonthYearAsync(monthId, year, SelectedEmployeeType);
         }
 
-        
-
+        //Fast Report Print
+        //public async Task<string> GetReportNameBySceenNameAsync(string screenName)
+        //    => await _commonService.GetReportNameBySceenNameAsync(screenName);
 
         //Companydetails
         public async Task<Companydetails> GetCompanyDetailsAsync()
@@ -117,7 +120,20 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.HumanResourceService.Atte
 
         public async Task<(bool CanDelete, string Message)> CanDeleteIdAsync(int Id)
         {
-           
+            //try
+            //{
+            //    var exists = await _unitOfWork.Attendances.GetQueryable().AnyAsync(a => a.Id == Id);
+            //    if (!exists)
+            //        return (false, "Attendance record not found.");
+
+            //    // basic check: if any dependent records exist (none in provided model), allow deletion.
+            //    return (true, "Attendance can be safely deleted.");
+            //}
+            //catch (Exception ex)
+            //{
+            //    await _logs.LogDeveloperError(ex, $"Error in CanDeleteIdAsync for Id: {Id}");
+            //    return (false, "Error checking delete eligibility.");
+            //}
             try
             {
                 var attendance = await _unitOfWork.Attendances
@@ -151,7 +167,37 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.HumanResourceService.Atte
 
         public async Task<bool> DeleteAttendanceByIdAsync(int id)
         {
-            
+            //await using var tx = await _unitOfWork.BeginTransactionAsync();
+            //try
+            //{
+            //    var master = await _unitOfWork.Attendances
+            //        .GetQueryable()
+            //        .FirstOrDefaultAsync(a => a.Id == id);
+
+            //    if (master == null)
+            //        return false;
+
+            //    await _unitOfWork.Attendances.DeleteAsync(master);
+            //    await _unitOfWork.SaveAsync();
+            //    await tx.CommitAsync();
+
+            //    await _logs.LogUserAction(
+            //        UserName: await _currentUserService.GetUsernameAsync(),
+            //        Machine: _currentUserService.MachineName,
+            //        IP_Address: _currentUserService.IpAddress,
+            //        screen: "Attendance",
+            //        action: "Delete",
+            //        additionalInfo: $"Deleted Attendance Id: {master.Id}"
+            //    );
+
+            //    return true;
+            //}
+            //catch (Exception ex)
+            //{
+            //    await tx.RollbackAsync();
+            //    await _logs.LogDeveloperError(ex, $"Failed to delete Attendance: {id}");
+            //    throw;
+            //}
             await using var tx = await _unitOfWork.BeginTransactionAsync();
             try
             {
@@ -197,7 +243,23 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.HumanResourceService.Atte
         }
 
 
-     
+        //public async Task<IEnumerable<AttendanceVM>> GetAllAttendanceAsync()
+        //{
+        //    try
+        //    {
+        //        var list = await _unitOfWork.Attendances.GetQueryable()
+        //            .AsNoTracking()
+        //            .ToListAsync();
+
+        //        return _mapper.Map<IEnumerable<AttendanceVM>>(list);
+        //    }
+        //    catch (Exception ex)
+        //    {
+        //        await _logs.LogDeveloperError(ex, "GetAllAttendanceAsync failed.");
+        //        return Enumerable.Empty<AttendanceVM>();
+        //    }
+        //}
+
         public async Task<IEnumerable<AttendanceVM>> GetAllAttendanceAsync()
         {
             try
@@ -247,7 +309,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.HumanResourceService.Atte
                 .FirstOrDefaultAsync();
         }
 
-        public async Task<List<EmployeeLeaveBalance>>GetLeaveHistoryByStaffIdAsync(int employeeId)
+        public async Task<List<EmployeeLeaveBalance>>
+    GetLeaveHistoryByStaffIdAsync(int employeeId)
         {
             return await _unitOfWork.EmployeeLeaveBalances
                 .GetQueryable()
@@ -255,9 +318,163 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.HumanResourceService.Atte
                 .ToListAsync();
         }
 
-      
+        //public async Task<AttendanceVM> UpsertAttendanceAsync(AttendanceVM masterVM, List<AttendanceVM> detailRows)
+        //{
+        //    if (masterVM == null)
+        //        throw new ArgumentNullException(nameof(masterVM));
 
-        public async Task<AttendanceVM> UpsertAttendanceAsync( AttendanceVM masterVM, List<AttendanceVM> detailRows)
+        //    detailRows ??= new List<AttendanceVM>();
+
+        //    var now = DateTime.Now;
+        //    var currentUser = await _currentUserService.GetUsernameAsync();
+        //    var changes = new StringBuilder();
+
+        //    await using var tx = await _unitOfWork.BeginTransactionAsync();
+
+        //    try
+        //    {
+        //        // -------- STRONG TIME CLEANER ----------
+        //        string CleanTime(string? value)
+        //        {
+        //            if (string.IsNullOrWhiteSpace(value))
+        //                return "";
+
+        //            value = value.Trim();
+
+        //            // Accept only HH:mm (ex: 09:00)
+        //            if (TimeSpan.TryParseExact(value, "hh\\:mm", null, out _))
+        //                return value;
+
+        //            return "";  // fallback safe value
+        //        }
+
+        //        // -------- CSV BUILDER (TRAILING COMMA INCLUDED) --------
+        //        string BuildCsv(Dictionary<int, string> dict, int totalDays)
+        //        {
+        //            var sb = new StringBuilder();
+
+        //            for (int d = 1; d <= totalDays; d++)
+        //            {
+        //                string? val = dict.ContainsKey(d) ? dict[d] : "";
+        //                val = val?.Trim() ?? "";
+        //                sb.Append(val);
+        //                sb.Append(','); // required trailing comma
+        //            }
+
+        //            return sb.ToString();
+        //        }
+
+        //        // -------- GROUP DETAIL ROWS BY STAFF --------
+        //        var grouped = detailRows
+        //                        .Where(r => r != null)
+        //                        .GroupBy(r => r.StaffId);
+
+        //        foreach (var grp in grouped)
+        //        {
+        //            int staffId = grp.Key;
+        //            if (staffId <= 0) continue;
+
+        //            var existing = await _unitOfWork.Attendances.GetQueryable()
+        //                .FirstOrDefaultAsync(a =>
+        //                    a.Year == masterVM.Year &&
+        //                    a.MonthId == masterVM.MonthId &&
+        //                    a.StaffId == staffId);
+
+        //            int totalDays = masterVM.TotalDays > 0 ? masterVM.TotalDays : 31;
+
+        //            // -------- TEMP HOLDER --------
+        //            var temp = new EmployeeAttendanceRow
+        //            {
+        //                StaffId = staffId,
+        //                Name = grp.First().StaffName ?? ""
+        //            };
+
+        //            // Initialize data for all days
+        //            for (int d = 1; d <= totalDays; d++)
+        //            {
+        //                temp.DailyStatus[d] = "";
+        //                temp.InTime[d] = "";
+        //                temp.OutTime[d] = "";
+        //                temp.OT[d] = 0m;
+        //            }
+
+        //            // -------- FILL DATA --------
+        //            foreach (var row in grp)
+        //            {
+        //                if (row == null) continue;
+
+        //                int day = row.Day;
+        //                if (day < 1 || day > totalDays) continue;
+
+        //                temp.DailyStatus[day] = (row.Ldetail ?? "").Trim();
+        //                temp.InTime[day] = CleanTime(row.InTime);
+        //                temp.OutTime[day] = CleanTime(row.OutTime);
+        //                temp.OT[day] = decimal.TryParse(row.OtDetail, out var otVal) ? otVal : 0m;
+
+        //            }
+
+        //            // -------- BUILD FINAL CSV STRINGS --------
+        //            string ldetailCsv = BuildCsv(temp.DailyStatus, totalDays);
+        //            string otCsv = BuildCsv(temp.OT.ToDictionary(k => k.Key, k => k.Value.ToString()), totalDays);
+        //            string inCsv = BuildCsv(temp.InTime, totalDays);
+        //            string outCsv = BuildCsv(temp.OutTime, totalDays);
+
+        //            // -------- INSERT OR UPDATE --------
+        //            if (existing == null)
+        //            {
+        //                existing = new Attendance
+        //                {
+        //                    Year = masterVM.Year,
+        //                    MonthId = masterVM.MonthId,
+        //                    StaffId = staffId,
+        //                    Ldetail = ldetailCsv,
+        //                    OtDetail = otCsv,
+        //                    InTime = inCsv,
+        //                    OutTime = outCsv,
+        //                    CreatedBy = currentUser,
+        //                    CreatedDate = now,
+        //                    BioMetricId = masterVM.BioMetricId,
+        //                    Reporting = masterVM.Reporting,
+        //                    AttendanceSource = masterVM.AttendanceSource
+        //                };
+
+        //                await _unitOfWork.Attendances.CreateAsync(existing);
+        //                changes.AppendLine($"Created attendance for staff {staffId}");
+        //            }
+        //            else
+        //            {
+        //                existing.Ldetail = ldetailCsv;
+        //                existing.OtDetail = otCsv;
+        //                existing.InTime = inCsv;
+        //                existing.OutTime = outCsv;
+        //                existing.ModifiedBy = currentUser;
+        //                existing.ModifiedDate = now;
+        //                existing.BioMetricId = masterVM.BioMetricId;
+        //                existing.Reporting = masterVM.Reporting;
+        //                existing.AttendanceSource = masterVM.AttendanceSource;
+
+        //                await _unitOfWork.Attendances.UpdateAsync(existing);
+        //                changes.AppendLine($"Updated attendance for staff {staffId}");
+        //            }
+
+        //            await _unitOfWork.SaveAsync();
+        //        }
+
+        //        await tx.CommitAsync();
+        //        return masterVM;
+        //    }
+        //    catch (Exception ex)
+        //    {
+        //        await tx.RollbackAsync();
+        //        await _logs.LogDeveloperError(ex, "UpsertAttendance failed.");
+        //        throw;
+        //    }
+        //}
+
+
+        public async Task<AttendanceVM> UpsertAttendanceAsync(
+    AttendanceVM masterVM,
+    List<AttendanceVM> detailRows)
         {
             if (masterVM == null)
                 throw new ArgumentNullException(nameof(masterVM));

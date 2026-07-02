@@ -1671,15 +1671,14 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
 
                 return query;
             }
-            private static IQueryable<LabourGRN> ApplyStatusFilter(
-             IQueryable<LabourGRN> query, string status)
+            private static IQueryable<LabourGRN> ApplyStatusFilter(IQueryable<LabourGRN> query, string status)
             {
                 try
                 {
                     return status switch
                     {
                         "Completed" =>
-                            query.Where(x => x.DcTally),
+                            query.Where(x => x.DcTally && !x.ShortClose),
 
                         "Pending" =>
                             query.Where(x =>

@@ -8,7 +8,7 @@
 @inject ILoggingService _logs
 @inject NavigationManager _navigationManager
 @inject IJSRuntime _js
-@inject IAssemblyDefService _assyDefService
+@inject IAssemblyDefLabourService _assyDefService
 @inject IExcelTemplateService excelTemplateService
 @inject ICostingService _costingService  // Add this service injection
 
@@ -482,12 +482,18 @@ else
 
     private bool isProcessing = true;
 
-    private AssemblyDefVM assemblyDef = new();
-    private List<AssemblyDefVM> bomRows = new();
+    // private AssemblyDefVM assemblyDef = new();
+    // private List<AssemblyDefVM> bomRows = new();
 
-    private AssemblyDefVM? rowToDelete = null;
-    private AssemblyDefVM? rowToCancel = null;
-    private AssemblyDefVM? rowToView = null;
+    // private AssemblyDefVM? rowToDelete = null;
+    // private AssemblyDefVM? rowToCancel = null;
+    // private AssemblyDefVM? rowToView = null;
+    private AssemblyDefLabourVM assemblyDef = new();
+    private List<AssemblyDefLabourVM> bomRows = new();
+
+    private AssemblyDefLabourVM? rowToDelete = null;
+    private AssemblyDefLabourVM? rowToCancel = null;
+    private AssemblyDefLabourVM? rowToView = null;
     private bool IsAssyExistsinAssydef { get; set; } = false;
     private bool IsAddCharges { get; set; } = false;
 
@@ -566,7 +572,7 @@ else
             }
             else
             {
-                assemblyDef = new AssemblyDefVM();
+                assemblyDef = new AssemblyDefLabourVM();
                 bomRows.Clear();
             }
 
@@ -596,7 +602,7 @@ else
                 if (costing == null)
                     continue;
 
-                decimal price = costing.IsLabourItem
+                decimal price = row.IsLabourMaterial
                     ? costing.LabourPrice 
                     : costing.Rate;
 
@@ -863,13 +869,13 @@ else
     private void AddSelectedItemToBOM(ItemVM item)
     {
         if (bomRows == null)
-            bomRows = new List<AssemblyDefVM>();
+            bomRows = new List<AssemblyDefLabourVM>();
 
         // Check if already exists
         if (bomRows.Any(r => r.ItemId == item.ItemId)) 
             bomRows.Clear();
 
-        var row = new AssemblyDefVM
+        var row = new AssemblyDefLabourVM
     {
         SlNo = bomRows.Count + 1,
         AssmblyID=item.ItemId,
@@ -1023,7 +1029,7 @@ else
     }
 
 
-    private async Task OnItemChanged(AssemblyDefVM subitem, ItemVM? item)
+    private async Task OnItemChanged(AssemblyDefLabourVM subitem, ItemVM? item)
     {
         try
         {
@@ -1065,7 +1071,7 @@ else
 
     #region Row Operations
 
-    private async Task<bool> ValidateRowAsync(AssemblyDefVM row)
+    private async Task<bool> ValidateRowAsync(AssemblyDefLabourVM row)
     {
         try
         {
@@ -1120,7 +1126,7 @@ else
         {
             if (!await ValidateLastRowAsync()) return;
 
-            var newRow = new AssemblyDefVM
+            var newRow = new AssemblyDefLabourVM
             {
                 Id = 0,
                 IsEditable = true,
@@ -1146,7 +1152,7 @@ else
         }
     }
 
-    private async Task SaveRow(AssemblyDefVM item)
+    private async Task SaveRow(AssemblyDefLabourVM item)
     {
         try
         {
@@ -1176,7 +1182,7 @@ else
         }
     }
 
-    private async Task EditRowAsync(AssemblyDefVM item)
+    private async Task EditRowAsync(AssemblyDefLabourVM item)
     {
         try
         {
@@ -1200,7 +1206,7 @@ else
         }
     }
 
-    private async Task CancelEdit(AssemblyDefVM? item)
+    private async Task CancelEdit(AssemblyDefLabourVM? item)
     {
         try
         {
@@ -1236,7 +1242,7 @@ else
         }
     }
 
-    private async Task RemoveRow(AssemblyDefVM item)
+    private async Task RemoveRow(AssemblyDefLabourVM item)
     {
         try
         {
@@ -1256,7 +1262,7 @@ else
             {
                 bomRows.Remove(item);
                 await _js.ToastrSuccess("New item row removed successfully.");
-                if (!bomRows.Any()) bomRows = new List<AssemblyDefVM>();
+                if (!bomRows.Any()) bomRows = new List<AssemblyDefLabourVM>();
 
                 await ResetSlno();
                 await CalculateSummaryTotals();
@@ -1319,7 +1325,7 @@ else
 
     #region UtilityQty
 
-    private async Task OnUtilQtyChanged(ChangeEventArgs e, AssemblyDefVM assyVM)
+    private async Task OnUtilQtyChanged(ChangeEventArgs e, AssemblyDefLabourVM assyVM)
     {
         try
         {
@@ -1361,7 +1367,7 @@ else
         }
     }
 
-    private async Task RecalculateRowCosts(AssemblyDefVM row)
+    private async Task RecalculateRowCosts(AssemblyDefLabourVM row)
     {
         try
         {
@@ -1426,7 +1432,7 @@ else
         }
     }
 
-    private async Task<bool> ValidateBOMLineAsync(AssemblyDefVM line)
+    private async Task<bool> ValidateBOMLineAsync(AssemblyDefLabourVM line)
     {
         try
         {
@@ -1455,7 +1461,7 @@ else
 
     #region Item cancel
 
-    private async Task OnItemCancelChanged(AssemblyDefVM subitem)
+    private async Task OnItemCancelChanged(AssemblyDefLabourVM subitem)
     {
         try
         {
@@ -1502,7 +1508,7 @@ else
         }
     }
 
-    private async Task CancelItem(AssemblyDefVM rowToCancel)
+    private async Task CancelItem(AssemblyDefLabourVM rowToCancel)
     {
         if (rowToCancel == null) return;
         try
@@ -1537,7 +1543,7 @@ else
             }
             else
             {
-                bomRows = new List<AssemblyDefVM>();
+                bomRows = new List<AssemblyDefLabourVM>();
             }
 
 
@@ -1632,7 +1638,7 @@ else
 
                 if (!bomRows.Any())
                 {
-                    bomRows.Add(new AssemblyDefVM
+                    bomRows.Add(new AssemblyDefLabourVM
                     {
                         AssmblyID = assemblyDef.AssmblyID,
                         IsEditable = true,
@@ -1664,7 +1670,7 @@ else
 
     #region Row Double click
 
-    private async Task OnRowDoubleClick(AssemblyDefVM row)
+    private async Task OnRowDoubleClick(AssemblyDefLabourVM row)
     {
 
         try

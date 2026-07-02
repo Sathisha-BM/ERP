@@ -50,6 +50,23 @@ namespace V.SMART.Shared.ViewModels.ProductionViewModel.ProuctionCompViewModel
         public string? ModifiedBy { get; set; }
         public DateTime? ModifiedDate { get; set; }
 
+        public bool IsWithoutPoDc { get; set; }
+
+        public bool IsOutItemSameAsInItem { get; set; } = false;
+
+        public bool Cancel { get; set; }
+
+        public bool ShortClose { get; set; }
+
+        [StringLength(250, ErrorMessage = "Cancel reason cannot exceed 250 characters.")]
+        public string? CancelReason { get; set; }
+
+        public DateTime? CancelDate { get; set; }
+        public string? CancelBy { get; set; }
+
+        public bool IsSelected { get; set; }
+        public bool IsManual { get; set; } = false;
+
 
         [MinLength(1)]
         [ValidateComplexType]

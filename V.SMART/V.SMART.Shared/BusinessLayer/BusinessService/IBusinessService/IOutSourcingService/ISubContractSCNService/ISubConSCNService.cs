@@ -67,5 +67,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<(bool CanDelete, string Message)> CanDeleteSubConSCNAsync(int SCNId, int screenCode, string refNo);
         Task<bool> GetRejectionSelectionEnableAsync();
         Task<List<RejectionMasterVM>> GetAllRejectionReasonAsync();
+
+        Task<decimal> GetStockQtyFromStockManager(int ItemId, int StoreId);
     }
 }

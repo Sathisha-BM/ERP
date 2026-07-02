@@ -295,6 +295,7 @@ builder.Services.AddScoped<ICompMasterRepository, CompMasterRepository>();
 builder.Services.AddScoped<IItemSubRepository, ItemSubRepository>();
 builder.Services.AddScoped<IProcessFlowChartRepository, ProcessFlowChartRepository>();
 builder.Services.AddScoped<IStateRepository, StateRepository>();
+builder.Services.AddScoped<IAssemblyDefLabourRepository, AssemblyDefLabourRepository>();
 
 // Customer & Vendor
 builder.Services.AddScoped<ICustomerRepository, CustomerRepository>();
@@ -397,6 +398,7 @@ builder.Services.AddScoped<IStoreService, StoreService>();
 builder.Services.AddScoped<IHSNService, HSNService>();
 builder.Services.AddScoped<IRawMaterialService, RawMaterialService>();
 builder.Services.AddScoped<IStoreMappingService, StoreMapService>();
+builder.Services.AddScoped<IAssemblyDefLabourService, AssemblyDefLabourService>();
 
 // Accounts Service
 builder.Services.AddScoped<IExpenseService, ExpenseService>();

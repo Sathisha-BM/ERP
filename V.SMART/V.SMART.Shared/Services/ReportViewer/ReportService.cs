@@ -2,9 +2,8 @@
 using FastReport;
 using FastReport.Data;
 using FastReport.Export.PdfSimple;
+using FastReport.Table;
 using FastReport.Utils;
-using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService;
-using V.SMART.Shared.Services.MultiCompanyService;
 using System;
 using System.Collections.Generic;
 using System.Data;
@@ -12,7 +11,9 @@ using System.Drawing;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISettingsService;
+using V.SMART.Shared.Services.MultiCompanyService;
 
 namespace V.SMART.Shared.Services.ReportViewer
 {
@@ -224,27 +225,46 @@ namespace V.SMART.Shared.Services.ReportViewer
 
                 foreach (var item in salaryHeads)
                 {
-                    string fieldName = item.FieldName.Replace(" ", "").Replace(".", "").Replace("-", "");
+                    string fieldName = item.FieldName
+                        .Replace(" ", "")
+                        .Replace(".", "")
+                        .Replace("-", "");
 
-                    // Label Object
-                    var lbl =
-                        report.FindObject("txt" + fieldName)
-                        as FastReport.TextObject;
-
+                    // Change label
+                    var lbl = report.FindObject("txt" + fieldName) as FastReport.TextObject;
                     if (lbl != null)
                     {
                         lbl.Text = item.PrintName;
-                        lbl.Visible = item.IsPrint;
                     }
 
-                    // Amount Object
-                    var amt =
-                        report.FindObject("txtAmt" + fieldName)
-                        as FastReport.TextObject;
+                    // Get table
+                    var table = report.FindObject("tblEarnings") as TableObject;
 
-                    if (amt != null)
+                    if (table != null)
                     {
-                        amt.Visible = item.IsPrint;
+                        foreach (TableRow row in table.Rows)
+                        {
+                            if (row.Name == "row" + fieldName)
+                            {
+                                row.Height = item.IsPrint ? row.Height : 0;
+                                break;
+                            }
+                        }
+                    }
+
+                    // ---------------- Deduction Table ----------------
+                    var deductionTable = report.FindObject("tblDeductions") as TableObject;
+
+                    if (deductionTable != null)
+                    {
+                        foreach (TableRow row in deductionTable.Rows)
+                        {
+                            if (row.Name == "row" + fieldName)
+                            {
+                                row.Height = item.IsPrint ? row.Height : 0;
+                                break;
+                            }
+                        }
                     }
                 }
 

@@ -160,6 +160,8 @@ namespace V.SMART.Shared.Data
         public DbSet<ItemSub> ItemSub { get; set; }
         public DbSet<ProcessFlowChart> ProcessFlowChart { get; set; }
 
+        public DbSet<AssemblyDefLabour> AssmblyDefLabour { get; set; }//sns
+
 
         //General
         public DbSet<State> State { get; set; }
@@ -579,6 +581,29 @@ namespace V.SMART.Shared.Data
                 .OnDelete(DeleteBehavior.Restrict); // Avoid cascade
 
             builder.Entity<AssmblyDef>()
+                .HasOne(x => x.Process)
+                .WithMany()
+                .HasForeignKey(x => x.ProcessId)
+                .OnDelete(DeleteBehavior.Cascade); // Allow cascade
+
+            //---AssmblyDefLabour  configuration-- -
+            builder.Entity<AssemblyDefLabour>()
+               .HasIndex(x => new { x.AssmblyID, x.ItemId })
+               .IsUnique();
+
+            builder.Entity<AssemblyDefLabour>()
+                .HasOne(x => x.AssemblyItem)
+                .WithMany()
+                .HasForeignKey(x => x.AssmblyID)
+                .OnDelete(DeleteBehavior.Restrict); // Avoid cascade
+
+            builder.Entity<AssemblyDefLabour>()
+                .HasOne(x => x.PartItem)
+                .WithMany()
+                .HasForeignKey(x => x.ItemId)
+                .OnDelete(DeleteBehavior.Restrict); // Avoid cascade
+
+            builder.Entity<AssemblyDefLabour>()
                 .HasOne(x => x.Process)
                 .WithMany()
                 .HasForeignKey(x => x.ProcessId)
@@ -1173,7 +1198,8 @@ namespace V.SMART.Shared.Data
 
                 new Screens { Id = 136, ScreenCode = 136, ScreenName = "Salary", IsPrintRequired = true },
                 new Screens { Id = 137, ScreenCode = 137, ScreenName = "Attendance", IsPrintRequired = false },
-                new Screens { Id = 138, ScreenCode = 138, ScreenName = "StaffLoan", IsPrintRequired = false }
+                new Screens { Id = 138, ScreenCode = 138, ScreenName = "StaffLoan", IsPrintRequired = false },
+                new Screens { Id = 139, ScreenCode = 139, ScreenName = "BOM Labour", IsPrintRequired = false }
             );
 
 
@@ -1479,8 +1505,35 @@ namespace V.SMART.Shared.Data
                       Topic = "Rejection Reason Selection",
                       Description = "When enabled, users are required to select a Rejection Reason from the Rejection Master while entering rejection details.",
                       Required = false
-                  }
-            );
+                  },
+                  new ScreenManagement
+                  {
+                      Id = 31,
+                      ScreenName = "Production Issue WO Component",
+                      Display = "PO Wise Production Issue WO Component",
+                      Topic = "PO Wise Production Issue WO Component & Auto Close",
+                      Description = "When this setting is enabled, Production Issue WO Component will be processed PO-wise. After completing the Production Issue WO Component against a PO, the system will automatically close the respective PO and prevent further transactions.",
+                      Required = false
+                  },
+                   new ScreenManagement
+                   {
+                       Id = 32,
+                       ScreenName = "Production Issue WO Component",
+                       Display = "Restrict Out Item Same As In Item",
+                       Topic = "Ensure Output Item Matches Input Item in Production Issue WO Component",
+                       Description = "When this setting is enabled, the Output Item in the Production Issue WO Component must be the same as the Input Item selected in the transaction. The system will restrict users from selecting a different Output Item. If disabled, users can select any item as the Output Item in the Production Issue GRN Component  process.",
+                       Required = false
+                   },
+                    new ScreenManagement
+                    {
+                        Id = 33,
+                        ScreenName = "Sub-Contract DC-Out",
+                        Display = "Restrict Out Item Same As In Item",
+                        Topic = "Ensure Output Item Matches Input Item in Sub-Contract DC-Out",
+                        Description = "When this setting is enabled, the Output Item in the Sub-Contract DC-GRN must be the same as the Input Item selected in the transaction. The system will restrict users from selecting a different Output Item. If disabled, users can select any item as the Output Item in the Sub-Contract DC GRN process.",
+                        Required = false
+                    }
+          );
 
 
             builder.Entity<Category>().HasData(

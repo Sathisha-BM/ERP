@@ -104,18 +104,21 @@ else
                     </div>
 
                     <div class="col-6 col-md-2">
-                        
+                        <select class="form-select form-select-sm shadow-sm"
+                                value="@selectedStatus"
+                                @onchange="OnStatusChanged"
+                                title="Select status of records">
+                            <option value="">-- Select Status --</option>
+                            <option value="Completed">Completed</option>
+                            <option value="Pending">Pending</option>
+                            <option value="Short Closed">Short Closed</option>
+                            <option value="Cancelled">Cancelled</option>
+                        </select>
                     </div>
 
                     @if (CanCreate)
                     {
-                      @*  <div class="col-12 col-md-2 ms-md-auto text-end">
-                            <a href="DcSubConSCN/create"
-                               class="btn btn-success btn-sm shadow-sm d-block d-md-inline-block w-100 w-md-auto"
-                               title="Create New">
-                                <i class="bi-box-seam"></i> Add New
-                            </a>
-                       </div> *@
+                     
                         <div class="col-12 col-md-2 ms-md-auto text-end">
                             <button type="button" class="btn btn-success btn-sm shadow-sm d-block d-md-inline-block w-100 w-md-auto"
                                     @onclick="AddNewDc">
@@ -798,6 +801,25 @@ else
             isProcessing = false;
         }
 
+    }
+
+    #endregion
+
+    #region Search order Status Changes
+
+    private async Task OnStatusChanged(ChangeEventArgs e)
+    {
+        selectedStatus = e.Value?.ToString() ?? "";
+
+
+        if (string.IsNullOrWhiteSpace(selectedStatus))
+            SearchFilters.Remove("Status");
+        else
+            SearchFilters["Status"] = selectedStatus;
+
+
+        currentPage = 1;
+        await LoadAllProuctionAssySCNs();
     }
 
     #endregion

@@ -13,11 +13,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterS
     public interface ICostingService
     {
         
-        Task<List<AssemblyDefVM>> GetAssemblyDefByAssemblyIdAsync(int assemblyId);
-        Task UpdateBOMOnlyAsync(AssemblyDefVM parentAssyVM, List<AssemblyDefVM> bomRows,List<AssemblyChargeVM> chargeVMs);
+        Task<List<AssemblyDefLabourVM>> GetAssemblyDefByAssemblyIdAsync(int assemblyId);
+        Task UpdateBOMOnlyAsync(AssemblyDefLabourVM parentAssyVM, List<AssemblyDefLabourVM> bomRows,List<AssemblyChargeVM> chargeVMs);
 
         Task<List<AssemblyChargeVM>> GetAssemblyChargesByAssemblyIdAsync(int assemblyId);
-        Task<List<AssemblyDefVM>> GetAssemblyModifyTrackByAssyId(int assyId);
+        Task<List<AssemblyDefLabourVM>> GetAssemblyModifyTrackByAssyId(int assyId);
 
         Task<bool> IsAdditionalChargesEnabledAsync();
 

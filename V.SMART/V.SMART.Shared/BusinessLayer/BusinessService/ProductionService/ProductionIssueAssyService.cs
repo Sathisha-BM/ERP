@@ -555,18 +555,18 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                 await _unitOfWork.JobOrderSubs.UpdateAsync(jobSub);
                 await _unitOfWork.SaveAsync();
 
-                var totalBalQty = await _unitOfWork.JobOrderSubs
-                    .GetQueryable()
-                    .Where(e => e.JobId == jobSub.JobId && !e.ItemCancel)
-                    .SumAsync(e => e.BalQty);
+                //var totalBalQty = await _unitOfWork.JobOrderSubs
+                //    .GetQueryable()
+                //    .Where(e => e.JobId == jobSub.JobId && !e.ItemCancel)
+                //    .SumAsync(e => e.BalQty);
 
-                var jobOrder = await _unitOfWork.JobOrders.GetAsync(jobSub.JobId);
-                if (jobOrder != null)
-                {
-                    jobOrder.JobTally = (totalBalQty == 0);
-                    await _unitOfWork.JobOrders.UpdateAsync(jobOrder);
-                    await _unitOfWork.SaveAsync();
-                }
+                //var jobOrder = await _unitOfWork.JobOrders.GetAsync(jobSub.JobId);
+                //if (jobOrder != null)
+                //{
+                //    jobOrder.JobTally = (totalBalQty == 0);
+                //    await _unitOfWork.JobOrders.UpdateAsync(jobOrder);
+                //    await _unitOfWork.SaveAsync();
+                //}
             }
             catch (InvalidOperationException ex)
             {

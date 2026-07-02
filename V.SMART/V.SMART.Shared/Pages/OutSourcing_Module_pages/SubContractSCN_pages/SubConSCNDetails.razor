@@ -222,7 +222,7 @@ else
 
 @code
 {
-    protected override string ScreenName => "Labour SCN";
+    protected override string ScreenName => "Sub-Contract SCN";
 
     [Parameter] public int SCNId { get; set; }
     [Parameter] public bool isOtherScreen { get; set; }
@@ -303,7 +303,8 @@ else
         {
             isProcessing = true;
             pdfBase64 = null;
-            var pdfBytes = await reportService.Generate_Report(SCNId, "LabourSCN.frx", "SCNId", SubconSCNVMs.SCNCancel, "LabourSCN", "Sp_Print_LabourSCN");
+            // Sathish
+            var pdfBytes = await reportService.Generate_Report(SCNId, "SubconSCN.frx", "SCNId", SubconSCNVMs.SCNCancel, ScreenName, "Sp_Print_SubconSCN");
             if (pdfBytes != null && pdfBytes.Length > 0)
             {
                 pdfBase64 = Convert.ToBase64String(pdfBytes);

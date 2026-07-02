@@ -95,7 +95,7 @@ else
                             @if (SubConSCNVMs.SCNId > 0 && !string.IsNullOrWhiteSpace(SubConSCNVMs.SCNNo))
                             {
                                 <CorrespondenceStatus 
-                                    ReferenceType="@ScreenName"
+                                    ReferenceType="Production SCN Assembly"
                                     ReferenceId="@SubConSCNVMs.SCNId"
                                     ReferenceTypeName="@SubConSCNVMs.SCNNo" />
                             }
@@ -181,7 +181,7 @@ else
                                 </div> *@
                                   <div class="card-header equal-card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
                                     <span class="fw-bold fs-6">SubCon SCN Details</span>
-                                    @if (SubConSCNVMs.SCNId > 0 && (CanCreate || CanEdit))
+                                    @if (SubConSCNVMs.SCNId > 0)
                                     {
                                    
                                          <div class="d-flex gap-2">
@@ -317,7 +317,7 @@ else
 
                                 <div class="card-body p-2">
                                     <div class="table-responsive" style="overflow-x:auto;">
-                                        <table class="table table-bordered table-sm align-middle text-center mb-0" style="table-layout: fixed; min-width: 1700px;">
+                                        <table class="table table-bordered table-sm align-middle text-center mb-0" style="table-layout: fixed; min-width: 1900px;">
                                             <thead class="custom-blue">
                                                 <tr>
                                                     <th style="width:50px;">Sl.No</th>
@@ -330,8 +330,7 @@ else
                                                     <th style="width:60px;">UOM</th>
                                                     <th style="width:120px;">AccQty</th>
                                                     <th style="width:120px;">RejQty</th>
-
-                                                    @if(IsRejectionSelection)
+                                                       @if(IsRejectionSelection)
                                                     {
                                                         <th style="width:200px;">RejectionCode</th>
                                                     }
@@ -351,7 +350,7 @@ else
                                                     <th style="width:120px;">Ref RC Date</th>
 
                                                     <th style="width:150px;">Cost-Center</th>
-
+                                                  
                                                     <th style="width:200px;">Remarks</th>
 
                                                     <th style="width:90px;" class="freeze-last-col text-end">Action</th>
@@ -400,7 +399,7 @@ else
                                                                        class="form-control form-control-sm text-end"
                                                                        placeholder="Acc Qty"
                                                                        min="0"
-                                                                       step="any"
+                                                                       step="0.001"
                                                                        @bind="subitem.AccQty"
                                                                        @bind:event="oninput"
                                                                        @bind:after="async () => await OnAccpQtyChange(subitem.AccQty, subitem)" />
@@ -420,7 +419,7 @@ else
                                                                        class="form-control form-control-sm text-end"
                                                                        placeholder="Rej Qty"
                                                                        min="0"
-                                                                       step="any"
+                                                                       step="0.001"
                                                                        @bind="subitem.RejQty"
                                                                        @bind:event="oninput"
                                                                        @bind:after="async () => await OnRejQtyChange(subitem.RejQty, subitem)" />
@@ -431,35 +430,35 @@ else
                                                                 <span>@subitem.RejQty</span>
                                                             }
                                                         </td>
-                                                          @if (IsRejectionSelection)
-                                                         {
-                                                             <td>
-                                                                 @if (subitem.IsEditable)
-                                                                 {
-                                                                     <select class="form-select"
-                                                                             @bind="subitem.RejectionId"
-                                                                             @bind:after="() => OnRejectionChanged(subitem)">
+                                                         @if (IsRejectionSelection)
+                                                            {
+                                                                <td>
+                                                                    @if (subitem.IsEditable)
+                                                                    {
+                                                                        <select class="form-select"
+                                                                                @bind="subitem.RejectionId"
+                                                                                @bind:after="() => OnRejectionChanged(subitem)">
 
-                                                                         <option value="">-- Select Rejection --</option>
+                                                                            <option value="">-- Select Rejection --</option>
 
-                                                                         @foreach (var rejection in RejectionMasterVMs)
-                                                                         {
-                                                                             <option value="@rejection.RejectionId">
-                                                                                 @rejection.RejectionCode
-                                                                             </option>
-                                                                         }
-                                                                     </select>
-                                                                 }
-                                                                 else
-                                                                 {
-                                                                     @(RejectionMasterVMs
-                                                                         .FirstOrDefault(x => x.RejectionId == subitem.RejectionId)
-                                                                         ?.RejectionCode ?? "")
-                                                                 }
-                                                             </td>
-              
-              
-                                                         }
+                                                                            @foreach (var rejection in RejectionMasterVMs)
+                                                                            {
+                                                                                <option value="@rejection.RejectionId">
+                                                                                    @rejection.RejectionCode
+                                                                                </option>
+                                                                            }
+                                                                        </select>
+                                                                    }
+                                                                    else
+                                                                    {
+                                                                        @(RejectionMasterVMs
+                                                                            .FirstOrDefault(x => x.RejectionId == subitem.RejectionId)
+                                                                            ?.RejectionCode ?? "")
+                                                                    }
+                                                                </td>
+                                                                     
+                                                                     
+                                                            }
 
                                                          <!-- Rej Reason -->
                                                         <td>
@@ -483,7 +482,7 @@ else
                                                                        class="form-control form-control-sm text-end"
                                                                        placeholder="Rew Qty"
                                                                        min="0"
-                                                                       step="any"
+                                                                       step="0.001"
                                                                        @bind="subitem.RewQty"
                                                                        @bind:event="oninput"
                                                                        @bind:after="async () => await OnRewQtyChange(subitem.RewQty, subitem)" />
@@ -515,7 +514,7 @@ else
                                                                        class="form-control form-control-sm text-end"
                                                                        placeholder="Unit Price"
                                                                        min="0"
-                                                                       step="any"
+                                                                       step="0.0001"
                                                                        @bind="subitem.UnitPrice"/>
                                                                 <ValidationMessage For="@(() => subitem.UnitPrice)" />
                                                             }
@@ -565,7 +564,25 @@ else
                                                         <td>@subitem.ProjectNo</td>
 
                                                         <!-- Remarks -->
-                                                        <td>
+                                                        
+                                                         <td>
+                                                           
+                                                                      @if (subitem.IsEditable)
+                                                                        {
+                                                                            <InputTextArea @bind-Value="subitem.Remark"
+                                                                                            class="form-control form-control-sm"
+                                                                                            placeholder="Enter Remarks" 
+                                                                                            rows ="1"/>
+                                                                            <ValidationMessage For="@(() => subitem.Remark)" />
+                                                                        }
+                                                                        else
+                                                                        {
+                                                                            @subitem.Remark
+                                                                        }
+                                                                      
+                                                             
+                                                         </td>
+                                                        @* <td>
                                                             @if (subitem.IsEditable)
                                                             {
                                                                 <InputTextArea rows="1" @bind-Value="subitem.Remark" class="form-control form-control-sm" placeholder="Enter Remarks" />
@@ -575,7 +592,7 @@ else
                                                             {
                                                                 @subitem.Remark
                                                             }
-                                                        </td>
+                                                        </td> *@
 
                                                         <!-- Action Buttons -->
                                                         <td class="freeze-last-col text-end">
@@ -623,7 +640,9 @@ else
                         }
 
                         <div class="col-6 col-md-3 mt-3">
-                            <SmartBackButton Url="/subConScnList" />
+                            <a href="/subConScnList" class="btn btn-secondary w-100 rounded-3" disabled="@isProcessing">
+                                <i class="bi bi-arrow-bar-left me-1"></i> Back To List
+                            </a>
                         </div>
                     </div>
                    
@@ -697,6 +716,7 @@ else
     private string MasterModalTitle = "";
 
     private bool IsRejectionSelection{ get; set; } = false;
+
     private List<RejectionMasterVM> RejectionMasterVMs = new();
 
     #endregion
@@ -720,9 +740,9 @@ else
             IssueStores = await subConSCNService.GetAllIssueStoresAsync();
             AddStores = await subConSCNService.GetAllAddStoresAsync();
             prodReturnPendingCount= await subConSCNService.GetReturnPendingCountAsync();
+
             IsRejectionSelection = await subConSCNService.GetRejectionSelectionEnableAsync();
             RejectionMasterVMs = await subConSCNService.GetAllRejectionReasonAsync();
-
 
             if (SCNId.HasValue)
             {
@@ -1482,6 +1502,7 @@ else
 
     #region Qty Handlers
 
+
     private async Task<decimal> GetIssueQtyAsync(SubConSCNSubVM subVM)
     {
         if (subVM.RefGRNSubId is null or 0)
@@ -1489,8 +1510,138 @@ else
 
         return await subConSCNService.GetProdReturnItemBalQtyFromReturnSubId(subVM.RefGRNSubId.Value);
     }
+    private async Task AdjustQty( SubConSCNSubVM subVM,  string field, decimal max, decimal accp, decimal rej, decimal rew)
+    {
+        switch (field)
+        {
+            case "Accepted":
+                subVM.AccQty = max - (rej + rew);
+                break;
 
-    private async Task<bool> ValidateAndAdjustAsync(
+            case "Rejected":
+                subVM.RejQty = max - (accp + rew);
+
+                break;
+
+            case "Rework":
+                subVM.RewQty = max - (accp + rej);
+
+                break;
+        }
+
+    }
+
+
+     private async Task<bool> ValidateAndAdjustAsync( SubConSCNSubVM subVM,  decimal newAccp,  decimal newRej,  decimal newRew,  string fieldName)
+    {
+        var grnBalQty = await subConSCNService
+            .GetProdReturnItemBalQtyFromReturnSubId(subVM.RefGRNSubId!.Value);
+
+        var original = subVM.SCNSubId > 0
+            ? await subConSCNService.GetSCNCompItemDetailByScnSubIdAsync(subVM.SCNSubId)
+            : null;
+
+        decimal origAccp = original?.AccQty ?? 0;
+        decimal origRej  = original?.RejQty ?? 0;
+        decimal origRew  = original?.RewQty ?? 0;
+        decimal origBal  = original?.BalQty ?? 0;
+        decimal origSCnBal  = original?.SCNBalQty ?? 0;
+
+        decimal originalTotal = origAccp + origRej + origRew;
+        decimal maxAllowed = grnBalQty + originalTotal;
+        decimal total = newAccp + newRej + newRew;
+        decimal totalRejRew =  newRej + newRew;
+
+
+        decimal originalRejRewTotal =  origRej + origRew;
+
+        decimal alreadyTransacted = 0;
+        decimal alreadyTransactedSCN = 0;
+
+        if( original != null)
+        {
+            alreadyTransacted = originalTotal - (origBal + origRej + origRew);
+            alreadyTransactedSCN=originalRejRewTotal - origSCnBal;
+        }
+        else
+        {
+            alreadyTransacted = 0;
+        }
+
+        if (subVM.SCNSubId > 0 && total < alreadyTransacted)
+        {
+            alreadyTransacted = alreadyTransacted + origRej + origRew;
+
+            await AdjustQty(subVM, fieldName, alreadyTransacted, newAccp, newRej, newRew);
+            subVM.BalQty = 0m;
+
+            if(originalRejRewTotal < alreadyTransactedSCN)
+            {
+                subVM.SCNBalQty = 0m;
+            }
+
+            await _js.ToastrWarning(
+                $"Total Qty cannot be less than {alreadyTransacted} (already transacted).");
+            return false;
+        }
+        if(subVM.SCNSubId > 0 && totalRejRew < alreadyTransactedSCN)
+        {
+            alreadyTransactedSCN = originalTotal - alreadyTransactedSCN;
+
+            await AdjustQty(subVM, fieldName, alreadyTransactedSCN, newAccp, newRej, newRew);
+            subVM.SCNBalQty = 0m;
+
+            await _js.ToastrWarning(
+                $"Total Qty cannot be less than {alreadyTransacted} (already transacted).");
+            return false;
+        }
+
+        if (total > maxAllowed)
+        {
+            await AdjustQty(subVM, fieldName, maxAllowed, newAccp, newRej, newRew);
+
+            if (original != null)
+            {
+                var diff = subVM.AccQty.GetValueOrDefault() - origAccp;
+                subVM.BalQty = Math.Max(0m, origBal + diff);
+
+                var Diffrej =(subVM.RejQty.GetValueOrDefault() + subVM.RewQty.GetValueOrDefault()) - originalRejRewTotal;
+                subVM.SCNBalQty = Math.Max(0m, alreadyTransactedSCN + Diffrej);
+
+
+            }
+            else
+            {
+                subVM.BalQty = subVM.AccQty??0;
+                subVM.SCNBalQty =
+                   subVM.RejQty.GetValueOrDefault()
+                  + subVM.RewQty.GetValueOrDefault();
+
+            }
+
+            await _js.ToastrWarning($"{fieldName} change exceeded limit. Max allowed total is {maxAllowed}.");
+            return false;
+        }
+
+        if (original != null)
+        {
+            var diff = subVM.AccQty.GetValueOrDefault() - origAccp;
+
+            subVM.BalQty = Math.Max(0m, origBal + diff);
+
+            var Diffrej =(subVM.RejQty.GetValueOrDefault() + subVM.RewQty.GetValueOrDefault()) - originalRejRewTotal;
+            subVM.SCNBalQty = Math.Max(0m, alreadyTransactedSCN + Diffrej);
+
+        }
+        else
+        {
+            subVM.BalQty = subVM.AccQty??0;
+            subVM.SCNBalQty =subVM.RejQty.GetValueOrDefault() + subVM.RewQty.GetValueOrDefault();
+        }
+
+        return true;
+    }
+    private async Task<bool> ValidateAndAdjustAsync1(
                         SubConSCNSubVM subVM,
                         decimal newAccp,
                         decimal newRej,
@@ -1556,8 +1707,12 @@ else
 
             var stock = subVM.StockQty.GetValueOrDefault();
 
-            if (await ValidateAndAdjustAsync(subVM, accp, rej, rew, stock ,"Accepted"))
+              if (await ValidateAndAdjustAsync(subVM, accp, rej, rew, "Accepted"))
+            {
                 subVM.AccQty = accp;
+                subVM.BalQty = subVM.BalQty;
+            }
+
         }
         catch (Exception ex)
         {
@@ -1584,7 +1739,7 @@ else
             var stock = subVM.StockQty.GetValueOrDefault();
 
 
-            if (await ValidateAndAdjustAsync(subVM, accp, rej, rew,stock, "Rejected"))
+          if (await ValidateAndAdjustAsync(subVM, accp, rej, rew, "Rejected"))
                 subVM.RejQty = rej;
         }
         catch (Exception ex)
@@ -1612,7 +1767,8 @@ else
             var stock = subVM.StockQty.GetValueOrDefault();
 
 
-            if (await ValidateAndAdjustAsync(subVM, accp, rej, rew, stock, "Rework"))
+          
+            if (await ValidateAndAdjustAsync(subVM, accp, rej, rew, "Rework"))
                 subVM.RewQty = rew;
         }
         catch (Exception ex)
@@ -1667,9 +1823,6 @@ else
             else
                 await _js.ToastrSuccess("SubCon SCN updated successfully.");
 
-            // Discard popup Clear
-            await _js.InvokeVoidAsync("NavigationGuard.clear");
-
             _navigationManager.NavigateTo("/subConScnList");
         }
         catch (Exception ex)
@@ -1683,7 +1836,152 @@ else
         }
     }
 
-    private async Task<bool> ValidateProdSCNLineAsync(SubConSCNSubVM line)
+     private async Task<bool> ValidateProdSCNLineAsync(SubConSCNSubVM line)
+    {
+        try
+        {
+            if (!line.ItemId.HasValue)
+            {
+                await _js.ToastrWarning("One or more items are missing Item selection.");
+                return false;
+            }
+
+
+            decimal acceptQty = line.AccQty ?? 0m;
+            decimal rejectQty = line.RejQty ?? 0m;
+            decimal reworkQty = line.RewQty ?? 0m;
+            decimal enteredTotal = acceptQty + rejectQty + reworkQty;
+
+            decimal stockQty = await subConSCNService.GetStockQtyFromStockManager(line.ItemId.Value, SubConSCNVMs.IssueStoreId.Value);
+
+            if (SubConSCNVMs.SCNId == 0 && stockQty <= 0)
+            {
+                await _js.ToastrWarning($"AccQty+RejQty+RewQty Quantity should not be greater than Stock Qty.");
+                return false;
+            }
+
+            decimal totalEnteredForSameItem = SubConSCNVMs.SubConSCNSubVMs.Where(x => x.ItemId == line.ItemId)
+            .Sum(x => (x.AccQty ?? 0) + (x.RejQty ?? 0) + (x.RewQty ?? 0));
+
+            if (enteredTotal > (totalEnteredForSameItem + stockQty))
+            {
+                await _js.ToastrWarning(
+                    $"Total issued quantity for Item {line.ItemCode} ({totalEnteredForSameItem}) " +
+                    $"cannot exceed Available Stock ({stockQty})."
+                );
+                return false;
+            }
+            
+
+             if (totalEnteredForSameItem <= 0m)
+                {
+                    await _js.ToastrWarning($"AccQty+RejQty+RewQty Quantity should be greater 0");
+                    return false;
+                }
+
+
+
+            if ((line.AccQty + line.RejQty + line.RewQty) > line.QtyReceived)
+            {
+                await _js.ToastrWarning($"AccQty+RejQty+RewQty Quantity should not be greater than Qty Received.");
+                return false;
+            }
+
+            if (!line.UnitPrice.HasValue || line.UnitPrice <= 0)
+            {
+                await _js.ToastrWarning($"Item {line.ItemCode}: Unit Price must be greater than 0.");
+                return false;
+            }
+
+            if (SubConSCNVMs.IssueStoreId == SubConSCNVMs.AddStoreId)
+            {
+                await _js.ToastrWarning($"Add Store and Issue Store should not be the same.");
+                return false;
+            }
+
+
+
+            // Qty vs PO / Already Transacted validation
+            if (line.SCNSubId == 0 && line.RefGRNSubId > 0)
+            {
+
+                var grnBalQty = await subConSCNService.GetProdReturnItemBalQtyFromReturnSubId(line.RefGRNSubId.Value);
+
+                if ((line.AccQty > grnBalQty))
+                {
+                    line.BalQty = grnBalQty;
+                    line.AccQty = grnBalQty;
+                    await _js.ToastrWarning($"Qty cannot exceed SCN Balance Qty ({grnBalQty}).");
+                    return false;
+                }
+            }
+            else if (line.SCNSubId > 0)
+            {
+                    var grnBalQty = await subConSCNService.GetProdReturnItemBalQtyFromReturnSubId(line.RefGRNSubId.Value);
+
+                    var original = await subConSCNService.GetProdScnSubItemDetailByScnSubIdAsync(line.SCNSubId);
+
+                    decimal originalAccp = original?.AccQty ?? 0;
+                    decimal originalRej = original?.RejQty ?? 0;
+                    decimal originalRew = original?.RewQty ?? 0;
+
+                    var originalTotal = originalAccp + originalRej + originalRew;
+
+                    var maxAllowed = grnBalQty + originalTotal;
+                    var total = line.AccQty + line.RewQty + line.RejQty;
+                      var alreadyTransacted = originalTotal - (original.BalQty+original.SCNBalQty);
+
+                    // Cannot decrease below transacted quantity
+                    if (total < alreadyTransacted)
+                    {
+                        if (line.AccQty>0)
+                        {
+                            line.AccQty = maxAllowed - (line.RejQty + line.RewQty);
+                           
+                        }
+
+                        else if (line.RejQty > 0)
+                            line.RejQty = maxAllowed - (line.AccQty + line.RewQty);
+
+                        else if (line.RewQty > 0)
+                            line.RewQty = maxAllowed - (line.AccQty + line.RejQty);
+
+                        await _js.ToastrWarning($"Qty cannot be less than {maxAllowed} (already transacted).");
+                        return false;
+                    }
+                    else if (total > maxAllowed)
+                    {
+                        if (line.AccQty>0)
+                        {
+                            line.AccQty = maxAllowed - (line.RejQty + line.RewQty);
+                           
+                        }
+
+                        else if (line.RejQty > 0)
+                            line.RejQty = maxAllowed - (line.AccQty + line.RewQty);
+
+                        else if (line.RewQty > 0)
+                            line.RewQty = maxAllowed - (line.AccQty + line.RejQty);
+
+                        await _js.ToastrWarning(
+                            $" Qty change exceeded limit. Max allowed total is {maxAllowed}. Auto-adjusted.");
+                        return false;
+                    }
+
+            }
+
+            return true;
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "ValidateDcLineAsync failed.");
+            await _js.ToastrError("Error Validate Labour-SCN line.");
+            return false;
+        }
+    }
+
+
+    private async Task<bool> ValidateProdSCNLineAsync1(SubConSCNSubVM line)
     {
         try
         {
@@ -1817,6 +2115,7 @@ else
                     ? storeStock[itemId]
                     : 0;
 
+
                 var subVm = new SubConSCNSubVM
                 {
                     RefGRNSubId = RefReturnSubId,
@@ -1844,7 +2143,7 @@ else
 
                     AccQty = item.ContainsKey("BalQty") ? Convert.ToDecimal(item["BalQty"]) : 0,
                     BalQty = item.ContainsKey("BalQty") ? Convert.ToDecimal(item["BalQty"]) : 0,
-
+                    QtyReceived=item.ContainsKey("BalQty") ? Convert.ToDecimal(item["BalQty"]) : 0,
                     UnitPrice =  item.ContainsKey("UnitPrice") ? Convert.ToDecimal(item["UnitPrice"]) : 0,
 
                     StockQty = stockQty,
@@ -2003,16 +2302,16 @@ else
             isProcessing = false;
         }
     }
-      private void OnRejectionChanged(SubConSCNSubVM subitem)
-     {
-         var selected = RejectionMasterVMs
-             .FirstOrDefault(x => x.RejectionId == subitem.RejectionId);
+     private void OnRejectionChanged(SubConSCNSubVM subitem)
+    {
+        var selected = RejectionMasterVMs
+            .FirstOrDefault(x => x.RejectionId == subitem.RejectionId);
 
-         if (selected != null)
-         {
-             subitem.RejReason = selected.RejectionDescription;
-         }
-     }
+        if (selected != null)
+        {
+            subitem.RejReason = selected.RejectionDescription;
+        }
+    }
     #endregion
 
 }

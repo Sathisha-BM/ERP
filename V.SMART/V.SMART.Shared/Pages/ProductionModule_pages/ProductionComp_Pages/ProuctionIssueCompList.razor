@@ -224,7 +224,7 @@ else
                                     {
                                         <button class="btn btn-sm btn-outline-danger"
                                                 title="Delete"
-                                                @onclick="() => HandleDelete(c.IssueId)">
+                                                @onclick="() => HandleDelete(c)">
                                             <i class="bi bi-trash3"></i>
                                         </button>
                                     }
@@ -667,16 +667,17 @@ else
 
     #region === Deletion Flow ===
 
-    private async Task HandleDelete(int issueId)
+    private async Task HandleDelete(ProductionIssueCompVM ProductionIssueCompVMs)
     {
         try
         {
-            // bool hasProdReturnTransMade = await productionIssueAssyService.HasAnyProdReturnAssyTransactionMadeAsync(issueId);
-            // if (hasProdReturnTransMade)
-            // {
-            //     await _JS.ToastrWarning("Cannot delete this Production as a Production Return Assy transaction exists.");
-            //     return;
-            // }
+            var (canDelete, message) = await productionIssueCompService.CanDeleteProductionDcgoingAsync(ProductionIssueCompVMs.IssueId, screenCode);
+
+            if (!canDelete)
+            {
+                await _JS.ToastrWarning(message);
+                return;
+            }
 
             ModalTitle = "Are you sure you want to delete this Material Issue?";
             btnColor = "btn-danger";
@@ -684,12 +685,12 @@ else
             confirmation = "Delete";
             showCancelReasonBox = false;
 
-            DeleteIssueId = issueId;
+            DeleteIssueId = ProductionIssueCompVMs.IssueId;
             await _JS.InvokeVoidAsync("ShowConfirmationModal");
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, $"Error initiating delete for IssueId: {issueId}");
+            await LoggingService.LogDeveloperError(ex, $"Error initiating delete for IssueId: {ProductionIssueCompVMs.IssueId}");
             await _JS.ToastrError("Failed to initiate delete operation.");
         }
     }

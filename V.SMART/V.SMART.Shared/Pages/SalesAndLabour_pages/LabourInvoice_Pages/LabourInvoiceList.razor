@@ -94,7 +94,7 @@ else
 
 
                     <div class="col-6 col-md-2">
-                        <select class="form-select form-select-sm shadow-sm"
+                        <select class="form-select form-select-sm shadow-sm" value="@pageSize"
                                 @onchange="OnPageSizeChanged"
                                 title="Select number of records per page">
                             <option value="10" selected>10 per page</option>
@@ -133,7 +133,7 @@ else
                 {
                     <div class="table-responsive">
                         <QuickGrid Items="LabourInvoiceVMs.AsQueryable()"
-                                   Pagination="@pagination"
+                                   
                                    Class="quickgrid table table-bordered text-wrap">
 
                             @if (Columns.Count(c => c.IsVisible) >= 1)
@@ -785,12 +785,8 @@ else
             pageSize = int.Parse(e.Value?.ToString() ?? "10");
             currentPage = 1;
             await LoadAllLabourInvoiceAsync(); 
-
-            // if (e.Value is not null && int.TryParse(e.Value.ToString(), out int pageSize))
-            // {
-            //     pagination.ItemsPerPage = pageSize;
-            //     await InvokeAsync(StateHasChanged);
-            // }
+            await InvokeAsync(StateHasChanged);
+         
         }
         catch (Exception ex)
         {

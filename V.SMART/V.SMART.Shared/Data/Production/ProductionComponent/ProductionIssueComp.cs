@@ -52,6 +52,16 @@ namespace V.SMART.Shared.Data.Production.ProductionComponent
 
         public bool IssueTally { get; set; }
 
+        public bool Cancel { get; set; }
+
+        [StringLength(250)]
+        public string? CancelReason { get; set; }
+        public DateTime? CancelDate { get; set; }
+        public string? CancelBy { get; set; }
+        public bool ShortClose { get; set; }
+        public bool IsWithoutPoDc { get; set; }
+        public bool IsOutItemSameAsInItem { get; set; } = false;
+
 
         // Audit
 

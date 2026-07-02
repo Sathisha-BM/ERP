@@ -43,12 +43,11 @@
 
     @if (ActiveModal == "InstantSearch")
     {
-        <InstantSearch 
-            isModelVisible="true" 
-            Screen="@ScreenName" 
-            Filters="SearchFilters"
-            OnClose="CloseModal"
-            OnSearch="ApplySearchFilters" />
+        <InstantSearch isModelVisible="true"
+                       Screen="@ScreenName"
+                       Filters="SearchFilters"
+                       OnClose="CloseModal"
+                       OnSearch="ApplySearchFilters" />
     }
 </MasterModal>
 
@@ -74,7 +73,7 @@ else
             <PageHeader TitleText="PurchaseInvoice List"
                         TitleIcon="bi bi-list-check"
                         Breadcrumbs="@PurchaseInvoiceBreadcrumbs" />
-                        
+
             <div class="card-body p-4">
 
                 <div class="row g-2 g-md-3 mb-3">
@@ -89,12 +88,12 @@ else
 
                     <div class="col-6 col-md-2">
                         <button type="button" class="btn btn-outline-danger btn-sm w-100 shadow-sm"
-                                 @onclick='() => OpenModal("InstantSearch")'>
+                                @onclick='() => OpenModal("InstantSearch")'>
                             <i class="bi bi-search"></i> Search
                         </button>
                     </div>
 
-                     <div class="col-6 col-md-2">
+                    <div class="col-6 col-md-2">
                         <button type="button" class="btn btn-outline-secondary btn-sm w-100 shadow-sm"
                                 @onclick="RefreshPage">
                             <i class="bi bi-arrow-clockwise"></i> Refresh
@@ -102,7 +101,7 @@ else
                     </div>
 
                     <div class="col-6 col-md-2 text-end">
-                        <select class="form-select form-select-sm shadow-sm"
+                        <select class="form-select form-select-sm shadow-sm" value="@pageSize"
                                 @onchange="OnPageSizeChanged"
                                 title="Select number of records per page">
                             <option value="10" selected>10 per page</option>
@@ -122,7 +121,7 @@ else
                         </select>
                     </div>
 
-                    
+
 
                     @if (CanCreate)
                     {
@@ -139,7 +138,6 @@ else
                 {
                     <div class="table-responsive">
                         <QuickGrid Items="@PurchaseInvoiceVMs.AsQueryable()"
-                                   Pagination="@pagination"
                                    Class="quickgrid table table-bordered text-wrap">
                             @if (Columns.Count(c => c.IsVisible) >= 1)
                             {
@@ -164,7 +162,7 @@ else
                                                 <PropertyColumn Title="Invoice Date" Property="@(c => c.InvDate)" Format="dd/MM/yyyy" />
                                                 break;
 
-                                           @*  case "SCNNo":
+                                            @*  case "SCNNo":
                                                 <PropertyColumn Title="Ref SCN No" Property="@(c => c.)" />
                                                 break;
                                             case "SCNDate":
@@ -202,7 +200,7 @@ else
                                                 </TemplateColumn>
                                                 break;
 
-@*                                             case "VendorGstNo":
+                                            @*                                             case "VendorGstNo":
                                                 <PropertyColumn Title="Vendor GST No" Property="@(c => c.VendorGstNo)" />
                                                 break;
 
@@ -255,7 +253,7 @@ else
                                 <PropertyColumn Title="Invoice No" Property="@(c => c.InvNo)" Sortable="true" />
                                 <PropertyColumn Title="Suffix" Property="@(c => c.Suffix)" />
                                 <PropertyColumn Title="Invoice Date" Property="@(c => c.InvDate)" Format="dd/MM/yyyy" />
-                               
+
                                 <PropertyColumn Title="Vendor Name" Property="@(c => c.VendorName)" Sortable="true" />
 
                                 <PropertyColumn Title="Currency Name" Property="@(c => c.CurrName)" Sortable="true" />
@@ -277,7 +275,7 @@ else
                                 <PropertyColumn Title="Remarks" Property="@(c => c.MainRemark)" />
                                 <PropertyColumn Title="Created By" Property="@(c => c.CreatedBy)" />
                                 <PropertyColumn Title="Created Date" Property="@(c => c.CreatedDate)" Format="dd/MM/yyyy" />
-                                
+
                             }
 
                             <!-- Actions -->
@@ -288,7 +286,7 @@ else
                                         <a href="@($"DcSubConIncomingInvoice/update/{c.InvId}")"
                                            class="btn btn-sm btn-outline-primary"
                                            title="Edit Invoice">
-                                           <i class="bi bi-pencil-square"></i>
+                                            <i class="bi bi-pencil-square"></i>
                                         </a>
                                     }
                                     @if (CanView)
@@ -296,7 +294,7 @@ else
                                         <a href="@($"DcSubConIncomingInvoice/details/{c.InvId}")"
                                            class="btn btn-sm btn-outline-info"
                                            title="View Invoice">
-                                           <i class="bi bi-eye"></i>
+                                            <i class="bi bi-eye"></i>
                                         </a>
                                     }
                                     @if (CanDelete)
@@ -497,8 +495,8 @@ else
         isProcessing = true;
         try
         {
-            
-            var result = await _invService.SearchWithDynamicFilterAsync(pageNumber: currentPage,pageSize: pageSize,filters: SearchFilters );
+
+            var result = await _invService.SearchWithDynamicFilterAsync(pageNumber: currentPage, pageSize: pageSize, filters: SearchFilters);
 
             PurchaseInvoiceVMs = result.Invies;
             totalItems = result.TotalCount;
@@ -538,11 +536,12 @@ else
     {
         try
         {
-            if (e?.Value is not null && int.TryParse(e.Value.ToString(), out int pageSize))
-            {
-                pagination.ItemsPerPage = pageSize;
-                await InvokeAsync(StateHasChanged);
-            }
+            pageSize = int.Parse(e.Value?.ToString() ?? "10");
+
+            currentPage = 1;
+            await LoadAllPurchaseInvoiceDetailsAsync();
+            await InvokeAsync(StateHasChanged);
+
         }
         catch (Exception ex)
         {
@@ -562,7 +561,7 @@ else
         try
         {
 
-            if (inv.InvTally || inv.GrandTotal!=inv.Balance)
+            if (inv.InvTally || inv.GrandTotal != inv.Balance)
             {
                 await _JS.ToastrError("Deletion not allowed. Payments have already been processed for this Purchase Invoice.");
                 return;

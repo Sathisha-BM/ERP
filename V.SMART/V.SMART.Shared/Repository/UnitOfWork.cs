@@ -209,6 +209,8 @@ namespace V.SMART.Shared.Repository
         public IProcessFlowChartRepository ProcessFlowCharts { get; private set; }
         public IItemCustomerAssignRepository ItemCustomerAssigns { get; private set; }
 
+        public IAssemblyDefLabourRepository AssmblyDefLabs { get; private set; }
+
         // General
         public IStateRepository States { get; private set; }
         public ICustomerRepository Customers { get; private set; }
@@ -490,7 +492,8 @@ namespace V.SMART.Shared.Repository
             CompMasters = new CompMasterRepository(_db, loggingService, currentUserService);
             ItemSubs = new ItemSubRepository(_db, loggingService, currentUserService);
             ProcessFlowCharts = new ProcessFlowChartRepository(_db, loggingService, currentUserService);
-            
+            AssmblyDefLabs = new AssemblyDefLabourRepository(_db, loggingService, currentUserService);
+
 
             //General
             Customers = new CustomerRepository(_db, currentUserService, loggingService);

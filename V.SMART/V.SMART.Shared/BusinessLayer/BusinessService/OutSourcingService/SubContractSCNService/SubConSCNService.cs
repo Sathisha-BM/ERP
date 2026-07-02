@@ -70,6 +70,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
         public async Task<List<RejectionMasterVM>> GetAllRejectionReasonAsync()
              => await _commonService.GetAllRejectionReasonAsync();
 
+        public async Task<decimal> GetStockQtyFromStockManager(int ItemId, int StoreId)
+           => await _stockManagerService.GetStockForItemAsync(ItemId, StoreId);
+
         //Stock
         public async Task<Dictionary<int, decimal>> GetStockForItemsAsync(IEnumerable<int> itemIds, int storeId)
             {
@@ -246,7 +249,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                     return status switch
                     {
                         "Completed" =>
-                            query.Where(x => x.SCNCancel),
+                            query.Where(x => x.SCNTally || x.SubConSCNSubs.Any(s=>s.BalQty==0)),
 
                         "Pending" =>
                             query.Where(x =>

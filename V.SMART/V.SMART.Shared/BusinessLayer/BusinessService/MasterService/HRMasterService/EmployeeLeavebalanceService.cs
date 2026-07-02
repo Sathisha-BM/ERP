@@ -166,10 +166,69 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.HRMasterSer
         }
 
 
+        public async Task<EmployeeLeaveBalanceVM?> GetBalanceAsync(int employeeId, int leaveTypeId, int year)
+        {
+            var entity = await _unitOfWork.EmployeeLeaveBalances
+                .GetQueryable()
+                .AsNoTracking()
+                .FirstOrDefaultAsync(x =>
+                    x.EmployeeID == employeeId &&
+                    x.LeaveTypeId == leaveTypeId &&
+                    x.Year == year);
+
+            if (entity == null)
+                return null;
+
+            return _mapper.Map<EmployeeLeaveBalanceVM>(entity);
+        }
 
 
+        public async Task UpdateLeaveBalanceFromAttendanceAsync(int year)
+        {
+            var balances = await _unitOfWork.EmployeeLeaveBalances
+                .GetQueryable()
+                .Where(x => x.Year == year)
+                .ToListAsync();
 
+            foreach (var bal in balances)
+            {
+                if (!bal.LeaveTypeId.HasValue)
+                    continue;
 
+                var leaveType = await _unitOfWork.LeaveTypes.GetAsync(bal.LeaveTypeId.Value);
+
+                if (leaveType == null)
+                    continue;
+
+                string code = leaveType.AttendanceCode.Trim().ToUpper();
+
+                // Get all attendance rows for this employee and year
+                var attendances = await _unitOfWork.Attendances
+                    .GetQueryable()
+                    .Where(x => x.StaffId == bal.EmployeeID &&
+                                x.Year == year)
+                    .ToListAsync();
+
+                int taken = 0;
+
+                foreach (var att in attendances)
+                {
+                    if (string.IsNullOrWhiteSpace(att.Ldetail))
+                        continue;
+
+                    taken += att.Ldetail
+                        .Split(',', StringSplitOptions.RemoveEmptyEntries)
+                        .Count(x => x.Trim().Equals(code, StringComparison.OrdinalIgnoreCase));
+                }
+
+                bal.LeavesTaken = taken;
+                bal.Balance = Math.Max(0, bal.TotalAllocatedLeave - taken);
+
+                await _unitOfWork.EmployeeLeaveBalances.UpdateAsync(bal);
+            }
+
+            await _unitOfWork.SaveAsync();
+        }
 
 
     }

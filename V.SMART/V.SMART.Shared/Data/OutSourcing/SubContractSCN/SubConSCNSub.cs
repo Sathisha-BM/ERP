@@ -46,6 +46,8 @@ namespace V.SMART.Shared.Data.OutSourcing.SubContractSCN
 
         [ForeignKey(nameof(RejectionId))]
         public virtual RejectionMaster? RejectionMaster { get; set; }
+
+        public decimal? SCNBalQty { get; set; }
     }
 
 }

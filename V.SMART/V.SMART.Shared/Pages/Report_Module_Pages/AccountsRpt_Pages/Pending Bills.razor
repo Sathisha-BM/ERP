@@ -535,9 +535,9 @@ else
 
     protected override string ScreenName => "Bill Pending List";
 
-    public DateTime? FromDate { get; set; }
+    private DateTime FromDate = DateTime.Today.Month >= 4 ? new DateTime(DateTime.Today.Year, 4, 1) : new DateTime(DateTime.Today.Year - 1, 4, 1);
 
-    public DateTime? ToDate { get; set; }
+    private DateTime ToDate = DateTime.Today;
 
     public string SelectedBillType { get; set; }
 
@@ -588,7 +588,9 @@ else
               ToDate = DateTime.Today;
 
             // One month back from today
-              FromDate = DateTime.Today.AddMonths(-1);
+            FromDate = DateTime.Today.Month >= 4
+            ? new DateTime(DateTime.Today.Year, 4, 1)
+            : new DateTime(DateTime.Today.Year - 1, 4, 1);
 
             var data = await pendingBillsService.GetPendingBills(
                 SelectedBillType,

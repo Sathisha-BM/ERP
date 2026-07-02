@@ -148,9 +148,17 @@ else
                                                 break;
 
                                             case "QuoteNo":
-                                                <PropertyColumn Title="Quote No"
-                                                                Property="@(x => $"{x.QuoteNo}{x.Suffix}")"
-                                                                Sortable="true" />
+                                               
+                                                <TemplateColumn Title="Quote No" Sortable="true" Context="c">
+                                                    @if (c.RevisionQuoteNo > 0)
+                                                    {
+                                                        @($"{c.QuoteNo}/R{c.RevisionQuoteNo}{c.Suffix}")
+                                                    }
+                                                    else
+                                                    {
+                                                        @($"{c.QuoteNo}{c.Suffix}")
+                                                    }
+                                                </TemplateColumn>
                                                 break;
 
                                             case "QuoteDate":

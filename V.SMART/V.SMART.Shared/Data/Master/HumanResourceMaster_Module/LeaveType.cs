@@ -11,6 +11,7 @@ namespace V.SMART.Shared.Data.Master.HumanResourceMaster_Module
         [Required(ErrorMessage = "Leave Name is Required...")]
         [StringLength(200, ErrorMessage = "Leave Name cannot exceed 200 Characters...")]
         public string LeaveName { get; set; }
+        public string AttendanceCode { get; set; }
 
         [StringLength(250, ErrorMessage = "Leave Description cannot exceed 250 Characters...")]
         public string? LeaveDescription { get; set; }
@@ -18,6 +19,9 @@ namespace V.SMART.Shared.Data.Master.HumanResourceMaster_Module
         [Required(ErrorMessage = "MaxAllowed Leave Per Year is Required...")]
         [Precision(18, 2)]
         public decimal MaxAllowedPerYear { get; set; }
+
+        public bool PaidLeave { get; set; }
+        public bool DeductSalary { get; set; }
 
         public bool IsCarryForward { get; set; }
 

@@ -10,6 +10,7 @@
 @inject NavigationManager _navigationManager
 @inject IJSRuntime _js
 @inject IAssemblyDefService _assyDefService
+@inject IAssemblyDefLabourService _assyDeflabService
 @inject IExcelTemplateService excelTemplateService
 
 <BsModal OnModalConfirmation="@HandleModalConfirmation"
@@ -352,6 +353,9 @@ else
     private AssemblyDefVM? rowToCancel = null;
     private AssemblyDefVM? rowToView = null;
     private bool IsAssyExistsinAssydef { get; set; } = false;
+
+    private AssemblyDefLabourVM assemblylabDef = new();
+    private List<AssemblyDefLabourVM> bomlabRows = new();
 
     //Sathish
     [SupplyParameterFromQuery]
@@ -965,7 +969,107 @@ else
 
             bool isNew = await _assyDefService.IsNewBOMAsync(assemblyDef.AssmblyID.Value);
 
+
             await _assyDefService.UpsertBOMAsync(isNew, assemblyDef, bomRows);
+
+            bool isNewLab = await _assyDeflabService.IsNewBOMAsync(assemblyDef.AssmblyID.Value);
+            assemblylabDef = new AssemblyDefLabourVM
+            {
+                Id = assemblyDef.Id,
+                IsSelected = assemblyDef.IsSelected,
+                AssmblyID = assemblyDef.AssmblyID,
+                AssemblyItemCode = assemblyDef.AssemblyItemCode,
+                AssemblyItemName = assemblyDef.AssemblyItemName,
+                SelectedAssyItemVMs = assemblyDef.SelectedAssyItemVMs,
+                ItemId = assemblyDef.ItemId,
+                PartItemCode = assemblyDef.PartItemCode,
+                PartItemName = assemblyDef.PartItemName,
+                SelectedItemVMs = assemblyDef.SelectedItemVMs,
+                UOM = assemblyDef.UOM,
+                PartSpecification = assemblyDef.PartSpecification,
+                HSNCode = assemblyDef.HSNCode,
+                ItemType = assemblyDef.ItemType,
+                CategoryName = assemblyDef.CategoryName,
+                SlNo = assemblyDef.SlNo,
+                UtilQty = assemblyDef.UtilQty,
+                BalQty = assemblyDef.BalQty,
+                ReqQty = assemblyDef.ReqQty,
+                IsComponent = assemblyDef.IsComponent,
+                Completed = assemblyDef.Completed,
+                Cancel = assemblyDef.Cancel,
+                CostId = assemblyDef.CostId,
+                CostCenterName = assemblyDef.CostCenterName,
+                ProcessId = assemblyDef.ProcessId,
+                ProcessName = assemblyDef.ProcessName,
+                StockConvertedQty = assemblyDef.StockConvertedQty,
+                PRConvertedQty = assemblyDef.PRConvertedQty,
+                Remarks = assemblyDef.Remarks,
+                CreatedBy = assemblyDef.CreatedBy,
+                CreatedDate = assemblyDef.CreatedDate,
+                ModifiedBy = assemblyDef.ModifiedBy,
+                ModifiedDate = assemblyDef.ModifiedDate,
+                IsEditable = assemblyDef.IsEditable,
+                IsBOM = assemblyDef.IsBOM,
+                BomStockQty = assemblyDef.BomStockQty,
+                RackNo = assemblyDef.RackNo,
+                UnitPrice = assemblyDef.UnitPrice,
+                MaterialCost = assemblyDef.MaterialCost,
+                LaborCost = assemblyDef.LaborCost,
+                TotalCost = assemblyDef.TotalCost,
+                AssemblyCost = assemblyDef.AssemblyCost,
+                IsLabourMaterial = assemblyDef.IsLabourMaterial,
+            };
+            bomlabRows = bomRows.Select(assemblyDef => new AssemblyDefLabourVM
+            {
+                Id = assemblyDef.Id,
+                IsSelected = assemblyDef.IsSelected,
+                AssmblyID = assemblyDef.AssmblyID,
+                AssemblyItemCode = assemblyDef.AssemblyItemCode,
+                AssemblyItemName = assemblyDef.AssemblyItemName,
+                SelectedAssyItemVMs = assemblyDef.SelectedAssyItemVMs,
+                ItemId = assemblyDef.ItemId,
+                PartItemCode = assemblyDef.PartItemCode,
+                PartItemName = assemblyDef.PartItemName,
+                SelectedItemVMs = assemblyDef.SelectedItemVMs,
+                UOM = assemblyDef.UOM,
+                PartSpecification = assemblyDef.PartSpecification,
+                HSNCode = assemblyDef.HSNCode,
+                ItemType = assemblyDef.ItemType,
+                CategoryName = assemblyDef.CategoryName,
+                SlNo = assemblyDef.SlNo,
+                UtilQty = assemblyDef.UtilQty,
+                BalQty = assemblyDef.BalQty,
+                ReqQty = assemblyDef.ReqQty,
+                IsComponent = assemblyDef.IsComponent,
+                Completed = assemblyDef.Completed,
+                Cancel = assemblyDef.Cancel,
+                CostId = assemblyDef.CostId,
+                CostCenterName = assemblyDef.CostCenterName,
+                ProcessId = assemblyDef.ProcessId,
+                ProcessName = assemblyDef.ProcessName,
+                StockConvertedQty = assemblyDef.StockConvertedQty,
+                PRConvertedQty = assemblyDef.PRConvertedQty,
+                Remarks = assemblyDef.Remarks,
+                CreatedBy = assemblyDef.CreatedBy,
+                CreatedDate = assemblyDef.CreatedDate,
+                ModifiedBy = assemblyDef.ModifiedBy,
+                ModifiedDate = assemblyDef.ModifiedDate,
+                IsEditable = assemblyDef.IsEditable,
+                IsBOM = assemblyDef.IsBOM,
+                BomStockQty = assemblyDef.BomStockQty,
+                RackNo = assemblyDef.RackNo,
+                UnitPrice = assemblyDef.UnitPrice,
+                MaterialCost = assemblyDef.MaterialCost,
+                LaborCost = assemblyDef.LaborCost,
+                TotalCost = assemblyDef.TotalCost,
+                AssemblyCost = assemblyDef.AssemblyCost,
+                IsLabourMaterial = assemblyDef.IsLabourMaterial
+            }).ToList();
+
+
+
+
+            await _assyDeflabService.UpsertBOMAsync(isNewLab, assemblylabDef, bomlabRows);
 
             if (isNew)
                 await _js.ToastrSuccess("BOM created successfully.");

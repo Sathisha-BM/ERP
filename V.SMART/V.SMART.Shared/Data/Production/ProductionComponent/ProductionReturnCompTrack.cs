@@ -10,6 +10,7 @@ using System.ComponentModel.DataAnnotations.Schema;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.Data.SalesAndLabour.SalesPo;
 
 namespace V.SMART.Shared.Data.Production.ProductionComponent
 {
@@ -29,6 +30,10 @@ namespace V.SMART.Shared.Data.Production.ProductionComponent
         public int? RefIssueSubId { get; set; }
         [ForeignKey(nameof(RefIssueSubId))]
         public virtual ProductionIssueCompSub? ProductionIssueCompSub { get; set; }
+
+        public int? RefPoSubId { get; set; }
+        [ForeignKey(nameof(RefPoSubId))]
+        public virtual MfgPoSub? MfgPoSub { get; set; }
 
 
         public int? ItemIdIn { get; set; }

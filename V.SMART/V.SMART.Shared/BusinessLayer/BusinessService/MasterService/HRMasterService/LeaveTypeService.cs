@@ -186,13 +186,26 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.HRMasterSer
             }
         }
 
+        public async Task<LeaveTypeVM> GetByAttendanceCode(string code)
+        {
+            code = code.Trim().ToUpper();
 
+            var data = await _unitOfWork.LeaveTypes.GetAllAsync();
 
+            var leaveType = data
+                .Where(x => !string.IsNullOrWhiteSpace(x.AttendanceCode) &&
+                            x.AttendanceCode.Trim().ToUpper() == code)
+                .Select(x => new LeaveTypeVM
+                {
+                    LeaveTypeId = x.LeaveTypeId,
+                    LeaveName = x.LeaveName,
+                    AttendanceCode = x.AttendanceCode,
+                    PaidLeave = x.PaidLeave,
+                    DeductSalary = x.DeductSalary
+                })
+                .FirstOrDefault();
 
-
-
-
-
-
+            return leaveType;
+        }
     }
 }

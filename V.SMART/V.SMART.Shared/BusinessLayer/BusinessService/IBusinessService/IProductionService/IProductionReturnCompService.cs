@@ -17,6 +17,8 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using V.SMART.Shared.ViewModels.ReportViewModel.ProdCompStatusVM;
+using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.ManufacturingPoVM;
+using V.SMART.Shared.ViewModels.MasterViewModel.InventoryViewModel;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProductionService
 {
@@ -79,8 +81,32 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProduct
         Task<ProductionReturnCompSubVM?> GetProdReturnSubItemDetailByReturnSubIdAsync(int returnSubId);
         Task<bool> DeleteProdAssyReturnByReturnIdAsync(int returnId, int screenCode);
 
-
         Task<List<ProductionReturnCompStatusVM>> GetProductionReturnComponentStatusListAsync(string status);
+        Task<bool> IsPOWiseProductionDcOutEnabledAsync();
+        Task<bool> GetIsSameItemasInAsync();
+        Task<List<ProductionIssueCompVM>> LoadDcOutNumbersPoWiseAsync(List<int> poIds, string check, bool receivedReturn);
+        Task<List<Dictionary<string, object>>> LoadPoSubsByReturnMaterialPoIds(List<int> poIds, List<int> DcoutIds, int storeIssId);
+        Task<int> GetPendingPoCountAsync(int CustId);
+        Task<int> GetPendingDcOutsPoCountAsync(int CustId);
+        Task<List<MfgPoVM>> GetOpenPurchPosByReturnMaterialVendor(int CustId);
+        Task<List<Dictionary<string, object>>> GetPoDetailsBySelectedPoidCustId(List<int> poIds);
+        Task<List<ProductionIssueCompSubVM>> GetProductionIssueQtyByDcIdsAsync(List<int> IssueIds);
+        Task<List<AssemblyDefVM>> GetAssemblyItemsAsync(int assemblyId);
+        Task<decimal> GetRawMaterialWeightAsync(int compItemId);
+        Task<List<ItemVM>> GetRawMaterialItemsAsync(int compItemId);
+        Task<List<ProductionIssueCompSubVM>> GetProductionCompQtyByIssueIdsAsync(List<int> IssueIds);
+        Task<List<Dictionary<string, object>>> GetProductionDetailsByWithOutPoCustId(int CustId);
+        Task<List<Dictionary<string, object>>> GetDCDetailsByCustId(int CustId);
+        Task<List<Dictionary<string, object>>> GetProductionDetailsByReturnCustId(int CustId);
+        Task<List<int>> GetProductionConDcOutIdsByDcSubIdAsync(int IssueSubId);
+        Task<List<int>> GetIssueIdsByIssueSubIdsAsync(List<int> IssueSubIds);
+        Task<List<ProductionReturnCompSubVM>> GetproductionGrnSubVMsByIssueIdsAsync(List<int> dcIds);
 
+        Task<bool> CheckIsSameAsOutItemByPoSubId(int poSubId);
+        Task<(bool CanDelete, string Message)> CanRemoveProductionReturnAsync(int ReturnId, int ReturnSubId);
+
+        Task UpdatedCancelStatusAndAddOrRevertQtyPoWiseAync(ProductionReturnCompVM dcVM, int screenCode);
+        Task UpsertProductionReturnShortCloseAsync(ProductionReturnCompVM ProductionReturnCompVMs);
+        Task<List<Dictionary<string, object>>> GetDCDetailsBy();
     }
 }

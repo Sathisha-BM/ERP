@@ -16,6 +16,7 @@ namespace V.SMART.Shared.ViewModels.ProductionViewModel.ProuctionCompViewModel
         public bool IsNoInspection { get; set; } = false;
         public bool Rejection { get; set; } = false;
         public bool Return { get; set; } = false;
+        public bool IsManual { get; set; }
 
         [Required(ErrorMessage = "Return Number is required.")]
         [MaxLength(50)]
@@ -61,6 +62,19 @@ namespace V.SMART.Shared.ViewModels.ProductionViewModel.ProuctionCompViewModel
         [MaxLength(100)]
         public string? ModifiedBy { get; set; }
         public DateTime? ModifiedDate { get; set; }
+
+        public bool Cancel { get; set; } = false;
+
+        [StringLength(250)]
+        public string? CancelBy { get; set; }
+
+        public DateTime? CancelDate { get; set; }
+
+        [StringLength(500)]
+        public string? CancelReason { get; set; }
+
+        public bool ShortClose { get; set; } = false;
+        public bool IsWithoutPoDc { get; set; } = false;
 
 
         [MinLength(1, ErrorMessage = "At least one Production Return item is required.")]

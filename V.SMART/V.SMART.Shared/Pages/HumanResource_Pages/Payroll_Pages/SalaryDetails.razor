@@ -199,7 +199,7 @@ else
                                     <td class="text-secondary"><strong>@GetLabel("ESI")</strong></td>
                                     <td>@(SalaryVMs != null ? SalaryVMs.EarnedESI.ToString("0.00") : "N/A")</td>
                                 </tr>
-                               @*  <tr>
+                                @*  <tr>
                                     <td class="text-secondary"><strong>@GetLabel("PT")"</strong></td>
                                     <td>@(SalaryVMs != null ? SalaryVMs.EarnedP.ToString("0.00") : "N/A")</td>
                                 </tr> *@
@@ -211,7 +211,7 @@ else
             </div>
         </div>
 
- 
+
         <!-- Actions -->
         <div class="d-flex gap-2 justify-content-end">
             <a href="/salaryList" class="btn btn-outline-secondary">
@@ -305,7 +305,7 @@ else
         {
             isProcessing = true;
             pdfBase64 = null;
-            
+
             //var pdfBytes = await reportService.Generate_Report(RowId, "SalarySlip.frx", "RowId", SalaryVMs.SalaryCancel, "Salary", "Sp_Print_Salary");
             var pdfBytes = await reportService.GenerateSalarySlipReport(RowId, "SalarySlip.frx", "RowId", SalaryVMs.SalaryCancel, "Salary", "Sp_Print_Salary");
             if (pdfBytes != null && pdfBytes.Length > 0)

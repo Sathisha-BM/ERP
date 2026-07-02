@@ -297,6 +297,7 @@ namespace V.SMART
             builder.Services.AddScoped<IItemSubRepository, ItemSubRepository>();
             builder.Services.AddScoped<IProcessFlowChartRepository, ProcessFlowChartRepository>();
             builder.Services.AddScoped<IStateRepository, StateRepository>();
+            builder.Services.AddScoped<IAssemblyDefLabourRepository, AssemblyDefLabourRepository>();
 
             // Customer & Vendor
             builder.Services.AddScoped<ICustomerRepository, CustomerRepository>();

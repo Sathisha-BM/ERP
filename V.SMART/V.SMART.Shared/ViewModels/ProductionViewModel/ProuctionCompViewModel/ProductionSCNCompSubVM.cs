@@ -88,6 +88,9 @@ namespace V.SMART.Shared.ViewModels.ProductionViewModel.ProuctionCompViewModel
         // UI-only field
         public bool IsEditable { get; set; } = false;
 
+        public decimal? QtyReceived { get; set; }
+
+        public decimal? SCNBalQty { get; set; }
 
         // ---------------------------------------------------------
         // 📌 CONDITIONAL OBJECT-LEVEL VALIDATION

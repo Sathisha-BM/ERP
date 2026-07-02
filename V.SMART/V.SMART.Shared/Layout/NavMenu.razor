@@ -199,8 +199,7 @@
                                         <MudNavLink Href="factorlist">Factors Master</MudNavLink>
                                         <MudNavLink Href="groupingList">Grouping Master</MudNavLink>
                                         <MudNavLink Href="ItemRate_Updation">Item Price Update</MudNavLink>
-                                        <MudNavLink Href="LabourCostManagement">Labour Cost Management</MudNavLink>
-                                        <MudNavLink Href="costcalculator">BOM - Cost Estimation</MudNavLink>
+                                       
                                     </MudNavGroup>
                                     <MudNavGroup Title="General Master" Icon="@Icons.Material.Filled.SettingsApplications" Expanded="false">
                                         <MudNavLink Href="customer">Customer Master</MudNavLink>
@@ -233,6 +232,13 @@
                                         <MudNavLink Href="generalSettings">General Setting Master</MudNavLink>
 
                                     </MudNavGroup>
+
+                                    <MudNavGroup Title="Assembly Costing" Icon="@Icons.Material.Filled.Calculate" Expanded="false">
+                                        <MudNavLink Href="bomLabourList">BOM Labour</MudNavLink>
+                                        <MudNavLink Href="LabourCostManagement">Labour Cost Management</MudNavLink>
+                                        <MudNavLink Href="costcalculator">BOM - Cost Estimation</MudNavLink>
+                                    </MudNavGroup>
+
                                     <MudNavLink Href="myCompany" Icon="@Icons.Material.Filled.Business">My Company Details</MudNavLink>
                                 </MudNavGroup>
 
@@ -499,6 +505,7 @@
 
             // Costing
             new("Item Price Update",              "ItemRate_Updation"),
+            new("BOM Labour",                    "bomLabourList"),
             new("Labour Cost Management",         "LabourCostManagement"),
             new("BOM Cost Estimation",            "costcalculator"),
 

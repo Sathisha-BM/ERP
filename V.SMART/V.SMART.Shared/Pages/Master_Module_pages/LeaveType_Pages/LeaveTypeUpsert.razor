@@ -35,7 +35,7 @@ else
 
                         <div class="row g-3">
 
-                            <div class="col-md-6">
+                            <div class="col-md-3">
                                 <div class="form-floating">
                                     <TrimmedInputText @bind-Value="LeaveType.LeaveName"
                                                       Id="LeaveName"
@@ -45,7 +45,17 @@ else
                                     <ValidationMessage For="@(() => LeaveType.LeaveName)" />
                                 </div>
                             </div>
-                            <div class="col-md-6">
+                            <div class="col-md-3">
+                                <div class="form-floating">
+                                    <TrimmedInputText @bind-Value="LeaveType.AttendanceCode"
+                                                      Id="AttendanceCode"
+                                                      Placeholder="Attendance Code"
+                                                      CssClass="form-control" />
+                                    <label for="AttendanceCode">Attendance Code</label>
+                                    <ValidationMessage For="@(() => LeaveType.AttendanceCode)" />
+                                </div>
+                            </div>
+                            <div class="col-md-3">
                                 <div class="form-floating">
                                     <TrimmedInputText @bind-Value="LeaveType.LeaveDescription"
                                                       Id="LeaveDescription"
@@ -70,6 +80,38 @@ else
                             <div class="col-12 col-md-3">
                                 <div class="border rounded p-3 d-flex align-items-center">
                                     <div class="form-check mb-0">
+                                        <InputCheckbox class="form-check-input" @bind-Value="LeaveType.PaidLeave" id="PaidLeave" />
+                                        <label class="form-check-label ms-2 bg-success text-white px-2 rounded" for="PaidLeave">
+                                            Paid Leave
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="mt-1 ps-1">
+                                    <ValidationMessage For="@(() => LeaveType.PaidLeave)" />
+                                </div>
+                            </div>
+
+                            <div class="col-12 col-md-3">
+                                <div class="border rounded p-3 d-flex align-items-center">
+                                    <div class="form-check mb-0">
+                                        <InputCheckbox class="form-check-input"
+                                                       @bind-Value="LeaveType.DeductSalary"
+                                                       id="DeductSalary" />
+
+                                        <label class="form-check-label ms-2 bg-danger text-white px-2 rounded"
+                                               for="DeductSalary">
+                                            Deduct Salary
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <div class="mt-1 ps-1">
+                                    <ValidationMessage For="@(() => LeaveType.DeductSalary)" />
+                                </div>
+                            </div>
+                            <div class="col-12 col-md-3">
+                                <div class="border rounded p-3 d-flex align-items-center">
+                                    <div class="form-check mb-0">
                                         <InputCheckbox class="form-check-input" @bind-Value="LeaveType.IsCarryForward" id="IsCarryForward" />
                                         <label class="form-check-label ms-2 bg-success text-white px-2 rounded" for="IsCarryForward">
                                             IsCarryForward
@@ -80,7 +122,6 @@ else
                                     <ValidationMessage For="@(() => LeaveType.IsCarryForward)" />
                                 </div>
                             </div>
-
                             <div class="col-12 col-md-3">
                                 <div class="border rounded p-3 d-flex align-items-center">
                                     <div class="form-check mb-0">
@@ -156,7 +197,9 @@ else
                                 </div>
                             }
                             <div class="col-6 col-md-3 mt-3">
-                                <SmartBackButton Url="/leaveType" />
+                                <a href="/leaveType" class="btn btn-secondary w-100" disabled="@isProcessing">
+                                    <i class="bi bi-arrow-bar-left me-1"></i> Back To List
+                                </a>
                             </div>
                         </div>
                     </EditForm>
@@ -302,10 +345,6 @@ else
             }
 
             isProcessing = false;
-
-            // Discard popup Clear
-            await _js.InvokeVoidAsync("NavigationGuard.clear");
-
             _navigationManager.NavigateTo("/leaveType");
         }
         catch (Exception ex)

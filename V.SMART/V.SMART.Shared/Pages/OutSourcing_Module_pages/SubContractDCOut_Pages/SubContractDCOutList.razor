@@ -104,7 +104,7 @@ else
 
 
                     <div class="col-6 col-md-2">
-                        <select class="form-select form-select-sm shadow-sm"
+                        <select class="form-select form-select-sm shadow-sm" value="@pageSize"
                                 @onchange="OnPageSizeChanged"
                                 title="Select number of records per page">
                             <option value="10" selected>10 per page</option>
@@ -142,9 +142,7 @@ else
                 {
                     <div class="table-responsive">
 
-                        <QuickGrid Items="@SubConDcOutVMs.AsQueryable()"
-                                   Pagination="@pagination"
-                                   Class="quickgrid table table-bordered text-wrap">
+                        <QuickGrid Items="@SubConDcOutVMs.AsQueryable()" Class="quickgrid table table-bordered text-wrap">
 
                             @if (Columns.Count(c => c.IsVisible) >= 1)
                             {
@@ -612,11 +610,12 @@ else
     {
         try
         {
-            if (e?.Value is not null && int.TryParse(e.Value.ToString(), out int pageSize))
-            {
-                pagination.ItemsPerPage = pageSize;
+                pageSize = int.Parse(e.Value?.ToString() ?? "10");
+                // pagination.ItemsPerPage = pageSize;
+                currentPage = 1;
+                await LoadAllSubconDcDetailsAsync();
                 await InvokeAsync(StateHasChanged);
-            }
+            
         }
         catch (Exception ex)
         {

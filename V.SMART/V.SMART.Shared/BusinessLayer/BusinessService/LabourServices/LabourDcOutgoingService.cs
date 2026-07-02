@@ -3785,18 +3785,6 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                 switch (field)
                 {
 
-                    //    new("DcNo", "DC No", "text"),
-                    //new("Customer", "Customer Name", "text"),
-                    //new("ItemCode", "Item Code", "text"),
-                    //new("ItemName", "Item Name", "text"),
-                    //new("PoNo", "PO No.", "text"),
-                    //new("DCNo", "Customer DC No.", "text"),
-                    //new("SCNNo", "SCN No.", "text"),
-                    //new("CreatedBy", "Created By", "text"),
-                    //new("Status", "Status", "dropdown", new() { "Completed", "Pending", "Cancelled", "Short Closed" }),
-                    //new("FromDate", "From Date", "date"),
-                    //new("ToDate", "To Date", "date")
-
                     case "DcNo":
                         {
                             string part1 = val;
@@ -3913,7 +3901,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                 return status switch
                 {
                     "Completed" =>
-                        query.Where(x => x.DcTally),
+                        query.Where(x => x.DcTally && !x.ShortClose),
 
                     "Pending" =>
                         query.Where(x =>

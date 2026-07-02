@@ -190,42 +190,62 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
             }
         }
 
-        public async Task<(bool CanDelete, string Message)> CanDeleteProductionSCNAssyAsync(int scnId, int screenCode)
+        public async Task<(bool CanDelete, string Message)> CanDeleteProductionSCNAssyAsync(int SCNId, int screenCode, string refNo)
         {
             try
             {
-                var scnSubIds = await _unitOfWork.ProductionSCNCompSubs
-                                   .GetQueryable()
-                                   .Where(s => s.SCNId == scnId)
-                                   .Select(s => s.SCNSubId)
-                                   .ToListAsync();
+                var SubConSCN = await _unitOfWork.ProductionSCNComps
+                              .GetQueryable()
+                              .Include(e => e.ProductionSCNCompSubs)
+                              .Where(e => e.SCNId == SCNId).FirstOrDefaultAsync();
 
-                if (!scnSubIds.Any())
-                    return (true, "Production SCN can be safely deleted (no sub-items found).");
+                if (SubConSCN == null)
+                    return (true, "SubCon SCN can be safely deleted.");
+
+                var ScnSubIds = SubConSCN.ProductionSCNCompSubs
+                    .Select(es => es.SCNSubId)
+                    .ToList();
+
+                bool hasPo = await _unitOfWork.SubConInvSubs
+                    .GetQueryable()
+                    .AnyAsync(qs =>
+                        qs.RefSCNSubId.HasValue &&
+                        ScnSubIds.Contains(qs.RefSCNSubId.Value));
+
+                if (hasPo)
+                    return (false, "Cannot delete this subcon SCN as a SubCon Invoice exists.");
+
+        
+
+
+                var SCNSubIds = await _unitOfWork.ProductionSCNCompSubs
+                    .GetQueryable()
+                    .Where(s => s.SCNId == SCNId)
+                    .Select(s => s.SCNSubId)
+                    .ToListAsync();
 
                 var usedStock = await _unitOfWork.StockAdds.GetQueryable()
                     .Where(sa =>
-                        scnSubIds.Contains(sa.SubItemRefID) &&
-                        sa.ScreenCode == screenCode &&
+                        SCNSubIds.Contains(sa.SubItemRefID) &&
+                        sa.ScreenCode == screenCode && sa.RefNo == refNo &&
                         sa.BalQty < sa.AddQty)
                     .AnyAsync();
 
                 if (usedStock)
-                    return (false, "Cannot delete Prouction SCN Assembly. Some sub-items have already been transacted/issued.");
+                    return (false, "Cannot delete subcon SCN. Some sub-items have already been transacted/issued.");
 
-                return (true, "Production SCN Assembly can be safely deleted.");
-
+                return (true, "subcon SCN can be safely deleted.");
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex, $"Error in CanDeleteProductionSCNAssyAsync for SCNId: {scnId}");
-                throw new Exception("Error checking Production SCN Assy delete eligibility", ex);
+                await _logs.LogDeveloperError(ex, $"Error in ToCheckStockQtyIssued for SCNId: {SCNId}");
+                throw new Exception("Error checking subcon delete eligibility", ex);
             }
         }
-
         public async Task<bool> DeleteProdAssySCNBySCNIdAsync(int scnId, int screenCode)
         {
             using var transaction = await _unitOfWork.BeginTransactionAsync();
+
             try
             {
                 var productionSCNAssy = await _unitOfWork.ProductionSCNComps
@@ -244,16 +264,17 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                     await DeleteStockIssueAndTrackAsync(sub.SCNSubId, sub.ItemId, screenCode);
                     await DeleteStockAddAsync(sub.SCNSubId, sub.ItemId, screenCode);
 
-                    var totQty = sub.AccQty + sub.RejQty + sub.RewQty;
                     if (sub.RefReturnSubId > 0)
                     {
-                        
+                        var totQty = sub.AccQty + sub.RejQty + sub.RewQty;
                         await AdjustReturnCompBalanceAsync(sub.RefReturnSubId, totQty, 0, "Production SCN Assembly delete");
                     }
-
-                    if (sub.RcSubId.GetValueOrDefault()>0)
+                    if (sub.RcSubId.GetValueOrDefault() > 0)
                     {
-                        await AdjustRcBalanceAsync(sub.RcSubId, totQty, 0, "Production SCN Assembly delete");
+                        await SyncRCSubProcessQtyAsync(sub.RcSubId,
+                                                        sub.AccQty, sub.RejQty, sub.RewQty, 0, 0, 0,
+                                                        "QC Deleted");
+
                     }
                 }
 
@@ -281,6 +302,61 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                 await _logs.LogDeveloperError(ex, $"Failed to delete Production SCN Assy: {scnId}");
                 throw;
             }
+            //try
+            //{
+            //    var productionSCNAssy = await _unitOfWork.ProductionSCNComps
+            //        .GetQueryable()
+            //        .Include(e => e.ProductionSCNCompSubs)
+            //        .FirstOrDefaultAsync(e => e.SCNId == scnId);
+
+            //    if (productionSCNAssy == null)
+            //        return false;
+
+            //    var changes = new StringBuilder();
+
+            //    foreach (var sub in productionSCNAssy.ProductionSCNCompSubs)
+            //    {
+
+            //        await DeleteStockIssueAndTrackAsync(sub.SCNSubId, sub.ItemId, screenCode);
+            //        await DeleteStockAddAsync(sub.SCNSubId, sub.ItemId, screenCode);
+
+            //        var totQty = sub.AccQty + sub.RejQty + sub.RewQty;
+            //        if (sub.RefReturnSubId > 0)
+            //        {
+
+            //            await AdjustReturnCompBalanceAsync(sub.RefReturnSubId, totQty, 0, "Production SCN Assembly delete");
+            //        }
+
+            //        if (sub.RcSubId.GetValueOrDefault()>0)
+            //        {
+            //            await AdjustRcBalanceAsync(sub.RcSubId, totQty, 0, "Production SCN Assembly delete");
+            //        }
+            //    }
+
+
+            //    var ProductionScnAssy = await _unitOfWork.ProductionSCNComps.GetAsync(scnId);
+            //    await _unitOfWork.ProductionSCNComps.DeleteAsync(ProductionScnAssy);
+
+            //    await _unitOfWork.SaveAsync();
+            //    await transaction.CommitAsync();
+
+            //    await _logs.LogUserAction(
+            //        UserName: await _currentUserService.GetUsernameAsync(),
+            //        Machine: _currentUserService.MachineName,
+            //        IP_Address: _currentUserService.IpAddress,
+            //        screen: "Production SCN Assembly",
+            //        action: $"Deleted SCN No: {ProductionScnAssy.SCNNo}",
+            //        additionalInfo: $"SCN Id: {ProductionScnAssy.SCNId}\n{changes}"
+            //    );
+
+            //    return true;
+            //}
+            //catch (Exception ex)
+            //{
+            //    await transaction.RollbackAsync();
+            //    await _logs.LogDeveloperError(ex, $"Failed to delete Production SCN Assy: {scnId}");
+            //    throw;
+            //}
         }
 
         public async Task<ProductionSCNCompSubVM?> GetSCNCompItemDetailByScnSubIdAsync(int scnSubId)
@@ -292,9 +368,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                     .Where(q => q.SCNSubId == scnSubId)
                     .Select(q => new ProductionSCNCompSubVM
                     {
+                        BalQty = q.BalQty,
                         AccQty = q.AccQty,
                         RejQty = q.RejQty,
                         RewQty = q.RewQty,
+                        SCNBalQty=q.SCNBalQty
                     })
                     .FirstOrDefaultAsync();
             }
@@ -575,9 +653,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
             }
         }
 
-        private async Task SyncRCSubProcessQtyAsync(int? rcSubId,
-                    decimal oldAccQty,decimal oldRejQty,decimal oldRewQty,
-                    decimal newAccQty,decimal newRejQty,decimal newRewQty,
+
+        public async Task SyncRCSubProcessQtyAsync(int? rcSubId,
+                    decimal oldAccQty, decimal oldRejQty, decimal oldRewQty,
+                    decimal newAccQty, decimal newRejQty, decimal newRewQty,
                     string context)
         {
             try
@@ -621,10 +700,30 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                     routeCardProcess.NextProcessQty += newAccQty;
                 }
 
-                routeCardProcess.ProcessStatus =await GetProcessStatusAsync(routeCardProcess);
+                routeCardProcess.ProcessStatus = await GetProcessStatusAsync(routeCardProcess);
 
                 await _unitOfWork.RouteCardSubs.UpdateAsync(routeCardProcess);
                 await _unitOfWork.SaveAsync();
+
+                if (routeCardProcess.RCId > 0)
+                {
+                    var rc = await _unitOfWork.RouteCards.GetAsync(routeCardProcess.RCId);
+
+                    if (rc != null)
+                    {
+                        bool isProcessCompleted =
+                            routeCardProcess.IsFinalProcess &&
+                            routeCardProcess.TotalQty ==
+                            (routeCardProcess.AccQty + routeCardProcess.RejQty + routeCardProcess.RewQty) &&
+                            routeCardProcess.BalQty == 0;
+
+                        rc.RcStatus = isProcessCompleted ? (byte)2 : (byte)1; // 2 completed  // 1 inProgress
+
+                        await _unitOfWork.RouteCards.UpdateAsync(rc);
+                        await _unitOfWork.SaveAsync();
+                    }
+                }
+
             }
             catch (InvalidOperationException ex)
             {
@@ -658,7 +757,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                 decimal usedQty = accQty + rejQty + rewQty;
 
                 decimal compareQty = routeCardProcess.RouteCard.RcQty;
-              
+
                 // Completed
                 if (usedQty == compareQty && compareQty > 0 && balQty == 0)
                     return 3;
@@ -858,7 +957,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
             }
         }
 
-        private async Task AdjustReturnCompBalanceAsync(int? refReturnSubId, decimal oldQty, decimal newQty, string context)
+        public async Task AdjustReturnCompBalanceAsync(int? refReturnSubId, decimal oldQty, decimal newQty, string context)
         {
             try
             {

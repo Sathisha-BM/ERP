@@ -109,7 +109,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
             => await _commonService.GetScreenCodeByScreenNameAsync(screenName);
 
         public async Task<bool> GetIsSameItemasInAsync()
-              => await _commonService.GetScreenPermissionsAsync("Labour GRN", "Restrict Out Item Same As In Item");
+     => await _commonService.GetScreenPermissionsAsync("Sub-Contract DC-Out", "Restrict Out Item Same As In Item");
 
         //Stores
         public async Task<List<Store>> GetAllActiveStoresAsync()
@@ -123,6 +123,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
             => _commonService.GetAllMachineAsync();
         public async Task<bool> IsPOWiseSubConDcOutEnabledAsync()
          => await _commonService.GetScreenPermissionsAsync("Sub-Contract DC-Out", "PO Wise Sub-Contract DC Outgoing");
+
 
         //Stock
         public async Task<decimal> GetStockForItemsAsync(int itemId, int storeId)
@@ -1119,7 +1120,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                         }
                         else
                         {
-                            await _stockManagerService.IssueOrUpdateStockAsync(subVM.ItemId.Value, existingIssue.StoreIssId, existingSub.Qty, existingSub.UnitPrice,
+                            await _stockManagerService.IssueOrUpdateStockAsync(subVM.ItemId.Value, existingIssue.StoreIssId, subVM.Qty??0, existingSub.UnitPrice,
                             subVM.BatchNo, screenCode, subVM.DcSubId, existingIssue.DcNo, existingIssue.DcDate, null, false);
                         }
                     }
@@ -1399,6 +1400,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                 .Take(pageSize)
                 .ToListAsync();
 
+            
             // Use AutoMapper
             var vmList = _mapper.Map<List<SubConDcOutVM>>(list);
 

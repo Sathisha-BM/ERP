@@ -39,7 +39,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProduct
                 int screenCode,
                 List<int> refSubItemIds);
         Task<bool> DeleteProdAssySCNBySCNIdAsync(int scnId, int screenCode);
-        Task<(bool CanDelete, string Message)> CanDeleteProductionSCNAssyAsync(int scnId, int screenCode);
+      
         Task<ProductionSCNCompSubVM?> GetSCNCompItemDetailByScnSubIdAsync(int scnSubId);
         Task DeleteAndResequenceAsync(ProductionSCNCompSubVM subitem, ProductionSCNCompVM prodScn, int screenCode);
         Task<List<ProductionSCNCompSubVM>> GetProdSCNSubBySCNIdAsync(int scnId);
@@ -53,5 +53,13 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProduct
         Task<List<ProductionSCNCompStatusVM>> GetProductionSCNComponentStatusListAsync(string status);
         Task<bool> GetRejectionSelectionEnableAsync();
         Task<List<RejectionMasterVM>> GetAllRejectionReasonAsync();
+
+        Task<(bool CanDelete, string Message)> CanDeleteProductionSCNAssyAsync(int SCNId, int screenCode, string refNo);
+
+        Task AdjustReturnCompBalanceAsync(int? refReturnSubId, decimal oldQty, decimal newQty, string context);
+        Task SyncRCSubProcessQtyAsync(int? rcSubId,
+                   decimal oldAccQty, decimal oldRejQty, decimal oldRewQty,
+                   decimal newAccQty, decimal newRejQty, decimal newRewQty,
+                   string context);
     }
 }

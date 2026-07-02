@@ -81,6 +81,13 @@ namespace V.SMART.Shared.ViewModels.ProductionViewModel.ProuctionCompViewModel
 
         public bool IsBOM { get; set; } = false;
 
+        public int? GroupId { get; set; }
+
+        public bool ItemCancel { get; set; } = false;
+
+        public string? Category { get; set; }
+        public int CategoryCode { get; set; }
+
 
     }
 

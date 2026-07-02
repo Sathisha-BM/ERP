@@ -12,6 +12,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterS
         Task<(List<LeaveTypeVM> leaveTypeVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters);
         Task<(bool CanDelete, string Message)> CanDeleteLeaveTypeAsync(int typeId);
         Task<bool> DeleteLeaveTypeByLeaveTypeIdAsync(int typeId);
+        Task<LeaveTypeVM> GetByAttendanceCode(string code);
 
     }
 }

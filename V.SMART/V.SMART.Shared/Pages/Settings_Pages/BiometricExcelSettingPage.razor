@@ -24,12 +24,6 @@ else
 
         <div class="card shadow-sm">
 
-            @* <div class="card-header text-black style="background:#902214;">
-                <h5 class="mb-0">
-                    <i class="bi bi-person-workspace me-2"></i>
-                    HR Master Settings
-                </h5>
-            </div> *@
             <div class="card-header text-white" style="background-color:#902214;">
                 <h5 class="mb-0">
                     <i class="bi bi-person-workspace me-2"></i>
@@ -71,7 +65,6 @@ else
                                                    @bind-Value="BiometricExcelSets.StatusName" />
                                     </div>
                                     <div class="col-6 col-sm-2">
-                                        @* <input type="text" class="form-control form-control-sm rounded-3 w-100" value="" /> *@
                                         <InputNumber TValue="int"
                                                      class="form-control form-control-sm rounded-3 w-100"
                                                      @bind-Value="@BiometricExcelSets.StatusNameIndexFromInTime" />
@@ -86,12 +79,10 @@ else
                                         <small>InTime (Base Reference Point)</small>
                                     </label>
                                     <div class="col-6 col-sm-4">
-                                        @* <input type="text" class="form-control form-scontrol-sm rounded-3 w-100" value="" /> *@
                                         <InputText class="form-control form-control-sm rounded-3 w-100"
                                                    @bind-Value="@BiometricExcelSets.InTimeName" />
                                     </div>
                                     <div class="col-6 col-sm-2">
-                                        @* <input type="text" class="form-control form-control-sm rounded-3 w-100" value="" /> *@
                                         <InputNumber TValue="int"
                                                      class="form-control form-control-sm rounded-3 w-100"
                                                      @bind-Value="@BiometricExcelSets.InTimeNameStartRow" />
@@ -106,12 +97,10 @@ else
                                         <small>OutTime</small>
                                     </label>
                                     <div class="col-6 col-sm-4">
-                                        @* <input type="text" class="form-control form-control-sm rounded-3 w-100" value="" /> *@
                                         <InputText class="form-control form-control-sm rounded-3 w-100"
                                                    @bind-Value="@BiometricExcelSets.OutTimeName" />
                                     </div>
                                     <div class="col-6 col-sm-2">
-                                        @* <input type="text" class="form-control form-control-sm rounded-3 w-100" value="" /> *@
                                         <InputNumber TValue="int"
                                                      class="form-control form-control-sm rounded-3 w-100"
                                                      @bind-Value="@BiometricExcelSets.OutTimeIndexFromInTime" />
@@ -126,12 +115,10 @@ else
                                         <small>Total hrs/Duration</small>
                                     </label>
                                     <div class="col-6 col-sm-4">
-                                        @* <input type="text" class="form-control form-control-sm rounded-3 w-100" value="" /> *@
                                         <InputText class="form-control form-control-sm rounded-3 w-100"
                                                    @bind-Value="@BiometricExcelSets.TotalWorkedHrs" />
                                     </div>
                                     <div class="col-6 col-sm-2">
-                                        @* <input type="text" class="form-control form-control-sm rounded-3 w-100" value="" /> *@
                                         <InputNumber TValue="int"
                                                      class="form-control form-control-sm rounded-3 w-100"
                                                      @bind-Value="@BiometricExcelSets.TotalWorkHrsIndexFromInTime" />
@@ -146,7 +133,6 @@ else
                                         <small>Header Start Col</small>
                                     </label>
                                     <div class="col-6 col-sm-4">
-                                        @* <input type="text" class="form-control form-control-sm rounded-3 w-100" value="" /> *@
                                         <InputNumber TValue="int"
                                                      class="form-control form-control-sm rounded-3 w-100"
                                                      @bind-Value="@BiometricExcelSets.HeaderInTimeStartCol" />
@@ -158,12 +144,10 @@ else
                                         <small>Employee Code/Id</small>
                                     </label>
                                     <div class="col-6 col-sm-4">
-                                        @* <input type="text" class="form-control form-control-sm rounded-3 w-100" value="" /> *@
                                         <InputNumber class="form-control form-control-sm rounded-3 w-100"
                                                      @bind-Value="@BiometricExcelSets.EmpCodeIndexFromInTime" />
                                     </div>
                                     <div class="col-6 col-sm-2">
-                                        @*  <input type="text" class="form-control form-control-sm rounded-3 w-100" value="" /> *@
                                         <InputNumber TValue="int"
                                                      class="form-control form-control-sm rounded-3 w-100"
                                                      @bind-Value="@BiometricExcelSets.EmpIdColIndex" />
@@ -178,7 +162,6 @@ else
                                         <small>InTime Data Start Col</small>
                                     </label>
                                     <div class="col-6 col-sm-4">
-                                        @* <input type="text" class="form-control form-control-sm rounded-3 w-100" value="" /> *@
                                         <InputNumber TValue="int"
                                                      class="form-control form-control-sm rounded-3 w-100"
                                                      @bind-Value="@BiometricExcelSets.InTimeDataStartCol" />
@@ -193,12 +176,10 @@ else
                                         <small>Prefix Bfr EmpID</small>
                                     </label>
                                     <div class="col-6 col-sm-4">
-                                        @* <input type="text" class="form-control form-control-sm rounded-3 w-100" value="" /> *@
                                         <InputText class="form-control form-control-sm rounded-3 w-100"
                                                    @bind-Value="@BiometricExcelSets.PrefixBfrID" />
                                     </div>
                                     <div class="col-6 col-sm-2">
-                                        @* <input type="text" class="form-control form-control-sm rounded-3 w-100" value="" /> *@
                                         <InputText class="form-control form-control-sm rounded-3 w-100"
                                                    @bind-Value="@BiometricExcelSets.SplCharAfterID" />
                                     </div>
@@ -209,12 +190,10 @@ else
                                         <small>OT</small>
                                     </label>
                                     <div class="col-6 col-sm-4">
-                                        @* <input type="text" class="form-control form-control-sm rounded-3 w-100" value="" /> *@
                                         <InputText class="form-control form-control-sm rounded-3 rounded-3 w-100"
                                                    @bind-Value="@BiometricExcelSets.OTName" />
                                     </div>
                                     <div class="col-6 col-sm-2">
-                                        @* <input type="text" class="form-control form-control-sm rounded-3 w-100" value="" /> *@
                                         <InputNumber TValue="int"
                                                      class="form-control form-control-sm rounded-3 w-100"
                                                      @bind-Value="@BiometricExcelSets.OTNameIndexFromInTime" />
@@ -229,21 +208,8 @@ else
                                             <small>P =></small>
                                         </label>
                                         <div class="col-8">
-                                            @* <input type="text" class="form-control form-control-sm rounded-3" /> *@
                                             <InputText class="form-control form-control-sm rounded-3 rounded-3 w-100"
-                                                       @bind-Value="@BiometricExcelSets.P1" />
-                                        </div>
-                                    </div>
-
-                                    <!-- P -->
-                                    <div class="col-12 col-sm-4 d-flex align-items-center mb-2">
-                                        <label class="col-4 col-form-label pt-1 text-dark">
-                                            <small>P =></small>
-                                        </label>
-                                        <div class="col-8">
-                                            @* <input type="text" class="form-control form-control-sm rounded-3" /> *@
-                                            <InputText class="form-control form-control-sm rounded-3 w-100"
-                                                       @bind-Value="@BiometricExcelSets.P2" />
+                                                       @bind-Value="@BiometricExcelSets.P" />
                                         </div>
                                     </div>
 
@@ -253,7 +219,6 @@ else
                                             <small>L =></small>
                                         </label>
                                         <div class="col-8">
-                                            @* <input type="text" class="form-control form-control-sm rounded-3" /> *@
                                             <InputText class="form-control form-control-sm rounded-3 w-100"
                                                        @bind-Value="@BiometricExcelSets.L" />
                                         </div>
@@ -265,7 +230,6 @@ else
                                             <small>H =></small>
                                         </label>
                                         <div class="col-8">
-                                            @* <input type="text" class="form-control form-control-sm rounded-3" /> *@
                                             <InputText class="form-control form-control-sm rounded-3 w-100"
                                                        @bind-Value="@BiometricExcelSets.H" />
                                         </div>
@@ -277,7 +241,6 @@ else
                                             <small>N =></small>
                                         </label>
                                         <div class="col-8">
-                                            @* <input type="text" class="form-control form-control-sm rounded-3" /> *@
                                             <InputText class="form-control form-control-sm rounded-3 w-100"
                                                        @bind-Value="@BiometricExcelSets.N" />
                                         </div>
@@ -289,7 +252,6 @@ else
                                             <small>A =></small>
                                         </label>
                                         <div class="col-8">
-                                            @* <input type="text" class="form-control form-control-sm rounded-3" /> *@
                                             <InputText class="form-control form-control-sm rounded-3 w-100"
                                                        @bind-Value="@BiometricExcelSets.A" />
                                         </div>
@@ -301,9 +263,8 @@ else
                                             <small>W =></small>
                                         </label>
                                         <div class="col-8">
-                                            @* <input type="text" class="form-control form-control-sm rounded-3" /> *@
                                             <InputText class="form-control form-control-sm rounded-3 w-100"
-                                                       @bind-Value="@BiometricExcelSets.W1" />
+                                                       @bind-Value="@BiometricExcelSets.W" />
                                         </div>
                                     </div>
 
@@ -313,21 +274,20 @@ else
                                             <small>M =></small>
                                         </label>
                                         <div class="col-8">
-                                            @* <input type="text" class="form-control form-control-sm rounded-3" /> *@
                                             <InputText class="form-control form-control-sm rounded-3 w-100"
-                                                       @bind-Value="@BiometricExcelSets.M1" />
+                                                       @bind-Value="@BiometricExcelSets.M" />
                                         </div>
                                     </div>
 
-                                    <!-- M -->
+                                    <!-- O -->
                                     <div class="col-12 col-sm-4 d-flex align-items-center mb-2">
                                         <label class="col-4 col-form-label pt-1 text-dark">
-                                            <small>M =></small>
+                                            <small>O =></small>
                                         </label>
                                         <div class="col-8">
-                                            @* <input type="text" class="form-control form-control-sm rounded-3" /> *@
+                                         
                                             <InputText class="form-control form-control-sm rounded-3 w-100"
-                                                       @bind-Value="@BiometricExcelSets.M2" />
+                                                       @bind-Value="@BiometricExcelSets.O" />
                                         </div>
                                     </div>
 

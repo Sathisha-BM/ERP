@@ -25,17 +25,15 @@ namespace V.SMART.Shared.Data.GeneralSettingsMaster
         public int TotalWorkHrsIndexFromInTime { get; set; }
         public int EmpIdColIndex { get; set; }
         public int HeaderInTimeStartCol { get; set; }
-        public string? P1 { get; set; }
-
-        public string? P2 { get; set; }
+        public string? P { get; set; }
         public string? H { get; set; }
-        public string? W1 { get; set; }
-        public string? M1 { get; set; }
-
-        public string? M2 { get; set; }
-        public string? N { get; set; }
         public string? A { get; set; }
         public string? L { get; set; }
+        public string? W { get; set; }
+        public string? M { get; set; }
+        public string? N { get; set; }
+
+        public string? O { get; set; }
 
         public string? PrefixBfrID { get; set; }
         public string? SplCharAfterID { get; set; }

@@ -123,6 +123,7 @@ namespace V.SMART.Shared.Repository.IRepository
         IItemSubRepository ItemSubs { get; }
         IProcessFlowChartRepository ProcessFlowCharts { get; }
 
+        IAssemblyDefLabourRepository AssmblyDefLabs { get; }
 
         //General
         IStateRepository States { get; }

@@ -1090,7 +1090,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                     return status switch
                     {
                         "Completed" =>
-                            query.Where(x => x.LabInvTally),
+                            query.Where(x => x.LabInvTally && !x.ShortClose),
 
                         "Pending" =>
                             query.Where(x =>
@@ -1101,7 +1101,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                         "Cancelled" =>
                             query.Where(x => x.InvCancel),
 
-                        "Short Closed" =>
+                        "Short-Closed" =>
                             query.Where(x => x.ShortClose),
 
                         _ => query

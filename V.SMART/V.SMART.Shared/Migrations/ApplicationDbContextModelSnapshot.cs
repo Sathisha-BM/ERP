@@ -817,13 +817,13 @@ namespace V.SMART.Shared.Migrations
                     b.Property<string>("L")
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<string>("M1")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("M2")
+                    b.Property<string>("M")
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("N")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("O")
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("OTName")
@@ -838,10 +838,7 @@ namespace V.SMART.Shared.Migrations
                     b.Property<string>("OutTimeName")
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<string>("P1")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("P2")
+                    b.Property<string>("P")
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("PrefixBfrID")
@@ -862,7 +859,7 @@ namespace V.SMART.Shared.Migrations
                     b.Property<string>("TotalWorkedHrs")
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<string>("W1")
+                    b.Property<string>("W")
                         .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id");
@@ -5800,11 +5797,18 @@ namespace V.SMART.Shared.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("LeaveTypeId"));
 
+                    b.Property<string>("AttendanceCode")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("CreatedBy")
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<DateTime?>("CreatedDate")
                         .HasColumnType("datetime2");
+
+                    b.Property<bool>("DeductSalary")
+                        .HasColumnType("bit");
 
                     b.Property<bool>("IsCarryForward")
                         .HasColumnType("bit");
@@ -5830,6 +5834,9 @@ namespace V.SMART.Shared.Migrations
 
                     b.Property<DateTime?>("ModifiedDate")
                         .HasColumnType("datetime2");
+
+                    b.Property<bool>("PaidLeave")
+                        .HasColumnType("bit");
 
                     b.HasKey("LeaveTypeId");
 
@@ -7532,6 +7539,104 @@ namespace V.SMART.Shared.Migrations
                     b.ToTable("AssemblyCharge");
                 });
 
+            modelBuilder.Entity("V.SMART.Shared.Data.Master.Inventory_module.AssemblyDefLabour", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal?>("AssemblyCost")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<int>("AssmblyID")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("BalQty")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<bool>("Cancel")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("Completed")
+                        .HasColumnType("bit");
+
+                    b.Property<int?>("CostId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsComponent")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsLabourMaterial")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("ItemId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("LaborCost")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<decimal?>("MaterialCost")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("ModifiedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("PRConvertedQty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int?>("ProcessId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Remarks")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("SlNo")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("StockConvertedQty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("TotalCost")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<decimal?>("UnitPrice")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<decimal>("UtilQty")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CostId");
+
+                    b.HasIndex("ItemId");
+
+                    b.HasIndex("ProcessId");
+
+                    b.HasIndex("AssmblyID", "ItemId")
+                        .IsUnique();
+
+                    b.ToTable("AssmblyDefLabour");
+                });
+
             modelBuilder.Entity("V.SMART.Shared.Data.Master.Inventory_module.AssemblyModify", b =>
                 {
                     b.Property<int>("AssyModifyId")
@@ -8434,6 +8539,33 @@ namespace V.SMART.Shared.Migrations
                             Required = false,
                             ScreenName = "RejectionMaster",
                             Topic = "Rejection Reason Selection"
+                        },
+                        new
+                        {
+                            Id = 31,
+                            Description = "When this setting is enabled, Production Issue WO Component will be processed PO-wise. After completing the Production Issue WO Component against a PO, the system will automatically close the respective PO and prevent further transactions.",
+                            Display = "PO Wise Production Issue WO Component",
+                            Required = false,
+                            ScreenName = "Production Issue WO Component",
+                            Topic = "PO Wise Production Issue WO Component & Auto Close"
+                        },
+                        new
+                        {
+                            Id = 32,
+                            Description = "When this setting is enabled, the Output Item in the Production Issue WO Component must be the same as the Input Item selected in the transaction. The system will restrict users from selecting a different Output Item. If disabled, users can select any item as the Output Item in the Production Issue GRN Component  process.",
+                            Display = "Restrict Out Item Same As In Item",
+                            Required = false,
+                            ScreenName = "Production Issue WO Component",
+                            Topic = "Ensure Output Item Matches Input Item in Production Issue WO Component"
+                        },
+                        new
+                        {
+                            Id = 33,
+                            Description = "When this setting is enabled, the Output Item in the Sub-Contract DC-GRN must be the same as the Input Item selected in the transaction. The system will restrict users from selecting a different Output Item. If disabled, users can select any item as the Output Item in the Sub-Contract DC GRN process.",
+                            Display = "Restrict Out Item Same As In Item",
+                            Required = false,
+                            ScreenName = "Sub-Contract DC-Out",
+                            Topic = "Ensure Output Item Matches Input Item in Sub-Contract DC-Out"
                         });
                 });
 
@@ -9425,6 +9557,13 @@ namespace V.SMART.Shared.Migrations
                             IsPrintRequired = false,
                             ScreenCode = 138,
                             ScreenName = "StaffLoan"
+                        },
+                        new
+                        {
+                            Id = 139,
+                            IsPrintRequired = false,
+                            ScreenCode = 139,
+                            ScreenName = "BOM Labour"
                         });
                 });
 
@@ -12402,6 +12541,9 @@ namespace V.SMART.Shared.Migrations
                     b.Property<string>("RewReason")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<decimal?>("SCNBalQty")
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<int>("SCNId")
                         .HasColumnType("int");
 
@@ -13267,6 +13409,19 @@ namespace V.SMART.Shared.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("IssueId"));
 
+                    b.Property<bool>("Cancel")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("CancelBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("CancelDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CancelReason")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
                     b.Property<string>("CreatedBy")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -13277,6 +13432,12 @@ namespace V.SMART.Shared.Migrations
 
                     b.Property<int?>("CustId")
                         .HasColumnType("int");
+
+                    b.Property<bool>("IsOutItemSameAsInItem")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsWithoutPoDc")
+                        .HasColumnType("bit");
 
                     b.Property<DateTime>("IssueDate")
                         .HasColumnType("datetime2");
@@ -13313,6 +13474,9 @@ namespace V.SMART.Shared.Migrations
 
                     b.Property<int>("NoOfItems")
                         .HasColumnType("int");
+
+                    b.Property<bool>("ShortClose")
+                        .HasColumnType("bit");
 
                     b.Property<int>("StoreIssId")
                         .HasColumnType("int");
@@ -13427,6 +13591,20 @@ namespace V.SMART.Shared.Migrations
                     b.Property<int?>("AddStoreId")
                         .HasColumnType("int");
 
+                    b.Property<bool>("Cancel")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("CancelBy")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<DateTime?>("CancelDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CancelReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
                     b.Property<string>("CreatedBy")
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
@@ -13437,7 +13615,13 @@ namespace V.SMART.Shared.Migrations
                     b.Property<int?>("CustId")
                         .HasColumnType("int");
 
+                    b.Property<bool>("IsManual")
+                        .HasColumnType("bit");
+
                     b.Property<bool>("IsNoInspection")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsWithoutPoDc")
                         .HasColumnType("bit");
 
                     b.Property<string>("MainRemark")
@@ -13473,6 +13657,9 @@ namespace V.SMART.Shared.Migrations
                         .HasColumnType("nvarchar(50)");
 
                     b.Property<bool>("ReturnTally")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("ShortClose")
                         .HasColumnType("bit");
 
                     b.Property<string>("Suffix")
@@ -13606,6 +13793,9 @@ namespace V.SMART.Shared.Migrations
                     b.Property<int?>("RefIssueSubId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("RefPoSubId")
+                        .HasColumnType("int");
+
                     b.Property<int?>("RefRcSubId")
                         .HasColumnType("int");
 
@@ -13621,6 +13811,8 @@ namespace V.SMART.Shared.Migrations
                     b.HasIndex("ProductionReturnCompReturnId");
 
                     b.HasIndex("RefIssueSubId");
+
+                    b.HasIndex("RefPoSubId");
 
                     b.HasIndex("RefRcSubId");
 
@@ -13743,6 +13935,9 @@ namespace V.SMART.Shared.Migrations
 
                     b.Property<string>("RewReason")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("SCNBalQty")
+                        .HasColumnType("decimal(18,2)");
 
                     b.Property<int>("SCNId")
                         .HasColumnType("int");
@@ -18501,6 +18696,9 @@ namespace V.SMART.Shared.Migrations
                     b.Property<bool>("IsRejected")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("IsRevisionNo")
+                        .HasColumnType("bit");
+
                     b.Property<bool>("IsRoundOffEnabled")
                         .HasColumnType("bit");
 
@@ -18576,9 +18774,15 @@ namespace V.SMART.Shared.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(450)");
 
+                    b.Property<int?>("RefRevisionQuoteId")
+                        .HasColumnType("int");
+
                     b.Property<string>("RejectReason")
                         .HasMaxLength(250)
                         .HasColumnType("nvarchar(250)");
+
+                    b.Property<int?>("RevisionQuoteNo")
+                        .HasColumnType("int");
 
                     b.Property<decimal>("RoundOff")
                         .HasPrecision(18, 4)
@@ -18850,6 +19054,9 @@ namespace V.SMART.Shared.Migrations
 
                     b.Property<decimal?>("MOL")
                         .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Make")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("MeasureUnit")
                         .HasColumnType("nvarchar(max)");
@@ -23652,6 +23859,39 @@ namespace V.SMART.Shared.Migrations
                     b.Navigation("Item");
                 });
 
+            modelBuilder.Entity("V.SMART.Shared.Data.Master.Inventory_module.AssemblyDefLabour", b =>
+                {
+                    b.HasOne("V.SMART.Shared.Data.Master.Inventory.Item", "AssemblyItem")
+                        .WithMany()
+                        .HasForeignKey("AssmblyID")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("V.SMART.Shared.Data.Master.Accounts_Module.CostCenter", "CostCenter")
+                        .WithMany()
+                        .HasForeignKey("CostId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("V.SMART.Shared.Data.Master.Inventory.Item", "PartItem")
+                        .WithMany()
+                        .HasForeignKey("ItemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("V.SMART.Shared.Data.Master.Inventory.Process", "Process")
+                        .WithMany()
+                        .HasForeignKey("ProcessId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.Navigation("AssemblyItem");
+
+                    b.Navigation("CostCenter");
+
+                    b.Navigation("PartItem");
+
+                    b.Navigation("Process");
+                });
+
             modelBuilder.Entity("V.SMART.Shared.Data.Master.Inventory_module.AssemblyModify", b =>
                 {
                     b.HasOne("V.SMART.Shared.Data.Master.Inventory.Item", "Assy")
@@ -25208,6 +25448,11 @@ namespace V.SMART.Shared.Migrations
                         .HasForeignKey("RefIssueSubId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("V.SMART.Shared.Data.SalesAndLabour.SalesPo.MfgPoSub", "MfgPoSub")
+                        .WithMany()
+                        .HasForeignKey("RefPoSubId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("V.SMART.Shared.Data.Planning.ComponentRouteCard.RouteCardSub", "RouteCardSub")
                         .WithMany()
                         .HasForeignKey("RefRcSubId")
@@ -25220,6 +25465,8 @@ namespace V.SMART.Shared.Migrations
                         .IsRequired();
 
                     b.Navigation("InComingItem");
+
+                    b.Navigation("MfgPoSub");
 
                     b.Navigation("OutgoingItem");
 

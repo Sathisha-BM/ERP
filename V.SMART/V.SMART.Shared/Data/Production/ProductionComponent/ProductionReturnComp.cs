@@ -57,6 +57,22 @@ namespace V.SMART.Shared.Data.Production.ProductionComponent
         public string? ModifiedBy { get; set; }
         public DateTime? ModifiedDate { get; set; }
 
+        public bool Cancel { get; set; } = false;
+
+        [StringLength(250)]
+        public string? CancelBy { get; set; }
+
+        public DateTime? CancelDate { get; set; }
+
+        [StringLength(500)]
+        public string? CancelReason { get; set; }
+
+        public bool ShortClose { get; set; } = false;
+        public bool IsWithoutPoDc { get; set; } = false;
+
+        public bool IsManual { get; set; }
+
+
         public virtual ICollection<ProductionReturnCompSub>? ProductionReturnCompSubs { get; set; }
         public virtual ICollection<ProductionReturnCompTrack>? ProductionReturnCompTracks { get; set; }
 

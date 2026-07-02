@@ -389,6 +389,16 @@ else
                                                             @bind-Value="@MfgQuoteVM.QuoteNo" 
                                                             readonly />
 
+                                                <!-- Revision Number -->
+                                                @if (MfgQuoteVM.RevisionQuoteNo > 0)
+                                                {
+                                                    <span class="input-group-text text-dark"
+                                                          style="min-width: 70px; text-align: center;">
+                                                        <small>@($"R{MfgQuoteVM.RevisionQuoteNo}")</small>
+                                                    </span>
+                                                }
+
+
                                                 <span class="input-group-text rounded-3">@MfgQuoteVM.Suffix</span>
                                             </div>
                                             <ValidationMessage For="@(() => MfgQuoteVM.Prefix)" />
@@ -1450,6 +1460,17 @@ else
                                         <i class="bi bi-floppy2-fill me-1"></i> @(MfgQuoteVM.QuoteId > 0 ? "Update" : "Create")
                                     </button>
                                 </div>
+
+                                @if (CanRevisePO)
+                                {
+                                    <div class="col-6 col-md-3 mt-3">
+                                        <button type="button" class="btn btn-success w-100 rounded-3"
+                                                disabled="@isProcessing"
+                                                @onclick="Revise">
+                                            <i class="bi bi-check2-circle me-1"></i> Revise
+                                        </button>
+                                    </div>
+                                }
                             }
                         }
 
@@ -1550,6 +1571,9 @@ else
     private int DecimalPlaces { get; set; } = 2;
 
     private bool IsLabourCost { get; set; } = false;
+
+    private bool CanRevisePO =>MfgQuoteVM.QuoteId > 0 && !MfgQuoteVM.IsCancel && !MfgQuoteVM.ShortClose && !IsSomeItemsTransMade &&
+        !MfgQuoteVM.MfgQuoteSubVM.Any(x => x.ItemCancel);
 
     #endregion
 
@@ -2399,6 +2423,12 @@ else
     {
         try
         {
+            if (await mfgQuotationService.CheckreviseQuoteByQuoteIdAsyn(MfgQuoteVM.QuoteNo))
+            {
+                await _js.ToastrError("This quotation has already been revised. You cannot revoke this quotation.");
+                return;
+            }
+
             if (!QuoteId.HasValue || QuoteId == 0)
             {
                 await _js.ToastrError("Quotation cancel is not allowed before saving the enquiry.");
@@ -2497,7 +2527,9 @@ else
                 case "ItemCancel":
                     await CancelItem();
                     break;
-
+                case "Revise":
+                    await ReviseQuote();
+                    break;
                 case "ShortClose":
                     await ShortCloseQuotation();
                     break;
@@ -2965,7 +2997,7 @@ else
             if (line.QuoteSubId == 0 && line.RefEnqSubId > 0)
             {
                 var enqBalQty = await mfgQuotationService.GetEnquiryItemBalQtyFromEnqSubId(line.RefEnqSubId.Value);
-                if (line.Qty > enqBalQty)
+                if (line.Qty > enqBalQty && !MfgQuoteVM.IsRevisionNo)
                 {
                     line.Qty = enqBalQty;
                     line.BalQty = enqBalQty;
@@ -3408,4 +3440,63 @@ else
     #endregion
 
 
+    #region Revise Mfg Quotation
+    private async Task Revise()
+    {
+        try
+        {
+            if (IsSomeItemsTransMade)
+            {
+                await _js.ToastrWarning("Cannot revise this Mfg Quotation  because some item transactions have already been processed.");
+                return;
+            }
+
+            if (MfgQuoteVM.ShortClose)
+            {
+                await _js.ToastrWarning("Cannot revise this Mfg Quotation because it has been short-closed.");
+                return;
+            }
+
+            if (MfgQuoteVM.IsCancel)
+            {
+                await _js.ToastrWarning("Cannot revise this Mfg Quotation because it has been cancelled.");
+                return;
+            }
+
+            if (MfgQuoteVM.MfgQuoteSubVM.Any(x => x.ItemCancel))
+            {
+                await _js.ToastrWarning("Cannot revise this Mfg quotation because one or more items are cancelled.");
+                return;
+            }
+
+            ModalTitle = "Are you sure you want to revise this Mfg Quotation?";
+            btnColor = "btn-primary";
+            btnText = "Yes! Revise";
+            confirmation = "Revise";
+
+
+            await _js.InvokeVoidAsync("ShowConfirmationModal");
+        }
+        catch (Exception ex)
+        {
+            await _js.ToastrError("An error occurred while revising the Mfg quotation.");
+            await LoggingService.LogDeveloperError(ex, "Error in Revise Mfg quotation");
+        }
+    }
+
+    private async Task ReviseQuote()
+    {
+        try
+        {
+            MfgQuoteVM = await mfgQuotationService.ReviseQuotationDraftAsync(MfgQuoteVM.QuoteId);
+        }
+        catch (Exception ex)
+        {
+            await _js.ToastrError("An error occurred while loading RevisePO.");
+            await LoggingService.LogDeveloperError(ex, "Error in RevisePO()");
+
+        }
+
+    }
+    #endregion
 }

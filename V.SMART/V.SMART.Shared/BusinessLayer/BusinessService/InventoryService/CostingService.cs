@@ -53,69 +53,28 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InventoryService
         public async Task<bool> IsLabourMaterialValidateEnabledAsync()
         => await _commonService.GetScreenPermissionsAsync("BOM", "Customer Material Validation");
 
-        public async Task<List<AssemblyDefVM>> GetAssemblyDefByAssemblyIdAsync(int assemblyId)
+        public async Task<List<AssemblyDefLabourVM>> GetAssemblyDefByAssemblyIdAsync(int assemblyId)
         {
             try
             {
-                var entities = await _unitOfWork.AssmblyDefs.GetQueryable()
+                var entities = await _unitOfWork.AssmblyDefLabs.GetQueryable()
                     .Include(x => x.PartItem)
                     .ThenInclude(i => i.Category)
                     .Where(x => x.AssmblyID == assemblyId)
                     .OrderBy(x => x.SlNo)
                     .ToListAsync();
 
-                var result = _mapper.Map<List<AssemblyDefVM>>(entities);
+                var result = _mapper.Map<List<AssemblyDefLabourVM>>(entities);
 
                 return result;
             }
             catch (Exception ex)
             {
                 await _logs.LogDeveloperError(ex, $"GetAssemblyDefByAssemblyIdAsync({assemblyId}) failed.");
-                return new List<AssemblyDefVM>();
+                return new List<AssemblyDefLabourVM>();
             }
         }
-        //public async Task<bool> IsAdditionalChargesEnabledAsync(string screenName)
-        //{
-        //    try
-        //    {
-        //        if (string.IsNullOrWhiteSpace(screenName))
-        //            return false;
-
-        //        return await _unitOfWork.ScreenManagements
-        //            .GetQueryable()
-        //            .AnyAsync(x =>
-        //                x.ScreenName == screenName &&
-        //                x.Display == "Add Additional Charges" &&
-        //                x.Required);
-        //    }
-        //    catch (Exception ex)
-        //    {
-        //        await _logs.LogDeveloperError(ex, $"IsAdditionalChargesEnabledAsync({screenName}) failed.");
-        //        return false;
-        //    }  
-         
-        //}
-        //public async Task<bool> IsLabourChargesDisplayEnabledAsync(string screenName)
-        //{
-        //    try
-        //    {
-        //        if (string.IsNullOrWhiteSpace(screenName))
-        //            return false;
-
-        //        return await _unitOfWork.ScreenManagements
-        //            .GetQueryable()
-        //            .AnyAsync(x =>
-        //                x.ScreenName == screenName &&
-        //                x.Display == "Labour Cost" &&
-        //                x.Required);
-        //    }
-        //    catch (Exception ex)
-        //    {
-        //        await _logs.LogDeveloperError(ex, $"IsAdditionalChargesEnabledAsync({screenName}) failed.");
-        //        return false;
-        //    }
-
-        //}
+       
 
         public async Task<List<AssemblyChargeVM>> GetAssemblyChargesByAssemblyIdAsync(int assemblyId)
         {
@@ -150,7 +109,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InventoryService
             }
         }
 
-        public async Task UpdateBOMOnlyAsync( AssemblyDefVM parentAssyVM, List<AssemblyDefVM> bomRows,  List<AssemblyChargeVM>? assemblyCharges)
+        public async Task UpdateBOMOnlyAsync(AssemblyDefLabourVM parentAssyVM, List<AssemblyDefLabourVM> bomRows,  List<AssemblyChargeVM>? assemblyCharges)
         {
             if (bomRows == null || !bomRows.Any())
                 throw new InvalidOperationException("No BOM rows to update.");
@@ -168,7 +127,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InventoryService
                 int assemblyId = parentAssyVM.AssmblyID.Value;
 
                
-                var existingBOMs = await _unitOfWork.AssmblyDefs
+                var existingBOMs = await _unitOfWork.AssmblyDefLabs
                     .GetQueryable()
                     .Where(x => x.AssmblyID == assemblyId)
                     .ToListAsync();
@@ -286,14 +245,14 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InventoryService
                 }
             }
         }
-        public async Task<List<AssemblyDefVM>> GetAssemblyModifyTrackByAssyId(int assyId)
+        public async Task<List<AssemblyDefLabourVM>> GetAssemblyModifyTrackByAssyId(int assyId)
         {
             if (assyId <= 0)
-                return new List<AssemblyDefVM>();
+                return new List<AssemblyDefLabourVM>();
 
             try
             {
-                var result = await _unitOfWork.AssmblyDefs.GetQueryable()
+                var result = await _unitOfWork.AssmblyDefLabs.GetQueryable()
                     .Where(am => am.AssmblyID == assyId)
                     .Join(_unitOfWork.ItemRepositories.GetQueryable(),
                           am => am.ItemId,
@@ -306,7 +265,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InventoryService
                     .SelectMany(x => x.proc.DefaultIfEmpty(),
                                 (x, p) => new { x.am, x.i, Process = p })
                     .OrderBy(x => x.am.SlNo) // order by DB field
-                    .Select(x => new AssemblyDefVM
+                    .Select(x => new AssemblyDefLabourVM
                     {
                         SlNo = x.am.SlNo,
                         PartItemCode = x.i.ItemCode,
@@ -329,7 +288,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InventoryService
             catch (Exception ex)
             {
                 await _logs.LogDeveloperError(ex, $"GetAssemblyModifyTrackByAssyId failed for AssyId {assyId}");
-                return new List<AssemblyDefVM>(); 
+                return new List<AssemblyDefLabourVM>(); 
             }
         }
         public async Task<Dictionary<int, decimal>> GetBulkLabourCostsAsync(List<int> itemIds)

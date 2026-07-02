@@ -192,7 +192,7 @@ else
                                     {
                                         <button class="btn btn-sm btn-outline-danger"
                                                 title="Delete SCN"
-                                                @onclick="() => HandleDelete(c.SCNId)">
+                                                @onclick="() => HandleDelete(c)">
                                             <i class="bi bi-trash3"></i>
                                         </button>
                                     }
@@ -617,12 +617,12 @@ else
 
     #region === Deletion Flow ===
 
-    private async Task HandleDelete(int scnId)
+    private async Task HandleDelete(ProductionSCNCompVM ProductionSCNCompVMs)
     {
         try
         {
 
-            var (canDelete, message) = await productionSCNCompService.CanDeleteProductionSCNAssyAsync(scnId, screenCode);
+            var (canDelete, message) = await productionSCNCompService.CanDeleteProductionSCNAssyAsync(ProductionSCNCompVMs.SCNId, screenCode,ProductionSCNCompVMs.SCNNo);
 
             if (!canDelete)
             {
@@ -636,12 +636,12 @@ else
             confirmation = "Delete";
             showCancelReasonBox = false;
 
-            DeleteSCNId = scnId;
+            DeleteSCNId = ProductionSCNCompVMs.SCNId;
             await _JS.InvokeVoidAsync("ShowConfirmationModal");
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, $"Error initiating delete for Production Component SCNId: {scnId}");
+            await LoggingService.LogDeveloperError(ex, $"Error initiating delete for Production Component SCNId: {ProductionSCNCompVMs.SCNId}");
             await _JS.ToastrError("Failed to initiate delete Production SCN Component.");
         }
     }

@@ -27,6 +27,17 @@
          OnReasonChanged="(value) => cancelReason = value">
 </BsModal>
 
+<!--Do Detail Model-->
+<DetailsModal Title="Dc Details"
+              Columns="@DcColumns"
+              ColumnFields="@DcFields"
+              HiddenColumns="@DcHiddenColumns"
+              Data="@DcData"
+              IsVisible="@IsDcModalVisible"
+              IsVisibleChanged="@((val) => IsDcModalVisible = val)"
+              OnSelectedItems="OnDCSelectedAsync">
+</DetailsModal>
+
 <!--Po Detail Model-->
 <DetailsModal Title="PO Details"
               Columns="@PoColumns"
@@ -145,20 +156,171 @@ else
                                             </div>
                                         }
                                     </div>
+                                    @if (PoWiseDcOut && !ProductionReturnCompVMs.IsWithoutPoDc)
+                                    {
+                                        <div class="row g-2">
 
-                                    <!-- PO Details -->
-                                    <div class="mb-2 row">
-                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                            <small>Ref. PO</small>
-                                        </label>
-                                        <div class="col-12 col-sm-9 position-relative">
-                                            <button type="button"
-                                                    class="btn btn-sm btn-primary w-100 d-flex align-items-center justify-content-center"
-                                                    @onclick="ShowPoDetails">
-                                                <i class="bi bi-list-ul me-1"></i> PO Details
-                                            </button>
+                                            <!-- LEFT : PO LIST -->
+                                            <div class="col-6">
+                                                <div class="d-flex align-items-center gap-2 mb-1">
+
+                                                    <!-- Search -->
+                                                    <input type="text"
+                                                           class="form-control form-control-sm"
+                                                           style="flex:1;"
+                                                           placeholder="@(ProductionReturnCompVMs.IsWithoutPoDc ? "Search Ref Dc No." : "Search PO No.")"
+                                                           @bind="SearchTextPo"
+                                                           @bind:event="oninput" />
+
+                                                    <!-- Select All -->
+                                                    <div class="form-check m-0">
+                                                        <input class="form-check-input"
+                                                               type="checkbox"
+                                                               checked="@IsAllPoSelected"
+                                                               @onchange="ToggleAllPO" />
+                                                        <label class="form-check-label small fw-semibold">
+                                                            All
+                                                        </label>
+                                                    </div>
+
+                                                </div>
+
+                                                <div class="border rounded-3 p-2 po-scroll" style="height: 90px; overflow-y: auto;">
+                                                    @if (ProductionReturnCompVMs.IsWithoutPoDc)
+                                                    {
+                                                        @foreach (var dc in FilteredDc)
+                                                        {
+                                                            <div class="form-check border-bottom py-1 @(dc.IsSelected ? "bg-light" : "")"
+                                                                 @key="dc.IssueId">
+                                                                <input type="checkbox"
+                                                                       class="form-check-input"
+                                                                       id="@dc.IssueId"
+                                                                       checked="@dc.IsSelected"
+                                                                       @onchange="e => OnDCCheckedChanged(dc, (bool)e.Value)" />
+                                                                <label class="form-check-label ms-1 small fw-semibold"
+                                                                       for="po_@dc.IssueId">
+                                                                    @dc.IssueNo
+                                                                </label>
+                                                            </div>
+                                                        }
+
+                                                    }
+                                                    else
+                                                    {
+
+                                                        @foreach (var po in FilteredPos)
+                                                        {
+                                                            <div class="form-check border-bottom py-1 @(po.IsSelected ? "bg-light" : "")"
+                                                                 @key="po.PoId">
+                                                                <input type="checkbox"
+                                                                       class="form-check-input"
+                                                                       id="po_@po.PoId"
+                                                                       checked="@po.IsSelected"
+                                                                       @onchange="e => OnPoCheckedChanged(po, (bool)e.Value)" />
+                                                                <label class="form-check-label ms-1 small fw-semibold"
+                                                                       for="po_@po.PoId">
+                                                                    @po.PONo
+                                                                </label>
+                                                            </div>
+                                                        }
+
+                                                    }
+
+                                                </div>
+                                            </div>
+
+                                            <!-- RIGHT : SCN LIST -->
+                                            <div class="col-6">
+                                                <div class="d-flex align-items-center gap-2 mb-1">
+
+                                                    <!-- Search -->
+                                                    <input type="text"
+                                                           class="form-control form-control-sm"
+                                                           style="flex:1;"
+                                                           placeholder="Search GRN No..."
+                                                           @bind="SearchTextDc"
+                                                           @bind:event="oninput" />
+
+                                                    <!-- Select All -->
+                                                    <div class="form-check m-0">
+                                                        <input class="form-check-input"
+                                                               type="checkbox"
+                                                               checked="@IsAllGRNSelected"
+                                                               @onchange="ToggleAllGRN" />
+                                                        <label class="form-check-label small fw-semibold ms-1">
+                                                            All
+                                                        </label>
+                                                    </div>
+
+                                                </div>
+
+
+                                                <div class="border rounded-3 p-2 po-scroll" style="height: 90px; overflow-y: auto;">
+                                                    @if (DcOuts.Count > 0)
+                                                    {
+                                                        @foreach (var scn in FilteredDc)
+                                                        {
+                                                            <div class="form-check border-bottom py-1 @(scn.IsSelected ? "bg-light" : "")"
+                                                                 @key="scn.IssueId">
+                                                                <input type="checkbox"
+                                                                       class="form-check-input"
+                                                                       id="scn_@scn.IssueId"
+                                                                       @bind="scn.IsSelected" />
+                                                                <label class="form-check-label ms-1 small fw-semibold"
+                                                                       for="scn_@scn.IssueId">
+                                                                    @scn.IssueNo
+                                                                </label>
+                                                            </div>
+                                                        }
+                                                    }
+                                                    else
+                                                    {
+                                                        <div class="text-muted small text-center py-3">
+                                                            No Dc Outgoing available
+                                                        </div>
+                                                    }
+                                                </div>
+
+                                                <div class="text-end mt-2">
+                                                    <button type="button"
+                                                            class="btn btn-sm btn-primary"
+                                                            disabled="@(!DcOuts.Any(p => p.IsSelected))"
+                                                            @onclick="Loadpos">
+                                                        @(!ProductionReturnCompVMs.IsWithoutPoDc ? "Load POs" : "Load GRN")
+                                                    </button>
+                                                </div>
+                                            </div>
+
                                         </div>
-                                    </div>
+                                    }
+                                    else
+                                    {
+                                        <div class="mb-2 row">
+                                            <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                                <small>Ref. DC</small>
+                                            </label>
+                                            <div class="col-12 col-sm-9 position-relative">
+                                                <button type="button"
+                                                        class="btn btn-sm btn-primary w-100 d-flex align-items-center justify-content-center"
+                                                        @onclick="ShowDcDetails">
+                                                    <i class="bi bi-list-ul me-1"></i> DC Details
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <!-- PO Details -->
+                                        @* <div class="mb-2 row">
+                                            <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                                <small>Ref. PO</small>
+                                            </label>
+                                            <div class="col-12 col-sm-9 position-relative">
+                                                <button type="button"
+                                                        class="btn btn-sm btn-primary w-100 d-flex align-items-center justify-content-center"
+                                                        @onclick="ShowPoDetails">
+                                                    <i class="bi bi-list-ul me-1"></i> PO Details
+                                                </button>
+                                            </div>
+                                        </div> *@
+                                    }
 
                                     @if (jobOrderPendingCount >0)
                                     {
@@ -236,7 +398,90 @@ else
 
                                 <div class="card-body">
 
-                                    <div class="row g-2 mb-2 align-items-stretch">
+                                <div class="row g-2 mb-2 align-items-stretch">
+
+                                    <!-- No Inspection -->
+                                    <div class="col-12 col-sm-4">
+                                        <div class="card shadow-sm border-2
+                                             @(ProductionReturnCompVMs.IsNoInspection
+                                                                                              ? "border-success bg-success-subtle selected-card"
+                                                                                              : "border-light")
+                                                                                                               @(ProductionReturnCompVMs.ReturnId > 0 ? "disabled-card" : "")"
+                                                                                                               style="cursor:@(ProductionReturnCompVMs.ReturnId > 0 ? "not-allowed" : "pointer"); height:60px;"
+                                                                                                               @onclick="ProductionReturnCompVMs.ReturnId > 0 ? null : (() => ToggleNoInspection(true))">
+
+                                            <div class="card-body d-flex align-items-center justify-content-center py-2 px-2">
+                                                <i class="bi
+                                                    @(ProductionReturnCompVMs.IsNoInspection
+                                                                                                           ? "bi-check-circle-fill text-success"
+                                                                                                           : "bi-circle text-muted") me-2"></i>
+
+                                                <span class="fw-semibold
+                                                    @(ProductionReturnCompVMs.IsNoInspection
+                                                                                                              ? "text-success"
+                                                                                                              : "text-dark")">
+                                                                                                                          No Inspection
+                                                                                                                      </span>
+                                                                                                                  </div>
+                                                                                                              </div>
+                                                                                                          </div>
+
+                                    <!-- Manual Selection -->
+                                    <div class="col-12 col-sm-4">
+                                        <div class="card shadow-sm border-2
+                                             @(ProductionReturnCompVMs.IsManual
+                                                                                              ? "border-success bg-success-subtle selected-card"
+                                                                                              : "border-light")
+                                                                                                               @(ProductionReturnCompVMs.ReturnId > 0 ? "disabled-card" : "")"
+                                                                                                               style="cursor:@(ProductionReturnCompVMs.ReturnId > 0 || ProductionReturnCompVMs.Return ? "not-allowed" : "pointer"); height:60px;"
+                                                                                                               @onclick="ProductionReturnCompVMs.ReturnId > 0 || ProductionReturnCompVMs.Return ? null : (() => ToggleManualSelection(true))">
+
+                                            <div class="card-body d-flex align-items-center justify-content-center py-2 px-2">
+                                                <i class="bi
+                                                    @(ProductionReturnCompVMs.IsManual
+                                                                                                           ? "bi-check-circle-fill text-success"
+                                                                                                           : "bi-circle text-muted") me-2"></i>
+
+                                                <span class="fw-semibold
+                                                    @(ProductionReturnCompVMs.IsManual
+                                                                                                              ? "text-success"
+                                                                                                              : "text-dark")">
+                                                    Manual Selection
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    @if (PoWiseDcOut)
+                                        {
+                                            <!-- Without PO -->
+                                            <div class="col-12 col-sm-4">
+                                                <div class="card shadow-sm border-2
+                                                    @(ProductionReturnCompVMs.IsWithoutPoDc
+                                                                                                     ? "border-warning bg-warning-subtle selected-card"
+                                                                                                     : "border-light")
+                                                                                                                     @(ProductionReturnCompVMs.ReturnId > 0 ? "disabled-card" : "")"
+                                                                                                                      style="cursor:@(ProductionReturnCompVMs.ReturnId > 0 ? "not-allowed" : "pointer"); height:60px;"
+                                                                                                                      @onclick="ProductionReturnCompVMs.ReturnId > 0 ? null : (() => ToggleIsWithoutPoDc(true))">
+
+                                                    <div class="card-body d-flex align-items-center justify-content-center py-2 px-2">
+                                                        <i class="bi
+                                                        @(ProductionReturnCompVMs.IsWithoutPoDc
+                                                                                                               ? "bi-check-circle-fill text-warning"
+                                                                                                               : "bi-circle text-muted") me-2"></i>
+
+                                                        <span class="fw-semibold
+                                                        @(ProductionReturnCompVMs.IsWithoutPoDc
+                                                                                                                  ? "text-warning"
+                                                                                                                  : "text-dark")">
+                                                    Without PO
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                                                        }
+
+                                    </div>
+                                    @* <div class="row g-2 mb-2 align-items-stretch">
                                         <!-- No Inspection -->
                                         <div class="col-12 col-sm-6">
                                             <div class="card shadow-sm border-2 @(ProductionReturnCompVMs.IsNoInspection ? "border-success bg-success-subtle" : "border-light")"
@@ -250,7 +495,7 @@ else
                                                 </div>
                                             </div>
                                         </div>
-                                    </div>
+                                    </div> *@
                                     
                                     <!-- Material Return No -->
                                     <div class="mb-2 row">
@@ -612,6 +857,9 @@ else
     [Parameter] 
     public int? ReturnId { get; set; }
 
+    [Parameter]
+    public int?  CustId { get; set; }
+
     private bool isProcessing = true;
 
     private ProductionReturnCompVM ProductionReturnCompVMs { get; set; } = new();
@@ -658,7 +906,7 @@ else
     private List<string> RcColumns = new();
     private List<string> RcFields = new();
     private List<string> RcHiddenColumns = new();
-
+    public bool PoWiseDcOut = false;
     #endregion
 
     #region PO-Model
@@ -682,6 +930,55 @@ else
     {
         "PoSubId", "PoId", "ItemId", "CostCenterId","CategoryCode"
     };
+
+
+    #region DC-Model
+
+    private bool IsDcModalVisible = false;
+
+    private List<Dictionary<string, object>> DcData = new();
+
+    private List<Dictionary<string, object>> AllDcData = new();
+
+    private List<string> DcColumns = new() { "IssueId","IssueSubId", "IssueNo", "IssueDate", "ItemId",
+        "Item Code", "Item Name", "Measure Unit","CategoryCode","Category Name", "Qty", "Bal Qty", "Unit Price","Po Due Date","CostCenterId","Project No", "Remark","RefPoSubId"};
+
+    private List<string> DcFields = new() { "IssueId","IssueSubId", "IssueNo", "IssueDate", "ItemId",
+        "ItemCode", "ItemName", "MeasureUnit","CategoryCode", "CategoryName", "Qty", "BalQty",
+        "UnitPrice","PoDuedate","CostCenterId", "ProjectNo", "Remark","RefPoSubId" };
+
+    private List<string> DcHiddenColumns = new() { "IssueId", "IssueSubId", "ItemId", "CategoryCode", "CostCenterId", "RefPoSubId" };
+
+
+    #endregion
+
+    string SearchTextPo = string.Empty;
+    string SearchTextDc = string.Empty;
+    private int poPendingCount = 0;
+    private List<MfgPoVM> Pos = new();
+    private List<ProductionIssueCompVM> DcOuts = new();
+
+    private List<Dictionary<string, object>>? DcOutData;
+    private List<Dictionary<string, object>>? getPos = new();
+    private int DcOutPendingCount = 0;
+    private CustomerVM? SelectedCustomer;
+
+
+
+    IEnumerable<MfgPoVM> FilteredPos =>
+     string.IsNullOrWhiteSpace(SearchTextPo)
+     ? Pos
+     : Pos.Where(p =>
+     p.PONo.Contains(SearchTextPo, StringComparison.OrdinalIgnoreCase));
+
+    IEnumerable<ProductionIssueCompVM> FilteredDc =>
+       string.IsNullOrWhiteSpace(SearchTextDc)
+       ? DcOuts
+       : DcOuts.Where(p =>
+           p.IssueNo.Contains(SearchTextDc, StringComparison.OrdinalIgnoreCase));
+
+    public List<int> selectedDCids { get; set; } = new();
+
 
     #endregion
 
@@ -730,7 +1027,7 @@ else
             Stores = await prodReturnCompService.GetAllActiveStoresAsync();
             jobOrderPendingCount = await prodReturnCompService.GetPendingJobOrdersCountAsync();
             MachineList = await prodReturnCompService.GetAllActiveMachinesAsync();
-
+            PoWiseDcOut = await prodReturnCompService.IsPOWiseProductionDcOutEnabledAsync();
             if (ReturnId.HasValue)
             {
                 await LoadExistingProductionReturnComp(ReturnId.Value);
@@ -762,6 +1059,16 @@ else
             {
                 await _js.ToastrWarning("Production Return Component not found.");
                 return;
+            }
+
+
+            if (ProductionReturnCompVMs.CustId.HasValue)
+            {
+
+            SelectedCustomer = await prodReturnCompService.GetCustomerByIdAsync(ProductionReturnCompVMs.CustId.Value);
+            if (SelectedCustomer != null)
+                await ApplyCustomerSelectionAsync(SelectedCustomer);
+
             }
 
             bool isReturnOrRejection =
@@ -935,6 +1242,17 @@ else
                 ProductionReturnCompVMs.AddStoreId = null;
                 ProductionReturnCompVMs.AddStoreName = null;
             }
+            if (CustId.HasValue)
+            {
+                SelectedCustomer = await prodReturnCompService.GetCustomerByIdAsync(CustId.Value);
+                if (SelectedCustomer != null)
+                {
+                    await ApplyCustomerSelectionAsync(SelectedCustomer);
+                }
+            }
+
+
+
         }
         catch (Exception ex)
         {
@@ -1157,13 +1475,17 @@ else
                 return;
             }
 
-            var result = await prodReturnCompService.ValidateDeleteAsync(item.RefRcSubId.Value, item.ItemId.Value, 
-                                item.Qty.GetValueOrDefault(), ProductionReturnCompVMs.AddStoreId.Value);
-
-            if (!result.IsValid)
+            if (item.RefRcSubId.HasValue)
             {
-                await _js.ToastrSuccess($"{result.Message}");
-                return;
+
+                var result = await prodReturnCompService.ValidateDeleteAsync(item.RefRcSubId.Value, item.ItemId.Value,
+                                    item.Qty.GetValueOrDefault(), ProductionReturnCompVMs.AddStoreId.Value);
+
+                if (!result.IsValid)
+                {
+                    await _js.ToastrSuccess($"{result.Message}");
+                    return;
+                }
             }
 
             //important if Stock Add Need to check the same ScreenCode An the Correct Ref. item StockExists
@@ -1511,6 +1833,18 @@ else
             ProductionReturnCompVMs.CustId = customerVM?.CustId ?? 0;
             ProductionReturnCompVMs.CustName = customerVM?.CustName;
 
+            poPendingCount = await prodReturnCompService.GetPendingPoCountAsync(customerVM.CustId);
+            if (PoWiseDcOut)
+            {
+                DcOutPendingCount = await prodReturnCompService.GetPendingDcOutsPoCountAsync(customerVM.CustId);
+
+                if (DcOutPendingCount > 0)
+                {
+                    Pos = await prodReturnCompService.GetOpenPurchPosByReturnMaterialVendor(customerVM.CustId);
+
+                }
+            }
+
 
             StateHasChanged();
         }
@@ -1578,153 +1912,310 @@ else
         if (ProductionReturnCompVMs.ProductionReturnCompSubVMs == null)
             ProductionReturnCompVMs.ProductionReturnCompSubVMs = new List<ProductionReturnCompSubVM>();
 
+        int custid = ProductionReturnCompVMs.CustId.Value;
+
+        if (ProductionReturnCompVMs.AddStoreId == 0)
+        {
+            await _js.ToastrWarning("Please select Production Store");
+            return;
+        }
+        int storeissueid = ProductionReturnCompVMs.AddStoreId.Value;
+        var selectedDcIds = DcOuts.Where(p => p.IsSelected).Select(p => p.IssueId).ToList();
+
         try
         {
-            foreach (var item in selectedItems)
+
+            var itemIds = selectedItems
+                .Where(i => i.ContainsKey("ItemId") && i["ItemId"] != null)
+                .Select(i => Convert.ToInt32(i["ItemId"]))
+                .ToList();
+
+            if (!ProductionReturnCompVMs.Return)
             {
-                if (!item.ContainsKey("ItemId") || item["ItemId"] == null)
-                    continue;
 
-                int itemId = Convert.ToInt32(item["ItemId"]);
-                int poSubId = item.ContainsKey("PoSubId") && item["PoSubId"] != null ? Convert.ToInt32(item["PoSubId"]) : 0;
-                decimal balQty = item.ContainsKey("BalQty") && item["BalQty"] != null ? Convert.ToDecimal(item["BalQty"]) : 0m;
-
-                int CategoryCode = item.ContainsKey("CategoryCode") && item["CategoryCode"] != null ? Convert.ToInt32(item["CategoryCode"]) : 0;
-                string categoryName = item.ContainsKey("Category") ? item["Category"]?.ToString() ?? "" : "";
-
-                if (ProductionReturnCompVMs.ProductionReturnCompSubVMs
-                    .Any(x => x.ItemId == itemId && x.RefPoSubId == poSubId))
-                    continue;
-
-                var issueIds = await prodReturnCompService.GetIssueIdsByPoSubIdAsync(poSubId);
-
-                var issuedData = issueIds.Any() ? await prodReturnCompService.GetIssuedQtyByIssueIdsAsync(issueIds) : new List<ProductionIssueCompSubVM>();
-
-                var issuedLookup = issuedData.ToDictionary(x => x.ItemId, x => x.BalQty);
-
-                decimal possibleQty = 0;
-
-                if (categoryName == "ASSEMBLY" || categoryName == "SUB-ASSEMBLY")
+                foreach (var item in selectedItems)
                 {
-                    var bomData = await _unitOfWork.AssmblyDefs.GetQueryable()
-                        .Where(x => x.AssmblyID == itemId)
-                        .Select(x => new
-                        {
-                            x.ItemId,
-                            x.UtilQty
-                        })
-                        .ToListAsync();
+                    if (!item.ContainsKey("ItemId") || item["ItemId"] == null)
+                        continue;
 
-                    decimal? minPossible = null;
+                    int itemId = Convert.ToInt32(item["ItemId"]);
+                    int poSubId = item.ContainsKey("PoSubId") && item["PoSubId"] != null ? Convert.ToInt32(item["PoSubId"]) : 0;
+                    decimal balQty = item.ContainsKey("BalQty") && item["BalQty"] != null ? Convert.ToDecimal(item["BalQty"]) : 0m;
 
-                    foreach (var bom in bomData)
+                    int CategoryCode = item.ContainsKey("CategoryCode") && item["CategoryCode"] != null ? Convert.ToInt32(item["CategoryCode"]) : 0;
+                    string categoryName = item.ContainsKey("Category") ? item["Category"]?.ToString() ?? "" : "";
+
+                    if (ProductionReturnCompVMs.ProductionReturnCompSubVMs
+                        .Any(x => x.ItemId == itemId && x.RefPoSubId == poSubId))
+                        continue;
+
+                    var issueIds = await prodReturnCompService.GetIssueIdsByPoSubIdAsync(poSubId);
+
+                    var issuedData = issueIds.Any() ? await prodReturnCompService.GetIssuedQtyByIssueIdsAsync(issueIds) : new List<ProductionIssueCompSubVM>();
+
+                    var issuedLookup = issuedData.ToDictionary(x => x.ItemId, x => x.BalQty);
+
+                    decimal possibleQty = 0;
+
+                    selectedDCids = selectedDcIds;
+
+
+                    if (!ProductionReturnCompVMs.IsManual)
                     {
-                        issuedLookup.TryGetValue(bom.ItemId, out decimal? issuedQty);
-
-                        if (bom.UtilQty > 0)
+                        if (categoryName == "ASSEMBLY" || categoryName == "SUB-ASSEMBLY")
                         {
-                            var possible = issuedQty / bom.UtilQty;
-                            if (minPossible == null || possible < minPossible)
-                                minPossible = possible;
-                        }
-                    }
+                            var bomData = await _unitOfWork.AssmblyDefs.GetQueryable()
+                                .Where(x => x.AssmblyID == itemId)
+                                .Select(x => new
+                                {
+                                    x.ItemId,
+                                    x.UtilQty
+                                })
+                                .ToListAsync();
 
-                    possibleQty = Math.Min(minPossible ?? 0, balQty);
-                }
-                else if (categoryName == "COMPONENT")
-                {
-                    var compMasterQuery = _unitOfWork.CompMasters
-                        .GetQueryable()
-                        .Where(x => x.CompItemId == itemId);
+                            decimal? minPossible = null;
 
-                    var compMasterData = await compMasterQuery
-                        .Where(x => x.IsDefaultRM)
-                        .Select(x => new
-                        {
-                            x.RMId,
-                            x.Weight
-                        })
-                        .ToListAsync();
-
-                    if (!compMasterData.Any())
-                    {
-                        compMasterData = await compMasterQuery
-                            .OrderByDescending(x => x.Id)
-                            .Take(1)
-                            .Select(x => new
+                            foreach (var bom in bomData)
                             {
-                                x.RMId,
-                                x.Weight
-                            })
-                            .ToListAsync();
-                    }
+                                issuedLookup.TryGetValue(bom.ItemId, out decimal? issuedQty);
 
-                    if (!compMasterData.Any())
-                    {
-                        possibleQty = 0;
+                                if (bom.UtilQty > 0)
+                                {
+                                    var possible = issuedQty / bom.UtilQty;
+                                    if (minPossible == null || possible < minPossible)
+                                        minPossible = possible;
+                                }
+                            }
+
+                            possibleQty = Math.Min(minPossible ?? 0, balQty);
+                        }
+                        else if (categoryName == "COMPONENT")
+                        {
+                            var compMasterQuery = _unitOfWork.CompMasters
+                                .GetQueryable()
+                                .Where(x => x.CompItemId == itemId);
+
+                            var compMasterData = await compMasterQuery
+                                .Where(x => x.IsDefaultRM)
+                                .Select(x => new
+                                {
+                                    x.RMId,
+                                    x.Weight
+                                })
+                                .ToListAsync();
+
+                            if (!compMasterData.Any())
+                            {
+                                compMasterData = await compMasterQuery
+                                    .OrderByDescending(x => x.Id)
+                                    .Take(1)
+                                    .Select(x => new
+                                    {
+                                        x.RMId,
+                                        x.Weight
+                                    })
+                                    .ToListAsync();
+                            }
+
+                            if (!compMasterData.Any())
+                            {
+                                possibleQty = 0;
+                            }
+                            else
+                            {
+                                decimal? minPossible = null;
+
+                                foreach (var comp in compMasterData)
+                                {
+                                    issuedLookup.TryGetValue(comp.RMId, out decimal? issuedQty);
+
+                                    if (comp.Weight > 0)
+                                    {
+                                        var possible = (issuedQty ?? 0) / comp.Weight;
+
+                                        if (minPossible == null || possible < minPossible)
+                                            minPossible = possible;
+                                    }
+                                }
+
+                                possibleQty = Math.Min(minPossible ?? 0, balQty);
+                            }
+                        }
                     }
                     else
                     {
-                        decimal? minPossible = null;
+                        possibleQty = balQty;
 
-                        foreach (var comp in compMasterData)
+                    }
+                    var subVm = new ProductionReturnCompSubVM
                         {
-                            issuedLookup.TryGetValue(comp.RMId, out decimal? issuedQty);
+                            TransType = item.ContainsKey("TransType")
+                                            ? item["TransType"]?.ToString() ?? "In"
+                                            : "In",
 
-                            if (comp.Weight > 0)
+                            ItemId = itemId,
+                            ItemCode = item.ContainsKey("ItemCode") ? item["ItemCode"]?.ToString() : null,
+                            ItemName = item.ContainsKey("ItemName") ? item["ItemName"]?.ToString() : null,
+                            MeasureUnit = item.ContainsKey("UOM") ? item["UOM"]?.ToString() : null,
+                            CategoryCode = CategoryCode,
+
+                            Qty = possibleQty,
+                            BalQty = balQty,
+                            PossibleQty = possibleQty,
+                            UnitPrice = item.ContainsKey("UnitPrice") && item["UnitPrice"] != null
+                                            ? Convert.ToDecimal(item["UnitPrice"])
+                                            : 0m,
+
+                            RefPoSubId = poSubId,
+                            RefPoNo = item.ContainsKey("PoNo") ? item["PoNo"]?.ToString() : null,
+                            RefPoDate = item.ContainsKey("PoDate") && item["PoDate"] != null
+                                            ? Convert.ToDateTime(item["PoDate"])
+                                            : null,
+
+                            CostId = item.ContainsKey("CostCenterId") && item["CostCenterId"] != null
+                                            ? Convert.ToInt32(item["CostCenterId"])
+                                            : (int?)null,
+
+                            ProjectNo = item.ContainsKey("ProjectNo")
+                                            ? item["ProjectNo"]?.ToString()
+                                            : null,
+
+                            Remark = item.ContainsKey("Remark")
+                                            ? item["Remark"]?.ToString()
+                                            : null,
+
+                            IsEditable = true
+                        };
+
+                    ProductionReturnCompVMs.ProductionReturnCompSubVMs.Add(subVm);
+                }
+            }
+            else
+            {
+                selectedDCids = selectedDcIds;
+            }
+
+
+            var receivedDatas = selectedDCids.Any() ? await prodReturnCompService.GetProductionCompQtyByIssueIdsAsync(selectedDCids) : new List<ProductionIssueCompSubVM>();///selectedSCNIds.Any() ? await prodReturnCompService.GetDcIdsByDcSubIdsAsync(selectedSCNIds) : new List<SubConGRNSubVM>();
+
+
+            var itemIdss = receivedDatas
+                        .Where(x => x.ItemId.HasValue)
+                            .Select(x => x.ItemId.Value)
+                            .Distinct()
+                            .ToList();
+
+            // If  Manual
+            if (ProductionReturnCompVMs.IsManual)
+            {
+                if (receivedDatas != null && receivedDatas.Any())
+                {
+
+                    List<ProductionIssueCompSubVM> receivedData;
+                    receivedData = await prodReturnCompService.GetProductionIssueQtyByDcIdsAsync(selectedDcIds);
+
+                    var receivedLookup = receivedData
+                        .GroupBy(x => x.ItemId)
+                        .ToDictionary(g => g.Key, g => g.Sum(x => x.BalQty ?? 0));
+
+
+                    foreach (var item in selectedItems)
+                    {
+                        int itemId = item.ContainsKey("ItemId") && item["ItemId"] != null
+                            ? Convert.ToInt32(item["ItemId"])
+                            : 0;
+
+                        int? poSubId = item.ContainsKey("PoSubId") && item["PoSubId"] != null
+                            ? Convert.ToInt32(item["PoSubId"])
+                            : (int?)null;
+
+                        int? categoryCode = item.ContainsKey("CategoryCode") && item["CategoryCode"] != null
+                            ? Convert.ToInt32(item["CategoryCode"])
+                            : (int?)null;
+
+
+                        int? RefRcSubId = item.ContainsKey("RefRcSubId") && item["RefRcSubId"] != null
+                         ? Convert.ToInt32(item["RefRcSubId"])
+                         : (int?)null;
+
+                        List<int> allowedItemIds = new();
+
+                        if (!ProductionReturnCompVMs.Return && RefRcSubId == null)
+                        {
+                            if (categoryCode == 3 || categoryCode == 7)
                             {
-                                var possible = (issuedQty ?? 0) / comp.Weight;
+                                var bomData = await prodReturnCompService.GetAssemblyItemsAsync(itemId);
 
-                                if (minPossible == null || possible < minPossible)
-                                    minPossible = possible;
+                                if (bomData.Any())
+                                    allowedItemIds = bomData.Select(x => x.ItemId.Value).ToList();
+                            }
+                            else if (categoryCode == 2)
+                            {
+                                var compData = await prodReturnCompService.GetRawMaterialItemsAsync(itemId);
+
+                                if (compData.Any())
+                                    allowedItemIds = compData.Select(x => x.ItemId).ToList();
+
                             }
                         }
+                        else
+                        {
+                            allowedItemIds.Add(itemId);
+                        }
 
-                        possibleQty = Math.Min(minPossible ?? 0, balQty);
+                        var filteredReceived = !allowedItemIds.Any()
+                            ? receivedDatas.ToList()
+                            : receivedDatas
+                                .Where(r => r.ItemId.HasValue && allowedItemIds.Contains(r.ItemId.Value))
+                                .ToList();
+
+
+                        // var filteredReceived = receivedDatas
+                        //     .Where(r => r.ItemId.HasValue && allowedItemIds.Contains(r.ItemId.Value))
+                        //     .ToList();
+
+
+                        foreach (var outItem in filteredReceived)
+                        {
+
+                            if (ProductionReturnCompVMs.ProductionReturnCompSubVMs
+                                .Any(x => x.ItemId == outItem.ItemId && x.RefIssueSubId == outItem.IssueSubId))
+                                continue;
+
+                            var outVm = new ProductionReturnCompSubVM
+                            {
+                                RefIssueSubId = outItem.IssueSubId,
+                                ItemId = outItem.ItemId ?? 0,
+                                ItemCode = outItem.ItemCode,
+                                ItemName = outItem.ItemName,
+                                MeasureUnit = outItem.MeasureUnit,
+
+                                UnitPrice = outItem.UnitPrice??0,
+
+                                ProjectNo = outItem.ProjectNo,
+                                RefPoSubId = outItem.RefPoSubId,
+                                IsEditable = false
+                            };
+
+                            if (!ProductionReturnCompVMs.Return)
+                            {
+                                outVm.TransType = "Out";
+                            }
+                            else
+                            {
+                                outVm.TransType = "In";
+                            }
+
+                            outVm.BalQty = outItem.BalQty ?? 0;
+                            outVm.Qty = outItem.BalQty;
+                            outVm.PossibleQty = outItem.BalQty;
+
+
+                            ProductionReturnCompVMs.ProductionReturnCompSubVMs.Add(outVm);
+                        }
                     }
                 }
 
-                var subVm = new ProductionReturnCompSubVM
-                {
-                    TransType = item.ContainsKey("TransType")
-                                    ? item["TransType"]?.ToString() ?? "In"
-                                    : "In",
-
-                    ItemId = itemId,
-                    ItemCode = item.ContainsKey("ItemCode") ? item["ItemCode"]?.ToString() : null,
-                    ItemName = item.ContainsKey("ItemName") ? item["ItemName"]?.ToString() : null,
-                    MeasureUnit = item.ContainsKey("UOM") ? item["UOM"]?.ToString() : null,
-                    CategoryCode = CategoryCode,
-
-                    Qty = possibleQty,
-                    BalQty = balQty,
-                    PossibleQty = possibleQty,
-                    UnitPrice = item.ContainsKey("UnitPrice") && item["UnitPrice"] != null
-                                    ? Convert.ToDecimal(item["UnitPrice"])
-                                    : 0m,
-
-                    RefPoSubId = poSubId,
-                    RefPoNo = item.ContainsKey("PoNo") ? item["PoNo"]?.ToString() : null,
-                    RefPoDate = item.ContainsKey("PoDate") && item["PoDate"] != null
-                                    ? Convert.ToDateTime(item["PoDate"])
-                                    : null,
-
-                    CostId = item.ContainsKey("CostCenterId") && item["CostCenterId"] != null
-                                    ? Convert.ToInt32(item["CostCenterId"])
-                                    : (int?)null,
-
-                    ProjectNo = item.ContainsKey("ProjectNo")
-                                    ? item["ProjectNo"]?.ToString()
-                                    : null,
-
-                    Remark = item.ContainsKey("Remark")
-                                    ? item["Remark"]?.ToString()
-                                    : null,
-
-                    IsEditable = true
-                };
-
-                ProductionReturnCompVMs.ProductionReturnCompSubVMs.Add(subVm);
             }
 
             await ResetSlno();
@@ -1815,59 +2306,160 @@ else
         }
     }
 
+
+
     private async Task confirmDeleteRow_Click(bool isConfirmed)
     {
         try
         {
-            // await _js.InvokeVoidAsync("HideConfirmationModal");
+            await _js.InvokeVoidAsync("HideConfirmationModal");
 
-            // if (!isConfirmed || rowToDelete == null)
-            // {
-            //     await _js.ToastrInfo("Action was not confirmed.");
-            //     return;
-            // }
+            if (!isConfirmed || rowToDelete == null)
+            {
+                await _js.ToastrInfo("Action was not confirmed.");
+                return;
+            }
 
-            // var deletedItemCode = rowToDelete.ItemCode;
+            var deletedItemCode = rowToDelete.ItemCode;
 
-            // if (rowToDelete.ReturnSubId > 0)
-            // {
-            //     await prodReturnCompService.DeleteAndResequenceAsync(rowToDelete, ProductionReturnCompVMs, screenCode);
 
-            //     await LoadExistingProductionReturn(ProductionReturnCompVMs.ReturnId);
-            // }
-            // else
-            // {
-            //     ProductionReturnCompVMs.ProductionReturnCompSubVMs.Remove(rowToDelete);
+            var (canDelete, message) = await prodReturnCompService.CanRemoveProductionReturnAsync(rowToDelete.ReturnId, rowToDelete.ReturnSubId);
+            if (!canDelete)
+            {
+                await _js.ToastrWarning(message);
+                return;
+            }
 
-            //     if (!ProductionReturnCompVMs.ProductionReturnCompSubVMs.Any())
-            //     {
-            //         ProductionReturnCompVMs.ProductionReturnCompSubVMs.Add(new ProductionReturnAssySubVM
-            //         {
-            //             ReturnId = ProductionReturnCompVMs.ReturnId,
-            //             IsEditable = true,
-            //             SlNo = 1
-            //         });
-            //     }
-            //     else
-            //     {
-            //         await ResetSlno();
-            //     }
-            // }
+            if (rowToDelete.ReturnSubId > 0)
+            {
+                await prodReturnCompService.CanDeleteProductionReturnCompAsync(rowToDelete.ReturnSubId, screenCode);
 
-            // await LoadExistingProductionReturn(ProductionReturnCompVMs.ReturnId);
+                await LoadExistingProductionReturnComp(ProductionReturnCompVMs.ReturnId);
+            }
+            else
+            {
+                ProductionReturnCompVMs.ProductionReturnCompSubVMs.Remove(rowToDelete);
 
-            // await _js.ToastrSuccess($"{deletedItemCode} deleted successfully.");
+                if (!ProductionReturnCompVMs.ProductionReturnCompSubVMs.Any())
+                {
+                    ProductionReturnCompVMs.ProductionReturnCompSubVMs.Add(new ProductionReturnCompSubVM
+                    {
+                        ReturnId = ProductionReturnCompVMs.ReturnId,
+                        IsEditable = true,
+                        SlNo = 1
+                    });
+                }
+                else
+                {
+                    await ResetSlno();
+                }
+            }
+
+            await _js.ToastrSuccess($"{deletedItemCode} deleted successfully.");
         }
         catch (Exception ex)
         {
             await logs.LogDeveloperError(ex,
-                $"Error confirming deletion for ReturnId: {ProductionReturnCompVMs.ReturnId}");
+                $"Error confirming deletion for ReturnId: {ProductionReturnCompVMs.ReturnNo}");
             await _js.ToastrError("An error occurred during deletion. Please try again.");
         }
         finally
         {
             rowToDelete = null;
             StateHasChanged();
+        }
+    }
+
+    private async Task CancelDc()
+    {
+        try
+        {
+            isProcessing = true;
+
+            var username = await _userService.GetUsernameAsync();
+            var machine = _userService.MachineName;
+            var ip = _userService.IpAddress;
+
+            if (!ProductionReturnCompVMs.Cancel)
+            {
+                ProductionReturnCompVMs.Cancel = true;
+                ProductionReturnCompVMs.CancelReason = cancelReason;
+                ProductionReturnCompVMs.CancelDate = DateTime.Now;
+                ProductionReturnCompVMs.CancelBy = username;
+
+                await prodReturnCompService.UpdatedCancelStatusAndAddOrRevertQtyPoWiseAync(ProductionReturnCompVMs, screenCode);
+
+
+                await logs.LogUserAction(
+                    UserName: username,
+                    Machine: machine,
+                    IP_Address: ip,
+                    screen: "production GRN",
+                    action: $"Cancelled production GRN No: {ProductionReturnCompVMs.ReturnNo}",
+                    additionalInfo: $"production DC Id: {ProductionReturnCompVMs.ReturnId}"
+                );
+
+                await _js.ToastrSuccess("Production cancelled successfully.");
+            }
+            else
+            {
+                ProductionReturnCompVMs.Cancel = false;
+                ProductionReturnCompVMs.CancelReason = string.Empty;
+
+                await prodReturnCompService.UpdatedCancelStatusAndAddOrRevertQtyPoWiseAync(ProductionReturnCompVMs, screenCode);
+
+                await logs.LogUserAction(
+                    UserName: username,
+                    Machine: machine,
+                    IP_Address: ip,
+                    screen: "production",
+                    action: $"Reverted production GRN No: {ProductionReturnCompVMs.ReturnNo}",
+                    additionalInfo: $"DC Id: {ProductionReturnCompVMs.ReturnId}"
+                );
+
+                await _js.ToastrSuccess("production has been reverted successfully.");
+            }
+
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await _js.ToastrError("An error occurred while cancelling/reverting the production GRN.");
+            await logs.LogDeveloperError(ex, $"CancelDc failed for DcId: {ProductionReturnCompVMs.ReturnId}");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+    private async Task ShortCloseLabourDcOutgoing()
+    {
+        if (ProductionReturnCompVMs == null)
+        {
+            await _js.ToastrError("No Labour Dc Outgoing selected.");
+            return;
+        }
+        try
+        {
+            isProcessing = true;
+            ProductionReturnCompVMs.ShortClose = !ProductionReturnCompVMs.ShortClose;
+            await prodReturnCompService.UpsertProductionReturnShortCloseAsync(ProductionReturnCompVMs);
+
+            StateHasChanged();
+
+            string msg = ProductionReturnCompVMs.ShortClose
+                 ? "production GRN ShortClose Successfully!"
+                 : "production GRN  ReOpen Successfully!";
+            await _js.ToastrSuccess(msg);
+        }
+        catch (Exception ex)
+        {
+            await _js.ToastrError("An error occurred while updating ShortClose");
+            await logs.LogDeveloperError(ex, "Error in ShortClose()");
+        }
+        finally
+        {
+            isProcessing = false;
         }
     }
 
@@ -2156,5 +2748,489 @@ else
     }
 
     #endregion
+
+
+    #region  Toggle Manual
+
+    private void ToggleManualSelection(bool ManualSelection)
+    {
+        if (ManualSelection)
+        {
+            if (ProductionReturnCompVMs.IsManual)
+            {
+                ProductionReturnCompVMs.IsManual = false;
+                ProductionReturnCompVMs.ProductionReturnCompSubVMs.Clear();
+            }
+            else
+            {
+                ProductionReturnCompVMs.IsManual = true;
+                ProductionReturnCompVMs.ProductionReturnCompSubVMs.Clear();
+            }
+        }
+        else
+        {
+            ProductionReturnCompVMs.IsManual = false;
+            ProductionReturnCompVMs.ProductionReturnCompSubVMs.Clear();
+        }
+    }
+    private void ToggleIsWithoutPoDc(bool value)
+    {
+
+        if (value)
+        {
+            if (ProductionReturnCompVMs.IsWithoutPoDc)
+            {
+                ProductionReturnCompVMs.IsWithoutPoDc = false;
+
+
+                ProductionReturnCompVMs.ProductionReturnCompSubVMs.Clear();
+            }
+            else
+            {
+                ProductionReturnCompVMs.IsWithoutPoDc = true;
+                ProductionReturnCompVMs.ProductionReturnCompSubVMs.Clear();
+            }
+
+
+        }
+        else
+        {
+            ProductionReturnCompVMs.IsWithoutPoDc = false;
+            ProductionReturnCompVMs.ProductionReturnCompSubVMs.Clear();
+        }
+
+
+    }
+    private async Task OnPoCheckedChanged(MfgPoVM po, bool isChecked)
+    {
+        try
+        {
+            po.IsSelected = isChecked;
+
+            var selectedPoIds = FilteredPos
+                .Where(p => p.IsSelected)
+                .Select(p => p.PoId)
+                .ToList();
+
+            if (selectedPoIds.Count > 0)
+            {
+                DcOuts = await prodReturnCompService.LoadDcOutNumbersPoWiseAsync(selectedPoIds, "PO", ProductionReturnCompVMs.Return);
+
+                DcOuts = DcOuts
+                   .GroupBy(x => x.IssueId)
+                   .Select(g => g.First())
+                   .ToList();
+            }
+            else
+            {
+                DcOuts.Clear();
+            }
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (Exception ex)
+        {
+            await logs.LogDeveloperError(ex, "OnPoCheckedChanged failed.");
+            await _js.ToastrError("Error fetching Show OnPoCheckedChanged details.");
+        }
+
+    }
+
+    private async Task OnDCCheckedChanged(ProductionIssueCompVM dc, bool isChecked)
+    {
+        try
+        {
+            dc.IsSelected = isChecked;
+
+            var selectedGRNIds = FilteredDc
+                .Where(p => p.IsSelected)
+                .Select(p => p.IssueId)
+                .ToList();
+
+            if (selectedGRNIds.Count > 0)
+            {
+                DcOuts = await prodReturnCompService.LoadDcOutNumbersPoWiseAsync(selectedGRNIds, "GRN", false);
+
+                DcOuts = DcOuts
+                   .GroupBy(x => x.IssueId)
+                   .Select(g => g.First())
+                   .ToList();
+            }
+            else
+            {
+                DcOuts.Clear();
+            }
+            await InvokeAsync(StateHasChanged);
+
+        }
+        catch (Exception ex)
+        {
+            await logs.LogDeveloperError(ex, "OnDCCheckedChanged failed.");
+            await _js.ToastrError("Error fetching Show OnDCCheckedChanged details.");
+        }
+
+    }
+    bool IsAllPoSelected = false;
+    bool IsAllGRNSelected = false;
+    public async Task ToggleAllPO(ChangeEventArgs e)
+    {
+        bool isChecked = (bool)e.Value;
+        IsAllPoSelected = isChecked;
+
+        if (ProductionReturnCompVMs.IsWithoutPoDc)
+        {
+            foreach (var dc in FilteredDc)
+            {
+                dc.IsSelected = isChecked;
+                //await OnDCCheckedChanged(dc,isChecked);
+            }
+
+        }
+        else
+        {
+            foreach (var po in FilteredPos)
+            {
+                po.IsSelected = isChecked;
+                // await OnPoCheckedChanged(po,isChecked);
+
+            }
+
+        }
+    }
+    public async Task ToggleAllGRN(ChangeEventArgs e)
+    {
+        bool isChecked = (bool)e.Value;
+        IsAllGRNSelected = isChecked;
+
+        foreach (var Dcs in FilteredDc)
+            Dcs.IsSelected = isChecked;
+    }
+    private async Task Loadpos()
+    {
+        if (ProductionReturnCompVMs?.CustId != 0)
+        {
+            try
+            {
+                isProcessing = true;
+                var selectedPoIds = Pos.Where(p => p.IsSelected).Select(p => p.PoId).ToList();
+                var selectedDcIds = DcOuts.Where(p => p.IsSelected).Select(p => p.IssueId).ToList();
+
+
+                if (ProductionReturnCompVMs.CustId > 0)
+                {
+                    if (!ProductionReturnCompVMs.Return)
+                    {
+                        PoData = await prodReturnCompService.GetPoDetailsBySelectedPoidCustId(selectedPoIds);
+                    }
+                    else
+                    {
+
+                        PoData = await prodReturnCompService.LoadPoSubsByReturnMaterialPoIds(selectedPoIds, selectedDcIds, ProductionReturnCompVMs.AddStoreId ?? 0);
+                    }
+
+                }
+                else
+                {
+                    await _js.ToastrWarning("Select the Customer First");
+                    return;
+                }
+                IsPoModalVisible = true;
+            }
+            catch (Exception ex)
+            {
+                await logs.LogDeveloperError(ex, "ShowPoDetails failed.");
+                await _js.ToastrError("Error fetching Show PoDetails details.");
+            }
+            finally
+            {
+                isProcessing = false;
+            }
+        }
+    }
+
+    #endregion
+
+    private async Task ShowDcDetails()
+    {
+        if (ProductionReturnCompVMs?.CustId != 0)
+        {
+            try
+            {
+                isProcessing = true;
+                if (ProductionReturnCompVMs.CustId.GetValueOrDefault() > 0)
+                {
+
+                    if (!ProductionReturnCompVMs.Return && !ProductionReturnCompVMs.Rejection)
+                    {
+                      
+                            if (ProductionReturnCompVMs.IsWithoutPoDc && PoWiseDcOut)
+                            {
+                                DcData = await prodReturnCompService.GetProductionDetailsByWithOutPoCustId(ProductionReturnCompVMs.CustId.Value);
+                            }
+                            else
+                            {
+                                DcData = await prodReturnCompService.GetDCDetailsByCustId(ProductionReturnCompVMs.CustId.Value);
+                            }
+                      
+
+                    }
+                    else
+                    {
+                        DcData = await prodReturnCompService.GetProductionDetailsByReturnCustId(ProductionReturnCompVMs.CustId.Value);
+                    }
+
+
+                }
+                else
+                {
+                    DcData = await prodReturnCompService.GetDCDetailsBy();
+                }
+                IsDcModalVisible = true;
+            }
+            catch (Exception ex)
+            {
+                await logs.LogDeveloperError(ex, "ShowPoDetails failed.");
+                await _js.ToastrError("Error fetching Show PoDetails details.");
+            }
+            finally
+            {
+                isProcessing = false;
+            }
+        }
+    }
+    private decimal Round2(decimal val)
+    {
+        return Math.Truncate(val * 100) / 100;
+    }
+    private async Task OnDCSelectedAsync(List<Dictionary<string, object>> selectedItems)
+    {
+        if (ProductionReturnCompVMs.ProductionReturnCompSubVMs == null)
+            ProductionReturnCompVMs.ProductionReturnCompSubVMs = new List<ProductionReturnCompSubVM>();
+
+        if (ProductionReturnCompVMs.ProductionReturnCompSubVMs == null)
+            ProductionReturnCompVMs.ProductionReturnCompSubVMs = new List<ProductionReturnCompSubVM>();
+
+        try
+        {
+            // =============================
+            // STEP 1: Collect all DcSubIds
+            // =============================
+            var dcSubIds = selectedItems
+                .Where(x => x.ContainsKey("IssueSubId") && x["IssueSubId"] != null)
+                .Select(x => Convert.ToInt32(x["IssueSubId"]))
+                .Distinct()
+                .ToList();
+
+            // =============================
+            // STEP 2: Fetch ALL issued data once
+            // =============================
+            var allDcIds = await prodReturnCompService.GetIssueIdsByIssueSubIdsAsync(dcSubIds);
+
+            var issuedData = allDcIds.Any()
+                ? await prodReturnCompService.GetproductionGrnSubVMsByIssueIdsAsync(allDcIds)
+                : new List<ProductionReturnCompSubVM>();
+
+            var issuedLookup = issuedData
+                .GroupBy(x => x.ItemId)
+                .ToDictionary(g => g.Key,
+                    g => Math.Truncate(g.Sum(x => x.BalQty ?? 0m) * 100) / 100m);
+
+            // =============================
+            // STEP 3: Loop items
+            // =============================
+            foreach (var item in selectedItems)
+            {
+                int itemId = item.TryGetValue("ItemId", out var itemVal) && itemVal != null ? Convert.ToInt32(itemVal) : 0;
+                if (itemId == 0) continue;
+
+                int dcSubId = item.TryGetValue("IssueSubId", out var dcSubVal) && dcSubVal != null ? Convert.ToInt32(dcSubVal) : 0;
+
+                int? poSubId = item.TryGetValue("RefPoSubId", out var dcSubVal1) && dcSubVal1 != null ? Convert.ToInt32(dcSubVal1) : null;
+
+                decimal balQty = item.TryGetValue("BalQty", out var balVal) && balVal != null ? Convert.ToDecimal(balVal) : 0m;
+
+                int categoryCode = item.TryGetValue("CategoryCode", out var catVal) && catVal != null ? Convert.ToInt32(catVal) : 0;
+                string categoryName = item.TryGetValue("CategoryName", out var catNameVal) ? catNameVal?.ToString() ?? "" : "";
+
+                // duplicate
+                if (ProductionReturnCompVMs.ProductionReturnCompSubVMs
+                    .Any(x => x.ItemId == itemId && x.RefIssueSubId == dcSubId))
+                    continue;
+
+                decimal possibleQty = 0;
+
+                // =============================
+                // CALCULATION
+                // =============================
+                if (!ProductionReturnCompVMs.IsManual)
+                {
+                    bool isSameItem = false;
+
+                    if (poSubId.HasValue)
+                        isSameItem = await prodReturnCompService.CheckIsSameAsOutItemByPoSubId(poSubId.Value);
+
+                    // ✅ CASE 1: SAME ITEM (RUNNING BALANCE ✅)
+                    if (isSameItem)
+                    {
+                        if (issuedLookup.TryGetValue(itemId, out decimal availableQty))
+                        {
+                            decimal allocatedQty = Math.Min(availableQty, balQty);
+
+                            possibleQty = allocatedQty;
+
+                            //  Reduce ONLY in scnBalance
+                            issuedLookup[itemId] = availableQty - allocatedQty;
+                        }
+                        else
+                        {
+                            possibleQty = 0;
+                        }
+                    }
+                    else if (categoryName == "ASSEMBLY" || categoryName == "SUB-ASSEMBLY")
+                    {
+                        var bomData = await prodReturnCompService.GetAssemblyItemsAsync(itemId);
+
+                        decimal? min = null;
+
+                        foreach (var bom in bomData)
+                        {
+                            decimal issuedQty = issuedLookup.TryGetValue(bom.ItemId, out var val) ? val : 0;
+
+                            if (bom.UtilQty > 0)
+                            {
+                                decimal calc = issuedQty / bom.UtilQty.GetValueOrDefault();
+                                min = min == null ? calc : Math.Min(min.Value, calc);
+                            }
+                        }
+
+                        possibleQty = Math.Min(min ?? 0, balQty);
+                    }
+                    else if (categoryName == "COMPONENT")
+                    {
+                        var rmItems = await prodReturnCompService.GetRawMaterialItemsAsync(itemId);
+
+                        decimal? min = null;
+
+                        foreach (var rm in rmItems)
+                        {
+                            decimal issuedQty = issuedLookup.TryGetValue(rm.ItemId, out var val) ? val : 0;
+
+                            if (rm.Weight > 0)
+                            {
+                                decimal calc = issuedQty / rm.Weight;
+                                min = min == null ? calc : Math.Min(min.Value, calc);
+                            }
+                        }
+
+                        possibleQty = Math.Min(min ?? 0, balQty);
+                    }
+                }
+                else
+                {
+                    possibleQty = balQty;
+                }
+
+                // =============================
+                // DATE PARSE
+                // =============================
+                DateTime? dcDate = null;
+
+                if (item.TryGetValue("IssueDate", out var dateVal) && dateVal != null)
+                {
+                    DateTime.TryParseExact(
+                        dateVal.ToString(),
+                        "dd/MM/yyyy",
+                        CultureInfo.InvariantCulture,
+                        DateTimeStyles.None,
+                        out DateTime parsed);
+
+                    dcDate = parsed;
+                }
+
+                // =============================
+                // CREATE IN ITEM
+                // =============================
+                var subVm = new ProductionReturnCompSubVM
+                {
+                    TransType = item.TryGetValue("TransType", out var tVal) ? tVal?.ToString() ?? "In" : "In",
+
+                    ItemId = itemId,
+                    ItemCode = item.TryGetValue("ItemCode", out var codeVal) ? codeVal?.ToString() : null,
+                    ItemName = item.TryGetValue("ItemName", out var nameVal) ? nameVal?.ToString() : null,
+                    MeasureUnit = item.TryGetValue("MeasureUnit", out var uomVal) ? uomVal?.ToString() : null,
+
+                    CategoryCode = categoryCode,
+
+                    Qty = Round2(possibleQty),
+                    BalQty = Round2(balQty),
+                    PossibleQty = Round2(possibleQty),
+
+                    UnitPrice = item.TryGetValue("UnitPrice", out var priceVal) && priceVal != null
+                                    ? Convert.ToDecimal(priceVal)
+                                    : 0m,
+
+                    RefIssueSubId = dcSubId,
+                    RefIssueNo = item.TryGetValue("IssueNo", out var dcNoVal) ? dcNoVal?.ToString() : null,
+                    RefIssueDate = dcDate,
+                    RefPoSubId = poSubId,
+                    CostId = item.TryGetValue("CostCenterId", out var costVal) && costVal != null
+                                    ? Convert.ToInt32(costVal)
+                                    : (int?)null,
+
+                    ProjectNo = item.TryGetValue("ProjectNo", out var projVal) ? projVal?.ToString() : null,
+                    Remark = item.TryGetValue("Remark", out var remVal) ? remVal?.ToString() : null,
+
+                    IsEditable = true
+                };
+
+                ProductionReturnCompVMs.ProductionReturnCompSubVMs.Add(subVm);
+            }
+
+            // =============================
+            // MANUAL MODE OUT ITEMS
+            // =============================
+            if (ProductionReturnCompVMs.IsManual && issuedData.Any())
+            {
+                foreach (var outItem in issuedData)
+                {
+                    if (ProductionReturnCompVMs.ProductionReturnCompSubVMs
+                        .Any(x => x.ItemId == outItem.ItemId && x.RefIssueSubId == outItem.RefIssueSubId))
+                        continue;
+
+                    ProductionReturnCompVMs.ProductionReturnCompSubVMs.Add(new ProductionReturnCompSubVM
+                    {
+                        TransType = "Out",
+
+                        RefIssueSubId = outItem.RefIssueSubId,
+
+                        ItemId = outItem.ItemId,
+                        ItemCode = outItem.ItemCode,
+                        ItemName = outItem.ItemName,
+                        MeasureUnit = outItem.MeasureUnit,
+
+                        Qty = outItem.Qty,
+                        PossibleQty = outItem.BalQty,
+                        UnitPrice = outItem.UnitPrice,
+
+                        RefIssueNo = outItem.RefIssueNo,
+                        RefIssueDate = outItem.RefIssueDate,
+
+                        ProjectNo = outItem.ProjectNo,
+                        Remark = outItem.Remark,
+
+                        IsEditable = true
+                    });
+                }
+            }
+
+            await ResetSlno();
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await logs.LogDeveloperError(ex, "OnDCSelectedAsync failed.");
+            await _js.ToastrError("Error processing selected DC items.");
+        }
+    }
+
 
 }

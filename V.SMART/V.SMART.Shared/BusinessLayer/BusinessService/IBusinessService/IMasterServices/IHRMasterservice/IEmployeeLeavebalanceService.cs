@@ -12,6 +12,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterS
         Task<(List<EmployeeLeaveBalanceVM> leaveBalanceVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters);
         Task<(bool CanDelete, string Message)> CanDeleteEmpLeaveBalAsync(int leaveBalId);
         Task<bool> DeleteEmpLeaveBalAsync(int leaveBalId);
+        Task<EmployeeLeaveBalanceVM?> GetBalanceAsync(int employeeId, int leaveTypeId, int year);
+        Task UpdateLeaveBalanceFromAttendanceAsync(int year);
 
 
     }

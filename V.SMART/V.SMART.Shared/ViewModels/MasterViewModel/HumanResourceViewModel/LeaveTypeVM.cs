@@ -15,12 +15,18 @@ namespace V.SMART.Shared.ViewModels.MasterViewModel.HumanResourceViewModel
         [StringLength(200, ErrorMessage = "Leave Name cannot exceed 200 Characters...")]
         public string LeaveName { get; set; } = string.Empty;
 
+        public string AttendanceCode { get; set; }
+
         [StringLength(250, ErrorMessage = "Leave Description cannot exceed 250 Characters...")]
         public string? LeaveDescription { get; set; }
 
         [Required(ErrorMessage = "Max Allowed Leave Per Year is Required...")]
         [Range(0, 365, ErrorMessage = "Max Allowed Leave must be between 0 and 365.")]
         public decimal MaxAllowedPerYear { get; set; }
+
+        public bool PaidLeave { get; set; } = false;
+
+        public bool DeductSalary { get; set; } = false;
 
         public bool IsCarryForward { get; set; } = false;
 

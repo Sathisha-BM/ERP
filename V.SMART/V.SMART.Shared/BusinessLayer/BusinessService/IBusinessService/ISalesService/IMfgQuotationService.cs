@@ -76,6 +76,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
 
         Task<byte[]> CreateTemplateAsync(string uploadtype);
 
+        //Revise Quotation Draft
+        Task<MfgQuoteVM> ReviseQuotationDraftAsync(int QuoteId);
+
+        Task<bool> CheckreviseQuoteByQuoteIdAsyn(string quoteNo);
     }
 
 }

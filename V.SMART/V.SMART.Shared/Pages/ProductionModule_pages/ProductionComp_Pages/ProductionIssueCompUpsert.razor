@@ -17,6 +17,7 @@
 @inject NavigationManager _navigation
 @inject IProductionIssueCompService productionIssueCompService
 
+
 <BsModal OnModalConfirmation="@HandleModalConfirmation"
          ButtonBootstrapStyle="@btnColor"
          ButtonText="@btnText"
@@ -138,82 +139,112 @@ else
                         <div class="col-12 col-lg-6 mb-2">
                             <div class="card h-100 shadow-sm">
 
-                                <!-- Header -->
-                                <div class="card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
-                                    <span class="fw-bold fs-6">Customer Information</span>
-                                    <button type="button" class="btn btn-sm btn-success rounded-3"
-                                            @onclick='() => OpenModal("Customer")'>
-                                        <i class="bi bi-person-add me-1"></i> Add Customer
-                                    </button>
-                                </div>
 
-                                <div class="card-body">
-                                    <!-- Customer Autocomplete -->
-                                    <div class="mb-2 row">
-                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                            <small>M/S.*</small>
-                                        </label>
 
-                                        @if (!IssueId.HasValue || IssueId == 0)
+                                <div class="card-header equal-card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
+                                    <!-- Title -->
+                                    <span class="fw-bold fs-6 mb-0">Customer Information</span>
+                                    <!-- Right Section -->
+                                    <div class="d-flex align-items-center gap-3">
+
+                                        <!-- Checkbox -->
+                                        @if (!ProductionIssueCompVMs.IsWithoutPoDc)
                                         {
-                                            <div class="col-12 col-sm-9">
-                                                <MudAutocomplete T="CustomerVM"
-                                                            Value="SelectedCustomer"
-                                                            ValueChanged="@(async c => await OnCustomerChanged(c))"
-                                                            ToStringFunc="@(c => c?.CustName ?? string.Empty)"
-                                                            SearchFunc="SearchCustomers"
-                                                            Dense="true"
-                                                            Variant="Variant.Outlined"
-                                                            Placeholder="Search Customer"
-                                                            Title="Search at least 3 letters in Customer"
-                                                            Class="w-100 autocomplete-sm"
-                                                            MaxItems="50"
-                                                            Clearable="true"
-                                                            ResetValueOnEmptyText="true" />
+                                            <div class="form-check d-flex align-items-center mb-0">
+                                                <input class="form-check-input me-2 mt-0"
+                                                       type="checkbox"
+                                                       id="chkSameItem"
+                                                       style="border:2px solid #6c757d;"
+                                                       checked="@ProductionIssueCompVMs.IsOutItemSameAsInItem"
+                                                       @onchange="OnSameItemChanged"
+                                                       disabled="@(ProductionIssueCompVMs.IssueId > 0 || (ProductionIssueCompVMs.ProductionIssueCompSubVMs?.Any(x => (x.ItemId ?? 0) > 0) ?? false))">
+
+                                                <label class="form-check-label small mb-0" for="chkSameItem">
+                                                    Out Item Same as In Item
+                                                </label>
                                             </div>
                                         }
-                                        else
-                                        {
-                                            <div class="col-12 col-sm-9">
-                                                <input type="text"
+
+                                        <button type="button" class="btn btn-sm btn-success rounded-3"
+                                                @onclick='() => OpenModal("Customer")'>
+                                            <i class="bi bi-person-add me-1"></i> Add Customer
+                                        </button>
+
+                                    </div>
+                                </div>
+
+
+                                <div class="card-body">
+
+                                    @if (!ProductionIssueCompVMs.IsManual)
+                                    {
+                                        <!-- Customer Autocomplete -->
+                                        <div class="mb-2 row">
+                                            <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                                <small>M/S.*</small>
+                                            </label>
+
+                                            @if (!IssueId.HasValue || IssueId == 0)
+                                            {
+                                                <div class="col-12 col-sm-9">
+                                                    <MudAutocomplete T="CustomerVM"
+                                                    Value="SelectedCustomer"
+                                                    ValueChanged="@(async c => await OnCustomerChanged(c))"
+                                                    ToStringFunc="@(c => c?.CustName ?? string.Empty)"
+                                                    SearchFunc="SearchCustomers"
+                                                    Dense="true"
+                                                    Variant="Variant.Outlined"
+                                                    Placeholder="Search Customer"
+                                                    Title="Search at least 3 letters in Customer"
+                                                    Class="w-100 autocomplete-sm"
+                                                    MaxItems="50"
+                                                    Clearable="true"
+                                                    ResetValueOnEmptyText="true" />
+                                                </div>
+                                            }
+                                            else
+                                            {
+                                                <div class="col-12 col-sm-9">
+                                                    <input type="text"
                                                     class="form-control form-control-sm rounded-3"
                                                     @bind="ProductionIssueCompVMs.CustName"
                                                     readonly />
-                                            </div>
-                                        }
-                                    </div>
-
-
-                                    <!-- PO Details -->
-                                    <div class="mb-2 row">
-                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                            <small>Ref. PO</small>
-                                        </label>
-                                        <div class="col-12 col-sm-9 position-relative">
-                                            <button type="button"
-                                                    class="btn btn-sm btn-primary w-100 d-flex align-items-center justify-content-center"
-                                                    @onclick="ShowPoDetails">
-                                                <i class="bi bi-list-ul me-1"></i> PO Details
-                                            </button>
+                                                </div>
+                                            }
                                         </div>
-                                    </div>
 
 
-                                    <!-- Job No -->
-                                    @if (rcPendingCount > 0)
-                                    {
+                                        <!-- PO Details -->
                                         <div class="mb-2 row">
                                             <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                                <small>Route Card</small>
+                                                <small>Ref. PO</small>
                                             </label>
                                             <div class="col-12 col-sm-9 position-relative">
                                                 <button type="button"
-                                                        class="btn btn-sm btn-warning w-100 d-flex align-items-center justify-content-center"
-                                                        @onclick="ShowRcDetails">
-                                                    <i class="bi bi-list-ul me-1"></i> Route Card Details
+                                                class="btn btn-sm btn-primary w-100 d-flex align-items-center justify-content-center"
+                                                @onclick="ShowPoDetails">
+                                                    <i class="bi bi-list-ul me-1"></i> PO Details
                                                 </button>
                                             </div>
                                         </div>
+
+
+                                        <!-- Job No -->
+                                        @if (rcPendingCount > 0)
+                                        {
+                                            <div class="mb-2 row">
+                                                <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                                    <small>Route Card</small>
+                                                </label>
+                                                <div class="col-12 col-sm-9 position-relative">
+                                                    <button type="button"
+                                                    class="btn btn-sm btn-warning w-100 d-flex align-items-center justify-content-center"
+                                                    @onclick="ShowRcDetails">
+                                                        <i class="bi bi-list-ul me-1"></i> Route Card Details
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        }
                                     }
 
                                 </div>
@@ -225,10 +256,57 @@ else
                         <div class="col-12 col-lg-6 mb-2">
                             <div class="card h-100 shadow-sm">
 
-                                <!-- Header -->
-                                <div class="card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
-                                    <span class="fw-bold fs-6">Material Issue Details</span>
+                              
+                                  <div class="card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
+                                     <span class="fw-bold fs-6">Material Issue Details</span>
+
+                                    <div class="d-flex gap-2">
+
+                                        <button type="button" class="btn btn-sm @(ProductionIssueCompVMs.IsManual ? "btn-success" : "btn-primary")"
+                                                @onclick="ToggleManual">
+                                            <i class="bi bi-pencil-square me-1"></i>
+                                            @(ProductionIssueCompVMs.IsManual ? "Manual ON" : "Manual")
+                                        </button>
+                                        @if (ProductionIssueCompVMs.IssueId > 0)
+                                        {
+                                            <button type="button"
+                                                    class="btn btn-sm rounded-3 @(ProductionIssueCompVMs.Cancel ? "btn-success" : "btn-danger")"
+                                                    @onclick="Cancel">
+
+                                                @if (!ProductionIssueCompVMs.Cancel)
+                                                {
+                                                    <i class="bi bi-x-circle me-1"></i>
+                                                    <span>Cancel</span>
+                                                }
+                                                else
+                                                {
+                                                    <i class="bi bi-arrow-counterclockwise me-1"></i>
+                                                    <span>Revert</span>
+                                                }
+                                            </button>
+
+                                            <button type="button"
+                                                    class="btn btn-sm rounded-3 @(ProductionIssueCompVMs.ShortClose ? "btn-success" : "btn-warning")"
+                                                    @onclick="() => AskToShortCloseAsync(ProductionIssueCompVMs)"
+                                                    disabled="@ProductionIssueCompVMs.Cancel">
+
+                                                @if (!ProductionIssueCompVMs.ShortClose)
+                                                {
+                                                    <i class="bi bi-box-seam me-1"></i>
+                                                    <span>Short Close</span>
+                                                }
+                                                else
+                                                {
+                                                    <i class="bi bi-arrow-counterclockwise me-1"></i>
+                                                    <span>Re-Open</span>
+                                                }
+                                            </button>
+                                        }
+
+                                    </div>
+
                                 </div>
+
 
                                 <div class="card-body">
 
@@ -329,6 +407,7 @@ else
                                             <thead class="custom-blue">
                                                 <tr>
                                                     <th style="width:50px;">Sl.No</th>
+                                                    <th style="width:80px;">Group</th>
                                                     <th style="width:80px;">Trans Type</th>
                                                     <th style="width:200px;">Item-Code</th>
                                                     <th style="width:140px;">Item Name</th>
@@ -357,8 +436,10 @@ else
                                                     <th style="width:200px;">Remarks</th>
 
                                                     <th style="width:120px;">Cost Center</th>
-
-                                                    <th style="width:90px;" class="freeze-last-col text-end">Action</th>
+                                                    @if (!ProductionIssueCompVMs.Cancel && !ProductionIssueCompVMs.ShortClose)
+                                                    {
+                                                        <th style="width:130px;" class="freeze-last-col text-end">Action</th>
+                                                    }
                                                 </tr>
                                             </thead>
 
@@ -367,11 +448,25 @@ else
                                                 {
                                                     @foreach (var subitem in ProductionIssueCompVMs.ProductionIssueCompSubVMs)
                                                     {
+
+                                                        if (subitem.TransType == "Out" && ProductionIssueCompVMs.IsOutItemSameAsInItem && !ProductionIssueCompVMs.IsWithoutPoDc)
+                                                        {
+                                                            continue;
+                                                        }
+
                                                         <tr @key="subitem"
                                                             class="@(StockErrorSlNos.Contains(subitem.SlNo) ? "table-danger" : "")">
 
-                                                            <td>@subitem.SlNo</td>
 
+                                                            @if (!ProductionIssueCompVMs.IsOutItemSameAsInItem)
+                                                            {
+                                                                <td>@subitem.SlNo</td>
+                                                            }
+                                                            else
+                                                            {
+                                                                <td>@GetDisplaySlNo(subitem)</td>
+                                                            }
+                                                             <td>@subitem.GroupId</td>
                                                             @if (subitem.RcSubId.GetValueOrDefault() == 0 && !IsBOM)
                                                             {
                                                                 <td style="width:120px;">
@@ -394,10 +489,21 @@ else
                                                                 <div class="row g-1 align-items-center">
                                                                     <div class="col-10">
                                                                         @if (subitem.IsEditable
-                                                                            && subitem.RefPoSubId == null
-                                                                            && subitem.RcSubId == null && !IsBOM
+                                                                            &&( (subitem.RefPoSubId == null
+                                                                            && subitem.RcSubId == null) || subitem.TransType=="Out") && !IsBOM
                                                                             && subitem.Qty == subitem.BalQty)
                                                                         {
+
+                                                                            @* <MudAutocomplete T="ItemVM"
+                                                                                             Value="subitem.SelectedItem"
+                                                                                             ValueChanged="@(async item => await OnItemChanged(subitem, item))"
+                                                                                             ToStringFunc="@(item => item?.ItemCode ?? string.Empty)"
+                                                                                             SearchFunc="@(ProductionIssueCompVMs.IsManual
+                                                                                                                  ? SearchAssemblyItems
+                                                                                                  : SearchItems)"
+                                                                             Dense="true"
+                                                                             Variant="Variant.Outlined"
+                                                                             Placeholder="Search Item Code" /> *@
                                                                             <MudAutocomplete T="ItemVM"
                                                                                              Value="subitem.SelectedItem"
                                                                                              ValueChanged="@(async item => await OnItemChanged(subitem, item))"
@@ -570,49 +676,63 @@ else
 
                                                             <td>@subitem.ProjectNo</td>
 
-                                                            <td class="freeze-last-col text-end" 
-                                                                style="position: sticky; right: 0; z-index: 10; background: #fff;">
-                                                                <div class="d-flex justify-content-end align-items-center gap-1">
+                                                            @if (!ProductionIssueCompVMs.Cancel && !ProductionIssueCompVMs.ShortClose)
+                                                            {
+                                                                <td class="position-sticky end-0 bg-light text-end">
+                                                                 
+                                                                        @if (subitem.IsEditable)
+                                                                        {
+                                                                            <button type="button"
+                                                                            class="btn btn-success btn-sm me-1"
+                                                                            title="Save"
+                                                                            @onclick="async () => await SaveRow(subitem)"
+                                                                            disabled="@subitem.ItemCancel">
+                                                                                <i class="bi bi-check-lg"></i>
+                                                                            </button>
 
-                                                                    @if (subitem.IsEditable)
+                                                                            <button type="button"
+                                                                            class="btn btn-secondary btn-sm"
+                                                                            title="Cancel"
+                                                                            @onclick="async () => await CancelEdit(subitem, ProductionIssueCompVMs)"
+                                                                            disabled="@subitem.ItemCancel">
+                                                                                <i class="bi bi-x-lg"></i>
+                                                                            </button>
+                                                                        }
+                                                                        else
+                                                                        {
+                                                                            <button type="button"
+                                                                            class="btn btn-primary btn-sm me-1"
+                                                                            title="Edit"
+                                                                            @onclick="async () => await EditRowAsync(subitem)"
+                                                                            disabled="@subitem.ItemCancel">
+                                                                                <i class="bi bi-pencil"></i>
+                                                                            </button>
+
+                                                                            <button type="button"
+                                                                            class="btn btn-danger btn-sm"
+                                                                            title="Delete"
+                                                                            @onclick="async () => await RemoveRow(subitem)"
+                                                                            disabled="@subitem.ItemCancel">
+                                                                                <i class="bi bi-trash"></i>
+                                                                            </button>
+                                                                        }
+                                                                    
+
+                                                                    @if (subitem.TransType == "In" )
                                                                     {
-                                                                        <!-- Save Button -->
                                                                         <button type="button"
-                                                                                class="btn btn-success btn-icon btn-sm"
-                                                                                title="Save"
-                                                                                @onclick="async () => await SaveRow(subitem)">
-                                                                            <i class="bi bi-check-lg"></i>
-                                                                        </button>
-
-                                                                        <!-- Cancel Button -->
-                                                                        <button type="button"
-                                                                                class="btn btn-secondary btn-icon btn-sm"
-                                                                                title="Cancel"
-                                                                                @onclick="async () => await CancelEdit(subitem, ProductionIssueCompVMs)">
-                                                                            <i class="bi bi-x-lg"></i>
+                                                                        class="btn btn-info btn-icon btn-sm"
+                                                                        title="Add to Group"
+                                                                        @onclick="async () => await AddToGroup(subitem)"
+                                                                        disabled="@subitem.ItemCancel">
+                                                                            <i class="bi bi-plus-lg"></i>
                                                                         </button>
                                                                     }
-                                                                    else
-                                                                    {
-                                                                        <!-- Edit Button -->
-                                                                        <button type="button"
-                                                                                class="btn btn-primary btn-icon btn-sm"
-                                                                                title="Edit"
-                                                                                @onclick="async () => await EditRowAsync(subitem)">
-                                                                            <i class="bi bi-pencil"></i>
-                                                                        </button>
 
-                                                                        <!-- Delete Button -->
-                                                                        <button type="button"
-                                                                                class="btn btn-danger btn-icon btn-sm"
-                                                                                title="Delete"
-                                                                                @onclick="async () => await RemoveRow(subitem)">
-                                                                            <i class="bi bi-trash"></i>
-                                                                        </button>
-                                                                    }
+                                                                </td>
+                                                            }
 
-                                                                </div>
-                                                            </td>
+                                                         
 
 
 
@@ -637,7 +757,7 @@ else
                                             {
                                                 <tfoot class="table-warning text-dark fw-bold">
                                                     <tr>
-                                                        <td colspan="5" class="text-end">Totals:</td>
+                                                        <td colspan="6" class="text-end">Totals:</td>
                                                         <td>@ProductionIssueCompVMs.ProductionIssueCompSubVMs.Sum(x => x.Qty)</td>
                                                         <td> Avg:@ProductionIssueCompVMs.ProductionIssueCompSubVMs.Average(x => x.UnitPrice)</td>
                                                         <td>@ProductionIssueCompVMs.ProductionIssueCompSubVMs.Sum(x => x.BalQty)</td>
@@ -802,7 +922,7 @@ else
     private Dictionary<int, int> attachmentCountsOut = new Dictionary<int, int>();
 
     private HashSet<int> StockErrorSlNos = new();
-
+    private const int QTY_DECIMAL = 3;
 
     #region PO-Model
 
@@ -899,6 +1019,7 @@ else
             else
             {
                 await InitializeNewMaterialIssue();
+                ProductionIssueCompVMs.IsOutItemSameAsInItem=await productionIssueCompService.GetIsSameItemasInAsync();
             }
         }
         catch (Exception ex)
@@ -1093,6 +1214,35 @@ else
         }
     }
 
+    private async Task<IEnumerable<ItemVM>> SearchAssemblyItems(
+    string value,
+    CancellationToken token)
+    {
+        if (string.IsNullOrWhiteSpace(value) || value.Length < 3)
+            return Enumerable.Empty<ItemVM>();
+
+        try
+        {
+            var results =
+                await productionIssueCompService
+                    .SearchAssemblyItemsAsync(value);
+
+            return results?.Take(50)
+                   ?? Enumerable.Empty<ItemVM>();
+        }
+        catch (OperationCanceledException)
+        {
+            return Enumerable.Empty<ItemVM>();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(
+                ex,
+                $"SearchAssemblyItems failed for value: {value}");
+
+            return Enumerable.Empty<ItemVM>();
+        }
+    }
     #endregion
 
 
@@ -1135,7 +1285,10 @@ else
                             newQty = maxAllowedQty;
                         }
                     }
-
+                    if (ProductionIssueCompVMs.IsManual)
+                    {
+                        await RecalculateBomQty(SubVM);
+                    }
                     SubVM.Qty = newQty;
                     SubVM.BalQty = newQty;
                     return;
@@ -1639,6 +1792,8 @@ else
                 subitem.ItemCode = item.ItemCode;
                 subitem.ItemName = item.ItemName;
                 subitem.MeasureUnit = item.MeasureUnit;
+                subitem.CategoryCode = item.CategoryCode??0;
+                subitem.Category = item.CategoryName;
 
                 // 1️⃣ Last Unit Price
                 if (subitem.ItemId.HasValue)
@@ -1673,6 +1828,11 @@ else
 
                     attachmentCounts[subitem.ItemId.Value] = count;
                 }
+                // Manual + In Row + Assembly
+                if (subitem.TransType == "In" && ProductionIssueCompVMs.IsManual)
+                {
+                    await LoadBomChildren(subitem);
+                }
             }
             else
             {
@@ -1699,7 +1859,190 @@ else
         }
     }
 
+    private async Task LoadBomChildren(ProductionIssueCompSubVM parent)
+    {
+        if (parent == null)
+            return;
 
+        // Remove old child rows
+        ProductionIssueCompVMs.ProductionIssueCompSubVMs.RemoveAll(x =>
+            x.GroupId == parent.GroupId &&
+            x.TransType == "Out");
+
+        if (ProductionIssueCompVMs.IsOutItemSameAsInItem)
+        {
+            await AddSameItemChildAsync(parent);
+        }
+        // ================= ASSEMBLY / SUB-ASSEMBLY =================
+        else if (string.Equals(parent.Category, "ASSEMBLY", StringComparison.OrdinalIgnoreCase) ||
+                 string.Equals(parent.Category, "SUB-ASSEMBLY", StringComparison.OrdinalIgnoreCase))
+        {
+            var assemblyItems = await productionIssueCompService.GetAssemblyItemsAsync(parent.ItemId ?? 0);
+
+            if (assemblyItems != null)
+            {
+                foreach (var assembly in assemblyItems)
+                {
+                    if (!assembly.ItemId.HasValue)
+                        continue;
+
+                    decimal stock = await productionIssueCompService.GetStockForItemsAsync(
+                        assembly.ItemId.Value,
+                        ProductionIssueCompVMs.StoreIssId ?? 0);
+
+                    var rates = await productionIssueCompService.GetBulkLastUnitPricesAsync(
+                        new List<int> { assembly.ItemId.Value },
+                        ProductionIssueCompVMs?.CustId);
+
+                    decimal unitRate = rates.TryGetValue(assembly.ItemId.Value, out var rate)
+                        ? rate
+                        : 0;
+
+                    decimal qty = Math.Round(
+                        assembly.UtilQty.GetValueOrDefault() * (parent.Qty ?? 0),
+                        QTY_DECIMAL);
+
+                    ProductionIssueCompVMs.ProductionIssueCompSubVMs.Add(
+                        new ProductionIssueCompSubVM
+                        {
+                            TransType = "Out",
+                            SelectedItem = await productionIssueCompService
+                                .GetItemByItemIdAsync(assembly.ItemId.Value),
+
+                            ItemId = assembly.ItemId,
+                            ItemCode = assembly.PartItemCode,
+                            ItemName = assembly.PartItemName,
+                            MeasureUnit = assembly.UOM,
+
+                            Qty = qty,
+                            BalQty = qty,
+
+                            StockQty = stock,
+                            UnitPrice = unitRate,
+                            IsEditable = false
+                        });
+                }
+            }
+        }
+        // ================= COMPONENT =================
+        else if (string.Equals(parent.Category, "COMPONENT", StringComparison.OrdinalIgnoreCase))
+        {
+            var compRM = await productionIssueCompService.GetDefaultRawMaterialItemAsync(parent.ItemId ?? 0);
+
+            if (compRM?.RMId != null)
+            {
+                decimal stock = await productionIssueCompService.GetStockForItemsAsync(
+                    compRM.RMId.Value,
+                    ProductionIssueCompVMs.StoreIssId ?? 0);
+
+                var rates = await productionIssueCompService.GetBulkLastUnitPricesAsync(
+                    new List<int> { compRM.RMId.Value },
+                    ProductionIssueCompVMs?.CustId);
+
+                decimal unitRate = rates.TryGetValue(compRM.RMId.Value, out var rate)
+                    ? rate
+                    : 0;
+
+                decimal qty = Math.Round(
+                    compRM.Weight * (parent.Qty ?? 0),
+                    QTY_DECIMAL);
+
+                ProductionIssueCompVMs.ProductionIssueCompSubVMs.Add(
+                    new ProductionIssueCompSubVM
+                    {
+                        TransType = "Out",
+                        SelectedItem = await productionIssueCompService
+                            .GetItemByItemIdAsync(compRM.RMId.Value),
+
+                        ItemId = compRM.RMId.Value,
+                        ItemCode = compRM.RMCode,
+                        ItemName = compRM.RMName,
+                        MeasureUnit = compRM.MeasureUnit,
+
+                        Qty = qty,
+                        BalQty = qty,
+
+                        StockQty = stock,
+                        UnitPrice = unitRate,
+                        IsEditable = false
+                    });
+            }
+        }
+
+        await ResetSlno();
+        StateHasChanged();
+
+    }
+    private async Task RecalculateBomQty(ProductionIssueCompSubVM parent)
+    {
+        if (parent == null || !parent.ItemId.HasValue)
+            return;
+
+        bool isAssembly =
+            string.Equals(parent.Category, "ASSEMBLY", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(parent.Category, "SUB-ASSEMBLY", StringComparison.OrdinalIgnoreCase);
+
+        bool isComponent =
+            string.Equals(parent.Category, "COMPONENT", StringComparison.OrdinalIgnoreCase);
+
+        if (!isAssembly && !isComponent)
+            return;
+
+        var children = ProductionIssueCompVMs
+            .ProductionIssueCompSubVMs
+            .Where(x =>
+                x.GroupId == parent.GroupId &&
+                x.TransType == "Out")
+            .ToList();
+
+        // ASSEMBLY / SUB-ASSEMBLY
+        if (isAssembly)
+        {
+            var bom = await productionIssueCompService
+                .GetAssemblyItemsAsync(parent.ItemId.Value);
+
+            if (bom == null)
+                return;
+
+            foreach (var child in children)
+            {
+                var bomRow = bom.FirstOrDefault(x => x.ItemId == child.ItemId);
+
+                if (bomRow != null)
+                {
+                    child.Qty = Math.Round(
+                        bomRow.UtilQty.GetValueOrDefault() *
+                        parent.Qty.GetValueOrDefault(),
+                        QTY_DECIMAL);
+
+                    child.BalQty = child.Qty;
+                }
+            }
+        }
+        // COMPONENT
+        else if (isComponent)
+        {
+            var compRM = await productionIssueCompService
+                .GetDefaultRawMaterialItemAsync(parent.ItemId.Value);
+
+            if (compRM?.RMId == null)
+                return;
+
+            var child = children.FirstOrDefault(x => x.ItemId == compRM.RMId);
+
+            if (child != null)
+            {
+                child.Qty = Math.Round(
+                    compRM.Weight *
+                    parent.Qty.GetValueOrDefault(),
+                    QTY_DECIMAL);
+
+                child.BalQty = child.Qty;
+            }
+        }
+
+        StateHasChanged();
+    }
     #endregion
 
     #region Modal Handlers
@@ -1770,9 +2113,19 @@ else
                         await OpenModal("Attachments");
                     break;
 
+                case "Cancel":
+                case "Revert":
+                    await CancelDc();
+                    break;
+
+                case "ShortClose":
+                    await ShortCloseSubConDC();
+                    break;
+
                 default:
                     await _JS.ToastrWarning("Unknown confirmation action.");
                     break;
+
             }
         }
         catch (Exception ex)
@@ -1804,7 +2157,7 @@ else
 
             if (rowToDelete.IssueId > 0)
             {
-                await productionIssueCompService.DeleteAndResequenceAsync(rowToDelete, ProductionIssueCompVMs);
+                await productionIssueCompService.DeleteAndResequenceAsync(rowToDelete, ProductionIssueCompVMs,screenCode);
 
                 ProductionIssueCompVMs.ProductionIssueCompSubVMs = await productionIssueCompService.GetDcSubConByDcidAsync(ProductionIssueCompVMs.IssueId);
             }
@@ -2248,6 +2601,33 @@ else
                 !x.ItemId.HasValue &&
                 x.Qty.GetValueOrDefault() == 0);
 
+
+                 if (ProductionIssueCompVMs.IsOutItemSameAsInItem)
+            {
+                var inRows = ProductionIssueCompVMs.ProductionIssueCompSubVMs
+                    .Where(x => x.TransType == "In")
+                    .ToList();
+
+                foreach (var inRow in inRows)
+                {
+                    var outRow = ProductionIssueCompVMs.ProductionIssueCompSubVMs
+                        .FirstOrDefault(x =>
+                            x.TransType == "Out" &&
+                            x.SlNo == inRow.SlNo + 1);
+
+                    if (outRow != null)
+                    {
+                        // Keep Out row synchronized with In row
+                        outRow.ItemId = inRow.ItemId;
+                        outRow.Qty = inRow.Qty;
+                        outRow.UnitPrice = inRow.UnitPrice;
+                        outRow.BalQty = inRow.Qty;
+                        outRow.RefPoSubId = inRow.RefPoSubId;
+                    }
+                }
+            }
+
+
             if (!await ValidateRepeatedItemStock())
                 return;
 
@@ -2280,7 +2660,7 @@ else
                 await _JS.ToastrError("Issue To Whom is required.");
                 return;
             }
-
+           
             foreach (var line in ProductionIssueCompVMs.ProductionIssueCompSubVMs)
             {
                 bool isValid = await ValidateRowAsync(line);
@@ -2437,12 +2817,22 @@ else
                 int poSubId = item.ContainsKey("PoSubId") && item["PoSubId"] != null
                                 ? Convert.ToInt32(item["PoSubId"])
                                 : 0;
+                decimal qty = item.TryGetValue("BalQty", out var bq) &&
+                              decimal.TryParse(bq?.ToString(), out var q)
+                    ? q
+                    : 0m;
+
+                string categoryName = item.TryGetValue("CategoryName", out var cn)
+                    ? cn?.ToString() ?? ""
+                    : "";
 
                 // 🔒 Prevent duplicate PO Sub selection
                 if (ProductionIssueCompVMs.ProductionIssueCompSubVMs
                     .Any(x => x.ItemId == itemId && x.RefPoSubId == poSubId))
                     continue;
-                    
+
+
+
                 var subVm = new ProductionIssueCompSubVM
                 {
                     // Transaction
@@ -2488,16 +2878,106 @@ else
                     // Remarks
                     Remark = item.ContainsKey("Remark") ? item["Remark"]?.ToString() : null,
 
+
                     IsEditable = true
                 };
 
                 ProductionIssueCompVMs.ProductionIssueCompSubVMs.Add(subVm);
+
+                if (ProductionIssueCompVMs.IsOutItemSameAsInItem)
+                {
+                    await AddSameItemChildAsync(subVm);
+                }
+                // ================= ASSEMBLY / SUB-ASSEMBLY =================
+                else if (categoryName == "ASSEMBLY" || categoryName == "SUB-ASSEMBLY")
+                {
+                    var assemblyItems = await productionIssueCompService.GetAssemblyItemsAsync(itemId);
+
+                    foreach (var assembly in assemblyItems)
+                    {
+                        if (!assembly.ItemId.HasValue) continue;
+
+                        decimal stock = await productionIssueCompService.GetStockForItemsAsync(
+                            assembly.ItemId.Value,
+                            ProductionIssueCompVMs.StoreIssId ?? 0);
+
+                        var rates = await productionIssueCompService.GetBulkLastUnitPricesAsync(
+                            new List<int> { assembly.ItemId.Value },
+                            ProductionIssueCompVMs?.CustId);
+
+                        decimal unitRate = rates.TryGetValue(assembly.ItemId.Value, out var rate)
+                            ? rate
+                            : 0;
+
+                        ProductionIssueCompVMs.ProductionIssueCompSubVMs.Add(new ProductionIssueCompSubVM
+                        {
+                            TransType = "Out",
+
+                            SelectedItem = await productionIssueCompService
+                                .GetItemByItemIdAsync(assembly.ItemId.Value),
+
+                            ItemId = assembly.ItemId,
+                            ItemCode = assembly.PartItemCode,
+                            ItemName = assembly.PartItemName,
+                            MeasureUnit = assembly.UOM,
+
+                            Qty = Math.Round(assembly.UtilQty.GetValueOrDefault() * qty, QTY_DECIMAL),
+                            BalQty = Math.Round(assembly.UtilQty.GetValueOrDefault() * qty, QTY_DECIMAL),
+
+                            StockQty = stock,
+                            UnitPrice = unitRate,
+
+                            IsEditable = false
+                        });
+                    }
+                }
+
+                // ================= COMPONENT =================
+                else if (categoryName == "COMPONENT")
+                {
+                    var compRM = await productionIssueCompService.GetDefaultRawMaterialItemAsync(itemId);
+
+                    if (compRM != null && compRM.RMId.HasValue)
+                    {
+                        decimal stock = await productionIssueCompService.GetStockForItemsAsync(
+                            compRM.RMId.Value,
+                            ProductionIssueCompVMs.StoreIssId ?? 0);
+
+                        var rates = await productionIssueCompService.GetBulkLastUnitPricesAsync(
+                            new List<int> { compRM.RMId.Value },
+                            ProductionIssueCompVMs?.CustId);
+
+                        decimal unitRate = rates.TryGetValue(compRM.RMId.Value, out var rate)
+                            ? rate
+                            : 0;
+
+                        ProductionIssueCompVMs.ProductionIssueCompSubVMs.Add(new ProductionIssueCompSubVM
+                        {
+                            TransType = "Out",
+
+                            SelectedItem = await productionIssueCompService
+                                .GetItemByItemIdAsync(compRM.RMId.Value),
+
+                            ItemId = compRM.RMId.Value,
+                            ItemCode = compRM.RMCode,
+                            ItemName = compRM.RMName,
+                            MeasureUnit = compRM.MeasureUnit,
+
+                            Qty = Math.Round(compRM.Weight * qty, QTY_DECIMAL),
+                            BalQty = Math.Round(compRM.Weight * qty, QTY_DECIMAL),
+
+                            StockQty = stock,
+                            UnitPrice = unitRate,
+
+                            IsEditable = false
+                        });
+                    }
+                }
             }
 
-            // 🔢 Reset SlNo
-            int slNo = 1;
-            foreach (var row in ProductionIssueCompVMs.ProductionIssueCompSubVMs)
-                row.SlNo = slNo++;
+            // ===== Reset Serial Numbers =====
+            await ResetSlno();
+            RecalculateGroupIds();
 
             StateHasChanged();
         }
@@ -2507,7 +2987,36 @@ else
             await _JS.ToastrError("Error processing selected PO items.");
         }
     }
+    private async Task AddSameItemChildAsync(ProductionIssueCompSubVM parentVm)
+    {
+        var item = await productionIssueCompService.GetItemByItemIdAsync(parentVm.ItemId ?? 0);
 
+        ProductionIssueCompVMs.ProductionIssueCompSubVMs.Add(new ProductionIssueCompSubVM
+        {
+            SelectedItem = item,
+
+            RefPoSubId = parentVm.RefPoSubId,
+            RefPoNo = parentVm.RefPoNo,
+            RefPoDate = parentVm.RefPoDate,
+            TransType = "Out",
+
+            ItemId = parentVm.ItemId,
+            ItemCode = parentVm.ItemCode,
+            ItemName = parentVm.ItemName,
+
+            MeasureUnit = parentVm.MeasureUnit,
+            StockQty=parentVm.StockQty,
+            Category = parentVm.Category,
+            CategoryCode=parentVm.CategoryCode,
+            Qty = parentVm.Qty,
+            BalQty = parentVm.Qty,
+            UnitPrice = parentVm.UnitPrice,
+            CostId = parentVm.CostId,
+            ProjectNo = parentVm.ProjectNo,
+
+            IsEditable = true
+        });
+    }
 
     #endregion
 
@@ -2519,4 +3028,457 @@ else
         return value?.ToString($"F{DecimalPlaces}") ?? (0m).ToString($"F{DecimalPlaces}");
     }
     #endregion
+
+    #region OnSameItemChanged
+
+    private async Task OnSameItemChanged(ChangeEventArgs e)
+    {
+        bool isChecked = Convert.ToBoolean(e.Value);
+
+        if (isChecked && ProductionIssueCompVMs.IsWithoutPoDc)
+        {
+            ProductionIssueCompVMs.IsOutItemSameAsInItem = false;
+
+            await _JS.ToastrWarning("'Out Item Same as In Item' cannot be used when 'Without PO DcOut' is enabled.");
+            return;
+        }
+
+        ProductionIssueCompVMs.IsOutItemSameAsInItem = isChecked;
+    }
+
+    #endregion
+
+    #region Display SlNo From In Items
+
+    private int GetDisplaySlNo(ProductionIssueCompSubVM item)
+    {
+        if (!ProductionIssueCompVMs.IsOutItemSameAsInItem)
+            return item.SlNo;
+
+        var list = ProductionIssueCompVMs.ProductionIssueCompSubVMs
+                    .Where(x => x.TransType == "In")
+                    .ToList();
+
+        var index = list.IndexOf(item);
+
+        return index >= 0 ? index + 1 : 0;
+    }
+    #endregion
+    #region Calculate GroupId For IN and OUT items
+
+    private void RecalculateGroupIds()
+    {
+        try
+        {
+            var list = ProductionIssueCompVMs?.ProductionIssueCompSubVMs
+                ?.OrderBy(x => x.SlNo)
+                .ToList();
+
+            if (list == null || !list.Any())
+                return;
+
+            int groupId = 1;
+            bool hasOutInCurrentGroup = false;
+
+            foreach (var row in list)
+            {
+                if (row.TransType == "In")
+                {
+                    // Start new group only after previous group had an OUT
+                    if (hasOutInCurrentGroup)
+                    {
+                        groupId++;
+                        hasOutInCurrentGroup = false;
+                    }
+
+                    row.GroupId = groupId;
+                }
+                else // Out
+                {
+                    row.GroupId = groupId;
+                    hasOutInCurrentGroup = true;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            LoggingService.LogDeveloperError(ex, "RecalculateGroupIds() failed.");
+        }
+    }
+
+    #endregion
+
+
+    private async Task AddToGroup(ProductionIssueCompSubVM item)
+    {
+        try
+        {
+            if (item == null)
+            {
+                await _JS.ToastrWarning("Invalid row selected.");
+                return;
+            }
+
+            var list = ProductionIssueCompVMs?.ProductionIssueCompSubVMs;
+
+            if (list == null || !list.Any())
+            {
+                await _JS.ToastrWarning("No rows available.");
+                return;
+            }
+
+            if (ProductionIssueCompVMs.IsOutItemSameAsInItem)
+            {
+                await _JS.ToastrWarning("Out Item Same As In Item enabled. Cannot add group row.");
+                return;
+            }
+
+            int insertIndex = list.IndexOf(item);
+
+            if (insertIndex < 0)
+                insertIndex = list.Count - 1;
+
+            var newRow = new ProductionIssueCompSubVM
+            {
+                TransType = "Out",
+                IsEditable = true,
+                RefPoSubId = item.RefPoSubId
+
+            };
+
+            list.Insert(insertIndex + 1, newRow);
+
+
+
+            await ResetSlno();
+            // Recalculate GroupIds based on Out/In logic
+            RecalculateGroupIds();
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"AddToGroup() failed. ItemId: {item?.ItemId}");
+            await _JS.ToastrError("Error processing AddToGroup().");
+        }
+    }
+    private async Task OnTransTypeChanged(ProductionIssueCompSubVM subitem)
+    {
+        if (subitem.TransType == "Out" && ProductionIssueCompVMs.IsOutItemSameAsInItem)
+        {
+            await _JS.ToastrWarning("Out Item cannot be selected when 'Out Item Same as In Item' is enabled.");
+
+            subitem.TransType = "In";
+        }
+    }
+
+    #region Cancel And Short-Close
+
+    private async Task Cancel()
+    {
+        try
+        {
+            if (IssueId.GetValueOrDefault() == 0)
+            {
+                await _JS.ToastrError("Save the Subcontract DC Outgoing first.");
+                return;
+            }
+            bool trans = await productionIssueCompService.IsProductionTransactionsMatchedwilecancelAsync(ProductionIssueCompVMs.IssueId,ProductionIssueCompVMs);
+
+            if (trans)
+            {
+                await _JS.ToastrWarning("Some Items Transaction Are Made!.. You Can't Cancel the Complete Subcontract DC");
+                return;
+            }
+
+
+            if (ProductionIssueCompVMs.ShortClose)
+            {
+                await _JS.ToastrError("Delivery Challan is already short closed. You can't cancel it.");
+                return;
+            }
+
+            // If ANY item is already cancelled → stop GRN cancel
+            if (ProductionIssueCompVMs.ProductionIssueCompSubVMs.Any(s => s.ItemCancel))
+            {
+                await _JS.ToastrWarning("DC cannot be cancelled — one or more items are already cancelled.");
+                return;
+            }
+
+            if(ProductionIssueCompVMs.Cancel)
+            {
+                var subs = await productionIssueCompService.GetProductionComSubDetailsByIssueIdAsync(ProductionIssueCompVMs.IssueId);
+
+                if (subs == null || subs.Count == 0)
+                    return;
+
+                foreach (var sub in subs)
+                {
+                    if(sub.TransType =="In")
+                    {
+                        if(sub.RefPoSubId.GetValueOrDefault() > 0)
+                        {
+                            await productionIssueCompService.ValidatePoBalanceBeforeRevertAsync(sub);
+                        }
+                        else if(sub.RcSubId.GetValueOrDefault() > 0)
+                        {
+                            await productionIssueCompService.ValidateRcBalanceBeforeRevertAsync(sub);
+                        }
+                    }
+                }
+            }
+
+            if (!ProductionIssueCompVMs.Cancel)
+            {
+                ModalTitle = "Are you sure you want to Cancel this Delivery Challan?";
+                btnColor = "btn-danger";
+                btnText = "Yes! Cancel";
+                confirmation = "Cancel";
+                showCancelReasonBox = true;
+            }
+            else
+            {
+                ModalTitle = "Are you sure you want to Revert this Delivery Challan?";
+                btnColor = "btn-success";
+                btnText = "Yes! Revert";
+                confirmation = "Revert";
+                showCancelReasonBox = false;
+            }
+
+            await _JS.InvokeVoidAsync("ShowConfirmationModal");
+        }
+        catch (InvalidOperationException ex)
+        {
+            ProductionIssueCompVMs = await productionIssueCompService.GetProductionByIssueIdAsync(IssueId.Value);
+            await _JS.ToastrWarning(ex.Message);
+            await LoggingService.LogDeveloperError(ex, $"Qty miss-match While cancelling");
+        }
+        catch (Exception ex)
+        {
+            await _JS.ToastrError("An error occurred while processing the Subcontract Delivery Challan .Cancel method");
+            await LoggingService.LogDeveloperError(ex, "Error in Subcontract Delivery Challan Cancel() method");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task AskToShortCloseAsync(ProductionIssueCompVM subConDcOutVMs)
+    {
+        try
+        {
+            if (subConDcOutVMs == null)
+            {
+                await _JS.ToastrError("Invalid Delivery Challan selected.");
+                return;
+            }
+
+            if (!IssueId.HasValue || IssueId == 0)
+            {
+                await _JS.ToastrError("Delivery challan Short Close is not allowed before saving the Delivery Challan.");
+                return;
+            }
+
+            if (subConDcOutVMs.IssueTally)
+            {
+                await _JS.ToastrWarning("This Delivery Challan is already completed. Short-close or reopen action is not allowed.");
+                return;
+            }
+
+            if (subConDcOutVMs.Cancel)
+            {
+                await _JS.ToastrWarning("This Delivery Challan is already cancelled. Short-close or reopen action is not allowed.");
+                return;
+            }
+
+            if (!subConDcOutVMs.ShortClose)
+            {
+                ModalTitle = "Are you sure you want to Short-Close this Delivery Challan?";
+                btnText = "Short Close";
+                btnColor = "btn-danger";
+                confirmation = "ShortClose";
+                showCancelReasonBox = false;
+            }
+            else
+            {
+                showCancelReasonBox = false;
+                ModalTitle = "Do you want to ReOpen this Delivery Challan?";
+                btnText = "Open";
+                btnColor = "btn-success";
+                confirmation = "ShortClose";
+            }
+
+            await _JS.InvokeVoidAsync("ShowConfirmationModal");
+        }
+        catch (Exception ex)
+        {
+            await _JS.ToastrError("An error occurred while AskToShortCloseAsync Delivery Challan.");
+            await LoggingService.LogDeveloperError(ex, "Error in AskToShortCloseAsync()");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    #endregion
+
+
+
+
+    #region Confirmation Cancel Dc And Short Close And Item cancel
+
+    private async Task CancelDc()
+    {
+        try
+        {
+            isProcessing = true;
+
+            var username = await _userService.GetUsernameAsync();
+            var machine = _userService.MachineName;
+            var ip = _userService.IpAddress;
+
+            if (!ProductionIssueCompVMs.Cancel)
+            {
+                ProductionIssueCompVMs.Cancel = true;
+                ProductionIssueCompVMs.CancelReason = cancelReason;
+                ProductionIssueCompVMs.CancelDate = DateTime.Now;
+                ProductionIssueCompVMs.CancelBy = username;
+
+                await productionIssueCompService.UpdatedCancelStatusAndAddOrRevertQty(ProductionIssueCompVMs, screenCode);
+
+                await LoggingService.LogUserAction(
+                    UserName: username,
+                    Machine: machine,
+                    IP_Address: ip,
+                    screen: "Production Delivery Challan",
+                    action: $"Cancelled DC No: {ProductionIssueCompVMs.IssueNo}",
+                    additionalInfo: $"Dc Id: {ProductionIssueCompVMs.IssueId}"
+                );
+
+                await _JS.ToastrSuccess("Delivery Challan cancelled successfully.");
+            }
+            else
+            {
+                ProductionIssueCompVMs.Cancel = false;
+                ProductionIssueCompVMs.CancelReason = string.Empty;
+                ProductionIssueCompVMs.CancelDate = null;
+                ProductionIssueCompVMs.CancelBy = string.Empty;
+
+                await productionIssueCompService.UpdatedCancelStatusAndAddOrRevertQty(ProductionIssueCompVMs, screenCode);
+
+                await LoggingService.LogUserAction(
+                    UserName: username,
+                    Machine: machine,
+                    IP_Address: ip,
+                    screen: "Subcontract Delivery Challan",
+                    action: $"Cancelled DC No: {ProductionIssueCompVMs.IssueNo}",
+                    additionalInfo: $"Dc Id: {ProductionIssueCompVMs.IssueId}"
+                );
+
+                await _JS.ToastrSuccess("Delivery Challan has been reverted successfully.");
+            }
+
+            StateHasChanged();
+        }
+        catch (InvalidOperationException ex)
+        {
+            ProductionIssueCompVMs = await productionIssueCompService.GetProductionByIssueIdAsync(ProductionIssueCompVMs.IssueId);
+            await _JS.ToastrWarning(ex.Message);
+            await LoggingService.LogDeveloperError(ex, $"CancelDc failed for DcId: {ProductionIssueCompVMs.IssueId}");
+        }
+        catch (Exception ex)
+        {
+            await _JS.ToastrError("An error occurred while cancelling/reverting the Subcontract DC.");
+            await LoggingService.LogDeveloperError(ex, $"Cancel Subcontract DC failed for DcId: {ProductionIssueCompVMs.IssueId}");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task ShortCloseSubConDC()
+    {
+        if (ProductionIssueCompVMs == null)
+        {
+            await _JS.ToastrError("No Deleivery Challan selected.");
+            return;
+        }
+        try
+        {
+            isProcessing = true;
+            ProductionIssueCompVMs.ShortClose = !ProductionIssueCompVMs.ShortClose;
+            await productionIssueCompService.ProductionCompShortCloseAsync(ProductionIssueCompVMs);
+
+            StateHasChanged();
+
+            string msg = ProductionIssueCompVMs.ShortClose
+                 ? "Delivery Challan ShortClose Successfully!"
+                 : "Delivery Challan ReOpen Successfully!";
+            await _JS.ToastrSuccess(msg);
+        }
+        catch (Exception ex)
+        {
+            await _JS.ToastrError("An error occurred while updating ShortClose");
+            await LoggingService.LogDeveloperError(ex, "Error in ShortClose()");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+
+    private void ToggleManual()
+    {
+        ProductionIssueCompVMs.IsManual = !ProductionIssueCompVMs.IsManual;
+    }
+    private ItemVM? SelectedAssembly;
+    private int? SelectedAssemblyId;
+    private async Task OnAssemblyChanged(ItemVM? item)
+    {
+        SelectedAssembly = item;
+
+        if (item == null)
+            return;
+
+        SelectedAssemblyId = item.ItemId;
+
+        await LoadBomItems();
+    }
+    private async Task OnAssemblyQtyChanged(ChangeEventArgs e)
+    {
+        await LoadBomItems();
+    }
+    private async Task LoadBomItems()
+    {
+        if (SelectedAssemblyId == null)
+            return;
+
+        var bomItems = await productionIssueCompService
+            .GetAssemblyItemsAsync(SelectedAssemblyId.Value);
+
+        ProductionIssueCompVMs.ProductionIssueCompSubVMs.Clear();
+
+        foreach (var item in bomItems)
+        {
+            ProductionIssueCompVMs.ProductionIssueCompSubVMs.Add(
+                new ProductionIssueCompSubVM
+                {
+                    ItemId = item.ItemId,
+                    ItemCode = item.PartItemCode,
+                    ItemName = item.PartItemName,
+                    Qty = item.UtilQty * 1,
+                    IsEditable=false,
+                    //RequiredQty = item.Qty * AssemblyQty
+                });
+        }
+
+        StateHasChanged();
+    }
+
+    
+#endregion
+
 }

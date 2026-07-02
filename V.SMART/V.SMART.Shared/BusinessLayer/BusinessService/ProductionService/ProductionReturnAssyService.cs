@@ -1340,6 +1340,24 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                 await _unitOfWork.JobOrders.UpdateAsync(jobOrder);
                 await _unitOfWork.SaveAsync();
 
+                var totalBalQty = await _unitOfWork.JobOrderSubs
+                          .GetQueryable()
+                          .Where(e => e.JobId == rejJobId && !e.ItemCancel)
+                          .SumAsync(e => e.BalQty);
+
+                var jobOrders = await _unitOfWork.JobOrders
+                    .GetAsync(rejJobId.GetValueOrDefault());
+
+                if (jobOrders != null)
+                {
+                    jobOrders.JobTally =
+                        totalBalQty <= 0 &&
+                        (jobOrders.JobBalQty) <= 0;
+
+                    await _unitOfWork.JobOrders.UpdateAsync(jobOrders);
+                    await _unitOfWork.SaveAsync();
+                }
+
             }
             catch (InvalidOperationException ex)
             {
