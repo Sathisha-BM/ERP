@@ -21,6 +21,7 @@ namespace V.SMART.Shared.ViewModels.OutSourcingViewModel.SubContractViewModel
 
         public int? RcSubId { get; set; }
         public string? RefRcNo { get; set; }
+        public string? Process { get; set; }
         public DateTime? RefRcDate { get; set; }
 
         public int? PoSubId { get; set; }

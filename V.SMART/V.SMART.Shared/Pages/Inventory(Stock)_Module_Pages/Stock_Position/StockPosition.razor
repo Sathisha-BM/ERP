@@ -374,13 +374,13 @@ else
                                                                     case "Specification":   
                                                                         <text>@item.Specification</text>
                                                                         break;
-                                                                    case "UOM":
+                                                                    case "MeasureUnit":
                                                                         <text>@item.MeasureUnit</text>
                                                                         break;
-                                                                    case "HSN":
+                                                                    case "HSNCode":
                                                                         <text>@item.HSNCode</text>
                                                                         break;
-                                                                    case "QtyOnHand":
+                                                                    case "BalQty":
                                                                         <span class="fw-bold @GetQtyColorClass(item.BalQty, item.ROL ?? 0, item.MOL ?? 0)">
                                                                             @item.BalQty.ToString("N2")
                                                                         </span>
@@ -388,7 +388,7 @@ else
                                                                     case "UnitPrice":
                                                                         <text>@item.UnitPrice.ToString("N2")</text>
                                                                         break;
-                                                                    case "TotalValue":
+                                                                    case "TotalAmount":
                                                                         <span class="fw-semibold">
                                                                             @((item.BalQty * item.UnitPrice).ToString("N2"))
                                                                         </span>
@@ -399,10 +399,10 @@ else
                                                                     case "MOL":
                                                                         <text>@item.MOL</text>
                                                                         break;
-                                                                    case "Store":
+                                                                    case "AddStoreName":
                                                                         <text>@item.AddStoreName</text>
                                                                         break;
-                                                                    case "Screen":
+                                                                    case "ScreenName":
                                                                         <text>@item.ScreenName</text>
                                                                         break;
                                                                     case "Category":
@@ -679,15 +679,15 @@ else
                 new() { Title = "Item Code",     Field = "ItemCode",      IsVisible = true },
                 new() { Title = "Item Name",     Field = "ItemName",      IsVisible = true },
                 new() { Title = "Specification", Field = "Specification", IsVisible = true },
-                new() { Title = "UOM",           Field = "UOM",           IsVisible = true },
-                new() { Title = "HSN",           Field = "HSN",           IsVisible = true },
-                new() { Title = "Qty on Hand",   Field = "QtyOnHand",     IsVisible = true },
+                new() { Title = "UOM",           Field = "MeasureUnit",           IsVisible = true },
+                new() { Title = "HSN",           Field = "HSNCode",           IsVisible = true },
+                new() { Title = "Qty on Hand",   Field = "BalQty",     IsVisible = true },
                 new() { Title = "Unit Price",    Field = "UnitPrice",     IsVisible = true },
-                new() { Title = "Total Value",   Field = "TotalValue",    IsVisible = true },
+                new() { Title = "Total Value",   Field = "TotalAmount",    IsVisible = true },
                 new() { Title = "ROL",           Field = "ROL",           IsVisible = true },
                 new() { Title = "MOL",           Field = "MOL",           IsVisible = true },
-                new() { Title = "Store",         Field = "Store",         IsVisible = true },
-                new() { Title = "Screen",        Field = "Screen",        IsVisible = true },
+                new() { Title = "Store",         Field = "AddStoreName",         IsVisible = true },
+                new() { Title = "Screen",        Field = "ScreenName",        IsVisible = true },
                 new() { Title = "Category",      Field = "Category",      IsVisible = true },
                 new() { Title = "Ref. No.",      Field = "RefNo",         IsVisible = true },
                 new() { Title = "Ref. Date",     Field = "RefDate",       IsVisible = true },
@@ -695,8 +695,9 @@ else
                 new() { Title = "Make",          Field = "Make",          IsVisible = true },
                 new() { Title = "Customer",      Field = "CustomerNames", IsVisible = true },
                 new() { Title = "Added By",      Field = "AddedBy",       IsVisible = true },
-                new() { Title = "Added Date",    Field = "AddedDate",     IsVisible = true },
+                new() { Title = "Added Date",    Field = "AddDate",     IsVisible = true },
             };
+          
 
         }
         catch (Exception ex)
@@ -705,6 +706,7 @@ else
             throw;
         }
     }
+
     private async Task HandleColumnChange(List<GridColumn> updated)
     {
         try
@@ -930,7 +932,9 @@ else
              isProcessing = true;
              await _js.InvokeVoidAsync("HideConfirmationModal");
 
-            var dataToExport = GetExportData(FilteredStockData.ToList());
+            List<Dictionary<string, object>> dataToExport = new();
+
+            dataToExport = GetExportData(FilteredStockData.ToList());
 
 
             if (!dataToExport.Any()) return;
@@ -1027,6 +1031,7 @@ else
         return data.Select(row =>
         {
             var dict = new Dictionary<string, object>();
+
             foreach (var col in StockColumns.Where(x => x.IsVisible))
             {
                 var prop = typeof(T).GetProperty(col.Field);
@@ -1037,6 +1042,7 @@ else
                 }
             }
             return dict;
+
         }).ToList();
     }
 }

@@ -21,6 +21,7 @@ namespace V.SMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel.LabourT
         public string? DcNo { get; set; }
 
         public string? DcDate { get; set; }
+        public string? TransType { get; set; }
 
         // =========================================
         // ITEM DETAILS

@@ -115,7 +115,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ReportService.TrackReport
                         on gs.ItemId equals i.ItemId
 
                     where
-                        gs.TransType == "In" && g.GRNDate.Date >= fromDate.Date
+                        gs.TransType == "Out" && g.GRNDate.Date >= fromDate.Date
                                               && g.GRNDate.Date <= toDate.Date
                                               && (custId == 0 || g.CustId == custId)
 
@@ -144,8 +144,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ReportService.TrackReport
         {
             try
             {
-                var result = await
-                (
+                var result = await (
                     from g in _unitOfWork.SubConDCOuts.GetQueryable()
 
                     join gs in _unitOfWork.SubConDCOutSubs.GetQueryable()
@@ -154,18 +153,16 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ReportService.TrackReport
                     join i in _unitOfWork.ItemRepositories.GetQueryable()
                         on gs.ItemId equals i.ItemId
 
-                    where
-                        gs.TransType == "Out" && g.DcDate.Date >= fromDate.Date
-                                             && g.DcDate.Date <= toDate.Date
-                                             && (g.VendorCode==0 || VendorCode== VendorCode)
+                    where gs.TransType == "In"
+                          && g.DcDate.Date >= fromDate.Date
+                          && g.DcDate.Date <= toDate.Date
+                          && (VendorCode == 0 || g.VendorCode == VendorCode)
 
                     select new ItemVM
                     {
                         ItemId = i.ItemId,
-                        ItemCode = i.ItemCode + " - " + i.ItemName,
-                        
+                        ItemCode = i.ItemCode + " - " + i.ItemName
                     }
-
                 )
                 .Distinct()
                 .OrderBy(x => x.ItemCode)

@@ -63,6 +63,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
         public async Task<List<Process>> GetAllProcessAsync()
             => (await _commonService.GetAllProcessAsync()).ToList();
 
+        public async Task<IEnumerable<Process>> GetAllProcessDetailsAsync()
+          => await _commonService.GetAllProcessDetailsAsync();
+
         public async Task<List<Machine>> GetAllMachineAsync()
             => await _commonService.GetAllMachineAsync();
         public async Task<List<CustomerVM>> GetCustomersAsync()

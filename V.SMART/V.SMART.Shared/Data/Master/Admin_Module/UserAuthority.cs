@@ -60,6 +60,11 @@ namespace V.SMART.Shared.Data.Master.Admin_Module
         public bool IsSalesPo { get; set; } = false;
         public string? IsSalesPoLevel { get; set; }
 
+
+        // ===== Material Issue Request  =====
+        public bool IsStockReq { get; set; } = false;
+        public string? IsStockReqLevel { get; set; }
+
         public string? CreatedBy { get; set; }
         public DateTime CreatedDate { get; set; } = DateTime.Now;
         public string? ModifiedBy { get; set; }

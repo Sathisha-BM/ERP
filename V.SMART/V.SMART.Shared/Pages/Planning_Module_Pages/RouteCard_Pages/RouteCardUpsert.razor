@@ -1099,12 +1099,51 @@ else
     {
         bool isChecked = (bool)e.Value;
         RouteCardVMs.MfgOrLab = isChecked;
+
+        // Selected Items
+        RouteCardVMs.CompItemId = null;
+        RouteCardVMs.AssyId = null;
+        RouteCardVMs.SubAssyId = null;
+        RouteCardVMs.SubAssyId2 = null;
+        RouteCardVMs.SubAssyId3 = null;
+
+        // Collections
+        RouteCardVMs.CompItemVMs = new();
+        RouteCardVMs.AssyItemVMs = new();
+        RouteCardVMs.SubAssyItemVMs = new();
+        RouteCardVMs.SubAssyItemVM2s = new();
+        RouteCardVMs.SubAssyItemVM3s = new();
+        RouteCardVMs.RouteCardSubVMs = new();
+
+        CustomerPendingPOs = new();
+        PendingRcRelease = new();
+        RouteCardVMs.SelectedCustomer = null;
     }
 
     private void OnLabourToggle(ChangeEventArgs e)
     {
         bool isChecked = (bool)e.Value;
         RouteCardVMs.MfgOrLab = !isChecked;
+
+        // Selected Items
+        RouteCardVMs.CompItemId = null;
+        RouteCardVMs.AssyId = null;
+        RouteCardVMs.SubAssyId = null;
+        RouteCardVMs.SubAssyId2 = null;
+        RouteCardVMs.SubAssyId3 = null;
+
+        // Collections
+        RouteCardVMs.CompItemVMs = new();
+        RouteCardVMs.AssyItemVMs = new();
+        RouteCardVMs.SubAssyItemVMs = new();
+        RouteCardVMs.SubAssyItemVM2s = new();
+        RouteCardVMs.SubAssyItemVM3s = new();
+        RouteCardVMs.RouteCardSubVMs = new();
+
+        CustomerPendingPOs = new();
+        PendingRcRelease = new();
+
+        RouteCardVMs.SelectedCustomer = null;
     }
 
     private async Task OnManualJObToggle(ChangeEventArgs e)
@@ -1587,6 +1626,17 @@ else
             {
                 await _js.ToastrError("Cannot save a RouteCard without valid items.");
                 return;
+            }
+
+            if(RouteCardVMs.IsManual)
+            {
+
+                if(RouteCardVMs.RcQty<=0)
+                {
+                    await _js.ToastrError("Please enter Valid RouteCard Quantity");
+                    return;
+                }
+      
             }
 
             foreach (var line in  RouteCardVMs.RouteCardSubVMs)
@@ -3005,7 +3055,7 @@ else
                 ModalTitle = "Do you want to revert the BOM allocation for this process?";
                 btnColor = "btn-warning";
                 btnText = "Yes, Revert BOM";
-                confirmation = "BOMRevert";
+                confirmation = "BOMAllocate";
                 showCancelReasonBox = false;
             }
 
@@ -3163,6 +3213,7 @@ else
                 await rcService.GetRouteCardSubsByRCIdAsync(RouteCardVMs.RCId);
 
             await ResetSlno();
+            await LoadExistingRouteCard(RCId.Value);
 
             string toastMessage = rowToBOM.IsBOM ? "BOM allocated successfully." : "BOM allocation reverted successfully.";
 

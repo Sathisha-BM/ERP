@@ -256,7 +256,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
 
                         PoLineIGSTRate = ps.RefPoSubId > 0 && ps.PurchPoSub != null
                                         ? ps.PurchPoSub.LineIGSTRate
-                                        : 0m
+                                        : 0m,
+                        ps.PurchaseSCN.Vendor
                     });
 
                 var result = await query.ToListAsync();
@@ -297,7 +298,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                     ["PoLineDiscountAmount"] = r.PoLineDiscountAmount,
                     ["PoLineCGSTRate"] = r.PoLineCGSTRate,
                     ["PoLineSGSTRate"] = r.PoLineSGSTRate,
-                    ["PoLineIGSTRate"] = r.PoLineIGSTRate
+                    ["PoLineIGSTRate"] = r.PoLineIGSTRate,
+                    ["Vendor"] = r.Vendor.VendorName,
                 }).ToList();
             }
             catch (Exception ex)

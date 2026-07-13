@@ -410,7 +410,7 @@ else
             await _js.InvokeVoidAsync("HideConfirmationModal");
             if (!isConfirm) return;
 
-            var exportData = Items.Select(x => new ItemVM
+            var exportData = Items.Select(x => new ItemExportVM
             {
                 ItemId = x.ItemId,
                 ItemCode = x.ItemCode,
@@ -589,62 +589,7 @@ else
         await _js.InvokeVoidAsync("ShowConfirmationModal");
     }
 
-    // private async Task SaveGridEdits(bool isConfirm)
-    // {
-    //     try
-    //     {
-    //         if (isConfirm)
-    //         {
-    //             foreach (var data in Items)
-    //             {
-    //                 if (data.ItemId <= 0)
-    //                     continue;
-
-    //                 float rate = (float)data.Rate;
-
-    //                 await _unitOfWork.ItemRepositories.UpdateRateByItemIdAsync(data.ItemId, rate);
-    //             }
-    //             foreach (var item in Items)
-    //             {
-    //                 var existing = await _unitOfWork.ItemRepositories.GetAsync(item.ItemId);
-    //                 if (existing != null)
-    //                 {
-    //                     Null-safe calculation
-
-    //                     decimal labourTime = item.LabourTimeMinutes;
-    //                     decimal labourRate = item.LabourPricePerHour;
-    //                     decimal total = Math.Round((labourTime / 60m) * labourRate, 2);
-
-    //                     Update existing entity (EF tracked)
-
-    //                     existing.LabourTimeMinutes = labourTime;
-    //                     existing.LabourPricePerHour = labourRate;
-    //                     existing.LabourPrice = total;
-
-    //                     Optional: update your UI model as well
-
-    //                     item.LabourPrice = total;
-
-    //                     await _unitOfWork.ItemRepositories.UpdateAsync(existing);
-    //                 }
-    //             }
-
-    //             await _unitOfWork.SaveAsync();
-
-    //             await _js.ToastrSuccess("All Items Labour Price updated successfully!");
-
-    //            await _js.ToastrSuccess("Rates updated successfully.");
-    //            _navigation.NavigateTo("/itemList");
-    //         }
-    //     }
-    //     catch (Exception ex)
-    //     {
-    //         await LoggingService.LogDeveloperError(ex, "Error in Item Rate Updation on SaveGridEdits event");
-    //         await _js.ToastrError("Error While Rate Update!..");
-
-    //     }
-    // }
-
+    
 
     private async Task SaveGridEdits(bool isConfirm)
     {
@@ -724,6 +669,17 @@ else
 
         }
     }
+
+    public class ItemExportVM
+    {
+        public int ItemId { get; set; }
+        public string ItemCode { get; set; } = string.Empty;
+        public string ItemName { get; set; } = string.Empty;
+        public decimal LabourTimeMinutes { get; set; }
+        public decimal LabourPricePerHour { get; set; }
+        public decimal LabourPrice { get; set; }
+
+    }
 }
 
-}
+

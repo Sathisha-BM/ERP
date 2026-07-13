@@ -23,7 +23,7 @@
         z-index: 1030; /* keeps above table */
     }
 
-    .table-responsive {
+    /* .table-responsive {
         max-height: 600px;
         overflow-y: auto;
     }
@@ -33,6 +33,20 @@
         top: 0;
         background: white;
         z-index: 10;
+    } */
+
+    .quickgrid-scroll {
+        max-height: 70vh; /* or 500px */
+        overflow-y: auto;
+        overflow-x: auto;
+    }
+
+    .quickgrid thead th {
+        position: sticky;
+        top: 0;
+        background: #fff;
+        z-index: 100;
+        border-bottom: 1px solid #dee2e6;
     }
 
 </style>
@@ -140,7 +154,7 @@ else
 
                 @if (SubConDcOutVMs.Any())
                 {
-                    <div class="table-responsive">
+                    <div class="table-responsive quickgrid-scroll">
 
                         <QuickGrid Items="@SubConDcOutVMs.AsQueryable()" Class="quickgrid table table-bordered text-wrap">
 

@@ -4,6 +4,7 @@ using DocumentFormat.OpenXml.VariantTypes;
 using DocumentFormat.OpenXml.Vml.Office;
 using Microsoft.EntityFrameworkCore;
 using MudBlazor;
+using OfficeOpenXml.Drawing.Slicer.Style;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -27,6 +28,7 @@ using V.SMART.Shared.ViewModels;
 using V.SMART.Shared.ViewModels.PlanningViewModel.RouteCardViewModel;
 using V.SMART.Shared.ViewModels.ProductionViewModel.ProductionLogViewModel;
 using V.SMART.Shared.ViewModels.ProductionViewModel.ProductionSCNAssyViewModel;
+
 
 
 
@@ -971,7 +973,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                     .Include(x => x.Process)
                     .Where(x => x.RCId == rcId && x.ProcessId == processId);
 
-                            var sql = query.ToQueryString();
+            var sql = query.ToQueryString();
 
             var data = await _unitOfWork.RouteCardSubs.GetQueryable()
                             .Include(x => x.RouteCard)
@@ -1007,18 +1009,18 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
             // ===================================================
             if (data.SeqNo == 1)
             {
-                stock = await GetAvailableStockByItemIdAsync(data.ItemIdOut.Value,issueStoreid);
+                stock = await GetAvailableStockByItemIdAsync(data.ItemIdOut.Value, issueStoreid);
             }
             else
             {
-                var sourceRcSubIds = await GetIssueSourceRCSubIdsAsync(data.RCId,data.SeqNo.Value,data.RCSubId);
+                var sourceRcSubIds = await GetIssueSourceRCSubIdsAsync(data.RCId, data.SeqNo.Value, data.RCSubId);
 
                 if (sourceRcSubIds.Any())
                 {
                     foreach (var rcSubId in sourceRcSubIds)
                     {
                         var availableStock =
-                            await GetAvailableStockByItemIdAndRcAndScreenAsync(data.ItemIdOut.Value,issueStoreid,rcSubId);
+                            await GetAvailableStockByItemIdAndRcAndScreenAsync(data.ItemIdOut.Value, issueStoreid, rcSubId);
 
                         stock += availableStock;
                     }
@@ -1061,7 +1063,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                 ItemInCode = data.IncomingItem?.ItemCode ?? string.Empty,
 
                 InputQty = qtyIn,
-               
+
                 CycleTime = data.CycleTime,
                 SettingTime = data.SettingTime,
 
@@ -1078,7 +1080,6 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
 
             };
         }
-
 
         private async Task<List<int>> GetRCSubIdsBySeqNoAsync(int seqNo,int rcId,int currentRcSubId)
         {
@@ -1104,7 +1105,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
 
                 if (data.SeqNo.Value == 1)
                 {
-                    return (data.RouteCard?.RcQty ?? 0) - usedQty;
+                    return (data.RouteCard?.RcQty ?? 0) - usedQty;    
                 }
 
                 int? prevSeqNo =
@@ -1120,9 +1121,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                         data.RCId,
                         prevSeqNo.Value);
 
-                decimal qtyIn = prevMinNextQty - usedQty;
+                    decimal qtyIn = prevMinNextQty - usedQty; 
 
-                return qtyIn < 0 ? 0 : qtyIn;
+                    return qtyIn < 0 ? 0 : qtyIn;
             }
             catch (Exception ex)
             {
@@ -1218,7 +1219,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
 
 
         public async Task<ProductionLogVM> UpsertproductionLogAsync(
-            ProductionLogVM prodLogVM, int screenCode)
+             ProductionLogVM prodLogVM, int screenCode)
         {
             if (prodLogVM == null)
                 throw new ArgumentNullException(nameof(prodLogVM));
@@ -1449,7 +1450,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                                 throw new InvalidOperationException($"Insufficient RC stock after return adjustment. Remaining Qty: {remainingIssueQty}");
                         }
 
-                            
+
                     }
 
                     changes.AppendLine("Production Log Updated.");
@@ -1476,7 +1477,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
             catch (Exception ex)
             {
                 await transaction.RollbackAsync();
-                await _logs.LogDeveloperError(ex,$"Failed to upsert Production Log: {prodLogVM.LogNo}");
+                await _logs.LogDeveloperError(ex, $"Failed to upsert Production Log: {prodLogVM.LogNo}");
                 throw new InvalidOperationException("Failed to save Production Log. Please try again.");
             }
         }
@@ -1512,7 +1513,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                 routeCardProcess.IssuedQty = Math.Max(0, routeCardProcess.IssuedQty - entity.ReturnQty);
                 routeCardProcess.BalQty += entity.ReturnQty;
             }
-
+            
             // -------------------------------
             // Process Status Update
             // -------------------------------
@@ -1615,13 +1616,12 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                 // =========================
                 // STATUS DECISION
                 // =========================
-
+             
                 // Completed
                 if (usedQty == compareQty && compareQty > 0 && balQty == 0)
                     return 3;
-
-                // Partially Completed
-                if ((rejQty > 0 || rewQty > 0) && balQty >0 )
+               // Partially Completed
+                if ((rejQty > 0 || rewQty > 0) && balQty > 0)
                     return 2;
 
                 // In Progress

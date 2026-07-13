@@ -1201,6 +1201,21 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService
                 return Enumerable.Empty<Store>();
             }
         }
+        public async Task<IEnumerable<Process>> GetAllProcessDetailsAsync()
+        {
+            try
+            {
+                var processList = await _unitOfWork.Processes.GetQueryable().ToListAsync();
+
+                return processList;
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, "Error in LoadAllProcessAsync()");
+                return Enumerable.Empty<Process>();
+            }
+        }
+
 
 
         public async Task<List<(int StoreId, string StoreName)>> GetAllStoreNameAndIdAsync()

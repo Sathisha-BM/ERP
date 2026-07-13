@@ -101,6 +101,8 @@ namespace V.SMART.Shared.Data.Planning.ComponentRouteCard
 
         public bool IsFinalProcess { get; set; }
 
+        public bool IsReworkProcess { get; set; } = false;
+
         // Process Status
         public byte ProcessStatus { get; set; }
         // 0 = Pending

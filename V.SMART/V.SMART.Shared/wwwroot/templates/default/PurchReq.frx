@@ -1,7 +1,7 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<Report ScriptLanguage="CSharp" DoublePass="true" ReportInfo.Created="01/12/2026 17:47:30" ReportInfo.Modified="03/25/2026 09:28:32" ReportInfo.CreatorVersion="2026.1.3.0">
+<Report ScriptLanguage="CSharp" DoublePass="true" ReportInfo.Created="01/12/2026 17:47:30" ReportInfo.Modified="07/11/2026 10:51:03" ReportInfo.CreatorVersion="2026.2.1.0">
   <Dictionary>
-    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlqM7gJFg/iaLrqMhRfGy5lGrZVW13oJcVh8BYVSzrCl9GeH+UrZcyalamiu885EJxmWt2EM5tN/CJm8b7u33uDmNvAJAGE43o5/uK7q66FpnGYB1cDjuAQ9ZUtjp18zl4zXben7zTQPRYwT4ufk5iPeeoszNS2Wkvcp4qlqpFNjN2eAbZrA4FOgYqVjG8Quw6e0Ppt/qA4+XOB88o+M3iuOA==">
+    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlqM7gJFg/iaLrqMhRfGy5lGrZVW13oJcVh8BYVSzrCl9GeH+UrZcyalamiu885EJxmWt2EM5tN/CJm8b7u33uDmNvAJAGE43o5/uK7q66FpnGYB1cDjuAQ9ZUtjp18zl4zXben7zTQPRYwT4ufk5iPeeoszNS2Wkvcp4qlqpFNjN2eAbZrA4FOgYqVjG8Quw6edgTzA5N7nmmrZthrj2T/+w==">
       <ProcedureDataSource Name="Sp_Print_CompanyDetails" DataType="System.Int32" Enabled="true" TableName="Sp_Print_CompanyDetails" SelectCommand="Sp_Print_CompanyDetails">
         <Column Name="CompanyName" DataType="System.String"/>
         <Column Name="IndustryType" DataType="System.String"/>
@@ -108,7 +108,6 @@
       <TextObject Name="Text2" Left="191.85" Top="2.89" Width="342.09" Height="22.68" Text="Purchase Requisition/Indent" HorzAlign="Center" VertAlign="Center" Font="Calibri, 18pt, style=Bold"/>
       <ChildBand Name="Child2" Top="167.76" Width="718.2" Height="114.73">
         <TextObject Name="Text5" Left="2.01" Top="1.02" Width="72.93" Height="18.9" Text="Customer" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 11pt, style=Bold"/>
-        <TextObject Name="txtCustName" Left="99.25" Top="1.02" Width="248.95" Height="18.9" Text="[Sp_Print_MaterialReq.CustName]" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 11pt"/>
         <TextObject Name="txtDeportment" Left="471.19" Top="27.34" Width="244.71" Height="18.9" Text="[Sp_Print_MaterialReq.Department]" Padding="0, 0, 0, 0" Font="Calibri, 11pt"/>
         <TextObject Name="Text32" Left="351.89" Top="26.34" Width="93.94" Height="18.9" Text="Department" Padding="0, 0, 0, 0" Font="Calibri, 11pt, style=Bold"/>
         <TextObject Name="Text59" Left="2.24" Top="43.92" Width="73.25" Height="18.9" Text="PR No" Padding="0, 0, 0, 0" Font="Calibri, 11pt, style=Bold"/>

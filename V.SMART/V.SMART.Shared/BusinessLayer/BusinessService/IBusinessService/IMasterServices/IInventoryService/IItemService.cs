@@ -74,6 +74,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterS
 
         Task<byte[]> GetDrawingPath(int itemId);
 
+        Task<IEnumerable<Process>> GetAllProcessDetailsAsync();
+
     }
 
 }

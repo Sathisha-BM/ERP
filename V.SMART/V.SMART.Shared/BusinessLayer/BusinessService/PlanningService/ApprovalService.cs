@@ -50,6 +50,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
                     "purchasescn" => await GetPendingPurchaseSCNApprovalsAsync(currentLevel),
                     "sales po" => await GetPendingSalesPoApprovalsAsync(currentLevel),
                     "sales quotation" => await GetPendingSalesQuotationApprovalsAsync(currentLevel),
+                    "stock issue request" => await GetPendingStockissueReqApprovalsAsync(currentLevel),
 
                     _ => new List<ApprovalVM>()
                 };
@@ -60,7 +61,38 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
                 return new List<ApprovalVM>();
             }
         }
+        private async Task<List<ApprovalVM>> GetPendingStockissueReqApprovalsAsync(int level)
+        {
+            try
+            {
+                var query = _unitOfWork.StockRequestIssues.GetQueryable()
 
+                    .Where(l => l.IsAuthorized == false && l.IsRejected == false && !l.ReqTally);
+                query = level switch
+                {
+                    1 => query.Where(l => !l.IsLevel1),
+                    2 => query.Where(l => l.IsLevel1 && !l.IsLevel2),
+                    3 => query.Where(l => l.IsLevel1 && l.IsLevel2 && !l.IsLevel3),
+                    _ => query
+                };
+
+                var list = await query.AsNoTracking().ToListAsync();
+                return list.Select(l => new ApprovalVM
+                {
+                    ID = l.RequestId,
+                    DocNo = l.RequestNo,
+                    DocDate = l.RequestDate,
+                    NoOfItems = l.NoOfItems ?? 0,
+                    RequestedBy = l.CreatedBy,
+                    status = l.IsAuthorized ? "Approved" : "Pending"
+                }).ToList();
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, "Error while GetPendingStockissueReqApprovalsAsync()");
+                return new List<ApprovalVM>();
+            }
+        }
         private async Task<List<ApprovalVM>> GetPendingPurchaseSCNApprovalsAsync(int level)
         {
             try
@@ -290,6 +322,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
                     "purchasescn" => await ApprovePurchaseSCNAsync(record.ID, currentLevel, maxAllowedLevel, userName),
                     "sales po" => await ApproveSalesPoAsync(record.ID, currentLevel, maxAllowedLevel, userName),
                     "sales quotation" => await ApproveSalesQuoteAsync(record.ID, currentLevel, maxAllowedLevel, userName),
+                    "stock issue request" => await ApproveStockRequestAsync(record.ID, currentLevel, maxAllowedLevel, userName),
+
                     _ => false
                 };
 
@@ -311,7 +345,40 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
                 return false;
             }
         }
+        private async Task<bool> ApproveStockRequestAsync(int id, int currentLevel, int maxLevel, string userName)
+        {
+            try
+            {
+                var salesquote = await _unitOfWork.StockRequestIssues.GetQueryable().Where(i => i.RequestId == id).FirstOrDefaultAsync();
+                if (salesquote == null) return false;
 
+                switch (currentLevel)
+                {
+                    case 1: salesquote.IsLevel1 = true; salesquote.Level1Sign = userName; break;
+                    case 2: salesquote.IsLevel2 = true; salesquote.Level2Sign = userName; break;
+                    case 3: salesquote.IsLevel3 = true; salesquote.Level3Sign = userName; break;
+                }
+
+                if (currentLevel == maxLevel)
+                {
+                    salesquote.IsAuthorized = true;
+                    salesquote.LastApproved = userName;
+                    salesquote.ApprovedDate = DateTime.Now;
+
+                    salesquote.IsRejected = false;
+                    salesquote.RejectReason = string.Empty;
+                }
+
+                await _unitOfWork.StockRequestIssues.UpdateAsync(salesquote);
+                await _unitOfWork.SaveAsync();
+                return true;
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, "Error in ApproveIndentAsync");
+                return false;
+            }
+        }
         private async Task<bool> ApprovePurchaseSCNAsync(int id, int currentLevel, int maxLevel, string userName)
         {
             try
@@ -536,6 +603,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
                     "purchasescn" => await RejectPurchaseSCNAsync(record.ID, reason, userName),
                     "sales po" => await RejectSalesPoAsync(record.ID, reason, userName),
                     "sales quotation" => await RejectSalesQuoteAsync(record.ID, reason, userName),
+                    "Stock Issue Request" => await RejectStockIssueReqAsync(record.ID, reason, userName),
                     _ => false
                 };
 
@@ -554,6 +622,28 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
             {
                 await transaction.RollbackAsync();
                 await _loggingService.LogDeveloperError(ex, "Error in RejectAsync");
+                return false;
+            }
+        }
+        private async Task<bool> RejectStockIssueReqAsync(int id, string reason, string userName)
+        {
+            try
+            {
+                var salespo = await _unitOfWork.StockRequestIssues.FirstOrDefaultAsync(i => i.RequestId == id);
+                if (salespo == null) return false;
+
+                salespo.IsRejected = true;
+                salespo.RejectReason = reason;
+                salespo.ApprovedBy = userName;
+                salespo.ApprovalDate = DateTime.Now;
+
+                await _unitOfWork.StockRequestIssues.UpdateAsync(salespo);
+                await _unitOfWork.SaveAsync();
+                return true;
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, "Error in RejectSalesPoAsync");
                 return false;
             }
         }
@@ -821,6 +911,18 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
                        .Select(u =>
                        {
                            int.TryParse(u.IsSalesPoLevel.Replace("Level", ""), out int lvl);
+                           return lvl;
+                       })
+                       .DefaultIfEmpty(0)
+                       .Max(),
+
+
+                    "stock issue request" => query
+                       .Where(u => !string.IsNullOrEmpty(u.IsStockReqLevel) && u.IsStockReqLevel.StartsWith("Level"))
+                       .AsEnumerable()
+                       .Select(u =>
+                       {
+                           int.TryParse(u.IsStockReqLevel.Replace("Level", ""), out int lvl);
                            return lvl;
                        })
                        .DefaultIfEmpty(0)

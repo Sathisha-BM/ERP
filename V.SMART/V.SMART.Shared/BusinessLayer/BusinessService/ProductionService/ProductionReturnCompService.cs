@@ -1,4 +1,5 @@
 ﻿using AutoMapper;
+using DocumentFormat.OpenXml.Bibliography;
 using DocumentFormat.OpenXml.Vml.Office;
 
 using Microsoft.EntityFrameworkCore;
@@ -728,6 +729,16 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                 if (grn.Cancel || grn.ShortClose)
                     return (false, "Cannot delete this Production Return as it is Cancelled or Short-Closed.");
 
+                var RcSubIds = grn.ProductionReturnCompSubs
+                    .Select(es => es.RefRcSubId)
+                    .ToList();
+
+                bool hasRC = await _unitOfWork.RouteCardSubs
+                             .GetQueryable()
+                             .AnyAsync(qs => RcSubIds.Contains(qs.RCSubId));
+                if (hasRC)
+                    return (false, "Cannot delete this Production Return as a RouteCard exists.");
+
                 var GRNSubIds = await _unitOfWork.ProductionReturnCompSubs
                                .GetQueryable()
                                .Where(s => s.ReturnId == returnId)
@@ -1113,7 +1124,17 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                             isSameItem = await CheckIsSameAsOutItemByPoSubId(sub.RefPoSubId.Value);
                         }
 
-                        if ((grn.IsManual || isSameItem) && sub.RefIssueSubId.GetValueOrDefault() > 0 && sub.TransType == "In")
+                        
+
+                        bool grnexit = false;
+
+                        if(sub.RefIssueSubId.HasValue)
+                        {
+                            grnexit = await CheckLabourGrnExist(sub.RefIssueSubId.Value);
+                        }
+                       
+
+                        if ((grn.IsManual || isSameItem || grnexit) && sub.RefIssueSubId.GetValueOrDefault() > 0 && sub.TransType == "In")
                         {
                             await AdjustProductionCompIssueItemBalanceAsync(
                                sub.RefIssueSubId.Value,
@@ -1194,73 +1215,32 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                 await _logs.LogDeveloperError(ex, $"Failed to delete Production Return ID: {returnId}");
                 throw;
             }
-            //try
-            //{
-            //    var productionReturnComp = await _unitOfWork.ProductionReturnComps
-            //        .GetQueryable()
-            //        .Include(e => e.ProductionReturnCompSubs)
-            //        .FirstOrDefaultAsync(e => e.ReturnId == returnId);
 
-            //    if (productionReturnComp == null)
-            //        return false;
+        }
+        public async Task<bool> CheckLabourGrnExist(int? refIssueSubId)
+        {
+            try
+            {
+                if (!refIssueSubId.HasValue || refIssueSubId == 0)
+                    return false;
 
-            //    var changes = new StringBuilder();
+                var compIssueSub = await _unitOfWork.ProductionIssueCompSubs
+                    .GetQueryable()
+                    .FirstOrDefaultAsync(p => p.IssueSubId == refIssueSubId);
 
-            //    foreach (var sub in productionReturnComp.ProductionReturnCompSubs)
-            //    {
-            //        if (!productionReturnComp.Return && !productionReturnComp.Rejection)
-            //        {
-            //            if (sub.ReturnSubId > 0)
-            //            {
-            //                await RollbackTracksAddIssueQtyAsync(sub.ReturnSubId);
-            //            }
+                if (compIssueSub == null)
+                    return false;
 
-            //            if (sub.RefRcSubId.GetValueOrDefault()>0)
-            //            {
-            //                await AdjustRcBalanceAsync(sub.RefRcSubId.GetValueOrDefault(), sub.Qty ?? 0, 0, "Production Return comp Delete");
-            //            }
+                var isExist = await _unitOfWork.LabourGRNSubs
+                    .GetQueryable()
+                    .AnyAsync(x => x.GRNSubId == compIssueSub.RefGRNSubId);
 
-            //            //await AdjustJobOrderBalanceAsync(sub.RefJobOrderId, sub.QtyReturned ?? 0, 0, "Production Return Assy Delete");
-            //        }
-            //        else
-            //        {
-
-            //            //await AdjustProductionAssyIssueItemBalanceAsync(sub.RefIssueSubId, sub.QtyReturned ?? 0, 0, "Production Return Assy Delete");
-
-            //            //await AdjustMfgPoSubItemBalanceAsync(sub.RefJobOrderId.Value, sub.ItemId.Value, sub.QtyReturned ?? 0, 0, "Production Return Assy Delete");
-            //        }
-            //        await DeleteStockAddAsync(sub.ReturnSubId, sub.ItemId.Value, screenCode, productionReturnComp.ReturnNo);
-
-            //        if (sub.RefPoSubId > 0)
-            //        {
-            //            await AdjustMfgPoSubItemBalanceAsync(sub.RefPoSubId.Value, sub.ItemId.Value, 0, sub.Qty ?? 0, "Production return Component deletion.");
-            //        }
-
-            //    }
-
-
-            //    var ProductionReturnComp = await _unitOfWork.ProductionReturnComps.GetAsync(returnId);
-            //    await _unitOfWork.ProductionReturnComps.DeleteAsync(ProductionReturnComp);
-
-            //    await _unitOfWork.SaveAsync();
-            //    await transaction.CommitAsync();
-
-            //    await _logs.LogUserAction(UserName: await _currentUserService.GetUsernameAsync(),
-            //        Machine: _currentUserService.MachineName,
-            //        IP_Address: _currentUserService.IpAddress,
-            //        screen: "Production Return Component",
-            //        action: $"Deleted Return no: {productionReturnComp.ReturnNo}",
-            //        additionalInfo: $"Return Id: {productionReturnComp.ReturnId}\n{changes}"
-            //    );
-
-            //    return true;
-            //}
-            //catch (Exception ex)
-            //{
-            //    await transaction.RollbackAsync();
-            //    await _logs.LogDeveloperError(ex, $"Failed to delete Production Return Assy: {returnId}");
-            //    throw;
-            //}
+                return isExist;
+            }
+            catch (Exception)
+            {
+                return false;
+            }
         }
 
 
@@ -4800,7 +4780,6 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                 throw new Exception("Error checking Production Return delete eligibility", ex);
             }
         }
-
         public async Task UpdatedCancelStatusAndAddOrRevertQtyPoWiseAync(ProductionReturnCompVM dcVM, int screenCode)
         {
             using var transaction = await _unitOfWork.BeginTransactionAsync();
@@ -4880,7 +4859,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
 
                             if (sub.RefPoSubId.GetValueOrDefault() > 0)
                             {
-                                await AdjustMfgPoSubItemBalanceAsync(sub.RefPoSubId.Value,sub.ItemId.Value, sub.Qty ?? 0, 0, "Subcontract GRN Delete");
+                                await AdjustMfgPoSubItemBalanceAsync(sub.RefPoSubId.Value, sub.ItemId.Value, sub.Qty ?? 0, 0, "Subcontract GRN Delete");
                             }
                         }
                         await DeleteStockAddAsync(sub.ReturnSubId, sub.ItemId.Value, screenCode, existingDC.ReturnNo);
@@ -4961,7 +4940,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                         }
                         else
                         {
-                           
+
 
                             if (sub.RefRcSubId.HasValue && sub.RefRcSubId > 0)
                             {
@@ -5004,6 +4983,210 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                 throw new InvalidOperationException("Failed to update cancel/revert status. Please contact support.");
             }
         }
+
+        //public async Task UpdatedCancelStatusAndAddOrRevertQtyPoWiseAync(ProductionReturnCompVM dcVM, int screenCode)
+        //{
+        //    using var transaction = await _unitOfWork.BeginTransactionAsync();
+        //    try
+        //    {
+        //        var now = DateTime.Now;
+        //        var currentUser = await _currentUserService.GetUsernameAsync();
+        //        bool PoWiseDcOut = await IsPOWiseProductionDcOutEnabledAsync();
+        //        var existingDC = await _unitOfWork.ProductionReturnComps.GetAsync(dcVM.ReturnId);
+        //        if (existingDC == null)
+        //            throw new InvalidOperationException("Production GRN not found.");
+
+        //        var subs = await _unitOfWork.ProductionReturnCompSubs
+        //            .GetQueryable()
+        //            .Include(s => s.Item)
+        //            .Where(s => s.ReturnId == dcVM.ReturnId)
+        //            .ToListAsync();
+
+        //        if (!dcVM.Cancel)
+        //        {
+        //            foreach (var sub in subs)
+        //            {
+        //                await ValidateProductionReturnBalanceBeforeRevertAsync(sub, dcVM);
+
+        //            }
+        //        }
+
+        //        existingDC.Cancel = dcVM.Cancel;
+        //        existingDC.CancelReason = dcVM.CancelReason;
+        //        await _unitOfWork.ProductionReturnComps.UpdateAsync(existingDC);
+        //        await _unitOfWork.SaveAsync();
+
+        //        foreach (var sub in subs)
+        //        {
+
+        //            decimal newAcceptedQty, oldAcceptedQty = 0;
+        //            bool rejRetrack = false;
+
+        //            if (existingDC.Cancel)
+        //            {
+
+        //                if (sub.ReturnSubId > 0)
+        //                    await RollbackTracksAddIssueQtyAsync(sub.ReturnSubId);
+
+
+        //                if (sub.RefRcSubId.GetValueOrDefault() > 0 && sub.TransType == "In")
+        //                {
+        //                    await AdjustRcBalanceAsync(sub.RefRcSubId, sub.Qty ?? 0, 0, "SubContract GRN Delete");
+
+        //                    var issueIds = await GetIssueIdsByRcSubIdAsync(sub.RefRcSubId ?? 0);
+
+        //                    var issueSubs = await _unitOfWork.SubConDCOutSubs
+        //                                       .GetQueryable()
+        //                                       .Where(x => issueIds.Contains(x.DcId)
+        //                                          && x.TransType == "In")
+        //                                       .OrderBy(x => x.DcSubId)
+        //                                       .ToListAsync();
+
+        //                    if (issueSubs.Any())
+        //                    {
+        //                        foreach (var Grnsub in issueSubs)
+        //                        {
+        //                            await AdjustProductionCompIssueItemBalanceAsync(Grnsub.DcSubId, sub.Qty ?? 0, 0, "SubContract GRN Create");
+        //                        }
+
+        //                    }
+
+        //                }
+
+        //                if (sub.TransType == "In" && sub.RefIssueSubId.GetValueOrDefault() > 0 && !PoWiseDcOut)
+        //                {
+        //                    await AdjustProductionCompIssueItemBalanceAsync(sub.RefIssueSubId.Value, sub.Qty ?? 0, 0, "SubContract GRN Delete");
+        //                }
+
+        //                if (PoWiseDcOut)
+        //                {
+
+        //                    if (sub.RefPoSubId.GetValueOrDefault() > 0)
+        //                    {
+        //                        await AdjustMfgPoSubItemBalanceAsync(sub.RefPoSubId.Value,sub.ItemId.Value, sub.Qty ?? 0, 0, "Subcontract GRN Delete");
+        //                    }
+        //                }
+        //                await DeleteStockAddAsync(sub.ReturnSubId, sub.ItemId.Value, screenCode, existingDC.ReturnNo);
+
+        //            }
+        //            else
+        //            {
+        //                if (!existingDC.Rejection && !existingDC.Return)
+        //                {
+
+        //                    if (sub.RefRcSubId.GetValueOrDefault() > 0)
+        //                    {
+        //                        await CreateTracksForRouteCardSubsAndReduceIssueAndUpdateIssueTallyAsync(sub.ReturnSubId, sub.RefRcSubId.Value,
+        //                            sub.ItemId.Value, sub.Qty.GetValueOrDefault(), screenCode, currentUser, now);
+
+        //                        await UpsertRCSubWipIssuedQtyAsync(sub.RefRcSubId, 0, sub.Qty ?? 0, "Production return Component Create");
+
+
+        //                        var issueIds = await GetIssueIdsByRcSubIdAsync(sub.RefRcSubId ?? 0);
+
+        //                        var issueSubs = await _unitOfWork.ProductionIssueCompSubs
+        //                                           .GetQueryable()
+        //                                           .Where(x => issueIds.Contains(x.IssueId.Value) &&
+        //                                               (x.BalQty ?? 0) > 0
+        //                                               && x.TransType == "In")
+        //                                           .OrderBy(x => x.IssueSubId)
+        //                                           .ToListAsync();
+
+        //                        if (issueSubs.Any())
+        //                        {
+        //                            foreach (var Grnsub in issueSubs)
+        //                            {
+        //                                await AdjustProductionCompIssueItemBalanceAsync(Grnsub.IssueSubId, 0, sub.Qty ?? 0, "Production Return Create");
+        //                            }
+
+        //                        }
+
+        //                        if (sub.TransType == "In" && sub.RefIssueSubId > 0)
+        //                        {
+        //                            await AdjustProductionCompIssueItemBalanceAsync(sub.RefIssueSubId.Value, 0, sub.Qty ?? 0, "Production Return Create");
+        //                        }
+        //                    }
+        //                    else if (sub.TransType == "In" && sub.RefIssueSubId.GetValueOrDefault() > 0 && !PoWiseDcOut)
+        //                    {
+        //                        await CreateTracksForSubsAndReduceIssueAndUpdateIssueTallyAsync(sub.ReturnSubId, sub.RefIssueSubId.Value,
+        //                            sub.ItemId.Value, sub.Qty.GetValueOrDefault(), screenCode, currentUser, now, existingDC.IsManual, dcVM.ProductionReturnCompSubVMs, sub?.RefPoSubId);
+
+        //                        await AdjustProductionCompIssueItemBalanceAsync(sub.RefIssueSubId, 0, sub.Qty ?? 0, "Production return Component Create");
+        //                    }
+
+        //                    if (PoWiseDcOut)
+        //                    {
+        //                        if (sub.TransType == "In" && sub.RefRcSubId == null)
+        //                        {
+        //                            if (!existingDC.IsManual)
+        //                            {
+        //                                await CreateTracksForSubsAndReduceIssueAndUpdateIssueTallyPoWiseAsync(sub.ReturnSubId, sub.RefPoSubId ?? 0,
+        //                                  sub.ItemId ?? 0, sub.Qty ?? 0, screenCode, currentUser, now, sub.RefIssueSubId ?? 0);
+        //                            }
+        //                            else if (existingDC.IsManual)
+        //                            {
+        //                                await CreateTrackAndReduceIssueAndUpadteIssueTallyManualAsync(sub.ReturnSubId, sub.ItemId.Value, sub.Qty.Value, currentUser, now, dcVM.ProductionReturnCompSubVMs, existingDC.Return);
+
+        //                                if (sub.RefIssueSubId.GetValueOrDefault() > 0 && existingDC.IsWithoutPoDc)
+        //                                {
+        //                                    await AdjustProductionCompIssueItemBalanceAsync(sub.RefIssueSubId.Value, 0, sub.Qty ?? 0, "SubContract GRN Create");
+        //                                }
+        //                            }
+
+        //                        }
+
+        //                        if (sub.RefPoSubId.GetValueOrDefault() > 0)
+        //                        {
+        //                            await AdjustMfgPoSubItemBalanceAsync(sub.RefPoSubId.Value, sub.ItemId.Value, sub.Qty ?? 0, 0, "Production return Component Create");
+        //                        }
+
+        //                    }
+        //                }
+        //                else
+        //                {
+                           
+
+        //                    if (sub.RefRcSubId.HasValue && sub.RefRcSubId > 0)
+        //                    {
+        //                        await RevertRCSubIssuedToBalQtyAsync(sub.RefRcSubId, 0, sub.Qty ?? 0, "SubContract GRN Return/Rejection");
+        //                    }
+
+        //                    if (sub.TransType == "In")
+        //                    {
+
+        //                        if (existingDC.IsManual)
+        //                        {
+        //                            await CreateTrackAndReduceIssueAndUpadteIssueTallyManualAsync(sub.ReturnSubId, sub.ItemId.Value, sub.Qty.Value, currentUser, now, dcVM.ProductionReturnCompSubVMs, existingDC.Return);
+        //                        }
+
+        //                    }
+
+        //                }
+
+        //                if (sub.TransType == "In")
+        //                {
+        //                    await _stockManagerService.AddOrUpdateStockAsync(sub.ItemId.Value, existingDC.AddStoreId.Value, sub.Qty.GetValueOrDefault(),
+        //                        sub.UnitPrice, null, screenCode, sub.ReturnSubId, existingDC.ReturnNo, existingDC.ReturnDate, null, sub.RefRcSubId);
+        //                }
+
+        //            }
+        //        }
+
+        //        await transaction.CommitAsync();
+        //    }
+        //    catch (InvalidOperationException ex)
+        //    {
+        //        await transaction.RollbackAsync();
+        //        await _logs.LogDeveloperError(ex, "[UpdatedCancelStatusAndAddOrRevertQty] Validation issue");
+        //        throw;
+        //    }
+        //    catch (Exception ex)
+        //    {
+        //        await transaction.RollbackAsync();
+        //        await _logs.LogDeveloperError(ex, "[UpdatedCancelStatusAndAddOrRevertQty] Unexpected error");
+        //        throw new InvalidOperationException("Failed to update cancel/revert status. Please contact support.");
+        //    }
+        //}
         public async Task ValidateProductionReturnBalanceBeforeRevertAsync(ProductionReturnCompSub sub, ProductionReturnCompVM ProductionReturnCompVMs)
         {
             try
@@ -5094,6 +5277,213 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                 await transaction.RollbackAsync();
                 await _logs.LogDeveloperError(ex, "[UpsertProductionReturnShortCloseAsync] Unexpected error");
 
+            }
+        }
+        public async Task<List<ProductionReturnCompSub>> GetProductionReturnByReturnidAsync(int ReturnId)
+        {
+            try
+            {
+                var subs = await _unitOfWork.ProductionReturnCompSubs
+                    .GetQueryable()
+                    .Include(s => s.Item)
+                    .Where(s => s.ReturnId == ReturnId)
+                    .OrderBy(s => s.SlNo)
+                    .ToListAsync();
+
+                return subs;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error fetching GetProductionReturnByReturnidAsync items for ReturnId: {ReturnId}");
+                throw new InvalidOperationException("Failed to retrieve SGetProductionReturnByReturnidAsync. Please try again.");
+            }
+        }
+
+        public async Task ValidateProductionIssueBalanceBeforeRevertAsync(ProductionReturnCompSub sub, ProductionReturnCompVM ProductionReturnCompVMs)
+        {
+            try
+            {
+                bool PoWiseDcOut = await IsPOWiseProductionDcOutEnabledAsync();
+                if (sub.RefIssueSubId.GetValueOrDefault() > 0)
+                {
+                    var entity = await _unitOfWork.ProductionIssueCompSubs.GetAsync(sub.RefIssueSubId ?? 0);
+                    if (entity == null)
+                        throw new InvalidOperationException($"Production Component Issue not found for RefIssueSubId: {sub.RefIssueSubId}");
+
+                    if (entity.BalQty < sub.Qty)
+                    {
+                        throw new InvalidOperationException(
+                            $"Cannot revert because Production Component Issues balance ({entity.BalQty}) is less than required quantity ({sub.Qty})."
+                        );
+                    }
+                }
+                if (!ProductionReturnCompVMs.Return)
+                {
+                    if (sub.RefIssueSubId.GetValueOrDefault() > 0 && ProductionReturnCompVMs.IsWithoutPoDc)
+                    {
+                        var entity = await _unitOfWork.ProductionIssueCompSubs.GetAsync(sub.RefIssueSubId ?? 0);
+                        if (entity == null)
+                            throw new InvalidOperationException($"Production issues not found for RefDcSunId: {sub.RefIssueSubId}");
+
+                        if (entity.BalQty < sub.Qty)
+                        {
+                            throw new InvalidOperationException(
+                                $"Cannot revert because Production Issue balance ({entity.BalQty}) is less than required quantity ({sub.Qty})."
+                            );
+                        }
+                    }
+                    if (PoWiseDcOut)
+                    {
+                        if (sub.RefPoSubId.GetValueOrDefault() > 0)
+                        {
+                            var entity = await _unitOfWork.PurchPoSubs.GetAsync(sub.RefPoSubId ?? 0);
+
+                            if (entity == null)
+                                throw new InvalidOperationException($"sales PurchPo not found for RefPoSubId: {sub.RefPoSubId}");
+
+                            if (entity.BalQty < sub.Qty)
+                            {
+                                throw new InvalidOperationException(
+                                    $"Cannot revert because sales order balance ({entity.BalQty}) is less than required quantity ({sub.Qty})."
+                                );
+                            }
+                        }
+                    }
+                }
+
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error fetching ValidateProductionIssueBalanceBeforeRevertAsync detail for ProductionReturn Id: {ProductionReturnCompVMs.ReturnId}");
+                throw new InvalidOperationException("Failed to retrieve ValidateProductionIssueBalanceBeforeRevertAsync details.");
+            }
+
+
+        }
+
+        public async Task<bool> DeleteByProductionReturnSubIdAsync(int returnSubId, int screenCode)
+        {
+            await using var transaction = await _unitOfWork.BeginTransactionAsync();
+
+            try
+
+            {
+                bool IsPoWise = await IsPOWiseProductionDcOutEnabledAsync();
+
+                var PriductionGrns = await _unitOfWork.ProductionReturnComps
+                    .GetQueryable()
+                    .Include(e => e.ProductionReturnCompSubs)
+                    .Where(e => e.ProductionReturnCompSubs
+                        .Any(s => s.ReturnSubId == returnSubId))
+                    .FirstOrDefaultAsync();
+
+                if (PriductionGrns == null)
+                    return false;
+
+                var subItem = PriductionGrns.ProductionReturnCompSubs
+                    .FirstOrDefault(s => s.ReturnSubId == returnSubId);
+
+                if (subItem == null)
+                    return false;
+
+                if (subItem.ReturnSubId > 0)
+                    await RollbackTracksAddIssueQtyAsync(subItem.ReturnSubId);
+
+
+
+                if (!PriductionGrns.Rejection && !PriductionGrns.Return)
+                {
+                    bool isSameItem = false;
+
+                    if (subItem.RefPoSubId.HasValue)
+                    {
+                        isSameItem = await CheckIsSameAsOutItemByPoSubId(subItem.RefPoSubId.Value);
+                    }
+
+                    bool grnexit = false;
+
+                    if (subItem.RefIssueSubId.HasValue)
+                    {
+                        grnexit = await CheckLabourGrnExist(subItem.RefIssueSubId.Value);
+                    }
+
+
+                    if ((PriductionGrns.IsManual || isSameItem || grnexit) && subItem.RefIssueSubId.GetValueOrDefault() > 0 && subItem.TransType == "In")
+                    {
+                        await AdjustProductionCompIssueItemBalanceAsync(
+                           subItem.RefIssueSubId.Value,
+                           subItem.Qty ?? 0,
+                           0,
+                           "Production Return Delete"
+                       );
+                    }
+                }
+                if (subItem.RefRcSubId.HasValue && subItem.RefRcSubId > 0 && subItem.TransType == "In")
+                {
+
+                    await AdjustRcBalanceAsync(subItem.RefRcSubId, subItem.Qty ?? 0, 0, "Production Return Deleted");
+                    var issueIds = await GetIssueIdsByRcSubIdAsync(subItem.RefRcSubId ?? 0);
+
+                    var issueSubs = await _unitOfWork.ProductionIssueCompSubs
+                                       .GetQueryable()
+                                       .Where(x => issueIds.Contains(x.IssueId.Value)
+                                           && x.TransType == "In")
+                                       .OrderBy(x => x.IssueId)
+                                       .ToListAsync();
+
+                    if (issueSubs.Any())
+                    {
+                        foreach (var GrnsubItem in issueSubs)
+                        {
+                            await AdjustProductionCompIssueItemBalanceAsync(GrnsubItem.IssueSubId, subItem.Qty ?? 0, 0, "Production Return deleted");
+                        }
+
+                    }
+
+                }
+
+                // 🔹 Stock Delete Entry
+                if (subItem.ItemId.HasValue && subItem.TransType == "In")
+                {
+                    await DeleteStockAddAsync(
+                        subItem.ReturnSubId,
+                        subItem.ItemId.Value,
+                        screenCode,
+                        PriductionGrns.ReturnNo
+                    );
+                }
+                if (IsPoWise)
+                {
+                    if (subItem.RefPoSubId.GetValueOrDefault() > 0 && subItem.TransType == "In")
+                    {
+                        await AdjustMfgPoSubItemBalanceAsync(subItem.RefPoSubId.Value, subItem.ItemId.Value, subItem.Qty ?? 0, 0, "Production GRN Delete");
+                    }
+
+                }
+                await _unitOfWork.ProductionReturnCompSubs.DeleteAsync(subItem);
+                await _unitOfWork.SaveAsync();
+
+                var remaining = await _unitOfWork.ProductionReturnCompSubs
+                  .GetQueryable()
+                  .Where(x => x.ReturnId == PriductionGrns.ReturnId)
+                  .OrderBy(x => x.SlNo)
+                  .ToListAsync();
+
+                int slno = 1;
+                foreach (var item in remaining)
+                {
+                    item.SlNo = slno++;
+                }
+
+                await _unitOfWork.SaveAsync();
+
+                await transaction.CommitAsync();
+                return true;
+            }
+            catch
+            {
+                await transaction.RollbackAsync();
+                throw;
             }
         }
 

@@ -19,6 +19,7 @@ using System.Threading.Tasks;
 using V.SMART.Shared.ViewModels.ReportViewModel.ProdCompStatusVM;
 using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.ManufacturingPoVM;
 using V.SMART.Shared.ViewModels.MasterViewModel.InventoryViewModel;
+using V.SMART.Shared.Data.Production.ProductionComponent;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProductionService
 {
@@ -108,5 +109,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProduct
         Task UpdatedCancelStatusAndAddOrRevertQtyPoWiseAync(ProductionReturnCompVM dcVM, int screenCode);
         Task UpsertProductionReturnShortCloseAsync(ProductionReturnCompVM ProductionReturnCompVMs);
         Task<List<Dictionary<string, object>>> GetDCDetailsBy();
+
+        Task<bool> CheckLabourGrnExist(int? refIssueSubId);
+        Task<List<ProductionReturnCompSub>> GetProductionReturnByReturnidAsync(int ReturnId);
+        Task ValidateProductionIssueBalanceBeforeRevertAsync(ProductionReturnCompSub sub, ProductionReturnCompVM ProductionReturnCompVMs);
+        Task<bool> DeleteByProductionReturnSubIdAsync(int returnSubId, int screenCode);
     }
 }

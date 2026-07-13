@@ -1,7 +1,7 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<Report ScriptLanguage="CSharp" ReportInfo.Created="04/25/2026 16:32:31" ReportInfo.Modified="05/05/2026 16:13:26" ReportInfo.CreatorVersion="2026.1.4.0">
+<Report ScriptLanguage="CSharp" ReportInfo.Created="04/25/2026 16:32:31" ReportInfo.Modified="07/03/2026 13:15:37" ReportInfo.CreatorVersion="2026.1.4.0">
   <Dictionary>
-    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlq2C5rfBekhIxQouaddX4EjwAuvpzuVmLRp+80E8RE0yTkKI0fWgP2Pm+sp6F6gh3UIYadVGxA882InmPoNXbCnd5w+LwFms+xv7draffHaOLmGXN98/1YivxnMoY/eE3/M0qxoolVJ53GqQhKmVUygv2c5CQA8dpAxWzgzs2zbyH+vGDZoYt/c4GkiQAJVMW8AIvezWcJhtk1yObWFWoZYg==">
+    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlq2C5rfBekhIxQouaddX4EjwAuvpzuVmLRp+80E8RE0yTkKI0fWgP2Pm+sp6F6gh3UIYadVGxA882InmPoNXbCnd5w+LwFms+xv7draffHaOLmGXN98/1YivxnMoY/eE3/M0qxoolVJ53GqQhKmVUygv2c5CQA8dpAxWzgzs2zbyH+vGDZoYt/c4GkiQAJVMW8QZR4o+LpOkwY5EW51QQt7A==">
       <ProcedureDataSource Name="Sp_Print_CompanyDetails" DataType="System.Int32" Enabled="true" TableName="Sp_Print_CompanyDetails" SelectCommand="Sp_Print_CompanyDetails">
         <Column Name="CompanyName" DataType="System.String"/>
         <Column Name="RegisteredAddress" DataType="System.String"/>
@@ -78,6 +78,8 @@
         <Column Name="BillNo" DataType="System.String"/>
         <Column Name="AdjustAmount" DataType="System.Decimal"/>
         <Column Name="AmountInWords" DataType="System.String"/>
+        <Column Name="GrandTotal" DataType="System.String"/>
+        <Column Name="Column1" DataType="System.Decimal"/>
         <ProcedureParameter Name="@PaymentId" DataType="8" DefaultValue="1" Direction="Input"/>
       </ProcedureDataSource>
     </MsSqlDataConnection>
@@ -127,8 +129,8 @@
     <DataBand Name="Data1" Top="351.55" Width="718.2" Height="19.9" Border.Lines="Bottom" DataSource="Sp_Print_Payments">
       <TextObject Name="Text241" Width="160.5" Height="19.9" Border.Lines="Right" Text="[Sp_Print_Payments.BillNo]" Font="Arial, 10pt"/>
       <TextObject Name="Text242" Left="160.65" Width="125.5" Height="18.9" Border.Lines="Right" Text="[Sp_Print_Payments.AdjustAmount]" Format="Currency" Format.UseLocale="true" Format.DecimalDigits="2" WordWrap="false" Font="Arial, 10pt" Trimming="EllipsisCharacter"/>
-      <TextObject Name="Text243" Left="285.85" Width="127.5" Height="18.9" Border.Lines="Right" Font="Arial, 10pt"/>
-      <TextObject Name="Text244" Left="414.35" Width="144.5" Height="18.9" Border.Lines="Right" Font="Arial, 10pt"/>
+      <TextObject Name="Text243" Left="285.85" Width="127.5" Height="18.9" Border.Lines="Right" Text="[Sp_Print_Payments.Column1]" Font="Arial, 10pt"/>
+      <TextObject Name="Text244" Left="414.35" Width="144.5" Height="18.9" Border.Lines="Right" Text="[Sp_Print_Payments.GrandTotal]" Font="Arial, 10pt"/>
       <TextObject Name="Text245" Left="559.55" Width="157.5" Height="18.9" Font="Arial, 10pt"/>
     </DataBand>
     <ColumnFooterBand Name="ColumnFooter1" Top="375.45" Width="718.2" Height="141.75" Border.Lines="Bottom">

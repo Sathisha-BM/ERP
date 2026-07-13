@@ -1874,13 +1874,13 @@ else
     private ItemVM? AttachItemSelected = null;
     private Dictionary<int, int> attachmentCounts = new();
 
-    private List<string> DcColumns = new() {"Dc No.", "Dc Date", "ItemId", "Item Code", "Item Name", "UOM", "HSNCode", "BalQty", "UnitPrice", "Amount", "Cost-Center Id", "Project No", "Specification", "Category","PartWeight" };
-    private List<string> DcFields = new() {"DcNo", "DcDate", "ItemId", "ItemCode", "ItemName", "UOM", "HSNCode", "BalQty", "UnitPrice", "Amount", "CostCenterId", "ProjectNo", "Specification", "Category","PartWeight" };
+    private List<string> DcColumns = new() {"Dc No.", "Dc Date", "ItemId", "Item Code", "Item Name", "UOM", "HSNCode", "BalQty", "UnitPrice", "Amount", "Cost-Center Id", "Project No", "Specification", "Category","PartWeight","Customer" };
+    private List<string> DcFields = new() {"DcNo", "DcDate", "ItemId", "ItemCode", "ItemName", "UOM", "HSNCode", "BalQty", "UnitPrice", "Amount", "CostCenterId", "ProjectNo", "Specification", "Category","PartWeight","Customer" };
     private List<string> DcHiddenColumns = new() {"ItemId", "Cost-Center Id" };
 
 
-    private List<string> PoColumns = new() {"Po No.", "Po Date", "ItemId", "Item Code", "Item Name", "UOM", "HSNCode", "BalQty", "UnitPrice", "Amount", "StockQty", "Cost-Center Id", "Project No", "Specification", "Category","PartWeight" };
-    private List<string> PoFields = new() { "PONo", "PODate", "ItemId", "ItemCode", "ItemName", "UOM", "HSNCode", "BalQty", "UnitPrice", "Amount", "StockQty", "CostCenterId", "ProjectNo", "Specification", "Category","PartWeight" };
+    private List<string> PoColumns = new() {"Po No.", "Po Date", "ItemId", "Item Code", "Item Name", "UOM", "HSNCode", "BalQty", "UnitPrice", "Amount", "StockQty", "Cost-Center Id", "Project No", "Specification", "Category","PartWeight","Customer" };
+    private List<string> PoFields = new() { "PONo", "PODate", "ItemId", "ItemCode", "ItemName", "UOM", "HSNCode", "BalQty", "UnitPrice", "Amount", "StockQty", "CostCenterId", "ProjectNo", "Specification", "Category","PartWeight","Customer" };
     private List<string> PoHiddenColumns = new() {"ItemId", "Cost-Center Id" };
 
     private List<PageHeader.BreadcrumbItem> ExportFormBreadcrumbs = new()

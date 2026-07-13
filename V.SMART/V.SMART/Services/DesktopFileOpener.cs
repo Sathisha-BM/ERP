@@ -30,6 +30,17 @@ namespace V.SMART.Services
                 return false;
             }
         }
+        public async Task OpenAsync(byte[] fileData, string fileName, string contentType)
+        {
+            var path = Path.Combine(FileSystem.CacheDirectory, fileName);
+
+            await File.WriteAllBytesAsync(path, fileData);
+
+            await Launcher.Default.OpenAsync(new OpenFileRequest
+            {
+                File = new ReadOnlyFile(path)
+            });
+        }
     }
 
 }

@@ -258,6 +258,7 @@ else
                                                     <th style="width:120px;">Ref PO Date</th>
                                                     <th style="width:120px;">Ref RC No.</th>
                                                     <th style="width:120px;">Ref RC Date</th>
+                                                    <th style="width:120px;">Process</th>
 
                                                     <th style="width:150px;">Cost-Center</th>
 
@@ -469,7 +470,7 @@ else
 
                                                         <td>@subitem.RcNo</td>
                                                         <td>@subitem.RcDate?.ToString("dd/MM/yyyy")</td>
-
+                                                        <td>@subitem.Process</td>
                                                         <td>@subitem.ProjectNo</td>
 
                                                         <!-- Remarks -->
@@ -523,11 +524,13 @@ else
                         <!--Action Buttons -->
                         @if (CanCreate || CanEdit)
                         {
+
                             <div class="col-6 col-md-3 mt-3">
-                                <button type="submit" class="btn btn-primary rounded-3" disabled="@isProcessing">
+                                <button type="submit" class="btn btn-primary w-100 rounded-3" disabled="@isProcessing">
                                     <i class="bi bi-floppy2-fill me-1"></i> @(ProductionSCNCompVMs.SCNId > 0 ? "Update" : "Create")
                                 </button>
                             </div>
+                          
                         }
 
                         <div class="col-6 col-md-3 mt-3">
@@ -582,13 +585,13 @@ else
     private List<string> ProdReturnColumns = new() 
     {
         "RefReturnSubId","ReturnNo", "ReturnDate","RCSubId", "RC No.","RC Dt.","POSubId", "PO No.","PO Dt.","ItemId", "ItemCode", "ItemName",
-        "MeasureUnit", "Qty","Unit Price","BalQty.","CostCenterId","ProjectNo"
+        "MeasureUnit", "Qty","Unit Price","BalQty.","CostCenterId","ProjectNo","Process"
     };
 
     private List<string> ProdReturnFields = new() 
     { 
         "RefReturnSubId", "ReturnNo", "ReturnDate", "RCSubId", "RCNo", "RCDt","POSubId", "PONo", "PODt", "ItemId" ,"ItemCode", "ItemName",
-        "MeasureUnit", "Qty","UnitPrice", "BalQty","CostCenterId" ,"ProjectNo"
+        "MeasureUnit", "Qty","UnitPrice", "BalQty","CostCenterId" ,"ProjectNo","Process"
     };
 
     private List<string> ProdReturnHiddenColumns = new() { "RefReturnSubId","RCSubId","POSubId", "ItemId", "CostCenterId" };
@@ -1103,9 +1106,9 @@ else
 
             if (rowToDelete.SCNSubId > 0)
             {
-                // await productionSCNService.DeleteAndResequenceAsync(rowToDelete, ProductionSCNCompVMs, screenCode);
+                await productionSCNService.DeleteAndResequenceAsync(rowToDelete, ProductionSCNCompVMs, screenCode);
 
-                // ProductionSCNCompVMs.ProductionSCNCompSubVMs = await productionSCNService.GetProdSCNSubBySCNIdAsync(ProductionSCNCompVMs.SCNId);
+                ProductionSCNCompVMs.ProductionSCNCompSubVMs = await productionSCNService.GetProdSCNSubBySCNIdAsync(ProductionSCNCompVMs.SCNId);
             }
             else
             {
@@ -1620,6 +1623,8 @@ else
                     RcDate = item.ContainsKey("RCDt") && item["RCDt"] != null
                         ? Convert.ToDateTime(item["RCDt"])
                         : null,
+                  
+                    Process = item.ContainsKey("Process") ? item["Process"]?.ToString() : "",
 
                     PoSubId = RefPoSubId,
                     PoNo = item.ContainsKey("PONo") ? item["PONo"]?.ToString() : "",

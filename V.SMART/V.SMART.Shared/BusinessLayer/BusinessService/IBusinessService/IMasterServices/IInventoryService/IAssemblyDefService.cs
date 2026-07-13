@@ -54,5 +54,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterS
         Task<SCNGenVM> AddStockFromBOM(int assemblyId, int? SubAssyId, int? subAssyId2, int? subAssyid3, List<AssemblyDefVM> bomRows);
         Task<(bool CanDelete, string Message)> CanDeleteAssydefAsync(int id);
         Task<bool> DeleteBOMAsync(int bomId);
+
+        Task<int> GetMaxSlNoByAssemblyIdAsync(int assemblyId);
+        Task<AssmblyDef> GetByAssemblyAndItemAsync(int assemblyId, int itemId);
     }
 }

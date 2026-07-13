@@ -32,6 +32,8 @@ namespace V.SMART.Shared.ViewModels.ProductionViewModel.ProductionLogViewModel
         // =========================
         [Required(ErrorMessage = "Route Card selection is required")]
         public int? RCId { get; set; }
+
+        public int? RCPSubId { get; set; }
         public string? RCNo { get; set; }
 
         [Required(ErrorMessage = "Route Card Qty is required")]

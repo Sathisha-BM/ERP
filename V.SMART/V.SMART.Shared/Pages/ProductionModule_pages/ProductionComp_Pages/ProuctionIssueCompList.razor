@@ -142,18 +142,32 @@ else
 
                                             case "Status":
                                                 <TemplateColumn Title="Status" Context="c">
-                                                    @if (c.IssueTally == true)
-                                                    {
-                                                        <span class="badge text-bg-success bg-gradient shadow-sm px-3 py-1 rounded-pill">
-                                                            <i class="bi bi-check-circle me-1"></i> Complete
-                                                        </span>
-                                                    }
-                                                    else
-                                                    {
-                                                        <span class="badge text-bg-warning bg-gradient shadow-sm px-3 py-1 rounded-pill">
-                                                            <i class="bi bi-hourglass-split me-1"></i> Pending
-                                                        </span>
-                                                    }
+                                                
+                                                        @if (c.Cancel)
+                                                        {
+                                                            <span class="badge bg-danger rounded-pill px-3">
+                                                                <i class="bi bi-x-circle me-1"></i> Cancelled
+                                                            </span>
+                                                        }
+                                                        else if (c.ShortClose)
+                                                        {
+                                                            <span class="badge bg-secondary rounded-pill px-3">
+                                                                <i class="bi bi-slash-circle me-1"></i> Short Closed
+                                                            </span>
+                                                        }
+                                                        else if (c.IssueTally)
+                                                        {
+                                                            <span class="badge bg-success rounded-pill px-3">
+                                                                <i class="bi bi-check-circle me-1"></i> Completed
+                                                            </span>
+                                                        }
+                                                        else
+                                                        {
+                                                            <span class="badge bg-warning text-dark rounded-pill px-3">
+                                                                <i class="bi bi-hourglass-split me-1"></i> Pending
+                                                            </span>
+                                                        }
+                                                   
                                                 </TemplateColumn>
                                                 break;
 

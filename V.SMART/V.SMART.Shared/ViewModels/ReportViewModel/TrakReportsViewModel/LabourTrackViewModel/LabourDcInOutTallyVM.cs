@@ -20,6 +20,7 @@ namespace V.SMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel.LabourT
         // Reference DC
         public string? RefDcNo { get; set; }
         public string? RefDcDate { get; set; }
+        public string? TransType { get; set; }
 
         // Item Details
         public string? ItemCode_In { get; set; }

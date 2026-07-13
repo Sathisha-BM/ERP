@@ -187,6 +187,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService
 
         #region Process
         Task<IEnumerable<Process>> GetAllProcessAsync();
+        Task<IEnumerable<Process>> GetAllProcessDetailsAsync();
+
         #endregion
 
         #region Print Settings

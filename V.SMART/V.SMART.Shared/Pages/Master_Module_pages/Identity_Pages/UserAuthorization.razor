@@ -146,6 +146,13 @@ else
                                                      @bind-SwitchValue="UserAuthorityVMs.IsLeave"
                                                      @bind-LevelValue="UserAuthorityVMs.IsLeaveLevel" />
                             </div>
+                            <div class="col-12 col-md-6">
+                                <AuthorizationToggle Label="Stock Issue Request"
+                                                     LevelLabel="Stock Issue Request Level"
+                                                     SwitchId="StockReqSwitch"
+                                                     @bind-SwitchValue="UserAuthorityVMs.IsStockReq"
+                                                     @bind-LevelValue="UserAuthorityVMs.IsStockReqLevel" />
+                            </div>
                         </div>
 
                         <div class="row g-3 mt-4">

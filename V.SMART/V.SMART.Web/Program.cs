@@ -13,6 +13,7 @@ using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using MudBlazor.Services;
+using V.SMART.Services;
 using V.SMART.Shared.Authentication;
 using V.SMART.Shared.BusinessLayer.BusinessService;
 using V.SMART.Shared.BusinessLayer.BusinessService.AccountsService;
@@ -94,6 +95,7 @@ using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.AccountReportSe
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.AnalysisReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.GSTITC;
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.POTrack_Service;
+using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.TaxDeatilsReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.TrackReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.SalesService;
 using V.SMART.Shared.BusinessLayer.BusinessService.SalesService.EnqiryFeasibility;
@@ -503,6 +505,8 @@ builder.Services.AddScoped<IRcReleaseService, RcReleaseService>();
 builder.Services.AddScoped<IRouteCardService, RouteCardService>();
 builder.Services.AddScoped<IProcessLogService, ProcessLogService>();
 
+builder.Services.AddScoped<IEstimateService, EstimateService>(); //Estimation
+
 builder.Services.AddScoped<IProductionReturnAssyService, ProductionReturnAssyService>();
 builder.Services.AddScoped<IProductionSCNAssyservice, ProductionSCNAssyService>();
 
@@ -543,6 +547,8 @@ builder.Services.AddScoped<UserSession>();
 // Report Service
 builder.Services.AddScoped<IReportExecutor, ReportExecutor>();
 builder.Services.AddScoped<ILabourTrackRepository, LabourTrackRepository>();
+//Purchase Sales Track Report
+builder.Services.AddScoped<IPurchaseSalesTrackReportServices, PurchaseSalesTrackReportServices>();
 
 // Track Reports Service
 builder.Services.AddScoped<ILabourTrackReportService, LabourTrackReportService>();
@@ -561,10 +567,10 @@ builder.Services.AddScoped<ITaxDetailsService, TaxDetailsService>();
 //Stock Analysis
 builder.Services.AddScoped<IStockLedgerReportService, StockLedgerReportService>();
 builder.Services.AddScoped<IStockAnalysisService, StockAnalysisService>();
+builder.Services.AddScoped<IRouteCardAnalysisService, RouteCardAnalysisService>();
 builder.Services.AddScoped<IItemModificationReportServices, ItemModificationReportServices>();
 builder.Services.AddScoped<IRejectionService, RejectionService>();
-
-builder.Services.AddScoped<ISummaryGraphService, SummaryGraphService>();
+builder.Services.AddScoped<IRatingService, GetRatingsService>();
 
 
 //Human Resource
@@ -578,6 +584,10 @@ builder.Services.AddScoped<IPaymentsService, PaymentsService>();
 builder.Services.AddScoped<IAdvaceAdjustmentService, AdvaceAdjustmentService>();
 builder.Services.AddScoped<IFundTransRepository, FundTransRepository>();
 builder.Services.AddScoped<IReceiptsService, ReceiptsService>();
+builder.Services.AddScoped<ITDSSummaryService, TDSSummaryService>();
+builder.Services.AddScoped<IHSNSummaryService, HSNSummaryService>();
+builder.Services.AddScoped<ICreditDebitSummaryService, CreditDebitSummaryService>();
+
 //CashFlow Services
 builder.Services.AddScoped<IServiceBillsService, ServiceBillsService>();
 
@@ -589,7 +599,17 @@ builder.Services.AddScoped<IProfit_LossAccountService, Profit_LossAccountsServic
 builder.Services.AddScoped<IAccountReportService, AccountReportService>();
 builder.Services.AddScoped<IRejectionMasterService, RejectionMasterService>();
 builder.Services.AddSingleton<SessionTimeoutService>();
+builder.Services.AddScoped<IStockIssueRequestService, StockIssueRequestService>();
 
+
+
+//11072026-------------------------------------------------------------------
+builder.Services.AddScoped<IAppVersionService, AppVersionService>();
+builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+{
+    ["AppEnvironment"] = "Web"
+});
+//----------------------------------------------------------------------------
 
 
 // ===============================

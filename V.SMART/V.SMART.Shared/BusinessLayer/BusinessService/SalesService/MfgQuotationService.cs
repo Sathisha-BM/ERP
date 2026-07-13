@@ -1034,7 +1034,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                                         es.BalQty,
                                         es.UnitPrice,
                                         CostCenterId = es.CostCenterId == 0 ? (int?)null : es.CostCenterId,
-                                        es.CostCenter.ProjectNo
+                                        es.CostCenter.ProjectNo,
+                                        e.Customer
                                     }).ToListAsync();
 
                 return result.Select(r => new Dictionary<string, object>
@@ -1053,6 +1054,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                     ["Rate"] = r.UnitPrice,
                     ["CostCenterId"] = r.CostCenterId ?? (int?)null,
                     ["ProjectNo"] = r.ProjectNo ?? string.Empty,
+                    ["Customer"] = r.Customer.CustName ?? string.Empty
                 }).ToList();
             }
             catch (Exception ex)

@@ -55,6 +55,8 @@ namespace V.SMART.Shared.ViewModels.MfgAndlabourViewModel.LabourGRN_VM
 
         [Precision(18, 3)]
         public decimal? BalQty { get; set; }
+
+        public decimal? ProdCompBalQty { get; set; }
         //----------------------------------------------------------
 
         //------------------------------------------------------------------

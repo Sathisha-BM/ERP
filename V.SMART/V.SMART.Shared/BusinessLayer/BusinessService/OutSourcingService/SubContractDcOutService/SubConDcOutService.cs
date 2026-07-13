@@ -565,7 +565,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                 foreach (var rc in routeCards)
                 {
                     var subs = rc.RouteCardSubs
-                        .Where(s => s.BalQty > 0 && s.ProcessStatus < 2)
+                        .Where(s => s.BalQty > 0 && s.ProcessStatus < 2 && !s.IsProcessSkip)
                         .ToList();
 
                     var validSubs = GetCurrentHierarchySubs(subs);
@@ -635,7 +635,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                             ? rate
                             : 0m;
 
-                        var qtyIn = s.SeqNo == 1 ? rc.RcQty : s.BalQty;
+                        var NextRcqty = await GetnextProcessQtyRCSubIdsAsync(   rc.RCId,  s.SeqNo ?? 0, s.RCSubId);
+
+                        var qtyIn = s.SeqNo == 1 ? Math.Min(rc.RcQty, NextRcqty.FirstOrDefault()) : Math.Min(NextRcqty.FirstOrDefault(), s.BalQty);
+
+                        // var qtyIn = s.SeqNo == 1 ? rc.RcQty : s.BalQty;
 
                         finalList.Add(new Dictionary<string, object>
                         {
@@ -714,6 +718,40 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                 throw;
             }
         }
+        private async Task<List<decimal>> GetRCSubIdsBySeqNoNextProcessQtyAsync(int seqNo, int rcId, int currentRcSubId)
+        {
+            return await _unitOfWork.RouteCardSubs
+                .GetQueryable()
+                .Where(x => x.RCId == rcId && x.SeqNo == seqNo && x.RCSubId != currentRcSubId)
+                .Select(x => x.NextProcessQty)
+                .ToListAsync();
+        }
+        private async Task<List<decimal>> GetnextProcessQtyRCSubIdsAsync(int rcId, int seqNo, int currentRcSubId)
+        {
+            var RcNextProQty = new List<decimal>();
+
+            // SAME SEQ (PARALLEL)
+            var sameSeqIds = await GetRCSubIdsBySeqNoNextProcessQtyAsync(seqNo, rcId, currentRcSubId);
+            if (sameSeqIds.Any())
+                RcNextProQty.AddRange(sameSeqIds);
+
+            // PREVIOUS EFFECTIVE SEQ
+            var prevSeqNo = await GetEffectivePreviousSeqNoAsync(rcId, seqNo);
+            if (prevSeqNo.HasValue)
+            {
+                var prevIdss = await _unitOfWork.RouteCardSubs
+                    .GetQueryable()
+                    .Where(x => x.RCId == rcId &&
+                        x.SeqNo == prevSeqNo.Value &&
+                        !x.IsProcessSkip)
+                    .Select(x => x.NextProcessQty)
+                    .ToListAsync();
+
+                RcNextProQty.AddRange(prevIdss);
+            }
+
+            return RcNextProQty.Distinct().ToList();
+        }
 
         private async Task<List<int>> GetIssueSourceRCSubIdsAsync(int rcId, int seqNo, int currentRcSubId)
         {
@@ -790,12 +828,13 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
             List<RouteCardSub> hierarchy = new();
 
             int? currentSeq =
-                list.Where(x => x.ProcessStatus != 3)
+                list.Where(x => x.ProcessStatus != 3 && !x.IsProcessSkip)
                     .OrderBy(x => x.SeqNo)
                     .Select(x => x.SeqNo)
+                   
                     .FirstOrDefault()
                 ??
-                list.Where(x => x.BalQty > 0 && x.ProcessStatus != 3)
+                list.Where(x => x.BalQty > 0 && x.ProcessStatus != 3 && !x.IsProcessSkip)
                     .OrderBy(x => x.SeqNo)
                     .Select(x => x.SeqNo)
                     .FirstOrDefault();

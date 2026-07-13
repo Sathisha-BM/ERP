@@ -99,7 +99,7 @@ namespace V.SMART.Web.Services
                 // Use OpenReadStream and FileStream properly for binary content
                 await using var fileStream = File.Create(fullPath);
                 await using var inputStream = file.OpenReadStream(20 * 1024 * 1024); // 20 MB max
-                await inputStream.CopyToAsync(fileStream);
+               // await inputStream.CopyToAsync(fileStream);
 
                 return "/" + relativePath.Replace("\\", "/");
             }

@@ -94,6 +94,24 @@
                 </div>
             </div>
         }
+
+        <div class="col-12"><div class="erp-group-divider"><span>Rating Reports</span></div></div>
+
+        @foreach (var item in _ratings)
+        {
+            var href = item.Href; var label = item.Label;
+            <div class="col-12 col-sm-6 col-xl-4">
+                <div class="erp-link-card" @onclick='() => Nav.NavigateTo("/" + href)'>
+                    <div class="erp-link-dot dot-purple"></div>
+                    <div class="erp-link-body">
+                        <div class="erp-link-title">@label</div>
+                        <div class="erp-link-path">/@href</div>
+                    </div>
+                    <i class="bi bi-arrow-right-short erp-link-arr"></i>
+                </div>
+            </div>
+        }
+
         <div class="col-12"><div class="erp-group-divider"><span>Pending Reports</span></div></div>
 
         @foreach (var item in _pendings)
@@ -176,7 +194,11 @@
         ("PaidBills",  "Bills Paid List"),
         ("Profit_LossAccounts", "Profit And Loss Statements"),
         ("taxDetailsList", "Tax Details"),
+        ("tdsSummaryReport", "TDS Summary"),
+        ("hsnCodeSummaryReport", "HSN Code Summary"),
+        ("creditdebitSummaryReport", "CreditDebit Summary Report"),
         ("GSTITC", "GSTITC_04"),
+
     };
 
     private readonly (string Href, string Label)[] _track = {
@@ -184,6 +206,7 @@
         ("labourTrack",     "Labour Track"),
         ("dc-inout-report", "Tally DC Inwards & Outwards"),
         ("po-tally",        "View Po Track"),
+        ("Purchase-Sales_Track",        "Purchas Sales Track"),
 
     };
 
@@ -191,7 +214,15 @@
         ("StockLedger",    "Stock Ledger"),
         ("StockAnalysis",  "Stock Analysis"),
         ("Rejection",      "Rejection Analysis"),
+        ("RouteCardAnalysis","RouteCard Analysis"),
+
         
+        
+    };
+
+    private readonly (string Href, string Label)[] _ratings = {
+        ("Ratings",    "Rating"),
+       
     };
 
     private readonly (string Href, string Label)[] _pendings = {

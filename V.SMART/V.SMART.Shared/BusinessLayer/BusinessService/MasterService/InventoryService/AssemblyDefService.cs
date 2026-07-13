@@ -1652,6 +1652,22 @@ SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, ob
         }
 
 
+        //--SNS---
+        public async Task<AssmblyDef> GetByAssemblyAndItemAsync(int assemblyId, int itemId)
+        {
+            return await _unitOfWork.AssmblyDefs
+                .FirstOrDefaultAsync(a => a.AssmblyID == assemblyId && a.ItemId == itemId);
+        }
+
+        public async Task<int> GetMaxSlNoByAssemblyIdAsync(int assemblyId)
+        {
+            return await _unitOfWork.AssmblyDefs.GetQueryable()
+                .Where(a => a.AssmblyID == assemblyId)
+                .Select(a => (int?)a.SlNo)
+                .MaxAsync() ?? 0;
+        }
+
+
 
 
     }

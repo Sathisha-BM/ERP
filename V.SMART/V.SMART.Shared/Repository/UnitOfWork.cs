@@ -21,6 +21,7 @@ using V.SMART.Shared.Repository.InspectionRepository.MasterInspectionRepository;
 using V.SMART.Shared.Repository.InventoryStockRepository;
 using V.SMART.Shared.Repository.InventoryStockRepository.MaterialIssueNoteRepository;
 using V.SMART.Shared.Repository.InventoryStockRepository.StockAdditionRepository;
+using V.SMART.Shared.Repository.InventoryStockRepository.StockRequestIssueRepository;
 using V.SMART.Shared.Repository.InventoryStockRepository.StoreInterTransferRepository;
 using V.SMART.Shared.Repository.InventoryStockRepository.TooCribIssueRepo;
 using V.SMART.Shared.Repository.InventoryStockRepository.ToolCribReturnRepo;
@@ -38,6 +39,7 @@ using V.SMART.Shared.Repository.IRepository.IInspectionRepository.IMasterInspect
 using V.SMART.Shared.Repository.IRepository.IInventoryStockRepository;
 using V.SMART.Shared.Repository.IRepository.IInventoryStockRepository.IMaterialIssueNoteRepository;
 using V.SMART.Shared.Repository.IRepository.IInventoryStockRepository.IStockAdditionRepository;
+using V.SMART.Shared.Repository.IRepository.IInventoryStockRepository.IStockRequestIssueRepository;
 using V.SMART.Shared.Repository.IRepository.IInventoryStockRepository.IStoreInterTransferRepository;
 using V.SMART.Shared.Repository.IRepository.IInventoryStockRepository.IToolCribIssueRepo;
 using V.SMART.Shared.Repository.IRepository.IInventoryStockRepository.IToolCribReturnRepo;
@@ -71,6 +73,7 @@ using V.SMART.Shared.Repository.IRepository.IOutSourcingRepository.ISubContractD
 using V.SMART.Shared.Repository.IRepository.IOutSourcingRepository.ISubContractGRNRepository;
 using V.SMART.Shared.Repository.IRepository.IOutSourcingRepository.ISubContractSCNRepository;
 using V.SMART.Shared.Repository.IRepository.IPlanningRepository;
+using V.SMART.Shared.Repository.IRepository.IPlanningRepository.IEstimatationRepository;
 using V.SMART.Shared.Repository.IRepository.IPlanningRepository.IJobOrderRepo;
 using V.SMART.Shared.Repository.IRepository.IPlanningRepository.IRouteCardRepo;
 using V.SMART.Shared.Repository.IRepository.IProductionRepository.IProductionCompRepo;
@@ -125,6 +128,7 @@ using V.SMART.Shared.Repository.OutSourcingRepository.SubContractGRNRepository;
 using V.SMART.Shared.Repository.OutSourcingRepository.SubContractInvoiceRepository;
 using V.SMART.Shared.Repository.OutSourcingRepository.SubContractSCNRepository;
 using V.SMART.Shared.Repository.PlanningRepository;
+using V.SMART.Shared.Repository.PlanningRepository.EstimationRepository;
 using V.SMART.Shared.Repository.PlanningRepository.JobOrderRepo;
 using V.SMART.Shared.Repository.PlanningRepository.RouteCardRepo;
 using V.SMART.Shared.Repository.ProductionRepository.ProductionIssueWOAssyRepo;
@@ -374,6 +378,8 @@ namespace V.SMART.Shared.Repository
         public IRouteCardRepository RouteCards { get; private set; }
         public IRouteCardSubRepository RouteCardSubs { get; private set; }
 
+        public IEstimateRepository Estimates { get; private set; }//Estimation
+        public IEstimateSubRepository EstimateSubs { get; private set; }
 
         //Production
         public IProductionIssueAssyRepository ProductionIssueAssys { get; private set; }
@@ -447,6 +453,10 @@ namespace V.SMART.Shared.Repository
         public IAttendanceRepository Attendances { get; private set; }
         public ISalaryRepository Salaries { get; private set; }
         public IStaffLoanRepository StaffLoans { get; private set; }
+
+        public IStockRequestIssueRepository StockRequestIssues { get; private set; }
+        public IStockRequestIssueSubRepository StockRequestIssueSubs { get; private set; }
+
 
         // Reports 
         #region Track Reports
@@ -663,6 +673,10 @@ namespace V.SMART.Shared.Repository
             RouteCards = new RouteCardRepository(_db, loggingService);
             RouteCardSubs = new RouteCardSubRepository(_db, loggingService);
 
+            Estimates = new EstimateRepository(_db, loggingService, currentUserService);//Estimation 
+
+            EstimateSubs = new EstimateSubRepository(_db, loggingService, currentUserService);
+
             //Production
             ProductionIssueAssys = new ProductionIssueAssyRepository(_db, loggingService, currentUserService);
             ProductionIssueAssySubs = new ProductionIssueAssySubRepository(_db, loggingService);
@@ -746,6 +760,9 @@ namespace V.SMART.Shared.Repository
             Attendances = new AttendanceRepository(_db, loggingService, currentUserService);
             Salaries = new SalaryRepository(_db, loggingService);
             StaffLoans = new StaffLoanRepository(_db, loggingService, currentUserService);
+
+            StockRequestIssues = new StockRequestIssueRepository(_db, loggingService);
+            StockRequestIssueSubs = new StockRequestIssueSubRepository(_db, loggingService);
 
         }
 

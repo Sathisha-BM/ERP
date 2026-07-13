@@ -1300,6 +1300,29 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                                 (string.IsNullOrEmpty(part2) || x.Suffix.Contains(part2))
                             );
                         }
+                    case "PartyDcNo":
+                        {
+                            string input = val;
+                            if (string.IsNullOrEmpty(input))
+                                return query;
+
+                            string part1 = input;
+                            string part2 = "";
+
+                            int slashIndex = input.IndexOf('/');
+
+                            if (slashIndex > -1)
+                            {
+                                part1 = input.Substring(0, slashIndex).Trim();
+                                part2 = input.Substring(slashIndex + 1).Trim(); // FIXED
+                            }
+
+                            return query.Where(x =>
+                                (string.IsNullOrEmpty(part1) || x.PartyDC.StartsWith(part1)) &&
+                                (string.IsNullOrEmpty(part2) || x.Suffix.Contains(part2))
+                            );
+                        }
+
                     case "JobNo":
                         {
                             string input = val;
@@ -1611,6 +1634,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                                 : string.Empty,
 
                             RCDt = first.RouteCard?.RCDate,
+                            Suffix = first.RouteCard?.Suffix,
 
                             ProcessId = first.ProcessId,
                             ProcessName = first.Process?.ProcessName ?? string.Empty,
@@ -1638,7 +1662,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                         ["Selected"] = false,
 
                         ["RefRcSubId"] = rcSub.RefRcSubId,
-                        ["RCNo"] = rcSub.RCNo,
+                        ["RCNo"] = rcSub.RCNo != null ? $"{rcSub.RCNo}{rcSub.Suffix}" : string.Empty,
                         ["RCDt"] = rcSub.RCDt,
 
                         ["TransType"] = "In",
@@ -2024,6 +2048,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                     .Include(q => q.SubConGRNSubs)
                         .ThenInclude(d => d.SubConDcOutSub)
                             .ThenInclude(s => s.SubConDcOut)
+                    .Include(q => q.SubConGRNSubs)
+                        .ThenInclude(s => s.RouteCardSubs)
+                            .ThenInclude(s => s.RouteCard)
                     .FirstOrDefaultAsync(q => q.GRNId == grnId);
 
                 if (entity == null)

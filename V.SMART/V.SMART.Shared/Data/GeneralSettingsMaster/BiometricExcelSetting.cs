@@ -35,9 +35,10 @@ namespace V.SMART.Shared.Data.GeneralSettingsMaster
 
         public string? O { get; set; }
 
-        public string? PrefixBfrID { get; set; }
-        public string? SplCharAfterID { get; set; }
         public string? OTName { get; set; }
         public int OTNameIndexFromInTime { get; set; }
+
+        public string? IsMonthRow { get; set; }
+        public string? IsColumnsRow { get; set; }
     }
 }

@@ -23,18 +23,27 @@
          ButtonText="@btnText"
          Title=@ModalTitle>
 </BsModal>
+<DetailsModal Title="Stock Request Details"
+              Columns="@RequestColumns"
+              ColumnFields="@RequestFields"
+              HiddenColumns="@RequestHiddenColumns"
+              Data="@StockReqData"
+              IsVisible="@IsStockRequestModalVisible"
+              IsVisibleChanged="@((val) => IsStockRequestModalVisible = val)"
+              OnSelectedItems="OnEnquirySelectedAsync">
+</DetailsModal>
 
 <!-- Shared Modal -->
 <MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="1200px" OnClose="CloseModal">
 
     if (ActiveModal == "Item")
     {
-        <ItemUpsert isModelVisible=true OnClose="CloseModal" />
+    <ItemUpsert isModelVisible=true OnClose="CloseModal" />
     }
     else if (ActiveModal == "Attachments")
     {
-        <CorrespondenceListByReference refType="Item" refId="@AttachItemSelected.ItemId"
-            refName="@AttachItemSelected.ItemCode" docType="Drawing" isModelVisible="true" />
+    <CorrespondenceListByReference refType="Item" refId="@AttachItemSelected.ItemId"
+                                   refName="@AttachItemSelected.ItemCode" docType="Drawing" isModelVisible="true" />
     }
 </MasterModal>
 
@@ -146,6 +155,23 @@ else
                                         </div>
                                     </div>
 
+
+
+                                    <div class="mb-2 row">
+                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                            <small>Ref.StockIssueRequet</small>
+                                        </label>
+
+                                        <div class="col-12 col-sm-9 position-relative">
+                                            <button type="button"
+                                                    class="btn btn-sm btn-primary w-100 d-flex align-items-center justify-content-center"
+                                                    @onclick="ShowStockRequestDetails">
+                                                <i class="bi bi-list-ul me-1"></i> Stock Request Issues Details
+                                            </button>
+                                        </div>
+                                    </div>
+
+
                                 </div>
                             </div>
                         </div>
@@ -178,11 +204,11 @@ else
 
                                                 <div class="form-check form-switch m-0">
                                                     <input class="form-check-input"
-                                                        type="checkbox"
-                                                        id="WithBomSwitch"
-                                                        checked="@MINVMs.IsWithBom"
-                                                        disabled="@(MINVMs.MINId > 0 || MINVMs.AssyId > 0)"
-                                                        @onchange="OnWithBomToggle" />
+                                                           type="checkbox"
+                                                           id="WithBomSwitch"
+                                                           checked="@MINVMs.IsWithBom"
+                                                           disabled="@(MINVMs.MINId > 0 || MINVMs.AssyId > 0)"
+                                                           @onchange="OnWithBomToggle" />
                                                 </div>
                                             </div>
                                             <ValidationMessage For="@(() => MINVMs.IsWithBom)" />
@@ -283,8 +309,8 @@ else
                                                     {
                                                         <!-- View Mode (Non-editable) -->
                                                         <input type="text" class="form-control form-control-sm"
-                                                                value="@MINVMs.SubAssyItemCode2"
-                                                                readonly />
+                                                               value="@MINVMs.SubAssyItemCode2"
+                                                               readonly />
                                                     }
                                                     else
                                                     {
@@ -317,8 +343,8 @@ else
                                                     {
                                                         <!-- View Mode (Non-editable) -->
                                                         <input type="text" class="form-control form-control-sm"
-                                                                value="@MINVMs.SubAssyItemCode3"
-                                                                readonly />
+                                                               value="@MINVMs.SubAssyItemCode3"
+                                                               readonly />
                                                     }
                                                     else
                                                     {
@@ -392,7 +418,7 @@ else
                                                       rows="1"
                                                       placeholder="Enter remarks here..."
                                                       @bind="MINVMs.MainRemark">
-                                                </textarea>
+                                                    </textarea>
                                             <ValidationMessage For="@(() => MINVMs.MainRemark)" />
                                         </div>
                                     </div>
@@ -425,6 +451,8 @@ else
                                                     <th style="width:120px;">Stock Qty</th>
                                                     <th style="width:120px;">Unit Price</th>
                                                     <th style="width:130px;">Gross Amount</th>
+                                                    <th style="width:130px;">Ref Req No.</th>
+                                                    <th style="width:130px;">Ref Req Date</th>
                                                     <th style="width:110px;">Batch No.</th>
                                                     <th style="width:110px;">Rack No.</th>
                                                     <th style="width:110px;">Make</th>
@@ -446,7 +474,7 @@ else
                                                             <div class="row g-1 align-items-center">
                                                                 <div class="col-10">
                                                                     @if (subitem.IsEditable
-                                                                        && (MINVMs.AssyId == null || MINVMs.AssyId == 0))
+                                                                                                                                && (MINVMs.AssyId == null || MINVMs.AssyId == 0))
                                                                     {
                                                                         <MudAutocomplete T="ItemVM"
                                                                                          Value="subitem.SelectedItemVMs"
@@ -494,7 +522,6 @@ else
                                                                        class="form-control form-control-sm"
                                                                        placeholder="Issue Qty"
                                                                        title="Enter Issue Qty"
-                                                                       step="any"
                                                                        @bind="subitem.IssueQty"
                                                                        @bind:event="oninput"
                                                                        @onchange="@(e => OnQtyChange(e, subitem))" />
@@ -516,8 +543,8 @@ else
                                                         <td>
                                                             @if (subitem.IsEditable)
                                                             {
-                                                                <input type="number" class="form-control form-control-sm" placeholder="Price" step="any" title="Enter Unit Price"
-                                                                       @bind="subitem.UnitPrice" @bind:event="oninput" />
+                                                                <input type="number" class="form-control form-control-sm" placeholder="Price" title="Enter Unit Price"
+                                                                       @bind="subitem.UnitPrice" @bind:event="oninput" step="any" />
                                                                 <ValidationMessage For="@(() => subitem.UnitPrice)" />
                                                             }
                                                             else
@@ -528,6 +555,8 @@ else
 
                                                         <!-- Line Gross -->
                                                         <td>@FormatDecimal(subitem.LineGross)</td>
+                                                        <td>@subitem.RefReqNo</td>
+                                                        <td>@subitem.RefReqDate?.ToString("dd/MM/yyyy")</td>
 
                                                         <!-- Batch No -->
                                                         <td>
@@ -686,10 +715,12 @@ else
                             }
 
                             <div class="col-6 col-md-3 mt-3">
-                                <SmartBackButton Url="/minIssList" />
+                                <a href="/minIssList" class="btn btn-secondary w-100 rounded-3" disabled="@isProcessing">
+                                    <i class="bi bi-arrow-bar-left me-1"></i> Back To List
+                                </a>
                             </div>
 
-                            @if(MINId == 0 || MINId == null)
+                            @if (MINId == 0 || MINId == null)
                             {
                                 <!-- Download Template -->
                                 <div class="col-12 col-md-3">
@@ -709,7 +740,7 @@ else
                                     </button>
                                 </div>
 
-                                 <!-- Upload Excel -->
+                                <!-- Upload Excel -->
                                 <div class="col-12 col-md-3">
                                     <div class="input-group">
                                         <label class="input-group-text bg-success text-white rounded-start-3">
@@ -787,8 +818,16 @@ else
     private bool isModalVisible = false;
     private string ActiveModal = "";
     private string MasterModalTitle = "";
+    private int ReqPendingCount = 0;
 
     private int DecimalPlaces { get; set; } = 2;
+
+    private bool IsStockRequestModalVisible = false;
+    private List<Dictionary<string, object>>? StockReqData;
+
+    private List<string> RequestColumns = new() { "RequestSubId", "Request No", "Request Date", "Item Id", "Item Code", "Item Name", "UOM", "Qty", "Bal Qty.", "Cost-Center Id", "Project No" };
+    private List<string> RequestFields = new() { "RequestSubId", "RequestNo", "RequestDate", "ItemId", "ItemCode", "ItemName", "UOM", "ReqQty", "ReqBalQty", "CostCenterId", "ProjectNo" };
+    private List<string> RequestHiddenColumns = new() { "RequestSubId", "Item Id", "Cost-Center Id" };
 
     #endregion
 
@@ -913,7 +952,7 @@ else
         {
             // Example: load UOMs & Categories
             var uomList = await _minService.GetUOMsAsync();
-            
+
             var bytes = await _excelTemplateService.CreateTemplateAsync(
                 "MaterialIssueTemplate",
                 headers,
@@ -1617,7 +1656,7 @@ else
 
             bool isEmptyOrInvalid =
                 (item.ItemId <= 0) ||
-                (!item.IssueQty .HasValue || item.IssueQty.Value <= 0) ||
+                (!item.IssueQty.HasValue || item.IssueQty.Value <= 0) ||
                 (!item.UnitPrice.HasValue || item.UnitPrice.Value <= 0);
 
             if (isEmptyOrInvalid)
@@ -1678,7 +1717,7 @@ else
     {
         try
         {
-            if (MINVMs?.MaterialIssNoteSubVMs == null || !MINVMs.MaterialIssNoteSubVMs .Any())
+            if (MINVMs?.MaterialIssNoteSubVMs == null || !MINVMs.MaterialIssNoteSubVMs.Any())
                 return;
 
             int counter = 1;
@@ -1929,9 +1968,6 @@ else
             else
                 await _js.ToastrSuccess("Material Issue Note updated successfully.");
 
-            // Discard popup Clear
-            await _js.InvokeVoidAsync("NavigationGuard.clear");
-
             _navigationManager.NavigateTo("/minIssList");
         }
         catch (Exception ex)
@@ -2000,5 +2036,106 @@ else
         return value?.ToString($"F{DecimalPlaces}") ?? (0m).ToString($"F{DecimalPlaces}");
     }
 
+    private async Task ShowStockRequestDetails()
+    {
+
+        try
+        {
+            isProcessing = true;
+            StockReqData = await _minService.GetStockIssueReqDetails();
+            IsStockRequestModalVisible = true;
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(ex, "ShowEnquiryDetails failed.");
+            await _js.ToastrError("Error fetching enquiry details.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+
+    }
+
+    private async Task OnEnquirySelectedAsync(List<Dictionary<string, object>> selectedItems)
+    {
+        if (MINVMs.MaterialIssNoteSubVMs == null)
+            MINVMs.MaterialIssNoteSubVMs = new List<MaterialIssNoteSubVM>();
+
+
+        try
+        {
+            var itemIds = selectedItems
+                .Where(i => i.ContainsKey("ItemId") && i["ItemId"] != null)
+                .Select(i => Convert.ToInt32(i["ItemId"]))
+                .ToList();
+
+            var priceDict = await _minService.GetBulkLastUnitPricesAsync(itemIds);
+
+            foreach (var item in selectedItems)
+            {
+                int itemId = item.ContainsKey("ItemId") && item["ItemId"] != null
+                    ? Convert.ToInt32(item["ItemId"])
+                    : 0;
+
+                int? RequestSubId = item.ContainsKey("RequestSubId") && item["RequestSubId"] != null
+                    ? Convert.ToInt32(item["RequestSubId"])
+                    : (int?)null;
+
+                if (MINVMs.MaterialIssNoteSubVMs.Any(x => x.ItemId == itemId && x.RefRequestSubId == RequestSubId))
+                    continue;
+
+                // 🔹 Fetch stock quantity for the selected store
+                decimal stockQty = 0m;
+
+                if (itemId > 0 && MINVMs.StoreIssId.HasValue && MINVMs.StoreIssId.Value > 0)
+                {
+                    var stockDict = await _minService.GetStockForItemsAsync(
+                        new List<int> { itemId },
+                        MINVMs.StoreIssId.Value
+                    );
+
+                    stockQty = stockDict.TryGetValue(itemId, out var qty) ? qty : 0m;
+                }
+
+                var subVm = new MaterialIssNoteSubVM
+                {
+                    RefRequestSubId = RequestSubId,
+                    RefReqNo = item.ContainsKey("RequestNo") ? item["RequestNo"]?.ToString() : "",
+                    RefReqDate = item.ContainsKey("RequestDate") && item["RequestDate"] != null
+                        ? Convert.ToDateTime(item["RequestDate"])
+                        : null,
+                    ItemId = itemId,
+                    ItemCode = item.ContainsKey("ItemCode") ? item["ItemCode"]?.ToString() : "",
+                    ItemName = item.ContainsKey("ItemName") ? item["ItemName"]?.ToString() : "",
+                    UOM = item.ContainsKey("UOM") ? item["UOM"]?.ToString() : "",
+
+                    IssueQty = item.ContainsKey("ReqBalQty") && item["ReqBalQty"] != null
+                            ? Convert.ToDecimal(item["ReqBalQty"])
+                            : (decimal?)0,
+
+                    UnitPrice = priceDict.TryGetValue(itemId, out var price) ? price : 0,
+                    CostId = item.ContainsKey("CostCenterId") && item["CostCenterId"] != null
+                            ? (Convert.ToInt32(item["CostCenterId"]) == 0 ? (int?)null : Convert.ToInt32(item["CostCenterId"]))
+                            : (int?)null,
+                    ProjectNo = item.ContainsKey("ProjectNo") ? item["ProjectNo"]?.ToString() : "",
+                    StockQty = stockQty,
+                    IsEditable = false
+                };
+
+                MINVMs.MaterialIssNoteSubVMs.Add(subVm);
+
+            }
+
+            await ResetSlno();
+
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(ex, "OnEnquirySelectedAsync failed.");
+            await _js.ToastrError("Error processing selected enquiry items.");
+        }
+    }
     #endregion
 }

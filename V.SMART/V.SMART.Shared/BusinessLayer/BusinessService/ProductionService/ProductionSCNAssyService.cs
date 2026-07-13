@@ -221,9 +221,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                     .AnyAsync();
 
                 if (usedStock)
-                    return (false, "Cannot delete Prouction SCN Assembly. Some sub-items have already been transacted/issued.");
+                    return (false, "Cannot delete Prouction SCN. Some sub-items have already been transacted/issued.");
 
-                return (true, "Production SCN Assembly can be safely deleted.");
+                return (true, "Production SCN  can be safely deleted.");
 
             }
             catch (Exception ex)

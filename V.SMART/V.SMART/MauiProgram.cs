@@ -11,6 +11,7 @@ using IQSMART.Shared.BusinessLayer.BusinessService.ReportService.TrackReportServ
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using MudBlazor.Services;
 using V.SMART.Services;
@@ -96,6 +97,7 @@ using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.AccountReportSe
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.AnalysisReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.GSTITC;
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.POTrack_Service;
+using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.TaxDeatilsReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.TrackReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.SalesService;
 using V.SMART.Shared.BusinessLayer.BusinessService.SalesService.EnqiryFeasibility;
@@ -499,6 +501,7 @@ namespace V.SMART
             builder.Services.AddScoped<IRcReleaseService, RcReleaseService>();
             builder.Services.AddScoped<IRouteCardService, RouteCardService>();
             builder.Services.AddScoped<IProcessLogService, ProcessLogService>();
+            builder.Services.AddScoped<IRouteCardService, RouteCardService>();
 
 
             //production Service
@@ -552,6 +555,8 @@ namespace V.SMART
             // Report Service
            builder.Services.AddScoped<IReportExecutor, ReportExecutor>();
 
+            //Purchase Sales Track Report
+            builder.Services.AddScoped<IPurchaseSalesTrackReportServices, PurchaseSalesTrackReportServices>();
             // Track Reports Service
             builder.Services.AddScoped<ILabourTrackReportService, LabourTrackReportService>();
             builder.Services.AddScoped<ISalesTrackReportService, SalesTrackReportService>();
@@ -567,9 +572,10 @@ namespace V.SMART
             //Stock Analysis
             builder.Services.AddScoped<IStockLedgerReportService, StockLedgerReportService>();
             builder.Services.AddScoped<IStockAnalysisService, StockAnalysisService>();
+            builder.Services.AddScoped<IRouteCardAnalysisService, RouteCardAnalysisService>();
             builder.Services.AddScoped<IItemModificationReportServices, ItemModificationReportServices>();
             builder.Services.AddScoped<IRejectionService, RejectionService>();
-            builder.Services.AddScoped<ISummaryGraphService, SummaryGraphService>();
+            builder.Services.AddScoped<IRatingService, GetRatingsService>();
 
 
 
@@ -589,9 +595,22 @@ namespace V.SMART
             builder.Services.AddScoped<IAccountReportService, AccountReportService>();//Confirmation of accounts
             builder.Services.AddScoped<IRejectionMasterService, RejectionMasterService>();
             builder.Services.AddSingleton<SessionTimeoutService>();
+            builder.Services.AddScoped<IStockIssueRequestService, StockIssueRequestService>();
+
+            builder.Services.AddScoped<ITDSSummaryService, TDSSummaryService>();
+            builder.Services.AddScoped<IHSNSummaryService, HSNSummaryService>();
+            builder.Services.AddScoped<ICreditDebitSummaryService, CreditDebitSummaryService>();
 
 
 
+
+            //11072026-------------------------------------------------------------------
+            builder.Services.AddScoped<IAppVersionService,AppVersionService>();
+            builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["AppEnvironment"] = "Desktop"
+            });
+            //----------------------------------------------------------------------------
             // =========================
             // Blazor / UI
             // =========================

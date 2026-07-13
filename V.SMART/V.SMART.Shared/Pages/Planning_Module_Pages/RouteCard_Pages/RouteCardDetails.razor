@@ -223,7 +223,7 @@ else
                                         <td>@item.IsBOM</td>
                                         <td>@item.IsInspection</td>
                                         <td>@item.ProcessCost</td>
-                                        <td>@((item.ProcessStatus == 1) ? "Completed" : "Pending")</td>
+                                        <td>@((item.ProcessStatus<=2) ? "Pending":"Completed")</td>
                                     </tr>
                                 }
                             }

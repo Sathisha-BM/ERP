@@ -1650,7 +1650,7 @@ else
         "GRNSubId","GRNId","GRN No.", "GRN Date","Category","CategoryCode","ItemId",
         "Item Code", "Item Name","Item Specification","MeasureUnit", "HSN Code",
         "Qty", "Bal Qty", "Unit Price","Stock Qty","Ref Dc No.","Ref DcDate","RefPoSubId","Ref PO NO", "Ref PO Date","CostId",
-        "Project No", "Remarks","Source","LineNo"
+        "Project No", "Remarks","Source","LineNo","Customer"
     };
 
     // 🔹 Field Names (backend binding)
@@ -1659,7 +1659,7 @@ else
         "GRNSubId","GRNId","GRNNo", "GRNDate","Category","CategoryCode","ItemId",
         "ItemCode", "ItemName","ItemSpecification", "MeasureUnit", "HSNCode",
         "Qty", "BalQty", "UnitPrice","StockQty","RefDcNo","RefDcDate","RefPoSubId","RefPoNo","RefPoDate","CostId",
-        "ProjectNo", "Remarks","Source","LineNo"
+        "ProjectNo", "Remarks","Source","LineNo","Customer"
     };
 
     // 🔹 Hidden Columns (IDs and internal refs)
@@ -6293,110 +6293,110 @@ else
  }
 
 
-   private async Task Loadpos()
- {
-     if (!LabourDcOutgoingVMs.WithoutPoDc)
+     private async Task Loadpos()
      {
-         ModalTitle = "Are you sure you want to Load Pos list?";
-         btnColor = "btn-success";
-         btnText = "Yes! Load";
-         confirmation = "Pos";
-     }
-     else
-     {
-         ModalTitle = "Are you sure you want to Load GRNs list?";
-         btnColor = "btn-success";
-         btnText = "Yes! Load";
-         confirmation = "GRNs";
-     }
-     await _JS.InvokeVoidAsync("ShowConfirmationModal");
- }
-   private async Task<decimal> CalculatePossibleQtyPOWiseAsync(LabourDcOutgoingSubVM sub)
-{
-    try
-    {
-        decimal balQty = sub.BalQty;
-        decimal possibleQty = balQty;
-
-        // Po Balance Qty 
-        if (sub.RefPoSubId.HasValue && sub.RefPoSubId > 0)
-        {
-            if(LabourDcOutgoingVMs.Manual)
-            {
-                possibleQty = (await _dcService.GetLaboourPoBalQtyByPoSubId(sub.RefPoSubId.Value)) .GetValueOrDefault();
-
-            }
-            else
-            {
-                possibleQty = await CalculatePoBasedQtyAsync(sub, balQty);
-
-            }
-
-
-        }
-        // Manul selction 
-        else if (LabourDcOutgoingVMs!.Manual && sub.TransType == "Out" && !LabourDcOutgoingVMs.ReceivedReturnRM)
-        {
-            possibleQty = (await _dcService
-                .GetLaboourGRnBalQtyByGRNSubId(sub.RefGRNSubId ?? 0)) ?? 0m;
-        }
-
-        sub.StockQty = await _dcService
-            .GetStockQtyFromStockManager(sub.ItemId, LabourDcOutgoingVMs!.StoreIssId!.Value);
-
-        // SCN Balance Qty 
-        if (sub.TransType == "In" || LabourDcOutgoingVMs.ReceivedReturnRM)
-        {
-            possibleQty=(await _dcService.GetSCNBalQtyBySCNSubId(sub.RefSCNSubId ?? 0,LabourDcOutgoingVMs.SCNRejectReworkReturn)) ?? 0m;
-        }
-
-
-        return Math.Max(0, possibleQty);
-
-    }
-    catch (Exception ex) 
-    {
-        await _JS.ToastrError("Failed to load Existing CalculatePossibleQtyAsync.");
-        await LoggingService.LogDeveloperError(ex,$"LoadExistingDc failed in CalculatePossibleQtyAsync for Dcid: {DcId}");
-        return 0m;
-    }
-}
-  private async Task<decimal> CalculatePoBasedQtyAsync(LabourDcOutgoingSubVM sub, decimal balQty)
- {
-     try
-     {
-         var scnIds = await _dcService
-             .GetReceivedSCNSubIdsByRefPoSubId(sub.RefPoSubId!.Value);
-
-         var received = scnIds.Any()
-             ? await _dcService.GetReceivedQtyByScnSubIdsAsync(scnIds)
-             : new List<LabourSCNSubVM>();
-
-         // LOOKUP (keeps duplicates)
-         var issuedLookup = received
-             .Where(x => x.ItemId.HasValue)
-             .ToLookup(x => x.ItemId!.Value);
-
-         return sub.CategoryCode switch
+         if (!LabourDcOutgoingVMs.WithoutPoDc)
          {
-             3 or 7 => await CalculateAssemblyQtyAsync(sub, issuedLookup, balQty),
-             2      => await CalculateRawMaterialQtyAsync(sub, issuedLookup, balQty),
-             _      => sub?.PoBalQty ?? 0m
-         };
+             ModalTitle = "Are you sure you want to Load Pos list?";
+             btnColor = "btn-success";
+             btnText = "Yes! Load";
+             confirmation = "Pos";
+         }
+         else
+         {
+             ModalTitle = "Are you sure you want to Load GRNs list?";
+             btnColor = "btn-success";
+             btnText = "Yes! Load";
+             confirmation = "GRNs";
+         }
+         await _JS.InvokeVoidAsync("ShowConfirmationModal");
      }
-     catch (Exception ex)
-     {
-         await _JS.ToastrError("Failed to load Existing CalculatePoBasedQtyAsync.");
-         await LoggingService.LogDeveloperError(
-             ex,
-             $"LoadExistingDc failed in CalculatePoBasedQtyAsync for Dcid: {DcId}");
-         return 0m;
-     }
- }
+     private async Task<decimal> CalculatePossibleQtyPOWiseAsync(LabourDcOutgoingSubVM sub)
+    {
+        try
+        {
+            decimal balQty = sub.BalQty;
+            decimal possibleQty = balQty;
 
-public async Task ToggleAllPO(ChangeEventArgs e)
-{
-    try
+            // Po Balance Qty 
+            if (sub.RefPoSubId.HasValue && sub.RefPoSubId > 0)
+            {
+                if(LabourDcOutgoingVMs.Manual)
+                {
+                    possibleQty = (await _dcService.GetLaboourPoBalQtyByPoSubId(sub.RefPoSubId.Value)) .GetValueOrDefault();
+
+                }
+                else
+                {
+                    possibleQty = await CalculatePoBasedQtyAsync(sub, balQty);
+
+                }
+
+
+            }
+            // Manul selction 
+            else if (LabourDcOutgoingVMs!.Manual && sub.TransType == "Out" && !LabourDcOutgoingVMs.ReceivedReturnRM)
+            {
+                possibleQty = (await _dcService
+                    .GetLaboourGRnBalQtyByGRNSubId(sub.RefGRNSubId ?? 0)) ?? 0m;
+            }
+
+            sub.StockQty = await _dcService
+                .GetStockQtyFromStockManager(sub.ItemId, LabourDcOutgoingVMs!.StoreIssId!.Value);
+
+            // SCN Balance Qty 
+            if (sub.TransType == "In" || LabourDcOutgoingVMs.ReceivedReturnRM)
+            {
+                possibleQty=(await _dcService.GetSCNBalQtyBySCNSubId(sub.RefSCNSubId ?? 0,LabourDcOutgoingVMs.SCNRejectReworkReturn)) ?? 0m;
+            }
+
+
+            return Math.Max(0, possibleQty);
+
+        }
+        catch (Exception ex) 
+        {
+            await _JS.ToastrError("Failed to load Existing CalculatePossibleQtyAsync.");
+            await LoggingService.LogDeveloperError(ex,$"LoadExistingDc failed in CalculatePossibleQtyAsync for Dcid: {DcId}");
+            return 0m;
+        }
+    }
+     private async Task<decimal> CalculatePoBasedQtyAsync(LabourDcOutgoingSubVM sub, decimal balQty)
+     {
+         try
+         {
+             var scnIds = await _dcService
+                 .GetReceivedSCNSubIdsByRefPoSubId(sub.RefPoSubId!.Value);
+
+             var received = scnIds.Any()
+                 ? await _dcService.GetReceivedQtyByScnSubIdsAsync(scnIds)
+                 : new List<LabourSCNSubVM>();
+
+             // LOOKUP (keeps duplicates)
+             var issuedLookup = received
+                 .Where(x => x.ItemId.HasValue)
+                 .ToLookup(x => x.ItemId!.Value);
+
+             return sub.CategoryCode switch
+             {
+                 3 or 7 => await CalculateAssemblyQtyAsync(sub, issuedLookup, balQty),
+                 2      => await CalculateRawMaterialQtyAsync(sub, issuedLookup, balQty),
+                 _      => sub?.PoBalQty ?? 0m
+             };
+         }
+         catch (Exception ex)
+         {
+             await _JS.ToastrError("Failed to load Existing CalculatePoBasedQtyAsync.");
+             await LoggingService.LogDeveloperError(
+                 ex,
+                 $"LoadExistingDc failed in CalculatePoBasedQtyAsync for Dcid: {DcId}");
+             return 0m;
+         }
+     }
+
+    public async Task ToggleAllPO(ChangeEventArgs e)
+    {
+        try
         {
             
             bool isChecked = (bool)e.Value;
@@ -6415,71 +6415,70 @@ public async Task ToggleAllPO(ChangeEventArgs e)
             {
                 foreach (var po in FilteredPos)
                 {
-                     po.IsSelected = isChecked;
-                     await OnPoCheckedChanged(po,isChecked);
+                        po.IsSelected = isChecked;
+                        await OnPoCheckedChanged(po,isChecked);
 
                 }
            
             }
 
         }
-          catch (Exception ex)
+        catch (Exception ex)
         {
             await LoggingService.LogDeveloperError(ex, "ToggleAllPO() failed.");
             await _JS.ToastrError("Error processing ToggleAllPO() items.");
         }
 
-} 
-public async Task ToggleAllSCN(ChangeEventArgs e)
-{
-    try
-        {
-              bool isChecked = (bool)e.Value;
-            IsAllScnSelected = isChecked;
+    } 
+    public async Task ToggleAllSCN(ChangeEventArgs e)
+    {
+        try
+            {
+                  bool isChecked = (bool)e.Value;
+                IsAllScnSelected = isChecked;
 
-            foreach (var scn in FilteredSCNs)
-                scn.IsSelected = isChecked;
-        }
-       catch (Exception ex)
-        {
-            await LoggingService.LogDeveloperError(ex, "ToggleAllSCN() failed.");
-            await _JS.ToastrError("Error processing ToggleAllSCN() items.");
-        }
+                foreach (var scn in FilteredSCNs)
+                    scn.IsSelected = isChecked;
+            }
+           catch (Exception ex)
+            {
+                await LoggingService.LogDeveloperError(ex, "ToggleAllSCN() failed.");
+                await _JS.ToastrError("Error processing ToggleAllSCN() items.");
+            }
   
-}
-private void ToggleIsWithoutPoDc(bool value)
-   {
+    }
+    private void ToggleIsWithoutPoDc(bool value)
+    {
 
-       if(value)
-       {
-           if(LabourDcOutgoingVMs.WithoutPoDc)
-           {
-               LabourDcOutgoingVMs.WithoutPoDc = false;
-               LabourDcOutgoingVMs.LabourDcOutgoingSubVMs.Clear();
-                 scns.Clear();
-                 getPos.Clear();
-           }
-           else
-           {
-               LabourDcOutgoingVMs.WithoutPoDc = true;
-               LabourDcOutgoingVMs.LabourDcOutgoingSubVMs.Clear();
-                 scns.Clear();
-                 getPos.Clear();
-           }
+        if(value)
+        {
+            if(LabourDcOutgoingVMs.WithoutPoDc)
+            {
+                LabourDcOutgoingVMs.WithoutPoDc = false;
+                LabourDcOutgoingVMs.LabourDcOutgoingSubVMs.Clear();
+                    scns.Clear();
+                    getPos.Clear();
+            }
+            else
+            {
+                LabourDcOutgoingVMs.WithoutPoDc = true;
+                LabourDcOutgoingVMs.LabourDcOutgoingSubVMs.Clear();
+                    scns.Clear();
+                    getPos.Clear();
+            }
 
 
-       }
-       else
-       {
-           LabourDcOutgoingVMs.WithoutPoDc = false;
-           LabourDcOutgoingVMs.LabourDcOutgoingSubVMs.Clear();
+        }
+        else
+        {
+            LabourDcOutgoingVMs.WithoutPoDc = false;
+            LabourDcOutgoingVMs.LabourDcOutgoingSubVMs.Clear();
             scns.Clear();
             getPos.Clear();
             
-       }
+        }
 
 
-   }
+    }
  #endregion
-
 }

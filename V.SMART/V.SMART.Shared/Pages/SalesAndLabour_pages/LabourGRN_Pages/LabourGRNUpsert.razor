@@ -1193,7 +1193,7 @@ else
         "Selected","PoSubId","PoId","Is Open Po","LineNo","Po No","Po Date","ItemId","Item Code","Item Name","Item Specification","UOM","HSN Code","Category","Qty",
         "Bal Qty","Unit Price","Po Due Date","CostCenterId","Project No","Remark","Main Discount %","Main Discount Amt","Packing %","Packing Amt",
         "Insurance %","Insurance Amt","Freight Amt","Today Value","Total Gross Amt","Total Basic Amt","Line Gross","Sub Discount %","Sub Discount Amt","Line Basic Amt",
-        "Total Qty","CategoryCode"
+        "Total Qty","CategoryCode","Customer"
     };
 
     // Field Names (backend binding)
@@ -1201,7 +1201,7 @@ else
     {
         "Selected","PoSubId","PoId","IsOpenPo","LineNo","PoNo","PoDate","ItemId","ItemCode","ItemName","ItemSpecification","UOM","HSNCode","Category","Qty",
         "BalQty","UnitPrice","PoDuedate","CostCenterId","ProjectNo","Remark","MainDiscPercent","MainDiscAmt","PackingPercent","PackingAmt",
-        "InsurancePercent","InsuranceAmt","FreightAmt","TodayVal","TotalGrossAmt","TotalBasicAmt","LineGross","SubDiscPercent","SubDiscAmt","LineBasicAmt","TotalQty","CategoryCode"
+        "InsurancePercent","InsuranceAmt","FreightAmt","TodayVal","TotalGrossAmt","TotalBasicAmt","LineGross","SubDiscPercent","SubDiscAmt","LineBasicAmt","TotalQty","CategoryCode","Customer"
     };
 
     // Hidden Columns (IDs and internal refs)
@@ -1580,6 +1580,7 @@ else
                 // Auto fill Qty
                 subitem.Qty = qty;
                 subitem.BalQty = qty;
+                subitem.ProdCompBalQty = qty;
 
                 // GROUP SYNC LOGIC (ADD THIS PART)  $$ Important For manual &&
                 if (LabourGRNVMs.IsOutItemSameAsInItem && subitem.GroupId.HasValue)
@@ -1593,6 +1594,7 @@ else
                         item.Qty = subitem.Qty;
                         item.BalQty = subitem.BalQty;
                         item.DCQty = subitem.DCQty;
+                        item.ProdCompBalQty = subitem.ProdCompBalQty;
                     }
                 }
             }
@@ -1601,14 +1603,15 @@ else
                 subitem.DCQty = 0;
                 subitem.Qty = 0;
                 subitem.BalQty = 0;
+                subitem.ProdCompBalQty = 0;
             }
-            }
+        }
         catch (Exception ex)
         {
             await LoggingService.LogDeveloperError(ex, $"In OnDCQtyChanged()");
             await _JS.ToastrError("Failed to apply item selection  in OnDCQtyChanged Please try again.");
         }
-           
+
     }
     private async Task OnQtyOutChange(ChangeEventArgs e, LabourGRNSubVM SubVM)
     {
@@ -1620,6 +1623,7 @@ else
             {
                 SubVM.Qty = 0;
                 SubVM.BalQty = 0;
+                SubVM.ProdCompBalQty = 0;
                 await _JS.ToastrWarning("Qty must be a positive number.");
                 return;
             }
@@ -1635,6 +1639,7 @@ else
                     {
                         SubVM.Qty = newQty;
                         SubVM.BalQty = newQty;
+                        SubVM.ProdCompBalQty = newQty;
                     }
                     else
                     {
@@ -1642,6 +1647,7 @@ else
                         {
                             SubVM.Qty = newQty;
                             SubVM.BalQty = newQty;
+                            SubVM.ProdCompBalQty = newQty;
                         }
                         else
                         {
@@ -1649,6 +1655,7 @@ else
                             {
                                 SubVM.Qty = poBalQty;
                                 SubVM.BalQty = poBalQty;
+                                SubVM.ProdCompBalQty = poBalQty;
 
                                 await _JS.ToastrWarning($"Qty can't be greater than PO Balance Qty ({poBalQty}).");
                             }
@@ -1656,6 +1663,7 @@ else
                             {
                                 SubVM.Qty = newQty;
                                 SubVM.BalQty = newQty;
+                                SubVM.ProdCompBalQty = newQty;
                             }
                         }
                     }
@@ -1664,6 +1672,7 @@ else
                 {
                     SubVM.Qty = newQty;
                     SubVM.BalQty = newQty;
+                    SubVM.ProdCompBalQty = newQty;
                 }
             }
 
@@ -1675,15 +1684,27 @@ else
 
                 var alreadyTransacted = original.Qty - original.BalQty;
 
-                if (newQty < alreadyTransacted)
+                var alreadyTransactedProd = original.Qty - original.ProdCompBalQty;
+
+
+                if (newQty < alreadyTransacted )
                 {
                     SubVM.Qty = alreadyTransacted;
                     SubVM.BalQty = 0;
+                  
 
                     await _JS.ToastrWarning($"Qty cannot be less than {alreadyTransacted} (already transacted).");
                     return;
                 }
 
+                   if (newQty < alreadyTransactedProd )
+                {
+                    SubVM.Qty = alreadyTransactedProd;
+                    SubVM.ProdCompBalQty = 0;
+
+                    await _JS.ToastrWarning($"Qty cannot be less than {alreadyTransacted} (already transacted In Production Componet Issues).");
+                    return;
+                }
                 if (SubVM.RefPoSubId > 0 && !SubVM.isOpenPo)
                 {
                     var poBalQty = await _grnService.GetPoItemBalQtyFromPoSubId(SubVM.RefPoSubId.Value);
@@ -1706,6 +1727,7 @@ else
                 {
                     SubVM.Qty = newQty;
                     SubVM.BalQty = newQty - alreadyTransacted.GetValueOrDefault();
+                    SubVM.ProdCompBalQty=newQty- alreadyTransactedProd.GetValueOrDefault();
                 }
             }
 
@@ -1721,6 +1743,7 @@ else
                     item.Qty = SubVM.Qty;
                     item.BalQty = SubVM.BalQty;
                     item.DCQty = SubVM.DCQty;
+                    item.ProdCompBalQty = SubVM.ProdCompBalQty;
                 }
             }
         }
@@ -2876,6 +2899,7 @@ else
             Qty = GetDecimal(item, "BalQty"),
             BalQty = GetDecimal(item, "BalQty"),
             DCQty = GetDecimal(item, "BalQty"),
+            ProdCompBalQty = GetDecimal(item, "BalQty"),
 
             UnitPrice = unitPrice,
 
@@ -2945,6 +2969,7 @@ else
             BalQty = parentVm.Qty,
             POBalQty=parentVm.POBalQty,
             DCQty = parentVm.Qty,
+            ProdCompBalQty = parentVm.Qty,
 
             UnitPrice = parentVm.UnitPrice,
             CostId = parentVm.CostId,
@@ -2986,6 +3011,7 @@ else
                 Qty = qtyCalc,
                 BalQty = qtyCalc,
                 DCQty = qtyCalc,
+                ProdCompBalQty = qtyCalc,
 
                 UnitPrice = prices.ContainsKey(rm.ItemId.Value) ? prices[rm.ItemId.Value] : 0,
 
@@ -3021,6 +3047,7 @@ else
             Qty = qtyCalc,
             BalQty = qtyCalc,
             DCQty = qtyCalc,
+            ProdCompBalQty = qtyCalc,
 
             UnitPrice = prices.ContainsKey(rmItem.ItemId) ? prices[rmItem.ItemId] : 0,
 
@@ -3195,8 +3222,10 @@ else
                 DCQty = item.DCQty,
                 Qty = item.Qty,
                 BalQty=item.RecievedQty,
+                
                 UnitPrice = item.UnitPrice,
                 MeasureUnit = item.MeasureUnit,
+
                 HSNCode = item.HSNCode,
                 WONo = item.WONo,
                 RowRemarks = item.RowRemarks,

@@ -53,6 +53,10 @@ namespace V.SMART.Shared.Data.Production.DailyProductionLog
         [ForeignKey(nameof(RCProcessId))]
         public virtual RouteCardSub? RouteCardProcess { get; set; }
 
+        public int? RCPSubId { get; set; }
+        [ForeignKey(nameof(RCPSubId))]
+        public virtual RouteCardSub? RouteCardRcSub { get; set; }
+
         public int? ProcessId { get; set; }
         [ForeignKey(nameof(ProcessId))]
         public virtual Process? Process { get; set; }

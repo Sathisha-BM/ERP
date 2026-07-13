@@ -2049,8 +2049,8 @@ else
     private ItemVM? AttachItemSelected = null;
     private Dictionary<int, int> attachmentCounts = new();
 
-    private List<string> QuoteColumns = new() { "QuoteSub Id", "Quote No", "Quote Date", "Item Id", "Item Code", "Item Name", "UOM", "HSNCode", "Qty", "Bal Qty.", "UnitPrice", "Cost-Center Id", "Project No" };
-    private List<string> QuoteFields = new() { "QuoteSubId", "QuoteNo", "QuoteDate", "ItemId", "ItemCode", "ItemName", "UOM", "HSNCode", "Qty", "BalQty", "UnitPrice", "CostCenterId", "ProjectNo" };
+    private List<string> QuoteColumns = new() { "QuoteSub Id", "Quote No", "Quote Date", "Item Id", "Item Code", "Item Name", "UOM", "HSNCode", "Qty", "Bal Qty.", "UnitPrice", "Cost-Center Id", "Project No","Customer" };
+    private List<string> QuoteFields = new() { "QuoteSubId", "QuoteNo", "QuoteDate", "ItemId", "ItemCode", "ItemName", "UOM", "HSNCode", "Qty", "BalQty", "UnitPrice", "CostCenterId", "ProjectNo", "Customer" };
     private List<string> QuoteHiddenColumns = new() { "QuoteSub Id", "Item Id", "Cost-Center Id" };
 
     private bool AtoGenPo { get; set; } = false;

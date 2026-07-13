@@ -546,6 +546,7 @@ else
                 new("ItemCode", "Item Code", "text"),
                 new("ItemName", "Item Name", "text"),
                 new("GRNNo", "Ref GRN No", "text"),
+                new("RefDCNo", "Ref DC No", "text"),
                 new("CreatedBy", "Created By", "text"),
                 new("Status", "Status", "dropdown", new() { "Completed", "Pending", "Cancelled","Short Closed" }),
                 new("FromDate", "From Date", "date"),
@@ -917,6 +918,7 @@ else
                 new("ItemName", "Item Name", "text"),
                 new("RefDcNo", "Ref Dc No.", "text"),
                 new("JobNo", "RC No.", "text"),
+                new("PartyDcNo", "Party DcNo", "text"),
                 new("CreatedBy", "Created By", "text"),
                 new("Status", "Status", "dropdown", new() { "Completed", "Pending", "Cancelled","Short Closed" }),
                 new("FromDate", "From Date", "date"),
@@ -971,6 +973,40 @@ else
                 new("Category", "Category", "text"),
                 new("ItemCode", "Item Code", "text"),
                 new("ItemName", "Item Name", "text"),
+                new("CreatedBy", "Created By", "text"),
+                new("FromDate", "From Date", "date"),
+                new("ToDate", "To Date", "date")
+            },
+            string s when s.Equals("Estimation", StringComparison.OrdinalIgnoreCase) => new()//Estimate
+            {
+                new("EstiamateNo", "EstiamateNo", "text"),
+                new("Customer", "Customer", "text"),
+                new("ItemCode", "Item Code", "text"),
+                new("ItemName", "Item Name", "text"),
+                new("CreatedBy", "Created By", "text"),
+                new("FromDate", "From Date", "date"),
+                new("ToDate", "To Date", "date")
+            },
+            //Sathish
+            string s when s.Equals("Payments", StringComparison.OrdinalIgnoreCase) => new()
+            {
+                new("PaymentNo", "Payment No.", "text"),
+                new("PayToName", "Pay To Name", "text"),
+                new("PaymentMode", "Payment Mode", "text"),
+                new("PaymentTypeName", "Payment TypeName", "text"),
+                new("Amount", "Amount", "text"),
+                new("CreatedBy", "Created By", "text"),
+                new("FromDate", "From Date", "date"),
+                new("ToDate", "To Date", "date")
+            },
+
+            string s when s.Equals("Receipts", StringComparison.OrdinalIgnoreCase) => new()
+            {
+                new("ReceiptNo", "Receipt No.", "text"),
+                new("PayFromName", "Pay From Name", "text"),
+                new("PaymentMode", "Payment Mode", "text"),
+                new("PaymentTypeName", "Payment TypeName", "text"),
+                new("Amount", "Amount", "text"),
                 new("CreatedBy", "Created By", "text"),
                 new("FromDate", "From Date", "date"),
                 new("ToDate", "To Date", "date")
@@ -1090,6 +1126,14 @@ else
                 var s when s.Contains("Tool-Crib Return", StringComparison.OrdinalIgnoreCase) => "tcReturnList",
 
                 var s when s.Contains("Tool-Crib Issue", StringComparison.OrdinalIgnoreCase) => "tcIssueList",
+
+                var s when s.Contains("Estimation", StringComparison.OrdinalIgnoreCase) => "Estimation",//Estmation
+
+
+                var s when s.Contains("Receipts", StringComparison.OrdinalIgnoreCase) => "ReceiptList",
+
+                var s when s.Contains("Payments", StringComparison.OrdinalIgnoreCase) => "PaymentList",
+
 
                 _ => selected.ScreenName
             };

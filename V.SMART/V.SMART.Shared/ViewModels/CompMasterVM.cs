@@ -60,6 +60,8 @@ namespace V.SMART.Shared.ViewModels
         [Precision(18, 3)]
         public decimal EBWidth { get; set; }
 
+        public decimal RMCuttingSize { get; set; }
+
 
         public string CreatedBy { get; set; }
         public DateTime CreatedDate { get; set; } = DateTime.Now;

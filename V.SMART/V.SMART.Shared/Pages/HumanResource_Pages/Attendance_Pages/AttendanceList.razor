@@ -71,7 +71,7 @@ else
                     </div>
 
                     <div class="col-12 col-lg-2">
-                        <select class="form-select form-select-sm shadow-sm"
+                        <select class="form-select form-select-sm shadow-sm" 
                                 @onchange="OnPageSizeChanged"
                                 title="Select number of records per page">
                             <option value="10" selected>10 per page</option>
@@ -281,6 +281,7 @@ else
     public List<GridColumn> Columns { get; set; } = new();
     private IEnumerable<AttendanceVM> AttendaceVMs = new List<AttendanceVM>();
     private string selectedStatus = string.Empty;
+    private int pageSize { get; set; } = 10;
 
     private List<PageHeader.BreadcrumbItem> AttendanceBreadcrumbs = new()
     {

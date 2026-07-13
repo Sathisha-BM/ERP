@@ -60,6 +60,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProduct
         Task<List<Dictionary<string, object>>> GetProductionAssyReturnDetails();
         Task<int> GetReturnPendingCountAsync();
         Task<List<ProductionSCNAssySubVM>> GetDistinctRefGRNNOsbySCNIdAsync(int SCNId);
-       
+
+
+
+
+
+
     }
 }

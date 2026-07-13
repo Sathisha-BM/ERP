@@ -348,6 +348,7 @@ else
                                                     <th style="width:120px;">Ref PO Date</th>
                                                     <th style="width:120px;">Ref RC No.</th>
                                                     <th style="width:120px;">Ref RC Date</th>
+                                                     <th style="width:120px;">Process</th>
 
                                                     <th style="width:150px;">Cost-Center</th>
                                                   
@@ -560,7 +561,7 @@ else
 
                                                         <td>@subitem.RefRcNo</td>
                                                         <td>@subitem.RefRcDate?.ToString("dd/MM/yyyy")</td>
-
+                                                          <td>@subitem.Process</td>
                                                         <td>@subitem.ProjectNo</td>
 
                                                         <!-- Remarks -->
@@ -689,13 +690,13 @@ else
     private VendorVM? SelectedVendor;
     private List<string> ProdReturnColumns = new() 
     {
-        "RefReturnSubId","ReturnNo", "ReturnDate","RCSubId", "RC No.","RC Dt.","POSubId", "PO No.","PO Dt.","ItemId", "ItemCode", "ItemName",
+        "RefReturnSubId","ReturnNo", "ReturnDate","RCSubId", "RC No.","RC Dt.","Process","POSubId", "PO No.","PO Dt.","ItemId", "ItemCode", "ItemName",
         "MeasureUnit", "Qty","Unit Price","BalQty.","CostCenterId","ProjectNo"
     };
 
     private List<string> ProdReturnFields = new() 
     { 
-        "RefReturnSubId", "ReturnNo", "ReturnDate", "RCSubId", "RCNo", "RCDt","POSubId", "PONo", "PODt", "ItemId" ,"ItemCode", "ItemName",
+        "RefReturnSubId", "ReturnNo", "ReturnDate", "RCSubId", "RCNo", "RCDt","Process","POSubId", "PONo", "PODt", "ItemId" ,"ItemCode", "ItemName",
         "MeasureUnit", "Qty","UnitPrice", "BalQty","CostCenterId" ,"ProjectNo"
     };
 
@@ -1422,9 +1423,9 @@ else
 
             if (rowToDelete.SCNSubId > 0)
             {
-                // await subConSCNService.DeleteAndResequenceAsync(rowToDelete, SubConSCNVMs, screenCode);
+                await subConSCNService.DeleteAndResequenceAsync(rowToDelete, SubConSCNVMs, screenCode);
 
-                // SubConSCNVMs.SubConSCNSubVMs = await subConSCNService.GetProdSCNSubBySCNIdAsync(SubConSCNVMs.SCNId);
+                SubConSCNVMs.SubConSCNSubVMs = await subConSCNService.GetProdSCNSubBySCNIdAsync(SubConSCNVMs.SCNId);
             }
             else
             {

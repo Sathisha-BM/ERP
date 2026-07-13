@@ -5,6 +5,7 @@ using V.SMART.Shared.Data.Production.ProductionComponent;
 using V.SMART.Shared.ViewModels;
 using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
 using V.SMART.Shared.ViewModels.MasterViewModel.InventoryViewModel;
+using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.LabourGRN_VM;
 using V.SMART.Shared.ViewModels.ProductionViewModel.ProuctionCompViewModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.ProdCompStatusVM;
 
@@ -78,6 +79,15 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProduct
 
         Task<(bool CanDelete, string Message)> CanDeleteProductionDcgoingAsync(int IssueId, int screenCode);
         Task<List<ItemVM>> SearchAssemblyItemsAsync(string value);
+
+        Task<List<Dictionary<string, object>>> GetPOGRNSCNItemDetailsByCustId(int custId, int storeId);
+
+        Task<bool> CheckIsSameAsOutItemBylabGrnSubId(int GrnSubId);
+
+        Task<List<LabourGRNSubVM>> GetLabourGRNInItemsAsync(List<int> grnIds);
+
+        Task<bool> GetIsLabourGrnLinkAsync();
+        Task ValidateLabGrnBalanceBeforeRevertAsync(ProductionIssueCompSub sub);
 
 
 

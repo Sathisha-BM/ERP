@@ -624,7 +624,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                     .Select(q => new LabourGRNSubVM
                     {
                         Qty = q.Qty,
-                        BalQty = q.BalQty
+                        BalQty = q.BalQty,
+                        ProdCompBalQty=q.ProdCompBalQty
                     })
                     .FirstOrDefaultAsync();
             }
@@ -1476,6 +1477,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                                         ps.LineDiscountPercent,
                                         ps.LineDiscountAmount,
                                         ps.LineBasicAmount,
+                                        p.Customer,
 
                                         TotalQty = poQuery
                                             .Where(x => x.PoId == p.PoId)
@@ -1529,7 +1531,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
 
                     ["TotalQty"] = r.TotalQty,
                     ["CategoryCode"] = r.CategoryCode,
-                    ["LineNo"] = r.LineNo
+                    ["LineNo"] = r.LineNo,
+                    ["Customer"] = r.Customer.CustName ?? string.Empty,
                 }).ToList();
             }
             catch (Exception ex)

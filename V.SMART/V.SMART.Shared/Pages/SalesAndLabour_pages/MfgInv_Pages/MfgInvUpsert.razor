@@ -1890,13 +1890,13 @@ else
     private ItemVM? AttachItemSelected = null;
     private Dictionary<int, int> attachmentCounts = new();
 
-    private List<string> DcColumns = new() {"Dc No.", "Dc Date","ItemId", "Item Code", "Item Name","UOM","HSNCode", "BalQty","UnitPrice","Amount","Cost-Center Id","Project No","Specification","Category" };
-    private List<string> DcFields = new() { "DcNo","DcDate","ItemId" ,"ItemCode", "ItemName","UOM","HSNCode", "BalQty", "UnitPrice","Amount","CostCenterId" ,"ProjectNo","Specification","Category"};
+    private List<string> DcColumns = new() {"Dc No.", "Dc Date","ItemId", "Item Code", "Item Name","UOM","HSNCode", "BalQty","UnitPrice","Amount","Cost-Center Id","Project No","Specification","Category","Customer" };
+    private List<string> DcFields = new() { "DcNo","DcDate","ItemId" ,"ItemCode", "ItemName","UOM","HSNCode", "BalQty", "UnitPrice","Amount","CostCenterId" ,"ProjectNo","Specification","Category","Customer"};
     private List<string> DcHiddenColumns = new() { "ItemId", "Cost-Center Id" };
 
 
-    private List<string> PoColumns = new() { "Po No.", "Po Date","ItemId", "Item Code", "Item Name","UOM","HSNCode", "Qty","UnitPrice","Amount","StockQty","Cost-Center Id","Project No","Specification","Category" };
-    private List<string> PoFields = new() {"PONo","PODate","ItemId" ,"ItemCode", "ItemName","UOM","HSNCode", "BalQty", "UnitPrice","Amount","StockQty","CostCenterId" ,"ProjectNo","Specification","Category"};
+    private List<string> PoColumns = new() { "Po No.", "Po Date","ItemId", "Item Code", "Item Name","UOM","HSNCode", "Qty","UnitPrice","Amount","StockQty","Cost-Center Id","Project No","Specification","Category","Customer" };
+    private List<string> PoFields = new() {"PONo","PODate","ItemId" ,"ItemCode", "ItemName","UOM","HSNCode", "BalQty", "UnitPrice","Amount","StockQty","CostCenterId" ,"ProjectNo","Specification","Category","Customer"};
     private List<string> PoHiddenColumns = new() {"ItemId", "Cost-Center Id" };
 
     private List<PageHeader.BreadcrumbItem> MfgInvFormBreadcrumbs = new()
@@ -1905,7 +1905,7 @@ else
         new() { Text = "Manufacturing Invoice", IsLast = true }
     };
 
-    // Modal state
+    // Modal state 
     private bool isModalVisible = false;
     private string ActiveModal = "";
     private string MasterModalTitle = "";
@@ -3941,7 +3941,7 @@ else
                     continue;
                 }
 
-                decimal poUnitPrice = TryDecimal(item, "PoUnitPrice");
+                decimal poUnitPrice = TryDecimal(item, "UnitPrice");
                 decimal poDiscPercent = TryDecimal(item, "PoLineDiscountPercent");
                 decimal poDiscAmount = TryDecimal(item, "PoLineDiscountAmount");
 

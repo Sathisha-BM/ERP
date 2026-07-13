@@ -69,6 +69,7 @@
     <Folder Include="BusinessLayer\BusinessService\IBusinessService\IReportService\IIssueSummaryService\" />
     <Folder Include="BusinessLayer\BusinessService\IBusinessService\IReportService\ITaxDetailsService\" />
     <Folder Include="BusinessLayer\BusinessService\IBusinessService\IServiceBillService\" />
+    <Folder Include="BusinessLayer\BusinessService\IBusinessService\IAppVersion_Service\" />
     <Folder Include="BusinessLayer\BusinessService\ReportService\History_Service\" />
     <Folder Include="BusinessLayer\BusinessService\ReportService\IssueSummaryService\" />
     <Folder Include="BusinessLayer\BusinessService\ReportService\ProductionRptService\" />
@@ -78,6 +79,7 @@
     <Folder Include="Data\HumanResource\" />
     <Folder Include="Pages\Report_Module_Pages\AccountsRpt_Pages\" />
     <Folder Include="Pages\Report_Module_Pages\History_Pages\" />
+    <Folder Include="Pages\Report_Module_Pages\Ratings_Pages\" />
     <Folder Include="Pages\Report_Module_Pages\TaxDet_Pages\" />
     <Folder Include="Pages\Report_Module_Pages\PoPending_Pages\" />
     <Folder Include="Repository\InspectionRepository\" />
@@ -88,6 +90,7 @@
     <Folder Include="ViewModels\ReportViewModel\HistoryVM\" />
     <Folder Include="ViewModels\ReportViewModel\IssueSummaryVM\" />
     <Folder Include="ViewModels\ReportViewModel\GSTITC4\" />
+    <Folder Include="ViewModels\ReportViewModel\RatingsVM\" />
     <Folder Include="ViewModels\ReportViewModel\TaxDetailsVM\" />
     <Folder Include="ViewModels\ReportViewModel\TrakReportsViewModel\PoPendingModel\" />
     <Folder Include="wwwroot\templates\default\" />

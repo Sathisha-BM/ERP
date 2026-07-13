@@ -53,5 +53,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterS
         Task<(bool CanDelete, string Message)> CanDeleteAssydefAsync(int id);
         Task<bool> DeleteBOMAsync(int bomId);
         Task<List<AssemblyDefLabourVM>> GetBomDetailsAsync(int assmblyId);
+
+        Task<int> GetMaxSlNoByAssemblyIdAsync(int assemblyId);
+        Task<AssemblyDefLabour> GetByAssemblyAndItemAsync(int assemblyId, int itemId);
+
     }
 }

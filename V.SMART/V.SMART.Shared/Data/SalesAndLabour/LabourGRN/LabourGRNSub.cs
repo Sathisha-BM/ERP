@@ -50,6 +50,8 @@ namespace V.SMART.Shared.Data.SalesAndLabour.LabourGRN
         [Precision(18, 3)]
         public decimal BalQty { get; set; }
 
+        public decimal ProdCompBalQty { get; set; }
+
         [Range(0.0001, double.MaxValue, ErrorMessage = "UnitPrice must be greater than 0.")]
         public decimal? UnitPrice { get; set; }
 

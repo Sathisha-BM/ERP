@@ -4,6 +4,7 @@
 @page "/productionLog/update/{LogId:int}/{IsProduction:bool}"
 
 @using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProductionService
+@using V.SMART.Shared.Data.Planning.ComponentRouteCard
 @using V.SMART.Shared.Data.Production.DailyProductionLog
 @using V.SMART.Shared.ViewModels.PlanningViewModel.RouteCardViewModel
 @using V.SMART.Shared.ViewModels.ProductionViewModel.ProductionLogViewModel
@@ -649,7 +650,7 @@ else
                                                 </label>
 
                                                 <div class="col-md-2">
-                                                    <input type="text"
+                                                  <input type="text"
                                                         class="form-control form-control-sm fw-bold"
                                                         @bind="ProductionLogVMs.RewProcessName" />
                                                 </div>
@@ -1129,7 +1130,7 @@ else
                     return;
                 }
             }
-
+   
             // Save
             var isNewProdLog = ProductionLogVMs.LogId == 0;
 
@@ -1158,7 +1159,7 @@ else
             {
                 _navigationManager.NavigateTo("/productionLogList/true");
             }
-            
+
         }
         catch (Exception ex)
         {
@@ -1942,7 +1943,7 @@ else
         {
             _navigationManager.NavigateTo("/login", true);
         }
-        
+
     }
 
     public async ValueTask DisposeAsync()

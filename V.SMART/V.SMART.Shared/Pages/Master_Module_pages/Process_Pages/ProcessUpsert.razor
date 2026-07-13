@@ -256,7 +256,7 @@ else
             bool isDuplicate = await _unitOfWork.Processes.ExistsByNameAsync("ProcessName", Process.ProcessName?.Trim(), "ProcessId", Process.ProcessId == 0 ? null : Process.ProcessId);
             if (isDuplicate)
             {
-                await _js.ToastrError("Process name already exists.");
+                await _js.ToastrWarning("Process name already exists.");
                 isProcessing = false;
                 return;
             }

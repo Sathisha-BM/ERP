@@ -127,7 +127,7 @@ else
                 {
                     <div class="table-responsive">
                         <QuickGrid Items="filteredDc.AsQueryable()"
-                                   Pagination="@pagination"
+                                  
                                    Class="quickgrid table table-bordered text-wrap">
 
                             @if (Columns.Count(c => c.IsVisible) >= 1)
@@ -749,7 +749,6 @@ else
         {
             isProcessing = true;
             pageSize = int.Parse(e.Value?.ToString() ?? "10");
-
             currentPage = 1;
             await LoadAllDcDetailsAsync();
 

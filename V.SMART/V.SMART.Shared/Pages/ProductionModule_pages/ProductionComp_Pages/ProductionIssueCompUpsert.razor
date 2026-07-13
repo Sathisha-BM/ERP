@@ -1,22 +1,21 @@
 ﻿@page "/ProductionIssueComp/create"
 @page "/ProductionIssueComp/update/{IssueId:int}"
 
-
 @using V.SMART.Shared.Pages.Master_Module_pages.VendorSupplier_Pages
 @using V.SMART.Shared.ViewModels.MasterViewModel.AccountsViewModel
 @using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel
+@using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.LabourSCN_VM
 @using V.SMART.Shared.ViewModels.ProductionViewModel.ProuctionCompViewModel
 @using MudBlazor
 
 @inherits BaseUserRightsComponent
-
 @inject ILoggingService LoggingService
 @inject CurrentUserService CurrentUserService
 @inject IJSRuntime _JS
 @inject IColumnPreferenceService PreferenceService
 @inject NavigationManager _navigation
 @inject IProductionIssueCompService productionIssueCompService
-
+@inject ILabourDcOutgoingService _dcService
 
 <BsModal OnModalConfirmation="@HandleModalConfirmation"
          ButtonBootstrapStyle="@btnColor"
@@ -37,6 +36,16 @@
               OnSelectedItems="OnPoSelectedAsync">
 </DetailsModal>
 
+<DetailsModal Title="@("Labour GRN Details")"
+              Columns="@( ModelColumns)"
+              ColumnFields="@(ModelFields)"
+              HiddenColumns="@(ModelHiddenColumns)"
+              Data="@(ModelData)"
+              IsVisible="@IsCustDCModalVisible"
+              IsVisibleChanged="@((val) => IsCustDCModalVisible = val)"
+              OnSelectedItems="@(OnCutomerGRNDCSelectedAsync)">
+</DetailsModal>
+
 <DetailsModal Title="Route Card Details"
               Columns="@RcColumns"
               ColumnFields="@RcFields"
@@ -46,7 +55,11 @@
               IsVisibleChanged="@((val) => IsRcModalVisible = val)"
               OnSelectedItems="OnRcSelectedAsync">
 
+
+
     <HeaderContent>
+
+
         <div class="d-flex justify-content-end gap-2 mb-2">
 
             <label class="d-flex align-items-center cursor-pointer px-2 py-1
@@ -176,8 +189,7 @@ else
 
                                 <div class="card-body">
 
-                                    @if (!ProductionIssueCompVMs.IsManual)
-                                    {
+                       
                                         <!-- Customer Autocomplete -->
                                         <div class="mb-2 row">
                                             <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
@@ -212,8 +224,10 @@ else
                                                 </div>
                                             }
                                         </div>
+                                    
 
-
+                                    @if (!ProductionIssueCompVMs.IsManual && !IsLabourGRNLink)
+                                    {
                                         <!-- PO Details -->
                                         <div class="mb-2 row">
                                             <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
@@ -247,6 +261,24 @@ else
                                         }
                                     }
 
+                                    @if (IsLabourGRNLink)
+                                    {
+
+                                        <div class="mb-2 row">
+                                            <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                                <small>Reference.</small>
+                                            </label>
+
+                                            <div class="col-12 col-sm-9 position-relative">
+                                                <button type="button"
+                                                class="btn btn-sm btn-primary w-100 d-flex align-items-center justify-content-center"
+                                                @onclick="ShowCustomerDcDetails">
+                                                    <i class="bi bi-list-ul me-1"></i> Labour GRN Details
+                                                </button>
+                                            </div>
+                                        </div>
+                                    }
+
                                 </div>
                             </div>
                         </div>
@@ -263,9 +295,9 @@ else
                                     <div class="d-flex gap-2">
 
                                         <button type="button" class="btn btn-sm @(ProductionIssueCompVMs.IsManual ? "btn-success" : "btn-primary")"
-                                                @onclick="ToggleManual">
+                                                @onclick="ToggleManual" disabled="@(ProductionIssueCompVMs.IssueId>0)">
                                             <i class="bi bi-pencil-square me-1"></i>
-                                            @(ProductionIssueCompVMs.IsManual ? "Manual ON" : "Manual")
+                                            @(ProductionIssueCompVMs.IsManual ? "Manual ON" : "Manual") 
                                         </button>
                                         @if (ProductionIssueCompVMs.IssueId > 0)
                                         {
@@ -403,7 +435,7 @@ else
                                 <div class="card-body p-2">
                                     <div class="table-responsive" style="overflow-x:auto;">
                                         <table class="table table-bordered table-sm align-middle text-center mb-0"
-                                               style="table-layout: fixed; min-width: 1700px;">
+                                               style="table-layout: fixed; min-width: 1900px;">
                                             <thead class="custom-blue">
                                                 <tr>
                                                     <th style="width:50px;">Sl.No</th>
@@ -425,7 +457,13 @@ else
                                                         <th style="width:130px;">Ref. PO No</th>
                                                         <th style="width:130px;">Ref. PO Dt.</th>
                                                     }
-                                                    else if(ProductionIssueCompVMs.ProductionIssueCompSubVMs.Any(x => x.RcSubId > 0))
+                                                    @if (ProductionIssueCompVMs.ProductionIssueCompSubVMs.Any(x => x.RefGRNSubId > 0))
+                                                    {
+                                                        <th style="width:130px;">Lab. GRN No</th>
+                                                        <th style="width:130px;">Lab. GRN Dt.</th>
+                                                    }
+
+                                                    @if(ProductionIssueCompVMs.ProductionIssueCompSubVMs.Any(x => x.RcSubId > 0))
                                                     {
                                                         <th style="width:130px;">RC No.</th>
                                                         <th style="width:130px;">RC Dt.</th>
@@ -621,7 +659,16 @@ else
                                                                     @subitem.RefPoDate
                                                                 </td>
                                                             }
-                                                            else if(ProductionIssueCompVMs.ProductionIssueCompSubVMs.Any(x => x.RcSubId > 0))
+                                                            @if (ProductionIssueCompVMs.ProductionIssueCompSubVMs.Any(x => x.RefGRNSubId > 0))
+                                                            {
+                                                                <td>
+                                                                    @subitem.RefGRNNo
+                                                                </td>
+                                                                <td>
+                                                                    @subitem.RefGRNDate
+                                                                </td>
+                                                            }
+                                                            @if(ProductionIssueCompVMs.ProductionIssueCompSubVMs.Any(x => x.RcSubId > 0))
                                                             {
                                                                 <td>
                                                                     @subitem.RcNo
@@ -924,6 +971,8 @@ else
     private HashSet<int> StockErrorSlNos = new();
     private const int QTY_DECIMAL = 3;
 
+    private LabourGRNVM LabourGRNVMs = new();
+
     #region PO-Model
 
     private List<string> PoColumns = new()
@@ -968,6 +1017,35 @@ else
 
     #endregion
 
+    private bool IsCustDCModalVisible = false;
+    private bool IsLabourGRNLink = false;
+
+    private List<Dictionary<string, object>>? ModelData;
+
+    private List<string> ModelColumns = new()
+    {
+        "GRNSubId","GRNId","GRN No.", "GRN Date","Category","CategoryCode","ItemId",
+        "Item Code", "Item Name","Item Specification","MeasureUnit", "HSN Code",
+        "Qty", "Bal Qty", "Unit Price","Stock Qty","Ref Dc No.","Ref DcDate","RefPoSubId","Ref PO NO", "Ref PO Date","CostId",
+        "Project No", "Remarks","Source","LineNo","GroupId"
+    };
+
+    // 🔹 Field Names (backend binding)
+    private List<string> ModelFields = new()
+    {
+        "GRNSubId","GRNId","GRNNo", "GRNDate","Category","CategoryCode","ItemId",
+        "ItemCode", "ItemName","ItemSpecification", "MeasureUnit", "HSNCode",
+        "Qty", "BalQty", "UnitPrice","StockQty","RefDcNo","RefDcDate","RefPoSubId","RefPoNo","RefPoDate","CostId",
+        "ProjectNo", "Remarks","Source","LineNo","GroupId"
+    };
+
+    // 🔹 Hidden Columns (IDs and internal refs)
+    private List<string> ModelHiddenColumns = new()
+    {
+        "GRNSubId","ItemId", "CostId","GRNId","RefPoSubId","CategoryCode","GroupId"
+    };
+
+
 
     private List<PageHeader.BreadcrumbItem> MaterialBreadcrumbs = new()
     {
@@ -1011,6 +1089,7 @@ else
             DecimalPlaces = await productionIssueCompService.GetDecimalPlacesAsync();
             screenCode = await productionIssueCompService.GetScreenCodeByScreenNameAsync(ScreenName);
             stores = await productionIssueCompService.GetAllActiveStoresAsync();
+            IsLabourGRNLink=await productionIssueCompService.GetIsLabourGrnLinkAsync();
 
             if (IssueId.HasValue)
             {
@@ -2467,6 +2546,7 @@ else
                         ? price
                         : 0;
 
+
                     ProductionIssueCompVMs.ProductionIssueCompSubVMs.Add(
                         new ProductionIssueCompSubVM
                         {
@@ -2602,7 +2682,7 @@ else
                 x.Qty.GetValueOrDefault() == 0);
 
 
-                 if (ProductionIssueCompVMs.IsOutItemSameAsInItem)
+            if (ProductionIssueCompVMs.IsOutItemSameAsInItem)
             {
                 var inRows = ProductionIssueCompVMs.ProductionIssueCompSubVMs
                     .Where(x => x.TransType == "In")
@@ -2660,7 +2740,7 @@ else
                 await _JS.ToastrError("Issue To Whom is required.");
                 return;
             }
-           
+
             foreach (var line in ProductionIssueCompVMs.ProductionIssueCompSubVMs)
             {
                 bool isValid = await ValidateRowAsync(line);
@@ -3215,13 +3295,17 @@ else
                 {
                     if(sub.TransType =="In")
                     {
-                        if(sub.RefPoSubId.GetValueOrDefault() > 0)
+                        if(sub.RefPoSubId.GetValueOrDefault() > 0  && !IsLabourGRNLink)
                         {
                             await productionIssueCompService.ValidatePoBalanceBeforeRevertAsync(sub);
                         }
-                        else if(sub.RcSubId.GetValueOrDefault() > 0)
+                        if(sub.RcSubId.GetValueOrDefault() > 0)
                         {
                             await productionIssueCompService.ValidateRcBalanceBeforeRevertAsync(sub);
+                        }
+                        if(sub.RefGRNSubId.GetValueOrDefault()>0 && IsLabourGRNLink)
+                        {
+                            await productionIssueCompService.ValidateLabGrnBalanceBeforeRevertAsync(sub);
                         }
                     }
                 }
@@ -3433,6 +3517,8 @@ else
     private void ToggleManual()
     {
         ProductionIssueCompVMs.IsManual = !ProductionIssueCompVMs.IsManual;
+        
+
     }
     private ItemVM? SelectedAssembly;
     private int? SelectedAssemblyId;
@@ -3477,8 +3563,311 @@ else
 
         StateHasChanged();
     }
+    private async Task ShowCustomerDcDetails()
+    {
+        try
+        {
+            isProcessing = true;
 
-    
+            // VALIDATION
+            if (ProductionIssueCompVMs.CustId <= 0)
+            {
+                await _JS.ToastrWarning("Select Customer First.");
+                return;
+            }
+
+            if (!ProductionIssueCompVMs.StoreIssId.HasValue || ProductionIssueCompVMs.StoreIssId <= 0)
+            {
+                await _JS.ToastrWarning("Select Store First.");
+                return;
+            }
+
+            // DATA LOAD
+            ModelData = await productionIssueCompService.GetPOGRNSCNItemDetailsByCustId(ProductionIssueCompVMs.CustId.Value, ProductionIssueCompVMs.StoreIssId.Value);
+
+            // OPEN MODAL ONLY IF DATA EXISTS
+            if (ModelData != null && ModelData.Any())
+            {
+                IsCustDCModalVisible = true;
+            }
+            else
+            {
+                await _JS.ToastrWarning("No SCN details found.");
+                IsCustDCModalVisible = false;
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "ShowSCNDetails failed.");
+            await _JS.ToastrError("Error fetching SCN details.");
+            IsCustDCModalVisible = false;
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task OnCutomerGRNDCSelectedAsync(List<Dictionary<string, object>> selectedItems)
+    {
+        try
+        {
+            // 🔹 INIT
+            ProductionIssueCompVMs.ProductionIssueCompSubVMs ??= new List<ProductionIssueCompSubVM>();
+            LabourGRNVMs.LabourGRNSubVMs ??= new List<LabourGRNSubVM>();
+
+            if (ProductionIssueCompVMs.StoreIssId == 0)
+            {
+                await _JS.ToastrWarning("Please select Purchase Store");
+                return;
+            }
+
+            int storeId = ProductionIssueCompVMs.StoreIssId.Value;
+
+         
+            var selectedGroups = selectedItems
+                .Select(x => new
+                {
+                    GRNId = GetInt(x, "GRNId"),
+                    GroupId = GetInt(x, "GroupId")
+                })
+                .Distinct()
+                .ToList();
+
+            // 🔹 GET ALL SELECTED GRN IDS
+            var grnIds = selectedGroups
+                .Select(x => x.GRNId)
+                .Distinct()
+                .ToList();
+
+            var allInItems = await productionIssueCompService.GetLabourGRNInItemsAsync(grnIds);
+
+
+            // 🔹 FILTER ONLY SELECTED GROUPS
+            var grnInItems = allInItems
+                .Where(x => selectedGroups.Any(g =>
+                    g.GRNId == x.GRNId &&
+                    g.GroupId == x.GroupId))
+                .ToList();
+
+            // 🔹 LOOKUP FOR SAME ITEM / BOM / RM
+            var receivedLookup = grnInItems
+                          .Where(x => x.ItemId.HasValue)
+                          .GroupBy(x => x.ItemId.Value)
+                          .ToDictionary(
+                              g => g.Key,
+                              g => g.Sum(x => x.ProdCompBalQty??0));
+            // 🔹 LOOP ITEMS
+            foreach (var item in selectedItems)
+            {
+                int itemId = GetInt(item, "ItemId");
+                int? poSubId = GetNullableInt(item, "RefPoSubId");
+                int? GroupId = GetNullableInt(item, "GroupId");
+                int? grnSubId = GetNullableInt(item, "GRNSubId");
+                int? categoryCode = GetNullableInt(item, "CategoryCode");
+
+                decimal balQty = GetDecimal(item, "BalQty");
+                decimal price = GetDecimal(item, "UnitPrice");
+                decimal stockQty = GetDecimal(item, "StockQty");
+
+                // 🔹 DUPLICATE CHECK
+                if (ProductionIssueCompVMs.ProductionIssueCompSubVMs
+                    .Any(x => x.ItemId == itemId && x.RefGRNSubId == grnSubId))
+                    continue;
+
+                decimal possibleQty = balQty;
+                bool isSameItem = false;
+                if (!ProductionIssueCompVMs.IsManual)
+                {
+                  
+                    if (grnSubId.HasValue)
+                        isSameItem = await productionIssueCompService.CheckIsSameAsOutItemBylabGrnSubId(grnSubId.Value);
+
+                    // ✅ CASE 1: SAME ITEM (RUNNING BALANCE ✅)
+                    if (isSameItem)
+                    {
+                        if (receivedLookup.TryGetValue(itemId, out decimal availableQty))
+                        {
+                            decimal allocatedQty = Math.Min(availableQty, balQty);
+
+                            possibleQty = allocatedQty;
+
+                            //  Reduce ONLY in scnBalance
+                            receivedLookup[itemId] = availableQty - allocatedQty;
+                        }
+                        else
+                        {
+                            possibleQty = 0;
+                        }
+                    }
+
+                    // ✅ CASE 2: BOM / RM (NO BALANCE REDUCTION HERE ❗)
+                    else 
+                    {
+                        if (categoryCode == 3 || categoryCode == 7)
+                        {
+                            var bomItems = await _dcService.GetAssemblyItemsAsync(itemId);
+
+                            decimal? min = null;
+
+                            foreach (var bom in bomItems)
+                            {
+                                if (!receivedLookup.TryGetValue(bom.ItemId??0, out decimal recQty) || bom.UtilQty <= 0)
+                                    continue;
+
+                                decimal calc = recQty / bom.UtilQty.GetValueOrDefault();
+                                min = min == null ? calc : Math.Min(min.Value, calc);
+                            }
+
+                            possibleQty = Math.Min(min ?? 0, balQty);
+                        }
+                        else if (categoryCode == 2)
+                        {
+                            var rmItems = await _dcService.GetRawMaterialItemsAsync(itemId);
+
+                            decimal? min = null;
+
+                            foreach (var rm in rmItems)
+                            {
+                                if (!receivedLookup.TryGetValue(rm.ItemId, out decimal recQty) || rm.Weight <= 0)
+                                    continue;
+
+                                decimal calc = recQty / rm.Weight;
+                                min = min == null ? calc : Math.Min(min.Value, calc);
+                            }
+
+                            possibleQty = Math.Min(min ?? 0, balQty);
+                        }
+                    }
+                }
+
+                // FINAL QTY (WITH STOCK CHECK)
+                decimal finalQty = Math.Min(possibleQty, stockQty);
+
+                // CREATE VM
+                var vm = new ProductionIssueCompSubVM
+                {
+                    TransType = "In",
+                    ItemId = itemId,
+                    GroupId = GroupId,
+                    ItemCode = GetString(item, "ItemCode"),
+                    ItemName = GetString(item, "ItemName"),
+                   // Specification = GetString(item, "ItemSpecification"),
+                    MeasureUnit = GetString(item, "MeasureUnit"),
+                  //  HSNCode = GetString(item, "HSNCode"),
+                    Category = GetString(item, "Category"),
+
+                    Qty = finalQty,
+                    BalQty = finalQty,
+                 //   PossibleQty = possibleQty,
+
+                    UnitPrice = price,
+                    StockQty = stockQty,
+
+                    RefGRNSubId = grnSubId,
+                    RefGRNNo = GetString(item, "GRNNo"),
+                    RefGRNDate = GetDate(item, "GRNDate"),
+
+                    RefPoSubId = poSubId,
+                    RefPoNo = GetString(item, "RefPoNo"),
+                    RefPoDate = GetDate(item, "RefPoDate"),
+                  //  LineNo = GetInt(item, "LineNo"),
+
+                   // RefDcNo = GetString(item, "RefDcNo"),
+                  //  RefDcDate = GetDate(item, "RefDcDate"),
+
+
+                    IsEditable = true
+                };
+
+                ProductionIssueCompVMs.ProductionIssueCompSubVMs.Add(vm);
+                
+            }
+
+            // 🔹 MANUAL MODE
+            if (grnInItems.Any() )
+            {
+                foreach (var grn in grnInItems)
+                {
+                    if (ProductionIssueCompVMs.ProductionIssueCompSubVMs
+                        .Any(x => x.RefGRNSubId == grn.GRNSubId))
+                        continue;
+
+                    decimal stockQty =
+                        await _dcService.GetStockForItemRcSubIdAsync(
+                            grn.ItemId ?? 0,
+                            storeId,
+                            null);
+
+                    var vm = new ProductionIssueCompSubVM
+                    {
+                        RefGRNSubId = grn.GRNSubId,
+                        GroupId=grn.GroupId,
+
+                        ItemId = grn.ItemId ?? 0,
+                        ItemCode = grn.ItemCode,
+                        ItemName = grn.ItemName,
+                        MeasureUnit = grn.MeasureUnit,
+                        UnitPrice = grn.UnitPrice,
+                        TransType = "Out",
+
+                        Qty = grn.ProdCompBalQty,
+                        BalQty = grn.ProdCompBalQty,
+
+                        StockQty = stockQty,
+                        IsEditable = false
+                    };
+
+                    ProductionIssueCompVMs
+                        .ProductionIssueCompSubVMs
+                        .Add(vm);
+                }
+            }
+
+            await ResetSlno();
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "OnGRNDCSelectedAsync failed.");
+            await _JS.ToastrError("Error processing selected items.");
+        }
+    }
+    private int GetInt(Dictionary<string, object> dict, string key)
+    {
+        return dict.ContainsKey(key) && dict[key] != null
+            ? Convert.ToInt32(dict[key])
+            : 0;
+    }
+
+    private int? GetNullableInt(Dictionary<string, object> dict, string key)
+    {
+        return dict.ContainsKey(key) && dict[key] != null
+            ? Convert.ToInt32(dict[key])
+            : (int?)null;
+    }
+
+    private decimal GetDecimal(Dictionary<string, object> dict, string key)
+    {
+        return dict.ContainsKey(key) && dict[key] != null
+            ? Convert.ToDecimal(dict[key])
+            : 0;
+    }
+
+    private string GetString(Dictionary<string, object> dict, string key)
+    {
+        return dict.ContainsKey(key)
+            ? dict[key]?.ToString() ?? ""
+            : "";
+    }
+
+    private DateTime? GetDate(Dictionary<string, object> dict, string key)
+    {
+        if (dict.ContainsKey(key) && DateTime.TryParse(dict[key]?.ToString(), out var dt))
+            return dt;
+
+        return null;
+    }
 #endregion
 
 }

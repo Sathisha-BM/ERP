@@ -1321,7 +1321,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                                          ps.DueDate,
                                          CostCenterId = ps.CostId == 0 ? (int?)null : ps.CostId,
                                          ps.CostCenter.ProjectNo,
-                                         p.MainRemark
+                                         p.MainRemark,
+                                         p.Customer
                                      }).ToListAsync();
                 if (!poLines.Any())
                     return new();
@@ -1416,7 +1417,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                         ["Remark"] = po.MainRemark ?? string.Empty,
                         ["StockQty"] = stockQty,
                         ["RcSubId"] = hasRouteCard ? string.Join(",", rcSubIds) : "",
-
+                        ["Customer"] = po.Customer.CustName ?? string.Empty,
                     });
                 }
                 return data;

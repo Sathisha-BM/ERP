@@ -109,6 +109,14 @@ namespace V.SMART.Shared.ViewModels.PlanningViewModel.JobOrderViewModel
                     new[] { nameof(JobOrderQty) }
                 );
             }
+
+            if (IsManual && string.IsNullOrWhiteSpace(Remark))    
+            {
+                yield return new ValidationResult(
+                    "The Remark field is required when the job card is manual.",
+                    new[] { nameof(Remark) }
+                );
+            }
         }
 
 

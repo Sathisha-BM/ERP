@@ -22,11 +22,15 @@ namespace V.SMART.Shared.ViewModels.MasterViewModel.InventoryViewModel
             public string? AssemblyItemCode { get; set; }
             public string? AssemblyItemName { get; set; }
              public decimal? AssemblyPrice { get; set; }
-        public ItemVM? SelectedAssyItemVMs { get; set; }
+             public decimal? LabourPrice { get; set; }
+            public ItemVM? SelectedAssyItemVMs { get; set; }
+            public string? AssemblyUOM { get; set; }
+            public decimal? AssemblyUnitPrice { get; set; }
+            public string? AssemblyCategoryName { get; set; }
 
 
-            // ================= Child / Part =================
-            [Required(ErrorMessage = "Part Item is required")]
+        // ================= Child / Part =================
+        [Required(ErrorMessage = "Part Item is required")]
             public int? ItemId { get; set; }
 
             public string? PartItemCode { get; set; }

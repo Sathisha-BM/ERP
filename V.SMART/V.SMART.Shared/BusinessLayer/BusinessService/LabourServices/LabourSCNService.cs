@@ -1101,7 +1101,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                                 Remarks = g.Remarks,
                                 BatchNo = gs.BatchNo,
                                 HeatNo = gs.HeatNo,
-                                StoreName = s.StoreName
+                                StoreName = s.StoreName,
+                                Customer=g.Customer.CustName
                             }
                         ).ToListAsync();
 
@@ -1154,7 +1155,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                         ["Store Name"] = r.StoreName,
 
                         ["BatchNo"] = r.BatchNo,
-                        ["HeatNo"] = r.HeatNo
+                        ["HeatNo"] = r.HeatNo,
+                        ["Customer"] = r.Customer ?? string.Empty,
                     };
                 }).ToList();
 
@@ -1558,6 +1560,21 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                                         s.LabourGRNSub.LabourGRN.GRNNo.StartsWith(part1)) &&
                                     (string.IsNullOrEmpty(part2) ||
                                         (x.Suffix != null && x.Suffix.Contains(part2)))
+                                )
+                            );
+                        }
+                    case "RefDCNo":
+                        {
+
+                            string searchText = val?.ToString() ?? "";
+
+                            return query.Where(x =>
+                                x.LabourSCNSubs.Any(s =>
+                                    s.LabourGRNSub != null &&
+                                    s.LabourGRNSub.LabourGRN != null &&
+                                    !string.IsNullOrEmpty(s.LabourGRNSub.LabourGRN.RefDcNo) &&
+                                    (string.IsNullOrEmpty(searchText) ||
+                                     s.LabourGRNSub.LabourGRN.RefDcNo.Contains(searchText))
                                 )
                             );
                         }

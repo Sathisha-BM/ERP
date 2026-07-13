@@ -1574,37 +1574,6 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.AccountsService
                 }
             }
 
-
-            //if (!string.IsNullOrEmpty(status))
-            //{
-
-            //    var completedIds = await _unitOfWork.EnquiryPurchaseVendorSubs
-            //        .GetQueryable()
-            //        .Where(s => s.ItemStatus.Contains("PO"))
-            //        .Select(s => s.EnquiryId)
-            //        .Distinct()
-            //        .ToListAsync();
-
-            //    if (status == "Completed")
-            //    {
-            //        query = query.Where(x => completedIds.Contains(x.EnquiryId));
-            //    }
-            //    else if (status == "Pending")
-            //    {
-            //        query = query.Where(x =>
-            //            !completedIds.Contains(x.EnquiryId) &&
-            //            x.Cancel == false);
-            //    }
-            //    else if (status == "Cancelled")
-            //    {
-            //        query = query.Where(x => x.Cancel == true);
-            //    }
-            //    else if (status == "Short Close")
-            //    {
-            //        query = query.Where(x => x.EnquiryShortClose == true);
-            //    }
-            //}
-
             var total = await query.CountAsync();
 
             var list = await query
@@ -1616,20 +1585,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.AccountsService
            
             var vmList = _mapper.Map<List<PaymentsVM>>(list);
 
-            //foreach (var vm in vmList)
-            //{
-            //    var pendingExists = await _unitOfWork.EnquiryPurchaseVendorSubs
-            //    .GetQueryable()
-            //    .AnyAsync(s => s.EnquiryId == vm.EnquiryId && (s.ItemStatus == "ShortClose" || s.ItemStatus == "PO"));
-
-            //    vm.ItemStatus = pendingExists ? "Completed" : "Pending";
-
-            //    bool pendingExist = await _unitOfWork.EnquiryPurchaseVendors
-            //                      .GetQueryable()
-            //                      .AnyAsync(s => s.EnquiryId == vm.EnquiryId && (s.EnquiryShortClose == true));
-
-            //    vm.EnquiryShortClose = pendingExist;
-            //}
+            
             return (vmList, total);
         }
 
@@ -1662,31 +1618,38 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.AccountsService
                                 part2 = input.Substring(slashIndex).Trim();
                             }
 
-                            return query.Where(x =>
-                                (string.IsNullOrEmpty(part1) || x.PaymentNo.StartsWith(part1)) &&
-                                (string.IsNullOrEmpty(part2) || x.Suffix.Contains(part2))
-                            );
+                            //Sathish
+                            return query.Where(x => (string.IsNullOrEmpty(part1) || x.PaymentNo.ToString().Contains(part1)) &&
+                                                 (string.IsNullOrEmpty(part2) || (x.Suffix != null && x.Suffix.Contains(part2))));
                         }
 
 
-                    //case "VendorName":
-                    //    return query.Where(x => x.ven.VendorName.Contains(val));
+                    //!------------------!
+
+                    case "PayToName":
+                        return query.Where(x => x.PayToName.Contains(val));
 
 
-                    //case "ItemName":
-                    //    return query.Where(x => x.EnquiryPurchaseSub
-                    //        .Any(s => s.Item.ItemName.Contains(val)));
+                    case "PaymentMode":
+                        return query.Where(x => x.PaymentMode.Contains(val));
 
-                    //case "ItemCode":
-                    //    return query.Where(x => x.EnquiryPurchaseSub
-                    //        .Any(s => s.Item.ItemCode.Contains(val)));
+                    case "PaymentTypeName":
+                        return query.Where(x => x.PaymentTypeName.Contains(val));
+
+                    case "Amount":
+                        return query.Where(x => x.Amount.ToString().Contains(val));
+
+                    case "CreatedBy":
+                        return query.Where(x => x.CreatedBy.ToString().Contains(val));
+
+
+                    //-------------------------------
 
                     case "FromDate":
                         return query.Where(x => x.PaymentDate >= DateTime.Parse(value.ToString()));
 
                     case "ToDate":
                         return query.Where(x => x.PaymentDate <= DateTime.Parse(value.ToString()));
-
 
                     case "Status":
                         return ApplyStatusFilter(query, val);
@@ -1700,9 +1663,6 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.AccountsService
             {
                 return status switch
                 {
-                    //"Completed" => query.Where(x => x.pay == true),
-                    //"Pending" => query.Where(x => x.EnquiryTally == false && x.Cancel == false),
-                    //"Cancelled" => query.Where(x => x.Cancel == true),
                     _ => query
                 };
             }

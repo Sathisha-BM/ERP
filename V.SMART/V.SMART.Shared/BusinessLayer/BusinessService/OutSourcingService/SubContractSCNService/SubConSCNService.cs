@@ -556,6 +556,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                         .Include(q => q.SubConSCNSubs).ThenInclude(s => s.CostCenter)
                         .Include(q => q.AddStore)
                         .Include(q => q.IssueStore)
+                        .Include(q => q.SubConSCNSubs)
+                        .ThenInclude(s => s.RouteCardSub)
+                            .ThenInclude(s => s.RouteCard)
+                        .Include(q => q.SubConSCNSubs).ThenInclude(s => s.RouteCardSub).ThenInclude(s => s.Process)
                         .FirstOrDefaultAsync(q => q.SCNId == scnId);
 
                     if (entity == null)
@@ -1270,7 +1274,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                                           es.RefRcSubId,
                                           RCNo = es.RouteCardSubs.RouteCard != null ? es.RouteCardSubs.RouteCard.RCNo : "",
                                           RCDate = es.RouteCardSubs.RouteCard != null ? es.RouteCardSubs.RouteCard.RCDate : (DateTime?)null,
-
+                                          
                                           es.RefPoSubId,
                                           PONo = es.PurchPoSub.PurchPo != null ? es.PurchPoSub.PurchPo.PONo : "",
                                           PODate = es.PurchPoSub.PurchPo != null ? es.PurchPoSub.PurchPo.PODate : (DateTime?)null,
@@ -1296,7 +1300,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                         ["ReturnDate"] = r.GRNDate,
 
                         ["RCSubId"] = r.RefRcSubId,
-                        ["RCNo"] = r.RCNo,
+                        ["RCNo"] = r.RCNo != null ? $"{r.RCNo}{r.Suffix}" : string.Empty,
                         ["RCDt"] = r.RCDate,
 
                         ["POSubId"] = r.RefPoSubId,

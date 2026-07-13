@@ -55,6 +55,10 @@ namespace V.SMART.Shared.ViewModels.InventoryViewModel.MaterialIssueNoteVM
         public int? CostId { get; set; } = null;
         public string? ProjectNo { get; set; }
         public bool IsEditable { get; set; } = false;
+        public int? RefRequestSubId { get; set; }
+        public DateTime? RefReqDate { get; set; }
+        public string? RefReqNo { get; set; }
+
     }
 
 }

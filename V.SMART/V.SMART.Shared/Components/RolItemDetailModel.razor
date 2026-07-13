@@ -137,14 +137,15 @@
                                                    @onchange="e => OnRowSelectionChanged(row, e)" />
                                         </td>
                                         @foreach (var field in ColumnFields.Where(f =>
-                                                                        {
-                                                                            var index = ColumnFields.IndexOf(f);
-                                                                            return HiddenColumns == null || !HiddenColumns.Contains(Columns[index]);
-                                                                        }))
+                                        {
+                                            var index = ColumnFields.IndexOf(f);
+                                            return HiddenColumns == null || !HiddenColumns.Contains(Columns[index]);
+                                        }))
                                         {
                                             <td style="@GetCellStyle(row.Data, field)">
                                                 @(row.Data.ContainsKey(field) ? row.Data[field] : "")
                                             </td>
+                                           
 
                                         }
                                     </tr>
@@ -361,6 +362,16 @@
         if (field == "UtilQty" && isQtyChanged)
             return "background-color:#ff7b7b; font-weight:bold;";
 
+        // PO Balance Qty
+        if (field == "POBalQty" &&
+            data.TryGetValue("POBalQty", out var value) &&
+            decimal.TryParse(value?.ToString(), out var poBalQty) &&
+            poBalQty > 0)
+        {
+            return "background-color: #d1e7dd; color: #0f5132; font-weight: bold;";
+        }
+
+
         return "";
     }
 
@@ -485,10 +496,13 @@
                 }
                 else if (storeId == 0 && categorycode != 0)
                 {
-                    result = result
-                        .Where(x =>
-                            Convert.ToInt32(x["CategoryCode"]) == categorycode)
-                        .ToList();
+                    // result = result
+                    //     .Where(x =>
+                    //         Convert.ToInt32(x["CategoryCode"]) == categorycode)
+                    //     .ToList();
+                    result = result?
+                    .Where(x => Convert.ToInt32(x["CategoryCode"]) == categorycode)
+                    .ToList() ?? new List<Dictionary<string, object>>();
                 }
                 else if (storeId != 0 && categorycode == 0)
                 {
@@ -520,5 +534,6 @@
         
     }
 
+   
 }
 

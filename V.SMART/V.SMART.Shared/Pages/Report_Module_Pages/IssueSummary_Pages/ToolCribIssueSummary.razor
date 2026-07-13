@@ -175,6 +175,7 @@ else
                                             <th>Category</th>
                                             <th>Store</th>
                                             <th>Item Code</th>
+                                            <th>Item Name/Description</th>
                                             <th>UOM</th>
                                             <th>HSN Code</th>
                                             <th class="text-end">Qty Out</th>
@@ -197,6 +198,7 @@ else
                                                 <td>@row.item.CategoryName</td>
                                                 <td>@row.item.StoreName</td>
                                                 <td>@row.item.ItemCode</td>
+                                                <td>@row.item.ItemName</td>
                                                 <td>@row.item.UOM</td>
                                                 <td>@row.item.HSNCode</td>
                                                 <td class="text-end">@row.item.QtyOut.ToString("N2")</td>
@@ -327,6 +329,7 @@ else
                 || (x.IssueNo?.Contains(searchText, StringComparison.OrdinalIgnoreCase) ?? false)
                 || (x.ItemCode?.Contains(searchText, StringComparison.OrdinalIgnoreCase) ?? false)
                 || (x.CreatedBy?.Contains(searchText, StringComparison.OrdinalIgnoreCase) ?? false)
+                || (x.ItemName?.Contains(searchText, StringComparison.OrdinalIgnoreCase) ?? false)
             );
 
     // TYPE CHANGE
@@ -403,7 +406,7 @@ else
             string[] headers =
             {
                 "Issue No","Issue Date","Issued To","Category","Store",
-                "Item Code","UOM","HSN Code","Qty Out","Balance Qty",
+                "Item Code","Item Name/Description","UOM","HSN Code","Qty Out","Balance Qty",
                 "Rate","Remarks","Created By","Type"
             };
 
@@ -415,6 +418,7 @@ else
                 x.CategoryName,
                 x.StoreName,
                 x.ItemCode,
+                x.ItemName,
                 x.UOM,
                 x.HSNCode,
                 QtyOut = x.QtyOut.ToString("N2"),

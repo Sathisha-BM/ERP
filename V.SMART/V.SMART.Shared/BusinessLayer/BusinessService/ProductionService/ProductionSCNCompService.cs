@@ -19,6 +19,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using V.SMART.Shared.ViewModels.ReportViewModel.ProdCompStatusVM;
+using V.SMART.Shared.Data.AccountsModule;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
 {
@@ -568,6 +569,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                         if (sub.RefReturnSubId > 0)
                         {
                             var totQty = sub.AccQty + sub.RejQty + sub.RewQty;
+                           
                             await AdjustReturnCompBalanceAsync(sub.RefReturnSubId, 0, totQty, "Production SCN Component Creation");
 
                             //Issue From DifferStore
@@ -1157,7 +1159,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                                 es.BalQty,
 
                                 CostCenterId = es.CostId == 0 ? (int?)null : es.CostId,
-                                ProjectNo = es.CostCenter != null ? es.CostCenter.ProjectNo : null
+                                ProjectNo = es.CostCenter != null ? es.CostCenter.ProjectNo : null,
+                                Process= es.RouteCardSubs.Process.ProcessName,
                             }
                         ).ToListAsync();
 
@@ -1170,7 +1173,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                     ["ReturnDate"] = r.ReturnDate,
                     
                     ["RCSubId"] = r.RefRcSubId,
-                    ["RCNo"] = r.RCNo,
+                    ["RCNo"] = r.RCNo == null ? null : $"{r.RCNo}{r.Suffix}",
                     ["RCDt"] = r.RCDate,
 
                     ["POSubId"] = r.RefPoSubId,
@@ -1186,6 +1189,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                     ["BalQty"] = r.BalQty,
                     ["CostCenterId"] = r.CostCenterId ?? (int?)null,
                     ["ProjectNo"] = r.ProjectNo ?? string.Empty,
+                    ["Process"] = r.Process ?? string.Empty,
                 }).ToList();
             }
             catch (Exception ex)

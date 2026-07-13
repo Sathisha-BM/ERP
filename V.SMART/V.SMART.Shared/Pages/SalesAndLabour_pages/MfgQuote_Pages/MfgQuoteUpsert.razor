@@ -1553,8 +1553,8 @@ else
     private ItemVM? AttachItemSelected = null;
     private Dictionary<int, int> attachmentCounts = new();
 
-    private List<string> EnquiryColumns = new() { "Ref EnqSub Id","Enquiry No", "Enquiry Date","Item Id", "Item Code", "Item Name","UOM", "Qty","Bal Qty.","Cost-Center Id","Project No" };
-    private List<string> EnquiryFields = new() { "RefEnqSubId","EnquiryNo","EnquiryDate","ItemId" ,"ItemCode", "ItemName","UOM", "Qty", "BalQty","CostCenterId" ,"ProjectNo"};
+    private List<string> EnquiryColumns = new() { "Ref EnqSub Id","Enquiry No", "Enquiry Date","Item Id", "Item Code", "Item Name","UOM", "Qty","Bal Qty.","Cost-Center Id","Project No","Customer" };
+    private List<string> EnquiryFields = new() { "RefEnqSubId", "EnquiryNo", "EnquiryDate", "ItemId", "ItemCode", "ItemName", "UOM", "Qty", "BalQty", "CostCenterId", "ProjectNo", "Customer" };
     private List<string> EnquiryHiddenColumns = new() { "Ref EnqSub Id", "Item Id", "Cost-Center Id" };
 
     private List<PageHeader.BreadcrumbItem> QuoteFormBreadcrumbs = new()

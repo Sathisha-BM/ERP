@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using OfficeOpenXml;
 using System.Data;
+using System.Globalization;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.IGSTITC;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService;
 using V.SMART.Shared.Repository.IRepository;
@@ -287,11 +288,16 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ReportService.GSTITC
                 // Column F - Challan Date
                 if (!string.IsNullOrWhiteSpace(dr.DcDate))
                 {
-                    ws.Cells[rowNo, 7].Value =
-                        Convert.ToDateTime(dr.DcDate);
-
-                    ws.Cells[rowNo, 7].Style.Numberformat.Format =
-                        "dd-MM-yyyy";
+                    if (DateTime.TryParseExact(
+                            dr.DcDate,
+                            "dd-MM-yyyy",
+                            CultureInfo.InvariantCulture,
+                            DateTimeStyles.None,
+                            out DateTime dcDate))
+                    {
+                        ws.Cells[rowNo, 7].Value = dcDate;
+                        ws.Cells[rowNo, 7].Style.Numberformat.Format = "dd-MM-yyyy";
+                    }
                 }
 
                 // Column G - Types of Goods

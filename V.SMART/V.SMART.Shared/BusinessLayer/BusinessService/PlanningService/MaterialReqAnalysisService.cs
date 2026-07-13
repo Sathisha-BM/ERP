@@ -464,31 +464,39 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
                       
                     }
 
-                    materialReq.MaterialReqSubs.Add(new MaterialReqSub
+                    if(purchQty>0)
                     {
-                        ItemId = itemId,
-                        CustId = subItem.CustId,
-                        SlNo = materialReq.MaterialReqSubs.Count + 1,
-                        PurchQty = purchQty,
-                        BalQty = purchQty,
-                        UnitPrice = unitPrice,
-                        DueDate = DateTime.Now.AddDays(5),
-                        RefPoSubId = subItem.RefPoSubId,
-                        RefPoId = subItem.RefPoId,
-                        MainAssyId = parentPo?.ItemId ?? 0,
-                        MfgPoIndentQty = parentPo?.RequiredQty ?? 0,
-                        CostId = subItem.CostId
-                    });
+                        materialReq.MaterialReqSubs.Add(new MaterialReqSub
+                        {
+                            ItemId = itemId,
+                            CustId = subItem.CustId,
+                            SlNo = materialReq.MaterialReqSubs.Count + 1,
+                            PurchQty = purchQty,
+                            BalQty = purchQty,
+                            UnitPrice = unitPrice,
+                            DueDate = DateTime.Now.AddDays(5),
+                            RefPoSubId = subItem.RefPoSubId,
+                            RefPoId = subItem.RefPoId,
+                            MainAssyId = parentPo?.ItemId ?? 0,
+                            MfgPoIndentQty = parentPo?.RequiredQty ?? 0,
+                            CostId = subItem.CostId
+                        });
+                    }
+                   
                 }
 
                 materialReq.NoOfItems = materialReq.MaterialReqSubs.Count;
 
-                await SetPRAuthorizationStatusAsync(materialReq);
+                if(materialReq.NoOfItems>0)
+                {
+                    await SetPRAuthorizationStatusAsync(materialReq);
 
-                await _unitOfWork.MaterialReqs.CreateAsync(materialReq);
-                await _unitOfWork.SaveAsync();
+                    await _unitOfWork.MaterialReqs.CreateAsync(materialReq);
+                    await _unitOfWork.SaveAsync();
 
-                await UpdatePoIndentBalanceQtyAsync(poItems);
+                    await UpdatePoIndentBalanceQtyAsync(poItems);
+                }
+               
 
                 await transaction.CommitAsync();
 

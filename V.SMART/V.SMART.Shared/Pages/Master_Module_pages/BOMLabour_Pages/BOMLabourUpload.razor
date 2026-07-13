@@ -1,20 +1,24 @@
 ﻿@page "/bom-labour-upload"
 @inherits BaseUserRightsComponent
 @inject ILoggingService LoggingService
-
 @inject NavigationManager _navigationManager
-
 @inject IJSRuntime JS
 @inject IJSRuntime _js
 @inject IUnitOfWork _unitOfWork
 @inject CurrentUserService _userService
-
 @inject IAssemblyDefService assemblyDefService
+@inject IAssemblyDefLabourService assemblyLabDefService
+@inject ICommonService commonService
+
+
 
 <BsModal OnModalConfirmation="confirmSave_Click"
-         ButtonBootstrapStyle="btn-success"
-         ButtonText="Save"
-         Title="Are you sure you want to Save this Assembly?">
+         Title="@ModalTitle"
+         ButtonBootstrapStyle="@btnColor"
+         ButtonText="@btnText"
+         ShowReasonBox="@showCancelReasonBox"
+         Reason="@cancelReason"
+         OnReasonChanged="(value) => cancelReason = value">
 </BsModal>
 
 @if (isProcessing)
@@ -30,173 +34,465 @@ else
     else
     {
         <div class="container-fluid px-2 px-md-5 mt-4">
-            <div class="card shadow-sm border-1">
+            <div class="card shadow-sm border-0">
                 <!-- Card Header -->
-                <PageHeader TitleText="BOM Upload"
-                            TitleIcon="bi bi-arrow-bar-up"
+                <PageHeader TitleText="BOM Labour Upload"
+                            TitleIcon="bi bi-upload"
                             Breadcrumbs="@bomUploadBreadcrumbs" />
 
                 <div class="card-body">
-                    <div class="row g-3">
-                        <div class="col-md-6">
-                            <div class="border rounded p-3 bg-light shadow-sm">
-                                <label class="form-label fw-bold text-primary">
-                                    <i class="bi bi-upload me-2"></i>Upload File
-                                    <span class="text-muted small">(xlsx / xls / csv)</span>
-                                </label>
-                                <InputFile OnChange="OnFileChange" accept=".xlsx,.xls,.csv" class="form-control" />
+                    <!-- Upload and Statistics Section - Same height -->
+                    <div class="row g-3 mb-4">
+                        <!-- Upload Card -->
+                        <div class="col-md-8">
+                            <div class="upload-container p-4 border rounded-3 bg-light h-100 d-flex flex-column justify-content-center">
+                                <div class="row g-3 align-items-end">
+                                    <div class="col-md-7">
+                                        <label class="fw-semibold mb-2 d-block">Upload Excel File</label>
+                                        <div class="d-flex flex-wrap align-items-center gap-3">
+                                            <label class="btn btn-primary btn-sm px-4">
+                                                <i class="bi bi-cloud-upload me-2"></i> Choose File
+                                                <InputFile OnChange="HandleFileSelected" class="d-none" accept=".xlsx,.xls,.xlsm" />
+                                            </label>
+                                            <span class="text-muted small">@SelectedFileName</span>
+                                            @if (!string.IsNullOrEmpty(SelectedFileName) && SelectedFileName != "No file chosen")
+                                            {
+                                                <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>Loaded</span>
+                                            }
+                                        </div>
+                                    </div>
+                                    <div class="col-md-5">
+                                        @if (SheetNames?.Count > 0)
+                                        {
+                                            <div>
+                                                <label class="fw-semibold mb-2 d-block">Select Sheet</label>
+                                                <select class="form-select form-select-sm" @onchange="OnSelectedSheetChanged">
+                                                    <option disabled value="">-- Select Sheet --</option>
+                                                    @foreach (var sheet in SheetNames)
+                                                    {
+                                                        <option value="@sheet" selected="@(sheet == SelectedSheet)">
+                                                            @sheet
+                                                        </option>
+                                                    }
+                                                </select>
+                                            </div>
+                                        }
+                                    </div>
+                                </div>
                             </div>
                         </div>
 
-                        <div class="col-md-6">
-                            @if (IsExcelFile && SheetNames?.Count > 0)
-                            {
-                                <div class="border rounded p-3 bg-light shadow-sm">
-                                    <label class="form-label fw-bold text-primary">
-                                        <i class="bi bi-table me-2"></i>Select Excel Sheet
-                                    </label>
-                                    <select class="form-select" @onchange="OnSheetSelected">
-                                        <option value="-1">-- Select Sheet --</option>
-                                        @foreach (var sheet in SheetNames)
-                                        {
-                                            <option value="@sheet">@sheet</option>
-                                        }
-                                    </select>
+                        <!-- Statistics Card -->
+                        <div class="col-md-4">
+                            <div class="stats-container p-3 border rounded-3 bg-primary bg-opacity-10 h-100 d-flex flex-column justify-content-center">
+                                <div class="row text-center">
+                                    <div class="col-12">
+                                        <span class="text-muted small text-uppercase">Total Records</span>
+                                        <h2 class="mb-0 fw-bold">@processedRows.Count</h2>
+                                    </div>
                                 </div>
-                            }
+                                <hr class="my-2" />
+                                <div class="row text-center">
+                                    <div class="col-6">
+                                        <span class="text-muted small">Valid</span>
+                                        <div><span class="badge bg-success fs-6 px-3 py-2">@processedRows.Count(r => !r.Errors.Any())</span></div>
+                                    </div>
+                                    <div class="col-6">
+                                        <span class="text-muted small">Errors</span>
+                                        <div><span class="badge bg-danger fs-6 px-3 py-2">@processedRows.Count(r => r.Errors.Any())</span></div>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     </div>
 
-
-                    @if (BomList.Any())
+                    <!-- Data Table Section -->
+                    @if (processedRows.Count > 0)
                     {
-                        <div class="my-4" style="max-height: 500px; overflow-y: auto; overflow-x: auto;">
-                            <table class="table table-bordered" style="table-layout: fixed; width: 3200px; font-size: 16px;">
-                                <thead style="position: sticky; top: 0; z-index: 1;">
-                                    <tr>
-                                        @* <th style="width: 60px; background-color:#2883c1; color: white;">Sl.No</th> *@
-                                        <th style="width: 200px; background-color:#2883c1; color: white;">Main Assy</th>
-                                        @* <th style="width: 200px; background-color:#2883c1; color: white;">Sub Assy1</th>
-                                        <th style="width: 200px; background-color:#2883c1; color: white;">Sub Assy2</th>
-                                        <th style="width: 200px; background-color:#2883c1; color: white;">Sub Assy3</th>
-                                        <th style="width: 150px; background-color:#2883c1; color: white;">Category</th> *@
-                                        <th style="width: 180px; background-color:#2883c1; color: white;">Part Number</th>
-                                        @* <th style="width: 180px; background-color:#2883c1; color: white;">Part Name</th>
-                                        <th style="width: 200px; background-color:#2883c1; color: white;">Specification</th> *@
-                                        <th style="width: 80px; background-color:#2883c1; color: white;">QTY</th>
-                                        @* <th style="width: 140px; background-color:#2883c1; color: white;">UOM</th> *@
-                                        <th style="width: 100px; background-color:#2883c1; color: white;">Rate</th>
-                                        @* <th style="width: 80px; background-color:#2883c1; color: white;">ROL</th>
-                                        <th style="width: 100px; background-color:#2883c1; color: white;">HSN</th>
-                                        <th style="width: 100px; background-color:#2883c1; color: white;">SAC</th>
-                                        <th style="width: 170px; background-color:#2883c1; color: white;">Item Type</th>
-                                        <th style="width: 120px; background-color:#2883c1; color: white;">Shape</th>
-                                        <th style="width: 150px; background-color:#2883c1; color: white;">Material</th>
-                                        <th style="width: 120px; background-color:#2883c1; color: white;">Mtl.Grade</th>
-                                        <th style="width: 80px; background-color:#2883c1; color: white;">Density</th>
-                                        <th style="width: 80px; background-color:#2883c1; color: white;">OD/L</th>
-                                        <th style="width: 80px; background-color:#2883c1; color: white;">ID/W</th>
-                                        <th style="width: 80px; background-color:#2883c1; color: white;">Thk/H</th>
-                                        <th style="width: 100px; background-color:#2883c1; color: white;">Wall Thk</th>
-                                        <th style="width: 120px; background-color:#2883c1; color: white;">OD/L RM</th>
-                                        <th style="width: 120px; background-color:#2883c1; color: white;">ID/W RM</th>
-                                        <th style="width: 120px; background-color:#2883c1; color: white;">Thk RM</th>
-                                        <th style="width: 130px; background-color:#2883c1; color: white;">Wall Thk RM</th>
-                                        <th style="width: 170px; background-color:#2883c1; color: white;">RM UOM</th>
-                                        <th style="width: 100px; background-color:#2883c1; color: white;">RM Qty</th>
-                                        <th style="width: 100px; background-color:#2883c1; color: white;">RM Wt</th>
-                                        <th style="width: 200px; background-color:#2883c1; color: white;">Remarks</th> *@
-                                    </tr>
-                                </thead>
-                                <tbody style="word-break: break-word;">
-                                    @foreach (var row in BomList)
+                        <div class="table-container mt-4">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <h5 class="mb-0"><i class="bi bi-table me-2"></i>Data Preview</h5>
+                                <div class="d-flex gap-2">
+                                    <span class="badge bg-info">@processedRows.Count rows</span>
+                                    @if (processedRows.Any(r => r.Errors.Any()))
                                     {
-                                        <tr style="font-size:12px;">
-                                            @* <td>@row.SlNo</td> *@
-                                            <td>@row.MainAssembly</td>
-                                            @* <td>@row.SubAssembly1</td>
-                                            <td>@row.SubAssembly2</td>
-                                            <td>@row.SubAssembly3</td> *@
-                                           @*  <td>@row.Category</td> *@
-                                            <td>@row.PartNumber</td>
-                                            @* <td>@row.PartName</td>
-                                            <td>@row.Specification</td> *@
-                                            <td>@row.Qty</td>
-                                            @* <td>@row.UOM</td> *@
-                                            <td>@row.Rate</td>
-                                            @* <td>@row.ROL</td>
-                                            <td>@row.HSNCode</td>
-                                            <td>@row.SACCode</td>
-                                            <td>@row.ItemType</td>
-                                            <td>@row.Shape</td>
-                                            <td>@row.Material</td>
-                                            <td>@row.MaterialGrade</td>
-                                            <td>@row.Density</td>
-                                            <td>@row.ODLengthComp</td>
-                                            <td>@row.IDWidthComp</td>
-                                            <td>@row.ThicknessLengthHeightComp</td>
-                                            <td>@row.WallThicknessComp</td>
-                                            <td>@row.ODLength_RM</td>
-                                            <td>@row.IDWidth_RM</td>
-                                            <td>@row.ThicknessLengthHeight_RM</td>
-                                            <td>@row.WallThickness_RM</td>
-                                            <td>@row.RMUOM</td>
-                                            <td>@row.RMQty</td>
-                                            <td>@row.RMWt</td>
-                                            <td>@row.Remarks</td> *@
-                                        </tr>
+                                        <span class="badge bg-danger"><i class="bi bi-exclamation-triangle me-1"></i>@processedRows.Count(r => r.Errors.Any()) errors</span>
                                     }
-                                </tbody>
-                            </table>
+                                </div>
+                            </div>
+                            <div class="table-responsive" style="max-height: 500px; overflow-y: auto;">
+                                <table class="table table-hover table-bordered table-sm" style="table-layout: fixed; width: 100%;">
+                                    <thead class="table-dark" style="position: sticky; top: 0; z-index: 2;">
+                                        <tr>
+                                            <th style="width:50px;font-size:12px;">#</th>
+                                            <th style="width:120px;font-size:12px;">Assembly Code</th>
+                                            <th style="width:150px;font-size:12px;">Assembly Name</th>
+                                            <th style="width:70px;font-size:12px;">UOM</th>
+                                            <th style="width:90px;font-size:12px;">Unit Price</th>
+                                            <th style="width:70px;font-size:12px;">Util Qty</th>
+                                            <th style="width:120px;font-size:12px;">Part Code</th>
+                                            <th style="width:150px;font-size:12px;">Part Name</th>
+                                            <th style="width:70px;font-size:12px;">UOM</th>
+                                            <th style="width:90px;font-size:12px;">Unit Price</th>
+                                            <th style="width:90px;font-size:12px;">Labour Price</th>
+                                            <th style="width:90px;font-size:12px;">Assembly Price</th>
+                                            <th style="width:80px;font-size:12px;">Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @if (processedRows != null && processedRows.Any())
+                                        {
+                                            @foreach (var row in processedRows)
+                                            {
+                                                var hasError = row.Errors.Any();
+                                                var isAssemblyMissing = string.IsNullOrEmpty(GetCellValue(row, "AssmblyID"));
+                                                var isPartMissing = string.IsNullOrEmpty(GetCellValue(row, "ItemId"));
+                                                var isUtilityMissing = string.IsNullOrEmpty(GetCellValue(row, "UtilQty")) ;
+
+                                                var isRowInvalid = isAssemblyMissing;
+                                                var rowErrorClass = isRowInvalid ? "table-danger" : "";
+
+                                                <tr class="@rowErrorClass">
+                                                    <td>@(processedRows.IndexOf(row) + 1)</td>
+
+                                                    <td class="text-truncate @(isAssemblyMissing ? "cell-error" : "")"
+                                                        title="@GetCellValue(row, "AssemblyItemCode")">
+                                                        @if (isAssemblyMissing)
+                                                        {
+                                                            <span class="text-danger fw-bold">
+                                                                <i class="bi bi-x-circle me-1"></i>@GetCellValue(row, "AssemblyItemCode")
+                                                            </span>
+                                                        }
+                                                        else
+                                                        {
+                                                            <span class="text-success">
+                                                                <i class="bi bi-check-circle me-1"></i>@GetCellValue(row, "AssemblyItemCode")
+                                                            </span>
+                                                        }
+                                                    </td>
+
+                                                    <td class="text-truncate" title="@GetCellValue(row, "AssemblyItemName")">
+                                                        @GetCellValue(row, "AssemblyItemName")
+                                                    </td>
+
+                                                    <td>@GetCellValue(row, "AssemblyUOM")</td>
+
+                                                    <td>@GetCellValue(row, "AssemblyUnitPrice")</td>
+
+                                                    <td>@GetCellValue(row, "UtilQty")</td>
+
+                                                    <td class="text-truncate @(isPartMissing && !isAssemblyMissing ? "cell-warning" : "")"
+                                                        title="@GetCellValue(row, "PartItemCode")">
+                                                        @if (isPartMissing && !isAssemblyMissing)
+                                                        {
+                                                            <span class="text-warning fw-bold">
+                                                                <i class="bi bi-exclamation-triangle me-1"></i>@GetCellValue(row, "PartItemCode")
+                                                            </span>
+                                                        }
+                                                        else if (isPartMissing && isAssemblyMissing)
+                                                        {
+                                                            <span class="text-danger fw-bold">
+                                                                <i class="bi bi-x-circle me-1"></i>@GetCellValue(row, "PartItemCode")
+                                                            </span>
+                                                        }
+                                                        else
+                                                        {
+                                                            <span class="text-success">
+                                                                <i class="bi bi-check-circle me-1"></i>@GetCellValue(row, "PartItemCode")
+                                                            </span>
+                                                        }
+                                                    </td>
+
+                                                    <td class="text-truncate" title="@GetCellValue(row, "PartItemName")">
+                                                        @GetCellValue(row, "PartItemName")
+                                                    </td>
+
+                                                    <td>@GetCellValue(row, "UOM")</td>
+
+                                                    <td>@GetCellValue(row, "UnitPrice")</td>
+
+                                                    <td>@GetCellValue(row, "LabourPrice")</td>
+
+                                                    <td>@GetCellValue(row, "AssemblyPrice")</td>
+
+                                                    <td>
+                                                        @if (isAssemblyMissing)
+                                                        {
+                                                            <span class="badge bg-danger" data-bs-toggle="tooltip" title="Assembly Item is missing from master">
+                                                                <i class="bi bi-exclamation-circle me-1"></i>Error
+                                                            </span>
+                                                        }
+                                                        else if (isPartMissing)
+                                                        {
+                                                            <span class="badge bg-warning text-dark" data-bs-toggle="tooltip" title="Part Item  is missing from master">
+                                                                <i class="bi bi-info-circle me-1"></i>Partial
+                                                            </span>
+                                                        }
+                                                        else if (isUtilityMissing)
+                                                        {
+                                                            <span class="badge bg-warning text-dark" data-bs-toggle="tooltip" title="Utility qty Not valid">
+                                                                <i class="bi bi-info-circle me-1"></i> Not Valid
+                                                            </span>
+                                                        }
+
+                                                        else
+                                                        {
+                                                            <span class="badge bg-success">
+                                                                <i class="bi bi-check-circle me-1"></i>Valid
+                                                            </span>
+                                                        }
+                                                    </td>
+                                                </tr>
+
+                                                @if (isAssemblyMissing)
+                                                {
+                                                    <tr class="table-danger">
+                                                        <td colspan="13" class="text-start text-danger small">
+                                                            <i class="bi bi-x-circle me-1"></i>
+                                                            <strong>Error:</strong> Assembly Item Code '@GetCellValue(row, "AssemblyItemCode")' not found in master. Please add it first.
+                                                            @if (isPartMissing)
+                                                            {
+                                                                <span> Part Item is also missing.</span>
+                                                            }
+                                                        </td>
+                                                    </tr>
+                                                }
+                                                else if (isPartMissing)
+                                                {
+                                                    <tr class="table-warning">
+                                                        <td colspan="13" class="text-start text-warning small">
+                                                            <i class="bi bi-info-circle me-1"></i>
+                                                            <strong>Warning:</strong> Part Item Code '@GetCellValue(row, "PartItemCode")' not found in master.Please add it first.
+                                                        </td>
+                                                    </tr>
+                                                }
+                                                else if (isUtilityMissing)
+                                                {
+                                                    <tr class="table-warning">
+                                                        <td colspan="13" class="text-start text-warning small">
+                                                            <i class="bi bi-info-circle me-1"></i>
+                                                            <strong>Warning:</strong> Utility Qty '@GetCellValue(row, "UtilQty")' , Plese enter Valid Utility Qty.
+                                                        </td>
+                                                    </tr>
+                                                }
+                                            }
+                                        }
+                                        else
+                                        {
+                                            <tr>
+                                                <td colspan="13" class="text-center text-muted py-4">
+                                                    <i class="bi bi-inbox display-4 d-block mb-2"></i>
+                                                    No data available. Please upload an Excel file.
+                                                </td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
                         </div>
 
-
-                        <div class="text-end mt-4">
-                            <button class="btn btn-outline-success d-inline-flex align-items-center border border-2" @onclick="SaveBOM">
-                                <i class="bi bi-cloud-arrow-up-fill fs-4"></i>
-                                <span class="fw-semibold">Save BOM</span>
-                                <span class="ms-2 badge bg-success-subtle text-dark">@BomList.Count</span>
-                            </button>
+                        <!-- Action Buttons -->
+                        <div class="d-flex justify-content-between align-items-center mt-4">
+                            <div>
+                                <button class="btn btn-sm btn-success px-4"
+                                        @onclick="HandleUpsert"
+                                        disabled="@(!processedRows.Any() ||
+                                            processedRows.Any(r =>
+                                                string.IsNullOrEmpty(GetCellValue(r, "AssmblyID")) ||
+                                                                                            string.IsNullOrEmpty(GetCellValue(r, "ItemId")) ))">
+                        <i class="bi bi-save me-2"></i> Save All
+                    </button>
+                    @if (processedRows.Any(r => string.IsNullOrEmpty(GetCellValue(r, "AssmblyID"))))
+                                {
+                                    <span class="text-danger ms-3 small">
+                                        <i class="bi bi-exclamation-triangle me-1"></i>
+                                        Cannot save: Some rows have missing Assembly Items
+                                    </span>
+                                }
+                                else if (processedRows.Any(r => string.IsNullOrEmpty(GetCellValue(r, "ItemId"))))
+                                {
+                                    <span class="text-danger ms-3 small">
+                                        <i class="bi bi-exclamation-triangle me-1"></i>
+                                        Cannot save: Some rows have missing Part Items
+                                    </span>
+                                }
+                                else if (processedRows.Any(r => string.IsNullOrEmpty(GetCellValue(r, "UtilQty"))))
+                                {
+                                    <span class="text-danger ms-3 small">
+                                        <i class="bi bi-exclamation-triangle me-1"></i>
+                                        Cannot save: Some rows have missing Utility Qty or Utility Qty less than or equal to Zero
+                                    </span>
+                                }
+                            </div>
+                            <div>
+                                <button class="btn btn-sm btn-outline-secondary" @onclick="ClearAll">
+                                    <i class="bi bi-x-circle me-1"></i> Clear All
+                                </button>
+                            </div>
                         </div>
                     }
+                    else
+                    {
+                        <!-- Empty State -->
+                        <div class="text-center py-5">
+                            <i class="bi bi-file-earmark-excel display-1 text-muted"></i>
+                            <h4 class="text-muted mt-3">No Data Loaded</h4>
+                            <p class="text-muted">Upload an Excel file to see the data preview here</p>
+                        </div>
+                    }
+
+                    <!-- Template Download -->
+                    <div class="mt-4 pt-3 border-top">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="mb-1"><i class="bi bi-download me-2"></i>Template</h6>
+                                <small class="text-muted">Download the sample template to get started</small>
+                            </div>
+                            <a class="btn btn-outline-primary btn-sm"
+                               href="_content/V.SMART.Shared/templates/BOMLabour.xlsx"
+                               download="BOMLabour.xlsx">
+                                <i class="bi bi-download me-2"></i> Download Template
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Instructions -->
+                    <div class="alert alert-info shadow-sm mt-3">
+                        <h6 class="fw-bold"><i class="bi bi-info-circle-fill text-primary me-2"></i>Upload Instructions</h6>
+                        <ul class="mb-0 small">
+                            <li>Download the template and fill in your data</li>
+                            <li>Only Excel files (<code>.xlsm</code>, <code>.xlsx</code>) are allowed</li>
+                            <li><span class="text-success">✓</span> <strong>Valid:</strong> Both Assembly and Part exist in master</li>
+                            <li><span class="text-warning">⚠</span> <strong>Partial:</strong> Assembly exists, Part will be created</li>
+                            <li><span class="text-danger">✗</span> <strong>Error:</strong> Assembly is missing - <u>must be fixed</u></li>
+                            <li>Rows with missing <span class="text-danger">Assembly</span> will be highlighted in <span class="text-danger">red</span></li>
+                            <li>Part items with <span class="text-warning">warning</span> will be created automatically</li>
+                        </ul>
+                    </div>
                 </div>
             </div>
         </div>
     }
 }
 
+<style>
+    .cell-error {
+        background-color: #f8d7da !important;
+        border-left: 3px solid #dc3545 !important;
+    }
+
+    .cell-warning {
+        background-color: #fff3cd !important;
+        border-left: 3px solid #ffc107 !important;
+    }
+
+    .table-danger td.cell-error {
+        background-color: #f5c6cb !important;
+    }
+
+    .table tbody tr:hover td.cell-error {
+        background-color: #f1b0b7 !important;
+    }
+
+    .table tbody tr:hover td.cell-warning {
+        background-color: #ffe69c !important;
+    }
+
+    /* Upload and Statistics containers - Same height */
+    .upload-container,
+    .stats-container {
+        min-height: 140px;
+        transition: all 0.3s ease;
+    }
+
+        .upload-container:hover {
+            border-color: #0d6efd !important;
+            background-color: #f8f9fa !important;
+        }
+
+        .stats-container:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+    .table th, .table td {
+        vertical-align: middle;
+        padding: 0.4rem 0.3rem;
+    }
+
+    .badge.fs-6 {
+        font-size: 1rem !important;
+        padding: 0.3rem 0.8rem !important;
+        min-width: 50px;
+        display: inline-block;
+    }
+
+    .stats-container .badge {
+        font-weight: 600;
+    }
+
+    /* Responsive adjustments */
+    @@media (max-width: 768px) {
+        .upload-container,
+        .stats-container {
+            min-height: auto;
+        }
+    }
+</style>
 
 @code {
     protected override string ScreenName => "BOM";
 
-    private BomUploadRowViewModel bomUploadRowViewModel = new();
-    private List<BomUploadRowViewModel> BomList { get; set; } = new();
+    private AssemblyDefLabourVM bomUploadRowViewModel = new();
+    private List<AssemblyDefLabourVM> BomList { get; set; } = new();
     private List<string> SheetNames { get; set; } = new();
     private Stream? FileStream;
     private string? SelectedSheet;
     private string? HeaderErrorMessage { get; set; }
     private bool IsExcelFile { get; set; }
     private bool isProcessing = true;
+    private IBrowserFile uploadedFile;
+    private string SelectedFileName = "No file chosen";
+    private List<string> headers = new();
+    private List<ExcelRowData> processedRows = new();
+    private List<List<string>> excelData = new();
+    private List<AssemblyDefLabour> UploadedItems = new List<AssemblyDefLabour>();
 
     private List<PageHeader.BreadcrumbItem> bomUploadBreadcrumbs = new()
     {
         new PageHeader.BreadcrumbItem { Text = "Master" },
         new PageHeader.BreadcrumbItem { Text = "Inventory" },
-        new PageHeader.BreadcrumbItem { Text = "BOM Labour", IsLast = true }
+        new PageHeader.BreadcrumbItem { Text = "BOM Labour Upload", IsLast = true }
     };
+
+    private Dictionary<string, string> ExpectedHeaders = new()
+    {
+        { "AssemblyItemCode", "AssemblyItemCode" },
+        { "AssemblyItemName", "AssemblyItemName" },
+        { "UtilQty", "UtilQty" },
+        { "PartItemCode", "PartItemCode" },
+        { "PartItemName", "PartItemName" }
+    };
+
+    // Modal properties
+    private string ModalTitle = string.Empty;
+    private string btnText = string.Empty;
+    private string confirmation = string.Empty;
+    private string btnColor = string.Empty;
+    private bool showCancelReasonBox = false;
+    public string? cancelReason { get; set; }
+
 
     protected override async Task OnInitializedAsync()
     {
         try
         {
-            await LoadRightsAsync(); // sets CanView, CanCreate, etc.
-
+            await LoadRightsAsync();
             if (!CanView)
             {
                 _navigationManager.NavigateTo("/access-denied");
                 return;
             }
-
             isProcessing = false;
         }
         catch (Exception ex)
@@ -206,406 +502,495 @@ else
         }
     }
 
-    private List<string> ExpectedHeaders = new List<string>
+    private string Clean(string value)
     {
-         "Main Assy", "PART NUMBER","QTY", "RATE" 
-    };
+        return value?.ToLower()
+            .Replace(" ", "")
+            .Replace(".", "")
+            .Replace(",", "")
+            .Replace("/", "") ?? "";
+    }
 
-    private async Task OnFileChange(InputFileChangeEventArgs e)
+    private string GetValue(string columnName, List<string> rowData, Dictionary<string, int> columnIndex)
+    {
+        var key = Clean(columnName);
+        if (columnIndex.TryGetValue(key, out int index))
+        {
+            if (index < rowData.Count)
+                return rowData[index]?.Trim() ?? "";
+        }
+        return "";
+    }
+
+    private string GetCellValue(ExcelRowData row, string key)
+    {
+        return row.Data.TryGetValue(key, out var value) ? value : "";
+    }
+
+    private async Task HandleFileSelected(InputFileChangeEventArgs e)
     {
         try
         {
-            var file = e.File;
-            if (file == null) return;
-
-            FileStream = new MemoryStream();
-            await file.OpenReadStream(maxAllowedSize: 10 * 1024 * 1024).CopyToAsync(FileStream);
-            FileStream.Position = 0;
-
-            BomList.Clear();
-            SheetNames.Clear();
-            SelectedSheet = null;
-            HeaderErrorMessage = null;
-
-            string fileName = file.Name;
-
-            if (fileName.EndsWith(".csv", StringComparison.OrdinalIgnoreCase))
+            uploadedFile = e.File;
+            if (uploadedFile != null)
             {
-                IsExcelFile = false;
-
-                try
-                {
-                    await LoadCsvData(FileStream);
-                    await JS.ToastrSuccess("CSV file loaded successfully. Please select a sheet.");
-
-                    await LoggingService.LogUserAction(
-                        UserName: await _userService.GetUsernameAsync(),
-                        Machine: _userService.MachineName,
-                        IP_Address: _userService.IpAddress,
-                        screen: "BOM Upload",
-                        action: "CSV file loaded for BOM Upload",
-                        additionalInfo: string.Empty
-                    );
-                }
-                catch (Exception exCsv)
-                {
-                    await LoggingService.LogDeveloperError(exCsv, "CSV parsing failed in BOM Upload.");
-                    await JS.ToastrError("Failed to load the CSV file. Please ensure it is in the correct format.");
-                    FileStream = null;
-                }
+                SelectedFileName = uploadedFile.Name;
+                await ProcessExcelUploadAsync(uploadedFile);
             }
-            else if (fileName.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase) || fileName.EndsWith(".xls", StringComparison.OrdinalIgnoreCase))
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error handling file selection in BOM Upload");
+            await _js.ToastrError("Error processing file selection.");
+        }
+    }
+
+    private async Task ProcessExcelUploadAsync(IBrowserFile file)
+    {
+        try
+        {
+            if (file == null)
+                return;
+
+            SelectedFileName = file.Name;
+
+            using var stream = file.OpenReadStream(10_000_000);
+            using var memoryStream = new MemoryStream();
+            await stream.CopyToAsync(memoryStream);
+            memoryStream.Position = 0;
+
+            System.Text.Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance);
+            using var reader = ExcelReaderFactory.CreateReader(memoryStream);
+
+            var result = reader.AsDataSet();
+            SelectedSheet = result.Tables[0].TableName;
+            SheetNames = result.Tables
+                .Cast<DataTable>()
+                .Select(t => t.TableName)
+                .Where(name => !string.Equals(name, "Sheet1", StringComparison.OrdinalIgnoreCase) &&
+                               !string.Equals(name, "Sheet2", StringComparison.OrdinalIgnoreCase))
+                .ToList();
+
+            var table = result.Tables[SelectedSheet];
+
+            if (table.Rows.Count == 0)
             {
-                IsExcelFile = true;
+                await _js.ToastrError("Selected sheet is empty.");
+                return;
+            }
 
-                try
+            // Read headers
+            headers = table.Rows[0]
+                .ItemArray
+                .Select(x => x?.ToString()?.Trim() ?? "")
+                .ToList();
+
+            var columnIndex = headers
+                .Select((name, index) => new { Name = Clean(name), Index = index })
+                .ToDictionary(x => x.Name, x => x.Index);
+
+            var normalizedHeaders = headers.Select(Clean).ToList();
+
+            // Validate headers
+            var missingHeaders = ExpectedHeaders
+                .Where(h => !normalizedHeaders.Contains(Clean(h.Value)))
+                .Select(h => h.Value)
+                .ToList();
+
+            if (missingHeaders.Any())
+            {
+                await _js.ToastrError($"Missing Columns: {string.Join(", ", missingHeaders)}");
+                return;
+            }
+
+            excelData.Clear();
+            processedRows.Clear();
+
+            // Read data rows
+            for (int i = 1; i < table.Rows.Count; i++)
+            {
+                var rowData = table.Rows[i]
+                    .ItemArray
+                    .Select(x => x?.ToString()?.Trim() ?? "")
+                    .ToList();
+                excelData.Add(rowData);
+            }
+
+            if (!excelData.Any())
+            {
+                await _js.ToastrError("No data found.");
+                return;
+            }
+
+            // Process each row
+            foreach (var data in excelData)
+            {
+                var row = new ExcelRowData();
+                row.Data = new Dictionary<string, string>();
+
+                // Extract all data
+                string assemblyCode = GetValue("AssemblyItemCode", data, columnIndex).Trim();
+                string partCode = GetValue("PartItemCode", data, columnIndex).Trim();
+
+                // Store raw data first
+                row.Data["AssemblyItemCode"] = assemblyCode;
+                row.Data["AssemblyItemName"] = GetValue("AssemblyItemName", data, columnIndex);
+                row.Data["PartItemCode"] = partCode;
+                row.Data["PartItemName"] = GetValue("PartItemName", data, columnIndex);
+                row.Data["UtilQty"] = GetValue("UtilQty", data, columnIndex);
+
+                // Check if Assembly Item exists in master - THIS IS MANDATORY
+                int? AssmlyId = null;
+                bool isAssemblyMissing = false;
+                if (!string.IsNullOrEmpty(assemblyCode))
                 {
-                    using var workbook = new XLWorkbook(FileStream);
-                    SheetNames = workbook.Worksheets.Select(ws => ws.Name).ToList();
-
-                    await JS.ToastrSuccess("Excel file loaded successfully. Please select a sheet.");
-
-                    await LoggingService.LogUserAction(
-                        UserName: await _userService.GetUsernameAsync(),
-                        Machine: _userService.MachineName,
-                        IP_Address: _userService.IpAddress,
-                        screen: "BOM Upload",
-                        action: "Excel file loaded for BOM Upload",
-                        additionalInfo: string.Empty
-                    );
+                    AssmlyId = await _unitOfWork.ItemRepositories.GetItemIdByCodeAsync(assemblyCode);
+                    if (!AssmlyId.HasValue)
+                    {
+                        isAssemblyMissing = true;
+                        row.Errors.Add($"Assembly Item Code '{assemblyCode}' not found in master. Please add it first.");
+                    }
                 }
-                catch (Exception exExcel)
+                else
                 {
-                    await LoggingService.LogDeveloperError(exExcel, "Excel parsing failed in BOM Upload.");
-                    await JS.ToastrError("Failed to load the Excel file. Please check if the file is corrupted or unsupported.");
-                    FileStream = null;
+                    isAssemblyMissing = true;
+                    row.Errors.Add("Assembly Item Code is required.");
                 }
+
+                // Check if Part Item exists in master - THIS IS OPTIONAL (will be created)
+                int? PartId = null;
+                bool isPartMissing = false;
+                if (!string.IsNullOrEmpty(partCode))
+                {
+                    PartId = await _unitOfWork.ItemRepositories.GetItemIdByCodeAsync(partCode);
+                    if (!PartId.HasValue)
+                    {
+                        isPartMissing = true;
+                        // This is just a warning, not an error
+                    }
+                }
+                else
+                {
+                    isPartMissing = true;
+                    // This is just a warning, not an error
+                }
+
+                var assemblyItem = AssmlyId.HasValue ? await assemblyLabDefService.GetItemByItemIdAsync(AssmlyId.Value) : null;
+                var partItem = PartId.HasValue ? await assemblyLabDefService.GetItemByItemIdAsync(PartId.Value) : null;
+
+                // Map Assembly Item
+                row.Data["AssmblyID"] = assemblyItem != null ? assemblyItem.ItemId.ToString() : "";
+                row.Data["AssemblyItemName"] = assemblyItem != null ? assemblyItem.ItemName : row.Data["AssemblyItemName"];
+                row.Data["AssemblyUOM"] = assemblyItem != null ? assemblyItem.MeasureUnit : "";
+                row.Data["AssemblyUnitPrice"] = assemblyItem != null ? assemblyItem.Rate.ToString() : "";
+                row.Data["AssemblyCategoryName"] = assemblyItem != null ? assemblyItem.CategoryName : "";
+
+                // Map Part Item
+                row.Data["ItemId"] = partItem != null ? partItem.ItemId.ToString() : "";
+                row.Data["PartItemName"] = partItem != null ? partItem.ItemName : row.Data["PartItemName"];
+                row.Data["UOM"] = partItem != null ? partItem.MeasureUnit : "";
+                row.Data["UnitPrice"] = partItem != null ? partItem.Rate.ToString() : "";
+                row.Data["CategoryName"] = partItem != null ? partItem.CategoryName : "";
+
+                // Labour and Assembly Price
+                row.Data["LabourPrice"] = partItem != null ? partItem.LabourPrice.ToString() : "0";
+                row.Data["AssemblyPrice"] = assemblyItem != null ? assemblyItem.AssemblyPrice.ToString() : "0";
+
+                // Validate UtilQty
+                if (!decimal.TryParse(row.Data["UtilQty"], out var utilQty) || utilQty <= 0)
+                {
+                    row.Errors.Add("UtilQty must be a valid positive number");
+                }
+
+                // Validate that Assembly and Part are different (only if both exist)
+                if (!string.IsNullOrEmpty(assemblyCode) && !string.IsNullOrEmpty(partCode) &&
+                    assemblyCode.Equals(partCode, StringComparison.OrdinalIgnoreCase))
+                {
+                    row.Errors.Add("Assembly and Part Item Codes cannot be the same");
+                }
+
+                // Check for duplicates in the uploaded file (only if both exist)
+                if (!string.IsNullOrEmpty(assemblyCode) && !string.IsNullOrEmpty(partCode))
+                {
+                    bool duplicate = processedRows.Any(r =>
+                        GetCellValue(r, "AssemblyItemCode") == assemblyCode &&
+                        GetCellValue(r, "PartItemCode") == partCode);
+
+                    if (duplicate)
+                    {
+                        row.Errors.Add("Duplicate Assembly + Part combination in file");
+                    }
+                }
+
+                processedRows.Add(row);
+            }
+
+            if (processedRows.Any(x => x.Errors.Any()))
+            {
+                await _js.ToastrWarning($"Uploaded with {processedRows.Count(r => r.Errors.Any())} error(s)");
             }
             else
             {
-                await JS.ToastrError("Unsupported file format. Please upload a valid Excel (.xlsx/.xls) or CSV (.csv) file.");
-                FileStream = null;
+                await _js.ToastrSuccess($"Successfully loaded {processedRows.Count} records");
+            }
+
+            await LoggingService.LogUserAction(
+                UserName: await _userService.GetUsernameAsync(),
+                Machine: _userService.MachineName,
+                IP_Address: _userService.IpAddress,
+                screen: "BOM Upload",
+                action: "BOM Labour uploaded successfully.",
+                additionalInfo: $"File: {SelectedFileName}");
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error in ProcessExcelUploadAsync");
+            await _js.ToastrError("Error processing Excel file.");
+        }
+    }
+
+    private async Task OnSelectedSheetChanged(ChangeEventArgs e)
+    {
+        try
+        {
+            SelectedSheet = e.Value?.ToString();
+            if (!string.IsNullOrEmpty(SelectedSheet) && uploadedFile != null)
+            {
+                await ProcessExcelUploadAsync(uploadedFile);
             }
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, "Unexpected error during file upload in BOM Upload.");
-            await JS.ToastrError("An unexpected error occurred while processing the file. Please try again.");
+            await LoggingService.LogDeveloperError(ex, "Error in OnSelectedSheetChanged");
         }
     }
 
-    private async void OnSheetSelected(ChangeEventArgs e)
+    private async Task HandleUpsert()
     {
         try
         {
-            var selected = e.Value?.ToString();
-            if (!string.IsNullOrWhiteSpace(selected) && selected != "-1")
-            {
-                SelectedSheet = selected;
-                await LoadExcelSheetData(SelectedSheet);
-            }
-        }
-        catch (Exception ex)
-        {
-            await LoggingService.LogDeveloperError(ex, "Error loading selected sheet in BOM Upload.");
-            await JS.ToastrError("Failed to load the selected sheet. Please try again or upload the file again.");
-        }
-    }
+            ModalTitle = "Are you sure you want to Save this Labour BOM?";
+            btnColor = "btn-danger";
+            btnText = "Yes! Save";
+            confirmation = "Upsert";
+            showCancelReasonBox = false;
 
-
-    private async Task LoadExcelSheetData(string sheetName)
-    {
-        try
-        {
-            if (FileStream == null)
-            {
-                await JS.ToastrError("Excel stream is empty.");
-                return;
-            }
-
-            FileStream.Position = 0;
-
-            using var workbook = new XLWorkbook(FileStream);
-            var worksheet = workbook.Worksheet(sheetName);
-            var rows = worksheet.RowsUsed().ToList();
-
-            if (rows.Count < 3)
-            {
-                await JS.ToastrWarning("Excel sheet has no data rows.");
-                return;
-            }
-
-            var headerRow = rows[1];
-            var actualHeaders = ExtractHeaders(headerRow.Cells().Select(c => c.GetString()).ToList());
-
-            if (!await ValidateHeaders(actualHeaders)) return;
-
-            var dataRows = rows.Skip(2).ToList();
-
-            await ProcessRows(dataRows.Select(r => ExtractRowValues(r, actualHeaders)).ToList(), actualHeaders);
-        }
-        catch (Exception ex)
-        {
-            await LoggingService.LogDeveloperError(ex, "Error while loading data from Excel sheet in BOM Upload.");
-            await JS.ToastrError("Failed to load data from the selected Excel sheet. Please check the format and try again.");
-        }
-    }
-
-    private async Task LoadCsvData(Stream csvStream)
-    {
-        isProcessing = true;
-
-        try
-        {
-            using var reader = new StreamReader(csvStream);
-            var lines = new List<string>();
-
-            while (reader.Peek() >= 0)
-                lines.Add(await reader.ReadLineAsync() ?? string.Empty);
-
-            if (lines.Count < 2)
-            {
-                await JS.ToastrWarning("CSV file has no data rows.");
-                return;
-            }
-
-            var headers = lines[0].Split(',').Select(h => h.Trim()).ToList();
-            var actualHeaders = ExtractHeaders(headers);
-
-            if (!await ValidateHeaders(actualHeaders)) return;
-
-            var dataRows = lines
-                .Skip(1)
-                .Where(line => !string.IsNullOrWhiteSpace(line))
-                .Select(line => line.Split(',').Select(cell => cell.Trim()).ToList())
-                .ToList();
-
-            await ProcessRows(dataRows, actualHeaders);
-        }
-        catch (Exception ex)
-        {
-            await LoggingService.LogDeveloperError(ex, "Error while parsing CSV data in BOM Upload.");
-            await JS.ToastrError("Failed to load data from the CSV file. Please check the file format and try again.");
-        }
-        finally
-        {
-            isProcessing = false;
-        }
-    }
-
-
-    private Dictionary<string, int> ExtractHeaders(IList<string> headers)
-    {
-        var dict = new Dictionary<string, int>();
-        for (int i = 0; i < headers.Count; i++)
-        {
-            var header = headers[i].Trim();
-            if (!string.IsNullOrWhiteSpace(header))
-                dict[header] = i + 1; // +1 for Excel column indexing, ignored in CSV
-        }
-        return dict;
-    }
-
-    private async Task<bool> ValidateHeaders(Dictionary<string, int> actualHeaders)
-    {
-        try
-        {
-            var missing = ExpectedHeaders.Where(h => !actualHeaders.ContainsKey(h)).ToList();
-            if (missing.Any())
-            {
-                HeaderErrorMessage = $"Missing headers: {string.Join(", ", missing)}";
-                await JS.ToastrError(HeaderErrorMessage);
-                return false;
-            }
-            return true;
-        }
-        catch (Exception ex)
-        {
-            await LoggingService.LogDeveloperError(ex, "Header validation failed in BOM Upload.");
-            await JS.ToastrError("Error while validating headers.");
-            return false;
-        }
-    }
-
-
-    private List<string> ExtractRowValues(IXLRow row, Dictionary<string, int> actualHeaders)
-    {
-        return actualHeaders
-            .OrderBy(kvp => kvp.Value)
-            .Select(kvp => row.Cell(kvp.Value).GetValue<string>().Trim())
-            .ToList();
-    }
-
-    private async Task ProcessRows(List<List<string>> rows, Dictionary<string, int> actualHeaders)
-    {
-        try
-        {
-            BomList.Clear();
-            int sl = 1;
-
-            foreach (var rowValues in rows)
-            {
-                var model = MapToBomViewModel(rowValues, actualHeaders, sl++);
-
-                // Skip validations for the first row (but still add to list)
-                if (sl != 2)
-                {
-                    if (string.IsNullOrWhiteSpace(model.MainAssembly) &&
-                        string.IsNullOrWhiteSpace(model.SubAssembly1) &&
-                        string.IsNullOrWhiteSpace(model.SubAssembly2) &&
-                        string.IsNullOrWhiteSpace(model.SubAssembly3))
-                    {
-                        await JS.ToastrError($"Row {sl - 1}: Enter Main Assy/Sub Assy1/Sub Assy2/Sub Assy3");
-                        return;
-                    }
-
-                    if (string.IsNullOrWhiteSpace(model.PartName))
-                    {
-                        await JS.ToastrError($"Row {sl - 1}: Part Name is required.");
-                        return;
-                    }
-
-                    if (model.Qty <= 0)
-                    {
-                        await JS.ToastrError($"Row {sl - 1}: QTY must be greater than zero.");
-                        return;
-                    }
-
-                    if (string.IsNullOrWhiteSpace(model.UOM))
-                    {
-                        await JS.ToastrError($"Row {sl - 1}: UOM is required.");
-                        return;
-                    }
-                }
-
-                BomList.Add(model);
-            }
-
-            await JS.ToastrSuccess($"Loaded {BomList.Count} rows successfully.");
-        }
-        catch (Exception ex)
-        {
-            await LoggingService.LogDeveloperError(ex, "Error while processing BOM rows.");
-            await JS.ToastrError("An unexpected error occurred while processing the rows.");
-        }
-    }
-
-
-
-    private BomUploadRowViewModel MapToBomViewModel(List<string> values, Dictionary<string, int> actualHeaders, int slNo)
-    {
-        try
-        {
-            string Get(string name) =>
-                actualHeaders.TryGetValue(name, out int index) && index - 1 < values.Count
-                    ? values[index - 1]?.Trim() ?? string.Empty
-                    : string.Empty;
-
-            decimal GetDecimal(string name)
-            {
-                var str = Get(name);
-                return decimal.TryParse(str, NumberStyles.Any, CultureInfo.InvariantCulture, out var d) ? d : 0;
-            }
-
-            return new BomUploadRowViewModel
-            {
-                SlNo = slNo,
-                MainAssembly = Get("Main Assy"),
-                SubAssembly1 = Get("Sub Assy1"),
-                SubAssembly2 = Get("Sub Assy2"),
-                SubAssembly3 = Get("Sub Assy3"),
-                Category = Get("CATEGORY"),
-                PartNumber = Get("PART NUMBER"),
-                PartName = Get("PART NAME"),
-                Specification = Get("Specification"),
-                Qty = (decimal)GetDecimal("QTY"),
-                UOM = Get("UOM"),
-                Rate = GetDecimal("Rate"),
-                ROL = GetDecimal("ROL"),
-                HSNCode = Get("HSN Code"),
-                SACCode = Get("SAC Code"),
-                ItemType = Get("Item Type"),
-                Shape = Get("Shape"),
-                Material = Get("Material"),
-                MaterialGrade = Get("Mtl.Grade"),
-                Density = GetDecimal("Density"),
-                ODLengthComp = GetDecimal("OD/Length"),
-                IDWidthComp = GetDecimal("ID/Width"),
-                ThicknessLengthHeightComp = GetDecimal("Thickness/Length/Height"),
-                WallThicknessComp = GetDecimal("Wall Thickness"),
-                ODLength_RM = GetDecimal("OD/Length RM"),
-                IDWidth_RM = GetDecimal("ID/Width RM"),
-                ThicknessLengthHeight_RM = GetDecimal("Thickness/Length/Height RM"),
-                WallThickness_RM = GetDecimal("Wall Thickness RM"),
-                RMUOM = Get("RM UOM"),
-                RMQty = GetDecimal("RM Qty"),
-                RMWt = GetDecimal("RM Wt."),
-                Remarks = Get("Remarks")
-            };
-        }
-        catch (Exception ex)
-        {
-            return new BomUploadRowViewModel
-            {
-                SlNo = slNo,
-                PartName = $"[Error in row {slNo}]"
-            };
-            LoggingService.LogDeveloperError(ex, $"Error in MapToBomViewModel row {slNo}");
-        }
-    }
-
-
-
-    private async Task SaveBOM()
-    {
-
-        try
-        {
             await _js.InvokeVoidAsync("ShowConfirmationModal");
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, "Error preparing saving in BOM List");
-            await _js.ToastrError("Error preparing saving.");
+            await LoggingService.LogDeveloperError(ex, "Error in HandleUpsert");
         }
-
     }
-
-
-
-    private async Task<int> GetSubAssyIdAsync(BomUploadRowViewModel row)
-    {
-        string[] subAssys = { row.SubAssembly1, row.SubAssembly2, row.SubAssembly3 };
-        foreach (var code in subAssys)
-        {
-            if (!string.IsNullOrWhiteSpace(code))
-            {
-                int id = await _unitOfWork.ItemRepositories.GetItemIdByCodeAsync(code.Trim());
-                if (id > 0)
-                    return id;
-            }
-        }
-        return 0;
-    }
-
-    private decimal TODecimal(string input) => decimal.TryParse(input, out var val) ? val : 0;
 
 
     private async Task confirmSave_Click(bool isConfirmed)
     {
         await _js.InvokeVoidAsync("HideConfirmationModal");
-
         if (!isConfirmed)
             return;
+
+
+
+        switch (confirmation)
+        {
+
+            case "Clear":
+                await ClearAlData();
+                break;
+
+
+            case "Upsert":
+                await UpsertLabBbom();
+                break;
+
+
+            default:
+                await _js.ToastrWarning("Unknown confirmation action.");
+                break;
+        }
+
+    }
+
+    public async Task UpsertLabBbom()
+    {
 
         try
         {
             isProcessing = true;
+            string createdBy = await _userService.GetUsernameAsync();
 
-            await assemblyDefService.UploadBomAsync(BomList);
+            // Get valid records only (exclude rows where Assembly is missing)
+            var validRecords = processedRows
+                .Where(r => !string.IsNullOrEmpty(GetCellValue(r, "AssmblyID")))
+                .Select(r => new AssemblyDefLabourVM
+                {
+                    AssmblyID = int.TryParse(GetCellValue(r, "AssmblyID"), out var assemblyId) ? assemblyId : (int?)null,
+                    AssemblyItemCode = GetCellValue(r, "AssemblyItemCode"),
+                    AssemblyItemName = GetCellValue(r, "AssemblyItemName"),
+                    AssemblyUOM = GetCellValue(r, "AssemblyUOM"),
+                    AssemblyUnitPrice = decimal.TryParse(GetCellValue(r, "AssemblyUnitPrice"), out var assmPrice) ? assmPrice : (decimal?)null,
+                    AssemblyCategoryName = GetCellValue(r, "AssemblyCategoryName"),
+                    ItemId = int.TryParse(GetCellValue(r, "ItemId"), out var itemId) ? itemId : (int?)null,
+                    PartItemCode = GetCellValue(r, "PartItemCode"),
+                    PartItemName = GetCellValue(r, "PartItemName"),
+                    UOM = GetCellValue(r, "UOM"),
+                    UnitPrice = decimal.TryParse(GetCellValue(r, "UnitPrice"), out var partPrice) ? partPrice : (decimal?)null,
+                    CategoryName = GetCellValue(r, "CategoryName"),
+                    UtilQty = decimal.TryParse(GetCellValue(r, "UtilQty"), out var qty) ? qty : 0,
+                    BalQty = decimal.TryParse(GetCellValue(r, "UtilQty"), out var balqty) ? balqty : 0,
+                    ReqQty = decimal.TryParse(GetCellValue(r, "UtilQty"), out var reqqty) ? reqqty : 0,
+                    LabourPrice = decimal.TryParse(GetCellValue(r, "LabourPrice"), out var labour) ? labour : 0,
+                    AssemblyPrice = decimal.TryParse(GetCellValue(r, "AssemblyPrice"), out var assm) ? assm : 0,
+                    CreatedBy = createdBy,
+                    CreatedDate = DateTime.Now,
+                })
+                .ToList();
 
-            await JS.ToastrSuccess("BOM Uploaded successfully");
-            _navigationManager.NavigateTo("/bomList");
+            if (!validRecords.Any())
+            {
+                await _js.ToastrError("No valid records to save. Please fix Assembly Item errors.");
+                return;
+            }
+
+            // Group records by Assembly ID to assign SlNo per Assembly
+            var groupedByAssembly = validRecords
+                .Where(r => r.AssmblyID.HasValue)
+                .GroupBy(r => r.AssmblyID.Value)
+                .ToDictionary(g => g.Key, g => g.ToList());
+
+            int savedCount = 0;
+            int updatedCount = 0;
+            int skippedCount = 0;
+            var duplicateRecords = new List<string>();
+
+            foreach (var assemblyGroup in groupedByAssembly)
+            {
+                int assemblyId = assemblyGroup.Key;
+                var records = assemblyGroup.Value;
+
+                int currentMaxSlNo = await assemblyLabDefService.GetMaxSlNoByAssemblyIdAsync(assemblyId);
+                int slNoCounter = currentMaxSlNo + 1;
+                int MaxSlNoassembly = await assemblyDefService.GetMaxSlNoByAssemblyIdAsync(assemblyId);
+                int slNoCount = MaxSlNoassembly + 1;
+
+                foreach (var vm in records.OrderBy(r => r.PartItemCode))
+                {
+                    bool exists = await _unitOfWork.AssmblyDefLabs.ExistsAsync(
+                        vm.AssmblyID ?? 0,
+                        vm.ItemId ?? 0);
+
+                    if (exists)
+                    {
+
+                        var existingEntity = await assemblyLabDefService.GetByAssemblyAndItemAsync(
+                            vm.AssmblyID ?? 0,
+                            vm.ItemId ?? 0);
+
+                        if (existingEntity != null)
+                        {
+
+                            existingEntity.UtilQty = vm.UtilQty ?? 0;
+                            existingEntity.BalQty = vm.BalQty ?? 0;
+                            existingEntity.ModifiedBy = createdBy;
+                            existingEntity.ModifiedDate = DateTime.Now;
+
+                            await _unitOfWork.AssmblyDefLabs.UpdateAsync(existingEntity);
+
+                        }
+
+                    }
+                    else
+                    {
+
+                        var entity = new AssemblyDefLabour
+                        {
+                            AssmblyID = vm.AssmblyID ?? 0,
+                            ItemId = vm.ItemId ?? 0,
+                            UtilQty = vm.UtilQty ?? 0,
+                            BalQty = vm.BalQty ?? 0,
+
+                            // Assign next SlNo
+                            SlNo = slNoCounter,
+
+                            CreatedBy = createdBy,
+                            CreatedDate = DateTime.Now
+                        };
+
+                        await _unitOfWork.AssmblyDefLabs.CreateAsync(entity);
+
+                        slNoCounter++;
+                        savedCount++;
+                    }
+                    bool existAssembly = await _unitOfWork.AssmblyDefs.ExistsAsync(vm.AssmblyID ?? 0, vm.ItemId ?? 0);
+                    var partItem = vm.ItemId.HasValue ? await assemblyDefService.GetItemByItemIdAsync(vm.ItemId.Value) : null;
+                    bool isLabour = partItem.IsLabourItem;
+                    if (existAssembly)
+                    {
+
+                        var existingEntity = await assemblyDefService.GetByAssemblyAndItemAsync(vm.AssmblyID ?? 0, vm.ItemId ?? 0);
+                        if (!isLabour)
+                        {
+                            var existingEntityass = await assemblyDefService.GetByAssemblyAndItemAsync(
+                                vm.AssmblyID ?? 0,
+                                vm.ItemId ?? 0);
+                            if (existingEntityass != null)
+                            {
+
+                                existingEntityass.UtilQty = vm.UtilQty ?? 0;
+                                existingEntityass.BalQty = vm.BalQty ?? 0;
+                                existingEntityass.ModifiedBy = createdBy;
+                                existingEntityass.ModifiedDate = DateTime.Now;
+
+
+                                await _unitOfWork.AssmblyDefs.UpdateAsync(existingEntityass);
+
+                            }
+                        }
+                    }
+                    else
+                    {
+                        if (!isLabour)
+                        {
+                            var entityAssmbly = new AssmblyDef
+                            {
+                                AssmblyID = vm.AssmblyID ?? 0,
+                                ItemId = vm.ItemId ?? 0,
+                                UtilQty = vm.UtilQty ?? 0,
+                                BalQty = vm.BalQty ?? 0,
+                                SlNo = slNoCount,
+                                CreatedBy = createdBy,
+                                CreatedDate = DateTime.Now
+                            };
+                            await _unitOfWork.AssmblyDefs.CreateAsync(entityAssmbly);
+                        }
+                        slNoCount++;
+
+                    }
+                }
+            }
+
+            // Save all changes
+            await _unitOfWork.SaveAsync();
+
+            // Show success message
+            string message = $"BOM records processed successfully!";
+            if (savedCount > 0) message += $" {savedCount} new record(s) saved.";
+            if (updatedCount > 0) message += $" {updatedCount} record(s) updated.";
+            if (skippedCount > 0) message += $" {skippedCount} record(s) skipped.";
+
+            await JS.ToastrSuccess(message);
+
+            // Log the action
+            await LoggingService.LogUserAction(
+                UserName: await _userService.GetUsernameAsync(),
+                Machine: _userService.MachineName,
+                IP_Address: _userService.IpAddress,
+                screen: "BOM Upload",
+                action: $"BOM Labour processed: {savedCount} saved, {updatedCount} updated, {skippedCount} skipped",
+                additionalInfo: $"File: {SelectedFileName}");
+
+            _navigationManager.NavigateTo("/bomLabourList");
         }
         catch (Exception ex)
         {
@@ -616,334 +1001,44 @@ else
         {
             isProcessing = false;
         }
+
+        
     }
 
 
 
-    // private async Task confirmSave_Click(bool isConfirmed)
-    // {
 
-    //     try
-    //     {
-    //         await _js.InvokeVoidAsync("HideConfirmationModal");
+    private async Task ClearAll()
+    {
+        ModalTitle = "Are you sure you want to Clear this Labour BOM?";
+        btnColor = "btn-danger";
+        btnText = "Yes! Clear";
+        confirmation = "Clear";
+        showCancelReasonBox = false;
 
-    //         if (isConfirmed)
-    //         {
-    //             isProcessing = true;
-    //             string assemblyName = string.Empty;
-    //             if (BomList == null || !BomList.Any()) return;
+        await _js.InvokeVoidAsync("ShowConfirmationModal");
+    }
+    private async Task ClearAlData()
+    {
+      
+            processedRows.Clear();
+            excelData.Clear();
+            SelectedFileName = "No file chosen";
+            uploadedFile = null;
 
-    //             string createdBy = await _userService.GetUsernameAsync();
+            await _js.ToastrSuccess("All data cleared");
+       
+    }
 
-    //             foreach (var row in BomList)
-    //             {
-    //                 if (string.IsNullOrWhiteSpace(row.PartNumber)) continue;
+    private decimal TODecimal(string input) => decimal.TryParse(input, out var val) ? val : 0;
 
-    //                 string uom = row.UOM?.Split('-')[0].Trim() ?? "NOS";
-    //                 string rmUOM = row.RMUOM?.Split('-')[0].Trim() ?? "NOS";
-    //                 string shape = row.Shape?.Trim() ?? "";
-    //                 string mtl = row.Material?.Trim() ?? "";
-    //                 string grade = row.MaterialGrade?.Trim() ?? "";
-    //                 string materialWithGrade = $"{mtl} {grade}".Trim();
+    public class ExcelRowData
+    {
+        public int RowIndex { get; set; }
+        public Dictionary<string, string> Data { get; set; } = new();
+        public List<string> Errors { get; set; } = new();
+    }
 
-    //                 // === Category Handling ===
-    //                 int? categoryCode = null;
-    //                 if (!string.IsNullOrWhiteSpace(row.Category))
-    //                 {
-    //                     var parts = row.Category.Split('-', 2);
-    //                     if (parts.Length >= 2)
-    //                     {
-    //                         string categoryName = parts[1].Trim();
-    //                         var existingCategory = (await _unitOfWork.Categories.GetAllAsync())
-    //                             .FirstOrDefault(c => c.CategoryName.Equals(categoryName, StringComparison.OrdinalIgnoreCase));
-
-    //                         if (existingCategory != null)
-    //                             categoryCode = existingCategory.CategoryCode;
-    //                         else
-    //                         {
-    //                             var newCategory = new Category
-    //                                 {
-    //                                     CategoryName = categoryName,
-    //                                     CategoryDesc = "",
-    //                                     IsSystemDefined = false
-    //                                 };
-    //                             await _unitOfWork.Categories.CreateAsync(newCategory);
-    //                             await _unitOfWork.SaveAsync();
-    //                             categoryCode = newCategory.CategoryCode;
-    //                         }
-    //                     }
-    //                 }
-
-    //                 // === Generate Codes ===
-    //                 string itemCode = builditemcode(
-    //                     row.ODLengthComp.GetValueOrDefault(),
-    //                     row.IDWidthComp.GetValueOrDefault(),
-    //                     row.WallThicknessComp.GetValueOrDefault(),
-    //                     row.ThicknessLengthHeightComp.GetValueOrDefault(),
-    //                     row.PartNumber.Trim(), shape, materialWithGrade, false);
-
-    //                 string RMitemCode = builditemcode(
-    //                     row.ODLength_RM.GetValueOrDefault(),
-    //                     row.IDWidth_RM.GetValueOrDefault(),
-    //                     row.WallThickness_RM.GetValueOrDefault(),
-    //                     row.ThicknessLengthHeight_RM.GetValueOrDefault(),
-    //                     row.PartNumber.Trim(), shape, materialWithGrade, true);
-
-    //                 if (string.IsNullOrWhiteSpace(itemCode)) continue;
-    //                 if (await _unitOfWork.ItemRepositories.AnyAsync(x => x.ItemCode == itemCode || x.ItemCode == RMitemCode)) continue;
-
-    //                 // === Raw Material ===
-    //                 var rm = await _unitOfWork.RawMaterial.FirstOrDefaultAsync(r =>
-    //                     r.RMName.ToLower() == mtl.ToLower() && r.Grade == grade);
-
-    //                 if (rm == null && !string.IsNullOrEmpty(mtl))
-    //                 {
-    //                     rm = new RawMaterial
-    //                         {
-    //                             RMName = mtl,
-    //                             Grade = grade,
-    //                             Density = row.Density.GetValueOrDefault()
-    //                         };
-    //                     await _unitOfWork.RawMaterial.CreateAsync(rm);
-    //                     await _unitOfWork.SaveAsync();
-
-    //                     await LoggingService.LogUserAction(
-    //                         createdBy, _userService.MachineName, _userService.IpAddress,
-    //                         "Raw Material Creation",
-    //                         $"Created Raw Material: {rm.RMName} - {rm.Grade} with Density: {rm.Density}",
-    //                         "SaveBOM"
-    //                     );
-    //                 }
-
-    //                 // === HSN/SAC Codes ===
-    //                 async Task<HSNMaster> EnsureHSNExists(string code)
-    //                 {
-    //                     if (string.IsNullOrWhiteSpace(code)) return null;
-
-    //                     var hsn = await _unitOfWork.HSNMasters.FirstOrDefaultAsync(r => r.HSNcode == code);
-    //                     if (hsn == null)
-    //                     {
-    //                         hsn = new HSNMaster
-    //                             {
-    //                                 HSNCategoryCode = code.Substring(0, 2),
-    //                                 HSNcode = code,
-    //                                 Required = true
-    //                             };
-    //                         await _unitOfWork.HSNMasters.CreateAsync(hsn);
-    //                     }
-    //                     else if (!hsn.Required)
-    //                     {
-    //                         hsn.Required = true;
-    //                         await _unitOfWork.HSNMasters.UpdateAsync(hsn);
-    //                     }
-    //                     await _unitOfWork.SaveAsync();
-    //                     return hsn;
-    //                 }
-
-    //                 await EnsureHSNExists(row.HSNCode);
-    //                 await EnsureHSNExists(row.SACCode);
-
-    //                 // === Component Item ===
-    //                 var newItem = new Item
-    //                     {
-    //                         ItemCode = itemCode,
-    //                         ItemName = row.PartName?.Trim() ?? ".",
-    //                         Rate = row.Rate.GetValueOrDefault(),
-    //                         ROL = (int?)row.ROL,
-    //                         HSNCode = row.HSNCode?.Trim(),
-    //                         SACCode = row.SACCode?.Trim(),
-    //                         CategoryCode = categoryCode,
-    //                         MeasureUnit = uom,
-    //                         PurchaseUnit = uom,
-    //                         Specification = row.Specification?.Trim(),
-    //                         Shape = shape,
-    //                         RmId = rm?.RMId,
-    //                         BtOtorMfg = row.ItemType?.Trim() == "BOP-Broughtout/Purchase" ? "BtOt" : "Mfg",
-    //                         Density = row.Density.GetValueOrDefault(),
-    //                         Weight = row.RMWt.GetValueOrDefault(),
-    //                         Length = row.ODLengthComp.GetValueOrDefault(),
-    //                         Width = row.IDWidthComp.GetValueOrDefault(),
-    //                         Thickness = row.ThicknessLengthHeightComp.GetValueOrDefault(),
-    //                         WallThickness = row.WallThicknessComp.GetValueOrDefault(),
-    //                         CreatedDate = DateTime.Now,
-    //                         CreatedBy = createdBy
-    //                     };
-    //                 await _unitOfWork.ItemRepositories.CreateAsync(newItem);
-    //                 await _unitOfWork.SaveAsync();
-
-    //                 await LoggingService.LogUserAction(
-    //                     createdBy, _userService.MachineName, _userService.IpAddress,
-    //                     "Item Creation",
-    //                     $"Component Item Created: {itemCode} - {newItem.ItemName}",
-    //                     "SaveBOM"
-    //                 );
-
-    //                 // === RM Item ===
-    //                 if (!string.IsNullOrWhiteSpace(RMitemCode))
-    //                 {
-    //                     var rmItem = new Item
-    //                         {
-    //                             ItemCode = RMitemCode,
-    //                             ItemName = row.PartName?.Trim() ?? ".",
-    //                             Rate = row.Rate.GetValueOrDefault(),
-    //                             ROL = (int?)row.ROL,
-    //                             MeasureUnit = rmUOM,
-    //                             PurchaseUnit = rmUOM,
-    //                             CategoryCode = 1,
-    //                             HSNCode = row.HSNCode?.Trim(),
-    //                             SACCode = row.SACCode?.Trim(),
-    //                             Specification = row.Specification?.Trim(),
-    //                             BtOtorMfg = row.ItemType?.Trim() == "BOP-Broughtout/Purchase" ? "BtOt" : "Mfg",
-    //                             Shape = shape,
-    //                             RmId = rm?.RMId,
-    //                             Density = row.Density.GetValueOrDefault(),
-    //                             Weight = row.RMWt.GetValueOrDefault(),
-    //                             Length = row.ODLength_RM.GetValueOrDefault(),
-    //                             Width = row.IDWidth_RM.GetValueOrDefault(),
-    //                             Thickness = row.ThicknessLengthHeight_RM.GetValueOrDefault(),
-    //                             WallThickness = row.WallThickness_RM.GetValueOrDefault(),
-    //                             CreatedDate = DateTime.Now,
-    //                             CreatedBy = createdBy
-    //                         };
-    //                     await _unitOfWork.ItemRepositories.CreateAsync(rmItem);
-    //                     await _unitOfWork.SaveAsync();
-
-    //                     await LoggingService.LogUserAction(
-    //                         createdBy, _userService.MachineName, _userService.IpAddress,
-    //                         "Item Creation",
-    //                         $"Raw Material Item Created: {RMitemCode} - {rmItem.ItemName}",
-    //                         "SaveBOM"
-    //                     );
-
-    //                     var compMaster = new CompMaster
-    //                         {
-    //                             CompItemId = newItem.ItemId,
-    //                             RMId = rmItem.ItemId,
-    //                             Weight = row.RMWt.GetValueOrDefault(),
-    //                             LabWORM = false
-    //                         };
-    //                     await _unitOfWork.CompMasters.CreateAsync(compMaster);
-    //                     await _unitOfWork.SaveAsync();
-
-    //                     await LoggingService.LogUserAction(
-    //                         createdBy, _userService.MachineName, _userService.IpAddress,
-    //                         "Component Mapping",
-    //                         $"Component {itemCode} mapped to RM {RMitemCode} with weight {compMaster.Weight}",
-    //                         "SaveBOM"
-    //                     );
-    //                 }
-    //             }
-
-    //             // === Assembly Section ===
-    //             int assyId = 0;
-    //             foreach (var row in BomList)
-    //             {
-
-    //                 if (row.Category?.Split('-')[0].Trim() == "3")
-    //                 {
-    //                     assemblyName = row.PartNumber.Trim();
-    //                     assyId = await _unitOfWork.ItemRepositories.GetItemIdByCodeAsync(assemblyName);
-    //                 }
-    //             }
-    //             if (assyId == 0) return;
-
-    //             int slNo = await _unitOfWork.AssmblyDefs.GetNextSlNoAsync(assyId);
-
-    //             foreach (var row in BomList)
-    //             {
-    //                 if (string.IsNullOrWhiteSpace(row.PartNumber)) continue;
-
-
-    //                 int mainAssyId = await _unitOfWork.ItemRepositories.GetItemIdByCodeAsync(row.MainAssembly?.Trim());
-
-    //                 string builtCode = builditemcode(
-    //                     row.ODLengthComp.GetValueOrDefault(),
-    //                     row.IDWidthComp.GetValueOrDefault(),
-    //                     row.WallThicknessComp.GetValueOrDefault(),
-    //                     row.ThicknessLengthHeightComp.GetValueOrDefault(),
-    //                     row.PartNumber?.Trim(),
-    //                     row.Shape?.Trim() ?? "",
-    //                     $"{row.Material?.Trim()} {row.MaterialGrade?.Trim()}",
-    //                     false);
-
-    //                 int itemId = await _unitOfWork.ItemRepositories.GetItemIdByCodeAsync(builtCode);
-    //                 if (itemId == 0)
-    //                     itemId = await _unitOfWork.ItemRepositories.GetItemIdByCodeAsync(row.PartNumber?.Trim());
-
-    //                 if (assyId == mainAssyId)
-    //                 {
-    //                     if (await _unitOfWork.AssmblyDefs.ExistsAsync(mainAssyId, itemId)) continue;
-
-    //                     var assy = new AssmblyDef
-    //                         {
-    //                             AssmblyID = mainAssyId,
-    //                             ItemId = itemId,
-    //                             UtilQty = row.Qty.GetValueOrDefault(),
-    //                             SlNo = slNo,
-    //                             CreatedBy = createdBy,
-    //                             CreatedDate = DateTime.Now,
-    //                             Remarks = row.Remarks?.Trim(),
-    //                             BalQty = row.Qty.GetValueOrDefault()
-    //                         };
-    //                     await _unitOfWork.AssmblyDefs.CreateAsync(assy);
-    //                     await _unitOfWork.SaveAsync();
-    //                     slNo++;
-    //                 }
-    //                 else if (mainAssyId == 0)
-    //                 {
-    //                     int subassySlno = 0;
-    //                     int subAssyId = await _unitOfWork.ItemRepositories.GetItemIdByCodeAsync(row.SubAssembly1?.Trim());
-
-    //                     if (string.IsNullOrWhiteSpace(row.SubAssembly1) && string.IsNullOrWhiteSpace(row.SubAssembly3) && subAssyId == 0)
-    //                         subAssyId = await _unitOfWork.ItemRepositories.GetItemIdByCodeAsync(row.SubAssembly2?.Trim());
-    //                     else if (string.IsNullOrWhiteSpace(row.SubAssembly1) && string.IsNullOrWhiteSpace(row.SubAssembly2) && subAssyId == 0)
-    //                         subAssyId = await _unitOfWork.ItemRepositories.GetItemIdByCodeAsync(row.SubAssembly3?.Trim());
-
-    //                     if (subAssyId == 0) continue;
-
-    //                     subassySlno = await _unitOfWork.AssmblyDefs.GetNextSlNoAsync(subAssyId);
-    //                     if (await _unitOfWork.AssmblyDefs.ExistsAsync(subAssyId, itemId)) continue;
-
-    //                     var def = new AssmblyDef
-    //                         {
-    //                             AssmblyID = subAssyId,
-    //                             ItemId = itemId,
-    //                             UtilQty = row.Qty.GetValueOrDefault(),
-    //                             SlNo = subassySlno,
-    //                             CreatedBy = createdBy,
-    //                             CreatedDate = DateTime.Now,
-    //                             Remarks = row.Remarks?.Trim(),
-    //                             BalQty = row.Qty.GetValueOrDefault()
-    //                         };
-    //                     await _unitOfWork.AssmblyDefs.CreateAsync(def);
-    //                     await _unitOfWork.SaveAsync();
-    //                     subassySlno++;
-    //                 }
-    //             }
-
-
-
-    //             await JS.ToastrSuccess("BOM Uploaded successfully");
-    //             _navigationManager.NavigateTo("/bomList");
-    //             await LoggingService.LogUserAction(
-    //                 createdBy, _userService.MachineName, _userService.IpAddress,
-    //                 "BOM Upload",
-    //                 $"BOM For {assemblyName} uploaded successfully",
-    //                 "SaveBOM"
-    //             );
-    //         }
-    //     }
-    //     catch (Exception ex)
-    //     {
-    //         await JS.ToastrError("An error occurred while saving items.");
-    //         await LoggingService.LogDeveloperError(ex, "Error while saving BOM rows.");
-    //     }
-    //     finally
-    //     {
-    //         isProcessing = false;
-    //     }
-    // }
-
-
-
+ 
+   
 }

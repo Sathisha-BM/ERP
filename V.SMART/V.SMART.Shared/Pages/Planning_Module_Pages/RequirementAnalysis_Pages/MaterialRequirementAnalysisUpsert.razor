@@ -451,7 +451,7 @@ else
     private CustomerVM? SearchCustomer;
     private List<CustomerVM> SelectedCustomers = new();
     private List<CustomerVM> CustomerList = new();
-   
+
     private List<MfgPo> pendingPOs = new();
     private List<int> selectedPOIds = new();
     private List<MRAPoItems> poItems = new();
@@ -1162,7 +1162,15 @@ else
                 poItems,
                 mrapoSubItems);
 
-            await _js.ToastrSuccess($"Material Requisition {materialReq.MReqNo}/{materialReq.Suffix} generated successfully.");
+            if (mrapoSubItems.Sum(x => x.RMDiffQty) > 0)
+            {
+                await _js.ToastrSuccess($"Material Requisition {materialReq.MReqNo}/{materialReq.Suffix} generated successfully.");
+            }
+            else if (mrapoSubItems.Sum(x => x.AssyCompDiffQty) > 0)
+            {
+                await _js.ToastrSuccess($"Material Requisition {materialReq.MReqNo}/{materialReq.Suffix} generated successfully.");
+            }
+
             _navigationManager.NavigateTo("/materialRequisitionList");
 
         }
@@ -1284,6 +1292,7 @@ else
     private async Task<PreloadedData> PreloadAllDataAsync(List<MRAPoItems> items)
     {
         var bomByParent = new Dictionary<int, List<BOMItem>>();
+        var rmByComponent = new Dictionary<int, List<CompMasterVM>>();
         var allItemIds = new HashSet<int>();
 
         var queue = new Queue<int>(
@@ -1293,32 +1302,45 @@ else
         {
             int parentId = queue.Dequeue();
 
-            if (bomByParent.ContainsKey(parentId))
+            if (allItemIds.Contains(parentId))
                 continue;
 
-            var children = await _mraService.GetDirectBOMItemsAsync(parentId);
+            allItemIds.Add(parentId);
+
+
+            var children =
+                await _mraService.GetDirectBOMItemsAsync(parentId)
+                ?? new List<BOMItem>();
 
             bomByParent[parentId] = children;
 
             foreach (var child in children)
             {
-                allItemIds.Add(child.ItemID);
-                queue.Enqueue(child.ItemID);
+                if (!allItemIds.Contains(child.ItemID))
+                {
+                    queue.Enqueue(child.ItemID);
+                }
             }
-        }
 
-        var rmByComponent =
-            await _mraService.GetRawMaterialsForComponentsBatchAsync(
-                allItemIds.ToList());
 
-        foreach (var item in items)
-            allItemIds.Add(item.ItemId);
+            var rmData =
+                await _mraService.GetRawMaterialsForComponentsBatchAsync(
+                    new List<int> { parentId });
 
-        foreach (var rms in rmByComponent.Values)
-        {
-            foreach (var rm in rms.Where(x => x.RMId.HasValue))
+            if (rmData.TryGetValue(parentId, out var rms))
             {
-                allItemIds.Add(rm.RMId.Value);
+                rmByComponent[parentId] = rms;
+
+                foreach (var rm in rms.Where(x => x.RMId.HasValue))
+                {
+                    int rmId = rm.RMId.Value;
+
+
+                    if (!allItemIds.Contains(rmId))
+                    {
+                        queue.Enqueue(rmId);
+                    }
+                }
             }
         }
 
@@ -1329,7 +1351,6 @@ else
             RawMaterialsByComponentId = rmByComponent
         };
     }
-
     private void AddAssemblyBOMItems(
      MRAPoItems parentItem,
      List<MRAPoSubItemsVM> subItems,

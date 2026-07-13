@@ -1,5 +1,8 @@
 ﻿@page "/login"
+@using Microsoft.Extensions.Configuration
+@using System.Reflection
 @using V.SMART.Shared.Repository.IRepository.IMasterRepository.IAdminRepository
+
 
 @inject AuthenticationStateProvider AuthStateProvider
 @inject CurrentUserService currentUserService
@@ -13,6 +16,11 @@
 @inject IUserService UserService
 @inject IProductionLogService ProductionLogService
 @inject UserSession session
+@inject IAppVersionService AppVersionService
+@inject IConfiguration Configuration
+
+
+
 
 @if (isProcessing)
 {
@@ -246,6 +254,10 @@ else
     private bool _isQrProcessing;
     private string QrLoginText { get; set; } = "";
 
+    //11072026----------------------------------------------------------
+    private bool IsDesktop => Configuration["AppEnvironment"] == "Desktop";
+    //-----------------------------------------------------------------------
+
     protected override async Task OnInitializedAsync()
     {
         isDark = ThemeStateService.IsDarkMode;
@@ -288,6 +300,15 @@ else
                 await LoggingService.LogDeveloperInfo($"Invalid login attempt: {LoginModel.UserName}");
                 return;
             }
+            //11072026----------------------------------------------------------
+            if (IsDesktop)
+            {
+                if (!await CheckDesktopAppVersionAsync())
+                {
+                    return;
+                }
+            }
+            //-----------------------------------------------------------------------
 
             if (AuthStateProvider is CustomAuthStateProvider customAuth)
             {
@@ -303,6 +324,8 @@ else
                 await LoggingService.LogDeveloperInfo($"[UserRights] Administrator login detected. Syncing rights for UserId: {user.UserId}.");
                 await userRightService.SyncRightsForUserAsync(user.UserId);
             }
+
+
 
             await _js.InvokeVoidAsync("toastr.success", "Login successful!");
             await LoggingService.LogDeveloperInfo($"User logged in successfully: {LoginModel.UserName}");
@@ -436,6 +459,58 @@ else
         {
             QrLoginText = "";
             _isQrProcessing = false;
+        }
+    }
+
+    private async Task<bool> CheckDesktopAppVersionAsync()
+    {
+        try
+        {
+            // Web application: skip version check
+            if (!IsDesktop)
+                return true;
+
+            string? databaseVersion =
+                await AppVersionService.GetLatestVersionAsync();
+
+            string currentVersion =
+                Assembly.GetEntryAssembly()?
+                    .GetName()
+                    .Version?
+                    .ToString() ?? "0.0.0.0";
+
+            if (string.IsNullOrWhiteSpace(databaseVersion))
+                return true;
+
+            if (Version.TryParse(databaseVersion, out var latest) && Version.TryParse(currentVersion, out var current) &&  latest > current)
+            {
+                bool updateNow = await _js.InvokeAsync<bool>(
+                    "confirm",
+                    $"A new application update is available.\n\n" +
+                    $"Current Version: {currentVersion}\n" +
+                    $"Latest Version: {databaseVersion}\n\n" +
+                    $"Would you like to install the update now?");
+
+                if (updateNow)
+                {
+                    // Start installer
+                    // await InstallUpdateAsync();
+
+                    // Stop login/navigation
+                    return false;
+                }
+
+                // User selected No → continue login
+                return true;
+            }
+
+            return true;
+
+        }
+        catch (Exception ex)
+        {
+            
+            throw;
         }
     }
 }

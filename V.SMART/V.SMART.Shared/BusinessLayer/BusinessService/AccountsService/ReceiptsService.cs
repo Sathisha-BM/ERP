@@ -1605,36 +1605,6 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.AccountsService
             }
 
 
-            //if (!string.IsNullOrEmpty(status))
-            //{
-
-            //    var completedIds = await _unitOfWork.EnquiryPurchaseVendorSubs
-            //        .GetQueryable()
-            //        .Where(s => s.ItemStatus.Contains("PO"))
-            //        .Select(s => s.EnquiryId)
-            //        .Distinct()
-            //        .ToListAsync();
-
-            //    if (status == "Completed")
-            //    {
-            //        query = query.Where(x => completedIds.Contains(x.EnquiryId));
-            //    }
-            //    else if (status == "Pending")
-            //    {
-            //        query = query.Where(x =>
-            //            !completedIds.Contains(x.EnquiryId) &&
-            //            x.Cancel == false);
-            //    }
-            //    else if (status == "Cancelled")
-            //    {
-            //        query = query.Where(x => x.Cancel == true);
-            //    }
-            //    else if (status == "Short Close")
-            //    {
-            //        query = query.Where(x => x.EnquiryShortClose == true);
-            //    }
-            //}
-
             var total = await query.CountAsync();
 
             var list = await query
@@ -1646,20 +1616,6 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.AccountsService
 
             var vmList = _mapper.Map<List<ReceiptsVM>>(list);
 
-            //foreach (var vm in vmList)
-            //{
-            //    var pendingExists = await _unitOfWork.EnquiryPurchaseVendorSubs
-            //    .GetQueryable()
-            //    .AnyAsync(s => s.EnquiryId == vm.EnquiryId && (s.ItemStatus == "ShortClose" || s.ItemStatus == "PO"));
-
-            //    vm.ItemStatus = pendingExists ? "Completed" : "Pending";
-
-            //    bool pendingExist = await _unitOfWork.EnquiryPurchaseVendors
-            //                      .GetQueryable()
-            //                      .AnyAsync(s => s.EnquiryId == vm.EnquiryId && (s.EnquiryShortClose == true));
-
-            //    vm.EnquiryShortClose = pendingExist;
-            //}
             return (vmList, total);
         }
 
@@ -1672,6 +1628,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.AccountsService
                     return query;
 
                 string val = value.ToString().Trim();
+
+                //Sathish
 
                 switch (field)
                 {
@@ -1692,24 +1650,22 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.AccountsService
                                 part2 = input.Substring(slashIndex).Trim();
                             }
 
-                            return query.Where(x =>
-                                (string.IsNullOrEmpty(part1) || x.ReceiptNo.StartsWith(part1)) &&
-                                (string.IsNullOrEmpty(part2) || x.Suffix.Contains(part2))
-                            );
+                            return query.Where(x => (string.IsNullOrEmpty(part1) || x.ReceiptNo.ToString().Contains(part1)) &&
+                                                  (string.IsNullOrEmpty(part2) || (x.Suffix != null && x.Suffix.Contains(part2))));
                         }
+                    //Sathish
+                    case "PayFromName":
+                        return query.Where(x => x.PayFromName.Contains(val));
 
 
-                    //case "VendorName":
-                    //    return query.Where(x => x.ven.VendorName.Contains(val));
+                    case "PaymentMode":
+                        return query.Where(x => x.PaymentMode.Contains(val));
 
+                    case "PaymentTypeName":
+                        return query.Where(x => x.PaymentTypeName.Contains(val));
 
-                    //case "ItemName":
-                    //    return query.Where(x => x.EnquiryPurchaseSub
-                    //        .Any(s => s.Item.ItemName.Contains(val)));
-
-                    //case "ItemCode":
-                    //    return query.Where(x => x.EnquiryPurchaseSub
-                    //        .Any(s => s.Item.ItemCode.Contains(val)));
+                    case "Amount":
+                        return query.Where(x => x.Amount.ToString().Contains(val));
 
                     case "FromDate":
                         return query.Where(x => x.ReceiptDate >= DateTime.Parse(value.ToString()));
@@ -1730,9 +1686,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.AccountsService
             {
                 return status switch
                 {
-                    //"Completed" => query.Where(x => x.pay == true),
-                    //"Pending" => query.Where(x => x.EnquiryTally == false && x.Cancel == false),
-                    //"Cancelled" => query.Where(x => x.Cancel == true),
+                    
                     _ => query
                 };
             }

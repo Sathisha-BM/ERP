@@ -1817,7 +1817,20 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
                 })
                 .ToListAsync();
         }
+        //---sns
+        public async Task<int> GetMaxSlNoByAssemblyIdAsync(int assemblyId)
+        {
+            return await _unitOfWork.AssmblyDefLabs.GetQueryable()
+                .Where(a => a.AssmblyID == assemblyId)
+                .Select(a => (int?)a.SlNo)
+                .MaxAsync() ?? 0;
+        }
 
+        public async Task<AssemblyDefLabour> GetByAssemblyAndItemAsync(int assemblyId, int itemId)
+        {
+            return await _unitOfWork.AssmblyDefLabs
+                .FirstOrDefaultAsync(a => a.AssmblyID == assemblyId && a.ItemId == itemId);
+        }
 
 
 

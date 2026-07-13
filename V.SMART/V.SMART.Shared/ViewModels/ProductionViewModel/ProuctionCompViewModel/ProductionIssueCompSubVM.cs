@@ -67,6 +67,10 @@ namespace V.SMART.Shared.ViewModels.ProductionViewModel.ProuctionCompViewModel
         public string? RefPoNo { get; set; }
         public DateTime? RefPoDate { get; set; }
 
+        public int? RefGRNSubId { get; set; }
+        public string? RefGRNNo { get; set; }
+        public DateTime? RefGRNDate { get; set; }
+
 
         public int? CostId { get; set; }
         public string? ProjectNo { get; set; }

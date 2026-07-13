@@ -46,6 +46,7 @@ namespace V.SMART.Shared.ViewModels.OutSourcingViewModel.MaterialRequisitionView
 
         [Range(0, double.MaxValue, ErrorMessage = "Balance quantity cannot be negative.")]
         public decimal? BalQty { get; set; }
+        public decimal? POBalQty { get; set; }
 
         [Range(0, double.MaxValue, ErrorMessage = "Stock quantity cannot be negative.")]
         public decimal StockQty { get; set; }

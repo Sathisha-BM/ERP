@@ -13,6 +13,7 @@ using V.SMART.Shared.Repository.IRepository.IInspectionRepository.IMasterInspect
 using V.SMART.Shared.Repository.IRepository.IInventoryStockRepository;
 using V.SMART.Shared.Repository.IRepository.IInventoryStockRepository.IMaterialIssueNoteRepository;
 using V.SMART.Shared.Repository.IRepository.IInventoryStockRepository.IStockAdditionRepository;
+using V.SMART.Shared.Repository.IRepository.IInventoryStockRepository.IStockRequestIssueRepository;
 using V.SMART.Shared.Repository.IRepository.IInventoryStockRepository.IStoreInterTransferRepository;
 using V.SMART.Shared.Repository.IRepository.IInventoryStockRepository.IToolCribIssueRepo;
 using V.SMART.Shared.Repository.IRepository.IInventoryStockRepository.IToolCribReturnRepo;
@@ -46,6 +47,7 @@ using V.SMART.Shared.Repository.IRepository.IOutSourcingRepository.ISubContractD
 using V.SMART.Shared.Repository.IRepository.IOutSourcingRepository.ISubContractGRNRepository;
 using V.SMART.Shared.Repository.IRepository.IOutSourcingRepository.ISubContractSCNRepository;
 using V.SMART.Shared.Repository.IRepository.IPlanningRepository;
+using V.SMART.Shared.Repository.IRepository.IPlanningRepository.IEstimatationRepository;
 using V.SMART.Shared.Repository.IRepository.IPlanningRepository.IJobOrderRepo;
 using V.SMART.Shared.Repository.IRepository.IPlanningRepository.IRouteCardRepo;
 using V.SMART.Shared.Repository.IRepository.IProductionRepository.IProductionCompRepo;
@@ -282,6 +284,8 @@ namespace V.SMART.Shared.Repository.IRepository
         IRouteCardRepository RouteCards { get; }
         IRouteCardSubRepository RouteCardSubs { get; }
 
+        IEstimateRepository Estimates { get; }//Estimation 
+        IEstimateSubRepository EstimateSubs { get; }
 
         IProductionIssueAssyRepository ProductionIssueAssys { get; }
         IProductionIssueAssySubRepository ProductionIssueAssySubs { get; }
@@ -359,5 +363,7 @@ namespace V.SMART.Shared.Repository.IRepository
         IAttendanceRepository Attendances { get; }
         ISalaryRepository Salaries { get; }
         IStaffLoanRepository StaffLoans { get; }
+        IStockRequestIssueRepository StockRequestIssues { get; }
+        IStockRequestIssueSubRepository StockRequestIssueSubs { get; }
     }
 }

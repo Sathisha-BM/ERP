@@ -391,10 +391,47 @@ else
                         <div class="col-12 col-lg-6 mb-2">
                             <div class="card h-100 shadow-sm">
 
-                                <!-- Header -->
-                                <div class="card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
+                                   <div class="card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
                                     <span class="fw-bold fs-6">Production Return Details</span>
+                                    @if (ProductionReturnCompVMs.ReturnId > 0)
+                                    {
+                                        <div class="d-flex gap-2">
+                                            <button type="button"
+                                                    class="btn btn-sm rounded-3 @(ProductionReturnCompVMs.Cancel ? "btn-success" : "btn-danger")"
+                                                    @onclick="Cancel">
+
+                                                @if (!ProductionReturnCompVMs.Cancel)
+                                                {
+                                                    <i class="bi bi-x-circle me-1"></i> <span>Cancel</span>
+                                                }
+                                                else
+                                                {
+                                                    <i class="bi bi-arrow-counterclockwise me-1"></i> <span>Revert</span>
+                                                }
+                                            </button>
+                                            <!-- Short Close / Re-Open -->
+                                            <button type="button"
+                                                class="btn btn-sm rounded-3 @(ProductionReturnCompVMs.ShortClose ? "btn-success" : "btn-warning")"
+                                                @onclick="() => AskToShortCloseAsync(ProductionReturnCompVMs)"
+                                                disabled="@ProductionReturnCompVMs.Cancel">
+
+                                                @if (!ProductionReturnCompVMs.ShortClose)
+                                                {
+                                                    <i class="bi bi-box-seam me-1"></i>
+                                                    <span>Short Close</span>
+                                                }
+                                                else
+                                                {
+                                                    <i class="bi bi-arrow-counterclockwise me-1"></i>
+                                                    <span>Re-Open</span>
+                                                }
+                                            </button>
+                                        </div>
+                                    }
+
+
                                 </div>
+
 
                                 <div class="card-body">
 
@@ -814,7 +851,7 @@ else
                                                         <td>@ProductionReturnCompVMs.ProductionReturnCompSubVMs.Sum(x => x.Qty)</td>
                                                         <td>Avg:@ProductionReturnCompVMs.ProductionReturnCompSubVMs.Average(x => x.UnitPrice)</td>
                                                         <td>@ProductionReturnCompVMs.ProductionReturnCompSubVMs.Sum(x => x.PossibleQty)</td>
-                                                        <td colspan="7"></td>
+                                                        <td colspan="5"></td>
                                                     </tr>
                                                 </tfoot>
                                             }
@@ -1713,7 +1750,7 @@ else
 
                 var subVm = new ProductionReturnCompSubVM
                 {
-                    TransType = isReturnOrRejection ? "In" : "Out",
+                    TransType = "In",
 
                     ItemId = itemId,
                     ItemCode = item.TryGetValue("ItemCode", out var c) ? c?.ToString() : null,
@@ -2294,6 +2331,16 @@ else
                         await OpenModal("Attachments");
                     break;
 
+                case "Cancel":
+                case "Revert":
+                    await CancelDc();
+                    break;
+
+                case "ShortClose":
+                    await ShortCloseLabourDcOutgoing();
+                    break;
+
+
                 default:
                     await _js.ToastrWarning("Unknown confirmation action.");
                     break;
@@ -2332,7 +2379,7 @@ else
 
             if (rowToDelete.ReturnSubId > 0)
             {
-                await prodReturnCompService.CanDeleteProductionReturnCompAsync(rowToDelete.ReturnSubId, screenCode);
+                await prodReturnCompService.DeleteByProductionReturnSubIdAsync(rowToDelete.ReturnSubId, screenCode);
 
                 await LoadExistingProductionReturnComp(ProductionReturnCompVMs.ReturnId);
             }
@@ -2760,11 +2807,14 @@ else
             {
                 ProductionReturnCompVMs.IsManual = false;
                 ProductionReturnCompVMs.ProductionReturnCompSubVMs.Clear();
+                selectedDCids.Clear();
+             
             }
             else
             {
                 ProductionReturnCompVMs.IsManual = true;
                 ProductionReturnCompVMs.ProductionReturnCompSubVMs.Clear();
+                selectedDCids.Clear();
             }
         }
         else
@@ -3231,6 +3281,141 @@ else
             await _js.ToastrError("Error processing selected DC items.");
         }
     }
+     #region Cancel And Shortclose
 
+    private async Task Cancel()
+    {
+        try
+        {
+            if (!ReturnId.HasValue || ReturnId == 0)
+            {
+                await _js.ToastrError("Sobcontract GRN cancel is not allowed before saving the Sobcontract GRN.");
+                return;
+            }
+            if (IsSomeItemsTransMade)
+            {
+                await _js.ToastrWarning("Some Items Transaction Are Made!.. You Can't Cancel the Complete Sobcontract GRN");
+                return;
+            }
+
+
+            if (ProductionReturnCompVMs.ShortClose)
+            {
+                await _js.ToastrError("Quotation is already short closed. You can't cancel it.");
+                return;
+            }
+          
+            if(ProductionReturnCompVMs.Cancel)
+            {
+
+                var subs = await prodReturnCompService.GetProductionReturnByReturnidAsync(ProductionReturnCompVMs.ReturnId);
+
+                if (subs == null || subs.Count == 0)
+                    return;
+
+                foreach (var sub in subs)
+                {
+                    if(sub.TransType =="In")
+                    {
+                        await prodReturnCompService.ValidateProductionIssueBalanceBeforeRevertAsync(sub,ProductionReturnCompVMs);
+                    }
+                }
+            }
+
+            if (!ProductionReturnCompVMs.Cancel)
+            {
+                ModalTitle = "Are you sure you want to Cancel this GRN?";
+                btnColor = "btn-danger";
+                btnText = "Yes! Cancel";
+                confirmation = "Cancel";
+                showCancelReasonBox = true;
+            }
+            else
+            {
+                ModalTitle = "Are you sure you want to Revert this GRN?";
+                btnColor = "btn-success";
+                btnText = "Yes! Revert";
+                confirmation = "Revert";
+                showCancelReasonBox = false;
+            }
+
+            await _js.InvokeVoidAsync("ShowConfirmationModal");
+        }
+        catch (InvalidOperationException ex)
+        {
+            ProductionReturnCompVMs= await prodReturnCompService.GetProductionByReturnIdAsync(ReturnId.Value);
+            await _js.ToastrWarning(ex.Message);
+            await logs.LogDeveloperError(ex, $"Qty miss-match While cancelling");
+        }
+        catch (Exception ex)
+        {
+            await _js.ToastrError("An error occurred while processing the Subcontract GRN.Cancel method");
+            await logs.LogDeveloperError(ex, "Error in Subcontract GRN  Cancel() method");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task AskToShortCloseAsync(ProductionReturnCompVM ProductionReturnCompVMs)
+    {
+        try
+        {
+            if (ProductionReturnCompVMs == null)
+            {
+                await _js.ToastrError("Invalid Subcontract GRN  selected.");
+                return;
+            }
+
+            if (!ReturnId.HasValue || ReturnId == 0)
+            {
+                await _js.ToastrError("Subontract GRN Short Close is not allowed before saving the Subcontract GRN.");
+                return;
+            }
+
+            if (ProductionReturnCompVMs.ReturnTally)
+            {
+                await _js.ToastrWarning("This Labour GRN is already completed. Short-close or reopen action is not allowed.");
+                return;
+            }
+
+            if (ProductionReturnCompVMs.Cancel)
+            {
+                await _js.ToastrWarning("This Labour GRN is already cancelled. Short-close or reopen action is not allowed.");
+                return;
+            }
+
+            if (!ProductionReturnCompVMs.ShortClose)
+            {
+                ModalTitle = "Are you sure you want to Short-Close this Subcontract GRN?";
+                btnText = "Short Close";
+                btnColor = "btn-danger";
+                confirmation = "ShortClose";
+                showCancelReasonBox = false;
+            }
+            else
+            {
+                showCancelReasonBox = false;
+                ModalTitle = "Do you want to ReOpen this Subcontract GRN?";
+                btnText = "Open";
+                btnColor = "btn-success";
+                confirmation = "ShortClose";
+            }
+
+            await _js.InvokeVoidAsync("ShowConfirmationModal");
+        }
+        catch (Exception ex)
+        {
+            await _js.ToastrError("An error occurred while AskToShortCloseAsync Subcontract GRN.");
+            await logs.LogDeveloperError(ex, "Error in AskToShortCloseAsync()");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    #endregion
 
 }

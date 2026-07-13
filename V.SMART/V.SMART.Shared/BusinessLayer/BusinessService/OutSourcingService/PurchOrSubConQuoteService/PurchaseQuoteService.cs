@@ -706,7 +706,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PurchaseService
                         x.BalQty,
                         x.es.UnitPrice,
                         x.es.CostCenterId,
-                        ProjectNo = x.es.CostCenter.ProjectNo
+                        ProjectNo = x.es.CostCenter.ProjectNo,
+                         
                     })
                     .ToListAsync();
 
@@ -725,7 +726,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PurchaseService
                     ["BalQty"] = r.BalQty,
                     ["Rate"] = r.UnitPrice,
                     ["CostCenterId"] = r.CostCenterId == 0 ? (int?)null : r.CostCenterId,
-                    ["ProjectNo"] = r.ProjectNo ?? string.Empty
+                    ["ProjectNo"] = r.ProjectNo ?? string.Empty,
+                   
                 }).ToList();
             }
             catch (Exception ex)

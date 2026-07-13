@@ -13,6 +13,7 @@ using System.ComponentModel.DataAnnotations.Schema;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.Data.SalesAndLabour.LabourGRN;
 
 namespace V.SMART.Shared.Data.Production.ProductionComponent
 {
@@ -72,6 +73,10 @@ namespace V.SMART.Shared.Data.Production.ProductionComponent
         public int? RefPoSubId { get; set; }
         [ForeignKey(nameof(RefPoSubId))]
         public virtual MfgPoSub? MfgPoSub { get; set; }
+
+        public int? RefGRNSubId { get; set; }
+        [ForeignKey(nameof(RefGRNSubId))]
+        public virtual LabourGRNSub? LabourGRNSub { get; set; }
 
 
         public int? CostId { get; set; }

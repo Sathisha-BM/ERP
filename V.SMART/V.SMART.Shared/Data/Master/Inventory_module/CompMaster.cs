@@ -23,6 +23,8 @@ namespace V.SMART.Shared.Data.Master.Inventory_module
         [Precision(18, 3)]
         [Required(ErrorMessage = "Please Enter Raw-Material Weight")]
         public decimal Weight { get; set; }
+
+        public decimal RMCuttingSize { get; set; }
         public string? OtherDet { get; set; }
         public bool LabWORM { get; set; } = false;
         public bool IsDefaultRM { get; set; }

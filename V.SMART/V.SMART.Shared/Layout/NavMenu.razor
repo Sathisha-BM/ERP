@@ -309,11 +309,13 @@
                                     <MudNavLink Href="routeCardList">Route Card</MudNavLink>
                                     <MudNavLink Href="materialReqAnalysis">Material Requirement Analysis</MudNavLink>
                                     <MudNavLink Href="assemblyReqAnalysis">Assembly Requirement Analysis</MudNavLink>
+                                    <MudNavLink Href="estimationList">Estimation</MudNavLink>
                                 </MudNavGroup>
 
                                 <div class="vs-section-label">Warehouse &amp; QC</div>
 
                                 <MudNavGroup Title="Inventory / Stock" Icon="@Icons.Material.Filled.Warehouse" Expanded="false">
+                                     <MudNavLink Href="stockIssReqList">Stock Issue-Request</MudNavLink>
                                     <MudNavLink Href="stockPosition">Stock Position (Internal)</MudNavLink>
                                     <MudNavLink Href="stockPositionInternalExternal">Stock Position with WIP</MudNavLink>
                                     <MudNavLink Href="scnGenList">Stock Transfer Note</MudNavLink>
@@ -322,6 +324,7 @@
                                     <MudNavLink Href="tcReturnList">Tool Crib Return Note</MudNavLink>
                                     <MudNavLink Href="storeIntertransList">Inter Store Transfer</MudNavLink>
                                     <MudNavLink Href="bomPRScn">BOM to Indent / STN</MudNavLink>
+                                   
                                 </MudNavGroup>
 
                                 <MudNavGroup Title="Inspection / QC" Icon="@Icons.Material.Filled.FactCheck" Expanded="false">
@@ -372,6 +375,10 @@
                                         <MudNavLink Href="PaidBills">Bills Paid List</MudNavLink>
                                         <MudNavLink Href="Profit_LossAccounts">Profit_LossAccounts</MudNavLink>
                                         <MudNavLink Href="taxDetailsList">Tax Details</MudNavLink>
+                                        <MudNavLink Href="tdsSummaryReport">TDS Summary</MudNavLink>
+                                         <MudNavLink Href="hsnCodeSummaryReport">HSN Code Summary</MudNavLink>
+                                         <MudNavLink Href="creditdebitSummaryReport">CreditDebit Summary Report</MudNavLink>
+
                                         <MudNavLink Href="GSTITC">GSTITC_04</MudNavLink>
                                     </MudNavGroup>
 
@@ -380,15 +387,20 @@
                                         <MudNavLink Href="labourTrack">Labour Track</MudNavLink>
                                         <MudNavLink Href="dc-inout-report">Tally DC Inwards &amp; Outwards</MudNavLink>
                                         <MudNavLink Href="po-tally">View Po Track </MudNavLink>
+                                        <MudNavLink Href="Purchase-Sales_Track"> Purchas Sales Track</MudNavLink>
                                     </MudNavGroup>
 
                                     <MudNavGroup Title="Analysis Reports" Icon="@Icons.Material.Filled.EventNote" Expanded="false">
                                         <MudNavLink Href="StockLedger">Stock Ledger</MudNavLink>
                                         <MudNavLink Href="StockAnalysis">Stock Analysis</MudNavLink>
                                         <MudNavLink Href="Rejection">Rejection Analysis</MudNavLink>
+                                        <MudNavLink Href="RouteCardAnalysis">Route Card Analysis</MudNavLink>
                                     </MudNavGroup>
 
 
+                                    <MudNavGroup Title="Rating" Icon="@Icons.Material.Filled.Star" Expanded="false">
+                                        <MudNavLink Href="Ratings">Ratings</MudNavLink>  
+                                    </MudNavGroup>
 
                                     <MudNavGroup Title="Pending Report" Icon="@Icons.Material.Filled.PendingActions" Expanded="false">
                                         <MudNavLink Href="SalesPoPending">PO Pending List</MudNavLink>
@@ -613,6 +625,8 @@
             new("Route Card",                     "routeCardList"),
             new("Material Requirement Analysis",  "materialReqAnalysis"),
             new("Assembly Requirement Analysis",  "assemblyReqAnalysis"),
+            new("Estimation",                        "estimationList"),
+            
         }),
 
         // ═══════════════════════════════════════
@@ -712,6 +726,9 @@
             new("Bills Paid List",                "PaidBills"),
             new("Profit And Loss Statements",     "Profit_LossAccounts"),
             new("Tax Details",                    "taxDetailsList"),
+            new("TDS Summary",                    "tdsSummaryReport"),
+            new("HSN Code Summary",               "hsnCodeSummaryReport"),
+            new("CreditDebit Summary Report",     "creditdebitSummaryReport"),
             new("GSTITC_04",                      "GSTITC"),
 
 
@@ -720,12 +737,16 @@
             new("Labour Track",                   "labourTrack"),
             new("Tally DC Inwards & Outwards",    "dc-inout-report"),
             new("View Po Track",                  "po-tally"),
+            new("Purchas Sales Track",           "Purchase-Sales_Track"),
 
             // Analysis
             new("Stock Ledger",                   "StockLedger"),
             new("Stock Analysis",                 "StockAnalysis"),
             new("Rejection Analysis",                 "Rejection"),
+            new("RouteCard Analysis",          "RouteCardAnalysis"),
 
+            //Rating
+            new("Rating",                             "Ratings"),
 
             // Pending
             new("PO Pending List",                "SalesPoPending"),

@@ -272,7 +272,7 @@ public class ExcelExportService
                 if (Name1 != null && Name1.Length > 0)
                 {
                     // Unlock all cells first
-                    worksheet.Cells().Style.Protection.SetLocked(false);
+                    //worksheet.Cells().Style.Protection.SetLocked(false);
 
                     foreach (var colNameObj in Name1)
                     {

@@ -61,7 +61,13 @@ namespace V.SMART.Shared.Mappings.OutsourcingMapping.SubContractSCNMapping
                     opt => opt.MapFrom(src =>
                         src.RouteCardSub != null
                             ? src.RouteCardSub.RouteCard.RCDate
-                            : (DateTime?)null));
+                            : (DateTime?)null))
+
+            .ForMember(dest => dest.Process,
+                    opt => opt.MapFrom(src =>
+                        src.RouteCardSub != null
+                            ? src.RouteCardSub.Process.ProcessName 
+                            : string.Empty));
 
 
             // VM -> Entity

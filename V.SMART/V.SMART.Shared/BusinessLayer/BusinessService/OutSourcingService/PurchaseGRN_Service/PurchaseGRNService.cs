@@ -574,6 +574,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                                         ps.LineDiscountPercent,
                                         ps.LineDiscountAmount,
                                         ps.LineBasicAmount,
+                                        p.Vendor,
 
                                         TotalQty = poQuery.Where(x => x.PoId == p.PoId).Sum(x => x.Qty)
                                     }).ToListAsync();
@@ -619,6 +620,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                     ["SubDiscPercent"] = r.LineDiscountPercent,
                     ["SubDiscAmt"] = r.LineDiscountAmount,
                     ["LineBasicAmt"] = r.LineBasicAmount,
+                    ["Vendor"] = r.Vendor.VendorName,
 
                     ["TotalQty"] = r.TotalQty
                 }).ToList();

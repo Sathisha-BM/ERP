@@ -955,7 +955,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
 
                                         PoLineIGSTRate = es.RefPoSubId > 0 && es.MfgPoSub != null
                                                         ? es.MfgPoSub.LineIGSTRate
-                                                        : 0m
+                                                        : 0m,
+                                        e.Customer
+
 
                                     }).ToListAsync();
 
@@ -984,7 +986,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                     ["PoLineDiscountAmount"] = r.PoLineDiscountAmount,
                     ["PoLineCGSTRate"] = r.PoLineCGSTRate,
                     ["PoLineSGSTRate"] = r.PoLineSGSTRate,
-                    ["PoLineIGSTRate"] = r.PoLineIGSTRate
+                    ["PoLineIGSTRate"] = r.PoLineIGSTRate,
+
+                    ["Customer"] = r.Customer.CustName ?? string.Empty,
 
                 }).ToList();
             }
@@ -1032,6 +1036,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                                          PoLineSGSTRate = es.LineSGSTRate,
 
                                          PoLineIGSTRate = es.LineIGSTRate,
+                                         e.Customer,
 
                                      }).ToListAsync();
 
@@ -1129,7 +1134,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                         ["PoLineDiscountAmount"] = po.PoLineDiscountAmount,
                         ["PoLineCGSTRate"] = po.PoLineCGSTRate,
                         ["PoLineSGSTRate"] = po.PoLineSGSTRate,
-                        ["PoLineIGSTRate"] = po.PoLineIGSTRate
+                        ["PoLineIGSTRate"] = po.PoLineIGSTRate,
+                        ["Customer"] = po.Customer.CustName ?? string.Empty,
                     });
                 }
 
@@ -1137,14 +1143,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(
-                    ex,
-                    $"Error fetching PO details for CustId: {custId}"
+                await _logs.LogDeveloperError(ex,$"Error fetching PO details for CustId: {custId}"
                 );
 
-                throw new InvalidOperationException(
-                    "Failed to retrieve PO details. Please try again."
-                );
+                throw new InvalidOperationException("Failed to retrieve PO details. Please try again.");
             }
         }
 

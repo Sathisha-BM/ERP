@@ -769,6 +769,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
 
                                         CostCenterId = es.CostId == 0 ? (int?)null : es.CostId,
                                         es.CostCenter.ProjectNo,
+                                        e.Customer
 
                                     }).ToListAsync();
                 return result.Select(r => new Dictionary<string, object>
@@ -807,7 +808,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                     ["TCSPercent"]=r.TCSPercent,
                     ["TCSAmount"]=r.TCSAmount,
                     ["OtherCharges"]=r.OtherCharges,
-
+                    ["Customer"] = r.Customer.CustName ?? string.Empty,
                 }).ToList();
             }
             catch (Exception ex)
@@ -879,6 +880,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                                         PoSubId = ps != null ? ps.PoSubId : (int?)null,
                                         CostCenterId = es.CostId == 0 ? (int?)null : es.CostId,
                                         es.CostCenter.ProjectNo,
+                                        e.Customer
 
                                     }).ToListAsync();
                 return result.Select(r => new Dictionary<string, object>
@@ -917,6 +919,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                     ["TCSPercent"] = r.TCSPercent,
                     ["TCSAmount"] = r.TCSAmount,
                     ["OtherCharges"] = r.OtherCharges,
+                    ["Customer"] = r.Customer.CustName ?? string.Empty,
 
                 }).ToList();
             }
@@ -988,6 +991,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                                         PoSubId = ps != null ? ps.PoSubId : es.RefPoSubId,
                                         CostCenterId = es.CostId == 0 ? (int?)null : es.CostId,
                                         es.CostCenter.ProjectNo,
+                                        e.Customer
 
                                     }).ToListAsync();
                 return result.Select(r => new Dictionary<string, object>
@@ -1026,7 +1030,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                     ["TCSPercent"] = r.TCSPercent,
                     ["TCSAmount"] = r.TCSAmount,
                     ["OtherCharges"] = r.OtherCharges,
-
+                    ["Customer"] = r.Customer.CustName ?? string.Empty,
                 }).ToList();
             }
             catch (Exception ex)

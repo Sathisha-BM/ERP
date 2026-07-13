@@ -731,6 +731,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.DebitN
 
                                         CostCenterId = es.CostId == 0 ? (int?)null : es.CostId,
                                         es.CostCenter.ProjectNo,
+                                        e.Vendor
 
                                     }).ToListAsync();
                 return result.Select(r => new Dictionary<string, object>
@@ -769,6 +770,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.DebitN
                     ["TCSPercent"] = r.TCSPercent,
                     ["TCSAmount"] = r.TCSAmount,
                     ["OtherCharges"] = r.OtherCharges,
+                    ["Vendor/Supplier"] = r.Vendor.VendorName,
 
                 }).ToList();
             }
@@ -843,7 +845,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.DebitN
                                         PoSubId = ps != null ? ps.PoSubId : (int?)null,
                                         CostCenterId = es.CostId == 0 ? (int?)null : es.CostId,
                                         es.CostCenter.ProjectNo,
-
+                                        e.Vendor
                                     }).ToListAsync();
                 return result.Select(r => new Dictionary<string, object>
                 {
@@ -881,6 +883,7 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.DebitN
                     ["TCSPercent"] = r.TCSPercent,
                     ["TCSAmount"] = r.TCSAmount,
                     ["OtherCharges"] = r.OtherCharges,
+                    ["Vendor/Supplier"] = r.Vendor.VendorName,
 
                 }).ToList();
             }

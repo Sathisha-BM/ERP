@@ -15,6 +15,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.ViewModels.OutSourcingViewModel.PurchPoVM;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IMaterialRequisitionService
 {
@@ -74,6 +75,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<decimal> GetROLByItemIdAsync(int itemId);
         Task<List<Dictionary<string, object>>> GetRolitemDetailAsync();
         Task<List<Dictionary<string, object>>> GetRolitemDetailsAsync(int storeid);
+
+        Task<List<MaterialReqPendingVM>> GetMreqReqPendingList(string status);
 
     }
 }

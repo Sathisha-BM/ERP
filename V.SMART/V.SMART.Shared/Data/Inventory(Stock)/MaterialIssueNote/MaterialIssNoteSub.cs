@@ -9,6 +9,7 @@ using System.ComponentModel.DataAnnotations.Schema;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.Data.Inventory_Stock_.StockIssueRequest;
 
 namespace V.SMART.Shared.Data.Inventory_Stock_.MaterialIssueNote
 {
@@ -60,5 +61,9 @@ namespace V.SMART.Shared.Data.Inventory_Stock_.MaterialIssueNote
 
         [ForeignKey(nameof(CostId))]
         public virtual CostCenter? CostCenter { get; set; }
+
+        public int? RefRequestSubId { get; set; }
+        [ForeignKey(nameof(RefRequestSubId))]
+        public virtual StockIssueRequestSub? StockIssueRequestSub { get; set; }
     }
 }

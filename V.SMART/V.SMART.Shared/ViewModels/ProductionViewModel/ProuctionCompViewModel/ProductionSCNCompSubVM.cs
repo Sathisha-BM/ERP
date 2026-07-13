@@ -24,7 +24,7 @@ namespace V.SMART.Shared.ViewModels.ProductionViewModel.ProuctionCompViewModel
         public int? RcSubId { get; set; }
         public string? RcNo { get; set; }
         public DateTime? RcDate { get; set; }
-
+        public string? Process { get; set; }
 
         public int? PoSubId { get; set; }
         public string? PoNo { get; set; }

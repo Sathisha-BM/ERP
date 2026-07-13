@@ -618,6 +618,19 @@ else
                                                 <ValidationMessage For="@(() => JobOrderVMs.JobOrderQty)" />
                                             </div>
                                         </div>
+                                         <div class="mb-2 row">
+                                             <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                                 <small>Remarks</small>
+                                             </label>
+                                             <div class="col-12 col-sm-9">
+                                                 <textarea class="form-control form-control-sm rounded-3 w-100"
+                                                           @bind-value="JobOrderVMs.Remark"
+                                                           @bind-value:event="oninput">
+                                                 </textarea>
+
+                                                 <ValidationMessage For="@(() => JobOrderVMs.Remark)" />
+                                             </div>
+                                         </div>
 
                                         <div class="mb-2 row">
                                             <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">

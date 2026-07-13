@@ -20,6 +20,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.ViewModels.OutSourcingViewModel.PurchPoVM;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.MaterialRequisitionService
 {
@@ -1510,33 +1511,79 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
         {
             try
             {
+                //var result = await (
+                //        from I in _unitOfWork.ItemRepositories.GetQueryable()
+
+                //        join PS in _unitOfWork.PurchPoSubs.GetQueryable()
+                //             on I.ItemId equals PS.ItemId into poSubGroup
+                //        from PS in poSubGroup.DefaultIfEmpty()
+
+                //        join SA in _unitOfWork.StockAdds.GetQueryable()
+                //            on I.ItemId equals SA.ItemId into stockGroup
+
+                //        let totalQty = stockGroup
+                //            .Where(x => x.StoreId == storeid)
+                //            .Sum(x => (decimal?)x.BalQty) ?? 0
+
+                //        where totalQty < I.ROL
+
+                //        select new
+                //        {
+                //            I.ItemId,
+                //            I.ItemCode,
+                //            I.ItemName,
+                //            I.HSNCode,
+                //            I.MeasureUnit,
+                //            CategoryName = I.Category.CategoryName,
+                //            I.ROL,
+                //            I.MOL,
+                //            BalQty = totalQty,
+                //            StoreId = storeid
+                //        }
+
+                //    ).ToListAsync();
+                var items = _unitOfWork.ItemRepositories.GetQueryable();
+                var stockAdds = _unitOfWork.StockAdds.GetQueryable();
+                var poSubs = _unitOfWork.PurchPoSubs.GetQueryable();
+
                 var result = await (
-                        from I in _unitOfWork.ItemRepositories.GetQueryable()
+                    from i in items
 
-                        join SA in _unitOfWork.StockAdds.GetQueryable()
-                            on I.ItemId equals SA.ItemId into stockGroup
+                    let totalStockQty =
+                        stockAdds
+                            .Where(sa =>
+                                sa.ItemId == i.ItemId &&
+                                sa.StoreId == storeid)
+                            .Sum(sa => (decimal?)sa.BalQty) ?? 0
 
-                        let totalQty = stockGroup
-                            .Where(x => x.StoreId == storeid)
-                            .Sum(x => (decimal?)x.BalQty) ?? 0
+                    let totalPoBalQty =
+                        poSubs
+                            .Where(ps => ps.ItemId == i.ItemId)
+                            .Sum(ps => (decimal?)ps.BalQty) ?? 0
 
-                        where totalQty < I.ROL
+                    where totalStockQty < i.ROL
 
-                        select new
-                        {
-                            I.ItemId,
-                            I.ItemCode,
-                            I.ItemName,
-                            I.HSNCode,
-                            I.MeasureUnit,
-                            CategoryName = I.Category.CategoryName,
-                            I.ROL,
-                            I.MOL,
-                            BalQty = totalQty,
-                            StoreId = storeid
-                        }
+                    select new
+                    {
+                        i.ItemId,
+                        i.ItemCode,
+                        i.ItemName,
+                        i.HSNCode,
+                        i.MeasureUnit,
 
-                    ).ToListAsync();
+                        CategoryName = i.Category != null
+                            ? i.Category.CategoryName
+                            : "",
+
+                        i.ROL,
+                        i.MOL,
+
+                        BalQty = totalStockQty,
+                        POBalQty = totalPoBalQty,
+
+                        StoreId = storeid
+                    }
+                ).ToListAsync();
 
                 return result.Select(r => new Dictionary<string, object>
                 {
@@ -1549,7 +1596,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
                     ["HSNCode"] = r.HSNCode ?? string.Empty,
                     ["ROL"] = r.ROL,
                     ["MOL"] = r.MOL,
-                    ["StockQty"] = r.BalQty
+                    ["StockQty"] = r.BalQty,
+                    ["POBalQty"] = r.BalQty
                 }).ToList();
             }
             catch (Exception ex)
@@ -1562,46 +1610,95 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
 
         public async Task<List<Dictionary<string, object>>> GetRolitemDetailAsync()
         {
+            //var result = await (
+            //               from SA in _unitOfWork.StockAdds.GetQueryable()
+
+            //               join I in _unitOfWork.ItemRepositories.GetQueryable()
+            //               on SA.ItemId equals I.ItemId
+            //               join S in _unitOfWork.Stores.GetQueryable()
+            //                on SA.StoreId equals S.StoreId
+
+            //               group new { SA, I, S } by new
+            //               {
+            //                   I.ItemId,
+            //                   I.ItemCode,
+            //                   I.ItemName,
+            //                   I.HSNCode,
+            //                   I.MeasureUnit,
+            //                   CategoryName = I.Category.CategoryName,
+            //                   I.ROL,
+            //                   I.MOL,
+            //                   S.StoreName,
+            //                   I.CategoryCode,
+            //                   SA.StoreId
+            //               }
+            //               into g
+
+            //               select new
+            //               {
+            //                   g.Key.ItemId,
+            //                   g.Key.ItemCode,
+            //                   g.Key.ItemName,
+            //                   g.Key.HSNCode,
+            //                   g.Key.MeasureUnit,
+            //                   g.Key.CategoryName,
+            //                   g.Key.ROL,
+            //                   g.Key.MOL,
+            //                   g.Key.StoreName,
+            //                   g.Key.CategoryCode,
+            //                   g.Key.StoreId,
+            //                   TotalBalQty = g.Sum(x => x.SA.BalQty),
+
+            //               }
+            //               ).ToListAsync();
+            var poSubs = _unitOfWork.PurchPoSubs.GetQueryable();
+
             var result = await (
-                           from SA in _unitOfWork.StockAdds.GetQueryable()
+                from SA in _unitOfWork.StockAdds.GetQueryable()
 
-                           join I in _unitOfWork.ItemRepositories.GetQueryable()
-                           on SA.ItemId equals I.ItemId
-                           join S in _unitOfWork.Stores.GetQueryable()
-                            on SA.StoreId equals S.StoreId
+                join I in _unitOfWork.ItemRepositories.GetQueryable()
+                    on SA.ItemId equals I.ItemId
 
-                           group new { SA, I, S } by new
-                           {
-                               I.ItemId,
-                               I.ItemCode,
-                               I.ItemName,
-                               I.HSNCode,
-                               I.MeasureUnit,
-                               CategoryName = I.Category.CategoryName,
-                               I.ROL,
-                               I.MOL,
-                               S.StoreName,
-                               I.CategoryCode,
-                               SA.StoreId
-                           }
-                           into g
+                join S in _unitOfWork.Stores.GetQueryable()
+                    on SA.StoreId equals S.StoreId
 
-                           select new
-                           {
-                               g.Key.ItemId,
-                               g.Key.ItemCode,
-                               g.Key.ItemName,
-                               g.Key.HSNCode,
-                               g.Key.MeasureUnit,
-                               g.Key.CategoryName,
-                               g.Key.ROL,
-                               g.Key.MOL,
-                               g.Key.StoreName,
-                               g.Key.CategoryCode,
-                               g.Key.StoreId,
-                               TotalBalQty = g.Sum(x => x.SA.BalQty)
-                           }
-                           ).ToListAsync();
+                group new { SA, I, S } by new
+                {
+                    I.ItemId,
+                    I.ItemCode,
+                    I.ItemName,
+                    I.HSNCode,
+                    I.MeasureUnit,
+                    CategoryName = I.Category.CategoryName,
+                    I.ROL,
+                    I.MOL,
+                    S.StoreName,
+                    I.CategoryCode,
+                    SA.StoreId
+                }
+                into g
+
+                select new
+                {
+                    g.Key.ItemId,
+                    g.Key.ItemCode,
+                    g.Key.ItemName,
+                    g.Key.HSNCode,
+                    g.Key.MeasureUnit,
+                    g.Key.CategoryName,
+                    g.Key.ROL,
+                    g.Key.MOL,
+                    g.Key.StoreName,
+                    g.Key.CategoryCode,
+                    g.Key.StoreId,
+
+                    TotalBalQty = g.Sum(x => x.SA.BalQty),
+
+                    POBalQty = poSubs
+                        .Where(ps => ps.ItemId == g.Key.ItemId)
+                        .Sum(ps => (decimal?)ps.BalQty) ?? 0
+                }
+            ).ToListAsync();
             return result.Select(r => new Dictionary<string, object>
             {
                 ["Selected"] = false,
@@ -1616,10 +1713,27 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
                 ["StockQty"] = r.TotalBalQty,
                 ["StoreName"] = r.StoreName,
                 ["StoreId"] = r.StoreId,
-                ["CategoryCode"] = r.CategoryCode
+                ["CategoryCode"] = r.CategoryCode,
+                ["POBalQty"]= r.POBalQty
 
             }).ToList();
 
+        }
+
+
+        public async Task<List<MaterialReqPendingVM>> GetMreqReqPendingList(string status)
+        {
+            try
+            {
+
+                var result = await _commonService.ExecuteStatusSPAsync<MaterialReqPendingVM>("Sp_GetMaterialReq", status);
+                return result.ToList();
+            }
+            catch (Exception ex)
+            {
+
+                throw;
+            }
         }
 
     }

@@ -1,4 +1,10 @@
 ﻿@* DetailsModal.razor *@
+
+@inject ExcelExportService ExcelExportService
+@inject ILoggingService LoggingService
+@inject IJSRuntime _JS
+
+
 <div class="modal fade @(IsVisible ? "show" : "")" tabindex="-1"
      role="dialog"
      data-bs-backdrop="static"
@@ -82,6 +88,7 @@
 
             <div class="modal-footer">
                 <button class="btn btn-primary" @onclick="ConfirmSelection">Update</button>
+                <button class="btn btn-success text-white" @onclick="ExportToExcel">Print</button>
                 <button class="btn btn-secondary" @onclick="Close">Close</button>
             </div>
 
@@ -97,6 +104,8 @@
     [Parameter] public List<string> Columns { get; set; } = new();
     [Parameter] public List<string> ColumnFields { get; set; } = new();
     [Parameter] public List<string>? HiddenColumns { get; set; }
+
+
 
     [Parameter] public List<Dictionary<string, object>>? Data { get; set; }
 
@@ -219,5 +228,32 @@
 
         return "";
     }
+
+    private async Task ExportToExcel()
+    {
+        try
+        {
+  
+            if (FilteredData == null || FilteredData.Any()==false) return;
+
+            var exportData = FilteredData.Select(r => r.Data).ToList();
+
+            var bytes = await ExcelExportService.ExportPendingListToExcel(exportData, Title, $"{Title} List");
+
+            var base64 = Convert.ToBase64String(bytes);
+            await _JS.DownloadExcelAsync(base64, $"{Title}.xlsx");
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex,
+                "Error in ExportToExcel (MfgPo)");
+            await _JS.ToastrError("Error while exporting MfgPo!");
+        }
+        finally
+        {
+            
+        }
+    }
+
 
 }

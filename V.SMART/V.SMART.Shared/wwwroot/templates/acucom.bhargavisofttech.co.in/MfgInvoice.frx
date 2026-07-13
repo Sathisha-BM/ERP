@@ -1,5 +1,5 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<Report ScriptLanguage="CSharp" DoublePass="true" ReportInfo.Created="01/12/2026 17:47:30" ReportInfo.Modified="05/30/2026 19:52:04" ReportInfo.CreatorVersion="2026.2.0.0">
+<Report ScriptLanguage="CSharp" DoublePass="true" ReportInfo.Created="01/12/2026 17:47:30" ReportInfo.Modified="07/09/2026 17:33:34" ReportInfo.CreatorVersion="2026.2.1.0">
   <ScriptText>using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -73,7 +73,7 @@ namespace FastReport
 }
 </ScriptText>
   <Dictionary>
-    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlqM7gJFg/iaLrqMhRfGy5lGlwbGei+ldzpVmR4C+4S0cCabfGKkbMDACcFgqyfR2YiUCfPt4rDOs9imRw6wO3LIM+uhn8VortHu+PTdhi5Ba6rQZDH8gc0AMtO/hVjPGcjF/g+ETyVM8Na1qVBLKR/pfPKm+tjYJni844gM9fASI9vzjyoI+obrKAeKUqXVSQFhYis9TO962aWgpGUEUSI14+ic0MoQoiF1ksRcLhzVBM=">
+    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlq2jCPgMCWS43ol1bwV7cIFyRP+DzwUQuEZV/D6eh7ZVixMewZKw27dV03aPzA+kahTVoBtYJcC0XKvGJAchSPT7CLotEUOFYgYiyabPMA7lPlBLtPSgn0ww0aD7mykGb3gYSljTnRbrFOcFg3BlqQyGJlz+VmJwRSuresSe2q4xrVWizFB26v/bkL2petrwk8G5EZ6GCTReoafqh1voUHWFQqlYLMiYvJb0tFY+6H7Ww=">
       <ProcedureDataSource Name="Sp_Print_CompanyDetails" DataType="System.Int32" Enabled="true" TableName="Sp_Print_CompanyDetails" SelectCommand="Sp_Print_CompanyDetails">
         <Column Name="CompanyName" DataType="System.String"/>
         <Column Name="RegisteredAddress" DataType="System.String"/>
@@ -196,17 +196,16 @@ namespace FastReport
         <Column Name="ContactPerson" DataType="System.String"/>
         <Column Name="RefPoNo" DataType="System.String"/>
         <Column Name="RefPoDate" DataType="System.String"/>
-        <Column Name="per" DataType="System.String"/>
         <Column Name="TransMode" DataType="System.String"/>
         <Column Name="InsuranceSymbol" DataType="System.String"/>
         <Column Name="InsuranceAmount" DataType="System.String"/>
-        <Column Name="TcsSybol" DataType="System.String"/>
         <Column Name="TcsAmount" DataType="System.String"/>
         <Column Name="PackSymbol" DataType="System.String"/>
         <Column Name="PackAmount" DataType="System.String"/>
         <Column Name="DiscSymbol" DataType="System.String"/>
         <Column Name="DiscountAmount" DataType="System.String"/>
-        <ProcedureParameter Name="@InvId" DataType="8" DefaultValue="119" Direction="Input"/>
+        <Column Name="TcsSymbol" DataType="System.String"/>
+        <ProcedureParameter Name="@InvId" DataType="8" DefaultValue="1181" Direction="Input"/>
       </ProcedureDataSource>
     </MsSqlDataConnection>
     <Parameter Name="CopyName" DataType="System.String" AsString=""/>

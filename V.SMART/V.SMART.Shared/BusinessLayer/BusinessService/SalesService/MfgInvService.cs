@@ -231,6 +231,57 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                                 (string.IsNullOrEmpty(part2) || x.Suffix.Contains(part2))
                             );
                         }
+                    case "RefDcNo":
+                        {
+                            string input = val;
+                            if (string.IsNullOrEmpty(input))
+                                return query;
+
+                            string part1 = input;
+                            string part2 = "";
+
+                            int slashIndex = input.IndexOf('/');
+
+                            if (slashIndex > -1)
+                            {
+                                part1 = input.Substring(0, slashIndex).Trim();
+                                part2 = input.Substring(slashIndex + 1).Trim(); // FIXED
+                            }
+                            return query.Where(x =>
+                                     x.MfgInvSubs.Any(s =>
+                                         (string.IsNullOrEmpty(part1) || s.MfgDcSub.MfgDc.DcNo.StartsWith(part1)) &&
+                                         (string.IsNullOrEmpty(part2) || s.MfgDcSub.MfgDc.Suffix.Contains(part2))
+                                     )
+                                 );
+                        }
+                    case "RefPoNo":
+                        {
+
+                            string input = val;
+                            if (string.IsNullOrEmpty(input))
+                                return query;
+
+                            string part1 = input;
+                            string part2 = "";
+
+                            int slashIndex = input.IndexOf('/');
+
+                            if (slashIndex > -1)
+                            {
+                                part1 = input.Substring(0, slashIndex).Trim();
+                                part2 = input.Substring(slashIndex + 1).Trim(); // FIXED
+                            }
+
+                            return query.Where(x =>
+                                     x.MfgInvSubs.Any(s =>
+                                         (string.IsNullOrEmpty(part1) || s.MfgPoSub.MfgPo.PONo.StartsWith(part1)) &&
+                                         (string.IsNullOrEmpty(part2) || s.MfgPoSub.MfgPo.Suffix.Contains(part2))
+                                     )
+                                 );
+                            
+                        }
+
+
                     case "Customer":
                         return query.Where(x => x.Customer.CustName.Contains(value.ToString()));
                     case "ItemCode":
@@ -306,7 +357,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
         {
             try
             {
-                var entity = await _unitOfWork.MfgInvs.GetQueryable()
+                var entity = await _unitOfWork.MfgInvs.GetQueryable().AsNoTracking().AsSplitQuery()
                     .Include(q => q.MfgInvSubs)
                     .Include(q => q.MfgInvSubs).ThenInclude(s => s.Item)
                     .Include(q => q.MfgInvSubs).ThenInclude(s => s.CostCenter)
@@ -1028,7 +1079,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
 
                                         PoLineIGSTRate = es.RefPoSubId > 0 && es.MfgPoSub != null
                                                         ? es.MfgPoSub.LineIGSTRate
-                                                        : 0m
+                                                        : 0m,
+                                        e.Customer,
 
                                     }).ToListAsync();
 
@@ -1056,8 +1108,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                     ["PoLineDiscountAmount"] = r.PoLineDiscountAmount,
                     ["PoLineCGSTRate"] = r.PoLineCGSTRate,
                     ["PoLineSGSTRate"] = r.PoLineSGSTRate,
-                    ["PoLineIGSTRate"] = r.PoLineIGSTRate
-
+                    ["PoLineIGSTRate"] = r.PoLineIGSTRate,
+                    ["Customer"] = r.Customer.CustName ?? string.Empty,
                 }).ToList();
             }
             catch (Exception ex)
@@ -1103,7 +1155,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                                          PoLineSGSTRate = es.LineSGSTRate,
 
                                          PoLineIGSTRate = es.LineIGSTRate,
-
+                                         e.Customer,
                                      }).ToListAsync();
 
                 if (!poLines.Any())
@@ -1199,7 +1251,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                         ["PoLineDiscountAmount"] = po.PoLineDiscountAmount,
                         ["PoLineCGSTRate"] = po.PoLineCGSTRate,
                         ["PoLineSGSTRate"] = po.PoLineSGSTRate,
-                        ["PoLineIGSTRate"] = po.PoLineIGSTRate
+                        ["PoLineIGSTRate"] = po.PoLineIGSTRate,
+                        ["Customer"] = po.Customer.CustName ?? string.Empty,
                     });
                 }
 

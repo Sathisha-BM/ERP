@@ -296,7 +296,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                     outSub.CostId,
                     ProjectNo = outSub.CostCenter.ProjectNo,
 
-                    outSub.RowRemarks
+                    outSub.RowRemarks,
+                    Customer= outSub.LabourGRN.Customer.CustName,
                 } ).Distinct().ToListAsync();
 
                 // 🔹 STOCK
@@ -360,7 +361,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
 
                         ["Remarks"] = r.RowRemarks,
 
-                        ["Source"] = r.PoSubId != null ? "PO" : "GRN"
+                        ["Source"] = r.PoSubId != null ? "PO" : "GRN",
+
+                        ["Customer"] = r.Customer
                     };
                 }).ToList();
 

@@ -1,4 +1,5 @@
 ﻿@page "/approval"
+@using V.SMART.Shared.Pages.Inventory_Stock__Module_Pages.Stock_Issue_Request
 @using V.SMART.Shared.Pages.OutSourcing_Module_pages.MaterialRequisition_pages
 @using V.SMART.Shared.Pages.OutSourcing_Module_pages.PurchOrSubConPO_Pages
 @using V.SMART.Shared.Pages.OutSourcing_Module_pages.PurchaseSCN_Pages
@@ -57,6 +58,10 @@
                     {
                         <MfgQuoteDetails QuoteId="@SelectedRecord.ID" isOtherScreen="true" />
                     }
+                     else if (SelectedType == "Stock Issue Request")
+                     {
+                         <StockIssueRequestDetails ReqID="@SelectedRecord.ID" isOtherScreen="true" />
+                     }
 
                     @if (IsRejecting)
                     {
@@ -222,6 +227,14 @@ else
                                             <th>No Of items</th>
                                             <th>Requested By</th>
                                         }
+                                        else if (SelectedType == "Stock Issue Request")
+                                        {
+                                            <th>Stock Issue Req No</th>
+                                            <th>Request Date</th>
+                                            <th>whom</th>
+                                            <th>No Of items</th>
+                                            <th>Requested By</th>
+                                        }
 
                                         <th>Status</th>
                                     </tr>
@@ -290,6 +303,14 @@ else
                                             }
 
                                             else if (SelectedType == "Sales Quotation")
+                                            {
+                                                <td>@item.DocNo</td>
+                                                <td>@item.DocDate?.ToString("dd/MM/yyyy")</td>
+                                                <td>@item.Supplier</td>
+                                                <td>@item.NoOfItems</td>
+                                                <td>@item.RequestedBy</td>
+                                            }
+                                            else if (SelectedType == "Stock Issue Request")
                                             {
                                                 <td>@item.DocNo</td>
                                                 <td>@item.DocDate?.ToString("dd/MM/yyyy")</td>
@@ -379,6 +400,13 @@ else
                                             <p><b>No of items::</b> @item.NoOfItems</p>
                                             <p><b>Requested By:</b> @item.RequestedBy</p>
                                         }
+                                        else if (SelectedType == "Stock Issue Request")
+                                        {
+                                            <p><b>PO Date:</b> @item.DocDate?.ToString("dd/MM/yyyy")</p>
+                                            <p><b>Supplier:</b> @item.Supplier</p>
+                                            <p><b>No of items::</b> @item.NoOfItems</p>
+                                            <p><b>Requested By:</b> @item.RequestedBy</p>
+                                        }
                                         <span class="badge bg-warning text-dark mb-2">Pending</span>
                                         <button class="btn btn-info btn-sm w-100" @onclick="() => OnViewDetailsClick(item)">
                                             View Details
@@ -454,6 +482,7 @@ else
                 if (UserAuthority.IsPurchSCN) AvailableApprovalTypes.Add("PurchaseSCN");
                 if (UserAuthority.IsSalesPo) AvailableApprovalTypes.Add("Sales Po");
                 if (UserAuthority.IsMfgQuote) AvailableApprovalTypes.Add("Sales Quotation");
+                if (UserAuthority.IsStockReq) AvailableApprovalTypes.Add("Stock Issue Request");
             }
         }
         catch (Exception ex)
@@ -516,6 +545,7 @@ else
         "PurchaseSCN" => UserAuthority?.IsPurchSCNLevel,
         "Sales Po" => UserAuthority?.IsSalesPoLevel,
         "Sales Quotation" => UserAuthority?.IsMfgQuoteLevel,
+        "Stock Issue Request" => UserAuthority?.IsStockReqLevel,
 
         _ => null
     };

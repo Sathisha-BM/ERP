@@ -366,6 +366,10 @@ else
                                                                         @row.BatchNo
                                                                         break;
 
+                                                                    case "TransType":
+                                                                        @row.TransType
+                                                                        break;
+
                                                                     case "ItemCode_In":
                                                                         @row.ItemCode_In
                                                                         break;
@@ -505,6 +509,9 @@ else
 
                                                                     case "DcDate":
                                                                         @row.DcDate
+                                                                        break;
+                                                                    case "TransType":
+                                                                        @row.TransType
                                                                         break;
 
                                                                     case "ItemCodeOut":
@@ -740,6 +747,8 @@ else
 
                     new() { Title="Batch No.", Field="BatchNo", Width="100px" },
 
+                    new() { Title="TransType", Field="TransType", Width="50px", Align="text-start", IsVisible = true },
+
                     new() { Title="Item Code", Field="ItemCode_In", Width="150px", Align="text-start", IsVisible = true },
 
                     new() { Title="Item Name", Field="ItemName", Width="250px", Align="text-start", IsVisible = true },
@@ -806,6 +815,8 @@ else
                     new() { Title="Dc No.", Field="DcNo", Width="120px", IsVisible = true },
 
                     new() { Title="Dc Date", Field="DcDate", Width="120px" , IsVisible = true},
+
+                    new() { Title="TransType", Field="TransType", Width="50px", Align="text-start", IsVisible = true },
 
                     new() { Title="Item Code Out", Field="ItemCodeOut", Width="150px", Align="text-start", IsVisible = true },
 

@@ -1186,7 +1186,7 @@ else
                                                     </div>
                                                 </div>
 
-                                                <div class="col-12 col-md-6">
+                                                <div class="col-6 col-md-3">
                                                     <div class="input-group">
                                                         <div class="form-floating flex-grow-1">
                                                             <InputNumber @bind-Value="compMaster.Weight" class="form-control" id="Weight" 
@@ -1197,6 +1197,18 @@ else
                                                         <span class="input-group-text">@compMaster.MeasureUnit</span>
                                                     </div>
                                                     <ValidationMessage For="@(() => compMaster.Weight)" />
+                                                </div>
+
+                                                <div class="col-6 col-md-3">
+                                                    <div class="input-group">
+                                                        <div class="form-floating flex-grow-1">
+                                                            <InputNumber @bind-Value="compMaster.RMCuttingSize" class="form-control" id="RMCuttingSize" 
+                                                            placeholder="Weight" onkeypress="return isNumericWithDot(event)" />
+                                                            <label for="RMCuttingSize">RM Cutting Size</label>
+                                                        </div>
+                                                       
+                                                    </div>
+                                                    <ValidationMessage For="@(() => compMaster.RMCuttingSize)" />
                                                 </div>
 
                                                 <div class="col-12 col-md-6">
@@ -1353,16 +1365,8 @@ else
                                                                     <td>
                                                                         @if (processFlow.IsEditable)
                                                                         {
-                                                                            @* <select class="form-control form-control-sm"
-                                                                                    value="@processFlow.ProcId"
-                                                                                    @onchange="e => OnProcessChanged(e, processFlow)">
-                                                                                <option value="0">-- Select Process --</option>
-                                                                                @foreach (var process in _process)
-                                                                                {
-                                                                                    <option value="@process.ProcessId">@process.ProcessName</option>
-                                                                                }
-                                                                            </select> *@
-                                                                            <select class="form-control form-control-sm"
+                                                                        
+                                                                            @*  <select class="form-control form-control-sm"
                                                                                     @ref="processSelectRef"
                                                                                     value="@processFlow.ProcId"
                                                                                     @onchange="e => OnProcessChanged(e, processFlow)">
@@ -1371,7 +1375,19 @@ else
                                                                                 {
                                                                                     <option value="@process.ProcessId">@process.ProcessName</option>
                                                                                 }
-                                                                            </select>
+                                                                            </select> *@
+
+                                                                            <MudAutocomplete T="int"
+                                                                                             Label="Select Process"
+                                                                                             SearchFunc="SearchProcesses"
+                                                                                             ToStringFunc="@(id => _process.FirstOrDefault(x => x.ProcessId == id)?.ProcessName ?? string.Empty)"
+                                                                                             Value="@(processFlow.ProcId ?? 0)"
+                                                                                             ValueChanged="@(async id => await OnProChanged(id, processFlow))"
+                                                                                             MinCharacters="0"
+                                                                                             MaxItems="100"
+                                                                                             Dense="true"
+                                                                                             Variant="Variant.Outlined" />
+
                                                                         }
                                                                         else
                                                                         {
@@ -2124,6 +2140,11 @@ else
 
     private string activeTab = "itemDetails";
 
+    private decimal compWeightNext = 0;
+
+    private Process? selectedProcess;
+
+    private int SelectedProcessId = 0;
 
     private bool IsNoTabActive => string.IsNullOrEmpty(activeTab);
 
@@ -2172,6 +2193,9 @@ else
     private IEnumerable<Process> _process = new List<Process>();
     private IEnumerable<Machine> Machines = new List<Machine>();
 
+
+    public List<Process> Process { get; set; } = new();
+
     private decimal RmRate = 0;
     private decimal RMCost => RmRate * (compMaster.Weight); 
 
@@ -2189,7 +2213,7 @@ else
     private string itemTitle => (ItemId == 0 || ItemId == null) ? "Create Item" : "Update Item";
 
     private bool focusDetInput;
-    private ElementReference processSelectRef;
+   // private ElementReference processSelectRef;
 
     #region Tab Control
 
@@ -2887,7 +2911,8 @@ else
     {
         try
         {
-            _process = await itemService.GetAllProcessAsync();
+             _process = await itemService.GetAllProcessAsync();
+            //Process = (await itemService.GetAllProcessDetailsAsync()).ToList();
         }
         catch(Exception ex)
         {
@@ -3156,7 +3181,9 @@ else
 
                 if (previousRec != null)
                 {
-                    processFlowVM.RmWt = previousRec.RmWt;
+                   //06072026 processFlowVM.RmWt = previousRec.RmWt;
+
+                    processFlowVM.RmWt = previousRec.CompWt;
                     processFlowVM.CompWt = previousRec.CompWt;
 
                     processFlowVM.MachId = previousRec.MachId;
@@ -3173,6 +3200,7 @@ else
                 }
                 else if (Items != null)
                 {
+                    
                     processFlowVM.RmWt = compMaster.Weight;
                     processFlowVM.CompWt = compMaster.Weight;
                 }
@@ -3280,6 +3308,9 @@ else
             if (!row.CycleTime.HasValue || row.CycleTime.Value.TotalSeconds <= 0)
                 errors.Add("Cycle Time must be greater than 0.");
 
+           if (!row.SettingTime.HasValue || row.SettingTime.Value.TotalSeconds <= 0)
+                errors.Add("Setting Time must be greater than 0.");
+
             if ((row.MachId == null || row.MachId <= 0) &&
                 (row.VendorCode == null || row.VendorCode <= 0))
                 errors.Add("Please select either Machine or Vendor for this Process.");
@@ -3338,7 +3369,8 @@ else
                 RMId = compMaster.RMId,
                 CompItemId = compMaster.CompItemId,
                 IsEditable = true,
-                GroupKey = Guid.NewGuid().ToString()   // NEW GROUP
+                GroupKey = Guid.NewGuid().ToString() ,  // NEW GROUP
+                
             });
 
             _focusProcess = true;
@@ -4545,9 +4577,11 @@ else
                 await _js.ToastrWarning("Component Weight must be a positive number.");
                 return;
             }
+            compWeightNext = 0;
 
             procesFlVM.CompWt = newQty.Value;
-            procesFlVM.ScrapWt = procesFlVM.RmWt - procesFlVM.CompWt;
+            procesFlVM.ScrapWt = procesFlVM.RmWt.GetValueOrDefault() - procesFlVM.CompWt.GetValueOrDefault();
+            compWeightNext = procesFlVM.CompWt.GetValueOrDefault();
 
             StateHasChanged();
         }
@@ -4561,13 +4595,15 @@ else
     }
 
     private bool _focusProcess = false;
+    private MudAutocomplete<int>? processSelectRef;
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (_focusProcess)
+        if (_focusProcess && processSelectRef is not null)
         {
             _focusProcess = false;
             await processSelectRef.FocusAsync();
         }
+      
     }
 
 
@@ -4594,6 +4630,78 @@ else
         }
     }
 
+    private Task<IEnumerable<int>> SearchProcesses(string term, CancellationToken token)
+    {
+        IEnumerable<int> result;
+
+        if (string.IsNullOrWhiteSpace(term))
+        {
+            result = _process.Select(x => x.ProcessId);
+        }
+        else
+        {
+            result = _process
+                .Where(x => x.ProcessName.Contains(term, StringComparison.OrdinalIgnoreCase))
+                .Select(x => x.ProcessId);
+        }
+
+        return Task.FromResult(result);
+    }
+   
+    
+    private async Task OnProChanged(int ProcessId, ProcessFlowChartVM processFlowVM)
+    {
+        try
+        {
+            if (ProcessId > 0)
+            {
+                processFlowVM.ProcId = ProcessId;
+
+                // Find the previous record based on same item and previous SlNo
+                var previousRec = compMaster.ProcessFlowCharts
+                    .Where(x => x.CompItemId == ItemId && x.SlNo < processFlowVM.SlNo)
+                    .OrderByDescending(x => x.SlNo)
+                    .FirstOrDefault();
+
+                if (previousRec != null)
+                {
+                    //06072026 processFlowVM.RmWt = previousRec.RmWt;
+
+                    processFlowVM.RmWt = previousRec.CompWt;
+                    processFlowVM.CompWt = previousRec.CompWt;
+
+                    processFlowVM.MachId = previousRec.MachId;
+                    processFlowVM.MachineName = previousRec.MachineName;
+
+                    processFlowVM.VendorCode = previousRec.VendorCode;
+                    processFlowVM.VendorName = previousRec.VendorName;
+
+                    processFlowVM.ScrapEndBit = previousRec.ScrapEndBit;
+                    processFlowVM.ScrapMaterialName = previousRec.ScrapMaterialName;
+
+                    processFlowVM.UnitPrice = previousRec.UnitPrice;
+
+                }
+                else if (Items != null)
+                {
+
+                    processFlowVM.RmWt = compMaster.Weight;
+                    processFlowVM.CompWt = compMaster.Weight;
+                }
+            }
+            else
+            {
+                processFlowVM.ProcId = null;
+            }
+
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await _logger.LogDeveloperError(ex, "Error in OnProcessChanged");
+            await _js.ToastrError("An error occurred while changing the process.");
+        }
+    }
 }
 
 

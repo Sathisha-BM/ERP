@@ -343,6 +343,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InventoryService
                     {
                         await DeleteStockIssueAndTrackAsync(sub.MINSubId, sub.ItemId.Value, screenCode);
 
+                        if (sub.RefRequestSubId.HasValue)
+                        {
+                            await AdjustMaterailRequesttBalanceAsync(sub.RefRequestSubId, sub.ItemId.Value, sub.IssueQty, 0, "Material Issue Create");
+                        }
                         await _unitOfWork.MINSubs.DeleteAsync(sub);
                         changes.AppendLine($"Deleted Sub Item: {sub.ItemId}, Qty: {sub.IssueQty}");
                     }
@@ -371,7 +375,54 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InventoryService
                 throw;
             }
         }
+        private async Task AdjustMaterailRequesttBalanceAsync(int? refReqIssueSubId, int itemId, decimal oldQty, decimal newQty, string context)
+        {
+            try
+            {
+                if (refReqIssueSubId == 0) return;
 
+                var GrnSub = await _unitOfWork.StockRequestIssueSubs.GetQueryable()
+                    .Where(j => j.RequestSubId == refReqIssueSubId && j.ItemId == itemId).FirstOrDefaultAsync();
+
+                if (GrnSub == null) return;
+
+                if (oldQty > 0)
+                    GrnSub.ReqBalQty += oldQty;
+
+                if (newQty > GrnSub.ReqQty)
+                    throw new InvalidOperationException($"{context}: Qty cannot exceed Required BalQty.");
+
+                if (newQty > 0)
+                    GrnSub.ReqBalQty -= newQty;
+
+                await _unitOfWork.StockRequestIssueSubs.UpdateAsync(GrnSub);
+                await _unitOfWork.SaveAsync();
+
+
+                var totalBalQty = await _unitOfWork.StockRequestIssueSubs
+                    .GetQueryable()
+                    .Where(e => e.RequestId == GrnSub.RequestId)
+                    .SumAsync(e => e.ReqBalQty);
+
+                var DC = await _unitOfWork.StockRequestIssues.GetAsync(GrnSub.RequestId);
+                if (DC != null)
+                {
+                    DC.ReqTally = (totalBalQty == 0);
+                    await _unitOfWork.StockRequestIssues.UpdateAsync(DC);
+                    await _unitOfWork.SaveAsync();
+                }
+            }
+            catch (InvalidOperationException ex)
+            {
+                await _logs.LogDeveloperError(ex, $"[AdjustMaterailRequesttBalanceAsync] Validation failed in {context}");
+                throw;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"[AdjustMaterailRequesttBalanceAsync] Unexpected error in {context}");
+                throw new InvalidOperationException("Failed to AdjustMaterailRequesttBalanceAsync. Please contact support.");
+            }
+        }
         public async Task<MaterialIssNoteVM?> GetMINByMINIdAsync(int minId)
         {
             try
@@ -566,7 +617,12 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InventoryService
 
                     //Delete StockIssue AndTrack And BalUpdate
                     await DeleteStockIssueAndTrackAsync(existingMINSubItem.MINSubId, existingMINSubItem.ItemId.Value, screenCode);
+                    if(existingMINSubItem.RefRequestSubId>0)
+                    {
+                        await AdjustMaterailRequesttBalanceAsync(existingMINSubItem.RefRequestSubId, existingMINSubItem.ItemId.Value, existingMINSubItem.IssueQty, 0, "Material Issue Deleted");
 
+                    }
+                   
                     // Delete from DB
                     await _unitOfWork.MINSubs.DeleteAsync(existingMINSubItem);
                     await _unitOfWork.SaveAsync();
@@ -715,6 +771,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InventoryService
 
                     foreach (var subVM in entity.MaterialIssNoteSubs)
                     {
+                        if (subVM.RefRequestSubId.HasValue)
+                        {
+                            await AdjustMaterailRequesttBalanceAsync(subVM.RefRequestSubId, subVM.ItemId.Value, 0, subVM.IssueQty, "Material Issue Create");
+                        }
+
                         await _stockManagerService.IssueOrUpdateStockAsync(subVM.ItemId.Value, entity.StoreIssId.Value, subVM.IssueQty,
                             subVM.UnitPrice, subVM.BatchNo, screenCode, subVM.MINSubId, entity.IssueNo, entity.IssueDate);
                     }
@@ -770,7 +831,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InventoryService
             foreach (var sub in existingMin.MaterialIssNoteSubs.Where(s => !incomingSubIds.Contains(s.MINSubId)).ToList())
             {
                 await DeleteStockIssueAndTrackAsync(sub.MINSubId, sub.ItemId.Value, screenCode);
-
+                if (sub.RefRequestSubId.HasValue)
+                {
+                    await AdjustMaterailRequesttBalanceAsync(sub.RefRequestSubId, sub.ItemId.Value, sub.IssueQty, 0, "Material Issue Deleted");
+                }
                 changes.AppendLine($"Child Deleted - MINSubId: {sub.MINSubId}, Item: {sub.Item?.ItemCode}");
                 await _unitOfWork.MINSubs.DeleteAsync(sub.MINSubId);
                 await _unitOfWork.SaveAsync();
@@ -785,7 +849,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InventoryService
                     newSub.MINId = existingMin.MINId;
                     await _unitOfWork.MINSubs.CreateAsync(newSub);
                     await _unitOfWork.SaveAsync();
-
+                    if (subVM.RefRequestSubId.HasValue)
+                    {
+                        await AdjustMaterailRequesttBalanceAsync(subVM.RefRequestSubId, subVM.ItemId.Value, 0, subVM.IssueQty.GetValueOrDefault(), "Material Issue Create");
+                    }
                     changes.AppendLine($"Child Added - ItemCode: {subVM.ItemCode},Issue Qty: {subVM.IssueQty}");
 
                     await _stockManagerService.IssueOrUpdateStockAsync(subVM.ItemId.Value, existingMin.StoreIssId.Value, subVM.IssueQty.GetValueOrDefault(),
@@ -799,6 +866,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InventoryService
                     {
                         await _stockManagerService.IssueOrUpdateStockAsync(subVM.ItemId.Value, existingMin.StoreIssId.Value, subVM.IssueQty.GetValueOrDefault(),
                         subVM.UnitPrice.GetValueOrDefault(), subVM.BatchNo, screenCode, subVM.MINSubId, existingMin.IssueNo, existingMin.IssueDate);
+
+                        if (subVM.RefRequestSubId.HasValue)
+                        {
+                            await AdjustMaterailRequesttBalanceAsync(subVM.RefRequestSubId, subVM.ItemId.Value, existingSub.IssueQty, subVM.IssueQty.GetValueOrDefault(), "Material Issue Create");
+                        }
 
                         var subChanges = GetPropertyChanges(existingSub, subVM);
                         if (!string.IsNullOrEmpty(subChanges))
@@ -841,6 +913,55 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InventoryService
                 action: action,
                 additionalInfo: changes.ToString()
             );
+        }
+        public async Task<List<Dictionary<string, object>>> GetStockIssueReqDetails()
+        {
+            try
+            {
+                var result = await (from e in _unitOfWork.StockRequestIssues.GetQueryable()
+                                    join es in _unitOfWork.StockRequestIssueSubs.GetQueryable()
+                                        on e.RequestId equals es.RequestId
+                                    where es.ReqBalQty > 0 && !e.ReqTally && e.IsAuthorized
+                                    select new
+                                    {
+                                        es.RequestSubId,
+                                        e.RequestNo,
+                                        e.Suffix,
+                                        e.RequestDate,
+                                        es.ItemId,
+                                        es.Item.ItemCode,
+                                        es.Item.ItemName,
+                                        es.Item.HSNCode,
+                                        es.Item.MeasureUnit,
+                                        es.ReqQty,
+                                        es.ReqBalQty,
+                                        es.UnitPrice,
+                                        CostCenterId = es.CostId == 0 ? (int?)null : es.CostId,
+                                        es.CostCenter.ProjectNo
+                                    }).ToListAsync();
+
+                return result.Select(r => new Dictionary<string, object>
+                {
+                    ["Selected"] = false,
+                    ["RequestSubId"] = r.RequestSubId,
+                    ["RequestNo"] = $"{r.RequestNo}{r.Suffix}",
+                    ["RequestDate"] = r.RequestDate,
+                    ["ItemId"] = r.ItemId,
+                    ["ItemCode"] = r.ItemCode ?? string.Empty,
+                    ["ItemName"] = r.ItemName ?? string.Empty,
+                    ["UOM"] = r.MeasureUnit ?? string.Empty,
+                    ["ReqQty"] = r.ReqQty,
+                    ["ReqBalQty"] = r.ReqBalQty,
+                    ["Rate"] = r.UnitPrice,
+                    ["CostCenterId"] = r.CostCenterId ?? (int?)null,
+                    ["ProjectNo"] = r.ProjectNo ?? string.Empty,
+                }).ToList();
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error fetching Stock Issue Request details for");
+                throw new InvalidOperationException("Failed to retrieve Stock Issue details. Please try again.");
+            }
         }
 
     }

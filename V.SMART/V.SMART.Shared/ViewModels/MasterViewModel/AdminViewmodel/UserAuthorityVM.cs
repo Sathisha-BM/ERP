@@ -59,6 +59,10 @@ namespace V.SMART.Shared.ViewModels.MasterViewModel.AdminViewmodel
         public bool IsSalesPo { get; set; } = false;
         public string? IsSalesPoLevel { get; set; }
 
+        // ===== Material Issue Request  =====
+        public bool IsStockReq { get; set; } = false;
+        public string? IsStockReqLevel { get; set; }
+
         // ================= CONDITIONAL VALIDATION =================
         public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
         {

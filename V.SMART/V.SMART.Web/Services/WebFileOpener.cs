@@ -46,6 +46,12 @@ namespace V.SMART.Web.Services
 
             return false;
         }
+        public async Task OpenAsync(byte[] fileData, string fileName, string contentType)
+        {
+            var base64 = Convert.ToBase64String(fileData);
+
+            await _jsRuntime.InvokeVoidAsync("openFile", base64, contentType);
+        }
 
     }
 }

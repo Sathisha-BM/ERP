@@ -18,6 +18,7 @@ using V.SMART.Shared.Data.Inspection.MasterInspection;
 using V.SMART.Shared.Data.Inventory_Stock_;
 using V.SMART.Shared.Data.Inventory_Stock_.InterStoreTransfer;
 using V.SMART.Shared.Data.Inventory_Stock_.MaterialIssueNote;
+using V.SMART.Shared.Data.Inventory_Stock_.StockIssueRequest;
 using V.SMART.Shared.Data.Inventory_Stock_.StoreTransferNote;
 using V.SMART.Shared.Data.Inventory_Stock_.ToolCrib;
 using V.SMART.Shared.Data.InvoiceAutoRunning;
@@ -54,6 +55,7 @@ using V.SMART.Shared.Data.OutSourcing.SubContractSCN;
 using V.SMART.Shared.Data.Planning;
 using V.SMART.Shared.Data.Planning.AssyJobOrder;
 using V.SMART.Shared.Data.Planning.ComponentRouteCard;
+using V.SMART.Shared.Data.Planning.Estimaton;
 using V.SMART.Shared.Data.Production.DailyProductionLog;
 using V.SMART.Shared.Data.Production.ProductionComponent;
 using V.SMART.Shared.Data.Production.ProductionIssueWOAssy;
@@ -81,7 +83,9 @@ using V.SMART.Shared.Pages.Report_Module_Pages.TrackReports_Pages;
 using V.SMART.Shared.ViewModels;
 using V.SMART.Shared.ViewModels.InventoryViewModel.StockAddVM;
 using V.SMART.Shared.ViewModels.MasterViewModel.InventoryViewModel;
+using V.SMART.Shared.ViewModels.OutSourcingViewModel.PurchPoVM;
 using V.SMART.Shared.ViewModels.ProductionViewModel.ProuctionCompViewModel;
+using V.SMART.Shared.ViewModels.ReportViewModel.AccountsReportViewModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.AccountsVM;
 using V.SMART.Shared.ViewModels.ReportViewModel.AnalysisReportViewModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.CreditNoteListViewModel;
@@ -97,12 +101,14 @@ using V.SMART.Shared.ViewModels.ReportViewModel.ProdCompStatusVM;
 using V.SMART.Shared.ViewModels.ReportViewModel.PurchaseGRNStatusViewModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.PurchaseSCNStatusViewModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.PurchaseStatusVM;
+using V.SMART.Shared.ViewModels.ReportViewModel.RatingsVM;
 using V.SMART.Shared.ViewModels.ReportViewModel.SalesStatusVM;
 using V.SMART.Shared.ViewModels.ReportViewModel.TaxDetailsReportViewModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.ToolCribIssueStatusViewModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.ToolCribReturnStatusViewModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel.LabourTrackViewModel;
+using V.SMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel.PurchaseSalesTrackViewModel;
 
 namespace V.SMART.Shared.Data
 {
@@ -316,6 +322,9 @@ namespace V.SMART.Shared.Data
         public DbSet<RouteCard> RouteCard { get; set; }
         public DbSet<RouteCardSub> RouteCardSub { get; set; }
 
+        public DbSet<Estimate> Estimate { get; set; }//Estimate
+        public DbSet<EstimateSub> EstimateSub { get; set; }
+
         //Production
         public DbSet<ProductionIssueAssy> ProductionIssueAssy { get; set; }
         public DbSet<ProductionIssueAssySub> ProductionIssueAssySub { get; set; }
@@ -392,7 +401,11 @@ namespace V.SMART.Shared.Data
         public DbSet<Salary> Salary { get; set; }
         public DbSet<Attendance> Attendance { get; set; }
         public DbSet<StaffLoan> StaffLoan { get; set; }
+        public DbSet<StockIssueRequest> StockIssueRequest { get; set; }
+        public DbSet<StockIssueRequestSub> StockIssueRequestSub { get; set; }
 
+
+        public DbSet<AppVersion> AppVersions { get; set; }
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
@@ -1005,8 +1018,46 @@ namespace V.SMART.Shared.Data
                 entity.HasNoKey();
                 entity.ToView(null);
             });
+            builder.Entity<RatingVM>(entity =>
+            {
+                entity.HasNoKey();
+                entity.ToView(null);
+            });
 
+            builder.Entity<PurchaseSalesTrackVM>(entity =>
+            {
+                entity.HasNoKey();
+                entity.ToView(null);
+            });
+            builder.Entity<RouteCardAnalysisVM>()
+            .HasNoKey()
+            .ToView(null);
 
+            builder.Entity<RouteCardAnalysisDetailsVM>()
+           .HasNoKey()
+           .ToView(null);
+
+            builder.Entity<MaterialReqPendingVM>()
+           .HasNoKey()
+           .ToView(null);
+
+            builder.Entity<TDSReportVM>(entity =>
+            {
+                entity.HasNoKey();
+                entity.ToView(null);
+            });
+
+            builder.Entity<HSNSummaryVM>(entity =>
+            {
+                entity.HasNoKey();
+                entity.ToView(null);
+            });
+
+            builder.Entity<CreditNoteDebitNoteSummaryVM>(entity =>
+            {
+                entity.HasNoKey();
+                entity.ToView(null);
+            });
             // Avoid cascade
 
             // --- Global Restrict for all FKs unless explicitly set ---
@@ -1199,7 +1250,16 @@ namespace V.SMART.Shared.Data
                 new Screens { Id = 136, ScreenCode = 136, ScreenName = "Salary", IsPrintRequired = true },
                 new Screens { Id = 137, ScreenCode = 137, ScreenName = "Attendance", IsPrintRequired = false },
                 new Screens { Id = 138, ScreenCode = 138, ScreenName = "StaffLoan", IsPrintRequired = false },
-                new Screens { Id = 139, ScreenCode = 139, ScreenName = "BOM Labour", IsPrintRequired = false }
+                new Screens { Id = 139, ScreenCode = 139, ScreenName = "BOM Labour", IsPrintRequired = false },
+                new Screens { Id = 140, ScreenCode = 140, ScreenName = "Ratings", IsPrintRequired = false },
+                new Screens { Id = 141, ScreenCode = 141, ScreenName = "Purchase Sales Track", IsPrintRequired = false },
+                new Screens { Id = 142, ScreenCode = 142, ScreenName = "Estimation", IsPrintRequired = false },
+                new Screens { Id = 143, ScreenCode = 143, ScreenName = "Route Card Analysis", IsPrintRequired = false },
+                new Screens { Id = 144, ScreenCode = 144, ScreenName = "Stock Issue-Request", IsPrintRequired = false },
+                new Screens { Id = 145, ScreenCode = 145, ScreenName = "CreditDebit Summary Report", IsPrintRequired = false },
+                new Screens { Id = 146, ScreenCode = 146, ScreenName = "TDSummary Report", IsPrintRequired = false },
+                new Screens { Id = 147, ScreenCode = 147, ScreenName = "HSNSummary Report", IsPrintRequired = false }
+
             );
 
 
@@ -1531,6 +1591,16 @@ namespace V.SMART.Shared.Data
                         Display = "Restrict Out Item Same As In Item",
                         Topic = "Ensure Output Item Matches Input Item in Sub-Contract DC-Out",
                         Description = "When this setting is enabled, the Output Item in the Sub-Contract DC-GRN must be the same as the Input Item selected in the transaction. The system will restrict users from selecting a different Output Item. If disabled, users can select any item as the Output Item in the Sub-Contract DC GRN process.",
+                        Required = false
+                    },
+
+                    new ScreenManagement
+                    {
+                        Id = 34,
+                        ScreenName = "Production Issue WO Component",
+                        Display = "Labour GRN Link With Production Component",
+                        Topic = "Link Labour GRN With Production Issue WO Component",
+                        Description = "When this setting is enabled, the system will link Labour GRN transactions with the corresponding Production Issue WO Component records. Users will only be allowed to receive Labour GRN quantities against the linked Production Issue Component, ensuring proper quantity tracking and preventing unrelated Labour GRN entries. If disabled, Labour GRN can be created without enforcing a link to the Production Issue WO Component.",
                         Required = false
                     }
           );

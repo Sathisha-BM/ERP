@@ -871,8 +871,8 @@ else
     private bool ISRolItemVisible = false;
     private List<Dictionary<string, object>>? RolItemData;
 
-    private List<string> RolItemColumns = new() { "ItemId", "Item Code", "Item Name", "MeasureUnit", "Category", "HSNCode", "ROL", "MOL", "StockQty", "CostCenterId", "StoreName", "Project No" };
-    private List<string> RolItemFields = new() { "ItemId", "ItemCode", "ItemName", "MeasureUnit", "Category", "HSNCode", "ROL", "MOL", "StockQty", "CostCenterId", "StoreName", "ProjectNo" };
+    private List<string> RolItemColumns = new() { "ItemId", "Item Code", "Item Name", "MeasureUnit", "Category", "HSNCode", "ROL", "MOL", "StockQty", "CostCenterId", "StoreName", "Project No", "POBalQty" };
+    private List<string> RolItemFields = new() { "ItemId", "ItemCode", "ItemName", "MeasureUnit", "Category", "HSNCode", "ROL", "MOL", "StockQty", "CostCenterId", "StoreName", "ProjectNo", "POBalQty" };
     private List<string> RolItemHiddenColumns = new() { "ItemId", "CostCenterId" };
 
 
@@ -2560,7 +2560,9 @@ else
                 var balQty = item.ContainsKey("ROL") && item["ROL"] != null
                     ? Convert.ToDecimal(item["ROL"])
                     : 0;
-
+                var pobalQty = item.ContainsKey("POBalQty") && item["POBalQty"] != null
+                ? Convert.ToDecimal(item["POBalQty"])
+                : 0;
                 var subVm = new MaterialReqSubVM
                 {
                     RefPoId = RefPoId,
@@ -2592,6 +2594,9 @@ else
                         : (int?)null,
 
                     ProjectNo = item.ContainsKey("ProjectNo") ? item["ProjectNo"]?.ToString() : "",
+
+                    POBalQty = pobalQty,
+
                     IsEditable = false
                 };
 
