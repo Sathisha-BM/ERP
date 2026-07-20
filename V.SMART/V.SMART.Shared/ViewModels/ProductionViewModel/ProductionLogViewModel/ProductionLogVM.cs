@@ -244,6 +244,11 @@ namespace V.SMART.Shared.ViewModels.ProductionViewModel.ProductionLogViewModel
                     "Rejection reason is required",
                     new[] { nameof(RejReason) });
 
+            if (RewQty > 0 && string.IsNullOrWhiteSpace(RewReason))
+                yield return new ValidationResult(
+                    "RewReason reason is required",
+                    new[] { nameof(RewReason) });
+
             if (ReturnQty > 0 && string.IsNullOrWhiteSpace(ReturnReason))
                 yield return new ValidationResult(
                     "Return reason is required",

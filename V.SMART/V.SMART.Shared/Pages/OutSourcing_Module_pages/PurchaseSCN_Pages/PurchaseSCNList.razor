@@ -191,6 +191,20 @@ else
                                                 <PropertyColumn Title="Add Store Name" Property="@(c => c.AddStoreName)" />
                                                 break;
 
+                                            case "CorrespondenceStatus":
+                                                <TemplateColumn Title="Correspondence Status">
+                                                    @if (UploadStatus.ContainsKey(context.SCNId) && UploadStatus[context.SCNId])
+                                                    {
+                                                        <span class="badge bg-success">Uploaded</span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="badge bg-warning text-dark">Not Uploaded</span>
+                                                    }
+                                                </TemplateColumn>
+                                                break;
+
+
                                             case "AddStoreId":
                                                 <PropertyColumn Title="Add Store ID" Property="@(c => c.AddStoreId)" />
                                                 break;
@@ -527,6 +541,8 @@ else
         new PageHeader.BreadcrumbItem { Text = "Store Credit Note-()", IsLast = true }
     };
 
+    private Dictionary<int, bool> UploadStatus = new();
+
     #endregion
 
     #region === initilization ===
@@ -587,6 +603,10 @@ else
 
             PurchaseSCNVMs = result.scnVMs;
             totalItems = result.TotalCount;
+            foreach (var item in PurchaseSCNVMs)
+            {
+                UploadStatus[item.SCNId] = await purchaseScnService.IsDocumentUploaded(item.SCNId);
+            }
         }
         catch (Exception ex)
         {
@@ -626,6 +646,7 @@ else
 
                 new() { Title = "Add Store ID", Field = "AddStoreId", IsVisible = false },
                 new() { Title = "Add Store Name", Field = "AddStoreName", IsVisible = true },
+                new() { Title = "Correspondence Status", Field = "CorrespondenceStatus", IsVisible = false },
                 new() { Title = "Issue Store ID", Field = "StoreIssId", IsVisible = false },
                 new() { Title = "Issue Store Name", Field = "IssueStoreName", IsVisible = true },
 
@@ -1073,5 +1094,9 @@ else
         {
             isProcessing = false;
         }
+
+        
     }
+
+
 }

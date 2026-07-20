@@ -324,7 +324,7 @@ else
                                         <div class="col-12 col-sm-9">
                                             <select @bind="PurchaseGRNVMs.AddStoreId"
                                                     class="form-select form-select-sm rounded-3 w-100"
-                                                    id="PurchaseGRN" disabled="@(PurchaseGRNVMs.GRNId>0)">
+                                                    id="PurchaseGRN" disabled>
                                                 <option value="0">--Select Store--</option>
                                                 @foreach (var storeid in stores)
                                                 {
@@ -1179,7 +1179,24 @@ else
             }
             contactPersons = await _grnService.GetContactPersonsVendorAsync(vendor.VendorCode);
 
-            stores = (await _grnService.GetAllActiveStoresAsync()).ToList();
+          //  stores = (await _grnService.GetAllActiveStoresAsync()).ToList();
+            var MapStoreForDc = await _grnService.GetMappedStoreForFormAsync("GRNForm");
+
+            if (MapStoreForDc.StoreId > 0)
+            {
+                //////////////////vs
+                stores.Clear();
+
+                stores.Add(new Store
+                {
+                    StoreId = MapStoreForDc.StoreId,
+                    StoreName = MapStoreForDc.StoreName
+                });
+                //////////////////////
+
+                PurchaseGRNVMs.AddStoreId = MapStoreForDc.StoreId;
+                PurchaseGRNVMs.StoreName = MapStoreForDc.StoreName;
+            }
 
             PurchaseGRNVMs.KindofAttention = contactPersons.Count == 1 ? contactPersons.First().ContactPerson : string.Empty;
 
@@ -2485,6 +2502,7 @@ else
                 int? poSubId = GetInt("PoSubId");
 
                 decimal qty = GetDecimal("Qty");
+                decimal balqty = GetDecimal("BalQty");
                 decimal totalQty = GetDecimal("TotalQty");
                 decimal lineGross = GetDecimal("LineGross");
 
@@ -2534,10 +2552,10 @@ else
                     HSNCode = GetString("HSNCode"),
                     Category = GetString("CategoryName"),
 
-                    DNQty = qty,
-                    Qty = qty,
-                    BalQty = qty,
-                    POBalQty = qty,
+                    DNQty = balqty,
+                    Qty = balqty,
+                    BalQty = balqty,
+                    POBalQty = balqty,
 
                     UnitPrice = stockValue,
                     IsOpenPo = isOpenPo,

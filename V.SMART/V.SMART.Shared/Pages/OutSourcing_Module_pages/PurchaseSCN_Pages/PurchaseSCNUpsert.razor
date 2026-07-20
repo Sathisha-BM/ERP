@@ -1100,7 +1100,18 @@ else
             contactPersons = await _scnService.GetContactPersonsVendorAsync(vendor.VendorCode);
 
             AddStores = (await _scnService.GetAllAddStoresAsync()).ToList();
-            IssStores = (await _scnService.GetAllIssueStoresAsync()).ToList();
+            // IssStores = (await _scnService.GetAllIssueStoresAsync()).ToList();
+
+            var MapStoreForGRN = await _scnService.GetMappedStoreForFormAsync("GRNForm");
+            if (MapStoreForGRN.StoreId > 0)
+            {
+                IssStores.Add(new Store
+                {
+                    StoreId = MapStoreForGRN.StoreId,
+                    StoreName = MapStoreForGRN.StoreName
+                });
+            }
+            
 
             PurchaseSCNVMs.KindofAttention = contactPersons.Count == 1 ? contactPersons.First().ContactPerson : string.Empty;
 
@@ -1120,6 +1131,14 @@ else
         var MapStoreForGRN = await _scnService.GetMappedStoreForFormAsync("GRNForm");
         if (MapStoreForGRN.StoreId>0)
         {
+            IssStores.Clear();
+
+            IssStores.Add(new Store
+            {
+                StoreId = MapStoreForGRN.StoreId,
+                StoreName = MapStoreForGRN.StoreName
+            });
+
             PurchaseSCNVMs.StoreIssId = MapStoreForGRN.StoreId;
             PurchaseSCNVMs.IssueStoreName = MapStoreForGRN.StoreName;
 

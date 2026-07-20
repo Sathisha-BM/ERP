@@ -16,7 +16,7 @@
 @inject NavigationManager _navigationManager
 @inject IJSRuntime _js
 @inject AuthenticationStateProvider AuthenticationStateProvider
-
+@inject UserSession userSession
 @inject IUserService userService
 
 
@@ -411,7 +411,7 @@ else
                                         <label for="EmailPortNo">Email Port No</label>
                                     </div>
                                 </div>
-                                <div class="col-md-6">
+                                <div class="col-md-3">
                                     <div class="form-check form-switch mt-3">
                                         <InputCheckbox @bind-Value="UserVMs.HideManualJobOrderButton"
                                                        class="form-check-input"
@@ -423,6 +423,22 @@ else
                                         </label>
                                     </div>
                                 </div>
+                                @if (userSession.UserId==1)
+                                {
+                                    <div class="col-md-3">
+                                        <div class="form-floating">
+                                            <InputNumber @bind-Value="UserVMs.TrialDays"
+                                                         class="form-control"
+                                                         id="TrialDays"
+                                                         title="@GetTrialDaysTitle()" />
+                                            <label for="TrialDays">
+                                                Trial Days
+                                            </label>
+                                            <ValidationMessage For="@(() => UserVMs.TrialDays)" />
+                                        </div>
+                                    </div>
+                                }
+                                
                             </div>
 
                             <div class="row g-3 mt-2">
@@ -924,6 +940,16 @@ else
         {
             var isNew = IsNewUser;
 
+            if (UserVMs.TrialDays > 0)
+            {
+                UserVMs.ExpiryDate = DateTime.Today.AddDays(UserVMs.TrialDays);
+            }
+            else
+            {
+                UserVMs.ExpiryDate = null; // If ExpiryDate is nullable
+                                           // or DateTime.MaxValue / keep existing value depending on your design
+            }
+
             await userService.UpsertUserAsync(UserVMs);
 
             await _js.ToastrSuccess(isNew
@@ -1070,6 +1096,13 @@ else
             _navigationManager.NavigateTo("/user", true);
             return;
         }
+    }
+    private string GetTrialDaysTitle()
+    {
+        if (UserVMs.TrialDays <= 0)
+            return "Enter the number of trial days.";
+
+        return $"The application trial license will expire after {UserVMs.TrialDays} day{(UserVMs.TrialDays > 1 ? "s" : "")} from the installation date.";
     }
 }
 

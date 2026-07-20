@@ -150,6 +150,25 @@ else
                                             </div>
                                         </div>
                                     }
+                                    @if (IsProductionlog)
+                                    {
+                                        <div class="mb-2 row">
+                                            <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                                <small>Inspected By</small>
+                                            </label>
+
+                                            <div class="col-12 col-sm-9 position-relative">
+                                                <select class="form-select form-select-sm rounded-3 w-100"
+                                                        @bind="@ProductionSCNCompVMs.InspectBy">
+                                                    <option value="">-- Select Staff --</option>
+                                                    @foreach (var staff in AllStaff)
+                                                    {
+                                                        <option value="@staff.StaffName">@staff.StaffName</option>
+                                                    }
+                                                </select>
+                                            </div>
+                                        </div>
+                                    }
                                 </div>
                             </div>
                         </div>
@@ -614,6 +633,9 @@ else
 
     private List<RejectionMasterVM> RejectionMasterVMs = new();
 
+    private List<Staff> AllStaff = new();
+    private bool IsProductionlog { get; set; } = false;
+
 
     #endregion
 
@@ -633,11 +655,15 @@ else
             }
 
             screenCode = await productionSCNService.GetScreenCodeByScreenNameAsync(ScreenName);
-            IssueStores = await productionSCNService.GetAllIssueStoresAsync();
+            //////////////////vs//////////////////vs
+          //  IssueStores = await productionSCNService.GetAllIssueStoresAsync();
+            ////////////////////////////////////////////
             AddStores = await productionSCNService.GetAllAddStoresAsync();
             prodReturnPendingCount= await productionSCNService.GetReturnPendingCountAsync();
             IsRejectionSelection = await productionSCNService.GetRejectionSelectionEnableAsync();
             RejectionMasterVMs = await productionSCNService.GetAllRejectionReasonAsync();
+            AllStaff = await productionSCNService.GetAllStaffAsync();
+            IsProductionlog = await productionSCNService.IsProductionLogAsync();
 
             if (SCNId.HasValue)
             {
@@ -686,6 +712,30 @@ else
                                 ProductionSCNCompVMs.ProductionSCNCompSubVMs
                                     .Select(s => s.SCNSubId)
                                     .ToList());
+
+            ///////////////////////////vs/////////////////////////////////////
+            var MapStoreForProdIssue = await productionSCNService.GetMappedStoreForFormAsync("PMReturnAssyForm");
+            if (MapStoreForProdIssue.StoreId > 0)
+            {
+                //////////////////vs//////////////////vs
+                IssueStores.Clear();
+
+                IssueStores.Add(new Store
+                {
+                    StoreId = MapStoreForProdIssue.StoreId,
+                    StoreName = MapStoreForProdIssue.StoreName
+                });
+                /////////////////////////
+
+                ProductionSCNCompVMs.IssueStoreId = MapStoreForProdIssue.StoreId;
+                ProductionSCNCompVMs.IssueStoreName = MapStoreForProdIssue.StoreName;
+            }
+            else
+            {
+                ProductionSCNCompVMs.IssueStoreId = null;
+                ProductionSCNCompVMs.IssueStoreName = null;
+            }
+            /////////////////////////////////////////////////////////////////
         }
         catch (Exception ex)
         {
@@ -706,6 +756,16 @@ else
             var MapStoreForProdIssue = await productionSCNService.GetMappedStoreForFormAsync("PMReturnAssyForm");
             if (MapStoreForProdIssue.StoreId > 0)
             {
+                //////////////////vs//////////////////vs
+                IssueStores.Clear();
+
+                IssueStores.Add(new Store
+                {
+                    StoreId = MapStoreForProdIssue.StoreId,
+                    StoreName = MapStoreForProdIssue.StoreName
+                });
+                /////////////////////////
+
                 ProductionSCNCompVMs.IssueStoreId = MapStoreForProdIssue.StoreId;
                 ProductionSCNCompVMs.IssueStoreName = MapStoreForProdIssue.StoreName;
             }

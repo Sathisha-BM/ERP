@@ -595,6 +595,8 @@ builder.Services.AddScoped<IPendingBillsService, PendingBillsService>();
 builder.Services.AddScoped<IPaidBillsService, PaidBillsService>();
 builder.Services.AddScoped<IPendingStatementsService, PendingStatementsService>();
 builder.Services.AddScoped<IProfit_LossAccountService, Profit_LossAccountsService>();
+builder.Services.AddScoped<ISummaryAndGraphsService, SummaryAndGraphsService>();
+
 //Confirmation of accounts
 builder.Services.AddScoped<IAccountReportService, AccountReportService>();
 builder.Services.AddScoped<IRejectionMasterService, RejectionMasterService>();

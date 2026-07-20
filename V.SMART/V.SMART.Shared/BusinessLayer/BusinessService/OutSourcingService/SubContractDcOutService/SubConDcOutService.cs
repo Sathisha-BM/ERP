@@ -1,6 +1,12 @@
 ﻿using AutoMapper;
 using AutoMapper.QueryableExtensions;
 using DocumentFormat.OpenXml.Vml.Office;
+using Microsoft.EntityFrameworkCore;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInventoryService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.ISubContractDcOutservice;
@@ -17,12 +23,7 @@ using V.SMART.Shared.ViewModels.EWayModel;
 using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
 using V.SMART.Shared.ViewModels.MasterViewModel.InventoryViewModel;
 using V.SMART.Shared.ViewModels.OutSourcingViewModel.SubContractViewModel;
-using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using V.SMART.Shared.ViewModels.ReportViewModel.OutSourcingRptVM;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubContractDcOutService
 {
@@ -2921,6 +2922,22 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                 return false;
             }
         }
+
+
+        public async Task<List<SubContractDcPendingVM>> GetSubContractDcoutPendingList(string status)//Shankar
+        {
+            try
+            {
+                var result = await _commonService.ExecuteStatusSPAsync<SubContractDcPendingVM>("Sp_GetSubContractDcoutPendingList", status);
+                return result.ToList();
+            }
+            catch (Exception ex)
+            {
+
+                throw;
+            }
+        }
+
 
     }
 }

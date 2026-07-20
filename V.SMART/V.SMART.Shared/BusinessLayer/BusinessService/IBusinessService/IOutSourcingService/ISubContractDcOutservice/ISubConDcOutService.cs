@@ -12,6 +12,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.ViewModels.ReportViewModel.OutSourcingRptVM;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.ISubContractDcOutservice
 {
@@ -100,5 +101,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<bool> GetIsSameItemasInAsync();
 
         Task<bool> IsDocumentUploaded(int Dcid);
+
+        Task<List<SubContractDcPendingVM>> GetSubContractDcoutPendingList(string status);
     }
 }

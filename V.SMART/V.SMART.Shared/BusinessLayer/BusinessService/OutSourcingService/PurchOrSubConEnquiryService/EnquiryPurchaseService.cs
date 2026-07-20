@@ -1,5 +1,10 @@
 ﻿
 using AutoMapper;
+using FastReport;
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
+using MudBlazor;
+using System.Text;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IPurchOrSubConEnquiryService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesService;
@@ -14,9 +19,7 @@ using V.SMART.Shared.ViewModels.MasterViewModel.AccountsViewModel;
 using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
 using V.SMART.Shared.ViewModels.OutSourcingViewModel.PurchOrSubConEnquiryVM;
 using V.SMART.Shared.ViewModels.OutSourcingViewModel.PurchPoVM;
-using Microsoft.EntityFrameworkCore;
-using MudBlazor;
-using System.Text;
+using V.SMART.Shared.ViewModels.ReportViewModel.OutSourcingRptVM;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchOrSubConEnquiryService
 {
@@ -1397,7 +1400,24 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
             }
         }
 
-        #endregion 
+        #endregion
+
+
+
+
+        public async Task<List<PurchaseEnquiryPendingList>> GetPurchaseandSuContractEnquiryPendingList(string status)//Shankar
+        {
+            try
+            {
+                var result = await _commonService.ExecuteStatusSPAsync<PurchaseEnquiryPendingList>("Sp_GetPurchasesandSubcontractEnquiryPendingList", status);
+                return result.ToList();
+            }
+            catch (Exception ex)
+            {
+
+                throw;
+            }
+        }
     }
 
 }

@@ -227,6 +227,7 @@ namespace V.SMART
             builder.Services.AddDbContext<MasterDbContext>(options =>
                 options.UseSqlServer("Server=DESKTOP-R60MNGC\\SQLEXPRESS;Database=IQSmartDb_Master;User Id=sa;Password=aDMIN@123;TrustServerCertificate=True;MultipleActiveResultSets=true;"));
 
+
             //builder.Services.AddDbContext<MasterDbContext>(options =>
             //    options.UseSqlServer("Server=VK-7-HP\\SQLEXPRESS;Database=IQSmartDb_Master;User Id=sa;Password=aDMIN@123;TrustServerCertificate=True;MultipleActiveResultSets=true;"));
 
@@ -596,6 +597,8 @@ namespace V.SMART
             builder.Services.AddScoped<IRejectionMasterService, RejectionMasterService>();
             builder.Services.AddSingleton<SessionTimeoutService>();
             builder.Services.AddScoped<IStockIssueRequestService, StockIssueRequestService>();
+            builder.Services.AddScoped<ISummaryAndGraphsService, SummaryAndGraphsService>();
+
 
             builder.Services.AddScoped<ITDSSummaryService, TDSSummaryService>();
             builder.Services.AddScoped<IHSNSummaryService, HSNSummaryService>();
@@ -610,6 +613,7 @@ namespace V.SMART
             {
                 ["AppEnvironment"] = "Desktop"
             });
+            builder.Configuration.AddJsonFile("appsettings.json", optional: false, reloadOnChange: true);
             //----------------------------------------------------------------------------
             // =========================
             // Blazor / UI

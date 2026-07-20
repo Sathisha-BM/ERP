@@ -234,6 +234,27 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MaintenanceService
             }
         }
 
+        public async Task<Decimal> GetMachinePrice(int machineId)
+        {
+            try
+            {
+                var machine = await _unitOfWork.Machines.GetAsync(machineId);
+                if (machine != null)
+                {
+                    return machine.MachineHrRate;
+                }
+                else
+                {
+                    return 0;
+                }
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Error in GetMachinePrice");
+                throw;
+            }
+
+        }
 
     }
 }

@@ -16,6 +16,7 @@ using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProductionS
 using V.SMART.Shared.Data.Master.Accounts;
 using V.SMART.Shared.Data.Master.Company_Module;
 using V.SMART.Shared.Data.Master.General;
+using V.SMART.Shared.Data.Master.HumanResourceMaster_Module;
 using V.SMART.Shared.Data.Master.Inventory;
 using V.SMART.Shared.Data.Master.MasterScreeenManagement_Module;
 using V.SMART.Shared.Data.Planning.ComponentRouteCard;
@@ -152,6 +153,32 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
         public async Task<IEnumerable<CustomerVM>> SearchCustomers(string searchText)
         {
             return await _commonService.SearchCustomersAsync(searchText);
+        }
+
+        public async Task<List<ShiftAllocation>> GetAllShifts()
+        {
+            var shifts = await _commonService.GetAllShiftsAsync();
+            return shifts.ToList();
+        }
+        public async Task<List<Process>> GetAllProcess()
+        {
+            return (await _commonService.GetAllProcessAsync()).ToList();
+        }
+
+        public async Task<bool> IsProductionLogAsync()
+        {
+            try
+            {
+                return await _unitOfWork.ScreenManagements.AnyAsync(i =>
+                               i.ScreenName == "Production Return Component" &&
+                               i.Display == "Production Log Configuration" &&
+                               i.Required);
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Error checking Production Log configuration");
+                throw new InvalidOperationException("Failed to check Production Log configuration. Please try again.", ex);
+            }
         }
 
 
@@ -733,11 +760,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                     .Select(es => es.RefRcSubId)
                     .ToList();
 
-                bool hasRC = await _unitOfWork.RouteCardSubs
-                             .GetQueryable()
-                             .AnyAsync(qs => RcSubIds.Contains(qs.RCSubId));
-                if (hasRC)
-                    return (false, "Cannot delete this Production Return as a RouteCard exists.");
+                //bool hasRC = await _unitOfWork.RouteCardSubs
+                //             .GetQueryable()
+                //             .AnyAsync(qs => RcSubIds.Contains(qs.RCSubId));
+                //if (hasRC)
+                //    return (false, "Cannot delete this Production Return as a RouteCard exists.");
 
                 var GRNSubIds = await _unitOfWork.ProductionReturnCompSubs
                                .GetQueryable()

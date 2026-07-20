@@ -16,15 +16,14 @@
 
 <MasterModal IsVisible="isModalVisible"
              Title="Maintenance Process Details"
-             MaxWidth="400px"
+             MaxWidth="600px"
              OnClose="CloseModal">
 
     <MaintenanceProcessDetails IsModelVisible="true" list=@MaintenanceSchedule
-                                                     SelectedDate=@(SelectedDate.HasValue?SelectedDate.Value:DateTime.Now)
-                                                     
-                                                     OnClose="CloseModal" />
-                                       
-    </MasterModal>
+                               SelectedDate=@(SelectedDate.HasValue?SelectedDate.Value:DateTime.Now)
+                               OnClose="CloseModal" />
+
+</MasterModal>
 
 @if (isProcessing)
 {
@@ -40,31 +39,31 @@ else
     {
         <div class="container-fluid px-2 px-md-5 mt-4">
             <div class="card shadow-sm border-1">
-                    <PageHeader TitleText="@MaintenanceProcTitle"
-                                TitleIcon="@MaintenanceProcIcon"
-                                Breadcrumbs="@MaintenanceProcessBreadcrumbs" />
-                    <hr />
+                <PageHeader TitleText="@MaintenanceProcTitle"
+                            TitleIcon="@MaintenanceProcIcon"
+                            Breadcrumbs="@MaintenanceProcessBreadcrumbs" />
+                <hr />
                 <EditForm Model="@MaintenanceScheduleList">
-                        <DataAnnotationsValidator />
+                    <DataAnnotationsValidator />
 
-                        <div class="row mb-3 ms-3">
-                            <label class="form-label fw-bold">Select Maintenance Date</label>
-                            <div class="col-12 col-lg-3 mb-2">
+                    <div class="row mb-3 ms-3">
+                        <label class="form-label fw-bold">Select Maintenance Date</label>
+                        <div class="col-12 col-lg-3 mb-2">
 
-                                <InputDate  @bind-Value="SelectedDate" class="form-control date-blue" />
-                             </div>
-                            <div class="col-12 col-lg-2 mb-2">
-                                <button type="button"
+                            <InputDate @bind-Value="SelectedDate" class="form-control date-blue" />
+                        </div>
+                        <div class="col-12 col-lg-2 mb-2">
+                            <button type="button"
                                     class="btn text-white w-100" style="background-color: blueviolet;"
                                     @onclick="() => LoadMaintenanceProcessList(SelectedDate ?? DateTime.Now)">
-                                    🔍 View
-                                </button>
-                            </div>
+                                🔍 View
+                            </button>
                         </div>
-                        <hr/>
+                    </div>
+                    <hr />
 
                     @if (MaintenanceScheduleList?.Any() == true)
-                        {
+                    {
                         <div class="mt-2 my-3 mx-3">
                             <div class="table-responsive">
                                 <table class="table table-bordered align-middle text-center">
@@ -125,7 +124,7 @@ else
                                                     <!-- Details Button -->
                                                     <td class="text-center">
                                                         <button class="btn btn-sm btn-outline-info"
-                                                                @onclick="()=>OpenModal(row)">
+                                                                @onclick="() => OpenModal(row)">
                                                             <i class="bi bi-eye"></i>
                                                         </button>
                                                     </td>
@@ -138,15 +137,15 @@ else
                                 </table>
                             </div>
                         </div>
-                        }
-                        else
-                        {
-                            <p class="text-center text-secondary mt-4">
-                                No records found. Please select a date and Maintenance type, then click "View".
-                            </p>
-                        }
-                    </EditForm>
-                <hr/>
+                    }
+                    else
+                    {
+                        <p class="text-center text-secondary mt-4">
+                            No records found. Please select a date and Maintenance type, then click "View".
+                        </p>
+                    }
+                </EditForm>
+                <hr />
                 <div class="d-flex justify-content-end me-5 mb-4">
                     <button type="button"
                             class="btn text-white"
@@ -157,7 +156,7 @@ else
 
                 </div>
             </div>
-            
+
         </div>
     }
 }
@@ -220,7 +219,7 @@ else
         }
         try
         {
-            MaintenanceScheduleList=new List<MaintenanceScheduleVM>();
+            MaintenanceScheduleList = new List<MaintenanceScheduleVM>();
             StateHasChanged();
             MaintenanceScheduleList = await _maintenanceProcessService.ShowMaintenanceProcessList(selectedDate.Value);
 
@@ -269,7 +268,7 @@ else
         {
             _navigationManager.NavigateTo("maintenanceprocess/maintenancereport");
         }
-        catch(Exception ex)
+        catch (Exception ex)
         {
             LoggingService.LogDeveloperError(ex, "Error in GotoMaintenanceReport");
             _js.ToastrError("An error occurred while loading the GotoMaintenanceReport");

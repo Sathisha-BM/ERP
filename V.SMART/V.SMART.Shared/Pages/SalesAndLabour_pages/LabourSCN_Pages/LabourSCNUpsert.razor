@@ -3,6 +3,8 @@
 @page "/labourSCN/update/{SCNId:int}"
 @using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourServices
 @using V.SMART.Shared.Data.SalesAndLabour.Labour_SCN
+@using V.SMART.Shared.Repository.IRepository.IMasterRepository.IAdmins
+@using V.SMART.Shared.Services.ReportViewer
 @using V.SMART.Shared.ViewModels.MasterViewModel.AccountsViewModel
 @using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel
 @using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.LabourSCN_VM
@@ -15,6 +17,8 @@
 @inject IColumnPreferenceService PreferenceService
 @inject NavigationManager _navigation
 @inject ILabourSCNService _scnService
+@inject IUserAuthorityRepository userAuthority
+@inject ReportService reportService
 
 <BsModal OnModalConfirmation="@HandleModalConfirmation"
          ButtonBootstrapStyle="@btnColor"
@@ -911,6 +915,23 @@ else
                             <div class="col-6 col-md-3 mt-3">
                                 <SmartBackButton Url="@($"/labourSCNList?currentPage={currentPage}")" />
                             </div>
+
+                            @if ((!Autharization) || (Autharization && LabourSCNVMs.Authorized))
+                            {
+                                <div class="col-12 col-md-3">
+                                     <button type="button" class="btn btn-info w-100 h-100" @onclick="GenerateAndOpenPdf">
+                                        <i class="bi bi-printer me-1"></i>Print
+                                    </button>
+                                 </div>
+                            }
+                            else if (Autharization && !LabourSCNVMs.Authorized)
+                            {
+
+                                <button class="btn btn-danger" disabled title="Authorization required to generate PDF">
+                                    <i class="bi bi-file-earmark-pdf"></i> Authorization Required
+                                </button>
+
+                            }
                         </div>
                     </div>
                 </EditForm>
@@ -946,6 +967,8 @@ else
     //Sathish
     [SupplyParameterFromQuery]
     public int currentPage { get; set; } = 1;
+    public bool Autharization = false;
+     string? pdfBase64;
 
     private int GRNPendingCount = 0;
     private ItemVM? AttachItemSelected = null;
@@ -1020,10 +1043,10 @@ else
                 _navigation.NavigateTo("/access-denied");
                 return;
             }
-             ParameterRequired=await _scnService.GetParamemterLisAsync();
+            ParameterRequired=await _scnService.GetParamemterLisAsync();
             DecimalPlaces = await _scnService.GetDecimalPlacesAsync();
             screenCode = await _scnService.GetScreenCodeByScreenNameAsync(ScreenName);
-             IsRejectionSelection = await _scnService.GetRejectionSelectionEnableAsync();
+            IsRejectionSelection = await _scnService.GetRejectionSelectionEnableAsync();
             RejectionMasterVMs = await _scnService.GetAllRejectionReasonAsync();
 
             if (SCNId.HasValue)
@@ -1059,7 +1082,10 @@ else
 
             SelectedCustomer = await _scnService.GetCustomerByIdAsync(LabourSCNVMs.CustId.Value);
             if (SelectedCustomer != null)
+            {
+                Autharization = (await userAuthority.GetAllWithUserAsync()).Any(x => x.IsLabourSCN == true);
                 await ApplyCustomerSelectionAsync(SelectedCustomer);
+            }
 
             foreach (var dcSub in LabourSCNVMs.LabourSCNSubVMs.Where(q => q.ItemId > 0))
             {
@@ -2862,14 +2888,47 @@ else
         }
     }
 
-      private void OnRejectionChanged(LabourSCNSubVM subitem)
-      {
-          var selected = RejectionMasterVMs
-              .FirstOrDefault(x => x.RejectionId == subitem.RejectionId);
+    private void OnRejectionChanged(LabourSCNSubVM subitem)
+    {
+        var selected = RejectionMasterVMs
+            .FirstOrDefault(x => x.RejectionId == subitem.RejectionId);
 
-          if (selected != null)
-          {
-              subitem.Remark = selected.RejectionDescription;
-          }
-      }
+        if (selected != null)
+        {
+            subitem.Remark = selected.RejectionDescription;
+        }
+    }
+
+    private async Task GenerateAndOpenPdf()
+    {
+        try
+        {
+            isProcessing = true;
+            pdfBase64 = null;
+
+            var pdfBytes = await reportService.Generate_Report(SCNId.GetValueOrDefault(), "LabourSCN.frx", "SCNId", LabourSCNVMs.SCNCancel, "Labour SCN", "Sp_Print_LabourSCN");
+
+            if (pdfBytes == null || pdfBytes.Length == 0)
+            {
+                await _JS.ToastrError("PDF generation failed.");
+                return;
+            }
+
+            pdfBase64 = Convert.ToBase64String(pdfBytes);
+            await _JS.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
+        }
+        catch (InvalidOperationException ex)
+        {
+            await _JS.ToastrError(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error in GenerateAndOpenPdf LabourSCN");
+            await _JS.ToastrError("An unexpected error occurred while generating the PDF in LabourSCN.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
 }

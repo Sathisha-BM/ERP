@@ -5,6 +5,7 @@
 
 @using MudBlazor
 @using V.SMART.Shared.Data.SalesAndLabour.LabourDC
+@using V.SMART.Shared.Services.ReportViewer
 @using V.SMART.Shared.ViewModels.MasterViewModel.AccountsViewModel
 @using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.LabourDc_VM
 @using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.LabourSCN_VM
@@ -18,6 +19,7 @@
 @inject ILabourDcOutgoingService _dcService
 @inject IStockManagerService _stockManagerService
 @inject ICostingService _CostingService
+@inject ReportService reportService
 
 <BsModal OnModalConfirmation="@HandleModalConfirmation"
          ButtonBootstrapStyle="@btnColor"
@@ -1421,6 +1423,15 @@ else
                             <div class="col-4 col-md-3 mt-3">
                                 <SmartBackButton Url="@($"/labourDcoutgoingList?currentPage={currentPage}")" />
                             </div>
+
+                            @if (CanCreate || CanEdit && DcId > 0)
+                            {
+                                <div class="col-12 col-md-3">
+                                    <button type="button" class="btn btn-info w-100 h-100" @onclick="GenerateAndOpenPdf">
+                                        <i class="bi bi-printer me-1"></i>Print
+                                    </button>
+                                </div>
+                            }
                         </div>
                     </div>
                     
@@ -1588,6 +1599,7 @@ else
     //Sathish
     [SupplyParameterFromQuery]
     public int currentPage { get; set; } = 1;
+    string? pdfBase64;
 
     private LabourDcOutgoingVM LabourDcOutgoingVMs = new();
     private LabourSCNVM LabourSCNVMs = new();
@@ -6311,7 +6323,7 @@ else
          }
          await _JS.InvokeVoidAsync("ShowConfirmationModal");
      }
-     private async Task<decimal> CalculatePossibleQtyPOWiseAsync(LabourDcOutgoingSubVM sub)
+    private async Task<decimal> CalculatePossibleQtyPOWiseAsync(LabourDcOutgoingSubVM sub)
     {
         try
         {
@@ -6481,4 +6493,36 @@ else
 
     }
  #endregion
+  private async Task GenerateAndOpenPdf()
+    {
+        try
+        {
+            isProcessing = true;
+            pdfBase64 = null;
+
+            var pdfBytes = await reportService.Generate_Report(DcId.GetValueOrDefault(), "LabDC.frx", "DcId", LabourDcOutgoingVMs.DcCancel, "Labour Delivery Challan", "Sp_Print_LabourDC");
+
+            if (pdfBytes == null || pdfBytes.Length == 0)
+            {
+                await _JS.ToastrError("PDF generation failed.");
+                return;
+            }
+
+            pdfBase64 = Convert.ToBase64String(pdfBytes);
+            await _JS.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
+        }
+        catch (InvalidOperationException ex)
+        {
+            await _JS.ToastrError(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error in GenerateAndOpenPdf Labour Delivery Challan");
+            await _JS.ToastrError("An unexpected error occurred while generating the PDF in Labour Delivery Challan.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
 }

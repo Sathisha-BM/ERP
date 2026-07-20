@@ -23,11 +23,11 @@ using V.SMART.Shared.ViewModels.OutSourcingViewModel.PurchPoVM;
 using Microsoft.EntityFrameworkCore;
 using System.Linq;
 using System.Text;
-using V.SMART.Shared.ViewModels.ReportViewModel.PoPendingModel;
 
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService;
 using Microsoft.Data.SqlClient;
 using V.SMART.Shared.ViewModels.PlanningViewModel.RouteCardViewModel;
+using V.SMART.Shared.ViewModels.ReportViewModel.OutSourcingRptVM;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchOrSubConPoService
 {

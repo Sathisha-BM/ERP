@@ -1,5 +1,15 @@
 ﻿using AutoMapper;
 using DocumentFormat.OpenXml.Spreadsheet;
+using FastReport;
+using Microsoft.EntityFrameworkCore;
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Data;
+using System.Globalization;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPurchaseService;
 using V.SMART.Shared.Data.Master.Accounts;
@@ -22,15 +32,7 @@ using V.SMART.Shared.ViewModels.OutSourcingViewModel.MaterialRequisitionViewMode
 using V.SMART.Shared.ViewModels.OutSourcingViewModel.PurchOrSubConEnquiryVM;
 using V.SMART.Shared.ViewModels.OutSourcingViewModel.PurchPoVM;
 using V.SMART.Shared.ViewModels.PurchAndSubConViewModel.Purch_QuotationVM;
-using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections;
-using System.Collections.Generic;
-using System.Data;
-using System.Globalization;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using V.SMART.Shared.ViewModels.ReportViewModel.OutSourcingRptVM;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.PurchaseService
 {
@@ -1309,6 +1311,20 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PurchaseService
                     "Short Closed" => query.Where(x => x.QuoteShortClose == true),
                     _ => query
                 };
+            }
+        }
+
+        public async Task<List<PurchaseQuotationPendingList>> GetPurchSubQuotePendingList(string status)//Shankar
+        {
+            try
+            {
+                var result = await _commonService.ExecuteStatusSPAsync<PurchaseQuotationPendingList>("Sp_GetPurchandSubQuotePendingList", status);
+                return result.ToList();
+            }
+            catch (Exception ex)
+            {
+
+                throw;
             }
         }
     }

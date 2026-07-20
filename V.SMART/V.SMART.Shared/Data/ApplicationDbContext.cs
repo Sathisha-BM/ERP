@@ -94,6 +94,7 @@ using V.SMART.Shared.ViewModels.ReportViewModel.GRNPendingVM;
 using V.SMART.Shared.ViewModels.ReportViewModel.JobOrderStatusVM;
 using V.SMART.Shared.ViewModels.ReportViewModel.LabourStatusVM;
 using V.SMART.Shared.ViewModels.ReportViewModel.NewFolder;
+using V.SMART.Shared.ViewModels.ReportViewModel.OutSourcingRptVM;
 using V.SMART.Shared.ViewModels.ReportViewModel.PoPendingModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.POTrackVM;
 using V.SMART.Shared.ViewModels.ReportViewModel.ProdAssStatusVM;
@@ -1058,6 +1059,43 @@ namespace V.SMART.Shared.Data
                 entity.HasNoKey();
                 entity.ToView(null);
             });
+
+            builder.Entity<PurchaseQuotationPendingList>(entity =>
+            {
+                entity.HasNoKey();
+                entity.ToView(null);
+            });
+
+            builder.Entity<PurchaseEnquiryPendingList>(entity =>
+            {
+                entity.HasNoKey();
+                entity.ToView(null);
+            });
+
+
+
+            builder.Entity<SubContractDcPendingVM>(entity =>
+            {
+                entity.HasNoKey();
+                entity.ToView(null);
+            });
+            builder.Entity<SubContractGRNPendingVM>(entity =>
+            {
+                entity.HasNoKey();
+                entity.ToView(null);
+            });
+            builder.Entity<SubContractSCNPendingVM>(entity =>
+            {
+                entity.HasNoKey();
+                entity.ToView(null);
+            });
+            builder.Entity<SubConInvoicePendingVM>(entity =>
+            {
+                entity.HasNoKey();
+                entity.ToView(null);
+            });
+           
+
             // Avoid cascade
 
             // --- Global Restrict for all FKs unless explicitly set ---
@@ -1258,7 +1296,8 @@ namespace V.SMART.Shared.Data
                 new Screens { Id = 144, ScreenCode = 144, ScreenName = "Stock Issue-Request", IsPrintRequired = false },
                 new Screens { Id = 145, ScreenCode = 145, ScreenName = "CreditDebit Summary Report", IsPrintRequired = false },
                 new Screens { Id = 146, ScreenCode = 146, ScreenName = "TDSummary Report", IsPrintRequired = false },
-                new Screens { Id = 147, ScreenCode = 147, ScreenName = "HSNSummary Report", IsPrintRequired = false }
+                new Screens { Id = 147, ScreenCode = 147, ScreenName = "HSNSummary Report", IsPrintRequired = false },
+                new Screens { Id = 148, ScreenCode = 148, ScreenName = "PR PO Rating Report", IsPrintRequired = false }
 
             );
 
@@ -1602,7 +1641,18 @@ namespace V.SMART.Shared.Data
                         Topic = "Link Labour GRN With Production Issue WO Component",
                         Description = "When this setting is enabled, the system will link Labour GRN transactions with the corresponding Production Issue WO Component records. Users will only be allowed to receive Labour GRN quantities against the linked Production Issue Component, ensuring proper quantity tracking and preventing unrelated Labour GRN entries. If disabled, Labour GRN can be created without enforcing a link to the Production Issue WO Component.",
                         Required = false
+                    },
+
+                    new ScreenManagement
+                    {
+                        Id = 35,
+                        ScreenName = "Production Return Component",
+                        Display = "Production Log Configuration",
+                        Topic = "Sharadha Production Log Customization",
+                        Description = "Enables Sharadha-specific Production Log functionality, including customized screen layout, shift selection, vat selection, and other production-related fields as per business requirements.",
+                        Required = false
                     }
+
           );
 
 

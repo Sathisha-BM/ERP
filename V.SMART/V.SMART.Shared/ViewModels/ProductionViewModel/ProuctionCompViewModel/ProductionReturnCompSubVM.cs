@@ -79,5 +79,10 @@ namespace V.SMART.Shared.ViewModels.ProductionViewModel.ProuctionCompViewModel
 
         // UI-only fields
         public bool IsEditable { get; set; } = false;
+
+        public TimeOnly? StartTime { get; set; }
+        public TimeOnly? EndTime { get; set; }
+
+        public TimeOnly? PlatedTime { get; set; }
     }
 }

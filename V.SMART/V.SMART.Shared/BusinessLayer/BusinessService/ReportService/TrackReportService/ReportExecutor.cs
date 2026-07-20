@@ -2,7 +2,7 @@
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
-
+using System.Data;
 using System.Linq;
 using System.Threading.Tasks;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService;
@@ -84,5 +84,44 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ReportService.TrackReport
         //            ex);
         //    }
         // }
+
+        public async Task<DataTable> ExecuteDataTableAsync(string procedureName, params SqlParameter[] parameters)
+        {
+            try
+            {
+                var connectionString = _context.Database.GetConnectionString();
+
+                if (string.IsNullOrWhiteSpace(connectionString))
+                {
+                    throw new Exception("Database connection string is null or empty.");
+                }
+
+                await using var connection = new SqlConnection(connectionString);
+
+                await connection.OpenAsync();
+
+                await using var command = connection.CreateCommand();
+
+                command.CommandText = procedureName;
+                command.CommandType = CommandType.StoredProcedure;
+                command.CommandTimeout = 300;
+
+                if (parameters != null && parameters.Length > 0)
+                {
+                    command.Parameters.AddRange(parameters);
+                }
+
+                await using var reader = await command.ExecuteReaderAsync();
+
+                var dt = new DataTable();
+                dt.Load(reader);
+
+                return dt;
+            }
+            catch (Exception ex)
+            {
+                throw new Exception($"Error while executing procedure: {procedureName}", ex);
+            }
+        }
     }
 }

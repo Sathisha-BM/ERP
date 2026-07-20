@@ -87,5 +87,13 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<DebitNoteVM> UpsertDebitNoteAsync(DebitNoteVM invoiceVM, int screenCode, string type);
 
         Task<List<DebitNoteListVM>> GetDebitNoteListAsync(string status);
+
+
+        //Cancel DebitNote
+        Task ValidateCreditNoteBalanceBeforeRevertAsync(DebitNoteSub sub);
+
+        Task<List<DebitNoteSub>> GetCreditSubDetailsByCrIdAsync(int DbId);
+
+        Task UpdatedCancelStatusAndAddOrRevertQty(DebitNoteVM debitNoteVM, int screenCode);
     }
 }

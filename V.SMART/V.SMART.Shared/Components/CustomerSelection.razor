@@ -1,5 +1,6 @@
 ﻿@page "/Customer/Select"
-@page "/Customer/Select/{IsExport:bool}"
+@page "/Customer/Select/{IsExport:bool}/{IsMfgInv:bool}"
+
 
 @using V.SMART.Shared.Pages.Master_Module_pages.Customer_Pages
 @using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel
@@ -88,6 +89,7 @@
     public string? ReturnUrl { get; set; }
 
     [Parameter] public bool IsExport { get; set; }
+    [Parameter] public bool IsMfgInv { get; set; }
 
     private CustomerVM? SelectedCustomer { get; set; }
     private List<CustomerVM> Customers = new();
@@ -118,14 +120,25 @@
     {
         try
         {
-           // Customers = await _commonService.GetAllActiveCustomersAsync();
+            // Customers = await _commonService.GetAllActiveCustomersAsync();IsMfgInv
             if (!IsExport)
+            {
+                if (!IsMfgInv)
+                {
+                    Customers = await _commonService.GetAllActiveCustomersAsync();
+                }
+                else
+                {
+                    Customers = await _commonService.GetAllActiveNonExportCustomersAsync();
+                }
 
-                Customers = await _commonService.GetAllActiveCustomersAsync();
-
+            }
             else
-
+            {
                 Customers = await _commonService.GetExportAllActiveCustomersAsync();
+            }
+
+               
         }
         catch (Exception ex)
         {

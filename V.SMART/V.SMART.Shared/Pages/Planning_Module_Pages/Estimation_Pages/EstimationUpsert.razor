@@ -15,6 +15,7 @@
 @inject NavigationManager _navigationManager
 @inject IJSRuntime _js
 @inject CurrentUserService CurrentUserService
+@inject IItemService itemService
 
 
 @if (isProcessing)
@@ -35,7 +36,7 @@ else
 			Breadcrumbs="@EstimationBreadcrumbs" />
 
 			<div class="card-body bg-light">
-				<EditForm Model="EstimateVM" OnValidSubmit="UpsertEstimate">
+				<EditForm Model="EstimateVM" OnValidSubmit="UpsertEstimate" onkeydown="if (event.key === 'Enter' && event.target.tagName !== 'TEXTAREA') { event.preventDefault(); }">
 					<ObjectGraphDataAnnotationsValidator />
 					<ValidationSummary />
 
@@ -267,7 +268,7 @@ else
 
 														<div class="row g-2 align-items-center">
 															<div class="col-4">
-																<InputNumber @bind-Value="EstimateVM.Qty" class="form-control form-control-sm" />
+																<InputNumber @bind-Value="EstimateVM.Qty" class="form-control form-control-sm" ReadOnly/>
 
 															</div>
 
@@ -332,7 +333,7 @@ else
 
 										<!-- Header -->
 										<div class="card-header bg-success text-white text-center fw-bold py-2">
-											Indirect Heads (Cost)
+											Indirect Heads (Cost O)
 										</div>
 
 										<!-- Body -->
@@ -343,7 +344,7 @@ else
 												<thead class="table-light text-center">
 
 													<tr style="height:42px;">
-														<th style="width:40%;">Other Heds Cost (O)</th>
+														<th style="width:40%;">Other Heads Cost (O)</th>
 														<th style="width:15%;">Percentage</th>
 														<th style="width:25%;">Amount</th>
 														<th style="width:20%;">Unit</th>
@@ -392,6 +393,7 @@ else
 														<td>
 															<InputNumber class="form-control form-control-sm text-end"
 															style="width:110px;"
+															min="0"			
 															@bind-Value="EstimateVM.Marp"
 															@bind-Value:after="async () => await Calculation(EstimateVM)" />
 
@@ -526,362 +528,252 @@ else
 
 										</div>
 									</div>
-									<!-- Raw Material Card -->
+
+
+
+
+									<!-- Physical Properties -->
 									<div class="card shadow-sm border-warning">
 
 										<!-- Header -->
 										<div class="card-header bg-warning text-center fw-bold py-2">
-											Raw Material Details (Cost)
+											Physical Properties (R)
 										</div>
 
-										<!-- Body -->
-										<div class="card-body p-2">
+										<div class="card-body p-0">
 
-											<div class="row g-2">
-
-												<!-- Square Material -->
-												<div class="col-md-6">
-
-													<table class="table table-bordered table-sm align-middle mb-0">
-
-														<thead class="table-warning text-center">
-
-															<tr>
-																<th colspan="2">
-																	Square Material
-																</th>
-															</tr>
-
-														</thead>
-
-														<tbody>
-
-															<tr style="height:40px;">
-																<td class="fw-semibold" style="width:70%;">Width (FS)</td>
-																<td>
-																	<InputText class="form-control form-control-sm text-end"
-																	style="width:110px;"
-																	@bind-Value="EstimateVM.MtlSQR"
-																	@bind-Value:after="async () => await Calculation(EstimateVM)"
-																	readonly="@IsSquareLocked"/>
-
-
-																</td>
-
-
-															</tr>
-
-															<tr style="height:40px;">
-																<td class="fw-semibold">Thickness (FS)</td>
-																<td>
-																	<InputText class="form-control form-control-sm text-end"
-																	style="width:110px;"
-																	@bind-Value="EstimateVM.FnsizeSQR"
-																	@bind-Value:after="async () => await Calculation(EstimateVM)"
-																	readonly="@IsSquareLocked"/>
-
-																</td>
-															</tr>
-
-															<tr style="height:40px;">
-																<td class="fw-semibold">Length (FS)</td>
-																<td>
-																	<InputText class="form-control form-control-sm text-end"
-																	style="width:110px;"
-																	@bind-Value="EstimateVM.finsqrlen"
-																	@bind-Value:after="async () => await Calculation(EstimateVM)"
-																	readonly="@IsSquareLocked"/>
-
-																</td>
-															</tr>
-
-															<tr style="height:40px;">
-																<td class="fw-semibold">Thickness (RM)</td>
-																<td>
-																	<InputNumber class="form-control form-control-sm text-end"
-																	style="width:110px;"
-																	@bind-Value="EstimateVM.RmthSQR"
-																	@bind-Value:after="async () => await Calculation(EstimateVM)"
-																	readonly="@IsSquareLocked"/>
-
-																</td>
-															</tr>
-
-															<tr style="height:40px;">
-																<td class="fw-semibold">Width (RM)</td>
-																<td>
-																	<InputNumber class="form-control form-control-sm text-end"
-																	style="width:110px;"
-																	@bind-Value="EstimateVM.RmwdSQR"
-																	@bind-Value:after="async () => await Calculation(EstimateVM)"
-																	readonly="@IsSquareLocked"/>
-
-
-																</td>
-															</tr>
-
-															<tr style="height:40px;">
-																<td class="fw-semibold">Length (RM)</td>
-																<td>
-																	<InputNumber class="form-control form-control-sm text-end"
-																	style="width:110px;"
-																	@bind-Value="EstimateVM.RmlenSQR"
-																	@bind-Value:after="async () => await Calculation(EstimateVM)"
-																	readonly="@IsSquareLocked"/>
-
-
-																</td>
-															</tr>
-
-															<tr style="height:40px;">
-																<td class="fw-semibold">Density (G/CM³)</td>
-																<td>
-																	<InputNumber class="form-control form-control-sm text-end"
-																	style="width:110px;"
-																	@bind-Value="EstimateVM.DenSQR"
-																	@bind-Value:after="async () => await Calculation(EstimateVM)"
-																	readonly="@IsSquareLocked"/>
-
-																</td>
-															</tr>
-
-															<tr style="height:40px;">
-																<td class="fw-semibold">Weight (Kgs)</td>@* Kg *@
-																<td>
-																	<InputNumber class="form-control form-control-sm text-end"
-																	style="width:110px;"
-																	@bind-Value="EstimateVM.RmkgSQR"
-																	@bind-Value:after="async () => await Calculation(EstimateVM)"
-																	readonly="@IsSquareLocked"/>
-
-
-																</td>
-															</tr>
-
-															<tr style="height:40px;">
-																<td class="fw-semibold">RM Price per Kgs.(Rs.)</td>@* Rate *@
-																<td>
-																	<InputNumber class="form-control form-control-sm text-end"
-																	style="width:110px;"
-																	@bind-Value="EstimateVM.RmrateSQR"
-																	@bind-Value:after="async () => await Calculation(EstimateVM)"
-																	readonly="@IsSquareLocked"/>
-
-
-																</td>
-															</tr>
-
-														</tbody>
-
-														<tfoot>
-															<tr class="table-success fw-bold">
-
-																<td>RM Cost (Rs.)</td>@* Cost *@
-																<td>
-																	<InputNumber class="form-control form-control-sm text-end"
-																	style="width:110px;"
-																	@bind-Value="EstimateVM.RmcostSQR"
-																	@bind-Value:after="async () => await Calculation(EstimateVM)"
-																	readonly="@IsSquareLocked"/>
-
-																</td>
-															</tr>
-
-														</tfoot>
-
-													</table>
-
+											<!-- Shape -->
+											<div class="row g-0 border-bottom">
+												<div class="col-6 bg-light border-end p-2 fw-bold">
+													Shape
 												</div>
-
-												<!-- Round Material -->
-												<div class="col-md-6">
-
-													<table class="table table-bordered table-sm align-middle mb-2">
-
-														<thead class="table-warning text-center">
-
-															<tr>
-																<th colspan="2">
-																	Round Material
-																</th>
-															</tr>
-
-														</thead>
-
-														<tbody>
-
-															<tr style="height:40px;">
-																<td class="fw-semibold" style="width:70%;">Dia (FS)</td>@* Material Round/Finish Len. *@
-																<td>
-																	<InputText class="form-control form-control-sm text-end"
-																	style="width:110px;"
-																	@bind-Value="EstimateVM.MtlRND"
-																	@bind-Value:after="async () => await Calculation(EstimateVM)"
-																	readonly="@IsRoundLocked"/>
-
-
-																</td>
-															</tr>
-
-															<tr style="height:40px;">
-																<td class="fw-semibold">Length (FS)</td>@* //Finish Size/Finish Dia *@
-																<td>
-																	<InputText class="form-control form-control-sm text-end"
-																	style="width:110px;"
-																	@bind-Value="EstimateVM.FnsizeRND"
-																	@bind-Value:after="async () => await Calculation(EstimateVM)"
-																	readonly="@IsRoundLocked"/>
-
-																</td>
-															</tr>
-
-															<tr style="height:40px;">
-																<td class="fw-semibold">Dia (RM)</td>@* //Rawmaterial Dia *@
-																<td>
-																	<InputNumber class="form-control form-control-sm text-end"
-																	style="width:110px;"
-																	@bind-Value="EstimateVM.RmdiaRND"
-																	@bind-Value:after="async () => await Calculation(EstimateVM)"
-																	readonly="@IsRoundLocked"/>
-
-
-																</td>
-															</tr>
-
-															<tr style="height:40px;">
-																<td class="fw-semibold">Length (RM)</td>@* //Rawmaterial Len. *@
-																<td>
-																	<InputNumber class="form-control form-control-sm text-end"
-																	style="width:110px;"
-																	@bind-Value="EstimateVM.RmlenRND"
-																	@bind-Value:after="async () => await Calculation(EstimateVM)"
-																	readonly="@IsRoundLocked"/>
-
-
-																</td>
-															</tr>
-
-															<tr style="height:40px;">
-																<td class="fw-semibold">Density (G/CM3)</td>@* //Density *@
-																<td>
-																	<InputNumber class="form-control form-control-sm text-end"
-																	style="width:110px;"
-																	@bind-Value="EstimateVM.DensityRND"
-																	@bind-Value:after="async () => await Calculation(EstimateVM)"
-																	readonly="@IsRoundLocked"/>
-
-
-																</td>
-															</tr>
-
-															<tr style="height:40px;">
-																<td class="fw-semibold">Weight (Kgs)</td>@* //Rawmaterial  Kg. *@
-																<td>
-																	<InputNumber class="form-control form-control-sm text-end"
-																	style="width:110px;"
-																	@bind-Value="EstimateVM.RmkgRND"
-																	@bind-Value:after="async () => await Calculation(EstimateVM)"
-																	readonly="@IsRoundLocked"/>
-
-
-																</td>
-															</tr>
-
-															<tr style="height:40px;">
-																<td class="fw-semibold">RM Price per Kgs.(Rs.)</td>@* //Rawmaterial Rate *@
-																<td>
-																	<InputNumber class="form-control form-control-sm text-end"
-																	style="width:110px;"
-																	@bind-Value="EstimateVM.RmrateRND"
-																	@bind-Value:after="async () => await Calculation(EstimateVM)"
-																	readonly="@IsRoundLocked"/>
-
-																</td>
-															</tr>
-														</tbody>
-
-														<tfoot>
-
-															<tr class="table-success fw-bold">
-
-																<td>RM Cost (Rs.)</td>@* ////RawMaterial Cost *@
-
-																<td>
-																	<InputNumber class="form-control form-control-sm text-end"
-																	style="width:110px;"
-																	@bind-Value="EstimateVM.RmcostRND"
-																	@bind-Value:after="async () => await Calculation(EstimateVM)"
-																	readonly="@IsRoundLocked"/>
-
-
-																</td>
-
-															</tr>
-
-														</tfoot>
-
-													</table>
-
-													<!-- Casting -->
-
-													<table class="table table-bordered table-sm align-middle mb-0 g-3">
-
-														<thead class="table-warning text-center">
-
-															<tr>
-																<th colspan="2">
-																	Casting Material
-																</th>
-															</tr>
-
-														</thead>
-
-														<tbody>
-
-															<tr style="height:40px;">
-
-																<td class="fw-semibold" style="width:70%;">Casting Weight (Kgs)</td>@* //Costing wt. *@
-																<td>
-																	<InputNumber class="form-control form-control-sm text-end"
-																	style="width:110px;"
-																	@bind-Value="EstimateVM.Castwt"
-																	@bind-Value:after="async () => await Calculation(EstimateVM)"
-																	readonly="@IsCastingLocked"/>
-
-																</td>
-
-															</tr>
-
-														</tbody>
-
-														<tfoot>
-
-															<tr class="table-success fw-bold">
-
-																<td>Casting Price (Rs.)</td>@* //Costing Amount. *@
-
-																<td>
-																	<InputNumber class="form-control form-control-sm text-end"
-																	style="width:110px;"
-																	@bind-Value="EstimateVM.CastAmt"
-																	@bind-Value:after="async () => await Calculation(EstimateVM)"
-																	readonly="@IsCastingLocked"/>
-
-
-																</td>
-
-															</tr>
-
-														</tfoot>
-
-													</table>
-
+												<div class="col-6 p-1">
+													<select class="form-select form-select-sm"
+													@bind="EstimateVM.Shape" @bind:after="OnShapeChanged">
+														<option value="">-- Select Shape --</option>
+														<option value="Rectangle Plate">Rectangle Plate</option>
+														<option value="Square Plate">Square Plate</option>
+														<option value="Round Tube">Round Tube</option>
+														<option value="Square Tube">Square Tube</option>
+														<option value="Rectangle Tube">Rectangle Tube</option>
+														<option value="U or C Channel">U or C Channel</option>
+														<option value="I or H Channel">I or H Channel</option>
+														<option value="L Angle">L Angle</option>
+														<option value="Hexagonal Plate">Hexagonal Plate</option>
+														<option value="Round">Round</option>
+														<option value="Sheet">Sheet</option>
+														<option value="Octagonal">Octagonal</option>
+														<option value="Ring">Ring</option>
+														<option value="Casting">Casting</option>
+													</select>
 												</div>
-
 											</div>
 
+
+											@if (!string.IsNullOrWhiteSpace(EstimateVM.Shape))
+											{
+												<!-- DENSITY -->
+												@if (CommonShapes.Contains(EstimateVM.Shape))
+												{
+													<!-- Density -->
+													<div class="row g-0 border-bottom">
+														<div class="col-6 bg-light border-end p-2 fw-bold">
+															Density (g/cm³)
+														</div>
+														<div class="col-6 p-1">
+															<InputNumber class="form-control form-control-sm"
+															@bind-Value="EstimateVM.Density"
+															@bind-Value:after="async()=>await Calculation(EstimateVM)" />
+														</div>
+													</div>
+												}
+												@if (CommonShapes.Contains(EstimateVM.Shape))
+												{
+													<!-- Length -->
+													<div class="row g-0 border-bottom">
+														<div class="col-6 bg-light border-end p-2 fw-bold">
+															Length
+														</div>
+														<div class="col-6 p-1">
+															<InputNumber class="form-control form-control-sm"
+															@bind-Value="EstimateVM.Length"
+															@bind-Value:after="async()=>await Calculation(EstimateVM)" />
+														</div>
+													</div>
+												}
+												<!-- Width -->
+												@if (new[] { "Rectangle Plate", "Square Plate", "Square Tube", "Rectangle Tube", "U or C Channel", "I or H Channel", "L Angle", "Sheet" }.Contains(EstimateVM.Shape))
+												{
+
+													<div class="row g-0 border-bottom">
+														<div class="col-6 bg-light border-end p-2 fw-bold">
+															Width
+														</div>
+														<div class="col-6 p-1">
+															<InputNumber class="form-control form-control-sm"
+															@bind-Value="EstimateVM.Width"
+															@bind-Value:after="async()=>await Calculation(EstimateVM)" />
+														</div>
+													</div>
+												}
+												<!-- Thickness -->
+												@if (new[] { "Rectangle Plate", "U or C Channel", "I or H Channel", "L Angle", "Sheet" }.Contains(EstimateVM.Shape))
+												{
+
+													<div class="row g-0 border-bottom">
+														<div class="col-6 bg-light border-end p-2 fw-bold">
+															Thickness
+														</div>
+														<div class="col-6 p-1">
+															<InputNumber class="form-control form-control-sm"
+															@bind-Value="EstimateVM.Thickness"
+															@bind-Value:after="async()=>await Calculation(EstimateVM)" />
+														</div>
+													</div>
+												}
+												<!-- Wall Thickness -->
+												@if (new[] { "Round Tube", "Square Tube", "U or C Channel", "I or H Channel", "L Angle", "Rectangle Tube" }.Contains(EstimateVM.Shape))
+												{
+
+													<div class="row g-0 border-bottom">
+														<div class="col-6 bg-light border-end p-2 fw-bold">
+															Wall Thickness
+														</div>
+														<div class="col-6 p-1">
+															<InputNumber class="form-control form-control-sm"
+															@bind-Value="EstimateVM.WallThickness"
+															@bind-Value:after="async()=>await Calculation(EstimateVM)" />
+														</div>
+													</div>
+												}
+												<!-- Outer Dia -->
+												@if (new[] { "Round Tube", "Hexagonal Plate", "Round", "Octagonal", "Ring" }.Contains(EstimateVM.Shape))
+												{
+
+													<div class="row g-0 border-bottom">
+														<div class="col-6 bg-light border-end p-2 fw-bold">
+															Outer Dia
+														</div>
+														<div class="col-6 p-1">
+															<InputNumber class="form-control form-control-sm"
+															@bind-Value="EstimateVM.OuterDia"
+															@bind-Value:after="async()=>await Calculation(EstimateVM)" />
+														</div>
+													</div>
+												}
+												<!-- Inner Dia -->
+												@if (EstimateVM.Shape == "Ring")
+												{
+
+													<div class="row g-0 border-bottom">
+														<div class="col-6 bg-light border-end p-2 fw-bold">
+															Inner Dia
+														</div>
+														<div class="col-6 p-1">
+															<InputNumber class="form-control form-control-sm"
+															@bind-Value="EstimateVM.InnerDia"
+															@bind-Value:after="async()=>await Calculation(EstimateVM)" />
+														</div>
+													</div>
+												}
+												<!-- Height -->
+												@if (EstimateVM.Shape == "Rectangle Tube")
+												{
+
+													<div class="row g-0 border-bottom">
+														<div class="col-6 bg-light border-end p-2 fw-bold">
+															Height
+														</div>
+														<div class="col-6 p-1">
+															<InputNumber class="form-control form-control-sm"
+															@bind-Value="EstimateVM.Height"
+															@bind-Value:after="async()=>await Calculation(EstimateVM)" />
+														</div>
+													</div>
+												}
+												<!-- Weight -->
+												@if (CommonShapes.Contains(EstimateVM.Shape) && EstimateVM.Shape != "Casting")
+												{
+
+													<div class="row g-0">
+														<div class="col-6 bg-light border-end p-2 fw-bold">
+															Weight
+														</div>
+														<div class="col-6 p-1">
+															<InputNumber class="form-control form-control-sm"
+															@bind-Value="EstimateVM.Weight"
+															@bind-Value:after="async()=>await Calculation(EstimateVM)" />
+														</div>
+													</div>
+												}
+												<!-- Rm Price -->
+												@if (CommonShapes.Contains(EstimateVM.Shape) && EstimateVM.Shape != "Casting")
+												{
+													<div class="row g-0 border-bottom">
+														<div class="col-6 bg-light border-end p-2 fw-bold">
+															Rm Price
+														</div>
+														<div class="col-6 p-1">
+															<InputNumber class="form-control form-control-sm"
+															@bind-Value="EstimateVM.RmPrice"
+															@bind-Value:after="async()=>await Calculation(EstimateVM)" />
+														</div>
+													</div>
+												}
+
+
+												<!-- RmTotalPrice -->
+												@if (CommonShapes.Contains(EstimateVM.Shape) && EstimateVM.Shape != "Casting")
+												{
+													<div class="row g-0 border-bottom">
+														<div class="col-6 bg-light border-end p-2 fw-bold">
+															RmTotalPrice
+														</div>
+														<div class="col-6 p-1">
+															<InputNumber class="form-control form-control-sm"
+																		 @bind-Value="EstimateVM.RmTotAmount"
+																		 @bind-Value:after="async()=>await Calculation(EstimateVM)" />
+														</div>
+													</div>
+												}
+
+												<!-- Castingweight -->
+												@if (EstimateVM.Shape == "Casting")
+												{
+													<div class="row g-0 border-bottom">
+														<div class="col-6 bg-light border-end p-2 fw-bold">
+															Castingweight
+														</div>
+														<div class="col-6 p-1">
+															<InputNumber class="form-control form-control-sm"
+																		 @bind-Value="EstimateVM.Castwt"
+																		 @bind-Value:after="async()=>await Calculation(EstimateVM)" />
+														</div>
+													</div>
+												}
+
+												@if (EstimateVM.Shape == "Casting")
+												{
+													<!-- CastingAmount -->
+													<div class="row g-0 border-bottom">
+														<div class="col-6 bg-light border-end p-2 fw-bold">
+															CastingAmount
+														</div>
+														<div class="col-6 p-1">
+															<InputNumber class="form-control form-control-sm"
+															@bind-Value="EstimateVM.CastAmt"
+															@bind-Value:after="async()=>await Calculation(EstimateVM)" />
+														</div>
+													</div>
+												}
+												
+												
+											}
 										</div>
+
 									</div>
+
+									<!-- Old Design -->
 
 								</div>
 
@@ -897,7 +789,7 @@ else
 
 										<!-- Header -->
 										<div class="card-header bg-primary text-white text-center fw-bold py-2">
-											Component Process (Cost)
+											Component Process (Cost P)
 										</div>
 
 										<!-- Body -->
@@ -910,25 +802,26 @@ else
 													<tr style="height:42px;">
 														<th style="width:40%;">Process</th>
 														<th style="width:20%;">Hrly Rate</th>
-														<th style="width:20%;">Cycle Time</th>
+														<th style="width:20%;">Cycle Time(Min.)</th>
 														<th style="width:20%;">Amount</th>
 													</tr>
 
 												</thead>
 
 												<tbody>
-
-													@if (EstimateVM.EstimateSubVM != null && EstimateVM.EstimateSubVM.Any())
+													
+													@if (!processnotfound)
 													{
 														@foreach (var process in EstimateVM.EstimateSubVM)
 														{
 															<tr>
-																<td style="display:none">@process.ProcessId</td>
 
+																<td style="display:none">@process.ProcessId</td>
 																<td>@process.ProcessName</td>
 
-																<td class="text-end">@process.HrlyRate</td>
-
+																<InputNumber TValue="decimal?"
+																class="form-control form-control-sm text-end"
+																@bind-Value="process.HrlyRate" />
 																<td>
 
 																	<input type="number"
@@ -938,30 +831,83 @@ else
 
 
 																</td>
-																<td>
-																	@(process.Amount ?? 0)
-																</td>
-
-
+																<InputNumber TValue="decimal?"
+																class="form-control form-control-sm text-end"
+																@bind-Value="process.Amount" />
 															</tr>
 														}
 													}
 													else
 													{
-														<tr>
-															<td colspan="5" class="text-center">
-																No Process Found
-															</td>
-														</tr>
+														@foreach (var sub in EstimateVM.EstimateSubVM)
+														{
+															<tr style="height:40px;">
+																<td class="align-middle p-1">
+																	@if (sub.ProcessId.HasValue && !string.IsNullOrWhiteSpace(sub.ProcessName))
+																	{
+																		<input type="text"
+																		class="form-control form-control-sm"
+																		value="@sub.ProcessName"
+																		readonly />
+
+																		<input type="hidden" @bind="sub.ProcessId" />
+																	}
+																	else
+																	{
+																		<select class="form-select form-select-sm" @bind="sub.ProcessId" @bind:after="() => OnProcessChanged(sub)">
+
+
+																			<option value="">--- Select Process ---</option>
+																			@foreach (var process in _process)
+																			{
+																				<option value="@process.ProcessId">@process.ProcessName</option>
+																			}
+																		</select>
+																	}
+																</td>
+
+																<td class="align-middle p-1">
+																	<input type="number" class="form-control form-control-sm text-end"
+																	@bind="sub.HrlyRate" />
+																</td>
+
+																<td class="align-middle p-1">
+																	<input type="number"
+																	class="form-control form-control-sm"
+																	@bind="sub.Hrs"
+																	@oninput="@(e => OnHoursInput(sub, e))" />
+
+
+																</td>
+																<td>
+																	<input type="number"
+																	class="form-control form-control-sm"
+																	@bind="sub.Amount"
+																	@oninput="e => OnAmountInput(sub, e)" /> 
+																</td>
+
+																@* Actions *@
+															</tr>
+														}
 													}
 												</tbody>
 
 												<tfoot>
 
 													<tr class="table-primary fw-bold">
-														<td colspan="3" class="text-end">Total Cost (P)</td>@* //Conversion Cost or processCost *@
+														<td colspan="3" class="text-end">
+															@if (processnotfound)
+															{
+																<button type="button" class="btn btn-sm" style="background-color:#198754;color:white;"@onclick="AddRow">
+																	<i class="bi bi-plus-circle me-1"></i> Add Row
+																</button>
+															}
+
+															Total Cost (P)
+														</td>@* //Conversion Cost or processCost *@
 														<td>
-															<InputNumber class="form-control form-control-sm text-end" @bind-Value="EstimateVM.Conv" />
+															<InputNumber class="form-control form-control-sm text-end" @bind-Value="EstimateVM.Conv" @oninput="e => OnConvChanged(e)" readOnly />
+
 														</td>
 
 													</tr>
@@ -990,9 +936,6 @@ else
 							</div>
 						</div>
 					</div>
-
-
-
 					@* <br />
 					<br /> *@
 
@@ -1040,6 +983,9 @@ else
 	[Parameter] public int? EstiamateId { get; set; }//EstiamateId
 	[Parameter] public int? CustId { get; set; }
 
+	private ItemVM ItemShapes { get; set; } = new ItemVM();
+	public bool IsProcessFlowExists { get; set; }
+
 	private int DecimalPlaces { get; set; } = 2;
 
 	private bool IsSomeItemsTransMade { get; set; }
@@ -1049,25 +995,26 @@ else
 
 	private EstimateVM EstimateVM { get; set; } = new();
 
-	//private List<EstimateSubVM> ProcessList = new();
-	// private List<EstimateSubVM> EstimateSubList = new();
-	// private List<EstimateSubVM> GetItemProcessList = new();
+	
 	private List<CostCenterVM> CostCenterVMs = new List<CostCenterVM>();
 
 	private List<ContactPerson> contactPersons = new();
 	private List<ItemVM> Items = new();
 	private List<Process> ProcessList = new();
+	private IEnumerable<Process> _process = new List<Process>();
+	
 
 	private CustomerVM? SelectedCustomer;
 	private string selectedtype { get; set; } = "Manufacturing";
 	private ItemVM? SelectedItem;
 	private decimal ConversionCost = 0;
+	private int _calcRequestId = 0;
 
 	private bool IsSquareLocked =>
-	!string.IsNullOrWhiteSpace(EstimateVM.MtlRND) || EstimateVM.Castwt.HasValue;//Square Material
+	!string.IsNullOrWhiteSpace(EstimateVM.MtlRND) || (EstimateVM.Castwt.HasValue && EstimateVM.Castwt.Value != 0);//Square Material
 
 	private bool IsRoundLocked =>
-		!string.IsNullOrWhiteSpace(EstimateVM.MtlSQR) || EstimateVM.Castwt.HasValue;//Round Material
+		!string.IsNullOrWhiteSpace(EstimateVM.MtlSQR) || (EstimateVM.Castwt.HasValue && EstimateVM.Castwt.Value != 0);//Round Material
 
 	private bool IsCastingLocked =>
 		!string.IsNullOrWhiteSpace(EstimateVM.MtlSQR) || !string.IsNullOrWhiteSpace(EstimateVM.MtlRND);//Casting Material
@@ -1077,9 +1024,15 @@ else
 		new PageHeader.BreadcrumbItem { Text = "Planning" },
 		new PageHeader.BreadcrumbItem { Text = "Estimation", IsLast = true }
 	};
+	private decimal HrlyRate;
 
 	private int? EnquiryId { get; set; }
 	private List<ItemVM> ItemList{ get; set; }
+	private bool processnotfound { get; set; } = false;
+
+	///
+
+
 	protected override async Task OnInitializedAsync()
 	{
 		try
@@ -1158,10 +1111,10 @@ else
 			if(SelectedItem != null)
 				await OnItemChanged(SelectedItem);
 
-			foreach (var sub in EstimateVM.EstimateSubVM.Where(x => x.EstiamateId == EstimateId))
-			{
-				sub.Amount = sub.Hrs * sub.HrlyRate;
-			}
+			// foreach (var sub in EstimateVM.EstimateSubVM.Where(x => x.EstiamateId == EstimateId))
+			// {
+			// 	sub.Amount = sub.Hrs * sub.HrlyRate;
+			// }
 		}
 		catch (Exception ex)
 		{
@@ -1198,6 +1151,7 @@ else
 									? no?.ToString()
 									: null
 							})
+						.DistinctBy(x => x.EnquiryNo)
 						.ToList();
 			contactPersons = await _EstimateServiecs.GetContactPersonsAsync(customer.CustId);
 
@@ -1322,7 +1276,15 @@ else
 
 			EstimateVM.EstimateSubVM = await _EstimateServiecs.GetItemProcessList(item.ItemId, EstiamateId ?? 0);
 
-			ItemDetails(EstimateVM.ItemId.Value);
+			//New Line Added
+			EstimateVM.Conv = EstimateVM.EstimateSubVM.Sum(x => x.Amount ?? 0m);
+
+			await Calculation(EstimateVM);
+
+			processnotfound = EstimateVM.EstimateSubVM == null || !EstimateVM.EstimateSubVM.Any();
+			await ItemDetails(EstimateVM.ItemId.Value);
+
+
 
 			StateHasChanged();
 		}
@@ -1335,20 +1297,113 @@ else
 	{
 		try
 		{
-			//EstimateVM.EstimateSubVM = await _EstimateServiecs.GetItemProcessList(itemId);
+			
+			var list = await _EstimateServiecs.GetItemDetails(itemId);
+			//EstimateVM = list.FirstOrDefault() ?? new EstimateVM();
+
+			var item = list.FirstOrDefault();
+			if (item != null)
+			{
+
+				EstimateVM.Shape = item.Shape;
+				EstimateVM.Density = item.Density;
+				EstimateVM.Length = item.Length;
+				EstimateVM.Width = item.Width;
+				EstimateVM.Height = item.Height;
+				EstimateVM.Thickness = item.Thickness;
+				EstimateVM.WallThickness = item.WallThickness;
+				EstimateVM.OuterDia = item.OuterDia;
+				EstimateVM.InnerDia = item.InnerDia;
+				EstimateVM.Weight = item.Weight;
+
+				//Indirect Heads
+				EstimateVM.Overp = item.Overp;
+				EstimateVM.Over = item.Over;
+				EstimateVM.Marp = item.Marp;
+				EstimateVM.Mar = item.Mar;
+				EstimateVM.Riskp = item.Riskp;
+				EstimateVM.Risk = item.Risk;
+				EstimateVM.Packingper = item.Packingper;
+				EstimateVM.Packing = item.Packing;
+				EstimateVM.Logesticper = item.Logesticper;
+			}
+			
+			RawMaterialCalculation(EstimateVM);
+			bool processFlowExists = await _EstimateServiecs.IsProcessFlowExists(itemId);
+
+			if (!processFlowExists)
+			{
+				processnotfound = true;
+			}
+
+
+
 		}
 		catch (Exception ex)
 		{
-			
+
 			Console.WriteLine(ex.Message);
 		}
 	}
-	private void OnHoursInput(EstimateSubVM row, ChangeEventArgs e)
+	private async Task OnHoursInput(EstimateSubVM row, ChangeEventArgs e)
 	{
 		if (decimal.TryParse(e.Value?.ToString(), out decimal hrs))
 		{
+			ProcessCalucalate(row, hrs);
+		}
+		StateHasChanged();
+		
+	}
+
+	private async Task ProcessCalucalate(EstimateSubVM row, decimal hrs)
+	{
+		try
+		{
 			row.Hrs = hrs;
-			row.Amount = hrs * (row.HrlyRate ?? 0);
+			row.Amount = Math.Round((hrs / 60) * (row.HrlyRate ?? 0),3);
+			//row.Amount = hrs * (row.HrlyRate ?? 0);
+
+			// Calculate total conversion cost
+			ConversionCost = EstimateVM.EstimateSubVM.Sum(i => i.Amount ?? 0);
+			EstimateVM.Conv = ConversionCost;
+
+			await Calculation(EstimateVM);
+
+			StateHasChanged();
+		}
+		catch (Exception ex)
+		{
+
+			await LoggingService.LogDeveloperError(ex, "UpsertEstimation failed.");
+			await _js.ToastrError("Error saving Estimation.");
+		}
+	}
+	private void OnAmountInput(EstimateSubVM row, ChangeEventArgs e)
+	{
+		if (decimal.TryParse(e.Value?.ToString(), out var amount))
+			row.Amount = amount;
+
+		EstimateVM.Conv = EstimateVM.EstimateSubVM.Sum(x => x.Amount ?? 0m);
+		RawMaterialCalculation(EstimateVM);
+
+	}
+	private async Task OnConvChanged(ChangeEventArgs e)
+	{
+		if (decimal.TryParse(e.Value?.ToString(), out decimal Conv))
+		{
+			EstimateVM.Conv = Conv;
+			RawMaterialCalculation(EstimateVM);
+			StateHasChanged();
+		}
+
+
+	}
+
+
+	private void OnHoursChanged(ChangeEventArgs e)
+	{
+		if (decimal.TryParse(e.Value?.ToString(), out decimal hrs))
+		{
 
 			// Calculate total conversion cost
 			ConversionCost = EstimateVM.EstimateSubVM.Sum(i => i.Amount ?? 0);
@@ -1357,12 +1412,74 @@ else
 			StateHasChanged();
 		}
 	}
+
+
 	private async Task Calculation(EstimateVM VM)
+	{
+
+		RawMaterialCalculation(VM);
+	}
+	private async Task RawMaterialCalculation(EstimateVM VM)
 	{
 		try
 		{
-			EstimateVM = await _EstimateServiecs.Calculate(EstimateVM);
-			StateHasChanged();
+			//EstimateVM = await _EstimateServiecs.Calculate(EstimateVM);
+			//var result = await _EstimateServiecs.Calculate(EstimateVM);
+			var result = await _EstimateServiecs.Calculate(VM);
+
+			if (result != null)
+			{
+				//Indirect Heads
+				VM.Overp = result.Overp;
+				VM.Over = result.Over;
+
+				VM.Marp = result.Marp;
+				VM.Mar = result.Mar;
+
+				VM.Riskp = result.Riskp;
+				VM.Risk = result.Risk;
+
+				VM.Packingper = result.Packingper;
+				VM.Packing = result.Packing;
+
+				VM.Logesticper = result.Logesticper;
+				VM.Logestic = result.Logestic;
+
+				//Suare Ram
+				// VM.MtlSQR = result.MtlSQR;
+				// VM.FnsizeSQR = result.FnsizeSQR;
+				// VM.finsqrlen = result.finsqrlen;
+				VM.RmthSQR = result.RmthSQR;
+				VM.RmwdSQR = result.RmwdSQR;
+				VM.RmlenSQR = result.RmlenSQR;
+				VM.DenSQR = result.DenSQR;
+				VM.RmkgSQR = result.RmkgSQR;
+				VM.RmrateSQR = result.RmrateSQR;
+				VM.RmcostSQR = result.RmcostSQR;
+
+				//ROUND
+				// VM.MtlRND = result.MtlRND;
+				// VM.FnsizeRND = result.FnsizeRND;
+				VM.RmdiaRND = result.RmdiaRND;
+				VM.RmlenRND = result.RmlenRND;
+				VM.DensityRND = result.DensityRND;
+				VM.RmkgRND = result.RmkgRND;
+				VM.RmrateRND = result.RmrateRND;
+				VM.RmcostRND = result.RmcostRND;
+
+				//
+				// VM.Castwt = result.Castwt;
+				VM.CastAmt = result.CastAmt;
+				//VM.CutSize = result.CutSize;
+				//
+				VM.Conv = result.Conv;
+				VM.totalRmcost = result.totalRmcost;
+				VM.Totalcost = result.Totalcost;
+				VM.Grand = result.Grand;
+
+
+			}
+			await InvokeAsync(StateHasChanged);
 		}
 		catch (Exception ex)
 		{
@@ -1421,32 +1538,42 @@ else
 	private async Task OnItemCodeChanged(ChangeEventArgs e)
 	{
 		EstimateVM.ItemId = int.Parse(e.Value?.ToString() ?? "0");
+		//_process = await _EstimateServiecs.GetItemProcessList(EstimateVM.ItemId ?? 0, EstiamateId ?? 0);
+
 		EstimateVM.EstimateSubVM = await _EstimateServiecs.GetItemProcessList(EstimateVM.ItemId??0, EstiamateId ?? 0);
+		processnotfound = EstimateVM.EstimateSubVM == null || !EstimateVM.EstimateSubVM.Any();
 		EstimateVM.RefEnqSubId = await _EstimateServiecs.GetEnqSubId(EnquiryId??0, EstimateVM.ItemId??0);
-		
 
 		var item = ItemList.FirstOrDefault(x => x.ItemId == EstimateVM.ItemId);
 		EstimateVM.ItemName = item?.ItemName;
 
-		// var details = await _EstimateServiecs.GetEnqSubId(EnquiryId ?? 0, EstimateVM.ItemId ?? 0);
-		// EstimateVM.RefEnqSubId = details.EnquirySubId;
-		// EstimateVM.Qty = details.Qty;
+		await  ItemDetails(EstimateVM.ItemId.Value);
 
+		foreach (var row in EstimateVM.EstimateSubVM)
+		{
+			ProcessCalucalate(row, row.Hrs??0);
+		}
+
+
+
+		//
 	}
-	private void OnManualChanged()
+	private async Task  OnManualChanged()
 	{
 		var estimateNo = EstimateVM.EstiamateNo;
 		var suffix = EstimateVM.Suffix;
 		var IsmanualEsti = EstimateVM.IsManualEstimate;
+		var customer = await _EstimateServiecs.GetCustomerByIdAsync(EstimateVM.CustId??0);
 
 		if (!EstimateVM.IsManualEstimate)
 		{
 			EstimateVM = new EstimateVM
 			{
 					IsManualEstimate = IsmanualEsti,
+
 					EstiamateNo = estimateNo,
 					Suffix = suffix,
-					EstimateDate = DateTime.Now, // preserve desired defaults
+					EstimateDate = DateTime.Now, 
 					Qty = 1,
 					TypeofWork = "Manufacturing",
 					EstimateSubVM = new List<EstimateSubVM>()
@@ -1454,40 +1581,89 @@ else
 		}
 		else
 		{
+			
 			EstimateVM = new EstimateVM
 			{
 				    IsManualEstimate = IsmanualEsti,
 					EstiamateNo = estimateNo,
 					Suffix = suffix,
-					EstimateDate = DateTime.Now, // preserve desired defaults
+					EstimateDate = DateTime.Now,
 					Qty = 1,
 					TypeofWork = "Manufacturing",
+					
 					EstimateSubVM = new List<EstimateSubVM>()
+						
 			};
-		}
-	}
+			if (customer == null)
+			{
+				EstimateVM.CustId = 0;
+				EstimateVM.Custname = string.Empty;
 
-	private async Task AddRow()
-	{
-		try
-		{
-			// if (!await ValidateLastRowAsync()) return;
+				await  ApplyCustomerSelectionAsync(new CustomerVM());
+				return;
+			}
 
-			// MfgPoVMs.MfgPOSubVMs.Add(new MfgPoSubVM
-			// 	{
-			// 		PoId = MfgPoVMs.PoId,
-			// 		IsEditable = true
-			// 	});
+			EstimateVM.CustId = customer.CustId;
+			EstimateVM.Custname = customer.CustName;
 
-			// await ResetSlno();
+			await  ApplyCustomerSelectionAsync(customer);
 			StateHasChanged();
 		}
-		catch (Exception ex)
+	}
+	private async Task AddRow()
+	{
+		_process = await itemService.GetAllProcessAsync();
+		processnotfound = true;
+		EstimateVM.EstimateSubVM.Add(new EstimateSubVM
+			{
+				ProcessId = 0,
+				HrlyRate = 0,
+				Amount = 0
+			});
+
+		//StateHasChanged();
+	}
+
+	private async Task OnProcessChanged(EstimateSubVM sub)////ChangeEventArgs e
+	{
+		if (sub.ProcessId.HasValue)
 		{
-			await _js.ToastrError("Error adding new row.");
-			await LoggingService.LogDeveloperError(ex, "AddRow failed.");
+			int selectedProcessId = sub.ProcessId.Value;
+
+			sub.HrlyRate = await _EstimateServiecs.ProcessRate(selectedProcessId);
 		}
 	}
+	private async Task OnRmthSqrChanged(decimal? value)
+	{
+		EstimateVM.RmthSQR = value;
+		await Calculation(EstimateVM);
+	}
+
+	//15-07-2026
+	private static readonly string[] CommonShapes = new[]
+	{
+				"Rectangle Plate", "Square Plate", "Round Tube", "Square Tube", "U or C Channel",
+				"L Angle", "Hexagonal Plate", "Round", "Sheet", "Octagonal", "Rectangle Tube",
+				"Ring", "I or H Channel"
+    };
+	private void OnShapeChanged()
+	{
+		EstimateVM.Density = 0;
+		EstimateVM.Length = 0;
+		EstimateVM.Width = 0;
+		EstimateVM.Height = 0;
+		EstimateVM.Thickness = 0;
+		EstimateVM.WallThickness = 0;
+		EstimateVM.OuterDia = 0;
+		EstimateVM.InnerDia = 0;
+
+		EstimateVM.Weight = 0;
+		EstimateVM.RmPrice = 0;
+		EstimateVM.RmTotAmount = 0;
+		EstimateVM.Castwt = 0;
+		EstimateVM.CastAmt = 0;
+	}
 	
+
 
 }

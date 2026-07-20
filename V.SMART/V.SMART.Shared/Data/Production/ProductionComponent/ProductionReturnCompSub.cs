@@ -87,6 +87,10 @@ namespace V.SMART.Shared.Data.Production.ProductionComponent
         [ForeignKey(nameof(InspectId))]
         public virtual IncomingInspection? IncomingInspection { get; set; }
 
+        public TimeOnly? StartTime { get; set; }
 
+        public TimeOnly? EndTime { get; set; }
+
+        public TimeOnly? PlatedTime { get; set; }
     }
 }

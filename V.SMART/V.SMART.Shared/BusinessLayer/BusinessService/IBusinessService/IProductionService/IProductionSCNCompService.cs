@@ -9,6 +9,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using V.SMART.Shared.ViewModels.ReportViewModel.ProdCompStatusVM;
+using V.SMART.Shared.Data.Master.HumanResourceMaster_Module.V.SMART.Shared.Data.Master.HumanResourceMaster_Module;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProductionService
 {
@@ -61,5 +62,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProduct
                    decimal oldAccQty, decimal oldRejQty, decimal oldRewQty,
                    decimal newAccQty, decimal newRejQty, decimal newRewQty,
                    string context);
+
+
+        Task<List<Staff>> GetAllStaffAsync();
+
+        Task<bool> IsProductionLogAsync();
     }
 }

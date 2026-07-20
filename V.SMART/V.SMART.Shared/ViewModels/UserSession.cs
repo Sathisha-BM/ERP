@@ -9,6 +9,7 @@ namespace V.SMART.Shared.ViewModels
     public class UserSession
     {
         public string UserName { get; set; }
+        public int UserId { get; set; }
         public string DatabaseName { get; set; }
         public string HostName { get; set; }
     }

@@ -2,6 +2,7 @@
 @page "/creditNote/create/{CustId:int}"
 @page "/creditNote/update/{CrId:int}"
 @using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IEInvoiceAPI
+@using V.SMART.Shared.Services.ReportViewer
 @using V.SMART.Shared.ViewModels.MasterViewModel.AccountsViewModel
 @using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.CreditNote_VM
 @using MudBlazor
@@ -14,6 +15,7 @@
 @inject IEinvoiceDatabaseService _einvoiceService
 
 @inject ICreditNoteService _creditNoteService
+@inject ReportService reportService
 
 <BsModal OnModalConfirmation="HandleModalConfirmation"
          Title="@ModalTitle"
@@ -65,6 +67,12 @@ else
 {
     <div class="container-fluid px-2 px-md-5 mt-4">
         <div class="card shadow-sm border-1">
+
+             <!-- Cancelled Watermark -->
+            @if ((CreditNoteVMs?.Cancel ?? false))
+            {
+                <div class="cancelWatermark">CANCELLED</div>
+            }
 
             <PageHeader TitleText="@(CreditNoteVMs.CrId > 0 ? "Update Credit Note" : "Create Credit Note")"
                         TitleIcon="bi bi-tag"
@@ -302,6 +310,26 @@ else
                             <div class="card h-100 shadow-sm">
                                  <div class="card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
                                     <span class="fw-bold fs-6">Credit Note Details</span>
+
+                                    @if (CreditNoteVMs.CrId > 0  && (CanCreate || CanEdit) )
+                                    {
+                                        <button type="button"
+                                                class="btn btn-sm rounded-3 @(CreditNoteVMs.Cancel ? "btn-success" : "btn-danger")"
+                                                 @onclick="Cancel">
+
+                                            @if (!CreditNoteVMs.Cancel)
+                                            {
+                                                <i class="bi bi-x-circle me-1"></i> <span>Cancel</span>
+                                            }
+                                            else
+                                            {
+                                                <i class="bi bi-arrow-counterclockwise me-1"></i> <span>Revert</span>
+                                            }
+                                        </button>
+
+                                    }
+
+
                                 </div>
                                 <div class="card-body">
 
@@ -1254,7 +1282,7 @@ else
                         }
                         
 
-                        @if(CreditNoteVMs.CrId>0 && string.IsNullOrEmpty(CreditNoteVMs.ACKNO) && string.IsNullOrEmpty(CreditNoteVMs.IRNNo))
+                        @if(CreditNoteVMs.CrId>0 && string.IsNullOrEmpty(CreditNoteVMs.ACKNO) && string.IsNullOrEmpty(CreditNoteVMs.IRNNo) && !CreditNoteVMs.Cancel)
                         {
                             <div class="col-4 col-md-3 mt-3">
                             <button type="button" class="btn  btn-success w-100 rounded-3 rounded-3" @onclick='() => ConfirmEinvoice()'>
@@ -1267,6 +1295,15 @@ else
                         <div class="col-6 col-md-3 mt-3">
                             <SmartBackButton Url="@($"/creditNoteList?currentPage={currentPage}")" />
                         </div>
+
+                        @if (CanCreate || CanEdit && CrId > 0)
+                        {
+                            <div class="col-12 col-md-3">
+                                <button type="button" class="btn btn-info w-100 h-100" @onclick="GenerateAndOpenPdf">
+                                    <i class="bi bi-printer me-1"></i>Print
+                                </button>
+                            </div>
+                        }
 
                     </div>
 
@@ -1298,6 +1335,8 @@ else
     //Sathish
     [SupplyParameterFromQuery]
     public int currentPage { get; set; } = 1;
+    
+    string? pdfBase64;
 
     private CustomerVM? SelectedCustomer;
     private List<ContactPerson> contactPersons = new();
@@ -2399,6 +2438,10 @@ else
                 case "EInvoice":
                     await GenerateEInvoice();
                     break;
+                case "Cancel":
+                case "Revert":
+                    await CancelInvoice();
+                    break;
 
                 default:
                     await _js.ToastrWarning("Unknown confirmation action.");
@@ -3235,4 +3278,159 @@ else
         }
     }
 
+    //Cancel CreditNote
+    private async Task Cancel()
+    {
+        try
+        {
+            if (CrId == 0)
+            {
+                await _js.ToastrWarning("Credit Note  cancel is not allowed before saving the Credit Note.");
+                return;
+            }
+
+            if(CreditNoteVMs.Cancel)
+            {
+                var subs = await _creditNoteService.GetCreditSubDetailsByCrIdAsync(CreditNoteVMs.CrId.GetValueOrDefault());
+
+                if (subs == null || subs.Count == 0)
+                    return;
+
+                foreach (var sub in subs)
+                {
+                    await _creditNoteService.ValidateCreditNoteBalanceBeforeRevertAsync(sub);
+                }
+            }
+
+             
+            if (!CreditNoteVMs.Cancel)
+            {
+                ModalTitle = "Are you sure you want to Cancel this Credit Note?";
+                btnColor = "btn-danger";
+                btnText = "Yes! Cancel";
+                confirmation = "Cancel";
+                showCancelReasonBox = true;
+            }
+            else
+            {
+                ModalTitle = "Are you sure you want to Revert this Credit Note?";
+                btnColor = "btn-success";
+                btnText = "Yes! Revert";
+                confirmation = "Revert";
+                showCancelReasonBox = false;
+            }
+
+            await _js.InvokeVoidAsync("ShowConfirmationModal");
+        }
+        catch (InvalidOperationException ex)
+        {
+           
+            await _js.ToastrWarning(ex.Message);
+            await LoggingService.LogDeveloperError(ex, $"Qty miss-match While cancelling");
+        }
+        catch (Exception ex)
+        {
+            await _js.ToastrError("An error occurred while processing the CreditNote.Cancel method");
+            await LoggingService.LogDeveloperError(ex, "Error in Credit Note Cancel() method");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task CancelInvoice()
+    {
+        try
+        {
+            isProcessing = true;
+
+            var username = await _userService.GetUsernameAsync();
+            var machine = _userService.MachineName;
+            var ip = _userService.IpAddress;
+
+            if (!CreditNoteVMs.Cancel)
+            {
+                CreditNoteVMs.Cancel = true;
+                CreditNoteVMs.CancelReason = cancelReason;
+
+                await _creditNoteService.UpdatedCancelStatusAndAddOrRevertQty(CreditNoteVMs,screenCode);
+
+                await LoggingService.LogUserAction(
+                    UserName: username,
+                    Machine: machine,
+                    IP_Address: ip,
+                    screen: "CreditNote",
+                    action: $"Cancelled CreditNote: {CreditNoteVMs.CreditNo}",
+                    additionalInfo: $"Invoice Id: {CreditNoteVMs.CrId}"
+                );
+
+                await _js.ToastrSuccess("CreditNote cancelled successfully.");
+            }
+            else
+            {
+                CreditNoteVMs.Cancel = false;
+                CreditNoteVMs.CancelReason = string.Empty;
+
+                await _creditNoteService.UpdatedCancelStatusAndAddOrRevertQty(CreditNoteVMs,screenCode);
+
+                await LoggingService.LogUserAction(
+                    UserName: username,
+                    Machine: machine,
+                    IP_Address: ip,
+                    screen: "CreditNote",
+                    action: $"Reverted CreditNote: {CreditNoteVMs.CreditNo}",
+                    additionalInfo: $"CreditNote Id: {CreditNoteVMs.CrId}"
+                );
+
+                await _js.ToastrSuccess("CreditNote has been reverted successfully.");
+            }
+
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await _js.ToastrError("An error occurred while cancelling/reverting the CreditNote.");
+            await LoggingService.LogDeveloperError(ex, $"DebitNote failed for CrId: {CreditNoteVMs.CrId}");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+
+
+    private async Task GenerateAndOpenPdf()
+    {
+        try
+        {
+            isProcessing = true;
+            pdfBase64 = null;
+
+            var pdfBytes = await reportService.Generate_Report(CrId.Value, "CreditNote.frx", "CrId", false, ScreenName, "Sp_Print_CREDITNOTE");
+
+            if (pdfBytes == null || pdfBytes.Length == 0)
+            {
+                await _js.ToastrError("PDF generation failed.");
+                return;
+            }
+
+            pdfBase64 = Convert.ToBase64String(pdfBytes);
+            await _js.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
+        }
+        catch (InvalidOperationException ex)
+        {
+            await _js.ToastrError(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error in GenerateAndOpenPdf Credit Note ");
+            await _js.ToastrError("An unexpected error occurred while generating the PDF in Credit Note");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
 }

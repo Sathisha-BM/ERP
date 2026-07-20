@@ -189,7 +189,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
         }
 
 
-        public async Task<(bool CanDelete, string Message)> CanDeleteProductionLog(long logId)
+        public async Task<(bool CanDelete, string Message)> CanDeleteProductionLog(long logId, int screenCode)
         {
             try
             {
@@ -198,10 +198,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                     .FirstOrDefaultAsync(e => e.LogId == logId);
 
                 var inspection = await _unitOfWork.IncomingInspections.GetQueryable().Where(x => x.ProductionLogId == logId).Select(x => new
-                                 {
-                                     x.Id,
-                                     InspectNo = x.InspectNo + x.Suffix
-                                 }).FirstOrDefaultAsync();
+                {
+                    x.Id,
+                    InspectNo = x.InspectNo + x.Suffix
+                }).FirstOrDefaultAsync();
 
                 if (inspection?.Id > 0)
                 {
@@ -219,6 +219,23 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                 if (currentProcess == null)
                     return (true, "Route Card process not found. Allow delete.");
 
+                var ProdIds = await _unitOfWork.ProductionLogs
+                          .GetQueryable()
+                          .Where(s => s.LogId == logId)
+                          .Select(s => s.LogId)
+                          .ToListAsync();
+
+                var usedStock = await _unitOfWork.StockAdds.GetQueryable()
+                                .Where(sa =>
+                                    ProdIds.Contains(sa.SubItemRefID) &&
+                                    sa.ScreenCode == screenCode &&
+                                    sa.BalQty < sa.AddQty)
+                                .AnyAsync();
+
+                if (usedStock)
+                    return (false, "Cannot delete Production Log. Some sub-items have already been transacted/issued.");
+
+
                 var nextProcess = await _unitOfWork.RouteCardSubs
                     .GetQueryable()
                     .Where(x => x.RCId == currentProcess.RCId &&
@@ -230,11 +247,21 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                 if (nextProcess == null)
                     return (true, "Last process. Safe to delete.");
 
-                if (nextProcess.BalQty == nextProcess.TotalQty)
+
+
+                var previousRejectedQty = await _unitOfWork.RouteCardSubs
+                                      .GetQueryable()
+                                      .Where(x => x.RCId == currentProcess.RCId &&
+                                                  x.SeqNo <= currentProcess.SeqNo &&
+                                                  !x.IsProcessSkip)
+                                      .SumAsync(x => (decimal?)x.RejQty) ?? 0;
+
+                if ((nextProcess.BalQty + previousRejectedQty + nextProcess.AccQty + nextProcess.RejQty) == nextProcess.TotalQty)
                 {
                     return (true, "Next process not started. Safe to delete.");
                 }
-                
+
+
 
                 return (false, "Qty already issued to next process. You cannot delete this log.");
             }
@@ -258,7 +285,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                 if (prodLog == null)
                     return false;
 
-                var (canDelete, message) = await CanDeleteProductionLog(logId);
+                var (canDelete, message) = await CanDeleteProductionLog(logId, screenCode);
                 if (!canDelete)
                     throw new Exception(message);
 
@@ -281,14 +308,14 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                 {
                     if (hasOutput)
                     {
-                        if(prodLog.AccQty + prodLog.RejQty + prodLog.RewQty > 0)
+                        if (prodLog.AccQty + prodLog.RejQty + prodLog.RewQty > 0)
                         {
                             // ----------------------------
                             // STOCK REVERSAL
                             // ----------------------------
                             var stockAdds = await _unitOfWork.StockAdds
                                 .GetQueryable()
-                                .Where(x => x.SubItemRefID == prodLog.LogId && x.ScreenCode==screenCode)
+                                .Where(x => x.SubItemRefID == prodLog.LogId && x.ScreenCode == screenCode)
                                 .ToListAsync();
 
 
@@ -296,7 +323,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                                 await _stockManagerService.DeleteStockAddAsync(add.AddId);
                         }
 
-                        if(prodLog.ReturnQty > 0)
+                        if (prodLog.ReturnQty > 0)
                         {
                             var stockIssues = await _unitOfWork.StockIssues
                                 .GetQueryable()
@@ -316,7 +343,74 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                         if (prodLog.ReturnQty > 0)
                         {
                             rcProcess.IssuedQty += prodLog.ReturnQty;
-                            rcProcess.BalQty = Math.Max(0, rcProcess.BalQty - prodLog.ReturnQty);
+
+                            if (rcProcess.IssuedQty > rcProcess.TotalQty)
+                            {
+                                rcProcess.IssuedQty = rcProcess.TotalQty;
+                            }
+
+                            //rcProcess.BalQty = Math.Max(0, rcProcess.BalQty - prodLog.ReturnQty);
+                            //if (rcProcess.BalQty > rcProcess.TotalQty)
+                            //{
+                            //    rcProcess.BalQty = rcProcess.TotalQty;
+                            //}
+                        }
+                        if (prodLog.AccQty > 0)
+                        {
+                            rcProcess.IssuedQty += prodLog.AccQty;
+
+                            if (rcProcess.IssuedQty > rcProcess.TotalQty)
+                            {
+                                rcProcess.IssuedQty = rcProcess.TotalQty;
+                            }
+                        }
+                        if (prodLog.RewQty > 0)
+                        {
+                            rcProcess.IssuedQty += prodLog.RewQty;
+
+                            if (rcProcess.IssuedQty > rcProcess.TotalQty)
+                            {
+                                rcProcess.IssuedQty = rcProcess.TotalQty;
+                            }
+                            await UpdateRouteCardSubAsync(prodLog.RCPSubId!.Value, prodLog.ItemIdIn.GetValueOrDefault(), prodLog.RewProcessId.GetValueOrDefault(), 0, prodLog.RewQty, prodLog.RCProcessId.Value);
+
+
+
+                        }
+
+                        if (prodLog.RejQty > 0)
+                        {
+                            rcProcess.IssuedQty += prodLog.RejQty;
+
+                            var current = await _unitOfWork.RouteCardSubs.GetQueryable()
+                               .FirstOrDefaultAsync(x => x.RCSubId == prodLog.RCProcessId.Value);
+
+                            // Current process + all next processes
+                            var routeSubs = await _unitOfWork.RouteCardSubs.GetQueryable()
+                                .Where(x =>
+                                    x.RCId == current.RCId &&
+                                    x.ItemIdIn == prodLog.ItemIdIn &&
+                                    !x.IsProcessSkip &&
+                                    x.SlNo >= current.SlNo)
+                                .OrderBy(x => x.SlNo)
+                                .ToListAsync();
+
+                            foreach (var sub in routeSubs)
+                            {
+                                if (sub.RCSubId == current.RCSubId)
+                                    continue;
+
+                                sub.BalQty += prodLog.RejQty;
+
+                                await _unitOfWork.RouteCardSubs.UpdateAsync(sub);
+
+                            }
+
+                            if (rcProcess.IssuedQty > rcProcess.TotalQty)
+                            {
+                                rcProcess.IssuedQty = rcProcess.TotalQty;
+                            }
+
                         }
 
                         // Reset log qty
@@ -333,11 +427,16 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                         rcProcess.IssuedQty = Math.Max(0, rcProcess.IssuedQty - prodLog.InputQty);
                         rcProcess.BalQty += prodLog.InputQty;
 
+                        if (rcProcess.BalQty > rcProcess.TotalQty)
+                        {
+                            rcProcess.BalQty = rcProcess.TotalQty;
+                        }
+
                         if (prodLog.QtyOut > 0)
                         {
                             var stockIssues = await _unitOfWork.StockIssues
                                 .GetQueryable()
-                                .Where(x => x.SubItemRefID == prodLog.LogId )
+                                .Where(x => x.SubItemRefID == prodLog.LogId)
                                 .ToListAsync();
 
                             foreach (var issue in stockIssues)
@@ -362,10 +461,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
 
                         if (rc != null)
                         {
+
                             bool isCompleted =
                                 rcProcess.IsFinalProcess &&
                                 rcProcess.IssuedQty ==
-                                (rcProcess.AccQty + rcProcess.RejQty + rcProcess.RewQty) &&
+                                (rcProcess.AccQty + rcProcess.RejQty) &&
                                 rcProcess.BalQty == 0;
 
                             bool isStarted =
@@ -1097,15 +1197,17 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
             {
                 if (data == null)
                     return 0;
-
-                decimal usedQty = (data.AccQty) +(data.RejQty) +(data.RewQty);
+                
+                decimal usedQty = (data.AccQty) + (data.RejQty);
 
                 if (!data.SeqNo.HasValue)
                     return 0;
 
                 if (data.SeqNo.Value == 1)
                 {
-                    return (data.RouteCard?.RcQty ?? 0) - usedQty;    
+                   
+                    return (data.RouteCard?.RcQty ?? 0) - usedQty;
+                   
                 }
 
                 int? prevSeqNo =
@@ -1121,9 +1223,20 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                         data.RCId,
                         prevSeqNo.Value);
 
-                    decimal qtyIn = prevMinNextQty - usedQty; 
+                decimal qtyIn = 0;
 
-                    return qtyIn < 0 ? 0 : qtyIn;
+                if (data.RewQty > 0)
+                {
+                    qtyIn = prevMinNextQty - data.AccQty;
+                }
+                else
+                {
+                    qtyIn = prevMinNextQty - usedQty;
+                }
+
+            
+
+                return qtyIn < 0 ? 0 : qtyIn;
             }
             catch (Exception ex)
             {
@@ -1140,8 +1253,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
             }
         }
 
-
-        private async Task<int?> GetEffectivePreviousSeqNoAsync(int rcId, int currentSeqNo)
+        public async Task<int?> GetEffectivePreviousSeqNoAsync(int rcId, int currentSeqNo)
         {
             try
             {
@@ -1172,7 +1284,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
         }
 
 
-        private async Task<decimal> GetPrevSeqMinNextQtyAsync(int rcId, int prevSeqNo)
+        public async Task<decimal> GetPrevSeqMinNextQtyAsync(int rcId, int prevSeqNo)
         {
             try
             {
@@ -1218,8 +1330,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
         }
 
 
-        public async Task<ProductionLogVM> UpsertproductionLogAsync(
-             ProductionLogVM prodLogVM, int screenCode)
+        public async Task<ProductionLogVM> UpsertproductionLogAsync(ProductionLogVM prodLogVM, int screenCode)
         {
             if (prodLogVM == null)
                 throw new ArgumentNullException(nameof(prodLogVM));
@@ -1248,8 +1359,15 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
 
                     decimal remainingQty = entity.QtyOut;
 
+                    var RcsubDetails = await _unitOfWork.RouteCardSubs.GetQueryable()
+                           .FirstOrDefaultAsync(x =>
+                               x.RCSubId == entity.RCProcessId &&
+                               x.ItemIdOut == entity.ItemIdOut &&
+                               x.ProcessId == entity.ProcessId);
+
                     if (entity.RouteCardProcess.SeqNo == 1)
                     {
+
                         await _stockManagerService.IssueOrUpdateStockAsync(
                             entity.ItemIdOut.Value,
                             entity.IssueStoreId!.Value,
@@ -1261,9 +1379,15 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                              entity.LogNo,
                             entity.LogDate,
                             allowMultipleIssue: true);
+
+
+
                     }
                     else
                     {
+
+
+
                         var issueSubIds = await GetIssueSourceRCSubIdsAsync(
                             entity.RCId.Value,
                             entity.RouteCardProcess.SeqNo.Value,
@@ -1297,9 +1421,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
 
                             remainingQty -= issueQty;
                         }
-
                         if (remainingQty > 0)
                             throw new InvalidOperationException($"Insufficient RC stock. Remaining Qty: {remainingQty}");
+
+
                     }
 
                     var routeCardProcess = await _unitOfWork.RouteCardSubs
@@ -1328,6 +1453,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                     entity.UpdatedBy = currentUser;
                     entity.UpdatedDate = now;
 
+                    entity.RCPSubId = prodLogVM.RCPSubId;
+                    entity.RewProcessId = prodLogVM.RewProcessId;
+
                     await _unitOfWork.ProductionLogs.UpdateAsync(entity);
                     await _unitOfWork.SaveAsync();
 
@@ -1351,6 +1479,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                             allowMultipleAdd: true);
 
                     if (entity.RejQty > 0)
+                    {
+                        await UpdateRouteCardSubRejQtyAsync(entity.ItemIdIn.GetValueOrDefault(), entity.ProcessId.GetValueOrDefault(), entity.RejQty, entity.RCProcessId.Value);
                         await _stockManagerService.AddOrUpdateStockAsync(
                             entity.ItemIdIn.Value,
                             6,
@@ -1364,21 +1494,62 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                             entity.Remark,
                             entity.RCProcessId,
                             allowMultipleAdd: true);
+                    }
 
                     if (entity.RewQty > 0)
-                        await _stockManagerService.AddOrUpdateStockAsync(
-                            entity.ItemIdIn.Value,
-                            7,
-                            entity.RewQty,
-                            entity.ProcessCost,
-                            entity.BatchNo,
-                            screenCode,
-                            (int)entity.LogId,
-                            entity.LogNo,
-                            entity.LogDate,
-                            entity.Remark,
-                            entity.RCProcessId,
-                            allowMultipleAdd: true);
+                    {
+                        await UpdateRouteCardSubAsync(entity.RCPSubId!.Value, entity.ItemIdIn.GetValueOrDefault(), entity.RewProcessId.GetValueOrDefault(), entity.RewQty, 0, entity.RCProcessId.Value);
+
+                        var RcsubDetails = await _unitOfWork.RouteCardSubs.GetQueryable()
+                               .FirstOrDefaultAsync(x =>
+                                   x.RCSubId == entity.RCPSubId &&
+                                   x.ItemIdIn == entity.ItemIdIn &&
+                                   x.ProcessId == entity.RewProcessId);
+
+                        if (RcsubDetails.SeqNo == 1)
+                        {
+                            await _stockManagerService.AddOrUpdateStockAsync(
+                           RcsubDetails.ItemIdOut.Value,
+                           7,
+                           entity.RewQty,
+                           entity.ProcessCost,
+                           entity.BatchNo,
+                           screenCode,
+                           (int)entity.LogId,
+                           entity.LogNo,
+                           entity.LogDate,
+                           entity.Remark,
+                           allowMultipleAdd: true);
+                        }
+
+                        else
+                        {
+
+                            var sourceRcSubIds = await GetIssueSourceRCSubIdsAsync(entity.RCId.Value, RcsubDetails.SeqNo.Value, entity.RCPSubId.Value);
+
+                            foreach (var subs in sourceRcSubIds)
+                            {
+                                await _stockManagerService.AddOrUpdateStockAsync(
+                              RcsubDetails.ItemIdOut.Value,
+                              7,
+                              entity.RewQty,
+                              entity.ProcessCost,
+                              entity.BatchNo,
+                              screenCode,
+                              (int)entity.LogId,
+                              entity.LogNo,
+                              entity.LogDate,
+                              entity.Remark,
+                              subs,
+                              allowMultipleAdd: true);
+
+                            }
+
+                        }
+
+
+
+                    }
 
                     if (entity.ReturnQty > 0)
                     {
@@ -1444,10 +1615,12 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                                         subId);
 
                                 remainingIssueQty -= issueQty;
+
+                                if (remainingIssueQty > 0)
+                                    throw new InvalidOperationException($"Insufficient RC stock after return adjustment. Remaining Qty: {remainingIssueQty}");
                             }
 
-                            if (remainingIssueQty > 0)
-                                throw new InvalidOperationException($"Insufficient RC stock after return adjustment. Remaining Qty: {remainingIssueQty}");
+
                         }
 
 
@@ -1505,15 +1678,36 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
             routeCardProcess.RejQty += entity.RejQty;
             routeCardProcess.RewQty += entity.RewQty;
 
+
             // Next process flow
             routeCardProcess.NextProcessQty += entity.AccQty;
 
             if (entity.ReturnQty > 0)
             {
-                routeCardProcess.IssuedQty = Math.Max(0, routeCardProcess.IssuedQty - entity.ReturnQty);
+                // routeCardProcess.IssuedQty = Math.Max(0, routeCardProcess.IssuedQty - entity.ReturnQty);
+                routeCardProcess.IssuedQty = Math.Max(0, routeCardProcess.IssuedQty - (entity.AccQty + entity.RejQty + entity.RewQty));
                 routeCardProcess.BalQty += entity.ReturnQty;
             }
-            
+
+            if (entity.RejQty > 0)
+            {
+                // routeCardProcess.IssuedQty = Math.Max(0, routeCardProcess.IssuedQty - entity.RejQty);
+                routeCardProcess.IssuedQty = Math.Max(0, routeCardProcess.IssuedQty - (entity.AccQty + entity.RejQty + entity.RewQty));
+                //routeCardProcess.BalQty += entity.RejQty;
+            }
+
+            if (entity.RewQty > 0)
+            {
+                routeCardProcess.IssuedQty = Math.Max(0, routeCardProcess.IssuedQty - (entity.AccQty + entity.RejQty + entity.RewQty));
+                routeCardProcess.BalQty += entity.RewQty;
+            }
+
+            if (entity.AccQty > 0)
+            {
+                routeCardProcess.IssuedQty = Math.Max(0, routeCardProcess.IssuedQty - (entity.AccQty + entity.RejQty + entity.RewQty));
+
+            }
+
             // -------------------------------
             // Process Status Update
             // -------------------------------
@@ -1549,7 +1743,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
 
 
 
-        private async Task<List<int>> GetIssueSourceRCSubIdsAsync(int rcId,int seqNo,int currentRcSubId)
+
+        public async Task<List<int>> GetIssueSourceRCSubIdsAsync(int rcId,int seqNo,int currentRcSubId)
         {
             var rcSubIds = new List<int>();
 
@@ -1574,11 +1769,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
             }
 
             return rcSubIds.Distinct().ToList();
-        }                                                                                                            
+        }
 
 
 
-        private async Task<byte> GetProcessStatusAsync(RouteCardSub routeCardProcess)
+        public async Task<byte> GetProcessStatusAsync(RouteCardSub routeCardProcess)
         {
             try
             {
@@ -1590,10 +1785,12 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                 decimal accQty = routeCardProcess.AccQty;
                 decimal rejQty = routeCardProcess.RejQty;
                 decimal rewQty = routeCardProcess.RewQty;
+                decimal WipQty = routeCardProcess.WipQty;
 
                 decimal issuedQty = routeCardProcess.IssuedQty;
 
-                decimal usedQty = accQty + rejQty + rewQty;
+                //  decimal usedQty = accQty + rejQty + rewQty;
+                decimal usedQty = accQty + rejQty;
                 decimal compareQty = 0;
 
                 // =========================
@@ -1616,17 +1813,20 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                 // =========================
                 // STATUS DECISION
                 // =========================
-             
-                // Completed
-                if (usedQty == compareQty && compareQty > 0 && balQty == 0)
-                    return 3;
-               // Partially Completed
-                if ((rejQty > 0 || rewQty > 0) && balQty > 0)
-                    return 2;
 
                 // In Progress
                 if ((usedQty > 0 || issuedQty > 0) && balQty > 0)
                     return 1;
+
+                // Partially Completed
+                if ((rejQty > 0 || rewQty > 0) && balQty > 0)
+                    return 2;
+
+                // Completed
+                if (usedQty == compareQty && compareQty > 0 && balQty == 0 && issuedQty == 0 && WipQty == 0)
+                    return 3;
+
+
 
                 // Not Started
                 return 0;
@@ -1646,6 +1846,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                 throw new InvalidOperationException("Failed to calculate process status. Please try again.", ex);
             }
         }
+
 
 
         private async Task DeleteStockIssueAndTrackAsync(int scnSubId, int itemId, int screenCode)
@@ -1923,6 +2124,150 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                 throw new InvalidOperationException("Failed to retrieve Production SCN sub-item details.");
             }
         }
+        public async Task UpdateRouteCardSubRejQtyAsync(int itemIdIn, int processId, decimal rejectQty, int currentRcSubId)
+        {
+            if (rejectQty <= 0)
+                return;
+
+            // Current process
+            var current = await _unitOfWork.RouteCardSubs.GetQueryable()
+                .FirstOrDefaultAsync(x => x.RCSubId == currentRcSubId);
+
+            if (current == null)
+                return;
+
+            // Current process + all next processes
+            var routeSubs = await _unitOfWork.RouteCardSubs.GetQueryable()
+                .Where(x =>
+                    x.RCId == current.RCId &&
+                    x.ItemIdIn == itemIdIn &&
+                    !x.IsProcessSkip &&
+                    x.SlNo >= current.SlNo)
+                .OrderBy(x => x.SlNo)
+                .ToListAsync();
+
+            foreach (var sub in routeSubs)
+            {
+                if (sub.RCSubId != currentRcSubId)
+                    sub.BalQty = Math.Max(0, sub.BalQty - rejectQty);
+
+                await _unitOfWork.RouteCardSubs.UpdateAsync(sub);
+            }
+
+            await _unitOfWork.SaveAsync();
+        }
+        public async Task UpdateRouteCardSubAsync(int rcSubId, int itemIdIn, int reworkProcessId, decimal reworkNewQty, decimal reworkOldQty, int CurrentRcsubid)
+        {
+            if (reworkNewQty <= 0 && reworkOldQty <= 0)
+                return;
+
+            // Current Process
+            var current = await _unitOfWork.RouteCardSubs.GetQueryable()
+                .FirstOrDefaultAsync(x => x.RCSubId == CurrentRcsubid);
+
+            if (current == null)
+                return;
+
+            // Selected Rework Process
+            var reworkProcess = await _unitOfWork.RouteCardSubs.GetQueryable()
+                .FirstOrDefaultAsync(x =>
+                    x.RCId == current.RCId &&
+                    x.ItemIdIn == itemIdIn &&
+                    x.RCSubId == rcSubId);
+
+            if (reworkProcess == null)
+                return;
+
+         
+
+            var routeSubs = await _unitOfWork.RouteCardSubs.GetQueryable()
+                .Where(x =>
+                    x.RCId == current.RCId &&
+                    x.ItemIdIn == itemIdIn &&
+                    !x.IsProcessSkip &&
+                    (
+                        // Selected process only
+                        x.RCSubId == reworkProcess.RCSubId ||
+
+                        // All later sequences
+                        x.SeqNo >= reworkProcess.SeqNo
+                    ) &&
+                    x.SeqNo <= current.SeqNo)
+                .OrderBy(x => x.SeqNo)
+                .ThenBy(x => x.SlNo)
+                .ToListAsync();
+
+            foreach (var sub in routeSubs)
+            {
+                if (CurrentRcsubid != sub.RCSubId)
+                {
+                    if (reworkNewQty > 0)
+                    {
+                        sub.BalQty += reworkNewQty;
+                        sub.AccQty -= reworkNewQty;
+                        sub.NextProcessQty -= reworkNewQty;
+
+                        if (sub.AccQty < 0)
+                            sub.AccQty = 0;
+
+                        sub.ProcessStatus = 1;
+
+                    }
+                    else
+                    {
+                        sub.BalQty -= reworkOldQty;
+                        sub.AccQty += reworkOldQty;
+                        sub.NextProcessQty += reworkOldQty;
+
+                        sub.ProcessStatus = await GetProcessStatusAsync(sub);
+                    }
+
+                }
+
+
+
+                await _unitOfWork.RouteCardSubs.UpdateAsync(sub);
+            }
+
+            await _unitOfWork.SaveAsync();
+        }
+        public async Task<bool> GetIsReworkProcessAsync(int RcId, int ProcessId)
+        {
+            try
+            {
+                return await _unitOfWork.RouteCardSubs.GetQueryable().AnyAsync(x => x.RCId == RcId
+                      && x.ProcessId == ProcessId
+                      && x.IsReworkProcess);
+
+            }
+            catch (Exception)
+            {
+
+                throw;
+            }
+        }
+        public async Task<List<RouteCardSub>> GetReworkProcessesAsync(int itemId, int RcId, int processId)
+        {
+            try
+            {
+                var currentSlNo = await _unitOfWork.RouteCardSubs.GetQueryable()
+                   .Where(x => x.RCId == RcId && x.ProcessId == processId && x.ItemIdIn == itemId)
+                   .Select(x => x.SlNo)
+                   .FirstOrDefaultAsync();
+
+                return await _unitOfWork.RouteCardSubs.GetQueryable()
+                    .Where(x => x.RCId == RcId && x.SlNo < currentSlNo && !x.IsProcessSkip)
+                    .OrderBy(x => x.SlNo)
+                    .Include(x => x.Process)   // If RouteCardSub has Process navigation property
+                    .ToListAsync();
+            }
+            catch (Exception ex)
+            {
+
+                throw;
+            }
+        }
+       
 
     }
 }

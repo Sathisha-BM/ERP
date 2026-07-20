@@ -66,6 +66,12 @@ namespace V.SMART.Shared.Data.SalesAndLabour.Export
         [StringLength(120)]
         public string? CancelReason { get; set; }
 
+
+        public string? DeliveryTems { get; set; }
+
+        
+        public string? PayTerms { get; set; }
+
         public bool InvTally { get; set; } = false;
 
 

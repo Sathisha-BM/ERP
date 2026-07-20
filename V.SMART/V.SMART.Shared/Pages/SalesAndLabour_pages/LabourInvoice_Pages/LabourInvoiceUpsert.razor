@@ -4,6 +4,7 @@
 
 @using MudBlazor
 @using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IEInvoiceAPI
+@using V.SMART.Shared.Services.ReportViewer
 @using V.SMART.Shared.ViewModels.MasterViewModel.AccountsViewModel
 @using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.LabourInvoiceVM
 
@@ -15,7 +16,7 @@
 @inject ICostingService _CostingService
 
 @inject IEinvoiceDatabaseService _einvoiceService
-
+@inject ReportService reportService
 @inject NavigationManager _navigationManager
 @inject IJSRuntime _js
 
@@ -1515,6 +1516,14 @@ else
                         <div class="col-4 col-md-3 mt-3">
                             <SmartBackButton Url="@($"/LabourInvoiceList?currentPage={currentPage}")" />
                         </div>
+                        @if (CanCreate || CanEdit && LabInvId > 0)
+                        {
+                            <div class="col-12 col-md-3">
+                                <button type="button" class="btn btn-info w-100 h-100" @onclick="GenerateAndOpenPdf">
+                                    <i class="bi bi-printer me-1"></i>Print
+                                </button>
+                            </div>
+                        }
                     </div>
                    
                 </EditForm>
@@ -1547,6 +1556,7 @@ else
     //Sathish
     [SupplyParameterFromQuery]
     public int currentPage { get; set; } = 1;
+    private string? pdfBase64;
 
 
     private int DcPendingCount = 0;
@@ -3520,42 +3530,74 @@ else
         }
     }
 
-  private async Task OnProcessChanged(Process? process)
-  {
-      try
-      {
-          LabourInvoiceVM.ProcessId= process?.ProcessId ?? 0; 
-      }
-      catch (Exception ex)
-      {
-          Console.Error.WriteLine($"Error in OnProcessChanged: {ex}");
-          await LoggingService.LogDeveloperError(ex, "Error in OnProcessChanged");
-          await _js.ToastrError("Error while selecting");
-          contactPersons.Clear();
-          await ResetQuoteDefaults();
-      }
-  }
+    private async Task OnProcessChanged(Process? process)
+    {
+        try
+        {
+            LabourInvoiceVM.ProcessId= process?.ProcessId ?? 0; 
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Error in OnProcessChanged: {ex}");
+            await LoggingService.LogDeveloperError(ex, "Error in OnProcessChanged");
+            await _js.ToastrError("Error while selecting");
+            contactPersons.Clear();
+            await ResetQuoteDefaults();
+        }
+    }
 
-  private async Task<IEnumerable<Process>> SearchProcess(string value, CancellationToken token)
-  {
-      if (string.IsNullOrWhiteSpace(value) || value.Length < 3) 
-          return Enumerable.Empty<Process>();
+    private async Task<IEnumerable<Process>> SearchProcess(string value, CancellationToken token)
+    {
+        if (string.IsNullOrWhiteSpace(value) || value.Length < 3) 
+            return Enumerable.Empty<Process>();
 
-      try
-      {
-          var results = await _LabourInvoiceService.SearchProcessAsync(value);
-          return results?.Take(50) ?? Enumerable.Empty<Process>();
-      }
-      catch (OperationCanceledException)
-      {
-          return Enumerable.Empty<Process>();
-      }
-      catch (Exception ex)
-      {
-          await LoggingService.LogDeveloperError(ex, $"SearchCustomers failed for value: {value}");
-          await _js.ToastrError("Failed to search customers. Please try again.");
-          return Enumerable.Empty<Process>();
-      }
-  }
+        try
+        {
+            var results = await _LabourInvoiceService.SearchProcessAsync(value);
+            return results?.Take(50) ?? Enumerable.Empty<Process>();
+        }
+        catch (OperationCanceledException)
+        {
+            return Enumerable.Empty<Process>();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"SearchCustomers failed for value: {value}");
+            await _js.ToastrError("Failed to search customers. Please try again.");
+            return Enumerable.Empty<Process>();
+        }
+    }
+    private async Task GenerateAndOpenPdf()
+    {
+        try
+        {
+            isProcessing = true;
+            pdfBase64 = null;
+
+            var pdfBytes = await reportService.Generate_Report(LabInvId.GetValueOrDefault(), "LabInvoice.frx", "LabInvId", LabourInvoiceVM.InvCancel, "Labour Invoice", "Sp_Print_LabourInv");
+
+            if (pdfBytes == null || pdfBytes.Length == 0)
+            {
+                await _js.ToastrError("PDF generation failed.");
+                return;
+            }
+
+            pdfBase64 = Convert.ToBase64String(pdfBytes);
+            await _js.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
+        }
+        catch (InvalidOperationException ex)
+        {
+            await _js.ToastrError(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error in GenerateAndOpenPdf Labour Delivery Challan");
+            await _js.ToastrError("An unexpected error occurred while generating the PDF in Labour Delivery Challan.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
 
 }

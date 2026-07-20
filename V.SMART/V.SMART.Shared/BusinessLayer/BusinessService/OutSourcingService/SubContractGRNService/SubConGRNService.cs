@@ -30,6 +30,7 @@ using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
 using V.SMART.Shared.ViewModels.MasterViewModel.InventoryViewModel;
 using V.SMART.Shared.ViewModels.OutSourcingViewModel.PurchPoVM;
 using V.SMART.Shared.ViewModels.OutSourcingViewModel.SubContractViewModel;
+using V.SMART.Shared.ViewModels.ReportViewModel.OutSourcingRptVM;
 
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubContractGRNService
@@ -5595,5 +5596,36 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
             return dc?.IsOutItemSameAsInItem ?? false;
         }
 
+        public async Task<List<SubContractGRNPendingVM>> GetSubContractGrnPendingList(string status)//Shankar
+        {
+            try
+            {
+                var result = await _commonService.ExecuteStatusSPAsync<SubContractGRNPendingVM>("Sp_GetSubContractDcGRNPendingList", status);
+                return result.ToList();
+
+            }
+            catch (Exception ex)
+            {
+
+                throw;
+            }
+        }
+
+        public async Task<bool> IsDocumentUploaded(int invId)
+        {
+            try
+            {
+                return await _unitOfWork.Correspondances.GetQueryable()
+                    .AnyAsync(c =>
+                        c.ReferenceType == "Sub-Contrect GRN" &&
+                        c.DocumentType == "Correspondence" &&
+                        c.ReferenceId == invId);
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Error in IsDocumentUploaded()");
+                return false;
+            }
+        }
     }
 }

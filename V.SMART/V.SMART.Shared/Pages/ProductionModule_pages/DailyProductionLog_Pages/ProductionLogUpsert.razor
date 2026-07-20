@@ -62,7 +62,7 @@
                                         @bind="row.LogSettingId"
                                         @bind:event="onchange"
                                         @bind:after="() => UpdateStopageRow(row)">
-        
+
                                     <option value="">-- Select Stop Type --</option>
 
                                     @foreach (var s in productionLogSettings)
@@ -75,7 +75,7 @@
                             <td>
                                 <input class="form-control form-control-sm"
                                        type="number"
-                                       @bind="row.EfficienctyPerc" readonly/>
+                                       @bind="row.EfficienctyPerc" readonly />
                             </td>
 
                             <td class="d-none">
@@ -86,12 +86,12 @@
                             </td>
 
                             <td>
-                                
+
                                 <input class="form-control form-control-sm"
                                        type="number"
                                        @bind="row.StopageTime"
                                        @bind:event="oninput"
-                                       @onchange="@(e => OnStoppageTimeChanges(e, row))"/>
+                                       @onchange="@(e => OnStoppageTimeChanges(e, row))" />
                             </td>
                             <td>
                                 <button class="btn btn-sm btn-danger"
@@ -117,11 +117,11 @@
 
 <style>
     .freeze-last-col {
-  position: sticky;
-  right: 0;
-  background-color: #f8f9fa;
-  z-index: 10;
-}
+        position: sticky;
+        right: 0;
+        background-color: #f8f9fa;
+        z-index: 10;
+    }
 </style>
 
 
@@ -150,13 +150,12 @@ else
 
             <div class="card-body bg-light">
                 <EditForm Model="ProductionLogVMs" OnValidSubmit="UpsertProdLog">
-                    <ObjectGraphDataAnnotationsValidator  />
+                    <ObjectGraphDataAnnotationsValidator />
                     <ValidationSummary />
 
                     <div class="row g-3 mb-2 align-items-center">
                         <!-- Manufacturing / Labour Toggle -->
                         <div class="col-12 col-md-6">
-                            
                         </div>
 
                         <!-- Correspondence Status -->
@@ -257,7 +256,7 @@ else
                                         </div>
                                     </div>
 
-                                   
+
 
 
                                     <div class="mb-2 row">
@@ -370,8 +369,8 @@ else
                                             @if (LogId == 0)
                                             {
                                                 <select class="form-select form-select-sm rounded-3 w-100"
-                                                             value="@ProductionLogVMs.ShiftId"
-                                                             @onchange="OnShiftChanged">
+                                                        value="@ProductionLogVMs.ShiftId"
+                                                        @onchange="OnShiftChanged">
                                                     <option value="">--Select shift--</option>
                                                     @foreach (var shift in shifts)
                                                     {
@@ -466,19 +465,30 @@ else
 
                                         <div class="col-sm-3">
                                             <label class="form-label small fw-semibold">Issue Store</label>
-                                            <InputSelect class="form-select form-select-sm" @bind-Value="ProductionLogVMs.IssueStoreId">
+                                            @*     <InputSelect class="form-select form-select-sm" @bind-Value="ProductionLogVMs.IssueStoreId">
+                                                <option value="">-- Select --</option>
+                                                @foreach (var s in IssueStores)
+                                                {
+                                                    <option value="@s.StoreId">@s.StoreName</option>
+                                                }
+                                            </InputSelect> *@
+
+                                            <InputSelect class="form-select form-select-sm"
+                                                         @bind-Value="ProductionLogVMs.IssueStoreId"
+                                                         @bind-Value:after="OnIssueStorechange">
                                                 <option value="">-- Select --</option>
                                                 @foreach (var s in IssueStores)
                                                 {
                                                     <option value="@s.StoreId">@s.StoreName</option>
                                                 }
                                             </InputSelect>
+
                                         </div>
 
                                         <div class="col-sm-3">
-                                            <label class="form-label small fw-semibold">RM Stock Qty</label>
+                                            <label class="form-label small fw-semibold">RM/Component Stock Qty</label>
                                             <input class="form-control form-control-sm fw-bold text-danger bg-light border-danger"
-                                                    value="@ProductionLogVMs.RMStock"
+                                                   value="@ProductionLogVMs.RMStock"
                                                    step="any"
                                                    disabled />
                                         </div>
@@ -547,17 +557,17 @@ else
                                         <div class="col-12"><hr class="my-2" /></div>
 
 
-                                         <!-- Efficiency / Target -->
+                                        <!-- Efficiency / Target -->
                                         <div class="col-sm-3">
                                             <label class="form-label small fw-semibold">Expected Qty</label>
-                                            <input class="form-control form-control-sm text-danger fw-bold" 
+                                            <input class="form-control form-control-sm text-danger fw-bold"
                                                    @bind="ProductionLogVMs.ExpectedQty"
                                                    disabled />
                                         </div>
 
                                         <div class="col-sm-3">
                                             <label class="form-label small fw-semibold">Target Qty (Total)</label>
-                                            <input class="form-control form-control-sm text-success fw-bold" 
+                                            <input class="form-control form-control-sm text-success fw-bold"
                                                    @bind="ProductionLogVMs.TargetQtyForTotalHours"
                                                    disabled />
                                         </div>
@@ -566,7 +576,7 @@ else
                                         <div class="col-sm-3">
                                             <label class="form-label small fw-semibold">Efficiency %</label>
                                             <input class="form-control form-control-sm fw-bold"
-                                                         @bind="ProductionLogVMs.EfficiencyPercent" readonly />
+                                                   @bind="ProductionLogVMs.EfficiencyPercent" readonly />
                                         </div>
 
 
@@ -593,7 +603,7 @@ else
                                                            class="form-control form-control-sm fw-bold text-success" step="any"
                                                            @bind="ProductionLogVMs.AccQty"
                                                            @bind:event="oninput"
-                                                           @onchange="@(e => OnResultQtyChanged(e, ProductionLogVMs))"/>
+                                                           @onchange="@(e => OnResultQtyChanged(e, ProductionLogVMs))" />
                                                 </div>
 
                                                 <label class="col-md-2 col-form-label small fw-semibold">
@@ -602,7 +612,7 @@ else
                                                 <div class="col-md-2">
                                                     <input type="text"
                                                            class="form-control form-control-sm"
-                                                           @bind-value="ProductionLogVMs.InspectNo" readonly/>
+                                                           @bind-value="ProductionLogVMs.InspectNo" readonly />
                                                 </div>
                                             </div>
 
@@ -616,7 +626,7 @@ else
                                                            class="form-control form-control-sm fw-bold text-danger" step="any"
                                                            @bind="ProductionLogVMs.RejQty"
                                                            @bind:event="oninput"
-                                                           @onchange="@(e => OnResultQtyChanged(e, ProductionLogVMs))"/>
+                                                           @onchange="@(e => OnResultQtyChanged(e, ProductionLogVMs))" />
 
                                                 </div>
 
@@ -641,7 +651,7 @@ else
                                                            class="form-control form-control-sm fw-bold text-warning" step="any"
                                                            @bind="ProductionLogVMs.RewQty"
                                                            @bind:event="oninput"
-                                                           @onchange="@(e => OnResultQtyChanged(e, ProductionLogVMs))"/>
+                                                           @onchange="@(e => OnResultQtyChanged(e, ProductionLogVMs))" />
 
                                                 </div>
 
@@ -650,9 +660,27 @@ else
                                                 </label>
 
                                                 <div class="col-md-2">
-                                                  <input type="text"
+
+                                                    @*07062026  <input type="text"
                                                         class="form-control form-control-sm fw-bold"
-                                                        @bind="ProductionLogVMs.RewProcessName" />
+                                                        @bind="ProductionLogVMs.RewProcessName" /> *@
+
+
+                                                    <select class="form-control form-control-sm"
+                                                            @bind="ProductionLogVMs.RewProcessId"
+                                                            @bind:after="OnRewProcessChanged"
+                                                            disabled="@(ProductionLogVMs.RewQty <= 0)">
+
+                                                        <option value="0">--Select Process--</option>
+
+                                                        @foreach (var process in Process)
+                                                        {
+                                                            <option value="@process.ProcessId">
+                                                                @process.Process.ProcessName
+                                                            </option>
+                                                        }
+                                                    </select>
+
                                                 </div>
 
                                                 <label class="col-md-2 col-form-label small fw-semibold">
@@ -661,8 +689,8 @@ else
 
                                                 <div class="col-md-2">
                                                     <InputTextArea class="form-control form-control-sm fw-bold"
-                                                        rows="1"
-                                                        @bind-Value="ProductionLogVMs.RewReason" />
+                                                                   rows="1"
+                                                                   @bind-Value="ProductionLogVMs.RewReason" />
                                                 </div>
                                             </div>
 
@@ -673,8 +701,8 @@ else
 
                                                 <div class="col-md-2">
                                                     <input type="number"
-                                                        class="form-control form-control-sm fw-bold text-success"
-                                                        @bind="ProductionLogVMs.ReturnQty" readonly/>
+                                                           class="form-control form-control-sm fw-bold text-success"
+                                                           @bind="ProductionLogVMs.ReturnQty" readonly />
                                                 </div>
 
                                                 <label class="col-md-2 col-form-label small fw-semibold">
@@ -683,8 +711,8 @@ else
 
                                                 <div class="col-md-2">
                                                     <InputTextArea class="form-control form-control-sm fw-bold"
-                                                        rows="1"
-                                                        @bind-Value="ProductionLogVMs.ReturnReason" />
+                                                                   rows="1"
+                                                                   @bind-Value="ProductionLogVMs.ReturnReason" />
                                                 </div>
                                             </div>
                                         }
@@ -726,13 +754,13 @@ else
 
 
                     </div>
-                   
+
                 </EditForm>
             </div>
 
         </div>
     </div>
-} 
+}
 
 
 @code {
@@ -767,6 +795,9 @@ else
 
     private bool IsSomeItemsTransMade { get; set; } = false;
 
+    private bool isReworkProcess { get; set; } = false;
+
+
     // Modal properties
     private string ModalTitle = string.Empty;
     private string btnText = string.Empty;
@@ -786,12 +817,16 @@ else
         new PageHeader.BreadcrumbItem { Text = "Daily Production Log", IsLast = true }
     };
 
+    //07072026
+    public List<RouteCardSub> Process { get; set; } = new();
+    //-----------------------------------------------
+
     // Modal state
     private bool isModalVisible = false;
     private string ActiveModal = "";
     private string MasterModalTitle = "";
 
-    private string GetEfficiencyClass(decimal eff) => 
+    private string GetEfficiencyClass(decimal eff) =>
        eff >= 100 ? "form-control form-control-sm fw-bold bg-success-subtle" : "form-control form-control-sm fw-bold bg-warning-subtle";
 
     private string GetBonusClass(bool isBonus) =>
@@ -819,7 +854,7 @@ else
             IssueStores = await productionLogService.GetAllIssueStoresAsync();
             AddStores = await productionLogService.GetAllAddStoresAsync();
             MachineList = await productionLogService.GetAllActiveMachinesAsync();
-            prodReturnPendingCount= await productionLogService.GetReturnPendingCountAsync();
+            prodReturnPendingCount = await productionLogService.GetReturnPendingCountAsync();
 
             if (LogId.HasValue)
             {
@@ -831,7 +866,7 @@ else
             }
 
             // Consider this as important Flag before changes
-            ExistingTxnQty = ProductionLogVMs.AccQty + ProductionLogVMs.RejQty + ProductionLogVMs.RewQty + ProductionLogVMs.ReturnQty ;
+            ExistingTxnQty = ProductionLogVMs.AccQty + ProductionLogVMs.RejQty + ProductionLogVMs.RewQty + ProductionLogVMs.ReturnQty;
         }
         catch (Exception ex)
         {
@@ -996,7 +1031,7 @@ else
                     {
                         ProductionLogVMs.ProductionLogSubVMs =
                             await productionLogService.GetProductionLogSubByLogId(
-                                ProductionLogVMs.LogId,screenCode);
+                                ProductionLogVMs.LogId, screenCode);
                     }
                     else
                     {
@@ -1124,14 +1159,25 @@ else
                     return;
                 }
 
-                if (ProductionLogVMs.IsQcRequired && (ProductionLogVMs.InspectNo==null || ProductionLogVMs.InspectNo==""))
+                if (ProductionLogVMs.IsQcRequired && (ProductionLogVMs.InspectNo == null || ProductionLogVMs.InspectNo == ""))
                 {
                     await _js.ToastrWarning("Inspection is Mandatory for this Process");
                     return;
                 }
             }
-   
+
+
+            //07072026--Rework-----------
+            if (ProductionLogVMs.RewQty > 0 && ProductionLogVMs.RewProcessId <= 0)
+            {
+                await _js.ToastrWarning("Please select the Rework Process from \nwhere it should start again!!!");
+                return;
+            }
+
+            //-------------------------
             // Save
+
+
             var isNewProdLog = ProductionLogVMs.LogId == 0;
 
             try
@@ -1187,7 +1233,7 @@ else
             if (line.SCNSubId == 0 && line.RefReturnSubId > 0)
             {
                 var returnBalQty = await productionLogService.GetProdReturnItemBalQtyFromReturnSubId(line.RefReturnSubId.Value);
-                if (line.AccQty + line.RejQty +line.RewQty > returnBalQty)
+                if (line.AccQty + line.RejQty + line.RewQty > returnBalQty)
                 {
                     line.AccQty = returnBalQty;
                     line.RejQty = 0;
@@ -1269,7 +1315,7 @@ else
         row.Operator = e.Value.ToString();
     }
 
-    #endregion 
+    #endregion
 
 
     #region Add / Remove / Auto Update Production Stopage
@@ -1300,7 +1346,7 @@ else
         await InvokeAsync(StateHasChanged);
     }
 
-    #endregion 
+    #endregion
 
     #region RcChanged
 
@@ -1333,7 +1379,11 @@ else
 
                 ProductionLogVMs.ProcessId = firstProcess.ProcessId;
 
-                await LoadRcProcessDataAsync(rcId, firstProcess.ProcessId);
+                //08072026---------------------------------------------
+                isReworkProcess = await productionLogService.GetIsReworkProcessAsync(ProductionLogVMs.RCId.Value, firstProcess.ProcessId);
+                ///-----------------------------------------------------
+
+                await LoadRcProcessDataAsync(rcId, firstProcess.ProcessId, isReworkProcess);
             }
         }
         catch (Exception ex)
@@ -1408,26 +1458,32 @@ else
             // =====================================================
             // RESET PROCESS-SPECIFIC FIELDS ONLY
             // =====================================================
+
             await ResetProcessOnlyFields();
 
             ProductionLogVMs.ProcessId = processId;
 
-            await LoadRcProcessDataAsync(ProductionLogVMs.RCId.Value, processId);
+
+            //08072026-----------------------
+            isReworkProcess = await productionLogService.GetIsReworkProcessAsync(ProductionLogVMs.RCId.Value, processId);
+            //--------------------------------
+
+            await LoadRcProcessDataAsync(ProductionLogVMs.RCId.Value, processId, isReworkProcess);
         }
         catch (Exception ex)
         {
-            await logs.LogDeveloperError(ex,$"Error in OnProcessChanged | RCId: {ProductionLogVMs.RCId}, ProcessId: {processId}");
+            await logs.LogDeveloperError(ex, $"Error in OnProcessChanged | RCId: {ProductionLogVMs.RCId}, ProcessId: {processId}");
             await _js.ToastrError("Failed to load process data.");
         }
     }
 
 
-    private async Task LoadRcProcessDataAsync(int rcId, int processId)
+    private async Task LoadRcProcessDataAsync(int rcId, int processId, bool isReworkProcess)
     {
         // =============================
         // CHECK EXISTING PRODUCTION LOG
         // =============================
-        var existingLog = await productionLogService.GetActiveProductionLogAsync(rcId, processId,screenCode);
+        var existingLog = await productionLogService.GetActiveProductionLogAsync(rcId, processId, screenCode);
 
         if (existingLog != null)
         {
@@ -1439,10 +1495,11 @@ else
         // LOAD STORE MAPPING
         // =============================
         var issueStore = await productionLogService.GetMappedStoreForFormAsync("ProdLogIssueForm");
+
         var returnStore = await productionLogService.GetMappedStoreForFormAsync("ProdLogReturnForm");
 
-        ProductionLogVMs.IssueStoreId = issueStore.StoreId > 0 ? issueStore.StoreId : null;
-        ProductionLogVMs.IssueStoreName = issueStore.StoreName;
+        ProductionLogVMs.IssueStoreId = isReworkProcess ? 7 : (issueStore.StoreId > 0 ? issueStore.StoreId : null);
+        ProductionLogVMs.IssueStoreName = isReworkProcess ? "REWORK STORE" : issueStore.StoreName;
 
         ProductionLogVMs.AddStoreId = returnStore.StoreId > 0 ? returnStore.StoreId : null;
         ProductionLogVMs.AddStoreName = returnStore.StoreName;
@@ -1450,7 +1507,7 @@ else
         // =============================
         // LOAD RC PROCESS DATA
         // =============================
-        var rcData = await productionLogService.GetRCProcessDetailsByRcIdAndProcessId(rcId, processId, ProductionLogVMs.IssueStoreId.Value,screenCode);
+        var rcData = await productionLogService.GetRCProcessDetailsByRcIdAndProcessId(rcId, processId, ProductionLogVMs.IssueStoreId.Value, screenCode);
 
         if (rcData == null)
             return;
@@ -1536,7 +1593,7 @@ else
         await CalculateProductionPerformance();
     }
 
-    public static decimal CalculatePossibleQty(TimeOnly? shiftStart,TimeOnly? shiftEnd,TimeSpan? cycleTime,TimeSpan? settingTime)
+    public static decimal CalculatePossibleQty(TimeOnly? shiftStart, TimeOnly? shiftEnd, TimeSpan? cycleTime, TimeSpan? settingTime)
     {
         if (shiftStart == null ||
             shiftEnd == null ||
@@ -1734,7 +1791,7 @@ else
         }
         catch (Exception ex)
         {
-            await logs.LogDeveloperError(ex,$"Error in CalculateProductionPerformance | LogNo: {ProductionLogVMs?.LogNo}");
+            await logs.LogDeveloperError(ex, $"Error in CalculateProductionPerformance | LogNo: {ProductionLogVMs?.LogNo}");
             await _js.ToastrError("Error calculating production performance.");
         }
     }
@@ -1886,6 +1943,13 @@ else
                 await _js.ToastrInfo("Accepted + Rejected + Rework quantity cannot exceed Input quantity. Values were auto-adjusted.");
             }
 
+            //07072026
+            if (vM.RewQty > 0)
+            {
+                await ReworkProcess();
+            }
+            //---------------------------
+
             //Production Performance calculation
             await CalculateProductionPerformance();
 
@@ -1930,7 +1994,7 @@ else
         {
             objRef = DotNetObjectReference.Create(this);
 
-            await _js.InvokeVoidAsync("idleTimer.start", objRef,1);
+            await _js.InvokeVoidAsync("idleTimer.start", objRef, 1);
         }
     }
 
@@ -1951,4 +2015,167 @@ else
         objRef?.Dispose();
     }
 
+    #region Rework Process Handling
+
+    //-----07072026-----------
+    private async Task ReworkProcess()
+    {
+        try
+        {
+            int rcId = ProductionLogVMs.RCId ?? 0;
+            int itemIdIn = ProductionLogVMs.ItemIdIn ?? 0;
+            int processId = ProductionLogVMs.ProcessId ?? 0;
+
+            if (rcId <= 0 || itemIdIn <= 0 || processId <= 0)
+            {
+                Process = new List<RouteCardSub>();
+                return;
+            }
+
+            Process = await productionLogService.GetReworkProcessesAsync(itemIdIn, rcId, processId);
+
+            StateHasChanged();
+
+        }
+        catch (Exception ex)
+        {
+            Process = new List<RouteCardSub>();
+
+            await logs.LogDeveloperError(ex, "Error while ReworkProcess");
+            await _js.ToastrError("Unable to load rework processes.");
+        }
+
+    }
+    private async Task OnRewProcessChanged()
+    {
+        if (ProductionLogVMs.RewProcessId <= 0) return;
+
+        var selectedProcess = Process
+            .FirstOrDefault(x => x.ProcessId == ProductionLogVMs.RewProcessId);
+
+        ProductionLogVMs.RCPSubId = selectedProcess?.RCSubId ?? 0;
+
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task OnIssueStorechange()
+    {
+        try
+        {
+            int.TryParse(ProductionLogVMs.IssueStoreId.ToString(), out int IssueStoreId);
+
+            if (IssueStoreId <= 0)
+                return;
+
+            var rcData = await productionLogService.GetRCProcessDetailsByRcIdAndProcessId(ProductionLogVMs.RCId.Value, ProductionLogVMs.ProcessId.Value, IssueStoreId, screenCode);
+
+
+            if (rcData == null)
+                return;
+
+            if (rcData == null)
+                return;
+
+            if (rcData.IsBOM)
+            {
+                await _js.ToastrWarning("This process is allocated as BOM. Please perform this operation in Production Component, not in Daily Production Log.");
+                await ResetProcessOnlyFields();
+                return;
+            }
+
+            // =============================
+            // BASIC MAPPING
+            // =============================
+            ProductionLogVMs.ProcessId = rcData.ProcessId;
+            ProductionLogVMs.ProcessName = rcData.ProcessName;
+            ProductionLogVMs.RCProcessId = rcData.RCProcessId;
+
+            ProductionLogVMs.ProcessCost = rcData.ProcessCost;
+            ProductionLogVMs.RCQty = rcData.RCQty;
+
+            ProductionLogVMs.MachineId = rcData.MachineId;
+            ProductionLogVMs.MachineName = rcData.MachineName;
+
+            ProductionLogVMs.Operator = rcData.Operator;
+
+            ProductionLogVMs.CustId = rcData.CustId;
+            ProductionLogVMs.CustomerName = rcData.CustomerName;
+
+            ProductionLogVMs.ItemIdIn = rcData.ItemIdIn;
+            ProductionLogVMs.ItemInCode = rcData.ItemInCode;
+
+            ProductionLogVMs.ItemIdOut = rcData.ItemIdOut;
+            ProductionLogVMs.ItemOutCode = rcData.ItemOutCode;
+
+            //Important: Max Allowed Qty is based on RC Qty
+            ProductionLogVMs.MaxAllowedQty = rcData.InputQty;
+
+            ProductionLogVMs.InputQty = rcData.InputQty;
+            ProductionLogVMs.QtyOut = rcData.QtyOut;
+            ProductionLogVMs.QtyOutPerUnit = rcData.QtyOutPerUnit;
+
+            //Stock
+            ProductionLogVMs.RMStock = rcData.RMStock;
+
+            ProductionLogVMs.CycleTime = rcData.CycleTime;
+            ProductionLogVMs.SettingTime = rcData.SettingTime;
+
+            ProductionLogVMs.AccQty = rcData.AccQty;
+            ProductionLogVMs.RejQty = rcData.RejQty;
+            ProductionLogVMs.RewQty = rcData.RewQty;
+            ProductionLogVMs.ReturnQty = rcData.ReturnQty;
+
+            ProductionLogVMs.CostId = rcData.CostId;
+            ProductionLogVMs.CostCenterName = rcData.CostCenterName;
+
+            //QC
+            ProductionLogVMs.IsQcRequired = rcData.IsQcRequired;
+
+
+            // =============================
+            // VALIDATE & AUTO-ADJUST QTY
+            // =============================
+            await ValidateAndAdjustQtyAsync(ProductionLogVMs);
+
+            // =============================
+            // AUTO SHIFT + TIME
+            // =============================
+            await AutoSelectShiftAndTime();
+
+            // =============================
+            // POSSIBLE QTY
+            // =============================
+            ProductionLogVMs.Possible = CalculatePossibleQty(
+            ProductionLogVMs.StartTime,     // This is not a Shift-Starting Time Actual Prduction Start time is taking Here
+            ProductionLogVMs.ShiftEndTime,
+            ProductionLogVMs.CycleTime,
+            ProductionLogVMs.SettingTime);
+
+            // =============================
+            // FINAL CALCULATION
+            // =============================
+            await CalculateProductionPerformance();
+
+
+
+
+            int rcSubId = routeCardVMs.SelectMany(r => r.RouteCardSubVMs).Where(s => s.RCId == ProductionLogVMs.RCId && s.ProcessId == ProductionLogVMs.ProcessId).Select(s => s.RCSubId).FirstOrDefault();
+
+            if (rcSubId <= 0) return;
+
+            ProductionLogVMs.RMStock = await productionLogService.GetAvailableStockByItemIdAndRcAndScreenAsync(ProductionLogVMs.ItemIdIn.GetValueOrDefault(), IssueStoreId, rcSubId);
+
+
+
+
+
+        }
+        catch (Exception ex)
+        {
+
+            throw;
+        }
+    }
+    //------------------------------------------------------------------------------------------------------------
+    #endregion
 }

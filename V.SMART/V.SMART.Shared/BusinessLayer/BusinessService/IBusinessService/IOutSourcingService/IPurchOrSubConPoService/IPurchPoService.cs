@@ -16,8 +16,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
-using V.SMART.Shared.ViewModels.ReportViewModel.PoPendingModel;
 using V.SMART.Shared.ViewModels.PlanningViewModel.RouteCardViewModel;
+using V.SMART.Shared.ViewModels.ReportViewModel.OutSourcingRptVM;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IPurchOrSubConPoService
 {

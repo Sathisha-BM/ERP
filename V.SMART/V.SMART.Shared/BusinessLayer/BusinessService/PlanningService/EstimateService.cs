@@ -19,6 +19,11 @@ using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
 using V.SMART.Shared.ViewModels.PlanningViewModel.EstimationViewModel;
 using Microsoft.Data.SqlClient;
 using V.SMART.Shared.ViewModels.MasterViewModel.AccountsViewModel;
+using Org.BouncyCastle.Pqc.Crypto.Lms;
+using V.SMART.Shared.Data.Master.Inventory;
+using DocumentFormat.OpenXml.Spreadsheet;
+using DocumentFormat.OpenXml.Drawing.Charts;
+using DocumentFormat.OpenXml.Vml.Office;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
 {
@@ -86,10 +91,15 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
                 var totalCount = await query.CountAsync();
 
                 var list = await query
-                    .OrderByDescending(x => x.CustId)
+                    .OrderByDescending(x => x.EstiamateId)
                     .Skip((pageNumber - 1) * pageSize)
                     .Take(pageSize)
                     .ToListAsync();
+                //var list = await query
+                //    .OrderByDescending(x => x.CustId)
+                //    .Skip((pageNumber - 1) * pageSize)
+                //    .Take(pageSize)
+                //    .ToListAsync();
 
                 var vmList = _mapper.Map<List<EstimateVM>>(list);
 
@@ -147,12 +157,62 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
             }
 
         }
+        //public async Task<List<Process>> GetItemProcessList(int itemId, int estimateId)
+        //{
+        //    var processFlows = await _unitOfWork.ProcessFlowCharts.GetAllAsync();
+        //    var processes = await _unitOfWork.Processes.GetAllAsync();
+        //    var estimateSubs = await _unitOfWork.EstimateSubs.GetAllAsync();
+
+        //    // Check whether Estimate has saved processes
+        //    bool hasEstimate = estimateSubs.Any(x => x.EstiamateId == estimateId);
+
+        //    if (hasEstimate)
+        //    {
+        //        // Edit Mode
+        //        return (from pf in processFlows
+        //                join p in processes
+        //                    on pf.ProcId equals p.ProcessId
+        //                join es in estimateSubs
+        //                    on p.ProcessId equals es.ProcessId
+        //                where pf.CompItemId == itemId
+        //                      && es.EstiamateId == estimateId
+        //                select new Process
+        //                {
+        //                    EstiamateId = es.EstiamateId,
+        //                    ProcessId = p.ProcessId,
+        //                    ProcessName = p.ProcessName,
+        //                    HrlyRate = Convert.ToDecimal(p.HrlyRate),
+        //                    Hrs = es.Hrs,
+        //                    Amount = 0
+        //                }).ToList();
+        //    }
+        //    else
+        //    {
+        //        // New Mode
+        //        return (from pf in processFlows
+        //                join p in processes
+        //                    on pf.ProcId equals p.ProcessId
+        //                where pf.CompItemId == itemId
+        //                select new Process
+        //                {
+        //                    EstiamateId = 0,
+        //                    ProcessId = p.ProcessId,
+        //                    ProcessName = p.ProcessName,
+        //                    HrlyRate = Convert.ToDecimal(p.HrlyRate),
+        //                    Hrs = (decimal)pf.CycleTime.TotalHours,
+        //                    //Hrs = (decimal)pf.CycleTime.TotalMinutes
+        //                    //Hrs = 0,
+        //                    Amount = 0
+        //                }).ToList();
+        //    }
+        //}
 
         public async Task<List<EstimateSubVM>> GetItemProcessList(int itemId, int estimateId)
         {
             var processFlows = await _unitOfWork.ProcessFlowCharts.GetAllAsync();
             var processes = await _unitOfWork.Processes.GetAllAsync();
             var estimateSubs = await _unitOfWork.EstimateSubs.GetAllAsync();
+            var estimate = await _unitOfWork.Estimates.GetAllAsync();
 
             // Check whether Estimate has saved processes
             bool hasEstimate = estimateSubs.Any(x => x.EstiamateId == estimateId);
@@ -160,13 +220,15 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
             if (hasEstimate)
             {
                 // Edit Mode
-                return (from pf in processFlows
-                        join p in processes
-                            on pf.ProcId equals p.ProcessId
+                return (from p in processes
                         join es in estimateSubs
                             on p.ProcessId equals es.ProcessId
-                        where pf.CompItemId == itemId
-                              && es.EstiamateId == estimateId
+                        where es.EstiamateId == estimateId
+                        join pf in processFlows
+                            on new { ProcId = p.ProcessId, CompItemId = itemId }
+                            equals new { ProcId = pf.ProcId, CompItemId = pf.CompItemId }
+                            into pfGroup
+                        from pf in pfGroup.DefaultIfEmpty()
                         select new EstimateSubVM
                         {
                             EstiamateId = es.EstiamateId,
@@ -174,45 +236,223 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
                             ProcessName = p.ProcessName,
                             HrlyRate = Convert.ToDecimal(p.HrlyRate),
                             Hrs = es.Hrs,
-                            Amount = 0
+                            Amount = es.Amount
                         }).ToList();
+
+                //return (from pf in processFlows
+                //        join p in processes
+                //            on pf.ProcId equals p.ProcessId
+                //        join es in estimateSubs
+                //            on p.ProcessId equals es.ProcessId
+                //        where pf.CompItemId == itemId
+                //              && es.EstiamateId == estimateId
+                //        select new EstimateSubVM
+                //        {
+                //            EstiamateId = es.EstiamateId,
+                //            ProcessId = p.ProcessId,
+                //            ProcessName = p.ProcessName,
+                //            HrlyRate = Convert.ToDecimal(p.HrlyRate),
+                //            Hrs = es.Hrs,
+                //            Amount = 0
+                //        }).ToList();
             }
             else
             {
                 // New Mode
-                return (from pf in processFlows
-                        join p in processes
-                            on pf.ProcId equals p.ProcessId
-                        where pf.CompItemId == itemId
-                        select new EstimateSubVM
-                        {
-                            EstiamateId = 0,
-                            ProcessId = p.ProcessId,
-                            ProcessName = p.ProcessName,
-                            HrlyRate = Convert.ToDecimal(p.HrlyRate),
-                            Hrs = 0,
-                            Amount = 0
-                        }).ToList();
+                return (processFlows.Any(pf => pf.CompItemId == itemId)
+                        ? from pf in processFlows
+                          join p in processes
+                              on pf.ProcId equals p.ProcessId
+                          join es in estimateSubs
+                              on p.ProcessId equals es.ProcessId into esGroup
+                          from es in esGroup.DefaultIfEmpty()
+                          where pf.CompItemId == itemId
+                          select new EstimateSubVM
+                          {
+                              EstiamateId = 0,
+                              ProcessId = p.ProcessId,
+                              ProcessName = p.ProcessName,
+                              HrlyRate = Convert.ToDecimal(p.HrlyRate),
+                              Hrs = (decimal)pf.CycleTime.TotalMinutes,
+                              Amount = ((decimal)pf.CycleTime.TotalMinutes / 60m) * Convert.ToDecimal(p.HrlyRate)
+                          }
+                        : from est in estimate
+                          where est.ItemId == itemId
+                          join es in estimateSubs
+                              on est.EstiamateId equals es.EstiamateId
+                          join p in processes
+                              on es.ProcessId equals p.ProcessId
+                          select new EstimateSubVM
+                          {
+                              EstiamateId = 0,
+                              ProcessId = p.ProcessId,
+                              ProcessName = p.ProcessName,
+                              HrlyRate = es.HrlyRate,//Convert.ToDecimal(p.HrlyRate),
+                              Hrs = es.Hrs,
+                              Amount = es.Amount
+                          }
+                       )
+                       .DistinctBy(x => x.ProcessName)
+                       .ToList();
+
+                //return (from pf in processFlows
+                //        join p in processes
+                //            on pf.ProcId equals p.ProcessId
+                //        where pf.CompItemId == itemId
+                //        select new EstimateSubVM
+                //        {
+                //            EstiamateId = 0,
+                //            ProcessId = p.ProcessId,
+                //            ProcessName = p.ProcessName,
+                //            HrlyRate = Convert.ToDecimal(p.HrlyRate),
+                //            //Hrs = (decimal)pf.CycleTime.TotalHours,
+                //            Hrs = (decimal)pf.CycleTime.TotalMinutes,
+                //            //NewLineAdded
+                //            Amount = ((decimal)pf.CycleTime.TotalMinutes / 60m) * Convert.ToDecimal(p.HrlyRate)
+                //            //Hrs = 0,
+                //           // Amount = 0
+                //        }).ToList();
             }
         }
-        //public async Task<List<EstimateVM>> GetItemProcessList(int itemId) //ItemDetails
+        public async Task<List<Process>> GetAllProcessAsync()
+            => (await _commonService.GetAllProcessAsync()).ToList();
+
+        //public async Task<Item?> GetItemDetails(int itemId)
         //{
         //    try
         //    {
-        //        var item = (await _unitOfWork.ItemRepositories.GetAllAsync()).FirstOrDefault(x => x.ItemId == itemId);
-
-
-        //        if (item == null)
-        //            return new List<EstimateSubVM>();
-        //        var ItemDetails = await _unitOfWork.ItemRepositories.GetAllAsync();
+        //        return await _unitOfWork.ItemRepositories
+        //            .FirstOrDefaultAsync(x => x.ItemId == itemId);
         //    }
         //    catch (Exception ex)
         //    {
-
-        //        await _loggingService.LogDeveloperError(ex, $"Error Calulating Estimate");
-        //        throw new InvalidOperationException("Failed to Calulating Estimate ");
+        //        await _loggingService.LogDeveloperError(ex, "Error getting item details.");
+        //        throw;
         //    }
         //}
+
+        public async Task<List<EstimateVM>> GetItemDetails(int itemId)
+        {
+            try
+            {
+                var item = await _unitOfWork.ItemRepositories
+                    .FirstOrDefaultAsync(x => x.ItemId == itemId);
+                var EstimateItem = await _unitOfWork.Estimates.GetQueryable().Where(x => x.ItemId == itemId).OrderByDescending(x => x.EstiamateId).FirstOrDefaultAsync();
+
+                //var EstimateItem = await _unitOfWork.Estimates.FirstOrDefaultAsync(x => x.ItemId == itemId).OrderByDescending(x => x.EstimateId).FirstOrDefaultAsync(); 
+
+                if (item == null)
+                    return new List<EstimateVM>();
+
+                var result = new List<EstimateVM>();
+
+                if (item != null)
+                {
+                    return new List<EstimateVM>
+                        {
+                            new EstimateVM
+                            {
+                                ItemId = item?.ItemId ?? EstimateItem?.ItemId,
+
+                                    Shape = !string.IsNullOrWhiteSpace(item?.Shape)
+                                                ? item.Shape
+                                                : EstimateItem?.Shape,
+
+                                        Density = item.Density != 0 ? item.Density : EstimateItem?.Density ?? 0,
+                                        Length = item.Length != 0 ? item.Length : EstimateItem?.Length ?? 0,
+                                        Width = item.Width != 0 ? item.Width : EstimateItem?.Width ?? 0,
+                                        Height = item.Height != 0 ? item.Height : EstimateItem?.Height ?? 0,
+                                        Thickness = item.Thickness != 0 ? item.Thickness : EstimateItem?.Thickness ?? 0,
+                                        WallThickness = item.WallThickness != 0 ? item.WallThickness : EstimateItem?.WallThickness ?? 0,
+                                        OuterDia = item.OuterDia != 0 ? item.OuterDia : EstimateItem?.OuterDia ?? 0,
+                                        InnerDia = item.InnerDia != 0 ? item.InnerDia : EstimateItem?.InnerDia ?? 0,
+                                        Weight = item.Weight != 0 ? item.Weight : EstimateItem?.Weight ?? 0,
+
+                                        //Indirect heads
+                                         Overp = EstimateItem?.Overp ?? 0,
+                                         Over = EstimateItem?.Over ?? 0,
+                                         Marp = EstimateItem?.Marp ?? 0,
+                                         Mar = EstimateItem?.Mar ?? 0,
+                                         Riskp = EstimateItem?.Riskp ?? 0,
+                                         Risk = EstimateItem?.Risk ?? 0,
+                                         Packingper = EstimateItem?.Packingper ?? 0,
+                                         Packing = EstimateItem?.Packing ?? 0,
+                                         Logesticper = EstimateItem?.Logesticper ?? 0,
+                                         Logestic = EstimateItem?.Logestic ?? 0,
+                                        
+
+
+
+
+                                //ItemId = item.ItemId,
+                                //Shape = item.Shape,
+                                //Density = item.Density,
+                                //Length = item.Length,
+                                //Width = item.Width,
+                                //Height = item.Height,
+                                //Thickness = item.Thickness,
+                                //WallThickness = item.WallThickness,
+                                //OuterDia = item.OuterDia,
+                                //InnerDia = item.InnerDia,
+                                //Weight = item.Weight
+                            }
+                        };
+                }
+                else if(EstimateItem != null)
+                {
+                    return new List<EstimateVM>
+                        {
+                            new EstimateVM
+                            {
+                                ItemId = EstimateItem.ItemId,
+                                Shape = EstimateItem.Shape,
+                                Density = item.Density,
+                                Length = EstimateItem.Length,
+                                Width = EstimateItem.Width,
+                                Height = EstimateItem.Height,
+                                Thickness = EstimateItem.Thickness,
+                                WallThickness = EstimateItem.WallThickness,
+                                OuterDia = EstimateItem.OuterDia,
+                                InnerDia = EstimateItem.InnerDia,
+                                Weight = EstimateItem.Weight
+                            }
+                        };
+                }
+
+                
+
+                //if (!string.IsNullOrWhiteSpace(item.Shape) && item.Shape.Contains("Square", StringComparison.OrdinalIgnoreCase))
+
+                //{
+                //    result.Add(new EstimateVM
+                //    {
+                //        RmthSQR = item.WallThickness,//Rawmaterial Th. Thickness
+                //        RmwdSQR = item.Width,//Rawmaterial Width 
+                //        RmlenSQR = item.Length,//Rawmaterial Len 
+                //        DenSQR = item.Density,//Density
+
+                //    });
+                //}
+                //else if (!string.IsNullOrWhiteSpace(item.Shape) && item.Shape.Contains("Round", StringComparison.OrdinalIgnoreCase))
+                //{
+                //    result.Add(new EstimateVM
+                //    {
+                //        RmdiaRND = item.OuterDia, // Rawmaterial Dia     InnerDia
+                //        RmlenRND = item.Length, //Rawmaterial Len.
+                //        DensityRND = item.Density,//Density
+
+                //    });
+                //}
+
+                return result;
+
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, "Error getting item details.");
+                throw;
+            }
+        }
 
         public async Task<List<ItemVM>> GetAllActiveItemsAsync()//All Items
         {
@@ -233,30 +473,110 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
         {
             try
             {
-                //FirstLine    RM ThickNess.         RM Width            RM Len.              Density
-                decimal tot = (vm.RmthSQR ?? 0) * (vm.RmwdSQR ?? 0) * (vm.RmlenSQR ?? 0) * (vm.DenSQR ?? 0) / 1000000;
-                vm.RmkgSQR = Math.Round(tot, 2);//firstLine Rawmaterial Kg
-                //firstLine RmCost              RM Kg              RM rate
-                vm.RmcostSQR = Math.Round(((vm.RmkgSQR ?? 0) * (vm.RmrateSQR ?? 0)), 3);
+                //15-07-2026
 
-                //SecondLine
-                //tot1 = (((3.14 * Rmdia * Rmdia) / 4) * Rm_len * Density) / 1000000;
+                decimal D = vm.Density ?? 0m;
+                decimal L = vm.Length ?? 0m;
+                decimal W = vm.Width ?? 0m;
+                decimal H = vm.Height ?? 0m;
+                decimal T = vm.Thickness ?? 0m;
+                decimal WT = vm.WallThickness ?? 0m;
+                decimal OD = vm.OuterDia ?? 0m;
+                decimal ID = vm.InnerDia ?? 0m;
 
-                //SecondLine                         //RM Dia             //RM Dia            RM Len.           Rm Density
-                decimal Secondlietot = (((3.14m * (vm.RmdiaRND ?? 0) * (vm.RmdiaRND ?? 0)) / 4 * (vm.RmlenRND ?? 0) * (vm.DensityRND ?? 0)) / 1000000);
-                vm.RmkgRND = Math.Round(Secondlietot, 2);//SecondLine Rawmaterial Kg
-                //SecondLine RmCost         RM Kg              RM Rate
-                vm.RmcostRND = Math.Round(((vm.RmkgRND ?? 0) * (vm.RmrateRND ?? 0)), 3);
+                decimal weight = vm.Weight ?? 0m;
+                decimal RmPrice = vm.RmPrice ?? 0m;
+                decimal RmTotAmount = 0;
 
+                decimal CastAmt = vm.CastAmt ?? 0m;
 
-                //Both RawMaterial Cost
-                decimal bothrawMaterilCost = (vm.RmcostSQR ?? 0) + (vm.RmcostRND ?? 0);
-                vm.totalRmcost = bothrawMaterilCost;
+                const decimal PI = 3.14159265358979323846M;
 
-                //SubTot(); //Important for sub part Calculation Grid
+                switch (vm.Shape)
+                {
+                    case "Round":
+                        weight = (PI * 0.25M * OD * OD * L * D) / 1_000_000M;
+                        break;
+
+                    case "Square Plate":
+                        weight = (L * W * T * D) / 1_000_000M; // Corrected formula
+                        break;
+
+                    case "Rectangle Plate":
+                    case "Sheet":
+                        weight = (L * W * T * D) / 1_000_000M;
+                        break;
+
+                    case "Round Tube":
+                        decimal roundTubeInner = OD - (2 * WT);
+                        if (roundTubeInner < 0) roundTubeInner = 0;
+
+                        weight = (PI * 0.25M *
+                                 (OD * OD - roundTubeInner * roundTubeInner) *
+                                 L * D) / 1_000_000M;
+                        break;
+
+                    case "Square Tube":
+                        decimal squareTubeInner = W - (2 * WT);
+                        if (squareTubeInner < 0) squareTubeInner = 0;
+
+                        weight = (L * (W * W - squareTubeInner * squareTubeInner) * D) / 1_000_000M;
+                        break;
+
+                    case "Rectangle Tube":
+                        decimal innerWidth = W - (2 * WT);
+                        decimal innerHeight = H - (2 * WT);
+
+                        if (innerWidth < 0) innerWidth = 0;
+                        if (innerHeight < 0) innerHeight = 0;
+
+                        weight = (L * ((W * H) - (innerWidth * innerHeight)) * D) / 1_000_000M;
+                        break;
+
+                    case "L Angle":
+                        weight = (L * ((W * WT) + (H * WT)) * D) / 1_000_000M;
+                        break;
+
+                    case "Tee":
+                    case "Beam":
+                        weight = (L * (W * WT + (T * WT)) * D) / 1_000_000M;
+                        break;
+
+                    case "Ring":
+                        weight = (PI * 0.25M *
+                                 (OD * OD - ID * ID) *
+                                 L * D) / 1_000_000M;
+                        break;
+
+                    case "Hexagonal Plate":
+                        weight = (2.598M * OD * OD * T * D) / 1_000_000M;
+                        break;
+
+                    case "Octagonal":
+                        decimal sqrt2 = 1.41421356237M;
+                        weight = ((2 * (1 + sqrt2)) * OD * OD * T * L * D) / 1_000_000M;
+                        break;
+
+                    case "U or C Channel":
+                    case "I or H Channel":
+                        decimal web = (H - 2 * WT) * WT;
+                        if (web < 0) web = 0;
+
+                        decimal flanges = 2 * (W * WT);
+                        weight = (L * (web + flanges) * D) / 1_000_000M;
+                        break;
+
+                    
+                }
+
+                //RmWieght
+                vm.Weight = Math.Round(weight, 3);
+
+                //RmTotAmount                  RmWieght          RmPrice
+                vm.RmTotAmount = Math.Round(((vm.Weight ?? 0) * (vm.RmPrice ?? 0)), 3);
 
                 //TotlCost means RawMaterial Cost and ProcessCost
-                decimal totalCost = ((vm.totalRmcost ?? 0) + (vm.Conv ?? 0));
+                decimal totalCost = ((vm.RmTotAmount ?? 0) + (vm.Conv ?? 0));
                 vm.Totalcost = totalCost;
 
                 //OTHER HEADS -  (O)
@@ -281,11 +601,69 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
                 vm.Logestic = Logistic;
 
                 ////Total Grand Total 
-               // decimal GrandTotal = (vm.Over ?? 0 + vm.Mar ?? 0 + vm.Risk ?? 0 + vm.Packing ?? 0 + vm.Logestic ?? 0 + vm.Totalcost ?? 0);
-                decimal GrandTotal = (overp + margin + riskfactor + Packing + Logistic  + totalCost);
+                // decimal GrandTotal = (vm.Over ?? 0 + vm.Mar ?? 0 + vm.Risk ?? 0 + vm.Packing ?? 0 + vm.Logestic ?? 0 + vm.Totalcost ?? 0);
+                decimal GrandTotal = (overp + margin + riskfactor + Packing + Logistic + totalCost + CastAmt);
                 vm.Grand = Math.Round(GrandTotal, 3);
 
                 return vm;
+
+
+
+                //
+
+               // //FirstLine    RM ThickNess.         RM Width            RM Len.              Density
+               // decimal tot = (vm.RmthSQR ?? 0) * (vm.RmwdSQR ?? 0) * (vm.RmlenSQR ?? 0) * (vm.DenSQR ?? 0) / 1000000;
+               // vm.RmkgSQR = Math.Round(tot, 2);//firstLine Rawmaterial Kg
+               // //firstLine RmCost              RM Kg              RM rate
+               // vm.RmcostSQR = Math.Round(((vm.RmkgSQR ?? 0) * (vm.RmrateSQR ?? 0)), 3);
+
+               // //SecondLine
+               // //tot1 = (((3.14 * Rmdia * Rmdia) / 4) * Rm_len * Density) / 1000000;
+
+               // //SecondLine                         //RM Dia             //RM Dia            RM Len.           Rm Density
+               // decimal Secondlietot = (((3.14m * (vm.RmdiaRND ?? 0) * (vm.RmdiaRND ?? 0)) / 4 * (vm.RmlenRND ?? 0) * (vm.DensityRND ?? 0)) / 1000000);
+               // vm.RmkgRND = Math.Round(Secondlietot, 2);//SecondLine Rawmaterial Kg
+               // //SecondLine RmCost         RM Kg              RM Rate
+               // vm.RmcostRND = Math.Round(((vm.RmkgRND ?? 0) * (vm.RmrateRND ?? 0)), 3);
+
+
+               // //Both RawMaterial Cost
+               // decimal bothrawMaterilCost = (vm.RmcostSQR ?? 0) + (vm.RmcostRND ?? 0);
+               // vm.totalRmcost = bothrawMaterilCost;
+
+               // //SubTot(); //Important for sub part Calculation Grid
+
+               // //TotlCost means RawMaterial Cost and ProcessCost
+               // decimal totalCost = ((vm.totalRmcost ?? 0) + (vm.Conv ?? 0));
+               // vm.Totalcost = totalCost;
+
+               // //OTHER HEADS -  (O)
+               // //Overp% = Over
+               // decimal overp = ((vm.Totalcost ?? 0) * (vm.Overp ?? 0)) / 100;
+               // vm.Over = overp;
+
+               // //Margin %
+               // decimal margin = ((vm.Totalcost ?? 0) * (vm.Marp ?? 0)) / 100;
+               // vm.Mar = margin;
+
+               // //Risk Factor %
+               // decimal riskfactor = ((vm.Totalcost ?? 0) * (vm.Riskp ?? 0)) / 100;
+               // vm.Risk = riskfactor;
+
+               // //Packing %
+               // decimal Packing = ((vm.Totalcost ?? 0) * (vm.Packingper ?? 0)) / 100;
+               // vm.Packing = Packing;
+
+               // //Logistics % 
+               // decimal Logistic = ((vm.Totalcost ?? 0) * (vm.Logesticper ?? 0)) / 100;
+               // vm.Logestic = Logistic;
+
+               // ////Total Grand Total 
+               //// decimal GrandTotal = (vm.Over ?? 0 + vm.Mar ?? 0 + vm.Risk ?? 0 + vm.Packing ?? 0 + vm.Logestic ?? 0 + vm.Totalcost ?? 0);
+               // decimal GrandTotal = (overp + margin + riskfactor + Packing + Logistic  + totalCost);
+               // vm.Grand = Math.Round(GrandTotal, 3);
+
+               // return vm;
             }
             catch (Exception ex)
             {
@@ -294,34 +672,70 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
                 throw new InvalidOperationException("Failed to Calulating Estimate ");
             }
         }
+        //public async Task<string> GetEstimateNumberAsync(string suffix)
+        //{
+        //    try
+        //    {
+
+        //        var lastEstimateNo = await _unitOfWork.Estimates
+        //                                .GetQueryable()
+        //                                .Where(q => q.Suffix == suffix)
+        //                                .OrderByDescending(q => q.EstiamateNo)
+        //                                .Select(q => q.EstiamateNo)
+        //                                .FirstOrDefaultAsync();
+
+        //        int nextNumber = 1;
+        //        if (lastEstimateNo != null)
+        //        {
+        //            var parts = lastEstimateNo.EstiamateNo.Split('/');
+        //            if (int.TryParse(parts[0], out int lastNumber))
+        //                nextNumber = lastNumber + 1;
+        //        }
+
+        //        return $"{nextNumber}";
+        //    }
+        //    catch (Exception ex)
+        //    {
+
+        //        await _loggingService.LogDeveloperError(ex, $"Error generating Estimate number for suffix: {suffix}");
+        //        throw new InvalidOperationException("Failed to generate Estimate number.");
+        //    }
+        //}
+
         public async Task<string> GetEstimateNumberAsync(string suffix)
         {
             try
             {
-
-                var lastEstmateNo = await _unitOfWork.Estimates
-                             .GetQueryable()
+                var lastEstimateNo = await _unitOfWork.Estimates
+                    .GetQueryable()
                     .Where(q => q.Suffix == suffix)
-                    .OrderByDescending(q => q.EstiamateNo)
+                    .OrderByDescending(q => q.EstiamateId) // Better than EstiamateNo since EstiamateNo is string
+                    .Select(q => q.EstiamateNo)
                     .FirstOrDefaultAsync();
 
                 int nextNumber = 1;
-                if (lastEstmateNo != null)
+
+                if (!string.IsNullOrEmpty(lastEstimateNo))
                 {
-                    var parts = lastEstmateNo.EstiamateNo.Split('/');
+                    var parts = lastEstimateNo.Split('/');
+
                     if (int.TryParse(parts[0], out int lastNumber))
+                    {
                         nextNumber = lastNumber + 1;
+                    }
                 }
 
-                return $"{nextNumber}";
+                return nextNumber.ToString();
             }
             catch (Exception ex)
             {
+                await _loggingService.LogDeveloperError(ex,
+                    $"Error generating Estimate number for suffix: {suffix}");
 
-                await _loggingService.LogDeveloperError(ex, $"Error generating Estimate number for suffix: {suffix}");
                 throw new InvalidOperationException("Failed to generate Estimate number.");
             }
         }
+
         public async Task<EstimateVM> UpsertEstimateAsync(EstimateVM estimateVM)
         {
             if (estimateVM == null)
@@ -349,8 +763,14 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
                     entity.EstimateSub = estimateVM.EstimateSubVM.Select(s => _mapper.Map<EstimateSub>(s)).ToList();
 
                     await _unitOfWork.Estimates.CreateAsync(entity);
-                    await _unitOfWork.SaveAsync();
+                    var enqSub = await _unitOfWork.EnquirySalesSubs.GetQueryable().FirstOrDefaultAsync(i => i.EnquirySubId == entity.RefEnqSubId);
 
+                    if (enqSub != null)
+                    {
+                        enqSub.IsEstiItemTally = true;
+                    }
+                    await _unitOfWork.SaveAsync();
+                    
 
                 }
                 else
@@ -581,16 +1001,24 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
 
                 var changes = new StringBuilder();
 
+                if (Estimation.RefEnqSubId > 0)
+                {
+                    await AdjustEnquiryBalanceAsync(Estimation.RefEnqSubId, "Estimation Deletion");
+                }
+
+
+
                 //Check Once  Because reference in SalesEnquiry
                 //foreach (var sub in Estimation.EstimateSub)
                 //{
                 //    if (sub.RefEnqSubId > 0)
                 //    {
-                //        await AdjustEnquiryBalanceAsync(sub.RefEnqSubId, sub.Qty, 0, "Estimation Deletion");
+                //        await AdjustEnquiryBalanceAsync(sub.RefEnqSubId, "Estimation Deletion");
+                //        //await AdjustEnquiryBalanceAsync(sub.RefEnqSubId, sub.Qty, 0, "Estimation Deletion");
                 //    }
                 //    else
                 //    {
-                //        await UpdateCostCenterAsync(sub.CostId, false, changes);
+                //        //await UpdateCostCenterAsync(sub.CostId, false, changes);
                 //    }
                 //}
 
@@ -619,6 +1047,60 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
                 throw;
             }
         }
+        private async Task AdjustEnquiryBalanceAsync(int? refEnqSubId,string context)
+        {
+            try
+            {
+                if (!refEnqSubId.HasValue || refEnqSubId == 0) return;
+
+                var enqSub = await _unitOfWork.EnquirySalesSubs.GetAsync(refEnqSubId.Value);
+                if (enqSub == null) return;
+
+               // var enqSub = await _unitOfWork.EnquirySalesSubs.GetQueryable().FirstOrDefaultAsync(i => i.EnquirySubId == entity.RefEnqSubId);
+
+                if (enqSub != null)
+                {
+                    enqSub.IsEstiItemTally = true;
+                }
+
+                //if (oldQty > 0)
+                //    enqSub.BalQty += oldQty;
+
+                //if (newQty > enqSub.BalQty)
+                //    throw new InvalidOperationException($"{context}: Qty cannot exceed Enquiry BalQty.");
+
+                //if (newQty > 0)
+                //    enqSub.BalQty -= newQty;
+
+                await _unitOfWork.EnquirySalesSubs.UpdateAsync(enqSub);
+                await _unitOfWork.SaveAsync();
+
+                var totalBalQty = await _unitOfWork.EnquirySalesSubs
+                    .GetQueryable()
+                    .Where(e => e.EnquiryId == enqSub.EnquiryId && !e.ItemCancel)
+                    .SumAsync(e => e.BalQty);
+
+
+                var Enquiry = await _unitOfWork.EnquirySaless.GetAsync(enqSub.EnquiryId);
+                if (Enquiry != null)
+                {
+                    Enquiry.EnquiryTally = (totalBalQty == 0);
+                    await _unitOfWork.EnquirySaless.UpdateAsync(Enquiry);
+                    await _unitOfWork.SaveAsync();
+                }
+            }
+            catch (InvalidOperationException ex)
+            {
+                await _loggingService.LogDeveloperError(ex, $"[AdjustEstiamtionAsync] Validation failed in {context}");
+                throw;
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, $"[AdjustEstiamtion] Unexpected error in {context}");
+                throw new InvalidOperationException("Failed to Adjust Estiamtion. Please contact support.");
+            }
+        }
+
         public async Task<List<Dictionary<string, object>>> GetEnquiryDetailsByCustId(int custId)//, bool mfgOrLab
         {
             try
@@ -626,7 +1108,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
                 var result = await (from e in _unitOfWork.EnquirySaless.GetQueryable()
                                     join es in _unitOfWork.EnquirySalesSubs.GetQueryable()
                                         on e.EnquiryId equals es.EnquiryId
-                                    where e.CustId == custId && !e.EnquiryTally && !e.Cancel && !e.ShortClose && es.BalQty > 0 && !es.ItemCancel /*&& e.MfgORLab == mfgOrLab*/
+                                    where e.CustId == custId && !e.EnquiryTally && !e.Cancel && !e.ShortClose && es.BalQty > 0 && !es.ItemCancel && !es.IsEstiItemTally  /*&& e.MfgORLab == mfgOrLab*/
                                     select new
                                     {
                                         es.EnquirySubId,
@@ -676,7 +1158,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
         {
             var items = await _unitOfWork.EnquirySaless.GetQueryable()
                 .Where(x => x.EnquiryId == EnquiryId)
-                .SelectMany(x => x.EnquirySalesSub)
+                .SelectMany(x => x.EnquirySalesSub.Where(s => !s.IsEstiItemTally))
                 .Select(s => new ItemVM
                 {
                     ItemId = s.ItemId,
@@ -709,6 +1191,27 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
                 .Select(e => e.EnquiryNo)
                 .FirstOrDefaultAsync();
         }
+
+        public async Task<Decimal> ProcessRate(int SelectedProcessId)
+        {
+            return await _unitOfWork.Processes.GetQueryable()
+                    .Where(i => i.ProcessId == SelectedProcessId)
+                     .Select(i => (decimal)i.HrlyRate)
+                    .FirstOrDefaultAsync();
+        }
+        public async Task<bool> IsProcessFlowExists(int itemId)
+        {
+            try
+            {
+                return await _unitOfWork.ProcessFlowCharts
+                    .AnyAsync(x => x.CompItemId == itemId);
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, "Error checking Process Flow.");
+                throw;
+            }
+        }
     }
-    }
+}
 

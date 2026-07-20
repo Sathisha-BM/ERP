@@ -3,6 +3,8 @@
 @page "/MfgQuote/update/{QuoteId:int}"
 
 
+@using V.SMART.Shared.Repository.IRepository.IMasterRepository.IAdmins
+@using V.SMART.Shared.Services.ReportViewer
 @using V.SMART.Shared.ViewModels.MasterViewModel.AccountsViewModel
 @using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel
 @using MudBlazor
@@ -16,6 +18,8 @@
 
 @inject NavigationManager _navigationManager
 @inject IJSRuntime _js
+@inject ReportService reportService
+@inject IUserAuthorityRepository userAuthority
 
 <BsModal OnModalConfirmation="HandleModalConfirmation"
          Title="@ModalTitle"
@@ -1507,6 +1511,21 @@ else
                         }
 
 
+                        @if (CanCreate || CanEdit && QuoteId > 0 && (!Autharization || (Autharization && MfgQuoteVM.IsAuthorized)))
+                        {
+                            <div class="col-12 col-md-3">
+                                <button type="button" class="btn btn-info w-100 h-100" @onclick="GenerateAndOpenPdf">
+                                    <i class="bi bi-printer me-1"></i>Print
+                                </button>
+                            </div>
+                        }
+                        else if (Autharization && !MfgQuoteVM.IsAuthorized)
+                        {
+                            <button class="btn btn-danger" disabled title="Authorization required to generate PDF">
+                                <i class="bi bi-file-earmark-pdf"></i> Authorization Required
+                            </button>
+                        }
+
                     </div>
                    
                 </EditForm>
@@ -1572,6 +1591,9 @@ else
 
     private bool IsLabourCost { get; set; } = false;
 
+    private string? pdfBase64;
+    public bool Autharization = false;
+
     private bool CanRevisePO =>MfgQuoteVM.QuoteId > 0 && !MfgQuoteVM.IsCancel && !MfgQuoteVM.ShortClose && !IsSomeItemsTransMade &&
         !MfgQuoteVM.MfgQuoteSubVM.Any(x => x.ItemCancel);
 
@@ -1634,7 +1656,11 @@ else
                 await ApplyCustomerSelectionAsync(SelectedCustomer);
 
             if (MfgQuoteVM.CurrId > 0)
+            {
+                Autharization = (await userAuthority.GetAllWithUserAsync()).Any(x => x.IsMfgQuote == true);
                 await ApplyCurrencyChange(MfgQuoteVM.CurrId);
+            }
+
 
             foreach (var quoteSub in MfgQuoteVM.MfgQuoteSubVM.Where(q => q.ItemId > 0))
             {
@@ -3499,4 +3525,37 @@ else
 
     }
     #endregion
+
+    private async Task GenerateAndOpenPdf()
+    {
+        try
+        {
+            isProcessing = true;
+            pdfBase64 = null;
+
+            var pdfBytes = await reportService.Generate_Report(QuoteId.GetValueOrDefault(), "MfgQuote.frx", "QuoteId", MfgQuoteVM.IsCancel, ScreenName, "Sp_Print_MfgQuote");
+
+            if (pdfBytes == null || pdfBytes.Length == 0)
+            {
+                await _js.ToastrError("PDF generation failed.");
+                return;
+            }
+
+            pdfBase64 = Convert.ToBase64String(pdfBytes);
+            await _js.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
+        }
+        catch (InvalidOperationException ex)
+        {
+            await _js.ToastrError(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error in GenerateAndOpenPdf Manufacturing Quote");
+            await _js.ToastrError("An unexpected error occurred while generating the PDF in Manufacturing Quote.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
 }

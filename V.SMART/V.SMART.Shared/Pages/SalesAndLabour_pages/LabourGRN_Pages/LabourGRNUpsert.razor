@@ -4,6 +4,7 @@
 
 
 @using MudBlazor
+@using V.SMART.Shared.Services.ReportViewer
 @using V.SMART.Shared.ViewModels.MasterViewModel.AccountsViewModel
 
 @inherits BaseUserRightsComponent
@@ -14,6 +15,7 @@
 @inject NavigationManager _navigation
 @inject ILabourGRNService _grnService
 @inject ICostingService _CostingService
+@inject ReportService reportService
 
 <BsModal OnModalConfirmation="@HandleModalConfirmation"
          ButtonBootstrapStyle="@btnColor"
@@ -1095,6 +1097,16 @@ else
                                 <SmartBackButton Url="@($"/labourGRNList?currentPage={currentPage}")" />
                             </div>
 
+                                 
+                            @if (CanCreate || CanEdit && GRNId > 0)
+                            {
+                                <div class="col-12 col-md-3">
+                                    <button type="button" class="btn btn-info w-100 h-100" @onclick="GenerateAndOpenPdf">
+                                        <i class="bi bi-printer me-1"></i>Print
+                                    </button>
+                                </div>
+                            }
+
                             <!--Newly Added Excel Upload Code-->
                             @if (GRNId == 0 || GRNId == null)
                             {
@@ -1154,6 +1166,7 @@ else
     //Sathish
     [SupplyParameterFromQuery]
     public int currentPage { get; set; } = 1;
+    string? pdfBase64;
 
     private LabourGRNVM LabourGRNVMs = new();
     private CustomerVM? SelectedCustomer;
@@ -3355,5 +3368,37 @@ else
         }
     }
 
+    private async Task GenerateAndOpenPdf()
+    {
+        try
+        {
+            isProcessing = true;
+            pdfBase64 = null;
+
+            var pdfBytes = await reportService.Generate_Report(GRNId.GetValueOrDefault(),"LabourGRN.frx","GRNId",LabourGRNVMs.DcCancel,ScreenName, "Sp_Print_LabourGRN");
+
+            if (pdfBytes == null || pdfBytes.Length == 0)
+            {
+                await _JS.ToastrError("PDF generation failed.");
+                return;
+            }
+
+            pdfBase64 = Convert.ToBase64String(pdfBytes);
+            await _JS.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
+        }
+        catch (InvalidOperationException ex)
+        {
+            await _JS.ToastrError(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex,"Error in GenerateAndOpenPdf LabourGRN PDF");
+            await _JS.ToastrError("Unexpected error occurred while generating report LabourGRN PDF");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
 
 }

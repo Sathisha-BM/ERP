@@ -635,7 +635,8 @@ else
 
     private void AddNewInv()
     {
-        _navigation.NavigateTo("/Customer/Select?ReturnUrl=mfgInv/create/{id}");
+       // _navigation.NavigateTo("/Customer/Select/?ReturnUrl=mfgInv/create/{id}");
+        _navigation.NavigateTo("/Customer/Select/false/true?ReturnUrl=mfgInv/create/{id}");
     }
 
 

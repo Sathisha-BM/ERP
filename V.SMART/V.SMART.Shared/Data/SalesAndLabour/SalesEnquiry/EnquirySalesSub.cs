@@ -57,7 +57,7 @@ namespace V.SMART.Shared.Data.SalesAndLabour.SalesEnquiry
         [ForeignKey(nameof(CostCenterId))]
         public CostCenter? CostCenter { get; set; }
 
-
+        public bool IsEstiItemTally { get; set; }
     }
 
 

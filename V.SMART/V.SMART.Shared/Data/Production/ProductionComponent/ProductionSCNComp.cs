@@ -47,6 +47,8 @@ namespace V.SMART.Shared.Data.Production.ProductionComponent
         public string? ModifiedBy { get; set; }
         public DateTime? ModifiedDate { get; set; }
 
+        public String? InspectBy { get; set; }
+
 
         public virtual ICollection<ProductionSCNCompSub>? ProductionSCNCompSubs { get; set; }
 

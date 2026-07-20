@@ -1550,5 +1550,186 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                 throw;
             }
         }
+
+
+
+        //Cancel CreditNote
+        public async Task ValidateCreditNoteBalanceBeforeRevertAsync(CreditNoteSub sub)
+        {
+            try
+            {
+                int RefMfgInvSubId = 0, RefLabSubId = 0, RefExpSubId = 0;
+
+                int.TryParse(sub.RefInvSubId.ToString(), out RefMfgInvSubId);
+                int.TryParse(sub.LabInvSubId.ToString(), out RefLabSubId);
+                int.TryParse(sub.ExpInvSubId.ToString(), out RefExpSubId);
+
+
+                if (RefMfgInvSubId > 0 || RefLabSubId > 0 || RefExpSubId > 0)
+                {
+
+                    if (RefMfgInvSubId > 0)
+                    {
+                        var entity = await _unitOfWork.MfgInvSubs.GetAsync(sub.RefInvSubId.Value);
+                        if (entity == null)
+                            throw new InvalidOperationException($"Invoice not found for RefInvSubId: {sub.RefInvSubId}");
+
+                        if (entity.CrBalQty < sub.Qty)
+                        {
+                            throw new InvalidOperationException(
+                                $"Cannot revert because Mfg Invoice balance ({entity.CrBalQty}) is less than required quantity ({sub.Qty})."
+                            );
+                        }
+                    }
+                    if (RefLabSubId > 0)
+                    {
+                        var entity = await _unitOfWork.LabInvSubs.GetAsync(sub.LabInvSubId.Value);
+                        if (entity == null)
+                            throw new InvalidOperationException($"Labour Invoice not found for RefLabSubId: {sub.LabInvSubId}");
+
+                        if (entity.CrBalQty < sub.Qty)
+                        {
+                            throw new InvalidOperationException(
+                                $"Cannot revert because Lab Invoice balance ({entity.CrBalQty}) is less than required quantity ({sub.Qty})."
+                            );
+                        }
+                    }
+
+                    if (RefExpSubId > 0)
+                    {
+                        var entity = await _unitOfWork.ExpInvSubs.GetAsync(sub.ExpInvSubId.Value);
+                        if (entity == null)
+                            throw new InvalidOperationException($"Export Invoice not found for RefExpSubId: {sub.ExpInvSubId}");
+
+                        if (entity.CrBalQty < sub.Qty)
+                        {
+                            throw new InvalidOperationException(
+                                $"Cannot revert because Export Invoice balance ({entity.CrBalQty}) is less than required quantity ({sub.Qty})."
+                            );
+                        }
+                    }
+
+                }
+
+            }
+            catch (Exception ex)
+            {
+
+                throw;
+            }
+
+
+        }
+        public async Task<List<CreditNoteSub>> GetCreditSubDetailsByCrIdAsync(int CrId)
+        {
+            try
+            {
+                var subs = await _unitOfWork.CreditNoteSubs
+                                 .GetQueryable()
+                                 .Where(s => s.CrId == CrId)
+                                 .OrderBy(s => s.SlNo)
+                                 .AsNoTracking()
+                                 .AsSplitQuery()
+                                 .ToListAsync();
+
+                return subs;
+
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error fetching CreditNoteSuc  items for CrId: {CrId}");
+                throw new InvalidOperationException("Failed to retrieve CreditNote Sub Invoice sub-items. Please try again.");
+            }
+        }
+
+        public async Task UpdatedCancelStatusAndAddOrRevertQty(CreditNoteVM ceditNoteVM, int screenCode)
+        {
+            using var transaction = await _unitOfWork.BeginTransactionAsync();
+            try
+            {
+                var existingInvoice = await _unitOfWork.CreditNotes.GetAsync(ceditNoteVM.CrId.Value);
+                if (existingInvoice == null)
+                    throw new InvalidOperationException("CreditNote  not found.");
+
+                var subs = await _unitOfWork.CreditNoteSubs
+                    .GetQueryable()
+                    .Where(s => s.CrId == ceditNoteVM.CrId)
+                    .ToListAsync();
+
+                if (!ceditNoteVM.Cancel)
+                {
+                    foreach (var sub in subs)
+                    {
+                        await ValidateCreditNoteBalanceBeforeRevertAsync(sub);
+                    }
+                }
+
+                existingInvoice.Cancel = ceditNoteVM.Cancel;
+                existingInvoice.CancelReason = ceditNoteVM.CancelReason;
+                await _unitOfWork.CreditNotes.UpdateAsync(existingInvoice);
+                await _unitOfWork.SaveAsync();
+
+                int RefMfgInvSubId = 0, RefLabSubId = 0, RefExpSubId = 0;
+
+                
+                foreach (var sub in subs)
+                {
+                    int.TryParse(sub.RefInvSubId.ToString(), out RefMfgInvSubId);
+                    int.TryParse(sub.LabInvSubId.ToString(), out RefLabSubId);
+                    int.TryParse(sub.ExpInvSubId.ToString(), out RefExpSubId);
+
+                    if (existingInvoice.Cancel)
+                    {
+                        if (RefMfgInvSubId > 0)
+                        {
+                            await AdjustInvoiceSubBalanceAsync(sub.RefInvSubId.Value, sub.Qty, 0, $"CreditNote Cancelled - {existingInvoice.CreditNo}", "Sales");
+                        }
+
+                        if (RefLabSubId > 0)
+                        {
+                            await AdjustInvoiceSubBalanceAsync(sub.LabInvSubId.Value, sub.Qty, 0, $"CreditNote  Cancelled - {existingInvoice.CreditNo}", "Labour");
+
+                        }
+
+                        if (RefExpSubId > 0)
+                        {
+                            await AdjustInvoiceSubBalanceAsync(sub.RefPoSubId.Value, sub.Qty, 0, $"CreditNote Cancelled - {existingInvoice.CreditNo}", "Export");
+
+                        }
+                    }
+                    else
+                    {
+                        if (RefMfgInvSubId > 0)
+                        {
+                            await AdjustInvoiceSubBalanceAsync(sub.RefInvSubId.Value, 0, sub.Qty, $"CreditNote  Reverted - {existingInvoice.CreditNo}", "Sales");
+                        }
+
+                        if (RefLabSubId > 0)
+                        {
+                            await AdjustInvoiceSubBalanceAsync(sub.LabInvSubId.Value, 0, sub.Qty, $"CreditNote  Reverted - {existingInvoice.CreditNo}", "Labour");
+
+                        }
+                        if (RefExpSubId > 0)
+                        {
+                            await AdjustInvoiceSubBalanceAsync(sub.ExpInvSubId.Value, 0, sub.Qty, $"CreditNote  Reverted - {existingInvoice.CreditNo}", "Export");
+                        }
+                    }
+                }
+
+                await transaction.CommitAsync();
+            }
+            catch (InvalidOperationException ex)
+            {
+                await transaction.RollbackAsync();
+                await _logs.LogDeveloperError(ex, "[UpdatedCancelStatusAndAddOrRevertQty] Validation issue");
+                throw;
+            }
+            catch (Exception ex)
+            {
+                await transaction.RollbackAsync();
+                await _logs.LogDeveloperError(ex, "[UpdatedCancelStatusAndAddOrRevertQty] Unexpected error");
+                throw new InvalidOperationException("Failed to update cancel/revert status. Please contact support.");
+            }
+        }
     }
 }

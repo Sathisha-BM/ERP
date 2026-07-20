@@ -74,6 +74,27 @@ namespace V.SMART.Shared.ViewModels.PlanningViewModel.EstimationViewModel
         public decimal? Packing { get; set; } //Packing
         public decimal? Logestic { get; set; } //Logestic
 
+        //15-07-2026
+        public string? Shape { get; set; }//Shape
+        public decimal? Density { get; set; } //Density
+        public decimal? Length { get; set; } //Length
+        public decimal? Width { get; set; } //Width
+        public decimal? Height { get; set; } //Height
+        public decimal? Thickness { get; set; } //Thickness
+        public decimal? WallThickness { get; set; } //WallThickness
+        public decimal? OuterDia { get; set; } //OuterDia
+        public decimal? InnerDia { get; set; } //InnerDia
+        public decimal? Weight { get; set; } //Weight
+        public decimal? RmPrice { get; set; } //RmPrice
+        public decimal? RmTotAmount { get; set; } //RmTotal
+         //
+
+
+
+
+
+
+
         //Raw Matericost Columns  FirstLine
         public string? MtlSQR { get; set; }//Material Sqr/Finish Len.
         public string? FnsizeSQR { get; set; }//Finish Size/Finish Width
@@ -109,6 +130,9 @@ namespace V.SMART.Shared.ViewModels.PlanningViewModel.EstimationViewModel
         public decimal? Conv { get; set; }//Conversion Cost
         public decimal? totalRmcost { get; set; }//RawMaterial
         public decimal? Totalcost { get; set; }//TotalCost
+
+        [Required(ErrorMessage = "Total Amount is required.")]
+        [Range(0.01, double.MaxValue, ErrorMessage = "Total Amount must be greater than 0.")]
         public decimal? Grand { get; set; }//Grand
 
 

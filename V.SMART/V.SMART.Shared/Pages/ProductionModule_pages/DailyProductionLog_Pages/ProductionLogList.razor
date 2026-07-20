@@ -449,7 +449,7 @@ else
     private List<PageHeader.BreadcrumbItem> prouctionLogBreadcrumbs = new()
     {
         new PageHeader.BreadcrumbItem { Text = "Production" },
-        new PageHeader.BreadcrumbItem { Text = "Daily Prouction Log", IsLast = true }
+        new PageHeader.BreadcrumbItem { Text = "Daily Production Log", IsLast = true }
     };
 
     #region === initilization ===
@@ -821,7 +821,7 @@ else
     {
         try
         {
-            var (canDelete, message) = await productionLogService.CanDeleteProductionLog(logId);
+            var (canDelete, message) = await productionLogService.CanDeleteProductionLog(logId, screenCode);
 
             if (!canDelete)
             {

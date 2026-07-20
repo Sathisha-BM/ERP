@@ -7,6 +7,7 @@
 @using V.SMART.Shared.ViewModels.InventoryViewModel
 @using V.SMART.Shared.ViewModels.InventoryViewModel.ToolCribViewModels
 @using MudBlazor
+@using V.SMART.Shared.ViewModels.MasterViewModel.HumanResourceViewModel
 
 @inherits BaseUserRightsComponent
 
@@ -133,7 +134,7 @@ else
                                             <small>Issued To Whom</small>
                                         </label>
                                         <div class="col-sm-9">
-                                            <input list="userList"
+                                           @*  <input list="userList"
                                                    id="IssuedToWhom"
                                                    class="form-control form-control-sm rounded-3"
                                                    @bind="TCIVMs.IssuedToWhom" />
@@ -142,7 +143,19 @@ else
                                                 {
                                                     <option value="@item" />
                                                 }
-                                            </datalist>
+                                            </datalist> *@
+
+                                            <MudAutocomplete T="Staff"
+                                                             Label="Issued To Whom"
+                                                             Variant="Variant.Outlined"
+                                                             Dense="true"
+                                                             Clearable="true"
+                                                             ResetValueOnEmptyText="true"
+                                                             SearchFunc="SearchStaff"
+                                                             ToStringFunc="@(x => x?.StaffName ?? string.Empty)"
+                                                             @bind-Value="SelectedStaff"
+                                                             MaxItems="50" />
+
                                             <ValidationMessage For="@(() => TCIVMs.IssuedToWhom)" class="text-danger small mt-1" />
                                         </div>
                                     </div>
@@ -155,7 +168,7 @@ else
                                         <div class="col-sm-9">
                                             <select @bind="TCIVMs.CategoryCode"
                                                     class="form-select form-select-sm rounded-3 w-100"
-                                                    id="ToolCribIssue">
+                                                    id="ToolCribIssue"  @bind:after="OnCategoryChanged" >
                                                 <option value="0">-- Select Category --</option>
                                                 @if (categories != null && categories.Any())
                                                 {
@@ -397,7 +410,7 @@ else
                                                                        step="any"
                                                                        @bind="subitem.UnitPrice"
                                                                        @bind:event="oninput" />
-                                                                <ValidationMessage For="@(() => subitem.UnitPrice)" />
+                                                               @*  <ValidationMessage For="@(() => subitem.UnitPrice)" /> *@
                                                             }
                                                             else
                                                             {
@@ -531,6 +544,27 @@ else
 
     private int DecimalPlaces { get; set; } = 2;
 
+    private List<Staff> StaffList = new();
+    private Staff? _selectedStaff;
+    public Staff? SelectedStaff
+    {
+        get => _selectedStaff;
+        set
+        {
+            _selectedStaff = value;
+
+            if (value != null)
+            {
+                TCIVMs.IssuedToWhom = value.StaffName;
+                // TCIVMs.IssuedToStaffId = value.StaffId; // Recommended
+            }
+            else
+            {
+                TCIVMs.IssuedToWhom = string.Empty;
+                // TCIVMs.IssuedToStaffId = 0;
+            }
+        }
+    }
     #endregion
 
 
@@ -551,8 +585,8 @@ else
             screenCode = await tcIssueService.GetScreenCodeByScreenNameAsync(ScreenName);
             stores = (await tcIssueService.GetAllIssueStoresAsync()).ToList();
             categories = await tcIssueService.GetAllCategoriesAsync();
-            UserList = await tcIssueService.GetAllExistingUserNamesinTCIssueAsync();
-
+            //UserList = await tcIssueService.GetAllExistingUserNamesinTCIssueAsync();
+            StaffList = await tcIssueService.GetAllStaffAsync();
             if (TCIssueId.HasValue)
             {
                 await LoadExistingTci(TCIssueId.Value);
@@ -581,6 +615,7 @@ else
         try
         {
             TCIVMs = await tcIssueService.GetToolCribIssueByTCIdAsync(tcId);
+            SelectedStaff = StaffList.FirstOrDefault(x => x.StaffName == TCIVMs.IssuedToWhom);
             if (TCIVMs == null)
             {
                 await _JS.ToastrWarning("Toolcribissue not found.");
@@ -1364,8 +1399,8 @@ else
             if (!line.QtyOut.HasValue || line.QtyOut <= 0)
                 errors.Add($"Item {line.ItemCode}: Issue Quantity must be greater than 0.");
 
-            if (!line.UnitPrice.HasValue || line.UnitPrice <= 0)
-                errors.Add($"Item {line.ItemCode}: Unit Price must be greater than 0.");
+            // if (!line.UnitPrice.HasValue || line.UnitPrice <= 0)
+            //     errors.Add($"Item {line.ItemCode}: Unit Price must be greater than 0.");
 
             decimal maxAllowedQty = line.StockQty.GetValueOrDefault();
             decimal alreadyTransacted = 0m;
@@ -1432,4 +1467,40 @@ else
     }
 
     #endregion
+
+    private async Task OnCategoryChanged()
+    {
+        if (TCIVMs.CategoryCode>0)
+        {
+            TCIVMs.ToolCribIssueSubVMs.Clear();
+            return;
+        }
+
+        StateHasChanged();
+    }
+   
+
+    private Task<IEnumerable<Staff>> SearchStaff(string value, CancellationToken token)
+    {
+        IEnumerable<Staff> result = StaffList;
+
+        if (!string.IsNullOrWhiteSpace(value))
+        {
+            result = StaffList.Where(x =>x.StaffName.Contains(value, StringComparison.OrdinalIgnoreCase));
+        }
+
+        return Task.FromResult(result);
+    }
+    private Task OnStaffChanged(Staff? staff)
+    {
+        if (staff != null)
+        {
+            TCIVMs.IssuedToWhom = staff.StaffName;
+
+        }
+
+        return Task.CompletedTask;
+    }
+
+    
 }

@@ -288,11 +288,7 @@ else
 
     private async Task GenerateAndOpenPdf()
     {
-        await GenerateAndOpenPdfCommon(
-            "LabourGRN.frx",
-            "LabourGRN",
-            "Sp_Print_LabourGRN",
-            "Error in GenerateAndOpenPdf Labour GRN");
+        await GenerateAndOpenPdfCommon("LabourGRN.frx","LabourGRN","Sp_Print_LabourGRN",  "Error in GenerateAndOpenPdf Labour GRN");
     }
 
 
@@ -304,13 +300,7 @@ else
             isProcessing = true;
             pdfBase64 = null;
 
-            var pdfBytes = await reportService.Generate_Report(
-                GRNId,
-                reportFileName,
-                "GRNId",
-                LabourGRNVMs.DcCancel,
-                screenName,
-                storedProcedure);
+            var pdfBytes = await reportService.Generate_Report(GRNId,reportFileName,"GRNId",LabourGRNVMs.DcCancel,screenName, storedProcedure);
 
             if (pdfBytes == null || pdfBytes.Length == 0)
             {

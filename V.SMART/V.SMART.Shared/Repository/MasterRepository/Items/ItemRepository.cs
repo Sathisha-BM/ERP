@@ -117,10 +117,27 @@ namespace V.SMART.Shared.Repository.MasterRepository.ItemsRepository
             if (categoryCode == null || categoryCode == 0)
                 return new List<ItemVM>();
 
-            return await _db.Item
-                .Where(i => i.CategoryCode == categoryCode &&
-                            (i.ItemCode.Contains(keyword) || i.ItemName.Contains(keyword)))
-                .Select(i => new ItemVM
+            //return await _db.Item
+            //    .Where(i => i.CategoryCode == categoryCode &&
+            //                (i.ItemCode.Contains(keyword) || i.ItemName.Contains(keyword)))
+            //    .Select(i => new ItemVM
+            //    {
+            //        ItemId = i.ItemId,
+            //        ItemCode = i.ItemCode,
+            //        ItemName = i.ItemName,
+            //        HSNCode = i.HSNCode,
+            //        MeasureUnit = i.MeasureUnit
+            //    })
+            //    .Take(50)
+            //    .ToListAsync();
+            return await (
+                from i in _db.Item
+                join s in _db.StockAdd
+                    on i.ItemId equals s.ItemId
+                where i.CategoryCode == categoryCode
+                      && (i.ItemCode.Contains(keyword) || i.ItemName.Contains(keyword))
+                      && s.BalQty > 0 
+                select new ItemVM
                 {
                     ItemId = i.ItemId,
                     ItemCode = i.ItemCode,
@@ -128,6 +145,7 @@ namespace V.SMART.Shared.Repository.MasterRepository.ItemsRepository
                     HSNCode = i.HSNCode,
                     MeasureUnit = i.MeasureUnit
                 })
+                .Distinct()
                 .Take(50)
                 .ToListAsync();
         }

@@ -1260,6 +1260,161 @@ namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.DebitN
             }
 
         }
+
+        //Cancellation validation for DebitNote Sub items
+        public async Task ValidateCreditNoteBalanceBeforeRevertAsync(DebitNoteSub sub)
+        {
+            try
+            {
+                int RefpurSubId = 0, RefSubSubId = 0;
+
+                int.TryParse(sub.RefPurchInvSubId.ToString(), out RefpurSubId);
+                int.TryParse(sub.RefSubConInvSubId.ToString(), out RefSubSubId);
+
+                if (RefpurSubId > 0 || RefSubSubId > 0)
+                {
+
+                    if (RefpurSubId > 0)
+                    {
+                        var entity = await _unitOfWork.PurchaseInvoiceSubs.GetAsync(sub.RefPurchInvSubId.Value);
+                        if (entity == null)
+                            throw new InvalidOperationException($"DebitNote not found for RefPurchInvSubId: {sub.RefPurchInvSubId}");
+
+                        if (entity.DbBalQty < sub.Qty)
+                        {
+                            throw new InvalidOperationException(
+                                $"Cannot revert because purchase Invoce balance ({entity.DbBalQty}) is less than required quantity ({sub.Qty})."
+                            );
+                        }
+                    }
+                    if (RefSubSubId > 0)
+                    {
+                        var entity = await _unitOfWork.SubConInvSubs.GetAsync(sub.RefSubConInvSubId.Value);
+                        if (entity == null)
+                            throw new InvalidOperationException($"Labour Invoice not found for RefLabSubId: {sub.RefSubConInvSubId}");
+
+                        if (entity.DbBalQty < sub.Qty)
+                        {
+                            throw new InvalidOperationException(
+                                $"Cannot revert because Subcon Invoice balance ({entity.DbBalQty}) is less than required quantity ({sub.Qty})."
+                            );
+                        }
+                    }
+
+                }
+            }
+            catch (Exception ex)
+            {
+
+                throw;
+            }
+
+
+        }
+        public async Task<List<DebitNoteSub>> GetCreditSubDetailsByCrIdAsync(int DbId)
+        {
+            try
+            {
+                var subs = await _unitOfWork.DebitNoteSubs
+                                 .GetQueryable()
+                                 .Where(s => s.DbId == DbId)
+                                 .OrderBy(s => s.SlNo)
+                                 .AsNoTracking()
+                                 .AsSplitQuery()
+                                 .ToListAsync();
+
+                return subs;
+
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error fetching DebitNote Sub items for DbId: {DbId}");
+                throw new InvalidOperationException("Failed to retrieve DebitNote Sub Invoice sub-items. Please try again.");
+            }
+        }
+
+
+        public async Task UpdatedCancelStatusAndAddOrRevertQty(DebitNoteVM debitNoteVM, int screenCode)
+        {
+            using var transaction = await _unitOfWork.BeginTransactionAsync();
+            try
+            {
+                var existingInvoice = await _unitOfWork.DebitNotes.GetAsync(debitNoteVM.DbId.Value);
+                if (existingInvoice == null)
+                    throw new InvalidOperationException("DebitNote  not found.");
+
+                var subs = await _unitOfWork.DebitNoteSubs
+                    .GetQueryable()
+                    .Where(s => s.DbId == debitNoteVM.DbId)
+                    .ToListAsync();
+
+                if (!debitNoteVM.Cancel)
+                {
+                    foreach (var sub in subs)
+                    {
+                        await ValidateCreditNoteBalanceBeforeRevertAsync(sub);
+                    }
+                }
+
+                existingInvoice.Cancel = debitNoteVM.Cancel;
+                existingInvoice.CancelReason = debitNoteVM.CancelReason;
+                await _unitOfWork.DebitNotes.UpdateAsync(existingInvoice);
+                await _unitOfWork.SaveAsync();
+
+                int RefpurInvSubId = 0, RefsubSubId = 0;
+
+
+                foreach (var sub in subs)
+                {
+                    int.TryParse(sub.RefPurchInvSubId.ToString(), out RefpurInvSubId);
+                    int.TryParse(sub.RefSubConInvSubId.ToString(), out RefsubSubId);
+                    
+
+                    if (existingInvoice.Cancel)
+                    {
+                        if (RefpurInvSubId > 0)
+                        {
+                            await AdjustInvoiceSubBalanceAsync(sub.RefPurchInvSubId.Value, sub.Qty, 0, $"DebitNote Cancelled - {existingInvoice.DebitNo}", "Purchase");
+                        }
+
+                        if (RefsubSubId > 0)
+                        {
+                            await AdjustInvoiceSubBalanceAsync(sub.RefSubConInvSubId.Value, sub.Qty, 0, $"DebitNote  Cancelled - {existingInvoice.DebitNo}", "SubContract");
+
+                        }
+
+                    }
+                    else
+                    {
+                        if (RefpurInvSubId > 0)
+                        {
+                            await AdjustInvoiceSubBalanceAsync(sub.RefPurchInvSubId.Value, 0, sub.Qty, $"DebitNote  Reverted - {existingInvoice.DebitNo}", "Purchase");
+                        }
+
+                        if (RefsubSubId > 0)
+                        {
+                            await AdjustInvoiceSubBalanceAsync(sub.RefSubConInvSubId.Value, 0, sub.Qty, $"DebitNote  Reverted - {existingInvoice.DebitNo}", "SubContract");
+
+                        }
+                       
+                    }
+                }
+
+                await transaction.CommitAsync();
+            }
+            catch (InvalidOperationException ex)
+            {
+                await transaction.RollbackAsync();
+                await _logs.LogDeveloperError(ex, "[UpdatedCancelStatusAndAddOrRevertQty] Validation issue");
+                throw;
+            }
+            catch (Exception ex)
+            {
+                await transaction.RollbackAsync();
+                await _logs.LogDeveloperError(ex, "[UpdatedCancelStatusAndAddOrRevertQty] Unexpected error");
+                throw new InvalidOperationException("Failed to update cancel/revert status. Please contact support.");
+            }
+        }
     }
 }
 

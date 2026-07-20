@@ -595,7 +595,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                     ["HSNCode"] = r.HSNCode ?? string.Empty,
                     ["CategoryName"] = r.CategoryName ?? string.Empty,
 
-                    ["Qty"] = r.BalQty,
+                    ["Qty"] = r.Qty,
                     ["BalQty"] = r.BalQty,
                     ["UnitPrice"] = r.UnitPrice,
                     ["PoDuedate"] = r.DueDate,

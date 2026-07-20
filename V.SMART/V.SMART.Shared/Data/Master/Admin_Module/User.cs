@@ -80,6 +80,8 @@ namespace V.SMART.Shared.Data.Master.Admin
 
         public DateTime? LastQrLogin { get; set; }
 
+        public int TrialDays { get; set; }
+        public DateTime? ExpiryDate { get; set; }
 
 
         [StringLength(100)]

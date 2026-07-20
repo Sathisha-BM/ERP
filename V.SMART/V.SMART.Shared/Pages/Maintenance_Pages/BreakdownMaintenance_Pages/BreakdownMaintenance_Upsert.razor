@@ -185,6 +185,8 @@ else
         new PageHeader.BreadcrumbItem { Text = "Maintenace" },
         new PageHeader.BreadcrumbItem { Text = "BreakDown Maintenance", IsLast = true }
     };
+
+    private decimal CostPerHour { get; set; }
     #endregion
 
     #region Initialization
@@ -229,6 +231,13 @@ else
                 {
                     _toDate = value;
                     BreakdownMaintenance.ResolutionDate = _toDate;
+
+                    if (BreakdownMaintenance.ResolutionDate < BreakdownMaintenance.BreakdownDate)
+                    {
+                        _js.ToastrError("Breakdown Recovered Date cannot be earlier than Breakdown Happened Date.");
+                        return;
+                    }
+
                     CalculateTimeSpent(); // run logic when value changes
                 }
             }
@@ -406,6 +415,11 @@ else
         try
         {
             var diff = _toDate - _fromDate;
+
+            CostPerHour = await breakdownmaintenanceservice.GetMachinePrice(BreakdownMaintenance.MachineId);
+            double totalHoursDecimal = diff.TotalHours;
+
+            BreakdownMaintenance.Idlecost = Math.Round((decimal)totalHoursDecimal * CostPerHour);
 
             int totalMinutes = (int)diff.TotalMinutes;
             int totalHours = (int)diff.TotalHours;

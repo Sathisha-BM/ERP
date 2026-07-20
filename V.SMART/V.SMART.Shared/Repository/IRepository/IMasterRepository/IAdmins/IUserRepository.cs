@@ -10,6 +10,8 @@ namespace V.SMART.Shared.Repository.IRepository.IMasterRepository.IAdminReposito
         Task<User?> LoginAsync(string username, string password);
 
         Task<User?> GetUserByQrToken(Guid token);
+        
+        Task<UserVM?> GetUserTrialAsync(int userId);
     }
 
 }

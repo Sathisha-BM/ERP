@@ -14,6 +14,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.ViewModels.ReportViewModel.OutSourcingRptVM;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IPurchOrSubConEnquiryService
 {
@@ -61,6 +62,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<(bool CanDelete, string Message)> CanRemoveEnquiryAsync(int EnquiryId,int enqsubid);
 
         #endregion
+
+
+        Task<List<PurchaseEnquiryPendingList>> GetPurchaseandSuContractEnquiryPendingList(string status);
     }
 
 }

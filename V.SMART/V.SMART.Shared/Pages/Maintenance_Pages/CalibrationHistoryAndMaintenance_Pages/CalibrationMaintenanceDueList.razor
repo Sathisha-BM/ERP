@@ -8,6 +8,7 @@
 @inject ICalibrationHistoryAndMaintenanceService calibrationservice
 @inject NavigationManager _navigation
 @inject ILoggingService LoggingService
+@inject IExcelTemplateService excelTemplateService
 
 @if (isProcessing)
 {
@@ -142,7 +143,7 @@ else
                 </div>
 
                 <div class="d-flex justify-content-end mt-3 gap-2">
-                    <button class="btn btn-secondary btn-sm px-3">
+                    <button class="btn btn-secondary btn-sm px-3" @onclick="PrintCalibrationDueList">
                         <i class="bi bi-printer"></i> Print
                     </button>
 
@@ -383,4 +384,51 @@ else
     }
 
     #endregion
+
+    private async Task PrintCalibrationDueList()
+    {
+        try
+        {
+            if (DueList == null || !DueList.Any())
+            {
+                await _js.InvokeVoidAsync("alert", "No Calibration Due Records found.");
+                return;
+            }
+
+            // Excel Headers
+            string[] headers = { "Sl.No", "Item Name", "Unique ID", "Due Date", "Days Left", "Due Status" };
+
+            // Excel Data Mapping
+            var exportData = DueList
+                .Select(x => new
+                {
+                    x.SerialNo,
+                    ItemName = x.ItemName ?? "",
+                    UniqueId = x.UniqueId ?? "",
+                    DueDate = x.DueDate.ToString("dd/MM/yyyy"),
+                    x.DaysLeft,
+                    DueStatus = x.DueStatus ?? ""
+                })
+                .ToList();
+
+            // Generate Excel
+            var fileBytes = await excelTemplateService.CreateTemplateAsync(sheetName: "Calibration Due Status", headers: headers, sampleData: exportData);
+
+            if (fileBytes == null || fileBytes.Length == 0)
+            {
+                await _js.InvokeVoidAsync("alert", "Failed to generate Excel file.");
+                return;
+            }
+
+            var base64 = Convert.ToBase64String(fileBytes);
+
+            // Download Excel
+            await _js.InvokeVoidAsync("downloadExcelFile", base64, "Calibration Due Status.xlsx");
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error while exporting Calibration Due Status Excel");
+            await _js.InvokeVoidAsync("alert", "Error occurred while exporting Excel.");
+        }
+    }
 }

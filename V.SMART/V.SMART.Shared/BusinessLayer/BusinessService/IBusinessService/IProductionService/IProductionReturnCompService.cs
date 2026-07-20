@@ -20,6 +20,7 @@ using V.SMART.Shared.ViewModels.ReportViewModel.ProdCompStatusVM;
 using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.ManufacturingPoVM;
 using V.SMART.Shared.ViewModels.MasterViewModel.InventoryViewModel;
 using V.SMART.Shared.Data.Production.ProductionComponent;
+using V.SMART.Shared.Data.Master.HumanResourceMaster_Module;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProductionService
 {
@@ -114,5 +115,14 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProduct
         Task<List<ProductionReturnCompSub>> GetProductionReturnByReturnidAsync(int ReturnId);
         Task ValidateProductionIssueBalanceBeforeRevertAsync(ProductionReturnCompSub sub, ProductionReturnCompVM ProductionReturnCompVMs);
         Task<bool> DeleteByProductionReturnSubIdAsync(int returnSubId, int screenCode);
+
+        Task<List<ShiftAllocation>> GetAllShifts();
+
+        Task<bool> IsProductionLogAsync();
+
+        Task<List<Process>> GetAllProcess();
+
+
+
     }
 }

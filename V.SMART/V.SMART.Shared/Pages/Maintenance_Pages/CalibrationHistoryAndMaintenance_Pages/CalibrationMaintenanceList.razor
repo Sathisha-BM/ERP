@@ -17,6 +17,7 @@
 @inject ILoggingService LoggingService
 @inject IJSRuntime _js
 @inject NavigationManager _navigation
+@inject IExcelTemplateService excelTemplateService
 
 <MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="800px" OnClose="CloseModal">
     @if (ActiveModal == "InstantSearch")
@@ -263,7 +264,7 @@ else
                                 View Due
                             </button>
 
-                            <button class="btn btn-primary d-flex align-items-center px-3">
+                            <button class="btn btn-primary d-flex align-items-center px-3" @onclick="PrintCalibrationHistory">
                                 <i class="bi bi-printer me-2"></i>
                                 Print
                             </button>
@@ -756,4 +757,80 @@ else
     }
 
     #endregion
+
+    private async Task PrintCalibrationHistory()
+    {
+        try
+        {
+            if (CalibrationHistoryList == null || !CalibrationHistoryList.Any())
+            {
+                await _js.InvokeVoidAsync("alert", "No Calibration History found.");
+                return;
+            }
+
+            // Excel Headers
+            string[] headers =
+            {"Instrument Name","Unique ID", "Calibration No","Previous Date","Expected Calibration","Status","Authorised By","Frequency","Range",
+        "Least Count","Cancelled","Cancel Date","Cancel Reason"};
+
+            // Excel Data Mapping
+            var exportData = CalibrationHistoryList
+                .Select(x => new
+                {
+                    InstrumentName = x.InstrumentName ?? "",
+                    UniqueId = x.UniqueId ?? "",
+                    CalibrationNo = x.CalibrateNo ?? "",
+
+                    PreviousDate = x.PrevDate?.ToString("dd/MM/yyyy") ?? "",
+
+                    ExpectedCalibration =
+                        x.ExpectedCalibrate?.ToString("dd/MM/yyyy") ?? "",
+
+                    Status = x.CalibrateStatus ?? "",
+
+                    AuthorisedBy = x.Authorised ?? "",
+
+                    Frequency = x.Frequency ?? "",
+
+                    Range = x.Range ?? "",
+
+                    LeastCount = x.LeastCount ?? "",
+
+                    Cancelled = x.CalibrateCancl ? "Yes" : "No",
+
+                    CancelDate =
+                        x.CancelDate?.ToString("dd/MM/yyyy") ?? "",
+
+                    CancelReason = x.CancelReason ?? ""
+                })
+                .ToList();
+
+            // Generate Excel
+            var fileBytes =
+                await excelTemplateService.CreateTemplateAsync(
+                    sheetName: "Calibration Due List",
+                    headers: headers,
+                    sampleData: exportData
+                );
+
+            if (fileBytes == null || fileBytes.Length == 0)
+            {
+                await _js.InvokeVoidAsync(
+                    "alert",
+                    "Failed to generate Excel file."
+                );
+                return;
+            }
+
+            var base64 = Convert.ToBase64String(fileBytes);
+
+            // Download Excel
+            await _js.InvokeVoidAsync("downloadExcelFile", base64, "Calibration History.xlsx");
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error while exporting Calibration History Excel");
+            await _js.InvokeVoidAsync("alert", "Error occurred while exporting Excel.");
+        }
+    }
 }

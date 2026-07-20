@@ -59,6 +59,7 @@ namespace V.SMART.Shared.ViewModels.MfgAndlabourViewModel.SalesEnquiryVM
         public bool IsEditable { get; set; } = false;
         public bool CanEditItem => (Qty ?? 0) == (BalQty ?? 0) && !ItemCancel;
 
+        public bool IsEstiItemTally { get; set; }
 
     }
 

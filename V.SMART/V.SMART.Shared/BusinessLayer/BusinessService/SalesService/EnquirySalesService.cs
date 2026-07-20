@@ -37,6 +37,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
         private readonly ICommonService _commonService;
         private readonly IMapper _mapper;
         private readonly IExcelTemplateService _excelTemplateService;
+        private readonly V.SMART.Shared.Services.ReportViewer.ReportService _reportService;
 
         public EnquirySalesService(
             IUnitOfWork unitOfWork,
@@ -44,7 +45,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
             CurrentUserService currentUserService,
             ICommonService commonService,
             IMapper mapper,
-            IExcelTemplateService excelTemplateService)
+            IExcelTemplateService excelTemplateService,
+            V.SMART.Shared.Services.ReportViewer.ReportService reportService)
         {
             _unitOfWork = unitOfWork;
             _loggingService = loggingService;
@@ -52,6 +54,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
             _commonService = commonService;
             _mapper = mapper;
             _excelTemplateService = excelTemplateService;
+            _reportService = reportService;
         }
 
         #region Common Services
@@ -950,7 +953,21 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
 
         #endregion
 
+        #region for Print work
+        public async Task<byte[]?> GenerateAndOpenPdf(int refId, string refTemplatefrx, string paramName, bool cancel, string screenName, string procedureName)
+        {
+            try
+            {
+                return await _reportService.Generate_Report(refId, refTemplatefrx, paramName, cancel, screenName, procedureName);
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, $"Error in GenerateAndOpenPdf {screenName}");
 
+                return null;
+            }
+        }
+        #endregion
     }
 
 }

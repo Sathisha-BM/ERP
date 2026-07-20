@@ -8,6 +8,7 @@ using System.ComponentModel.DataAnnotations.Schema;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.Data.Master.HumanResourceMaster_Module;
 
 namespace V.SMART.Shared.Data.Production.ProductionComponent
 {
@@ -71,6 +72,14 @@ namespace V.SMART.Shared.Data.Production.ProductionComponent
         public bool IsWithoutPoDc { get; set; } = false;
 
         public bool IsManual { get; set; }
+
+        public int? ShiftId { get; set; }
+        [ForeignKey(nameof(ShiftId))]
+        public virtual ShiftAllocation? Shift { get; set; }
+
+        public int? ProcessId { get; set; }
+        [ForeignKey(nameof(ProcessId))]
+        public virtual Process? Process { get; set; }
 
 
         public virtual ICollection<ProductionReturnCompSub>? ProductionReturnCompSubs { get; set; }

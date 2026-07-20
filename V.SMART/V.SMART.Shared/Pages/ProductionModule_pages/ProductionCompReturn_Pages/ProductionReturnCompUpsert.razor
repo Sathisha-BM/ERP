@@ -382,6 +382,49 @@ else
                                             </div>
                                         </div>
                                     }
+
+                                       @if(IsProductionlog)
+   {
+       <!--For Sharadha Customization-->
+       <!-- Shift -->
+       <div class="mb-2 row">
+           <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+               <small>Shift</small>
+           </label>
+           <div class="col-12 col-sm-9">
+               <select class="form-select form-select-sm rounded-3 w-100" @bind="ProductionReturnCompVMs.ShiftId">
+                   @* disabled="@(ProductionReturnCompVMs.Rejection)"> *@
+                   <option value="">-- Select Shift --</option>
+                   @foreach (var shift in Shifts)
+                   {
+                       <option value="@shift.ShiftId">@shift.ShiftName</option>
+                   }
+               </select>
+
+           </div>
+       </div>
+
+       <!--Process-->
+       <div class="mb-2 row">
+           <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+               <small>Process</small>
+           </label>
+           <div class="col-12 col-sm-9">
+               <select class="form-select form-select-sm rounded-3 w-100" @bind="ProductionReturnCompVMs.ProcessId">
+                   @* disabled="@(ProductionReturnCompVMs.Rejection)"> *@
+                   <option value="">-- Select Process --</option>
+                   @foreach (var process in ProcessList)
+                   {
+                       <option value="@process.ProcessId"
+                               selected="@(process.ProcessId == ProductionReturnCompVMs.ProcessId)">
+                           @process.ProcessName
+                       </option>
+                   }
+               </select>
+
+           </div>
+       </div>
+   }
                                 </div>
                             </div>
                         </div>
@@ -634,6 +677,13 @@ else
                                             <thead class="custom-blue">
                                                 <tr>
                                                     <th style="width:50px;">Sl.No</th>
+                                                         @if(IsProductionlog)
+                                                         {
+                                                             <th style="width:130px;">Machine Name</th>
+                                                             <th style="width:120px;">Loading Time</th>
+                                                             <th style="width:120px;">UnLoading Time</th>
+                                                             <th style="width:90px;">Plating Time</th>
+                                                         }
                                                     <th style="width:100px;">Trans Type</th>
                                                     <th style="width:200px;">Item-Code</th>
                                                     <th style="width:170px;">Item Name</th>
@@ -676,6 +726,45 @@ else
                                                         <tr @key="subitem">
                                                             <td>@subitem.SlNo</td>
 
+                                                               @if(IsProductionlog)
+                                                              {
+                                                                   <td>
+                                                                     <select class="form-select form-select-sm"
+                                                                          value="@subitem.MachineId"
+                                                                          @onchange="e => OnMachineChanged(e, subitem)">
+                                                                      <option value="">-- Select Machine --</option>
+
+                                                                      @foreach (var machine in MachineList)
+                                                                      {
+                                                                          <option value="@machine.MachineId">
+                                                                              @machine.MachineName
+                                                                          </option>
+                                                                      }
+                                                                  </select>
+                                                                   </td>
+
+                                                                  <td>
+                                                                      <input type="time"
+                                                                             class="form-control form-control-sm rounded-3"
+                                                                             value="@subitem.StartTime?.ToString("HH:mm")"
+                                                                             @onchange="@(e => OnStartTimeChanged(e, subitem))" />
+                                                                      <ValidationMessage For="@(() => subitem.StartTime)" />
+                                                                  </td>
+
+                                                                  <td>
+                                                                  <input type="time"
+                                                                         class="form-control form-control-sm rounded-3"
+                                                                             value="@subitem.EndTime?.ToString("HH:mm")"
+                                                                         @onchange="@(e => OnEndTimeChanged(e, subitem))" />
+                                                                  <ValidationMessage For="@(() => subitem.EndTime)" />
+                                                                  </td>
+
+                                                                  <td>
+                                                                      <input type="time" class="form-control form-control-sm rounded-3"
+                                                                             value="@subitem.PlatedTime?.ToString(@"hh\:mm")" readonly />
+                                                                      <ValidationMessage For="@(() => subitem.EndTime)" />
+                                                                  </td>
+                                                              }
                                                             <td style="width:120px;">
                                                                 <select class="form-select form-select-sm"
                                                                         @bind="subitem.TransType"
@@ -987,6 +1076,11 @@ else
     private List<string> DcHiddenColumns = new() { "IssueId", "IssueSubId", "ItemId", "CategoryCode", "CostCenterId", "RefPoSubId" };
 
 
+       private bool IsProductionlog { get; set; } = false;
+   private List<ShiftAllocation> Shifts = new();
+   private List<Process> ProcessList = new();
+
+
     #endregion
 
     string SearchTextPo = string.Empty;
@@ -1061,10 +1155,16 @@ else
             }
 
             screenCode = await prodReturnCompService.GetScreenCodeByScreenNameAsync(ScreenName);
-            Stores = await prodReturnCompService.GetAllActiveStoresAsync();
+            //////////////////vs
+           // Stores = await prodReturnCompService.GetAllActiveStoresAsync();
+            ///////////////////
+
             jobOrderPendingCount = await prodReturnCompService.GetPendingJobOrdersCountAsync();
             MachineList = await prodReturnCompService.GetAllActiveMachinesAsync();
             PoWiseDcOut = await prodReturnCompService.IsPOWiseProductionDcOutEnabledAsync();
+            Shifts = await prodReturnCompService.GetAllShifts();
+            ProcessList = await prodReturnCompService.GetAllProcess();
+            IsProductionlog = await prodReturnCompService.IsProductionLogAsync(); 
             if (ReturnId.HasValue)
             {
                 await LoadExistingProductionReturnComp(ReturnId.Value);
@@ -1268,9 +1368,17 @@ else
             ProductionReturnCompVMs.ReturnNo = await prodReturnCompService.GetProductionReturnNumberAsync(ProductionReturnCompVMs.Suffix);
 
             var MapStoreForProdReturn = await prodReturnCompService.GetMappedStoreForFormAsync("PMReturnForm");
-
             if (MapStoreForProdReturn.StoreId > 0)
             {
+                //////////////////vs//////////////////vs
+                Stores.Clear();
+                Stores.Add(new Store
+                {
+                    StoreId = MapStoreForProdReturn.StoreId,
+                    StoreName = MapStoreForProdReturn.StoreName
+                });
+                ////////////////////////////////////////
+
                 ProductionReturnCompVMs.AddStoreId = MapStoreForProdReturn.StoreId;
                 ProductionReturnCompVMs.AddStoreName = MapStoreForProdReturn.StoreName;
             }
@@ -3415,6 +3523,78 @@ else
             isProcessing = false;
         }
     }
+
+     private async Task OnStartTimeChanged(ChangeEventArgs e, ProductionReturnCompSubVM subitem)
+ {
+     if (!TimeOnly.TryParse(e.Value?.ToString(), out var startTime))
+         return;
+
+     var shift = Shifts.FirstOrDefault(x => x.ShiftId == ProductionReturnCompVMs.ShiftId);
+     if (shift == null)
+     {
+         await _js.ToastrWarning("Shift details not found. Please select a valid shift.");
+         return;
+     }
+
+     // Validate start time inside shift
+     bool validStart = shift.ShiftStartTime < shift.ShiftEndTime
+         ? startTime >= shift.ShiftStartTime && startTime <= shift.ShiftEndTime
+         : startTime >= shift.ShiftStartTime || startTime <= shift.ShiftEndTime;
+
+     if (!validStart)
+     {
+         subitem.StartTime = null;
+         await _js.ToastrWarning($"Start Time must be within the shift hours: {shift.ShiftStartTime} - {shift.ShiftEndTime}");   
+         return;
+     }
+
+     subitem.StartTime = startTime;
+ }
+
+
+ private async Task OnEndTimeChanged(ChangeEventArgs e, ProductionReturnCompSubVM subitem)
+ {
+     if (!TimeOnly.TryParse(e.Value?.ToString(), out var endTime))
+         return;
+
+     if (subitem.StartTime == null)
+     {
+         await _js.ToastrWarning("Please set the Start Time before setting the End Time.");
+         return;
+     }
+
+     var shift = Shifts.FirstOrDefault(x => x.ShiftId == ProductionReturnCompVMs.ShiftId);
+     if (shift == null)
+     {
+         await _js.ToastrWarning("Shift details not found. Please select a valid shift.");
+         return;
+     }
+
+     if (endTime < subitem.StartTime)
+     {
+         await _js.ToastrWarning("End Time cannot be earlier than Start Time.");
+         return;
+     }
+
+     bool validEnd = shift.ShiftStartTime < shift.ShiftEndTime
+         ? endTime <= shift.ShiftEndTime
+         : endTime <= shift.ShiftEndTime || endTime >= shift.ShiftStartTime;
+
+     if (!validEnd)
+     {
+         await _js.ToastrWarning($"End Time must be within the shift hours: {shift.ShiftStartTime} - {shift.ShiftEndTime}");
+         return;
+     }
+
+     subitem.EndTime = endTime;
+
+     if (subitem.StartTime.HasValue && subitem.EndTime.HasValue)
+     {
+         var duration = subitem.EndTime.Value - subitem.StartTime.Value;
+
+         subitem.PlatedTime = TimeOnly.FromTimeSpan(duration);
+     }
+ }
 
     #endregion
 

@@ -21,7 +21,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMainten
        
         Task<bool> DeleteBreakdownMaintenance(int id);
 
-        Task<(List<BreakdownMaintenanceVM> BreakdownVMs, int TotalCount)>
-                  SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters);
+        Task<(List<BreakdownMaintenanceVM> BreakdownVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters);
+
+        Task<Decimal> GetMachinePrice(int machineId);
     }
 }

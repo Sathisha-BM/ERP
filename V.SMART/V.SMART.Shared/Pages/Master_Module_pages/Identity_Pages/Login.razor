@@ -1,5 +1,6 @@
 ﻿@page "/login"
 @using Microsoft.Extensions.Configuration
+
 @using System.Reflection
 @using V.SMART.Shared.Repository.IRepository.IMasterRepository.IAdminRepository
 
@@ -300,7 +301,14 @@ else
                 await LoggingService.LogDeveloperInfo($"Invalid login attempt: {LoginModel.UserName}");
                 return;
             }
+
             //11072026----------------------------------------------------------
+            if (!IsDesktop && user.UserId>1 && user != null && user.TrialDays > 0 && user.ExpiryDate.HasValue && DateTime.Today > user.ExpiryDate.Value.Date)
+            {
+                await _js.ToastrWarning("Your trial period has expired. Please contact Administrator.");
+                return;
+            }
+            
             if (IsDesktop)
             {
                 if (!await CheckDesktopAppVersionAsync())
@@ -310,6 +318,7 @@ else
             }
             //-----------------------------------------------------------------------
 
+
             if (AuthStateProvider is CustomAuthStateProvider customAuth)
             {
                 customAuth.MarkUserAsAuthenticated( user.UserName, user.UserId, user.Role.ToString(),
@@ -317,6 +326,7 @@ else
                     false  // Production User
                 );
                 session.UserName=user.UserName;
+                session.UserId=user.UserId;
             }
 
             if (user.UserId == 1)
@@ -470,14 +480,9 @@ else
             if (!IsDesktop)
                 return true;
 
-            string? databaseVersion =
-                await AppVersionService.GetLatestVersionAsync();
+            string? databaseVersion = await AppVersionService.GetLatestVersionAsync();
 
-            string currentVersion =
-                Assembly.GetEntryAssembly()?
-                    .GetName()
-                    .Version?
-                    .ToString() ?? "0.0.0.0";
+            string currentVersion =Assembly.GetEntryAssembly()?.GetName().Version?.ToString() ?? "0.0.0.0";
 
             if (string.IsNullOrWhiteSpace(databaseVersion))
                 return true;
@@ -494,7 +499,37 @@ else
                 if (updateNow)
                 {
                     // Start installer
-                    // await InstallUpdateAsync();
+                    try
+                    {
+                        string setupPath = Configuration["UpdateSettings:SetupPath"] ?? "";
+
+                        if (!File.Exists(setupPath))
+                        {
+                            await _js.ToastrError("Setup file not found.");
+                            return false;
+                        }
+
+                        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+                        {
+                            FileName = setupPath,
+                            UseShellExecute = true
+                        });
+
+                        // System.Diagnostics.Process.Start(
+                        //  new System.Diagnostics.ProcessStartInfo
+                        //  {
+                        //      FileName = setupPath,
+                        //      Arguments = "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART",
+                        //      UseShellExecute = true
+                        //  });
+
+                        // Close MAUI Desktop Application
+                        Environment.Exit(0);
+                    }
+                    catch (Exception ex)
+                    {
+                        await _js.ToastrError($"Unable to start installer.\n{ex.Message}");
+                    }
 
                     // Stop login/navigation
                     return false;
@@ -509,8 +544,10 @@ else
         }
         catch (Exception ex)
         {
-            
+
             throw;
         }
     }
+
+    
 }

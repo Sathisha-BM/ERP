@@ -16,6 +16,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using V.SMART.Shared.ViewModels.OutSourcingViewModel.PurchPoVM;
+using V.SMART.Shared.Data.Master.HumanResourceMaster_Module.V.SMART.Shared.Data.Master.HumanResourceMaster_Module;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IMaterialRequisitionService
 {
@@ -35,7 +36,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<IEnumerable<ItemVM>> SearchItemsAsync(string searchText);
         Task<ItemVM?> GetItemByItemIdAsync(int? itemId);
         Task<List<(int StoreId, string StoreName)>> GetAllStoreNameAndIdAsync();
-
+        Task<List<Staff>> GetAllStaffAsync();
         Task<Currency?> GetCurrencyByIdAsync(int currId);
         Task<decimal?> GetLatestCurrencyValueAsync(int currId);
         Task<List<ContactPerson>> GetContactPersonsAsync(int custId);

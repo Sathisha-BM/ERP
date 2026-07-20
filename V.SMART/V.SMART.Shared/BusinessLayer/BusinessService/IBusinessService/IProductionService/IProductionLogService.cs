@@ -36,7 +36,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProduct
         // 🔹 Production Logs logic
 
         Task<int?> GetPendingProductionLogIdAsync(string operatorName);
-        Task<(bool CanDelete, string Message)> CanDeleteProductionLog(long logId);
+        Task<(bool CanDelete, string Message)> CanDeleteProductionLog(long logId, int screenCode);
         Task<bool> DeleteProductionLogByLogId(long logId, int screenCode);
         Task<ProductionLogVM?> GetProductionLogByLogIdAsync(long logId, int screenCode);
         Task<List<ProductionLogSubVM>> GetProductionLogSubByLogId(long logId, int ScreenCode);
@@ -60,11 +60,13 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProduct
         Task<List<Dictionary<string, object>>> GetProductionAssyReturnDetails();
         Task<int> GetReturnPendingCountAsync();
         Task<List<ProductionSCNAssySubVM>> GetDistinctRefGRNNOsbySCNIdAsync(int SCNId);
+        Task<bool> GetIsReworkProcessAsync(int RcId, int ProcessId);
+        Task<List<RouteCardSub>> GetReworkProcessesAsync(int itemId, int RcId, int processId);
 
-
-
-
-
-
+        Task UpdateRouteCardSubRejQtyAsync(int itemIdIn, int processId, decimal rejectQty, int currentRcSubId);
+        Task UpdateRouteCardSubAsync(int rcSubId, int itemIdIn, int reworkProcessId, decimal reworkNewQty, decimal reworkOldQty, int CurrentRcsubid);
+        Task<List<int>> GetIssueSourceRCSubIdsAsync(int rcId, int seqNo, int currentRcSubId);
+        Task<int?> GetEffectivePreviousSeqNoAsync(int rcId, int currentSeqNo);
+        Task<decimal> GetPrevSeqMinNextQtyAsync(int rcId, int prevSeqNo);
     }
 }

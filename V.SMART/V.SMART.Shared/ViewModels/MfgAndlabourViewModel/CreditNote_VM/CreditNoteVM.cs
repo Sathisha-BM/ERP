@@ -168,6 +168,10 @@ namespace V.SMART.Shared.ViewModels.MfgAndlabourViewModel.CreditNote_VM
 
         public bool IsRoundOffEnabled { get; set; } = true;
 
+        public bool Cancel { get; set; } = false;
+        [StringLength(120, ErrorMessage = "Cancel Reason cannot exceed 120 characters.")]
+        public string? CancelReason { get; set; }
+
         public string? CreatedBy { get; set; }
         public DateTime? CreatedDate { get; set; }
         public string? ModifiedBy { get; set; }

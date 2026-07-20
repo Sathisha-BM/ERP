@@ -9,6 +9,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using V.SMART.Shared.ViewModels.ReportViewModel.ToolCribReturnStatusViewModel;
+using V.SMART.Shared.Data.Master.HumanResourceMaster_Module.V.SMART.Shared.Data.Master.HumanResourceMaster_Module;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInventoryService
 {
@@ -50,6 +51,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInvento
         Task<List<ToolCribReturnStatusVM>> GetToolCribReturnStatusListAsync(string status);
 
         Task<(List<ToolCribReturnVM> returnVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters);
+
+        Task<List<Staff>> GetAllStaffAsync();
     }
 
 }

@@ -4,7 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace V.SMART.Shared.ViewModels.ReportViewModel.PoPendingModel
+namespace V.SMART.Shared.ViewModels.ReportViewModel.OutSourcingRptVM
 {
     public class PurchasePoPendingListVM
     {

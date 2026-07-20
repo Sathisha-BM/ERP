@@ -757,6 +757,16 @@ else
                                 }
                             }
 
+                            @if (CanCreate || CanEdit && EnquiryId>0)
+                            {
+                                <div class="col-12 col-md-3">
+                                    <button type="button" class="btn btn-info w-100 h-100" @onclick="GenerateAndOpenPdf">
+                                        <i class="bi bi-printer me-1"></i>Print
+                                    </button>
+                                </div>
+                            }
+
+
                         </div>
 
 
@@ -807,7 +817,7 @@ else
     private string MasterModalTitle = "";
 
     private Dictionary<int, int> attachmentCounts = new();
-
+    private string? pdfBase64 { get; set; } = string.Empty;
     private List<PageHeader.BreadcrumbItem> EnquirySalesBreadcrumbs = new()
     {
         new PageHeader.BreadcrumbItem { Text = "Sales" },
@@ -1415,6 +1425,10 @@ else
             else if (confirmation == "ShortClose")
             {
                 await ShortCloseEnquiry();
+
+            }else if (confirmation =="Print")
+            {
+               // await GenerateAndOpenPdf(EnquiryId);
             }
         }
     }
@@ -1584,9 +1598,18 @@ else
                 await enquiryService.UpsertEnquirySalesAsync(EnquirySalesVM);
 
                 if (isNewEnquiry)
+                {
+                //     ModalTitle = "Are you sure you want to print created enquiry?";
+                //     btnColor = "btn-success";
+                //     btnText = "Yes! Print";
+                //     confirmation = "Print";
+                //     showCancelReasonBox = false;
+
                     await _js.ToastrSuccess("Enquiry saved successfully.");
-                else
+                }else
+                {
                     await _js.ToastrSuccess("Enquiry updated successfully.");
+                }
 
                 // Discard popup Clear
                 await _js.InvokeVoidAsync("NavigationGuard.clear");
@@ -1917,11 +1940,11 @@ else
         try
         {
             if (items == null || !items.Any()) return;
-      
-           // Map each ExcelUploadVM to LabourGRNSUB
-             var newItems = items
-            .Where(i => !EnquirySalesVM.EnquirySalesSubVM.Any(e => e.ItemId == i.ItemId))
-            .Select(item => new EnquirySalesSubVM 
+
+            // Map each ExcelUploadVM to LabourGRNSUB
+            var newItems = items
+           .Where(i => !EnquirySalesVM.EnquirySalesSubVM.Any(e => e.ItemId == i.ItemId))
+           .Select(item => new EnquirySalesSubVM 
             {
                 SlNo = item.SlNo,
                 ItemId = item.ItemId,
@@ -1936,7 +1959,7 @@ else
             });
 
             EnquirySalesVM.EnquirySalesSubVM.AddRange(newItems);
-           
+
             StateHasChanged();
         }
         catch (Exception ex)
@@ -1947,5 +1970,32 @@ else
     }
     #endregion
 
+
+
+    private async Task GenerateAndOpenPdf()
+    {
+        try
+        {
+             isProcessing = false;
+            await _js.InvokeVoidAsync("HideConfirmationModal");
+
+            var pdfBytes = await enquiryService.GenerateAndOpenPdf(EnquiryId.GetValueOrDefault(), "SalesEnquiry.frx", "EnquiryId", EnquirySalesVM.Cancel, ScreenName, "Sp_Print_EnquirySales");
+
+            if (pdfBytes != null && pdfBytes.Length > 0)
+            {
+                pdfBase64 = Convert.ToBase64String(pdfBytes);
+                await _js.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error in GenerateAndOpenPdf SalesEnquiry");
+            await _js.ToastrError("An unexpected error occurred while generating the PDF in SalesEnquiry.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
 
 }

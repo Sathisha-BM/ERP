@@ -58,6 +58,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
         Task<List<EnquirySalesSubVM>> GetEnqSubByEnquiryIdAsync(int enqId);
         Task<EnquirySalesSub?> GetEnqSubItemDetailByEnqSubIdAsync(int subEnqId);
         #endregion
+
+        Task<byte[]?> GenerateAndOpenPdf(int RefId, string refTemplatefrx, string ParamName, bool Cancel, string ScreenName, string ProcedureName);
     }
 
 }

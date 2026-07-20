@@ -10,6 +10,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.ViewModels.ReportViewModel.OutSourcingRptVM;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.ISubContractInvoiceService
 {
@@ -106,5 +107,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<bool> HasAnyItemOrInvoiceDebitNoteAsync(int RefSubInvId);
 
         Task<bool> IsDocumentUploaded(int Dcid);
+
+        Task<List<SubConInvoicePendingVM>> GetSubContractInvoicePendingList(string status);
     }
 }

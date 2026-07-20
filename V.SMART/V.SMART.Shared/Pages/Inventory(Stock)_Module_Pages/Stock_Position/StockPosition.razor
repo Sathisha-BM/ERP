@@ -157,6 +157,7 @@ else
                                                              Placeholder="Type store name (any part)..."
                                                              Style="width: 100%;">
                                             </MudAutocomplete>
+                                            
                                         </div>
                                     </div>
 
@@ -788,7 +789,7 @@ else
             .Select(s => s.StoreId);
         return Task.FromResult(result);
     }
-
+    
 
     private Task<IEnumerable<int>> SearchCategories(string term, CancellationToken token)
     {

@@ -86,6 +86,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MaintenanceService
                     ScheduleList = await _maintenanceScheduleService.FindMachineIdById(Machine.MachineId);
                     foreach (var Schedule in ScheduleList)
                     {
+                        if (Schedule.CreatedDate.Date > SelectedDate.Date)
+                        {
+                            continue;
+                        }
                         ScheduleDay = Schedule.ScheduleDay.ToString();
                         switch (Schedule.MaintenanceId)
                         {
@@ -404,10 +408,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MaintenanceService
 
                 var maintenanceScheduleList = new List<MaintenanceScheduleVM>();
 
-                for (DateTime tempdate = fromdate.Value;
-                     tempdate <= todate.Value;
-                     tempdate = tempdate.AddDays(1))
-                {
+
+                    for (DateTime tempdate = fromdate.Value.Date;
+                            tempdate <= todate.Value.Date;
+                            tempdate = tempdate.AddDays(1))
+                    {
                     var maintainList = await ShowMaintenanceProcessList(tempdate);
 
                     if (maintainList != null && maintainList.Any())
@@ -448,9 +453,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MaintenanceService
                 if (!maintenanceScheduleList.Any())
                     return result;
 
-                for (DateTime tempdate = fromdate.Value;
-                     tempdate <= todate.Value;
-                     tempdate = tempdate.AddDays(1))
+                for (DateTime tempdate = fromdate.Value.Date;
+                    tempdate <= todate.Value.Date;
+                    tempdate = tempdate.AddDays(1))
                 {
                     foreach (var schedule in maintenanceScheduleList)
                     {

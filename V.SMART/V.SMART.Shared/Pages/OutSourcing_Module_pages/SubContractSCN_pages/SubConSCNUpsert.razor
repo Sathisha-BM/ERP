@@ -95,7 +95,7 @@ else
                             @if (SubConSCNVMs.SCNId > 0 && !string.IsNullOrWhiteSpace(SubConSCNVMs.SCNNo))
                             {
                                 <CorrespondenceStatus 
-                                    ReferenceType="Production SCN Assembly"
+                                    ReferenceType="@ScreenName"
                                     ReferenceId="@SubConSCNVMs.SCNId"
                                     ReferenceTypeName="@SubConSCNVMs.SCNNo" />
                             }
@@ -726,7 +726,7 @@ else
     #region Initialization
 
     protected override async Task OnInitializedAsync()
-    {
+     {
         try
         {
             isProcessing = true;
@@ -738,7 +738,7 @@ else
             }
 
             screenCode = await subConSCNService.GetScreenCodeByScreenNameAsync(ScreenName);
-            IssueStores = await subConSCNService.GetAllIssueStoresAsync();
+           // IssueStores = await subConSCNService.GetAllIssueStoresAsync();
             AddStores = await subConSCNService.GetAllAddStoresAsync();
             prodReturnPendingCount= await subConSCNService.GetReturnPendingCountAsync();
 
@@ -825,6 +825,16 @@ else
             var MapStoreForProdIssue = await subConSCNService.GetMappedStoreForFormAsync("SubConGRNForm");
             if (MapStoreForProdIssue.StoreId > 0)
             {
+                //////////////////vs
+                 IssueStores.Clear();
+
+                IssueStores.Add(new Store
+                {
+                    StoreId = MapStoreForProdIssue.StoreId,
+                    StoreName = MapStoreForProdIssue.StoreName
+                });
+                //--------------------------------------
+
                 SubConSCNVMs.IssueStoreId = MapStoreForProdIssue.StoreId;
                 SubConSCNVMs.IssueStoreName = MapStoreForProdIssue.StoreName;
             }
@@ -871,6 +881,17 @@ else
             if (vendor == null)
             {
                 return;
+            }
+
+
+            var MapStoreForProdIssue = await subConSCNService.GetMappedStoreForFormAsync("SubConGRNForm");
+            if (MapStoreForProdIssue.StoreId > 0)
+            {
+                IssueStores.Add(new Store
+                {
+                    StoreId = MapStoreForProdIssue.StoreId,
+                    StoreName = MapStoreForProdIssue.StoreName
+                });
             }
 
             StateHasChanged();
@@ -932,6 +953,15 @@ else
             SubConSCNVMs.VendorName = customerVM?.VendorName;
 
 
+            var MapStoreForProdIssue = await subConSCNService.GetMappedStoreForFormAsync("SubConGRNForm");
+            if (MapStoreForProdIssue.StoreId > 0)
+            {
+                IssueStores.Add(new Store
+                {
+                    StoreId = MapStoreForProdIssue.StoreId,
+                    StoreName = MapStoreForProdIssue.StoreName
+                });
+            }
             StateHasChanged();
         }
         catch (Exception ex)

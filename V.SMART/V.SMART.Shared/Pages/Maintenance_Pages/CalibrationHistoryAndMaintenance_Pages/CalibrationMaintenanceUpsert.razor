@@ -4,7 +4,7 @@
 @using V.SMART.Shared.Data.Maintenance.CalibrationHistoryAndMaintenance
 
 @inherits BaseUserRightsComponent
-  
+
 @inject NavigationManager _navigationManager
 @inject ICommonService _commonService
 @inject ICalibrationHistoryAndMaintenanceService calibrationservice
@@ -58,7 +58,7 @@ else
                             <div class="shadow rounded-4 border-0">
 
                                 <!-- Header -->
-   
+
                                 <div class="card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
                                     <span class="fw-bold fs-6"> Details of Instrument / Gauges</span>
                                     @if (calibrationHistory.CalibrateId > 0)
@@ -66,9 +66,9 @@ else
                                         <div class="d-flex align-items-center gap-2">
                                             <!-- Cancel / Revert -->
                                             <button type="button"
-                                            class="btn btn-sm px-3 rounded-3 d-flex align-items-center
-                                                        @(calibrationHistory.CalibrateCancl ? "btn-success" : "btn-danger")"
-                                                         @onclick="Cancel">
+                                                    class="btn btn-sm px-3 rounded-3 d-flex align-items-center
+                                                                @(calibrationHistory.CalibrateCancl ? "btn-success" : "btn-danger")"
+                                                    @onclick="Cancel">
 
                                                 @if (!calibrationHistory.CalibrateCancl)
                                                 {
@@ -87,7 +87,7 @@ else
                                 <div class="p-3 bg-white rounded-bottom-4">
 
                                     <label class="form-label">Instrument / Gauges Name</label>
-                                    @if(!IsEditMode)
+                                    @if (!IsEditMode)
                                     {
                                         <select class="form-select mb-3" @onchange="OnSelectedChange">
                                             <option value="0">--Select Instrument--</option>
@@ -99,7 +99,7 @@ else
                                     }
                                     else
                                     {
-                                        <input class="form-control mb-3" value="@instrumentDetails.ItemCode" readonly/>
+                                        <input class="form-control mb-3" value="@instrumentDetails.ItemCode" readonly />
                                     }
 
                                     <label class="form-label">Unique Identification No.</label>
@@ -121,13 +121,13 @@ else
                                             }
                                             else
                                             {
-                                                 @if (!IsEditMode)
+                                                @if (!IsEditMode)
                                                 {
-                                                    <input class="form-control mb-3" @bind-value=instrumentDetails.UniqueId/>
+                                                    <input class="form-control mb-3" @bind-value=instrumentDetails.UniqueId />
                                                 }
                                                 else
                                                 {
-                                                    <input class="form-control mb-3" @bind-value=instrumentDetails.UniqueId readonly/>
+                                                    <input class="form-control mb-3" @bind-value=instrumentDetails.UniqueId readonly />
                                                 }
                                             }
                                         }
@@ -136,44 +136,48 @@ else
                                             <!-- ADD NEW INSTRUMENT -->
                                             <input type="text"
                                                    class="form-control border-primary"
-                                                   placeholder="Enter new Instrument ID" @bind-value="instrumentDetails.UniqueId"/>
+                                                   placeholder="Enter new Instrument ID" @bind-value="instrumentDetails.UniqueId" />
                                         }
 
                                         @if (!IsEditMode)
                                         {
                                             <!-- TOGGLE ADD NEW -->
                                             <button class="btn btn-outline-secondary"
-                                            type="button"
-                                            title="Add new Instrument"
-                                            @onclick="ToggleAddNewInstrument">
+                                                    type="button"
+                                                    title="Add new Instrument"
+                                                    @onclick="ToggleAddNewInstrument">
                                                 <i class="bi @(IsAddNewInstrument ? "bi-x-lg" : "bi-plus-lg")"></i>
                                             </button>
                                         }
                                     </div>
+
                                     <label class="form-label">Frequency of Calibration</label>
-                                    <input class="form-control mb-3" placeholder="Enter frequency" @bind-value=instrumentDetails.Frequency readonly="@IsEditMode"/>
+                                    <input class="form-control mb-3" placeholder="Enter frequency" @bind-value=instrumentDetails.Frequency readonly="@IsEditMode" />
 
                                     <div class="row">
                                         <div class="col">
                                             <label class="form-label">Range</label>
-                                            <input class="form-control mb-3" @bind-value=instrumentDetails.Range readonly="@IsEditMode"/>
+                                            <input class="form-control mb-3" @bind-value=instrumentDetails.Range readonly="@IsEditMode" />
                                         </div>
                                         <div class="col">
                                             <label class="form-label">Least Count</label>
-                                            <input class="form-control mb-3" @bind-value=instrumentDetails.LeastCount readonly="@IsEditMode"/>
+                                            <input class="form-control mb-3" @bind-value=instrumentDetails.LeastCount readonly="@IsEditMode" />
                                         </div>
                                     </div>
 
                                     <label class="form-label">Other Details</label>
                                     <InputTextArea class="form-control mb-3" rows="3" placeholder="Additional info" @bind-value="instrumentDetails.OtherDetails"></InputTextArea>
 
-                                    <label class="form-label">Scheduled Date of NEXT Calibration</label>
-                                    <div class="col-lg-4 d-flex gap-2">
-                                        <input type="date" class="form-control" @bind-value="instrumentDetails.NextCalibrate" />
-                                        <button type="button" class="btn btn-success" @onclick="Upsert">
-                                            <i class="bi bi-save"></i> @SaveButtonTitle
-                                        </button>
-                                    </div>
+                                    @if (CalibrateId == null)
+                                    {
+                                        <label class="form-label">Scheduled Date of NEXT Calibration</label>
+                                        <div class="col-lg-4 d-flex gap-2">
+                                            <input type="date" class="form-control" @bind-value="instrumentDetails.NextCalibrate" />
+                                            <button type="button" class="btn btn-success" @onclick="Upsert">
+                                                <i class="bi bi-save"></i> @SaveButtonTitle
+                                            </button>
+                                        </div>
+                                    }
                                 </div>
                             </div>
                         </div>
@@ -208,8 +212,12 @@ else
 
                                     <!-- Status -->
                                     <label class="form-label">Calibration Status</label>
-                                    <InputText class="form-control mb-3"
-                                               @bind-Value="calibrationHistory.CalibrateStatus" />
+                                    <select class="form-select mb-3" @bind="calibrationHistory.CalibrateStatus">
+                                        <option value="0">--Select--</option>
+                                        <option value="Accepted">Accepted</option>
+                                        <option value="Rejected">Rejected</option>
+
+                                    </select>
 
                                     <!-- Authorised -->
                                     <label class="form-label">Authorised By</label>
@@ -222,11 +230,14 @@ else
                                                    style="height:58px;"
                                                    @bind-Value="calibrationHistory.CalibrateDetails" />
 
-                                    <div class="d-flex gap-2">
-                                        <button type="submit" class="btn btn-primary" @onclick="CreateNew">
-                                            <i class="bi bi-save"></i> Save
-                                        </button>
-                                    </div>
+                                    @if (CalibrateId == null)
+                                    {
+                                        <div class="d-flex gap-2">
+                                            <button type="submit" class="btn btn-primary" @onclick="CreateNew">
+                                                <i class="bi bi-save"></i> Save
+                                            </button>
+                                        </div>
+                                    }
 
                                 </div>
                             </div>
@@ -255,7 +266,7 @@ else
     [Parameter]
     public int? CalibrateId { get; set; }
     private bool fromdelete = false;
-    private bool IsEditMode =false;
+    private bool IsEditMode = false;
     private bool IsAddNewInstrument;
     private bool IsModify = false;
 
@@ -293,6 +304,7 @@ else
             _navigationManager.NavigateTo("/access-denied");
             return;
         }
+
         // Simulate data loading
         await Task.Delay(500);
         // Here you would typically check user permissions and load any necessary data
@@ -321,9 +333,21 @@ else
                     calibrationHistory = existing;
                 if (!fromdelete)
                 {
-                    var details = await calibrationservice.GetInstrumentDetailsById(existing?.InstrumentId??0);
-                    if (details != null)
-                        instrumentDetails = details;
+                    //Sathish
+                    if (existing != null)
+                    {
+                        calibrationHistory = existing;
+
+                        if (!fromdelete)
+                        {
+                            var details =
+                                await calibrationservice.GetInstrumentDetailsById(existing.InstrumentId);
+
+                            if (details != null)
+                                instrumentDetails = details;
+                        }
+                    }
+
                 }
             }
             else
@@ -344,6 +368,8 @@ else
     #region Saving Instrument Details
     private async Task Upsert()
     {
+        if (isProcessing)
+            return;
         try
         {
             isProcessing = true;
@@ -354,17 +380,22 @@ else
                 return;
             }
 
-            if(string.IsNullOrWhiteSpace(instrumentDetails.UniqueId))
+            if (string.IsNullOrWhiteSpace(instrumentDetails.UniqueId))
             {
                 await _js.ToastrError("Unique ID cannot be empty.");
                 isProcessing = false;
                 return;
             }
 
-            bool isDuplicate = await calibrationservice.IsUniqueIdExists(
-                instrumentDetails.ItemId,
-                instrumentDetails.UniqueId ?? string.Empty
-            );
+            bool isDuplicate = false;
+
+            if (instrumentDetails.Id == 0)
+            {
+                isDuplicate = await calibrationservice.IsUniqueIdExists(
+                    instrumentDetails.ItemId,
+                    instrumentDetails.UniqueId ?? string.Empty
+                );
+            }
             if (isDuplicate)
             {
                 if (IsAddNewInstrument)
@@ -381,17 +412,17 @@ else
 
             }
 
-            if (instrumentDetails.Id==0) // New
+            if (instrumentDetails.Id == 0) // New
             {
                 instrumentDetails.CreatedBy = await _userService.GetUsernameAsync();
                 instrumentDetails.CreatedDate = DateTime.Now;
-                instrumentDetails=await calibrationservice.CreateInstrumentDetailsAsync(instrumentDetails);
+                instrumentDetails = await calibrationservice.CreateInstrumentDetailsAsync(instrumentDetails);
                 await _js.ToastrSuccess("instrumentDetails created successfully.");
                 SaveButtonTitle = "Modify";
                 IsEditMode = true;
                 await LoggingService.LogUserAction(
                     UserName: instrumentDetails.CreatedBy,
-                    Machine: instrumentDetails?.ItemCode?? "",
+                    Machine: instrumentDetails?.ItemCode ?? "",
                     IP_Address: _userService.IpAddress,
                     screen: "Calibration History & Maintenance",
                     action: $"User created new Calibration. {instrumentDetails.UniqueId}",
@@ -401,7 +432,7 @@ else
             {
                 instrumentDetails.ModifiedBy = await _userService.GetUsernameAsync();
                 instrumentDetails.ModifiedDate = DateTime.Now;
-                instrumentDetails=await calibrationservice.UpdateInstrumentDetails(instrumentDetails);
+                instrumentDetails = await calibrationservice.UpdateInstrumentDetails(instrumentDetails);
                 await _js.ToastrSuccess("instrumentDetails updated successfully.");
                 IsEditMode = true;
                 await LoggingService.LogUserAction(
@@ -416,7 +447,7 @@ else
 
             // Discard popup Clear
             await _js.InvokeVoidAsync("NavigationGuard.clear");
-           
+
         }
         catch (Exception ex)
         {
@@ -494,16 +525,18 @@ else
     #region On Entering New UID Remaining all fields will become Empty
     private void OnTextBoxTyping(ChangeEventArgs e)
     {
+        instrumentDetails.Id = 0;
         instrumentDetails.UniqueId = e.Value?.ToString();
 
-        // Clear dependent fields
         instrumentDetails.Frequency = string.Empty;
         instrumentDetails.Range = string.Empty;
         instrumentDetails.LeastCount = string.Empty;
         instrumentDetails.OtherDetails = string.Empty;
         instrumentDetails.NextCalibrate = DateTime.Now;
+
         SaveButtonTitle = "Save";
-        StateHasChanged();   
+
+        StateHasChanged();
     }
     #endregion
 
@@ -513,16 +546,16 @@ else
         try
         {
             isProcessing = true;
-            if(instrumentDetails.ItemId == 0)
+            if (instrumentDetails.ItemId == 0)
             {
                 await _js.ToastrError("Please save Instrument Details first before creating Calibration Report.");
                 isProcessing = false;
                 return;
             }
 
-            if(string.IsNullOrWhiteSpace(calibrationHistory.CalibrateNo) ||
+            if (string.IsNullOrWhiteSpace(calibrationHistory.CalibrateNo) ||
                string.IsNullOrWhiteSpace(calibrationHistory.CalibrateStatus) ||
-               string.IsNullOrWhiteSpace(calibrationHistory.Authorised) )
+               string.IsNullOrWhiteSpace(calibrationHistory.Authorised))
             {
                 await _js.ToastrError("Please fill all Calibration Report details before saving.");
                 isProcessing = false;
@@ -534,6 +567,15 @@ else
                 isProcessing = false;
                 return;
             }
+
+            if (instrumentDetails.Id == 0)
+            {
+                await _js.ToastrError(
+                    "Please save Instrument Details before creating Calibration Report."
+                );
+                return;
+            }
+
             calibrationHistory.InstrumentId = instrumentDetails.Id;
             calibrationHistory.ExpectedCalibrate = instrumentDetails.NextCalibrate;
             calibrationHistory.CreatedBy = await _userService.GetUsernameAsync();
@@ -549,6 +591,8 @@ else
                 screen: "Calibration History & Maintenance",
                 action: $"User created new Calibration. {instrumentDetails.UniqueId}",
                 additionalInfo: $"ItemId: {instrumentDetails.ItemId}, CreatedDate: {instrumentDetails.CreatedDate}");
+
+            await Task.Delay(200);
             _navigationManager.NavigateTo("/CalibrationMaintenance");
             isProcessing = false;
         }
@@ -558,20 +602,27 @@ else
             await LoggingService.LogDeveloperError(ex, "An error occurred while Saving the New Instrument in CalibrationMaintenanceUpsert");
             await _js.ToastrError("An error occurred while creating new calibration.");
         }
+        //Sathish
+        finally
+        {
+            isProcessing = false;
+            StateHasChanged();
+        }
     }
     #endregion
 
-    #region Assign UID 
-    private void SelectValue(string value)
+    #region Assign UID
+    private async Task SelectValue(string value)
     {
         try
         {
             instrumentDetails.UniqueId = value;
         }
-        catch(Exception ex)
+        catch (Exception ex)
         {
-            LoggingService.LogDeveloperError(ex, "An error occurred in SelectValue").Wait();
-            _js.ToastrError("An error occurred in SelectValue").Wait();
+            await LoggingService.LogDeveloperError(ex, "An error occurred in SelectValue");
+
+            await _js.ToastrError("An error occurred in SelectValue");
         }
     }
     #endregion
@@ -591,7 +642,7 @@ else
         StateHasChanged();
     }
     #endregion
-    
+
     #region Cancel Calibration History
     private async Task Cancel()
     {
@@ -657,7 +708,7 @@ else
             }
             else
             {
-                calibrationHistory.CalibrateCancl =false;
+                calibrationHistory.CalibrateCancl = false;
                 calibrationHistory.CancelDate = null;
                 calibrationHistory.CancelReason = string.Empty;
                 await calibrationservice.UpdatedCancelStatus(calibrationHistory);

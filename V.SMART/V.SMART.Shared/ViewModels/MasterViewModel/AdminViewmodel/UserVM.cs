@@ -69,6 +69,8 @@ namespace V.SMART.Shared.ViewModels.MasterViewModel.AdminViewmodel
 
         public DateTime? LastQrLogin { get; set; }
 
+        public int TrialDays { get; set; }
+        public DateTime? ExpiryDate { get; set; }
 
         public string? CreatedBy { get; set; }
         public DateTime? CreatedDate { get; set; }

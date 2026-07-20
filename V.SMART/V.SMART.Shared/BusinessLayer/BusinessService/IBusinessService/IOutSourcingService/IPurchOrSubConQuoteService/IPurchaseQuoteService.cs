@@ -15,6 +15,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.ViewModels.ReportViewModel.OutSourcingRptVM;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPurchaseService
 {
@@ -71,5 +72,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPurchas
         Task<(bool CanDelete, string Message)> CanDeletePurchaseQuote(int QuoteId);
         Task<(bool CanDelete, string Message)> CanRemoveQuoteAsync(int QuoteId, int QuoteSubId);
         Task<decimal> GetEnquiryItemBalQtyFromVendorAssignId(int enqAssignId);
+
+
+        Task<List<PurchaseQuotationPendingList>> GetPurchSubQuotePendingList(string status);//Shankar
     }
 }

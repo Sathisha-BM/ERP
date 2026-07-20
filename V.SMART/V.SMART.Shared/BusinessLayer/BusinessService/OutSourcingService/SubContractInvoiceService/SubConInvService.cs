@@ -1,5 +1,12 @@
 ﻿using AutoMapper;
 using AutoMapper.QueryableExtensions;
+using FastReport;
+using Microsoft.EntityFrameworkCore;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInventoryService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IPurchaseSCNService;
@@ -13,12 +20,7 @@ using V.SMART.Shared.Services;
 using V.SMART.Shared.ViewModels;
 using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
 using V.SMART.Shared.ViewModels.OutSourcingViewModel.SubContractViewModel;
-using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using V.SMART.Shared.ViewModels.ReportViewModel.OutSourcingRptVM;
 using static V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubContractInvoiceService.SubConInvService;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubContractInvoiceService
@@ -1266,6 +1268,20 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
             }
         }
 
+
+        public async Task<List<SubConInvoicePendingVM>> GetSubContractInvoicePendingList(string status)//Shankar
+        {
+            try
+            {
+                var result = await _commonService.ExecuteStatusSPAsync<SubConInvoicePendingVM>("Sp_GetSubContractInvoicePendingList", status);
+                return result.ToList();
+            }
+            catch (Exception ex)
+            {
+
+                throw;
+            }
+        }
 
     }
 }

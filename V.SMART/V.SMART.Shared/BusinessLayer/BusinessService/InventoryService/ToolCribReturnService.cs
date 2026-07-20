@@ -12,6 +12,7 @@ using V.SMART.Shared.ViewModels.InventoryViewModel.ToolCribViewModels;
 using Microsoft.EntityFrameworkCore;
 using System.Text;
 using V.SMART.Shared.ViewModels.ReportViewModel.ToolCribReturnStatusViewModel;
+using V.SMART.Shared.Data.Master.HumanResourceMaster_Module.V.SMART.Shared.Data.Master.HumanResourceMaster_Module;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.InventoryService
 {
@@ -710,7 +711,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InventoryService
                 .Where(e => e.TCIssueTally == false && e.IsReturn)
                 .CountAsync();
         }
-
+        public async Task<List<Staff>> GetAllStaffAsync()
+           => await _commonService.GetAllStaffAsync();
         public async Task<(List<ToolCribReturnVM> returnVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters)
         {
             var query = _unitOfWork.ToolCribReturns

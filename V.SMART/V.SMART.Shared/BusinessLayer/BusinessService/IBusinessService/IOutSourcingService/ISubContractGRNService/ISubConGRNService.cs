@@ -16,6 +16,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using V.SMART.Shared.ViewModels.OutSourcingViewModel.PurchPoVM;
+using V.SMART.Shared.ViewModels.ReportViewModel.OutSourcingRptVM;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.ISubContractGRNService
 {
@@ -122,5 +123,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<List<SubConDcOutSubVM>> GetSubConRcDetailsByDcIdsAsync(List<int> dcIds);
         Task<List<int>> GetDistinctRcSubIdsWithPendingIssueDcAsync();
         Task<bool> CheckIsSameAsOutItemByPoSubId(int poSubId);
+
+        Task<List<SubContractGRNPendingVM>> GetSubContractGrnPendingList(string status);//Shankar;
+
+        Task<bool> IsDocumentUploaded(int invId);
     }
 }

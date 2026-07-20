@@ -33,12 +33,14 @@ using V.SMART.Shared.Data.Master.MasterScreeenManagement_Module;
 using V.SMART.Shared.Data.SalesAndLabour_Module.SalesQuotation;
 using V.SMART.Shared.Data.Utilities;
 using V.SMART.Shared.Repository.IRepository;
-using V.SMART.Shared.Services;
+
 using V.SMART.Shared.ViewModels;
 using V.SMART.Shared.ViewModels.InspectionViewModel.MasterInspectionVM;
 using V.SMART.Shared.ViewModels.MasterViewModel.AccountsViewModel;
 using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
+
 using static MudBlazor.Icons;
+using V.SMART.Shared.Services;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService
 {
@@ -48,9 +50,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService
         private readonly CurrentUserService _userService;
         private readonly ILoggingService _loggingService;
         private readonly IMapper _mapper;
+        private readonly V.SMART.Shared.Services.ReportViewer.ReportService _reportService;
 
         private readonly IReportExecutor _report;
-
+        
         // Cache decimal places for performance
         private static int? _cachedDecimalPlaces;
 
@@ -64,6 +67,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService
             _loggingService = loggingService;
             _mapper = mapper; 
             _report = report;
+            
         }
 
         #region Users
@@ -643,7 +647,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService
         {
             try
             {
-                var staffs = await _unitOfWork.Staffs.GetAllAsync();
+                var staffs = await _unitOfWork.Staffs.GetQueryable()
+                            .Where(s => s.Status=="Active")
+                            .ToListAsync();
                 return staffs.ToList();
             }
             catch (Exception ex)
@@ -755,7 +761,44 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService
             try
             {
                 var customers = await _unitOfWork.Customers.FindAllProjectedAsync(
-                    c => !c.Inactive && c.BusiType!="Exports" && c.BusiType != "Imports",
+                    c => !c.Inactive,
+                    c => new CustomerVM
+                    {
+                        CustId = c.CustId,
+                        CustName = c.CustName,
+                        CustAddr = c.CustAddr,
+                        ContactNo = c.ContactNo,
+                        GSTNo = c.GSTNo,
+                        StateName = c.StateName,
+                        StateId = c.StateId,
+                        PinCode = c.PinCode,
+                        Distance = c.Distance,
+                        Location = c.Location,
+                        SupTyp = c.SupTyp,
+                        BusiType = c.BusiType,
+                        CurrId = c.CurrId,
+
+                        TaxValidate = c.TaxValidate,
+                        LineId = c.LineId,
+                        IsWoNoReq = c.IsWoNoReq,
+                        RejectRetrac = c.RejectRetrac,
+                    });
+
+                return customers.ToList();
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, "Error fetching active customers.");
+                return new List<CustomerVM>();
+            }
+        }
+
+        public async Task<List<CustomerVM>> GetAllActiveNonExportCustomersAsync()
+        {
+            try
+            {
+                var customers = await _unitOfWork.Customers.FindAllProjectedAsync(
+                    c => !c.Inactive && c.BusiType != "Exports" && c.BusiType != "Imports",
                     c => new CustomerVM
                     {
                         CustId = c.CustId,
@@ -2426,5 +2469,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService
 
         }
         #endregion
+
+
+       
     }
 }

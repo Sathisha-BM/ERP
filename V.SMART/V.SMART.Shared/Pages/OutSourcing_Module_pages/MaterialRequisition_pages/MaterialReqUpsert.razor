@@ -345,7 +345,7 @@ else
                                             <small>Person Name</small>
                                         </label>
                                         <div class="col-12 col-sm-9">
-                                            <InputText list="personList" class="form-control form-control-sm rounded-3 w-100"
+                                            @* <InputText list="personList" class="form-control form-control-sm rounded-3 w-100"
                                                         placeholder="Select or enter Person"
                                                         @bind-Value="MaterialReqVMs.KindAttn" />
 
@@ -355,7 +355,19 @@ else
                                                 {
                                                     <option value="@user"></option>
                                                 }
-                                            </datalist>
+                                            </datalist> *@
+
+                                            <MudAutocomplete T="Staff"
+                                                             Label="Person Name"
+                                                             Variant="Variant.Outlined"
+                                                             Dense="true"
+                                                             Clearable="true"
+                                                             ResetValueOnEmptyText="true"
+                                                             SearchFunc="SearchStaff"
+                                                             ToStringFunc="@(x => x?.StaffName ?? string.Empty)"
+                                                             @bind-Value="SelectedStaff"
+                                                             MaxItems="50" />
+
                                             <ValidationMessage For="@(() => MaterialReqVMs.KindAttn)" />
                                         </div>
                                     </div>
@@ -889,6 +901,28 @@ else
 
     private int DecimalPlaces { get; set; } = 2;
 
+    private List<Staff> StaffList = new();
+    private Staff? _selectedStaff;
+    public Staff? SelectedStaff
+    {
+        get => _selectedStaff;
+        set
+        {
+            _selectedStaff = value;
+
+            if (value != null)
+            {
+                MaterialReqVMs.KindAttn = value.StaffName;
+                
+            }
+            else
+            {
+                MaterialReqVMs.KindAttn = string.Empty;
+                
+            }
+        }
+    }
+
     #endregion
 
 
@@ -908,10 +942,10 @@ else
             }
 
             Stores = await _mreqService.GetAllStoreNameAndIdAsync();
-            UserList = await _mreqService.GetAllActiveUserNamesAsync();
+           // UserList = await _mreqService.GetAllActiveUserNamesAsync();
             ExistingDepartments = await _mreqService.GetAllDepartment();
             DecimalPlaces = await _mreqService.GetDecimalPlacesAsync();
-
+            StaffList = await _mreqService.GetAllStaffAsync();
             if (MreqId.HasValue)
                 await LoadExistingMReq(MreqId.Value);
             else
@@ -934,6 +968,7 @@ else
         try
         {
             MaterialReqVMs = await _mreqService.GetMreqByMreqIdAsync(mreqId);
+            SelectedStaff = StaffList.FirstOrDefault(x => x.StaffName == MaterialReqVMs.KindAttn);
             if (MaterialReqVMs == null)
             {
                 await _js.ToastrWarning("Material Requisition not found.");
@@ -2631,5 +2666,27 @@ else
         {
             isProcessing = false;
         }
+    }
+
+    private Task<IEnumerable<Staff>> SearchStaff(string value, CancellationToken token)
+    {
+        IEnumerable<Staff> result = StaffList;
+
+        if (!string.IsNullOrWhiteSpace(value))
+        {
+            result = StaffList.Where(x => x.StaffName.Contains(value, StringComparison.OrdinalIgnoreCase));
+        }
+
+        return Task.FromResult(result);
+    }
+    private Task OnStaffChanged(Staff? staff)
+    {
+        if (staff != null)
+        {
+            MaterialReqVMs.KindAttn = staff.StaffName;
+
+        }
+
+        return Task.CompletedTask;
     }
 }

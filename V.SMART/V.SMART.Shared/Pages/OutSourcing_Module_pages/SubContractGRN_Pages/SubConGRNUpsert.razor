@@ -1140,7 +1140,7 @@ else
             }
 
             screenCode = await subConGRNService.GetScreenCodeByScreenNameAsync(ScreenName);
-            Stores = await subConGRNService.GetAllActiveStoresAsync();
+           // Stores = await subConGRNService.GetAllActiveStoresAsync();
             jobOrderPendingCount = await subConGRNService.GetPendingJobOrdersCountAsync();
             MachineList = await subConGRNService.GetAllActiveMachinesAsync();
             PoWiseDcOut = await subConGRNService.IsPOWiseSubConDcOutEnabledAsync();
@@ -1361,6 +1361,15 @@ else
 
             if (MapStoreForProdReturn.StoreId > 0)
             {
+                //////////////////vs
+                Stores.Clear();
+
+                Stores.Add(new Store
+                {
+                    StoreId = MapStoreForProdReturn.StoreId,
+                    StoreName = MapStoreForProdReturn.StoreName
+                });
+                ///////////////////
                 SubConGRNVMs.AddStoreId = MapStoreForProdReturn.StoreId;
                 SubConGRNVMs.StoreName = MapStoreForProdReturn.StoreName;
             }
@@ -1411,6 +1420,23 @@ else
 
                 }
             }
+            //////////////////////////////////////////////////////////////
+            var MapStoreForProdReturn = await subConGRNService.GetMappedStoreForFormAsync("SubConGRNForm");
+
+            if (MapStoreForProdReturn.StoreId > 0)
+            {
+                Stores.Clear();
+
+                Stores.Add(new Store
+                {
+                    StoreId = MapStoreForProdReturn.StoreId,
+                    StoreName = MapStoreForProdReturn.StoreName
+                });
+
+                SubConGRNVMs.AddStoreId = MapStoreForProdReturn.StoreId;
+                SubConGRNVMs.StoreName = MapStoreForProdReturn.StoreName;
+            }
+            //////////////////////////////////////////////////////////////
 
             StateHasChanged();
         }

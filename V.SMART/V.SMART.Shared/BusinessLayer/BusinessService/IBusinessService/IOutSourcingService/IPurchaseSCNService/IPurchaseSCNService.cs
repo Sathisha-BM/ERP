@@ -72,5 +72,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<bool> GetRejectionSelectionEnableAsync();
         Task<List<RejectionMasterVM>> GetAllRejectionReasonAsync();
 
+        Task<bool> IsDocumentUploaded(int invId);
+
     }
 }

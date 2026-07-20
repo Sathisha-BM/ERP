@@ -76,6 +76,10 @@ namespace V.SMART.Shared.ViewModels.ProductionViewModel.ProuctionCompViewModel
         public bool ShortClose { get; set; } = false;
         public bool IsWithoutPoDc { get; set; } = false;
 
+        public int? ShiftId { get; set; }
+
+        public int? ProcessId { get; set; }
+
 
         [MinLength(1, ErrorMessage = "At least one Production Return item is required.")]
         [ValidateComplexType]

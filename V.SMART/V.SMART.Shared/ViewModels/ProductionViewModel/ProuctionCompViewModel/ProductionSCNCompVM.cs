@@ -59,6 +59,8 @@ namespace V.SMART.Shared.ViewModels.ProductionViewModel.ProuctionCompViewModel
 
         public DateTime? ModifiedDate { get; set; }
 
+        public String? InspectBy { get; set; }
+
         [MinLength(1, ErrorMessage = "At least one Production SCN item is required.")]
         [ValidateComplexType]
         public List<ProductionSCNCompSubVM> ProductionSCNCompSubVMs { get; set; } = new();

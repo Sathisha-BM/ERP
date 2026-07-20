@@ -5,13 +5,9 @@
 @using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.SalesEnquiryVM
 
 @inherits BaseUserRightsComponent
-
 @inject IEnquirySalesService enquiryService
 @inject IJSRuntime _js
-
 @inject ILoggingService _logs
-
-@inject ReportService _reportService
 @inject NavigationManager _navigationManager
 
 @if (isProcessing)
@@ -228,7 +224,7 @@ else
     {
         try
         {
-            var pdfBytes = await _reportService.Generate_Report(EnquiryId, "SalesEnquiry.frx", "EnquiryId", EnquirySalesVM.Cancel, ScreenName, "Sp_Print_EnquirySales");
+            var pdfBytes = await enquiryService.GenerateAndOpenPdf(EnquiryId, "SalesEnquiry.frx", "EnquiryId", EnquirySalesVM.Cancel, ScreenName, "Sp_Print_EnquirySales");
             
             if (pdfBytes != null && pdfBytes.Length > 0)
             {

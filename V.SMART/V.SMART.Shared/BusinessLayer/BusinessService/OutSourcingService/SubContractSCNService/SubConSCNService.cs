@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInventoryService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.ISubContractSCNService;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProductionService;
 using V.SMART.Shared.Data.Master.Company_Module;
 using V.SMART.Shared.Data.Master.Inventory;
 using V.SMART.Shared.Data.OutSourcing.SubContractSCN;
@@ -18,6 +19,7 @@ using V.SMART.Shared.Services;
 using V.SMART.Shared.ViewModels;
 using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
 using V.SMART.Shared.ViewModels.OutSourcingViewModel.SubContractViewModel;
+using V.SMART.Shared.ViewModels.ReportViewModel.OutSourcingRptVM;
 using static V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubContractSCNService.SubConSCNService;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubContractSCNService
@@ -25,46 +27,48 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
     public class SubConSCNService : ISubConSCNService
     {
 
-            private readonly IUnitOfWork _unitOfWork;
-            private readonly ICommonService _commonService;
-            private readonly CurrentUserService _currentUserService;
-            private readonly IStockManagerService _stockManagerService;
-            private readonly ILoggingService _logs;
-            private readonly IMapper _mapper;
+        private readonly IUnitOfWork _unitOfWork;
+        private readonly ICommonService _commonService;
+        private readonly CurrentUserService _currentUserService;
+        private readonly IStockManagerService _stockManagerService;
+        private readonly ILoggingService _logs;
+        private readonly IMapper _mapper;
+        private readonly IProductionLogService _ProductionLogService;
 
-            public SubConSCNService(
-                IUnitOfWork unitOfWork,
-                ICommonService commonService,
-                CurrentUserService userService,
-                IStockManagerService stockManagerService,
-                ILoggingService logs,
-                IMapper mapper)
-            {
-                _unitOfWork = unitOfWork;
-                _commonService = commonService;
-                _currentUserService = userService;
-                _stockManagerService = stockManagerService;
-                _logs = logs;
-                _mapper = mapper;
-            }
+        public SubConSCNService(
+            IUnitOfWork unitOfWork,
+            ICommonService commonService,
+            CurrentUserService userService,
+            IStockManagerService stockManagerService,
+            ILoggingService logs,
+            IMapper mapper, IProductionLogService productionLogService)
+        {
+            _unitOfWork = unitOfWork;
+            _commonService = commonService;
+            _currentUserService = userService;
+            _stockManagerService = stockManagerService;
+            _logs = logs;
+            _mapper = mapper;
+            _ProductionLogService = productionLogService;
+        }
 
-            public async Task<ItemVM?> GetItemByItemIdAsync(int? itemId)
-                => await _commonService.GetItemByItemIdAsync(itemId);
-            public async Task<IEnumerable<VendorVM>> SearchVendorsAsync(string searchText)
-            {
-                return await _commonService.SearchVendorsAsync(searchText);
-            }
-            public async Task<VendorVM?> GetVendorByVenerCodeAsync(int vendorCode)
-                 => await _commonService.GetVendorByVenerCodeAsync(vendorCode);
-            // 🔹 Decimal places
-            public async Task<int> GetDecimalPlacesAsync()
-                => await _commonService.GetDecimalPlacesAsync();
+        public async Task<ItemVM?> GetItemByItemIdAsync(int? itemId)
+            => await _commonService.GetItemByItemIdAsync(itemId);
+        public async Task<IEnumerable<VendorVM>> SearchVendorsAsync(string searchText)
+        {
+            return await _commonService.SearchVendorsAsync(searchText);
+        }
+        public async Task<VendorVM?> GetVendorByVenerCodeAsync(int vendorCode)
+             => await _commonService.GetVendorByVenerCodeAsync(vendorCode);
+        // 🔹 Decimal places
+        public async Task<int> GetDecimalPlacesAsync()
+            => await _commonService.GetDecimalPlacesAsync();
 
-            public Task<int> GetCorrespondenceAttachmentsCountAsync(int refId, string refType)
-                => _commonService.GetCorrespondenceAttachmentsCountAsync(refId, refType);
+        public Task<int> GetCorrespondenceAttachmentsCountAsync(int refId, string refType)
+            => _commonService.GetCorrespondenceAttachmentsCountAsync(refId, refType);
 
-            public async Task<Companydetails?> GetCompanyDetailsAsync()
-                => await _commonService.GetCompanyDetailsAsync();
+        public async Task<Companydetails?> GetCompanyDetailsAsync()
+            => await _commonService.GetCompanyDetailsAsync();
         public async Task<bool> GetRejectionSelectionEnableAsync()
               => await _commonService.GetRejectionSelectionEnableAsync();
         public async Task<List<RejectionMasterVM>> GetAllRejectionReasonAsync()
@@ -75,172 +79,172 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
 
         //Stock
         public async Task<Dictionary<int, decimal>> GetStockForItemsAsync(IEnumerable<int> itemIds, int storeId)
+        {
+            return await _stockManagerService.GetStockForItemsAsync(itemIds, storeId);
+        }
+
+        //Stores
+        public async Task<List<Store>> GetAllIssueStoresAsync()
+        {
+            var result = await _commonService.GetAllIssueStoresAsync();
+            return result.ToList();
+        }
+
+        public async Task<List<Store>> GetAllAddStoresAsync()
+        {
+            var result = await _commonService.GetAllAddStoresAsync();
+            return result.ToList();
+        }
+
+        public async Task<(int StoreId, string StoreName)> GetMappedStoreForFormAsync(string formName)
+            => await _commonService.GetMappedStoreForFormAsync(formName);
+
+        //Screen
+        public async Task<int> GetScreenCodeByScreenNameAsync(string screenName)
+            => await _commonService.GetScreenCodeByScreenNameAsync(screenName);
+
+
+        public async Task<IEnumerable<VendorVM>> SearchVendors(string value, CancellationToken token)
+        {
+            if (string.IsNullOrWhiteSpace(value) || value.Length < 3)
+                return Enumerable.Empty<VendorVM>();
+
+            try
             {
-                return await _stockManagerService.GetStockForItemsAsync(itemIds, storeId);
-            }
+                token.ThrowIfCancellationRequested();
 
-            //Stores
-            public async Task<List<Store>> GetAllIssueStoresAsync()
-            {
-                var result = await _commonService.GetAllIssueStoresAsync();
-                return result.ToList();
-            }
-
-            public async Task<List<Store>> GetAllAddStoresAsync()
-            {
-                var result = await _commonService.GetAllAddStoresAsync();
-                return result.ToList();
-            }
-
-            public async Task<(int StoreId, string StoreName)> GetMappedStoreForFormAsync(string formName)
-                => await _commonService.GetMappedStoreForFormAsync(formName);
-
-            //Screen
-            public async Task<int> GetScreenCodeByScreenNameAsync(string screenName)
-                => await _commonService.GetScreenCodeByScreenNameAsync(screenName);
-
-
-            public async Task<IEnumerable<VendorVM>> SearchVendors(string value, CancellationToken token)
-            {
-                if (string.IsNullOrWhiteSpace(value) || value.Length < 3)
-                    return Enumerable.Empty<VendorVM>();
-
-                try
-                {
-                    token.ThrowIfCancellationRequested();
-
-                    var query = from e in _unitOfWork.SubConGRNs.GetQueryable()
-                                join es in _unitOfWork.SubConGRNSubs.GetQueryable()
-                                    on e.GRNId equals es.GRNId
-                                join v in _unitOfWork.Vendors.GetQueryable()
-                                    on e.VendorCode equals v.VendorCode
-                                where !e.GRNTally && es.BalQty > 0 && !e.Rejection
-                                      && v.VendorName.Contains(value)
-                                select new VendorVM
-                                {
-                                    VendorCode = v.VendorCode, // ensure this is int in your VM model
-                                    VendorName = v.VendorName,
-                                };
-
-                    // Execute DB query first, then apply Distinct on client
-                    var list = query.ToList();
-
-                    var distinctVendors = list.DistinctBy(x => x.VendorCode);
-                    return distinctVendors;
-                }
-                catch (OperationCanceledException)
-                {
-                    return Enumerable.Empty<VendorVM>();
-                }
-                catch (Exception ex)
-                {
-                    await _logs.LogDeveloperError(ex, $"SearchVendors failed for value: {value}");
-                    return Enumerable.Empty<VendorVM>();
-                }
-            }
-
-
-            // 🔹 Production Assembly SCN operations
-
-            public async Task<(List<SubConSCNVM> scnCompVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize,
-                        Dictionary<string, object>? filters)
-            {
-                var query = _unitOfWork.SubConSCNs.GetQueryable()
-                    .Include(j => j.IssueStore)
-                    .Include(j => j.AddStore)
-                    .Include(j => j.SubConSCNSubs)
-                        .ThenInclude(s => s.Item)
-                    .Include(j => j.SubConSCNSubs)
-                        .ThenInclude(s => s.SubConGRNSub)
-                    .Include(j => j.vendor)
-                    .AsQueryable();
-
-                if (filters != null)
-                {
-                    foreach (var f in filters)
-                    {
-                        query = SCNFilterBuilder.ApplyFilter(query, f.Key, f.Value);
-                    }
-                }
-
-                var total = await query.CountAsync();
-
-                var list = await query
-                    .OrderByDescending(x => x.SCNId)
-                    .Skip((pageNumber - 1) * pageSize)
-                    .Take(pageSize)
-                    .ToListAsync();
-
-                // Use AutoMapper
-                var vmList = _mapper.Map<List<SubConSCNVM>>(list);
-
-                return (vmList, total);
-            }
-
-            public static class SCNFilterBuilder
-            {
-                public static IQueryable<SubConSCN> ApplyFilter(
-                    IQueryable<SubConSCN> query, string field, object value)
-                {
-                    if (value == null || string.IsNullOrWhiteSpace(value.ToString()))
-                        return query;
-
-                    string val = value.ToString().Trim();
-
-                    switch (field)
-                    {
-                        case "SCNNo":
+                var query = from e in _unitOfWork.SubConGRNs.GetQueryable()
+                            join es in _unitOfWork.SubConGRNSubs.GetQueryable()
+                                on e.GRNId equals es.GRNId
+                            join v in _unitOfWork.Vendors.GetQueryable()
+                                on e.VendorCode equals v.VendorCode
+                            where !e.GRNTally && es.BalQty > 0 && !e.Rejection
+                                  && v.VendorName.Contains(value)
+                            select new VendorVM
                             {
-                                string input = val;
-                                if (string.IsNullOrEmpty(input))
-                                    return query;
+                                VendorCode = v.VendorCode, // ensure this is int in your VM model
+                                VendorName = v.VendorName,
+                            };
 
-                                string part1 = input;
-                                string part2 = "";
+                // Execute DB query first, then apply Distinct on client
+                var list = query.ToList();
 
-                                int slashIndex = input.IndexOf('/');
+                var distinctVendors = list.DistinctBy(x => x.VendorCode);
+                return distinctVendors;
+            }
+            catch (OperationCanceledException)
+            {
+                return Enumerable.Empty<VendorVM>();
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"SearchVendors failed for value: {value}");
+                return Enumerable.Empty<VendorVM>();
+            }
+        }
 
-                                if (slashIndex > -1)
-                                {
-                                    part1 = input.Substring(0, slashIndex).Trim();
-                                    part2 = input.Substring(slashIndex + 1).Trim(); // FIXED
-                                }
 
-                                return query.Where(x =>
-                                    (string.IsNullOrEmpty(part1) || x.SCNNo.StartsWith(part1)) &&
-                                    (string.IsNullOrEmpty(part2) || x.Suffix.Contains(part2))
-                                );
+        // 🔹 Production Assembly SCN operations
+
+        public async Task<(List<SubConSCNVM> scnCompVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize,
+                    Dictionary<string, object>? filters)
+        {
+            var query = _unitOfWork.SubConSCNs.GetQueryable()
+                .Include(j => j.IssueStore)
+                .Include(j => j.AddStore)
+                .Include(j => j.SubConSCNSubs)
+                    .ThenInclude(s => s.Item)
+                .Include(j => j.SubConSCNSubs)
+                    .ThenInclude(s => s.SubConGRNSub)
+                .Include(j => j.vendor)
+                .AsQueryable();
+
+            if (filters != null)
+            {
+                foreach (var f in filters)
+                {
+                    query = SCNFilterBuilder.ApplyFilter(query, f.Key, f.Value);
+                }
+            }
+
+            var total = await query.CountAsync();
+
+            var list = await query
+                .OrderByDescending(x => x.SCNId)
+                .Skip((pageNumber - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync();
+
+            // Use AutoMapper
+            var vmList = _mapper.Map<List<SubConSCNVM>>(list);
+
+            return (vmList, total);
+        }
+
+        public static class SCNFilterBuilder
+        {
+            public static IQueryable<SubConSCN> ApplyFilter(
+                IQueryable<SubConSCN> query, string field, object value)
+            {
+                if (value == null || string.IsNullOrWhiteSpace(value.ToString()))
+                    return query;
+
+                string val = value.ToString().Trim();
+
+                switch (field)
+                {
+                    case "SCNNo":
+                        {
+                            string input = val;
+                            if (string.IsNullOrEmpty(input))
+                                return query;
+
+                            string part1 = input;
+                            string part2 = "";
+
+                            int slashIndex = input.IndexOf('/');
+
+                            if (slashIndex > -1)
+                            {
+                                part1 = input.Substring(0, slashIndex).Trim();
+                                part2 = input.Substring(slashIndex + 1).Trim(); // FIXED
                             }
 
-                        case "ItemCode":
-                            return query.Where(x => x.SubConSCNSubs
-                                .Any(s => s.Item.ItemCode.Contains(val)));
+                            return query.Where(x =>
+                                (string.IsNullOrEmpty(part1) || x.SCNNo.StartsWith(part1)) &&
+                                (string.IsNullOrEmpty(part2) || x.Suffix.Contains(part2))
+                            );
+                        }
 
-                        case "ItemName":
-                            return query.Where(x => x.SubConSCNSubs
-                                .Any(s => s.Item.ItemName.Contains(val)));
+                    case "ItemCode":
+                        return query.Where(x => x.SubConSCNSubs
+                            .Any(s => s.Item.ItemCode.Contains(val)));
 
-                        case "Vendor":
-                            return query.Where(x => x.vendor.VendorName.Contains(value.ToString()));
+                    case "ItemName":
+                        return query.Where(x => x.SubConSCNSubs
+                            .Any(s => s.Item.ItemName.Contains(val)));
 
-                        case "CreatedBy":
-                            return query.Where(x => x.CreatedBy.Contains(val));
+                    case "Vendor":
+                        return query.Where(x => x.vendor.VendorName.Contains(value.ToString()));
 
-                        case "FromDate":
-                            if (DateTime.TryParse(val, out var fromDate))
-                                return query.Where(x => x.SCNDateNow >= fromDate);
-                            break;
+                    case "CreatedBy":
+                        return query.Where(x => x.CreatedBy.Contains(val));
 
-                        case "ToDate":
-                            if (DateTime.TryParse(val, out var toDate))
-                                return query.Where(x => x.SCNDateNow <= toDate);
-                            break;
-                        case "Status":
-                             return ApplyStatusFilter(query, val.ToString());
+                    case "FromDate":
+                        if (DateTime.TryParse(val, out var fromDate))
+                            return query.Where(x => x.SCNDateNow >= fromDate);
+                        break;
+
+                    case "ToDate":
+                        if (DateTime.TryParse(val, out var toDate))
+                            return query.Where(x => x.SCNDateNow <= toDate);
+                        break;
+                    case "Status":
+                        return ApplyStatusFilter(query, val.ToString());
                 }
 
-                    return query;
-                }
+                return query;
+            }
             private static IQueryable<SubConSCN> ApplyStatusFilter(
             IQueryable<SubConSCN> query, string status)
             {
@@ -249,7 +253,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                     return status switch
                     {
                         "Completed" =>
-                            query.Where(x => x.SCNTally || x.SubConSCNSubs.Any(s=>s.BalQty==0)),
+                            query.Where(x => x.SCNTally || x.SubConSCNSubs.Any(s => s.BalQty == 0)),
 
                         "Pending" =>
                             query.Where(x =>
@@ -301,7 +305,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                     return (false, "Cannot delete this subcon SCN as it is Cancelled or Short-Closed.");
 
 
-          
+
 
                 var SCNSubIds = await _unitOfWork.SubConSCNSubs
                     .GetQueryable()
@@ -329,135 +333,103 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
         }
 
 
-        //public async Task<(bool CanDelete, string Message)> CanDeleteProductionSCNAssyAsync(int scnId, int screenCode)
-        //    {
-        //        try
-        //        {
-        //            var scnSubIds = await _unitOfWork.SubConSCNSubs
-        //                               .GetQueryable()
-        //                               .Where(s => s.SCNId == scnId)
-        //                               .Select(s => s.SCNSubId)
-        //                               .ToListAsync();
 
-        //            if (!scnSubIds.Any())
-        //                return (true, "Production SCN can be safely deleted (no sub-items found).");
-
-        //            var usedStock = await _unitOfWork.StockAdds.GetQueryable()
-        //                .Where(sa =>
-        //                    scnSubIds.Contains(sa.SubItemRefID) &&
-        //                    sa.ScreenCode == screenCode &&
-        //                    sa.BalQty < sa.AddQty)
-        //                .AnyAsync();
-
-        //            if (usedStock)
-        //                return (false, "Cannot delete Prouction SCN Assembly. Some sub-items have already been transacted/issued.");
-
-        //            return (true, "Production SCN Assembly can be safely deleted.");
-
-        //        }
-        //        catch (Exception ex)
-        //        {
-        //            await _logs.LogDeveloperError(ex, $"Error in CanDeleteProductionSCNAssyAsync for SCNId: {scnId}");
-        //            throw new Exception("Error checking Production SCN Assy delete eligibility", ex);
-        //        }
-        //    }
-
-            public async Task<bool> DeleteProdAssySCNBySCNIdAsync(int scnId, int screenCode)
+        public async Task<bool> DeleteProdAssySCNBySCNIdAsync(int scnId, int screenCode)
+        {
+            using var transaction = await _unitOfWork.BeginTransactionAsync();
+            try
             {
-                using var transaction = await _unitOfWork.BeginTransactionAsync();
-                try
+                var productionSCNAssy = await _unitOfWork.SubConSCNs
+                    .GetQueryable()
+                    .Include(e => e.SubConSCNSubs)
+                    .FirstOrDefaultAsync(e => e.SCNId == scnId);
+
+                if (productionSCNAssy == null)
+                    return false;
+
+                var changes = new StringBuilder();
+
+                foreach (var sub in productionSCNAssy.SubConSCNSubs)
                 {
-                    var productionSCNAssy = await _unitOfWork.SubConSCNs
-                        .GetQueryable()
-                        .Include(e => e.SubConSCNSubs)
-                        .FirstOrDefaultAsync(e => e.SCNId == scnId);
 
-                    if (productionSCNAssy == null)
-                        return false;
+                    await DeleteStockIssueAndTrackAsync(sub.SCNSubId, sub.ItemId, screenCode);
+                    await DeleteStockAddAsync(sub.SCNSubId, sub.ItemId, screenCode);
 
-                    var changes = new StringBuilder();
-
-                    foreach (var sub in productionSCNAssy.SubConSCNSubs)
+                    if (sub.RefGRNSubId > 0)
                     {
+                        var totQty = sub.AccQty + sub.RejQty + sub.RewQty;
+                        await AdjustReturnCompBalanceAsync(sub.RefGRNSubId, totQty, 0, "Production SCN Assembly delete");
+                    }
+                    if (sub.RcSubId.GetValueOrDefault() > 0)
+                    {
+                        await SyncRCSubProcessQtyAsync(sub.RcSubId,
+                                                        sub.AccQty, sub.RejQty, sub.RewQty, 0, 0, 0,
+                                                        "QC Deleted");
 
-                        await DeleteStockIssueAndTrackAsync(sub.SCNSubId, sub.ItemId, screenCode);
-                        await DeleteStockAddAsync(sub.SCNSubId, sub.ItemId, screenCode);
-
-                        if (sub.RefGRNSubId > 0)
-                        {
-                            var totQty = sub.AccQty + sub.RejQty + sub.RewQty;
-                            await AdjustReturnCompBalanceAsync(sub.RefGRNSubId, totQty, 0, "Production SCN Assembly delete");
-                        }
-                        if (sub.RcSubId.GetValueOrDefault() > 0)
-                        {
-                            await SyncRCSubProcessQtyAsync(sub.RcSubId,
-                                                            sub.AccQty, sub.RejQty, sub.RewQty,0,0,0,
-                                                            "QC Deleted");
-
-                        }
+                    }
                 }
 
 
-                    var ProductionScnAssy = await _unitOfWork.SubConSCNs.GetAsync(scnId);
-                    await _unitOfWork.SubConSCNs.DeleteAsync(ProductionScnAssy);
+                var ProductionScnAssy = await _unitOfWork.SubConSCNs.GetAsync(scnId);
+                await _unitOfWork.SubConSCNs.DeleteAsync(ProductionScnAssy);
 
-                    await _unitOfWork.SaveAsync();
-                    await transaction.CommitAsync();
+                await _unitOfWork.SaveAsync();
+                await transaction.CommitAsync();
 
-                    await _logs.LogUserAction(
-                        UserName: await _currentUserService.GetUsernameAsync(),
-                        Machine: _currentUserService.MachineName,
-                        IP_Address: _currentUserService.IpAddress,
-                        screen: "Production SCN Assembly",
-                        action: $"Deleted SCN No: {ProductionScnAssy.SCNNo}",
-                        additionalInfo: $"SCN Id: {ProductionScnAssy.SCNId}\n{changes}"
-                    );
+                await _logs.LogUserAction(
+                    UserName: await _currentUserService.GetUsernameAsync(),
+                    Machine: _currentUserService.MachineName,
+                    IP_Address: _currentUserService.IpAddress,
+                    screen: "Production SCN Assembly",
+                    action: $"Deleted SCN No: {ProductionScnAssy.SCNNo}",
+                    additionalInfo: $"SCN Id: {ProductionScnAssy.SCNId}\n{changes}"
+                );
 
-                    return true;
-                }
-                catch (Exception ex)
-                {
-                    await transaction.RollbackAsync();
-                    await _logs.LogDeveloperError(ex, $"Failed to delete Production SCN Assy: {scnId}");
-                    throw;
-                }
+                return true;
             }
-
-            public async Task<SubConSCNSubVM?> GetSCNCompItemDetailByScnSubIdAsync(int scnSubId)
+            catch (Exception ex)
             {
-                try
-                {
-                    return await _unitOfWork.SubConSCNSubs
-                        .GetQueryable()
-                        .Where(q => q.SCNSubId == scnSubId)
-                        .Select(q => new SubConSCNSubVM
-                        {
-                            AccQty = q.AccQty,
-                            RejQty = q.RejQty,
-                            RewQty = q.RewQty,
-                        })
-                        .FirstOrDefaultAsync();
-                }
-                catch (Exception ex)
-                {
-                    await _logs.LogDeveloperError(ex, $"Error fetching Production SCN Assy sub item detail for SCNSubId: {scnSubId}");
-                    throw new InvalidOperationException("Failed to retrieve Production SCN sub-item details.");
-                }
+                await transaction.RollbackAsync();
+                await _logs.LogDeveloperError(ex, $"Failed to delete Production SCN Assy: {scnId}");
+                throw;
             }
+        }
 
-            public async Task<List<SubConSCNSubVM>> GetDistinctRefGRNNOsbySCNIdAsync(int SCNId)
+        public async Task<SubConSCNSubVM?> GetSCNCompItemDetailByScnSubIdAsync(int scnSubId)
+        {
+            try
             {
                 return await _unitOfWork.SubConSCNSubs
                     .GetQueryable()
-                    .Where(s => s.SCNId == SCNId)
-                    .GroupBy(s => new { s.SubConGRNSub.SubConGRNs.GRNNo, s.SubConGRNSub.SubConGRNs.Suffix, s.SubConGRNSub.SubConGRNs.GRNDate })
-                    .Select(g => new SubConSCNSubVM
+                    .Where(q => q.SCNSubId == scnSubId)
+                    .Select(q => new SubConSCNSubVM
                     {
-                        RefGRNNo = $"{g.Key.GRNNo}{g.Key.Suffix}",
-                        RefGRNDate = g.Key.GRNDate
+                        AccQty = q.AccQty,
+                        RejQty = q.RejQty,
+                        RewQty = q.RewQty,
                     })
-                    .ToListAsync();
+                    .FirstOrDefaultAsync();
             }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error fetching Production SCN Assy sub item detail for SCNSubId: {scnSubId}");
+                throw new InvalidOperationException("Failed to retrieve Production SCN sub-item details.");
+            }
+        }
+
+        public async Task<List<SubConSCNSubVM>> GetDistinctRefGRNNOsbySCNIdAsync(int SCNId)
+        {
+            return await _unitOfWork.SubConSCNSubs
+                .GetQueryable()
+                .Where(s => s.SCNId == SCNId)
+                .GroupBy(s => new { s.SubConGRNSub.SubConGRNs.GRNNo, s.SubConGRNSub.SubConGRNs.Suffix, s.SubConGRNSub.SubConGRNs.GRNDate })
+                .Select(g => new SubConSCNSubVM
+                {
+                    RefGRNNo = $"{g.Key.GRNNo}{g.Key.Suffix}",
+                    RefGRNDate = g.Key.GRNDate
+                })
+                .ToListAsync();
+        }
 
 
 
@@ -546,89 +518,90 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
         }
 
         public async Task<SubConSCNVM?> GetProductionSCNByScnIdAsync(int scnId)
+        {
+            try
             {
-                try
+                var entity = await _unitOfWork.SubConSCNs.GetQueryable()
+                    .Include(q => q.SubConSCNSubs)
+                    .Include(q => q.SubConSCNSubs).ThenInclude(s => s.SubConGRNSub).ThenInclude(g=>g.SubConGRNs)
+                    .Include(q => q.SubConSCNSubs).ThenInclude(s => s.Item)
+                    .Include(q => q.SubConSCNSubs).ThenInclude(s => s.CostCenter)
+                     .Include(q => q.SubConSCNSubs).ThenInclude(s => s.PurchPoSub).ThenInclude(p=>p.PurchPo)
+                    .Include(q => q.AddStore)
+                    .Include(q => q.IssueStore)
+                    .Include(q => q.SubConSCNSubs)
+                    .ThenInclude(s => s.RouteCardSub)
+                        .ThenInclude(s => s.RouteCard)
+                    .Include(q => q.SubConSCNSubs).ThenInclude(s => s.RouteCardSub).ThenInclude(s => s.Process)
+                    .FirstOrDefaultAsync(q => q.SCNId == scnId);
+
+                if (entity == null)
+                    return null;
+
+                var scnVM = _mapper.Map<SubConSCNVM>(entity);
+
+                int? storeId = scnVM.IssueStoreId;
+
+                var itemIds = scnVM.SubConSCNSubVMs
+                    .Where(s => s.ItemId.HasValue)
+                    .Select(s => s.ItemId!.Value)
+                    .Distinct()
+                    .ToList();
+
+                if (storeId.HasValue && itemIds.Count > 0)
                 {
-                    var entity = await _unitOfWork.SubConSCNs.GetQueryable()
-                        .Include(q => q.SubConSCNSubs)
-                        .Include(q => q.SubConSCNSubs).ThenInclude(s => s.SubConGRNSub)
-                        .Include(q => q.SubConSCNSubs).ThenInclude(s => s.Item)
-                        .Include(q => q.SubConSCNSubs).ThenInclude(s => s.CostCenter)
-                        .Include(q => q.AddStore)
-                        .Include(q => q.IssueStore)
-                        .Include(q => q.SubConSCNSubs)
-                        .ThenInclude(s => s.RouteCardSub)
-                            .ThenInclude(s => s.RouteCard)
-                        .Include(q => q.SubConSCNSubs).ThenInclude(s => s.RouteCardSub).ThenInclude(s => s.Process)
-                        .FirstOrDefaultAsync(q => q.SCNId == scnId);
+                    var stockDict = await _stockManagerService
+                        .GetStockForItemsAsync(itemIds, storeId.Value);
 
-                    if (entity == null)
-                        return null;
-
-                    var scnVM = _mapper.Map<SubConSCNVM>(entity);
-
-                    int? storeId = scnVM.IssueStoreId;
-
-                    var itemIds = scnVM.SubConSCNSubVMs
-                        .Where(s => s.ItemId.HasValue)
-                        .Select(s => s.ItemId!.Value)
-                        .Distinct()
-                        .ToList();
-
-                    if (storeId.HasValue && itemIds.Count > 0)
+                    foreach (var sub in scnVM.SubConSCNSubVMs)
                     {
-                        var stockDict = await _stockManagerService
-                            .GetStockForItemsAsync(itemIds, storeId.Value);
-
-                        foreach (var sub in scnVM.SubConSCNSubVMs)
+                        if (sub.ItemId.HasValue &&
+                            stockDict.TryGetValue(sub.ItemId.Value, out var qty))
                         {
-                            if (sub.ItemId.HasValue &&
-                                stockDict.TryGetValue(sub.ItemId.Value, out var qty))
-                            {
-                                sub.StockQty = qty;
-                            }
-                            else
-                            {
-                                sub.StockQty = 0m;
-                            }
+                            sub.StockQty = qty;
+                        }
+                        else
+                        {
+                            sub.StockQty = 0m;
                         }
                     }
+                }
 
-                    return scnVM;
-                }
-                catch (Exception ex)
-                {
-                    await _logs.LogDeveloperError(ex, $"GetProductionSCNByScnIdAsync({scnId})");
-                    return null;
-                }
+                return scnVM;
             }
-
-            public async Task<List<SubConSCNSubVM>> GetProdSCNSubBySCNIdAsync(int scnId)
+            catch (Exception ex)
             {
-                try
-                {
-                    var subs = await _unitOfWork.SubConSCNSubs
-                        .GetQueryable()
-                        .Include(s => s.Item)
-                        .Where(s => s.SCNId == scnId)
-                        .OrderBy(s => s.SlNo)
-                        .ToListAsync();
-
-                    return _mapper.Map<List<SubConSCNSubVM>>(subs);
-                }
-                catch (Exception ex)
-                {
-                    await _logs.LogDeveloperError(ex, $"Error fetching ProductionSCNSub items for SCNId: {scnId}");
-                    throw new InvalidOperationException("Failed to retrieve Production SCN sub-items. Please try again.");
-                }
+                await _logs.LogDeveloperError(ex, $"GetProductionSCNByScnIdAsync({scnId})");
+                return null;
             }
+        }
+
+        public async Task<List<SubConSCNSubVM>> GetProdSCNSubBySCNIdAsync(int scnId)
+        {
+            try
+            {
+                var subs = await _unitOfWork.SubConSCNSubs
+                    .GetQueryable()
+                    .Include(s => s.Item)
+                    .Where(s => s.SCNId == scnId)
+                    .OrderBy(s => s.SlNo)
+                    .ToListAsync();
+
+                return _mapper.Map<List<SubConSCNSubVM>>(subs);
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error fetching ProductionSCNSub items for SCNId: {scnId}");
+                throw new InvalidOperationException("Failed to retrieve Production SCN sub-items. Please try again.");
+            }
+        }
         public async Task<List<SubConSCNSub>> GetSCNSubDetailsBySCNIdAsync(int scnId)
         {
             try
             {
                 var subs = await _unitOfWork.SubConSCNSubs
                                  .GetQueryable()
-                                 .Where(s => s.SCNId== scnId)
+                                 .Where(s => s.SCNId == scnId)
                                  .OrderBy(s => s.SlNo)
                                  .AsNoTracking()
                                  .AsSplitQuery()
@@ -646,792 +619,931 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
 
 
         public async Task<string> GetSCNNumberAsync(string suffix)
+        {
+            try
             {
-                try
-                {
-                    var lastQuote = await _unitOfWork.SubConSCNs
-                        .GetQueryable()
-                        .Where(q => q.Suffix == suffix)
-                        .OrderByDescending(q => q.SCNNo)
-                        .FirstOrDefaultAsync();
+                var lastQuote = await _unitOfWork.SubConSCNs
+                    .GetQueryable()
+                    .Where(q => q.Suffix == suffix)
+                    .OrderByDescending(q => q.SCNNo)
+                    .FirstOrDefaultAsync();
 
-                    int nextNumber = 1;
-                    if (lastQuote != null)
-                    {
-                        var parts = lastQuote.SCNNo.Split('/');
-                        if (int.TryParse(parts[0], out int lastNumber))
-                            nextNumber = lastNumber + 1;
-                    }
-
-                    return $"{nextNumber}";
-                }
-                catch (Exception ex)
+                int nextNumber = 1;
+                if (lastQuote != null)
                 {
-                    await _logs.LogDeveloperError(ex, $"Error generating Production Assy SCN number for suffix: {suffix}");
-                    throw new InvalidOperationException("Failed to generate Production SCN number.");
+                    var parts = lastQuote.SCNNo.Split('/');
+                    if (int.TryParse(parts[0], out int lastNumber))
+                        nextNumber = lastNumber + 1;
                 }
+
+                return $"{nextNumber}";
             }
-
-            public async Task<SubConSCNVM> UpsertproductionSCNAsync(SubConSCNVM prodCompVM, int screenCode)
+            catch (Exception ex)
             {
-                if (prodCompVM == null)
-                    throw new ArgumentNullException(nameof(prodCompVM));
+                await _logs.LogDeveloperError(ex, $"Error generating Production Assy SCN number for suffix: {suffix}");
+                throw new InvalidOperationException("Failed to generate Production SCN number.");
+            }
+        }
 
-                var now = DateTime.Now;
-                var currentUser = await _currentUserService.GetUsernameAsync();
-                var changes = new StringBuilder();
+        public async Task<SubConSCNVM> UpsertproductionSCNAsync(SubConSCNVM prodCompVM, int screenCode)
+        {
+            if (prodCompVM == null)
+                throw new ArgumentNullException(nameof(prodCompVM));
 
-                using var transaction = await _unitOfWork.BeginTransactionAsync();
+            var now = DateTime.Now;
+            var currentUser = await _currentUserService.GetUsernameAsync();
+            var changes = new StringBuilder();
 
-                try
+            using var transaction = await _unitOfWork.BeginTransactionAsync();
+
+            try
+            {
+                SubConSCN entity;
+
+                if (prodCompVM.SCNId == 0)
                 {
-                    SubConSCN entity;
+                    entity = _mapper.Map<SubConSCN>(prodCompVM);
 
-                    if (prodCompVM.SCNId == 0)
+                    // 🔹 Get last number with locking from repository
+                    var NextNumber = await _unitOfWork.SubConSCNs.GetLastSCNNoAsync(entity.Suffix);
+                    entity.SCNNo = NextNumber;
+
+                    entity.CreatedBy = currentUser;
+                    entity.CreatedDate = now;
+                    entity.SubConSCNSubs = prodCompVM.SubConSCNSubVMs.Select(s => _mapper.Map<SubConSCNSub>(s)).ToList();
+
+                    await _unitOfWork.SubConSCNs.CreateAsync(entity);
+                    await _unitOfWork.SaveAsync();
+
+                    foreach (var sub in entity.SubConSCNSubs)
                     {
-                        entity = _mapper.Map<SubConSCN>(prodCompVM);
-
-                        // 🔹 Get last number with locking from repository
-                        var NextNumber = await _unitOfWork.SubConSCNs.GetLastSCNNoAsync(entity.Suffix);
-                        entity.SCNNo = NextNumber;
-
-                        entity.CreatedBy = currentUser;
-                        entity.CreatedDate = now;
-                        entity.SubConSCNSubs = prodCompVM.SubConSCNSubVMs.Select(s => _mapper.Map<SubConSCNSub>(s)).ToList();
-
-                        await _unitOfWork.SubConSCNs.CreateAsync(entity);
-                        await _unitOfWork.SaveAsync();
-
-                        foreach (var sub in entity.SubConSCNSubs)
+                        if (sub.RefGRNSubId > 0)
                         {
-                            if (sub.RefGRNSubId > 0)
+                            var totQty = sub.AccQty + sub.RejQty + sub.RewQty;
+                            await AdjustReturnCompBalanceAsync(sub.RefGRNSubId, 0, totQty, "Production SCN Component Creation");
+
+                            //Issue From DifferStore
+                            await _stockManagerService.IssueOrUpdateStockAsync(sub.ItemId, entity.IssueStoreId.Value, sub.AccQty,
+                                sub.UnitPrice, null, screenCode, sub.SCNSubId, entity.SCNNo, entity.SCNDate, sub.RcSubId, allowMultipleIssue: true);
+
+                            //Add To Differ Store
+                            await _stockManagerService.AddOrUpdateStockAsync(sub.ItemId, entity.AddStoreId.Value, sub.AccQty,
+                                sub.UnitPrice, null, screenCode, sub.SCNSubId, entity.SCNNo, entity.SCNDate, sub.Remark, sub.RcSubId, allowMultipleAdd: true);
+
+                            if (sub.RejQty > 0)
                             {
-                                var totQty = sub.AccQty + sub.RejQty + sub.RewQty;
-                                await AdjustReturnCompBalanceAsync(sub.RefGRNSubId, 0, totQty, "Production SCN Component Creation");
+                                await _stockManagerService.IssueOrUpdateStockAsync(sub.ItemId, entity.IssueStoreId.Value, sub.RejQty,
+                                sub.UnitPrice, null, screenCode, sub.SCNSubId, entity.SCNNo, entity.SCNDate, sub.RcSubId, allowMultipleIssue: true);
 
-                                //Issue From DifferStore
-                                await _stockManagerService.IssueOrUpdateStockAsync(sub.ItemId, entity.IssueStoreId.Value, sub.AccQty,
-                                    sub.UnitPrice, null, screenCode, sub.SCNSubId, entity.SCNNo, entity.SCNDate, sub.RcSubId, allowMultipleIssue: true);
+                                await _stockManagerService.AddOrUpdateStockAsync(sub.ItemId, 6, sub.RejQty,
+                                    sub.UnitPrice, null, screenCode, sub.SCNSubId, entity.SCNNo, entity.SCNDate, $"RejReason: {sub.RejReason}", sub.RcSubId, allowMultipleAdd: true);
+                            }
 
-                                //Add To Differ Store
-                                await _stockManagerService.AddOrUpdateStockAsync(sub.ItemId, entity.AddStoreId.Value, sub.AccQty,
-                                    sub.UnitPrice, null, screenCode, sub.SCNSubId, entity.SCNNo, entity.SCNDate, sub.Remark, sub.RcSubId, allowMultipleAdd: true);
+                            if (sub.RewQty > 0)
+                            {
+                                await _stockManagerService.IssueOrUpdateStockAsync(sub.ItemId, entity.IssueStoreId.Value, sub.RewQty,
+                                sub.UnitPrice, null, screenCode, sub.SCNSubId, entity.SCNNo, entity.SCNDate, sub.RcSubId, allowMultipleIssue: true);
 
-                                if (sub.RejQty > 0)
+                                if (sub.RcSubId.GetValueOrDefault() > 0)
                                 {
-                                    await _stockManagerService.IssueOrUpdateStockAsync(sub.ItemId, entity.IssueStoreId.Value, sub.RejQty,
-                                    sub.UnitPrice, null, screenCode, sub.SCNSubId, entity.SCNNo, entity.SCNDate, sub.RcSubId, allowMultipleIssue: true);
+                                    var RcsubDetails = await _unitOfWork.RouteCardSubs.GetQueryable()
+                                        .FirstOrDefaultAsync(x =>
+                                            x.RCSubId == sub.RcSubId &&
+                                            x.ItemIdIn == sub.ItemId
+                                        );
 
-                                    await _stockManagerService.AddOrUpdateStockAsync(sub.ItemId, 6, sub.RejQty,
-                                        sub.UnitPrice, null, screenCode, sub.SCNSubId, entity.SCNNo, entity.SCNDate, $"RejReason: {sub.RejReason}", sub.RcSubId, allowMultipleAdd: true);
+                                    var sourceRcSubIds = await _ProductionLogService.GetIssueSourceRCSubIdsAsync(RcsubDetails.RCId, RcsubDetails.SeqNo.Value, RcsubDetails.RCSubId);
+
+                                    foreach (var subs in sourceRcSubIds)
+                                    {
+
+                                        await _stockManagerService.AddOrUpdateStockAsync(sub.ItemId, 7, sub.RewQty,
+                                            sub.UnitPrice, null, screenCode, sub.SCNSubId, entity.SCNNo, entity.SCNDate, $"RewReason: {sub.RewReason}", subs, allowMultipleAdd: true);
+                                    }
                                 }
-
-                                if (sub.RewQty > 0)
+                                else
                                 {
-                                    await _stockManagerService.IssueOrUpdateStockAsync(sub.ItemId, entity.IssueStoreId.Value, sub.RewQty,
-                                    sub.UnitPrice, null, screenCode, sub.SCNSubId, entity.SCNNo, entity.SCNDate, sub.RcSubId, allowMultipleIssue: true);
-
                                     await _stockManagerService.AddOrUpdateStockAsync(sub.ItemId, 7, sub.RewQty,
-                                        sub.UnitPrice, null, screenCode, sub.SCNSubId, entity.SCNNo, entity.SCNDate, $"RewReason: {sub.RewReason}", sub.RcSubId, allowMultipleAdd: true);
+                                            sub.UnitPrice, null, screenCode, sub.SCNSubId, entity.SCNNo, entity.SCNDate, $"RewReason: {sub.RewReason}", sub.RcSubId, allowMultipleAdd: true);
                                 }
 
+                                //await _stockManagerService.AddOrUpdateStockAsync(sub.ItemId, 7, sub.RewQty,
+                                //    sub.UnitPrice, null, screenCode, sub.SCNSubId, entity.SCNNo, entity.SCNDate, $"RewReason: {sub.RewReason}", sub.RcSubId, allowMultipleAdd: true);
                             }
 
-                            if (sub.RcSubId.GetValueOrDefault() > 0)
-                            {
-                                await SyncRCSubProcessQtyAsync(sub.RcSubId,
-                                                                0, 0, 0,
-                                                                sub.AccQty, sub.RejQty, sub.RewQty,
-                                                                "QC Create");
-
-                            }
                         }
 
-                        changes.AppendLine("Production Component SCN Created.");
-                    }
-                    else
-                    {
-                        entity = await _unitOfWork.SubConSCNs.GetQueryable()
-                            .Include(q => q.SubConSCNSubs)
-                            .FirstOrDefaultAsync(q => q.SCNId == prodCompVM.SCNId)
-                            ?? throw new InvalidOperationException("production SCN not found.");
-
-                        var parentChanges = GetPropertyChanges(entity, prodCompVM);
-                        if (!string.IsNullOrEmpty(parentChanges))
-                            changes.AppendLine("Parent Changes:\n" + parentChanges);
-
-                        _mapper.Map(prodCompVM, entity);
-                        entity.ModifiedBy = currentUser;
-                        entity.ModifiedDate = now;
-
-                        await HandleChildUpdatesAsync(entity, prodCompVM.SubConSCNSubVMs, screenCode, changes);
-
-                        changes.AppendLine("Production Component SCN Updated.");
-                    }
-
-                    await _unitOfWork.SaveAsync();
-
-                    await transaction.CommitAsync();
-
-                    await LogChangesAsync(changes, prodCompVM.SCNId == 0 ? "Production SCN Created" : "Production SCN Updated");
-
-                    var savedEntity = await _unitOfWork.SubConSCNs.GetQueryable()
-                        .Include(q => q.SubConSCNSubs).ThenInclude(s => s.Item)
-                        .Include(q => q.AddStore)
-                        .Include(q => q.IssueStore)
-                        .Include(q => q.SubConSCNSubs).ThenInclude(s => s.CostCenter)
-                        .FirstOrDefaultAsync(q => q.SCNId == entity.SCNId);
-
-                    return _mapper.Map<SubConSCNVM>(savedEntity!);
-                }
-                catch (Exception ex)
-                {
-                    await transaction.RollbackAsync();
-                    await _logs.LogDeveloperError(ex, $"Failed to upsert Production Component SCN: {prodCompVM.SCNNo}");
-                    throw new InvalidOperationException("Failed to save Production Component SCN. Please try again.");
-                }
-            }
-
-            private async Task SyncRCSubProcessQtyAsync(int? rcSubId,
-                        decimal oldAccQty, decimal oldRejQty, decimal oldRewQty,
-                        decimal newAccQty, decimal newRejQty, decimal newRewQty,
-                        string context)
-            {
-                try
-                {
-                    if (!rcSubId.HasValue || rcSubId <= 0)
-                        return;
-
-                    var routeCardProcess = await _unitOfWork.RouteCardSubs
-                        .GetQueryable()
-                        .Include(x => x.RouteCard)
-                        .FirstOrDefaultAsync(x => x.RCSubId == rcSubId.Value)
-                        ?? throw new InvalidOperationException("Route Card Process not found");
-
-                    var oldTotal = oldAccQty + oldRejQty + oldRewQty;
-
-                    if (oldTotal > 0)
-                    {
-                        routeCardProcess.WipQty += oldTotal;
-
-                        routeCardProcess.AccQty -= oldAccQty;
-                        routeCardProcess.RejQty -= oldRejQty;
-                        routeCardProcess.RewQty -= oldRewQty;
-
-                        routeCardProcess.NextProcessQty -= oldAccQty;
-                    }
-
-                    var newTotal = newAccQty + newRejQty + newRewQty;
-
-                    if (newTotal > 0)
-                    {
-                        if (newTotal > routeCardProcess.WipQty)
-                            throw new InvalidOperationException(
-                                $"{context}: Process qty cannot exceed available WIP.");
-
-                        routeCardProcess.WipQty -= newTotal;
-
-                        routeCardProcess.AccQty += newAccQty;
-                        routeCardProcess.RejQty += newRejQty;
-                        routeCardProcess.RewQty += newRewQty;
-
-                        routeCardProcess.NextProcessQty += newAccQty;
-                    }
-
-                    routeCardProcess.ProcessStatus = await GetProcessStatusAsync(routeCardProcess);
-
-                    await _unitOfWork.RouteCardSubs.UpdateAsync(routeCardProcess);
-                    await _unitOfWork.SaveAsync();
-
-                    if ( routeCardProcess.RCId > 0)
-                    {
-                        var rc = await _unitOfWork.RouteCards.GetAsync(routeCardProcess.RCId);
-
-                        if (rc != null)
+                        if (sub.RcSubId.GetValueOrDefault() > 0)
                         {
-                            bool isProcessCompleted =
-                                routeCardProcess.IsFinalProcess &&
-                                routeCardProcess.TotalQty ==
-                                (routeCardProcess.AccQty + routeCardProcess.RejQty + routeCardProcess.RewQty) &&
-                                routeCardProcess.BalQty == 0;
+                            await SyncRCSubProcessQtyAsync(sub.RcSubId,
+                                                            0, 0, 0,
+                                                            sub.AccQty, sub.RejQty, sub.RewQty,
+                                                            "QC Create");
 
-                            rc.RcStatus = isProcessCompleted ? (byte)2 : (byte)1; // 2 completed  // 1 inProgress
-
-                            await _unitOfWork.RouteCards.UpdateAsync(rc);
-                            await _unitOfWork.SaveAsync();
                         }
                     }
 
-            }
-                catch (InvalidOperationException ex)
-                {
-                    await _logs.LogDeveloperError(ex, $"[SyncRCSubProcessQtyAsync] Validation failed in {context}");
-                    throw;
+                    changes.AppendLine("Production Component SCN Created.");
                 }
-                catch (Exception ex)
+                else
                 {
-                    await _logs.LogDeveloperError(ex, $"[SyncRCSubProcessQtyAsync] Unexpected error in {context}");
-                    throw new InvalidOperationException("Failed to sync Route Card process quantities. Please contact support.");
+                    entity = await _unitOfWork.SubConSCNs.GetQueryable()
+                        .Include(q => q.SubConSCNSubs)
+                        .FirstOrDefaultAsync(q => q.SCNId == prodCompVM.SCNId)
+                        ?? throw new InvalidOperationException("production SCN not found.");
+
+                    var parentChanges = GetPropertyChanges(entity, prodCompVM);
+                    if (!string.IsNullOrEmpty(parentChanges))
+                        changes.AppendLine("Parent Changes:\n" + parentChanges);
+
+                    _mapper.Map(prodCompVM, entity);
+                    entity.ModifiedBy = currentUser;
+                    entity.ModifiedDate = now;
+
+                    await HandleChildUpdatesAsync(entity, prodCompVM.SubConSCNSubVMs, screenCode, changes);
+
+                    changes.AppendLine("Production Component SCN Updated.");
                 }
+
+                await _unitOfWork.SaveAsync();
+
+                await transaction.CommitAsync();
+
+                await LogChangesAsync(changes, prodCompVM.SCNId == 0 ? "Production SCN Created" : "Production SCN Updated");
+
+                var savedEntity = await _unitOfWork.SubConSCNs.GetQueryable()
+                    .Include(q => q.SubConSCNSubs).ThenInclude(s => s.Item)
+                    .Include(q => q.AddStore)
+                    .Include(q => q.IssueStore)
+                    .Include(q => q.SubConSCNSubs).ThenInclude(s => s.CostCenter)
+                    .FirstOrDefaultAsync(q => q.SCNId == entity.SCNId);
+
+                return _mapper.Map<SubConSCNVM>(savedEntity!);
             }
-
-
-            private async Task<byte> GetProcessStatusAsync(RouteCardSub routeCardProcess)
+            catch (Exception ex)
             {
-                try
-                {
-                    if (routeCardProcess == null)
-                        throw new ArgumentNullException(nameof(routeCardProcess));
-
-                    decimal balQty = routeCardProcess.BalQty;
-
-                    decimal accQty = routeCardProcess.AccQty;
-                    decimal rejQty = routeCardProcess.RejQty;
-                    decimal rewQty = routeCardProcess.RewQty;
-
-                    decimal issuedQty = routeCardProcess.IssuedQty;
-                    decimal wipQty = routeCardProcess.WipQty;
-
-                    decimal usedQty = accQty + rejQty + rewQty;
-
-                    decimal compareQty = routeCardProcess.RouteCard.RcQty;
-
-                    // Completed
-                    if (usedQty == compareQty && compareQty > 0 && balQty == 0)
-                        return 3;
-
-                    // Partially Completed
-                    if ((rejQty > 0 || rewQty > 0) && balQty > 0)
-                        return 2;
-
-                    // In Progress
-                    if ((usedQty > 0 || issuedQty > 0) && balQty > 0)
-                        return 1;
-
-                    // Not Started
-                    return 0;
-                }
-                catch (Exception ex)
-                {
-                    await _logs.LogDeveloperError(
-                        ex,
-                        $"Failed to calculate Process Status | RCId: {routeCardProcess?.RCId}, " +
-                        $"SeqNo: {routeCardProcess?.SeqNo}, " +
-                        $"IssuedQty: {routeCardProcess?.IssuedQty}, " +
-                        $"AccQty: {routeCardProcess?.AccQty}, " +
-                        $"RejQty: {routeCardProcess?.RejQty}, " +
-                        $"RewQty: {routeCardProcess?.RewQty}"
-                    );
-
-                    throw new InvalidOperationException("Failed to calculate process status. Please try again.", ex);
-                }
+                await transaction.RollbackAsync();
+                await _logs.LogDeveloperError(ex, $"Failed to upsert Production Component SCN: {prodCompVM.SCNNo}");
+                throw new InvalidOperationException("Failed to save Production Component SCN. Please try again.");
             }
+        }
 
-            private async Task HandleChildUpdatesAsync(SubConSCN existingProdScn, List<SubConSCNSubVM> incomingSubVMs, int screenCode, StringBuilder changes)
+        private async Task SyncRCSubProcessQtyAsync(int? rcSubId,
+                    decimal oldAccQty, decimal oldRejQty, decimal oldRewQty,
+                    decimal newAccQty, decimal newRejQty, decimal newRewQty,
+                    string context)
+        {
+            try
             {
-                var existingSubIds = existingProdScn.SubConSCNSubs.Select(s => s.SCNSubId).ToHashSet();
-                var incomingSubIds = incomingSubVMs.Select(s => s.SCNSubId).ToHashSet();
+                if (!rcSubId.HasValue || rcSubId <= 0)
+                    return;
 
-                // DELETE removed children
-                foreach (var sub in existingProdScn.SubConSCNSubs.Where(s => !incomingSubIds.Contains(s.SCNSubId)).ToList())
+                var routeCardProcess = await _unitOfWork.RouteCardSubs
+                    .GetQueryable()
+                    .Include(x => x.RouteCard)
+                    .FirstOrDefaultAsync(x => x.RCSubId == rcSubId.Value)
+                    ?? throw new InvalidOperationException("Route Card Process not found");
+
+                var oldTotal = oldAccQty + oldRejQty;
+
+                if (oldTotal > 0)
                 {
-                    await DeleteStockIssueAndTrackAsync(sub.SCNSubId, sub.ItemId, screenCode);
-                    await DeleteStockAddAsync(sub.SCNSubId, sub.ItemId, screenCode);
+                    routeCardProcess.WipQty += oldTotal + oldRewQty;
 
-                    changes.AppendLine($"Child Deleted - ScnScubId: {sub.SCNSubId}, Item: {sub.Item?.ItemCode}");
-                    await _unitOfWork.SubConSCNSubs.DeleteAsync(sub.SCNSubId);
-                    await _unitOfWork.SaveAsync();
+                    routeCardProcess.AccQty -= oldAccQty;
+                    routeCardProcess.RejQty -= oldRejQty;
+                    routeCardProcess.RewQty -= oldRewQty;
+                    routeCardProcess.BalQty -= oldRewQty;
 
-                    var totQty = sub.AccQty + sub.RejQty + sub.RewQty;
-                    await AdjustReturnCompBalanceAsync(sub.RefGRNSubId, totQty, 0, "Production Component SCN delete");
 
-                    if (sub.RefGRNSubId > 0)
+                    routeCardProcess.NextProcessQty -= oldAccQty;
+
+
+                    if (oldRejQty > 0)
                     {
-                        await SyncRCSubProcessQtyAsync(sub.RcSubId,
-                                                        sub.AccQty, sub.RejQty, sub.RewQty,
-                                                        0, 0, 0,
-                                                        "QC Delete");
 
+                        var current = await _unitOfWork.RouteCardSubs.GetQueryable()
+                           .FirstOrDefaultAsync(x => x.RCSubId == rcSubId.Value);
+
+                        // Current process + all next processes
+                        var routeSubs = await _unitOfWork.RouteCardSubs.GetQueryable()
+                            .Where(x =>
+                                x.RCId == current.RCId &&
+                                x.ItemIdIn == routeCardProcess.ItemIdIn &&
+                                !x.IsProcessSkip &&
+                                x.SlNo >= current.SlNo)
+                            .OrderBy(x => x.SlNo)
+                            .ToListAsync();
+
+                        foreach (var sub in routeSubs)
+                        {
+                            if (sub.RCSubId == current.RCSubId)
+                                continue;
+
+                            sub.BalQty += oldRejQty;
+
+                            await _unitOfWork.RouteCardSubs.UpdateAsync(sub);
+
+                        }
                     }
+
+
+
                 }
 
-                // ADD or UPDATE children
-                foreach (var subVM in incomingSubVMs)
+                var newTotal = newAccQty + newRejQty;
+
+                if (newTotal > 0)
                 {
-                    if (subVM.SCNSubId == 0)
+                    if (newTotal > routeCardProcess.WipQty)
+                        throw new InvalidOperationException(
+                            $"{context}: Process qty cannot exceed available WIP.");
+
+                    routeCardProcess.WipQty -= newTotal + newRewQty;
+
+                    routeCardProcess.AccQty += newAccQty;
+                    routeCardProcess.RejQty += newRejQty;
+                    routeCardProcess.RewQty += newRewQty;
+
+                    routeCardProcess.NextProcessQty += newAccQty;
+                    routeCardProcess.BalQty += newRewQty;
+
+                    if (newRejQty > 0)
                     {
-                        var newSub = _mapper.Map<SubConSCNSub>(subVM);
-                        newSub.SCNId = existingProdScn.SCNId;
-                        await _unitOfWork.SubConSCNSubs.CreateAsync(newSub);
+                        await _ProductionLogService.UpdateRouteCardSubRejQtyAsync(routeCardProcess.ItemIdIn.GetValueOrDefault(), routeCardProcess.ProcessId, newRejQty, routeCardProcess.RCSubId);
+                    }
+
+                }
+
+
+
+
+                routeCardProcess.ProcessStatus = await GetProcessStatusAsync(routeCardProcess);
+
+                await _unitOfWork.RouteCardSubs.UpdateAsync(routeCardProcess);
+                await _unitOfWork.SaveAsync();
+
+                if (routeCardProcess.RCId > 0)
+                {
+                    var rc = await _unitOfWork.RouteCards.GetAsync(routeCardProcess.RCId);
+
+                    if (rc != null)
+                    {
+                        bool isProcessCompleted =
+                            routeCardProcess.IsFinalProcess && routeCardProcess.ProcessStatus == 3 &&
+                            routeCardProcess.BalQty == 0;
+
+                        rc.RcStatus = isProcessCompleted ? (byte)2 : (byte)1; // 2 completed  // 1 inProgress
+
+                        await _unitOfWork.RouteCards.UpdateAsync(rc);
                         await _unitOfWork.SaveAsync();
+                    }
+                }
 
-                        changes.AppendLine($"Child Added - ItemCode: {subVM.ItemCode}, Qty: {subVM.AccQty}");
+            }
+            catch (InvalidOperationException ex)
+            {
+                await _logs.LogDeveloperError(ex, $"[SyncRCSubProcessQtyAsync] Validation failed in {context}");
+                throw;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"[SyncRCSubProcessQtyAsync] Unexpected error in {context}");
+                throw new InvalidOperationException("Failed to sync Route Card process quantities. Please contact support.");
+            }
+        }
 
-                        if (newSub.RefGRNSubId > 0)
+        private async Task<byte> GetProcessStatusAsync(RouteCardSub routeCardProcess)
+        {
+            try
+            {
+                if (routeCardProcess == null)
+                    throw new ArgumentNullException(nameof(routeCardProcess));
+
+                decimal balQty = routeCardProcess.BalQty;
+
+                decimal accQty = routeCardProcess.AccQty;
+                decimal rejQty = routeCardProcess.RejQty;
+                decimal rewQty = routeCardProcess.RewQty;
+
+                decimal issuedQty = routeCardProcess.IssuedQty;
+                decimal WipQty = routeCardProcess.WipQty;
+
+                //  decimal usedQty = accQty + rejQty + rewQty;
+                decimal usedQty = accQty + rejQty;
+                decimal compareQty = 0;
+
+                // =========================
+                // DETERMINE COMPARISON QTY
+                // =========================
+                if (routeCardProcess.SeqNo == 1)
+                {
+                    compareQty = routeCardProcess.RouteCard.RcQty;
+                }
+                else
+                {
+                    int? prevSeqNo = await _ProductionLogService.GetEffectivePreviousSeqNoAsync(routeCardProcess.RCId, routeCardProcess.SeqNo.Value);
+
+                    if (prevSeqNo == null)
+                        return 0;
+
+                    compareQty = await _ProductionLogService.GetPrevSeqMinNextQtyAsync(routeCardProcess.RCId, prevSeqNo.Value);
+                }
+
+                // =========================
+                // STATUS DECISION
+                // =========================
+
+                // In Progress
+                if ((usedQty > 0 || issuedQty > 0) && balQty > 0)
+                    return 1;
+
+                // Partially Completed
+                if ((rejQty > 0 || rewQty > 0) && balQty > 0)
+                    return 0;
+
+                // Completed
+                if (usedQty == compareQty && compareQty > 0 && balQty == 0 && issuedQty == 0 && WipQty == 0)
+                    return 3;
+
+
+
+                // Not Started
+                return 0;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(
+                    ex,
+                    $"Failed to calculate Process Status | RCId: {routeCardProcess?.RCId}, " +
+                    $"SeqNo: {routeCardProcess?.SeqNo}, " +
+                    $"IssuedQty: {routeCardProcess?.IssuedQty}, " +
+                    $"AccQty: {routeCardProcess?.AccQty}, " +
+                    $"RejQty: {routeCardProcess?.RejQty}, " +
+                    $"RewQty: {routeCardProcess?.RewQty}"
+                );
+
+                throw new InvalidOperationException("Failed to calculate process status. Please try again.", ex);
+            }
+        }
+
+        private async Task HandleChildUpdatesAsync(SubConSCN existingProdScn, List<SubConSCNSubVM> incomingSubVMs, int screenCode, StringBuilder changes)
+        {
+            var existingSubIds = existingProdScn.SubConSCNSubs.Select(s => s.SCNSubId).ToHashSet();
+            var incomingSubIds = incomingSubVMs.Select(s => s.SCNSubId).ToHashSet();
+
+            // DELETE removed children
+            foreach (var sub in existingProdScn.SubConSCNSubs.Where(s => !incomingSubIds.Contains(s.SCNSubId)).ToList())
+            {
+                await DeleteStockIssueAndTrackAsync(sub.SCNSubId, sub.ItemId, screenCode);
+                await DeleteStockAddAsync(sub.SCNSubId, sub.ItemId, screenCode);
+
+                changes.AppendLine($"Child Deleted - ScnScubId: {sub.SCNSubId}, Item: {sub.Item?.ItemCode}");
+                await _unitOfWork.SubConSCNSubs.DeleteAsync(sub.SCNSubId);
+                await _unitOfWork.SaveAsync();
+
+                var totQty = sub.AccQty + sub.RejQty + sub.RewQty;
+                await AdjustReturnCompBalanceAsync(sub.RefGRNSubId, totQty, 0, "Production Component SCN delete");
+
+                if (sub.RefGRNSubId > 0)
+                {
+                    await SyncRCSubProcessQtyAsync(sub.RcSubId,
+                                                    sub.AccQty, sub.RejQty, sub.RewQty,
+                                                    0, 0, 0,
+                                                    "QC Delete");
+
+                }
+            }
+
+            // ADD or UPDATE children
+            foreach (var subVM in incomingSubVMs)
+            {
+                if (subVM.SCNSubId == 0)
+                {
+                    var newSub = _mapper.Map<SubConSCNSub>(subVM);
+                    newSub.SCNId = existingProdScn.SCNId;
+                    await _unitOfWork.SubConSCNSubs.CreateAsync(newSub);
+                    await _unitOfWork.SaveAsync();
+
+                    changes.AppendLine($"Child Added - ItemCode: {subVM.ItemCode}, Qty: {subVM.AccQty}");
+
+                    if (newSub.RefGRNSubId > 0)
+                    {
+                        var totQty = newSub.AccQty + newSub.RejQty + newSub.RewQty;
+
+                        await AdjustReturnCompBalanceAsync(newSub.RefGRNSubId, 0, totQty, "Production SCN Component Creation");
+
+                        await _stockManagerService.IssueOrUpdateStockAsync(newSub.ItemId, existingProdScn.IssueStoreId.Value, newSub.AccQty, newSub.UnitPrice, null,
+                            screenCode, newSub.SCNSubId, existingProdScn.SCNNo, existingProdScn.SCNDate, newSub.RcSubId, allowMultipleIssue: true);
+
+                        await _stockManagerService.AddOrUpdateStockAsync(newSub.ItemId, existingProdScn.AddStoreId.Value, newSub.AccQty,
+                            newSub.UnitPrice, null, screenCode, newSub.SCNSubId, existingProdScn.SCNNo, existingProdScn.SCNDate, newSub.Remark, newSub.RcSubId, allowMultipleAdd: true);
+
+                        if (newSub.RejQty > 0)
                         {
-                            var totQty = newSub.AccQty + newSub.RejQty + newSub.RewQty;
-
-                            await AdjustReturnCompBalanceAsync(newSub.RefGRNSubId, 0, totQty, "Production SCN Component Creation");
-
-                            await _stockManagerService.IssueOrUpdateStockAsync(newSub.ItemId, existingProdScn.IssueStoreId.Value, newSub.AccQty, newSub.UnitPrice, null,
+                            await _stockManagerService.IssueOrUpdateStockAsync(newSub.ItemId, existingProdScn.IssueStoreId.Value, newSub.RejQty, newSub.UnitPrice, null,
                                 screenCode, newSub.SCNSubId, existingProdScn.SCNNo, existingProdScn.SCNDate, newSub.RcSubId, allowMultipleIssue: true);
 
-                            await _stockManagerService.AddOrUpdateStockAsync(newSub.ItemId, existingProdScn.AddStoreId.Value, newSub.AccQty,
-                                newSub.UnitPrice, null, screenCode, newSub.SCNSubId, existingProdScn.SCNNo, existingProdScn.SCNDate, newSub.Remark, newSub.RcSubId, allowMultipleAdd: true);
+                            await _stockManagerService.AddOrUpdateStockAsync(newSub.ItemId, 6, newSub.RejQty,
+                                newSub.UnitPrice, null, screenCode, newSub.SCNSubId, existingProdScn.SCNNo, existingProdScn.SCNDate, $"RejReason: {newSub.RejReason}", newSub.RcSubId, allowMultipleAdd: true);
+                        }
+                        if (newSub.RewQty > 0)
+                        {
+                            await _stockManagerService.IssueOrUpdateStockAsync(newSub.ItemId, existingProdScn.IssueStoreId.Value, newSub.RewQty, newSub.UnitPrice, null,
+                                screenCode, newSub.SCNSubId, existingProdScn.SCNNo, existingProdScn.SCNDate, newSub.RcSubId, allowMultipleIssue: true);
 
-                            if (newSub.RejQty > 0)
-                            {
-                                await _stockManagerService.IssueOrUpdateStockAsync(newSub.ItemId, existingProdScn.IssueStoreId.Value, newSub.RejQty, newSub.UnitPrice, null,
-                                    screenCode, newSub.SCNSubId, existingProdScn.SCNNo, existingProdScn.SCNDate, newSub.RcSubId, allowMultipleIssue: true);
-
-                                await _stockManagerService.AddOrUpdateStockAsync(newSub.ItemId, 6, newSub.RejQty,
-                                    newSub.UnitPrice, null, screenCode, newSub.SCNSubId, existingProdScn.SCNNo, existingProdScn.SCNDate, $"RejReason: {newSub.RejReason}", newSub.RcSubId, allowMultipleAdd: true);
-                            }
-                            if (newSub.RewQty > 0)
-                            {
-                                await _stockManagerService.IssueOrUpdateStockAsync(newSub.ItemId, existingProdScn.IssueStoreId.Value, newSub.RewQty, newSub.UnitPrice, null,
-                                    screenCode, newSub.SCNSubId, existingProdScn.SCNNo, existingProdScn.SCNDate, newSub.RcSubId, allowMultipleIssue: true);
-
-                                await _stockManagerService.AddOrUpdateStockAsync(newSub.ItemId, 7, newSub.RewQty,
-                                    newSub.UnitPrice, null, screenCode, newSub.SCNSubId, existingProdScn.SCNNo, existingProdScn.SCNDate, $"RewReason: {newSub.RewReason}", newSub.RcSubId, allowMultipleAdd: true);
-                            }
 
                             if (newSub.RcSubId.GetValueOrDefault() > 0)
                             {
-                                await SyncRCSubProcessQtyAsync(newSub.RcSubId,
-                                                                0, 0, 0,
-                                                                newSub.AccQty, newSub.RejQty, newSub.RewQty,
-                                                                "QC Create");
+                                var RcsubDetails = await _unitOfWork.RouteCardSubs.GetQueryable()
+                                    .FirstOrDefaultAsync(x =>
+                                        x.RCSubId == newSub.RcSubId &&
+                                        x.ItemIdIn == newSub.ItemId
+                                    );
 
+                                var sourceRcSubIds = await _ProductionLogService.GetIssueSourceRCSubIdsAsync(RcsubDetails.RCId, RcsubDetails.SeqNo.Value, RcsubDetails.RCSubId);
+
+                                foreach (var subs in sourceRcSubIds)
+                                {
+
+                                    await _stockManagerService.AddOrUpdateStockAsync(newSub.ItemId, 7, newSub.RewQty,
+                                        newSub.UnitPrice, null, screenCode, newSub.SCNSubId, existingProdScn.SCNNo, existingProdScn.SCNDate, $"RewReason: {newSub.RewReason}", subs, allowMultipleAdd: true);
+                                }
                             }
+                            else
+                            {
+                                await _stockManagerService.AddOrUpdateStockAsync(newSub.ItemId, 7, newSub.RewQty,
+                                 newSub.UnitPrice, null, screenCode, newSub.SCNSubId, existingProdScn.SCNNo, existingProdScn.SCNDate, $"RewReason: {newSub.RewReason}", newSub.RcSubId, allowMultipleAdd: true);
+                            }
+
+
+
+
+
+                            
+                        }
+
+                        if (newSub.RcSubId.GetValueOrDefault() > 0)
+                        {
+                            await SyncRCSubProcessQtyAsync(newSub.RcSubId,
+                                                            0, 0, 0,
+                                                            newSub.AccQty, newSub.RejQty, newSub.RewQty,
+                                                            "QC Create");
+
                         }
                     }
-                    else
+                }
+                else
+                {
+                    var existingSub = existingProdScn.SubConSCNSubs.FirstOrDefault(s => s.SCNSubId == subVM.SCNSubId);
+                    if (existingSub != null)
                     {
-                        var existingSub = existingProdScn.SubConSCNSubs.FirstOrDefault(s => s.SCNSubId == subVM.SCNSubId);
-                        if (existingSub != null)
+
+                        await DeleteStockIssueAndTrackAsync(subVM.SCNSubId, subVM.ItemId.Value, screenCode);
+                        await DeleteStockAddAsync(subVM.SCNSubId, subVM.ItemId.Value, screenCode);
+
+                        if (subVM.RefGRNSubId > 0)
                         {
+                            var existingQty = existingSub.AccQty + existingSub.RejQty + existingSub.RewQty;
+                            var newQty = (subVM.AccQty ?? 0) + (subVM.RejQty ?? 0) + (subVM.RewQty ?? 0);
+                            await AdjustReturnCompBalanceAsync(subVM.RefGRNSubId, existingQty, newQty, "Production SCN Com Update");
 
-                            await DeleteStockIssueAndTrackAsync(subVM.SCNSubId, subVM.ItemId.Value, screenCode);
-                            await DeleteStockAddAsync(subVM.SCNSubId, subVM.ItemId.Value, screenCode);
+                            await _stockManagerService.IssueOrUpdateStockAsync(subVM.ItemId.Value, existingProdScn.IssueStoreId.Value, subVM.AccQty.GetValueOrDefault(), subVM.UnitPrice.GetValueOrDefault(), null,
+                                screenCode, subVM.SCNSubId, existingProdScn.SCNNo, existingProdScn.SCNDate, subVM.RcSubId, allowMultipleIssue: true);
 
-                            if (subVM.RefGRNSubId > 0)
+                            await _stockManagerService.AddOrUpdateStockAsync(subVM.ItemId.Value, existingProdScn.AddStoreId.Value, subVM.AccQty.GetValueOrDefault(),
+                                subVM.UnitPrice.GetValueOrDefault(), null, screenCode, subVM.SCNSubId, existingProdScn.SCNNo, existingProdScn.SCNDate, subVM.Remark, subVM.RcSubId, allowMultipleAdd: true);
+
+                            if (subVM.RejQty > 0)
                             {
-                                var existingQty = existingSub.AccQty + existingSub.RejQty + existingSub.RewQty;
-                                var newQty = (subVM.AccQty ?? 0) + (subVM.RejQty ?? 0) + (subVM.RewQty ?? 0);
-                                await AdjustReturnCompBalanceAsync(subVM.RefGRNSubId, existingQty, newQty, "Production SCN Com Update");
-
-                                await _stockManagerService.IssueOrUpdateStockAsync(subVM.ItemId.Value, existingProdScn.IssueStoreId.Value, subVM.AccQty.GetValueOrDefault(), subVM.UnitPrice.GetValueOrDefault(), null,
+                                await _stockManagerService.IssueOrUpdateStockAsync(subVM.ItemId.Value, existingProdScn.IssueStoreId.Value,
+                                    subVM.RejQty.GetValueOrDefault(), subVM.UnitPrice.GetValueOrDefault(), null,
                                     screenCode, subVM.SCNSubId, existingProdScn.SCNNo, existingProdScn.SCNDate, subVM.RcSubId, allowMultipleIssue: true);
 
-                                await _stockManagerService.AddOrUpdateStockAsync(subVM.ItemId.Value, existingProdScn.AddStoreId.Value, subVM.AccQty.GetValueOrDefault(),
-                                    subVM.UnitPrice.GetValueOrDefault(), null, screenCode, subVM.SCNSubId, existingProdScn.SCNNo, existingProdScn.SCNDate, subVM.Remark, subVM.RcSubId, allowMultipleAdd: true);
+                                await _stockManagerService.AddOrUpdateStockAsync(subVM.ItemId.Value, 6, subVM.RejQty.GetValueOrDefault(),
+                                    subVM.UnitPrice.GetValueOrDefault(), null, screenCode, subVM.SCNSubId, existingProdScn.SCNNo, existingProdScn.SCNDate, $"RejReason: {subVM.RejReason}", subVM.RcSubId, allowMultipleAdd: true);
 
-                                if (subVM.RejQty > 0)
-                                {
-                                    await _stockManagerService.IssueOrUpdateStockAsync(subVM.ItemId.Value, existingProdScn.IssueStoreId.Value,
-                                        subVM.RejQty.GetValueOrDefault(), subVM.UnitPrice.GetValueOrDefault(), null,
-                                        screenCode, subVM.SCNSubId, existingProdScn.SCNNo, existingProdScn.SCNDate, subVM.RcSubId, allowMultipleIssue: true);
-
-                                    await _stockManagerService.AddOrUpdateStockAsync(subVM.ItemId.Value, 6, subVM.RejQty.GetValueOrDefault(),
-                                        subVM.UnitPrice.GetValueOrDefault(), null, screenCode, subVM.SCNSubId, existingProdScn.SCNNo, existingProdScn.SCNDate, $"RejReason: {subVM.RejReason}", subVM.RcSubId, allowMultipleAdd: true);
-
-                                }
-                                if (subVM.RewQty > 0)
-                                {
-                                    await _stockManagerService.IssueOrUpdateStockAsync(subVM.ItemId.Value, existingProdScn.IssueStoreId.Value, subVM.RewQty.GetValueOrDefault(),
-                                        subVM.UnitPrice.GetValueOrDefault(), null,
-                                        screenCode, subVM.SCNSubId, existingProdScn.SCNNo, existingProdScn.SCNDate, subVM.RcSubId, allowMultipleIssue: true);
-
-                                    await _stockManagerService.AddOrUpdateStockAsync(subVM.ItemId.Value, 7, subVM.RewQty.GetValueOrDefault(),
-                                        subVM.UnitPrice.GetValueOrDefault(), null, screenCode, subVM.SCNSubId, existingProdScn.SCNNo, existingProdScn.SCNDate, $"RewReason: {subVM.RewReason}", subVM.RcSubId, allowMultipleAdd: true);
-                                }
+                            }
+                            if (subVM.RewQty > 0)
+                            {
+                                await _stockManagerService.IssueOrUpdateStockAsync(subVM.ItemId.Value, existingProdScn.IssueStoreId.Value, subVM.RewQty.GetValueOrDefault(),
+                                    subVM.UnitPrice.GetValueOrDefault(), null,
+                                    screenCode, subVM.SCNSubId, existingProdScn.SCNNo, existingProdScn.SCNDate, subVM.RcSubId, allowMultipleIssue: true);
 
                                 if (subVM.RcSubId.GetValueOrDefault() > 0)
                                 {
-                                    await SyncRCSubProcessQtyAsync(subVM.RcSubId,
-                                            existingSub.AccQty, existingSub.RejQty, existingSub.RewQty,
-                                            subVM.AccQty ?? 0, subVM.RejQty ?? 0, subVM.RewQty ?? 0,
-                                            "QC Update");
+                                    var RcsubDetails = await _unitOfWork.RouteCardSubs.GetQueryable()
+                                        .FirstOrDefaultAsync(x =>
+                                            x.RCSubId == subVM.RcSubId &&
+                                            x.ItemIdIn == subVM.ItemId
+                                        );
+
+                                    var sourceRcSubIds = await _ProductionLogService.GetIssueSourceRCSubIdsAsync(RcsubDetails.RCId, RcsubDetails.SeqNo.Value, RcsubDetails.RCSubId);
+
+                                    foreach (var subs in sourceRcSubIds)
+                                    {
+
+                                        await _stockManagerService.AddOrUpdateStockAsync(subVM.ItemId.Value, 7, subVM.RewQty.GetValueOrDefault(),
+                                            subVM.UnitPrice.GetValueOrDefault(), null, screenCode, subVM.SCNSubId, existingProdScn.SCNNo, existingProdScn.SCNDate, $"RewReason: {subVM.RewReason}", subs, allowMultipleAdd: true);
+                                    }
                                 }
+                                else
+                                {
+                                    await _stockManagerService.AddOrUpdateStockAsync(subVM.ItemId.Value, 7, subVM.RewQty.GetValueOrDefault(),
+                                     subVM.UnitPrice.GetValueOrDefault(), null, screenCode, subVM.SCNSubId, existingProdScn.SCNNo, existingProdScn.SCNDate, $"RewReason: {subVM.RewReason}", subVM.RcSubId, allowMultipleAdd: true);
+                                }
+
+
+
+
+                                
                             }
-                            var subChanges = GetPropertyChanges(existingSub, subVM);
-                            if (!string.IsNullOrEmpty(subChanges))
-                                changes.AppendLine($"Child Updated - ItemCode {subVM.ItemCode}:\n{subChanges}");
 
-                            _mapper.Map(subVM, existingSub);
+                            if (subVM.RcSubId.GetValueOrDefault() > 0)
+                            {
+                                await SyncRCSubProcessQtyAsync(subVM.RcSubId,
+                                        existingSub.AccQty, existingSub.RejQty, existingSub.RewQty,
+                                        subVM.AccQty ?? 0, subVM.RejQty ?? 0, subVM.RewQty ?? 0,
+                                        "QC Update");
+                            }
                         }
+                        var subChanges = GetPropertyChanges(existingSub, subVM);
+                        if (!string.IsNullOrEmpty(subChanges))
+                            changes.AppendLine($"Child Updated - ItemCode {subVM.ItemCode}:\n{subChanges}");
+
+                        _mapper.Map(subVM, existingSub);
                     }
                 }
             }
+        }
 
-            private async Task DeleteStockIssueAndTrackAsync(int scnSubId, int itemId, int screenCode)
+        private async Task DeleteStockIssueAndTrackAsync(int scnSubId, int itemId, int screenCode)
+        {
+            var issueIds = await _unitOfWork.StockIssues
+                .GetQueryable()
+                .Where(s => s.SubItemRefID == scnSubId && s.ItemId == itemId && s.ScreenCode == screenCode)
+                .Select(s => s.IssueId)
+                .ToListAsync();
+
+            foreach (var issueId in issueIds)
             {
-                var issueIds = await _unitOfWork.StockIssues
-                    .GetQueryable()
-                    .Where(s => s.SubItemRefID == scnSubId && s.ItemId == itemId && s.ScreenCode == screenCode)
-                    .Select(s => s.IssueId)
-                    .ToListAsync();
+                if (issueId > 0)
+                    await _stockManagerService.DeleteStockIssueAsync(issueId);
+            }
+        }
 
-                foreach (var issueId in issueIds)
+        private async Task DeleteStockAddAsync(int scnSubId, int itemId, int screenCode)
+        {
+            var addIds = await _unitOfWork.StockAdds
+                .GetQueryable()
+                .Where(s => s.SubItemRefID == scnSubId && s.ItemId == itemId && s.ScreenCode == screenCode)
+                .Select(s => s.AddId)
+                .ToListAsync();
+
+            foreach (var addId in addIds)
+            {
+                if (addId > 0)
+                    await _stockManagerService.DeleteStockAddAsync(addId);
+            }
+        }
+
+        private async Task AdjustReturnCompBalanceAsync(int? refReturnSubId, decimal oldQty, decimal newQty, string context)
+        {
+            try
+            {
+                if (!refReturnSubId.HasValue || refReturnSubId == 0) return;
+
+                var CompReturnSub = await _unitOfWork.SubConGRNSubs.GetAsync(refReturnSubId.Value);
+                if (CompReturnSub == null) return;
+
+                if (oldQty > 0)
+                    CompReturnSub.BalQty += oldQty;
+
+                if (newQty > CompReturnSub.BalQty)
+                    throw new InvalidOperationException($"{context}: Qty cannot exceed Production Return BalQty.");
+
+                if (newQty > 0)
+                    CompReturnSub.BalQty -= newQty;
+
+                await _unitOfWork.SubConGRNSubs.UpdateAsync(CompReturnSub);
+                await _unitOfWork.SaveAsync();
+
+                var totalBalQty = await _unitOfWork.SubConGRNSubs
+                    .GetQueryable()
+                    .Where(e => e.GRNId == CompReturnSub.GRNId && e.TransType == "In")
+                    .SumAsync(e => e.BalQty);
+
+                var productionReturnComp = await _unitOfWork.SubConGRNs.GetAsync(CompReturnSub.GRNId);
+                if (productionReturnComp != null)
                 {
-                    if (issueId > 0)
-                        await _stockManagerService.DeleteStockIssueAsync(issueId);
+                    productionReturnComp.GRNTally = (totalBalQty == 0);
+                    await _unitOfWork.SubConGRNs.UpdateAsync(productionReturnComp);
+                    await _unitOfWork.SaveAsync();
                 }
             }
-
-            private async Task DeleteStockAddAsync(int scnSubId, int itemId, int screenCode)
+            catch (InvalidOperationException ex)
             {
-                var addIds = await _unitOfWork.StockAdds
-                    .GetQueryable()
-                    .Where(s => s.SubItemRefID == scnSubId && s.ItemId == itemId && s.ScreenCode == screenCode)
-                    .Select(s => s.AddId)
-                    .ToListAsync();
-
-                foreach (var addId in addIds)
-                {
-                    if (addId > 0)
-                        await _stockManagerService.DeleteStockAddAsync(addId);
-                }
+                await _logs.LogDeveloperError(ex, $"[AdjustReturnCompBalanceAsync] Validation failed in {context}");
+                throw;
             }
-
-            private async Task AdjustReturnCompBalanceAsync(int? refReturnSubId, decimal oldQty, decimal newQty, string context)
+            catch (Exception ex)
             {
-                try
+                await _logs.LogDeveloperError(ex, $"[AdjustReturnCompBalanceAsync] Unexpected error in {context}");
+                throw new InvalidOperationException("Failed to Adjust Return Balance. Please contact support.");
+            }
+        }
+
+        // Get property changes for logging
+        private string GetPropertyChanges<TSource, TTarget>(TSource entity, TTarget vm)
+        {
+            var sb = new StringBuilder();
+            foreach (var prop in typeof(TSource).GetProperties())
+            {
+                var vmProp = typeof(TTarget).GetProperty(prop.Name);
+                if (vmProp == null) continue;
+
+                var oldVal = prop.GetValue(entity)?.ToString() ?? "null";
+                var newVal = vmProp.GetValue(vm)?.ToString() ?? "null";
+
+                if (oldVal != newVal)
+                    sb.AppendLine($"{prop.Name}: '{oldVal}' → '{newVal}'");
+            }
+            return sb.ToString();
+        }
+
+        // Logging
+        private async Task LogChangesAsync(StringBuilder changes, string action)
+        {
+            if (changes.Length == 0) return;
+
+            await _logs.LogUserAction(
+                UserName: await _currentUserService.GetUsernameAsync(),
+                Machine: _currentUserService.MachineName,
+                IP_Address: _currentUserService.IpAddress,
+                screen: "Production Component SCN",
+                action: action,
+                additionalInfo: changes.ToString()
+            );
+        }
+
+        public async Task<int> GetReturnPendingCountAsync()
+        {
+            try
+            {
+                var count = await _unitOfWork.SubConGRNs.GetQueryable()
+                    .Where(x => x.GRNTally == false)
+                    .CountAsync();
+
+                return count;
+            }
+            catch (Exception ex)
+            {
+                // optional: log or handle
+                throw new Exception("Error fetching pending return count", ex);
+            }
+        }
+
+        public async Task DeleteAndResequenceAsync(SubConSCNSubVM subitem, SubConSCNVM prodScn, int screenCode)
+        {
+            using var transaction = await _unitOfWork.BeginTransactionAsync();
+            var changes = new StringBuilder();
+
+            try
+            {
+                if (subitem.SCNSubId > 0)
                 {
-                    if (!refReturnSubId.HasValue || refReturnSubId == 0) return;
+                    var entity = await _unitOfWork.SubConSCNSubs.GetAsync(subitem.SCNSubId);
+                    if (entity == null)
+                        throw new InvalidOperationException("Sub item not found.");
 
-                    var CompReturnSub = await _unitOfWork.SubConGRNSubs.GetAsync(refReturnSubId.Value);
-                    if (CompReturnSub == null) return;
+                    await DeleteStockIssueAndTrackAsync(subitem.SCNSubId, subitem.ItemId.Value, screenCode);
+                    await DeleteStockAddAsync(subitem.SCNSubId, subitem.ItemId.Value, screenCode);
 
-                    if (oldQty > 0)
-                        CompReturnSub.BalQty += oldQty;
+                    if (subitem.RefGRNSubId > 0)
+                    {
+                        var totQty = subitem.AccQty + subitem.RejQty + subitem.RewQty;
+                        await AdjustReturnCompBalanceAsync(subitem.RefGRNSubId, totQty.GetValueOrDefault(), 0, "Production SCN Assembly delete");
+                    }
 
-                    if (newQty > CompReturnSub.BalQty)
-                        throw new InvalidOperationException($"{context}: Qty cannot exceed Production Return BalQty.");
-
-                    if (newQty > 0)
-                        CompReturnSub.BalQty -= newQty;
-
-                    await _unitOfWork.SubConGRNSubs.UpdateAsync(CompReturnSub);
+                    await _unitOfWork.SubConSCNSubs.DeleteAsync(entity.SCNSubId);
                     await _unitOfWork.SaveAsync();
 
-                    var totalBalQty = await _unitOfWork.SubConGRNSubs
-                        .GetQueryable()
-                        .Where(e => e.GRNId == CompReturnSub.GRNId && e.TransType=="In")
-                        .SumAsync(e => e.BalQty);
+                    await _logs.LogUserAction(
+                        await _currentUserService.GetUsernameAsync(),
+                        _currentUserService.MachineName,
+                        _currentUserService.IpAddress,
+                        "Production SCN",
+                        $"Deleted Item: {subitem.ItemCode}",
+                        $"SCN No: {prodScn?.SCNNo}"
+                    );
+                }
+                else
+                {
+                    prodScn.SubConSCNSubVMs.Remove(subitem);
+                    return;
+                }
 
-                    var productionReturnComp = await _unitOfWork.SubConGRNs.GetAsync(CompReturnSub.GRNId);
-                    if (productionReturnComp != null)
+                var remaining = await _unitOfWork.SubConSCNSubs
+                    .GetQueryable()
+                    .Where(x => x.SCNId == prodScn.SCNId)
+                    .OrderBy(x => x.SlNo)
+                    .ToListAsync();
+
+                int slno = 1;
+                foreach (var item in remaining)
+                {
+                    item.SlNo = slno++;
+                }
+
+                await _unitOfWork.SaveAsync();
+                await transaction.CommitAsync();
+            }
+            catch
+            {
+                await transaction.RollbackAsync();
+                throw;
+            }
+        }
+        public async Task<List<Dictionary<string, object>>> GetProductionCompReturnDetails(int vendorCode)
+        {
+            try
+            {
+                var data = await (from e in _unitOfWork.SubConGRNs.GetQueryable()
+                                  join es in _unitOfWork.SubConGRNSubs.GetQueryable()
+                                      on e.GRNId equals es.GRNId
+                                  where !e.GRNTally
+                                        && es.BalQty > 0
+                                        && !e.Rejection && !e.Cancel && !e.ShortClose
+                                        && !e.Return && e.VendorCode == vendorCode && es.TransType == "In"
+
+                                  select new
+                                  {
+                                      es.GRNSubId,
+                                      e.GRNNo,
+                                      e.Suffix,
+                                      e.GRNDate,
+
+                                      es.RefRcSubId,
+                                      RCNo = es.RouteCardSubs.RouteCard != null ? es.RouteCardSubs.RouteCard.RCNo : "",
+                                      RCDate = es.RouteCardSubs.RouteCard != null ? es.RouteCardSubs.RouteCard.RCDate : (DateTime?)null,
+
+                                      es.RefPoSubId,
+                                      PONo = es.PurchPoSub.PurchPo != null ? es.PurchPoSub.PurchPo.PONo : "",
+                                      PODate = es.PurchPoSub.PurchPo != null ? es.PurchPoSub.PurchPo.PODate : (DateTime?)null,
+
+                                      es.ItemId,
+                                      ItemCode = es.Item != null ? es.Item.ItemCode : "",
+                                      ItemName = es.Item != null ? es.Item.ItemName : "",
+                                      UOM = es.Item != null ? es.Item.MeasureUnit : "",
+
+                                      es.Qty,
+                                      es.UnitPrice,
+                                      es.BalQty,
+
+                                      CostCenterId = es.CostId == 0 ? null : (int?)es.CostId,
+                                      ProjectNo = es.CostCenter != null ? es.CostCenter.ProjectNo : ""
+                                  }).ToListAsync();
+
+                return data.Select(r => new Dictionary<string, object>
+                {
+                    ["Selected"] = false,
+                    ["RefReturnSubId"] = r.GRNSubId,
+                    ["ReturnNo"] = $"{r.GRNNo}{r.Suffix}",
+                    ["ReturnDate"] = r.GRNDate,
+
+                    ["RCSubId"] = r.RefRcSubId,
+                    ["RCNo"] = r.RCNo != null ? $"{r.RCNo}{r.Suffix}" : string.Empty,
+                    ["RCDt"] = r.RCDate,
+
+                    ["POSubId"] = r.RefPoSubId,
+                    ["PONo"] = r.PONo,
+                    ["PODt"] = r.PODate,
+
+                    ["ItemId"] = r.ItemId,
+                    ["ItemCode"] = r.ItemCode,
+                    ["ItemName"] = r.ItemName,
+                    ["UOM"] = r.UOM,
+
+                    ["Qty"] = r.Qty,
+                    ["BalQty"] = r.BalQty,
+                    ["UnitPrice"] = r.UnitPrice,
+
+                    ["CostCenterId"] = r.CostCenterId ?? (int?)null,
+                    ["ProjectNo"] = r.ProjectNo
+                }).ToList();
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error fetching Production Component Return details");
+                throw new InvalidOperationException("Failed to retrieve Production return details. Please try again.", ex);
+            }
+        }
+
+
+        //public async Task<List<Dictionary<string, object>>> GetProductionCompReturnDetails()
+        //{
+        //    try
+        //    {
+        //        var result = await (from e in _unitOfWork.SubConGRNs.GetQueryable()
+        //                            join es in _unitOfWork.SubConGRNSubs.GetQueryable()
+        //                                on e.ReturnId equals es.ReturnId
+        //                            where !e.ReturnTally && es.BalQty > 0 && !e.Rejection && !e.Return
+        //                            select new
+        //                            {
+        //                                es.ReturnSubId,
+        //                                e.ReturnNo,
+        //                                e.Suffix,
+        //                                e.ReturnDate,
+        //                                es.RefRcSubId,
+        //                                es.RouteCardSubs.RouteCard.RCNo,
+        //                                es.RouteCardSubs.RouteCard.RCDate,
+
+        //                                es.RefPoSubId,
+        //                                es.PurchPoSub.PurchPo.PONo,
+        //                                es.PurchPoSub.PurchPo.PODate,
+
+        //                                es.ItemId,
+        //                                es.Item.ItemCode,
+        //                                es.Item.ItemName,
+        //                                es.Item.MeasureUnit,
+        //                                es.Qty,
+        //                                es.UnitPrice,
+        //                                es.BalQty,
+        //                                CostCenterId = es.CostId == 0 ? (int?)null : es.CostId,
+        //                                es.CostCenter.ProjectNo
+        //                            }).ToListAsync();
+
+        //        return result.Select(r => new Dictionary<string, object>
+        //        {
+
+        //            ["Selected"] = false,
+        //            ["RefReturnSubId"] = r.ReturnSubId,
+        //            ["ReturnNo"] = $"{r.ReturnNo}{r.Suffix}",
+        //            ["ReturnDate"] = r.ReturnDate,
+
+        //            ["RCSubId"] = r.RefRcSubId,
+        //            ["RCNo"] = r.RCNo,
+        //            ["RCDt"] = r.RCDate,
+
+        //            ["POSubId"] = r.RefPoSubId,
+        //            ["PONo"]= r.PONo,
+        //            ["PODt"] = r.PODate,
+
+        //            ["ItemId"] = r.ItemId,
+        //            ["ItemCode"] = r.ItemCode ?? string.Empty,
+        //            ["ItemName"] = r.ItemName ?? string.Empty,
+        //            ["MeasureUnit"] = r.MeasureUnit ?? string.Empty,
+        //            ["Qty"] = r.Qty,
+        //            ["UnitPrice"] = r.UnitPrice,
+        //            ["BalQty"] = r.BalQty,
+        //            ["CostCenterId"] = r.CostCenterId ?? (int?)null,
+        //            ["ProjectNo"] = r.ProjectNo ?? string.Empty,
+        //        }).ToList();
+        //    }
+        //    catch (Exception ex)
+        //    {
+        //        await _logs.LogDeveloperError(ex, $"Error fetching Production Component Return details");
+        //        throw new InvalidOperationException("Failed to retrieve Production return details. Please try again.");
+        //    }
+        //}
+
+        public async Task<decimal> GetProdReturnItemBalQtyFromReturnSubId(int returnSubId)
+        {
+            try
+            {
+                return await _unitOfWork.SubConGRNSubs.GetQueryable()
+                    .Where(e => e.GRNSubId == returnSubId)
+                    .Select(e => e.BalQty)
+                    .FirstOrDefaultAsync();
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error fetching BalQty for Production ReturnSubId: {returnSubId}");
+                throw new InvalidOperationException("Failed to retrieve Production Return balance quantity.");
+            }
+        }
+        public async Task<SubConSCNSubVM?> GetProdScnSubItemDetailByScnSubIdAsync(int scnSubId)
+        {
+            try
+            {
+                return await _unitOfWork.SubConSCNSubs
+                    .GetQueryable()
+                    .Where(q => q.SCNSubId == scnSubId)
+                    .Select(q => new SubConSCNSubVM
                     {
-                        productionReturnComp.GRNTally = (totalBalQty == 0);
-                        await _unitOfWork.SubConGRNs.UpdateAsync(productionReturnComp);
-                        await _unitOfWork.SaveAsync();
-                    }
-                }
-                catch (InvalidOperationException ex)
-                {
-                    await _logs.LogDeveloperError(ex, $"[AdjustReturnCompBalanceAsync] Validation failed in {context}");
-                    throw;
-                }
-                catch (Exception ex)
-                {
-                    await _logs.LogDeveloperError(ex, $"[AdjustReturnCompBalanceAsync] Unexpected error in {context}");
-                    throw new InvalidOperationException("Failed to Adjust Return Balance. Please contact support.");
-                }
+                        AccQty = q.AccQty,
+                        RejQty = q.RejQty,
+                        RewQty = q.RewQty,
+                        BalQty = q.BalQty
+                    })
+                    .FirstOrDefaultAsync();
             }
-
-            // Get property changes for logging
-            private string GetPropertyChanges<TSource, TTarget>(TSource entity, TTarget vm)
+            catch (Exception ex)
             {
-                var sb = new StringBuilder();
-                foreach (var prop in typeof(TSource).GetProperties())
-                {
-                    var vmProp = typeof(TTarget).GetProperty(prop.Name);
-                    if (vmProp == null) continue;
-
-                    var oldVal = prop.GetValue(entity)?.ToString() ?? "null";
-                    var newVal = vmProp.GetValue(vm)?.ToString() ?? "null";
-
-                    if (oldVal != newVal)
-                        sb.AppendLine($"{prop.Name}: '{oldVal}' → '{newVal}'");
-                }
-                return sb.ToString();
+                await _logs.LogDeveloperError(ex, $"Error fetching Production SCN sub item detail for SCNSubId: {scnSubId}");
+                throw new InvalidOperationException("Failed to retrieve Production SCN sub-item details.");
             }
-
-            // Logging
-            private async Task LogChangesAsync(StringBuilder changes, string action)
-            {
-                if (changes.Length == 0) return;
-
-                await _logs.LogUserAction(
-                    UserName: await _currentUserService.GetUsernameAsync(),
-                    Machine: _currentUserService.MachineName,
-                    IP_Address: _currentUserService.IpAddress,
-                    screen: "Production Component SCN",
-                    action: action,
-                    additionalInfo: changes.ToString()
-                );
-            }
-
-            public async Task<int> GetReturnPendingCountAsync()
-            {
-                try
-                {
-                    var count = await _unitOfWork.SubConGRNs.GetQueryable()
-                        .Where(x => x.GRNTally == false)
-                        .CountAsync();
-
-                    return count;
-                }
-                catch (Exception ex)
-                {
-                    // optional: log or handle
-                    throw new Exception("Error fetching pending return count", ex);
-                }
-            }
-
-            public async Task DeleteAndResequenceAsync(SubConSCNSubVM subitem, SubConSCNVM prodScn, int screenCode)
-            {
-                using var transaction = await _unitOfWork.BeginTransactionAsync();
-                var changes = new StringBuilder();
-
-                try
-                {
-                    if (subitem.SCNSubId > 0)
-                    {
-                        var entity = await _unitOfWork.SubConSCNSubs.GetAsync(subitem.SCNSubId);
-                        if (entity == null)
-                            throw new InvalidOperationException("Sub item not found.");
-
-                        await DeleteStockIssueAndTrackAsync(subitem.SCNSubId, subitem.ItemId.Value, screenCode);
-                        await DeleteStockAddAsync(subitem.SCNSubId, subitem.ItemId.Value, screenCode);
-
-                        if (subitem.RefGRNSubId > 0)
-                        {
-                            var totQty = subitem.AccQty + subitem.RejQty + subitem.RewQty;
-                            await AdjustReturnCompBalanceAsync(subitem.RefGRNSubId, totQty.GetValueOrDefault(), 0, "Production SCN Assembly delete");
-                        }
-
-                        await _unitOfWork.SubConSCNSubs.DeleteAsync(entity.SCNSubId);
-                        await _unitOfWork.SaveAsync();
-
-                        await _logs.LogUserAction(
-                            await _currentUserService.GetUsernameAsync(),
-                            _currentUserService.MachineName,
-                            _currentUserService.IpAddress,
-                            "Production SCN",
-                            $"Deleted Item: {subitem.ItemCode}",
-                            $"SCN No: {prodScn?.SCNNo}"
-                        );
-                    }
-                    else
-                    {
-                        prodScn.SubConSCNSubVMs.Remove(subitem);
-                        return;
-                    }
-
-                    var remaining = await _unitOfWork.SubConSCNSubs
-                        .GetQueryable()
-                        .Where(x => x.SCNId == prodScn.SCNId)
-                        .OrderBy(x => x.SlNo)
-                        .ToListAsync();
-
-                    int slno = 1;
-                    foreach (var item in remaining)
-                    {
-                        item.SlNo = slno++;
-                    }
-
-                    await _unitOfWork.SaveAsync();
-                    await transaction.CommitAsync();
-                }
-                catch
-                {
-                    await transaction.RollbackAsync();
-                    throw;
-                }
-            }
-            public async Task<List<Dictionary<string, object>>> GetProductionCompReturnDetails(int vendorCode)
-            {
-                try
-                {
-                    var data = await (from e in _unitOfWork.SubConGRNs.GetQueryable()
-                                      join es in _unitOfWork.SubConGRNSubs.GetQueryable()
-                                          on e.GRNId equals es.GRNId
-                                      where !e.GRNTally
-                                            && es.BalQty > 0
-                                            && !e.Rejection && !e.Cancel && !e.ShortClose
-                                            && !e.Return && e.VendorCode == vendorCode && es.TransType == "In"
-
-                                      select new
-                                      {
-                                          es.GRNSubId,
-                                          e.GRNNo,
-                                          e.Suffix,
-                                          e.GRNDate,
-
-                                          es.RefRcSubId,
-                                          RCNo = es.RouteCardSubs.RouteCard != null ? es.RouteCardSubs.RouteCard.RCNo : "",
-                                          RCDate = es.RouteCardSubs.RouteCard != null ? es.RouteCardSubs.RouteCard.RCDate : (DateTime?)null,
-                                          
-                                          es.RefPoSubId,
-                                          PONo = es.PurchPoSub.PurchPo != null ? es.PurchPoSub.PurchPo.PONo : "",
-                                          PODate = es.PurchPoSub.PurchPo != null ? es.PurchPoSub.PurchPo.PODate : (DateTime?)null,
-
-                                          es.ItemId,
-                                          ItemCode = es.Item != null ? es.Item.ItemCode : "",
-                                          ItemName = es.Item != null ? es.Item.ItemName : "",
-                                          UOM = es.Item != null ? es.Item.MeasureUnit : "",
-
-                                          es.Qty,
-                                          es.UnitPrice,
-                                          es.BalQty,
-
-                                          CostCenterId = es.CostId == 0 ? null : (int?)es.CostId,
-                                          ProjectNo = es.CostCenter != null ? es.CostCenter.ProjectNo : ""
-                                      }).ToListAsync();
-
-                    return data.Select(r => new Dictionary<string, object>
-                    {
-                        ["Selected"] = false,
-                        ["RefReturnSubId"] = r.GRNSubId,
-                        ["ReturnNo"] = $"{r.GRNNo}{r.Suffix}",
-                        ["ReturnDate"] = r.GRNDate,
-
-                        ["RCSubId"] = r.RefRcSubId,
-                        ["RCNo"] = r.RCNo != null ? $"{r.RCNo}{r.Suffix}" : string.Empty,
-                        ["RCDt"] = r.RCDate,
-
-                        ["POSubId"] = r.RefPoSubId,
-                        ["PONo"] = r.PONo,
-                        ["PODt"] = r.PODate,
-
-                        ["ItemId"] = r.ItemId,
-                        ["ItemCode"] = r.ItemCode,
-                        ["ItemName"] = r.ItemName,
-                        ["UOM"] = r.UOM,
-
-                        ["Qty"] = r.Qty,
-                        ["BalQty"] = r.BalQty,
-                        ["UnitPrice"] = r.UnitPrice,
-
-                        ["CostCenterId"] = r.CostCenterId ?? (int?)null,
-                        ["ProjectNo"] = r.ProjectNo
-                    }).ToList();
-                }
-                catch (Exception ex)
-                {
-                    await _logs.LogDeveloperError(ex, $"Error fetching Production Component Return details");
-                    throw new InvalidOperationException("Failed to retrieve Production return details. Please try again.", ex);
-                }
-            }
-
-
-            //public async Task<List<Dictionary<string, object>>> GetProductionCompReturnDetails()
-            //{
-            //    try
-            //    {
-            //        var result = await (from e in _unitOfWork.SubConGRNs.GetQueryable()
-            //                            join es in _unitOfWork.SubConGRNSubs.GetQueryable()
-            //                                on e.ReturnId equals es.ReturnId
-            //                            where !e.ReturnTally && es.BalQty > 0 && !e.Rejection && !e.Return
-            //                            select new
-            //                            {
-            //                                es.ReturnSubId,
-            //                                e.ReturnNo,
-            //                                e.Suffix,
-            //                                e.ReturnDate,
-            //                                es.RefRcSubId,
-            //                                es.RouteCardSubs.RouteCard.RCNo,
-            //                                es.RouteCardSubs.RouteCard.RCDate,
-
-            //                                es.RefPoSubId,
-            //                                es.PurchPoSub.PurchPo.PONo,
-            //                                es.PurchPoSub.PurchPo.PODate,
-
-            //                                es.ItemId,
-            //                                es.Item.ItemCode,
-            //                                es.Item.ItemName,
-            //                                es.Item.MeasureUnit,
-            //                                es.Qty,
-            //                                es.UnitPrice,
-            //                                es.BalQty,
-            //                                CostCenterId = es.CostId == 0 ? (int?)null : es.CostId,
-            //                                es.CostCenter.ProjectNo
-            //                            }).ToListAsync();
-
-            //        return result.Select(r => new Dictionary<string, object>
-            //        {
-
-            //            ["Selected"] = false,
-            //            ["RefReturnSubId"] = r.ReturnSubId,
-            //            ["ReturnNo"] = $"{r.ReturnNo}{r.Suffix}",
-            //            ["ReturnDate"] = r.ReturnDate,
-
-            //            ["RCSubId"] = r.RefRcSubId,
-            //            ["RCNo"] = r.RCNo,
-            //            ["RCDt"] = r.RCDate,
-
-            //            ["POSubId"] = r.RefPoSubId,
-            //            ["PONo"]= r.PONo,
-            //            ["PODt"] = r.PODate,
-
-            //            ["ItemId"] = r.ItemId,
-            //            ["ItemCode"] = r.ItemCode ?? string.Empty,
-            //            ["ItemName"] = r.ItemName ?? string.Empty,
-            //            ["MeasureUnit"] = r.MeasureUnit ?? string.Empty,
-            //            ["Qty"] = r.Qty,
-            //            ["UnitPrice"] = r.UnitPrice,
-            //            ["BalQty"] = r.BalQty,
-            //            ["CostCenterId"] = r.CostCenterId ?? (int?)null,
-            //            ["ProjectNo"] = r.ProjectNo ?? string.Empty,
-            //        }).ToList();
-            //    }
-            //    catch (Exception ex)
-            //    {
-            //        await _logs.LogDeveloperError(ex, $"Error fetching Production Component Return details");
-            //        throw new InvalidOperationException("Failed to retrieve Production return details. Please try again.");
-            //    }
-            //}
-
-            public async Task<decimal> GetProdReturnItemBalQtyFromReturnSubId(int returnSubId)
-            {
-                try
-                {
-                    return await _unitOfWork.SubConGRNSubs.GetQueryable()
-                        .Where(e => e.GRNSubId == returnSubId)
-                        .Select(e => e.BalQty)
-                        .FirstOrDefaultAsync();
-                }
-                catch (Exception ex)
-                {
-                    await _logs.LogDeveloperError(ex, $"Error fetching BalQty for Production ReturnSubId: {returnSubId}");
-                    throw new InvalidOperationException("Failed to retrieve Production Return balance quantity.");
-                }
-            }
-            public async Task<SubConSCNSubVM?> GetProdScnSubItemDetailByScnSubIdAsync(int scnSubId)
-            {
-                try
-                {
-                    return await _unitOfWork.SubConSCNSubs
-                        .GetQueryable()
-                        .Where(q => q.SCNSubId == scnSubId)
-                        .Select(q => new SubConSCNSubVM
-                        {
-                            AccQty = q.AccQty,
-                            RejQty = q.RejQty,
-                            RewQty = q.RewQty,
-                            BalQty = q.BalQty
-                        })
-                        .FirstOrDefaultAsync();
-                }
-                catch (Exception ex)
-                {
-                    await _logs.LogDeveloperError(ex, $"Error fetching Production SCN sub item detail for SCNSubId: {scnSubId}");
-                    throw new InvalidOperationException("Failed to retrieve Production SCN sub-item details.");
-                }
-            }
+        }
         public async Task<SubConSCNVM> GetSubconSCNByIdAsync(int SCNId)
         {
             try
@@ -1664,9 +1776,39 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
             }
 
         }
-       
 
 
+        public async Task<List<SubContractSCNPendingVM>> GetSubContractScnPendingList(string status)//Shankar
+        {
+            try
+            {
+
+                var result = await _commonService.ExecuteStatusSPAsync<SubContractSCNPendingVM>("Sp_GetSubContractScnPendingList", status);
+                return result.ToList();
+            }
+            catch (Exception ex)
+            {
+
+                throw;
+            }
+        }
+
+        public async Task<bool> IsDocumentUploaded(int invId)
+        {
+            try
+            {
+                return await _unitOfWork.Correspondances.GetQueryable()
+                    .AnyAsync(c =>
+                        c.ReferenceType == "Sub-Contract SCN" &&
+                        c.DocumentType == "Correspondence" &&
+                        c.ReferenceId == invId);
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Error in IsDocumentUploaded()");
+                return false;
+            }
+        }
 
     }
 }

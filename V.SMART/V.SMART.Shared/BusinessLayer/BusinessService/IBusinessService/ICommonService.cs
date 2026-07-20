@@ -65,6 +65,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService
         Task<bool> GetLineIdByCustomerAsync(int custId);
         Task<IEnumerable<CustomerVM>> SearchCustomersAsync(string searchText);
         Task<List<CustomerVM>> GetAllActiveCustomersAsync();
+
+        Task<List<CustomerVM>> GetAllActiveNonExportCustomersAsync();
         Task<CustomerVM?> GetCustomerByIdAsync(int custId);
 
         Task<IEnumerable<CustomerVM>> SearchExportCustomersAsync(string searchText);
@@ -251,5 +253,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService
         Task<List<RejectionMasterVM>> GetAllRejectionReasonAsync();
         Task<RejectionMasterVM?> GetRejectionReasonByIdAsync(int? rejectionId);
 
+
+        
     }
 }

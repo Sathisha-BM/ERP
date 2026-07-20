@@ -9,6 +9,7 @@
 @using V.SMART.Shared.Pages.Master_Module_pages.Customer_Pages
 @using V.SMART.Shared.Pages.Master_Module_pages.Items_Pages
 @using V.SMART.Shared.Pages.Master_Module_pages.TermsAndConditions_Pages
+@using V.SMART.Shared.Services.ReportViewer
 @using V.SMART.Shared.ViewModels.MasterViewModel.AccountsViewModel
 @using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel
 @using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.MfgInvVM
@@ -26,7 +27,7 @@
 
 @inject IEinvoiceDatabaseService _einvoiceService
 @inject ICostingService _CostingService
-
+@inject ReportService reportService
 @inject UserSession session
 
 
@@ -1830,6 +1831,15 @@ else
                         <div class="col-2 col-md-3 mt-3">
                             <SmartBackButton Url="@($"/mfgInvList?currentPage={currentPage}")" />
                         </div>
+
+                        @if (CanCreate || CanEdit && InvId > 0)
+                        {
+                            <div class="col-12 col-md-3">
+                                <button type="button" class="btn btn-info w-100 h-100" @onclick="GenerateAndOpenPdf">
+                                    <i class="bi bi-printer me-1"></i>Print
+                                </button>
+                            </div>
+                        }
                     </div>
                    
                 </EditForm>
@@ -1859,6 +1869,7 @@ else
     //Sathish
     [SupplyParameterFromQuery]
     public int currentPage { get; set; } = 1;
+    private string? pdfBase64;
 
     private int DcPendingCount = 0;
     private int PoPendingCount = 0;
@@ -4386,5 +4397,36 @@ else
         }
     }
 
+    private async Task GenerateAndOpenPdf()
+    {
+        try
+        {
+            isProcessing = true;
+            pdfBase64 = null;
 
+            var pdfBytes = await reportService.Generate_Report(InvId.GetValueOrDefault(), "MfgInvoice.frx", "InvId", MfgInvVMs.IsCancel, "Manufacturing Invoice", "Sp_Print_MfgInv");
+
+            if (pdfBytes == null || pdfBytes.Length == 0)
+            {
+                await _js.ToastrError("PDF generation failed.");
+                return;
+            }
+
+            pdfBase64 = Convert.ToBase64String(pdfBytes);
+            await _js.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
+        }
+        catch (InvalidOperationException ex)
+        {
+            await _js.ToastrError(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error in GenerateAndOpenPdf Manufacturing Invoice");
+            await _js.ToastrError("An unexpected error occurred while generating the PDF in Manufacturing Invoice.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
 }

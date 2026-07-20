@@ -14,6 +14,8 @@
 @inject NavigationManager _navigationManager
 @inject IJSRuntime _js
 @inject IMaintenanceScheduleService _MaintenanceScheduleService
+@inject IExcelTemplateService excelTemplateService
+
 
 <BsModal OnModalConfirmation="ConfirmDelete_Click"
          ButtonBootstrapStyle="btn-danger"
@@ -101,7 +103,7 @@ else
                                         </tr>
                                     </thead>
 
-                                   <tbody>
+                                    <tbody>
                                         @foreach (var list in MaintenanceScheduleList)
                                         {
                                             <tr>
@@ -128,25 +130,25 @@ else
                                                 <td class="align-middle">
                                                     @if (list.IsEditable)
                                                     {
-                                                    <InputSelect class="form-select form-select-sm"
+                                                        <InputSelect class="form-select form-select-sm"
                                                                      @bind-Value="list.MaintenanceId">
-                                                        <option value="0">select Type</option>
-                                                        @foreach (var type in MaintenancetypeList)
-                                                        {
-                                                            <option value="@type.Id">@type.Name</option>
-                                                        }
-                                                    </InputSelect>
+                                                            <option value="0">select Type</option>
+                                                            @foreach (var type in MaintenancetypeList)
+                                                            {
+                                                                <option value="@type.Id">@type.Name</option>
+                                                            }
+                                                        </InputSelect>
                                                         <ValidationMessage For="@(() => list.MaintenanceId)" />
                                                     }
                                                     else
                                                     {
                                                         <span class="d-block text-truncate">
                                                             @(MaintenancetypeList
-                                                            .FirstOrDefault(x => x.Id == list.MaintenanceId)
-                                                            ?.Name ?? "-")
-                                                        </span>
+                                                                                                        .FirstOrDefault(x => x.Id == list.MaintenanceId)
+                                                                                                        ?.Name ?? "-")
+                                        </span>
 
-                                                    }
+                                                                                }
                                                 </td>
 
                                                 <!-- Schedule Day -->
@@ -154,13 +156,16 @@ else
                                                     @if (list.IsEditable)
                                                     {
 
-                                                     <!-- Schedule day select (dependent dropdown) -->
+                                                        <!-- Schedule day select (dependent dropdown) -->
                                                         <InputSelect class="form-select form-select-sm" @bind-Value="list.ScheduleDay">
 
                                                             @if (list.MaintenanceId == 1)
                                                             {
                                                                 <option value="Every day">Every day</option>
-                                                                list.ScheduleDay = "Every day";
+                                                                if (list.MaintenanceId == 1)
+                                                                {
+                                                                    list.ScheduleDay = "Every day";
+                                                                }
                                                             }
                                                             @if (list.MaintenanceId == 2)
                                                             {
@@ -187,7 +192,7 @@ else
                                                                 }
                                                             }
 
-                                                           @if (list.MaintenanceId == 5)
+                                                            @if (list.MaintenanceId == 5)
                                                             {
                                                                 <option value="">-- Select Schedule Day --</option>
                                                                 @foreach (var day in QuarterlyList)
@@ -212,15 +217,16 @@ else
                                                                 }
                                                             }
 
-                                                            
+
                                                         </InputSelect>
 
                                                         <ValidationMessage For="@(() => list.ScheduleDay)" />
                                                     }
                                                     else
                                                     {
-                                                       
-                                                        <span class="d-block text-truncate">@list.ScheduleDay
+
+                                                        <span class="d-block text-truncate">
+                                                            @list.ScheduleDay
                                                         </span>
                                                     }
                                                 </td>
@@ -285,7 +291,7 @@ else
                                                         <button type="button" class="btn btn-sm btn-outline-success me-1" @onclick="() => ValidateAndSaveRow(list)">
                                                             <i class="bi bi-check-lg"></i>
                                                         </button>
-                                                      
+
                                                     }
                                                     else
                                                     {
@@ -305,13 +311,13 @@ else
 
                             <!-- Add New Row Button -->
                             <div class="row mb-3">
-                                <div class="col-12 col-lg-3 mb-2">
+                                <div class="col-12 col-lg-2 mb-2">
                                     <button type="button" class="btn btn-success w-100" @onclick="AddNewRow">
                                         <i class="bi bi-plus-square me-1"></i> Add New Schedule
                                     </button>
                                 </div>
-                                <div class="col-12 col-lg-2 mb-2 ms-lg-auto">
-                                    <button type="button" class="btn btn-success w-100">
+                                <div class="col-12 col-lg-1 mb-2 ms-lg-auto">
+                                    <button type="button" class="btn btn-success w-100" @onclick="PrintMaintenanceSchedule">
                                         Print
                                     </button>
                                 </div>
@@ -327,7 +333,6 @@ else
 @code {
     #region Variables Declaration
     protected override string ScreenName => "MaintenanceSchedule";
-    private bool IsSaving = false;
     private bool isProcessing = true;
     private List<MaintenanceScheduleVM> MaintenanceScheduleList = new();
     private List<Machine> MachineList = new();
@@ -348,18 +353,18 @@ else
     // Replace 'SelectedListItems' with 'SelectedListItem' and define the class if missing
     private List<ScheduleNameVM> MaintenancetypeList = MaintenanceTypeHelper.GetMaintenanceTypes().ToList();
 
-    private List<String> WeeklyList=new()
+    private List<String> WeeklyList = new()
     {
         "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"
     };
 
-    private List<String> FortnightlyList=new()
+    private List<String> FortnightlyList = new()
     {
         "Day 1", "Day 2", "Day 3", "Day 4", "Day 5", "Day 6", "Day 7",
         "Day 8", "Day 9", "Day 10", "Day 11", "Day 12", "Day 13", "Day 14"
     };
 
-    private List<String> MonthlyList=new()
+    private List<String> MonthlyList = new()
     {
         "Day 1", "Day 2", "Day 3", "Day 4", "Day 5", "Day 6", "Day 7", "Day 8", "Day 9", "Day 10",
         "Day 11", "Day 12", "Day 13", "Day 14", "Day 15", "Day 16", "Day 17", "Day 18", "Day 19", "Day 20",
@@ -367,17 +372,17 @@ else
         "Day 31"
     };
 
-    private List<String> QuarterlyList=new()
+    private List<String> QuarterlyList = new()
     {
         "January", "February", "March"
     };
 
-    private List<String> BiAnnualList=new()
+    private List<String> BiAnnualList = new()
     {
         "January", "February", "March", "April", "May", "June"
     };
 
-    private List<String> AnnualList=new()
+    private List<String> AnnualList = new()
     {
         "January", "February", "March", "April", "May", "June",
         "July", "August", "September", "October", "November", "December"
@@ -468,7 +473,7 @@ else
 
             }
         }
-        catch(Exception ex)
+        catch (Exception ex)
         {
             await LoggingService.LogDeveloperError(ex, "Error in OnSearchChanged()");
             await _js.ToastrError("Error OnSearchChanged failed.");
@@ -499,23 +504,23 @@ else
 
             // Create new blank editable row
             MaintenanceScheduleList.Add(new MaintenanceScheduleVM
-        {
-            IsEditable = true,
-            MachineId = 0,
-            MaintenanceId = 0,
-            ScheduleDay = "",
-            Description = "",
-            DocNo = await _MaintenanceScheduleService.GenerateDocumentNo(),
-            MachineName = "",
-            MaintenanceName = "",
-            RevisionNo = 0,
-            RevisionDate = DateTime.Now,
-            CreatedBy = await _userService.GetUsernameAsync(),
-            CreatedDate = DateTime.Now
-        });
+            {
+                IsEditable = true,
+                MachineId = 0,
+                MaintenanceId = 0,
+                ScheduleDay = "",
+                Description = "",
+                DocNo = await _MaintenanceScheduleService.GenerateDocumentNo(),
+                MachineName = "",
+                MaintenanceName = "",
+                RevisionNo = 0,
+                RevisionDate = DateTime.Now,
+                CreatedBy = await _userService.GetUsernameAsync(),
+                CreatedDate = DateTime.Now
+            });
             StateHasChanged();
         }
-        catch(Exception ex)
+        catch (Exception ex)
         {
             await LoggingService.LogDeveloperError(ex, "Error in AddingRow()");
             await _js.ToastrError("Error Adding failed.");
@@ -532,7 +537,14 @@ else
             if (list == null)
                 return;
 
+            foreach (var item in MaintenanceScheduleList)
+            {
+                item.IsEditable = false;
+            }
+
             list.IsEditable = true;
+
+            StateHasChanged();
         }
         catch (Exception ex)
         {
@@ -557,11 +569,13 @@ else
             if (list.MaintenanceId == 0)
             {
                 await _js.ToastrError("Please select Maintenance Type.");
+                return;
             }
 
             if (string.IsNullOrWhiteSpace(list.ScheduleDay))
             {
                 await _js.ToastrError("Please select Schedule Type.");
+                return;
             }
 
             if (string.IsNullOrWhiteSpace(list.Description))
@@ -576,11 +590,31 @@ else
                 return;
             }
 
+            // Assign audit info
+            var username = await _userService.GetUsernameAsync();
+
             // Get existing records once
             var existing = await _MaintenanceScheduleService.GetAllMaintenanceVMsAsync();
 
-            // Assign audit info
-            var username = await _userService.GetUsernameAsync();
+            bool duplicateSchedule;
+
+            if (list.ScheduleId == 0) // Create
+            {
+                duplicateSchedule = existing.Any(x =>
+                    x.MachineId == list.MachineId);
+            }
+            else // Update
+            {
+                duplicateSchedule = existing.Any(x =>
+                    x.MachineId == list.MachineId &&
+                    x.ScheduleId != list.ScheduleId);
+            }
+
+            if (duplicateSchedule)
+            {
+                await _js.ToastrWarning("Machine already has a schedule.");
+                return;
+            }
 
             string docNo = list.DocNo?.Trim();
 
@@ -588,8 +622,7 @@ else
             {
                 // DocNo duplicate check
                 bool duplicateDocNo = existing.Any(x =>
-                    x.DocNo != null &&
-                    x.DocNo.Equals(docNo, StringComparison.OrdinalIgnoreCase));
+                    x.DocNo != null && x.DocNo.Equals(docNo, StringComparison.OrdinalIgnoreCase));
 
                 if (duplicateDocNo)
                 {
@@ -597,26 +630,11 @@ else
                     return;
                 }
 
-                // Machine + Maintenance duplicate check
-                bool duplicateSchedule = existing.Any(x =>
-                    x.MachineId == list.MachineId &&
-                    x.MaintenanceId == list.MaintenanceId &&
-                    list.MaintenanceId > 1);
-
-                if (duplicateSchedule)
-                {
-                    var scheduleName = MaintenancetypeList
-                        .FirstOrDefault(i => i.Id == list.MaintenanceId)?.Name ?? "";
-
-                    await _js.ToastrWarning($"A Machine with the {scheduleName} Schedule already exists!");
-                    return;
-                }
-
-                IsSaving = true;
                 list.CreatedBy = username;
                 list.CreatedDate = DateTime.Now;
 
                 await _MaintenanceScheduleService.CreateMaintenanceSchedule(list);
+
             }
             else // UPDATE
             {
@@ -637,6 +655,9 @@ else
 
                 await _MaintenanceScheduleService.UpdateMaintenanceScheduleAsync(list);
             }
+            await LoadMaintenanceScheduleList();
+            StateHasChanged();
+
             // Logging
             await LoggingService.LogUserAction(
                 UserName: username,
@@ -649,7 +670,8 @@ else
             );
 
             list.IsEditable = false;
-            if (IsSaving)
+            bool isNewRecord = list.ScheduleId == 0;
+            if (isNewRecord)
             {
                 await _js.ToastrSuccess("Saved successfully.");
             }
@@ -675,7 +697,7 @@ else
             _itemToDelete = list;
             await _js.InvokeVoidAsync("ShowConfirmationModal");
         }
-        catch(Exception ex)
+        catch (Exception ex)
         {
             await LoggingService.LogDeveloperError(ex, "Error in DeleteRow()");
             await _js.ToastrError("Delete failed.");
@@ -727,6 +749,65 @@ else
             StateHasChanged();
         }
     }
-#endregion
+    #endregion
+
+
+    private async Task PrintMaintenanceSchedule()
+    {
+        try
+        {
+            if (MaintenanceScheduleList == null || !MaintenanceScheduleList.Any())
+            {
+                await _js.InvokeVoidAsync(
+                    "alert",
+                    "No Maintenance Schedule found."
+                );
+                return;
+            }
+
+            // Excel Headers
+            string[] headers =
+            {"Machine Name","Maintenance Type","Schedule Day","Description","Document No","Revision No","Revision Date"};
+
+            // Excel Data Mapping
+            var exportData = MaintenanceScheduleList
+                .Select(x => new
+                {
+                    MachineName = MachineList
+                        .FirstOrDefault(m => m.MachineId == x.MachineId)
+                        ?.MachineName ?? "",
+
+                    MaintenanceType = MaintenancetypeList
+                        .FirstOrDefault(t => t.Id == x.MaintenanceId)
+                        ?.Name ?? "",
+
+                    x.ScheduleDay,
+                    x.Description,
+                    x.DocNo,
+                    x.RevisionNo,
+                    RevisionDate = x.RevisionDate.ToString("dd/MM/yyyy")
+                })
+                .ToList();
+
+            // Generate Excel
+            var fileBytes = await excelTemplateService.CreateTemplateAsync(sheetName: "Maintenance Schedule", headers: headers, sampleData: exportData);
+
+            if (fileBytes == null || fileBytes.Length == 0)
+            {
+                await _js.InvokeVoidAsync("alert", "Failed to generate Excel file.");
+                return;
+            }
+
+            var base64 = Convert.ToBase64String(fileBytes);
+
+            // Download Excel
+            await _js.InvokeVoidAsync("downloadExcelFile", base64, "Maintenance Schedule.xlsx");
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error while exporting Maintenance Schedule Excel");
+            await _js.InvokeVoidAsync("alert", "Error occurred while exporting Excel.");
+        }
+    }
 }
 

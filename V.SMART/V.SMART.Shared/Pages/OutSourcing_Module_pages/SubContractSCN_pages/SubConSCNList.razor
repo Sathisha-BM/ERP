@@ -10,7 +10,7 @@
 @inject IJSRuntime _JS
 @inject IColumnPreferenceService PreferenceService
 @inject NavigationManager _navigation
-
+@inject ExcelExportService ExcelExportService
 @inject ISubConSCNService subConSCNService
 
 <MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="800px" OnClose="CloseModal">
@@ -162,6 +162,20 @@ else
                                                 <PropertyColumn Title="Add Store" Property="@(c => c.AddStoreName)" />
                                                 break;
 
+                                            case "CorrespondenceStatus":
+                                                <TemplateColumn Title="Correspondence Status">
+                                                    @if (UploadStatus.ContainsKey(context.SCNId) && UploadStatus[context.SCNId])
+                                                    {
+                                                        <span class="badge bg-success">Uploaded</span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="badge bg-warning text-dark">Not Uploaded</span>
+                                                    }
+                                                </TemplateColumn>
+                                                break;
+
+
                                             case "MainRemark":
                                                 <PropertyColumn Title="Main Remark" Property="@(c => c.MainRemark)" />
                                                 break;
@@ -259,30 +273,52 @@ else
                     </div>
 
 
-                     <div class="pagination-fixed bg-white shadow-sm py-2 border-top">
-                        <div class="d-flex align-items-center gap-2 justify-content-center">
+                    <div class="pagination-fixed bg-white shadow-sm py-2 border-top">
 
-                            <button class="btn btn-outline-primary" title="First Page" @onclick="FirstPage" disabled="@(currentPage == 1)">
-                                <i class="bi bi-skip-backward-fill"></i>
-                            </button>
+                        <div class="container-fluid">
 
-                            <button class="btn btn-outline-primary" title="Previous Page" @onclick="PreviousPage" disabled="@(currentPage == 1)">
-                                <i class="bi bi-arrow-left-circle"></i>
-                            </button>
+                            <div class="d-flex align-items-center justify-content-center gap-2 flex-wrap">
 
-                            <span class="px-3 fw-semibold">
-                                Page @currentPage of @totalPages
-                            </span>
+                                <button class="btn btn-outline-primary btn-sm"
+                                        @onclick="FirstPage"
+                                        disabled="@(currentPage == 1)">
+                                    <i class="bi bi-skip-backward-fill"></i>
+                                </button>
 
-                            <button class="btn btn-outline-primary" title="Next Page" @onclick="NextPage" disabled="@(currentPage >= totalPages)">
-                                <i class="bi bi-arrow-right-circle"></i>
-                            </button>
+                                <button class="btn btn-outline-primary btn-sm"
+                                        @onclick="PreviousPage"
+                                        disabled="@(currentPage == 1)">
+                                    <i class="bi bi-arrow-left-circle"></i>
+                                </button>
 
-                            <button class="btn btn-outline-primary" title="Last Page" @onclick="LastPage" disabled="@(currentPage >= totalPages)">
-                                <i class="bi bi-skip-forward-fill"></i>
-                            </button>
+                                <span class="fw-semibold small px-1">
+                                    Page @currentPage of @totalPages
+                                </span>
+
+                                <button class="btn btn-outline-primary btn-sm"
+                                        @onclick="NextPage"
+                                        disabled="@(currentPage >= totalPages)">
+                                    <i class="bi bi-arrow-right-circle"></i>
+                                </button>
+
+                                <button class="btn btn-outline-primary btn-sm"
+                                        @onclick="LastPage"
+                                        disabled="@(currentPage >= totalPages)">
+                                    <i class="bi bi-skip-forward-fill"></i>
+                                </button>
+
+                                <button class="btn btn-success btn-sm d-flex align-items-center ms-5"
+                                        @onclick="HandleExport">
+
+                                    <i class="bi bi-download me-1"></i>
+                                    Export SCN's
+
+                                </button>
+
+                            </div>
 
                         </div>
+
                     </div>
 
                 }
@@ -343,6 +379,8 @@ else
         new PageHeader.BreadcrumbItem { Text = "SubContract" },
         new PageHeader.BreadcrumbItem { Text = "Store Credit Note (SCN)", IsLast = true }
     };
+
+    private Dictionary<int, bool> UploadStatus = new();
 
     #region
 
@@ -412,6 +450,8 @@ else
 
                 new() { Title = "Issue Store", Field = "IssueStoreName", IsVisible = true },
                 new() { Title = "Add Store", Field = "AddStoreName", IsVisible = true },
+
+                new() { Title = "Correspondence Status", Field = "CorrespondenceStatus", IsVisible = false },
                 
                 new() { Title = "SCN Status", Field = "Status", IsVisible = true },
 
@@ -493,6 +533,12 @@ else
 
             SubConSCNVMs = result.scnCompVMs;
             totalItems = result.TotalCount;
+            //Sathish
+            foreach (var item in SubConSCNVMs)
+            {
+                UploadStatus[item.SCNId] = await subConSCNService.IsDocumentUploaded(item.SCNId);
+            }
+
 
         }
         catch (Exception ex)
@@ -732,6 +778,11 @@ else
 
             if (confirmation == "Delete")
                 await ConfirmDelete_Click(isConfirmed);
+            else if (confirmation == "Export")
+            {
+                isProcessing = true;
+                await ExportToExcel(isConfirmed);
+            }
             else
                 await _JS.ToastrWarning("Unknown confirmation action.");
         }
@@ -823,4 +874,44 @@ else
     }
 
     #endregion
+
+    private async Task HandleExport()
+    {
+        selectedStatus = selectedStatus == "" ? "All" : selectedStatus;
+
+        ModalTitle = "Are you sure you want to export data to Excel?";
+        btnColor = "btn-success";
+        btnText = "Yes";
+        confirmation = "Export";
+        await _JS.InvokeVoidAsync("ShowConfirmationModal");
+    }
+
+    private async Task ExportToExcel(bool isConfirm)
+    {
+        try
+        {
+            isProcessing = true;
+            await _JS.InvokeVoidAsync("HideConfirmationModal");
+            if (!isConfirm) return;
+
+
+            var exportData = await subConSCNService.GetSubContractScnPendingList(selectedStatus);
+
+
+            var bytes = await ExcelExportService.ExportPendingListToExcel(exportData, "SubContractSCNExport", "SubContract SCN's Pending List");
+
+            var base64 = Convert.ToBase64String(bytes);
+            await _JS.DownloadExcelAsync(base64, "SubContractSCNExport.xlsx");
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex,
+                "Error in ExportToExcel (SubContractSCNExport)");
+            await _JS.ToastrError("Error while exporting SubContractSCNExport!");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
 }

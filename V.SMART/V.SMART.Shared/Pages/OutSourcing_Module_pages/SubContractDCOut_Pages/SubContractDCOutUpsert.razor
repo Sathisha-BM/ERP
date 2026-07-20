@@ -2380,6 +2380,16 @@ else
                     ? Convert.ToInt32(item["ItemIdIn"])
                     : 0;
 
+                   decimal stockQty = item.GetValueOrDefault("StockQty") != null
+                          ? Convert.ToDecimal(item["StockQty"])
+                          : 0;
+
+                  decimal QtyIn = item.GetValueOrDefault("QtyIn") != null
+                                  ? Convert.ToDecimal(item["QtyIn"])
+                                  : 0;
+
+                    decimal InQty = Math.Min(QtyIn, stockQty);
+
 
                 if (itemIdIn > 0 &&
                     !SubConDcOutVMs.SubConDcOutSubVMs.Any(x =>
@@ -2403,13 +2413,17 @@ else
                             ItemName = item.GetValueOrDefault("ItemNameIn")?.ToString() ?? "",
                             MeasureUnit = item.GetValueOrDefault("MeasureUnitIn")?.ToString() ?? "",
 
-                            Qty = item.GetValueOrDefault("QtyIn") != null
-                                ? Convert.ToDecimal(item["QtyIn"])
-                                : 0,
+                              Qty = InQty,
 
-                            BalQty = item.GetValueOrDefault("QtyIn") != null
-                                ? Convert.ToDecimal(item["QtyIn"])
-                                : 0,
+                            // Qty = item.GetValueOrDefault("QtyIn") != null
+                            //     ? Convert.ToDecimal(item["QtyIn"])
+                            //     : 0,
+
+                            BalQty = InQty,
+
+                            // BalQty = item.GetValueOrDefault("QtyIn") != null
+                            //     ? Convert.ToDecimal(item["QtyIn"])
+                            //     : 0,
 
                             ProcessId = item.GetValueOrDefault("ProcessId") != null
                                 ? Convert.ToInt32(item["ProcessId"])
@@ -2453,13 +2467,12 @@ else
                     decimal qtyOut = item.GetValueOrDefault("QtyOut") != null
                         ? Convert.ToDecimal(item["QtyOut"])
                         : 0;
-
-                    decimal stockQty = item.GetValueOrDefault("StockQty") != null
-                        ? Convert.ToDecimal(item["StockQty"])
-                        : 0;
+                  decimal stockQty1 = item.GetValueOrDefault("StockQty") != null
+                      ? Convert.ToDecimal(item["StockQty"])
+                      : 0;
 
                     // 🔥 TAKE MIN(QTY, STOCK)
-                    decimal issueQty = Math.Min(qtyOut, stockQty);
+                    decimal issueQty = Math.Min(qtyOut, stockQty1);
 
                     SubConDcOutVMs.SubConDcOutSubVMs.Add(
                         new SubConDcOutSubVM

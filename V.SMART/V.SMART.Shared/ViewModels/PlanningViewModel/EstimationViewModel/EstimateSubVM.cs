@@ -29,5 +29,8 @@ namespace V.SMART.Shared.ViewModels.PlanningViewModel.EstimationViewModel
         public decimal? Amount { get; set; }   //Amount
 
         public int? RefEnqSubId { get; set; }
+        // Local use only (not mapped to DB)
+        [NotMapped]
+        public bool IsEditable { get; set; } = false;
     }
 }

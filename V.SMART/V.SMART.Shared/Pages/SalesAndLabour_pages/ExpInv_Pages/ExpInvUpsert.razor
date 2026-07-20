@@ -1353,7 +1353,13 @@ else
                                                         }
 
                                                         <td>@FormatDecimal(ExpInvVMs.TotalLineBasicAmount)</td>
-                                                        <td colspan="9"></td>
+                                                       @if(ExpInvVMs?.ExpSubInvVMs?.Any(x=>x?.CreditNos!=null && x.CreditNos.Count>0)==true)
+                                                        {
+                                                             <td colspan="9"></td>
+
+                                                        }else{
+                                                             <td colspan="7"></td>
+                                                        }
                                                     </tr>
                                                 </tfoot>
                                             }

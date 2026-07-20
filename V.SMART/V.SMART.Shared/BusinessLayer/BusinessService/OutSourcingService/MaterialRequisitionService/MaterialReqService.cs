@@ -21,6 +21,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using V.SMART.Shared.ViewModels.OutSourcingViewModel.PurchPoVM;
+using V.SMART.Shared.Data.Master.HumanResourceMaster_Module.V.SMART.Shared.Data.Master.HumanResourceMaster_Module;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.MaterialRequisitionService
 {
@@ -88,7 +89,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
         {
             return await _commonService.GetAllStoreNameAndIdAsync();
         }
-
+        public async Task<List<Staff>> GetAllStaffAsync()
+           => await _commonService.GetAllStaffAsync();
 
 
         public async Task<bool> GetLineIdByCustomerAsync(int custId)

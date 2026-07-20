@@ -192,8 +192,19 @@ else
                                             <small>Return By</small>
                                         </label>
                                         <div class="col-sm-9">
-                                            <InputText class="form-control form-control-sm rounded-3"
-                                                       @bind-Value="TCRVMs.FromWhom" />
+                                           @*  <InputText class="form-control form-control-sm rounded-3"
+                                                       @bind-Value="TCRVMs.FromWhom" /> *@
+
+                                            <MudAutocomplete T="Staff"
+                                                             Label="Return By"
+                                                             Variant="Variant.Outlined"
+                                                             Dense="true"
+                                                             Clearable="true"
+                                                             ResetValueOnEmptyText="true"
+                                                             SearchFunc="SearchStaff"
+                                                             ToStringFunc="@(x => x?.StaffName ?? string.Empty)"
+                                                             @bind-Value="SelectedStaff"
+                                                             MaxItems="50" />
                                             <ValidationMessage For="@(() => TCRVMs.FromWhom)" />
                                         </div>
                                     </div>
@@ -463,6 +474,28 @@ else
 
     private int DecimalPlaces { get; set; } = 2;
 
+    private List<Staff> StaffList = new();
+    private Staff? _selectedStaff;
+    public Staff? SelectedStaff
+    {
+        get => _selectedStaff;
+        set
+        {
+            _selectedStaff = value;
+
+            if (value != null)
+            {
+                TCRVMs.FromWhom = value.StaffName;
+                // TCIVMs.IssuedToStaffId = value.StaffId; // Recommended
+            }
+            else
+            {
+                TCRVMs.FromWhom = string.Empty;
+                // TCIVMs.IssuedToStaffId = 0;
+            }
+        }
+    }
+
     #endregion
 
 
@@ -483,7 +516,7 @@ else
             stores = (await tcReturnService.GetAllReturnStoresAsync()).ToList();
             screenCode = await tcReturnService.GetScreenCodeByScreenNameAsync(ScreenName);
             issuePendingCount = await tcReturnService.GetPendingIssueCountAsync();
-
+            StaffList = await tcReturnService.GetAllStaffAsync();
             if (TCReturnId.HasValue)
             {
 
@@ -510,6 +543,7 @@ else
         try
         {
             TCRVMs = await tcReturnService.GetToolCribReturnByDcIdAsync(dcId);
+            SelectedStaff = StaffList.FirstOrDefault(x => x.StaffName == TCRVMs.FromWhom);
             if (TCRVMs == null)
             {
                 await _JS.ToastrWarning("ToolCribReturn not found.");
@@ -1292,4 +1326,26 @@ else
     }
 
     #endregion
+
+    private Task<IEnumerable<Staff>> SearchStaff(string value, CancellationToken token)
+    {
+        IEnumerable<Staff> result = StaffList;
+
+        if (!string.IsNullOrWhiteSpace(value))
+        {
+            result = StaffList.Where(x => x.StaffName.Contains(value, StringComparison.OrdinalIgnoreCase));
+        }
+
+        return Task.FromResult(result);
+    }
+    private Task OnStaffChanged(Staff? staff)
+    {
+        if (staff != null)
+        {
+            TCRVMs.FromWhom = staff.StaffName;
+
+        }
+
+        return Task.CompletedTask;
+    }
 }

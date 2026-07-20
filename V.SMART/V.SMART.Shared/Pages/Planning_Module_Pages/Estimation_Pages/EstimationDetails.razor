@@ -1,5 +1,5 @@
 ﻿@page "/estimationDetails/details/{EstiamateId:int}"
-@* @page "/EstimationDetails/{EstiamateId:int}" *@
+
 @using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPlanningService
 @using V.SMART.Shared.Services.ReportViewer
 @using V.SMART.Shared.ViewModels.PlanningViewModel.EstimationViewModel
@@ -48,7 +48,7 @@ else
                             <p><strong>Enquiry No:</strong> @(!string.IsNullOrEmpty(EstimateVM?.EnquiryNo) ? EstimateVM?.EnquiryNo : "N/A")</p>
                             <p><strong>Item Code/Part No.:</strong> @(!string.IsNullOrEmpty(EstimateVM?.ItemCode) ? EstimateVM.ItemCode : "N/A")</p>
                             <p><strong>Part Name:</strong> @(!string.IsNullOrEmpty(EstimateVM?.ItemName) ? EstimateVM.ItemName : "N/A")</p>
-                            
+
                         </div>
                     </div>
                 </div>
@@ -64,197 +64,205 @@ else
                             <p><strong>Type:</strong> @(EstimateVM?.TypeofWork)</p>
                             <p><strong>Quantity:</strong>  @(EstimateVM?.Qty)</p>
                             <p><strong>Kind Attention:</strong> @(!string.IsNullOrEmpty(EstimateVM?.ContactPerson) ? EstimateVM.ContactPerson : "N/A")</p>
-                            
+
                         </div>
                     </div>
                 </div>
             </div>
 
-			<div class="row g-3 mb-4">
-				<div class="col-md-6">
-					<div class="card border-1 shadow-sm rounded-3 h-100">
-						<div class="card-header fw-bold">
-							Indirect Heads (Cost)
-						</div>
-						<div class="card-body p-0">
-							<table class="table table-bordered table-sm mb-0 align-middle text-center">
-								<thead class="table-light">
-									<tr>
-										<th class="text-start">Other Heads Cost (O)</th>
-										<th>Percentage</th>
-										<th>Amount</th>
-										<th>Rs.</th>
-									</tr>
-								</thead>
-								<tbody>
-									<tr>
+            <div class="row g-3 mb-4">
+                <div class="col-md-6">
+                    <div class="card border-1 shadow-sm rounded-3 h-100">
+                        <div class="card-header fw-bold">
+                            Indirect Heads (Cost)
+                        </div>
+                        <div class="card-body p-0">
+                            <table class="table table-bordered table-sm mb-0 align-middle text-center">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th class="text-start">Other Heads Cost (O)</th>
+                                        <th>Percentage</th>
+                                        <th>Amount</th>
+                                        <th>Rs.</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
 
 
-										<td class="text-start">Over Head Cost:</td>
-										<td>@(EstimateVM?.Overp ?? 0)%</td>
-										<td>@(EstimateVM?.Over ?? 0)</td>
-										<td>Rs.</td>
-									</tr>
-									<tr>
-										<td class="text-start">Margin/Profit:</td>
-										<td>@(EstimateVM?.Marp ?? 0)%</td>
-										<td>@(EstimateVM?.Mar ?? 0)</td>
-										<td>Rs.</td>
+                                        <td class="text-start">Over Head Cost:</td>
+                                        <td>@(EstimateVM?.Overp ?? 0)%</td>
+                                        <td>@(EstimateVM?.Over ?? 0)</td>
+                                        <td>Rs.</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="text-start">Margin/Profit:</td>
+                                        <td>@(EstimateVM?.Marp ?? 0)%</td>
+                                        <td>@(EstimateVM?.Mar ?? 0)</td>
+                                        <td>Rs.</td>
 
 
-									</tr>
-									<tr>
-										<td class="text-start">Risk Factor:</td>
-										<td>@(EstimateVM?.Riskp ?? 0)%</td>
-										<td>@(EstimateVM?.Risk ?? 0)</td>
-										<td>Rs.</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="text-start">Risk Factor:</td>
+                                        <td>@(EstimateVM?.Riskp ?? 0)%</td>
+                                        <td>@(EstimateVM?.Risk ?? 0)</td>
+                                        <td>Rs.</td>
 
 
-									</tr>
-									<tr>
-										<td class="text-start">Packaging Cost:</td>
-										<td>@(EstimateVM?.Packingper ?? 0)%</td>
-										<td>@(EstimateVM?.Packing ?? 0)</td>
-										<td>Rs.</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="text-start">Packaging Cost:</td>
+                                        <td>@(EstimateVM?.Packingper ?? 0)%</td>
+                                        <td>@(EstimateVM?.Packing ?? 0)</td>
+                                        <td>Rs.</td>
 
 
-									</tr>
-									<tr>
-										<td class="text-start">Logistic Cost:</td>
-										<td>@(EstimateVM?.Logesticper ?? 0)%</td>
-										<td>@(EstimateVM?.Logestic ?? 0)</td>
-										<td>Rs.</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="text-start">Logistic Cost:</td>
+                                        <td>@(EstimateVM?.Logesticper ?? 0)%</td>
+                                        <td>@(EstimateVM?.Logestic ?? 0)</td>
+                                        <td>Rs.</td>
 
-									</tr>
-								</tbody>
-								<tfoot class="table-warning fw-bold">
-									<tr>
-										@* <td colspan="3" class="text-end">Total Cost (O)</td>
+                                    </tr>
+                                </tbody>
+                                <tfoot class="table-warning fw-bold">
+                                    <tr>
+                                        @* <td colspan="3" class="text-end">Total Cost (O)</td>
                                          <td>@EstimateVM.Totalcost</td> *@
-									</tr>
-								</tfoot>
-							</table>
-						</div>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
                         <br />
-                        <div class="row g-3 mb-4">
-                            <div class="col-md-6">
-                                <div class="card border-1 shadow-sm rounded-3 h-100">
+                        @* //New *@
+
+                        <div class="row mb-4">
+                            <div class="col-12">
+
+                                <div class="card border shadow-sm rounded-3 w-100 h-100">
                                     <div class="card-header fw-bold">
-                                        Square Material
+                                        Physical Properties
                                     </div>
+
                                     <div class="card-body p-0">
                                         <table class="table table-bordered table-sm mb-0 align-middle text-center">
-                                            <tbody>
-                                                <tr>
-                                                    <td class="text-start">Width (RM)</td>
-                                                    <td>@(EstimateVM.MtlSQR)</td>
-                                                </tr>
-                                                <tr>
-                                                    <td class="text-start">Thickness (RM)</td>
-                                                    <td>@(EstimateVM.FnsizeSQR)</td>
-                                                </tr>
-                                                <tr>
-                                                    <td class="text-start">Length (RM)</td>
-                                                    <td>@(EstimateVM.finsqrlen)</td>
-                                                </tr>
-                                                <tr>
-                                                    <td class="text-start">Thickness (FS)</td>
-                                                    <td>@(EstimateVM.RmthSQR)</td>
-                                                </tr>
-                                                <tr>
-                                                    <td class="text-start">Width (FS)</td>
-                                                    <td>@(EstimateVM.RmwdSQR)</td>
-                                                </tr>
 
-                                                <tr>
-                                                    <td class="text-start">Length (FS)</td>
-                                                    <td>@(EstimateVM.RmlenSQR)</td>
-                                                </tr>
-                                                <tr>
-                                                    <td class="text-start">Density (G/CM3)</td>
-                                                    <td>@(EstimateVM.DenSQR)</td>
-                                                </tr>
-                                                <tr>
-                                                    <td class="text-start">Weight (Kgs)</td>
-                                                    <td>@(EstimateVM.RmkgSQR)</td>
-                                                </tr>
-                                                <tr>
-                                                    <td class="text-start">RM Price per Kgs.(Rs.)</td>
-                                                    <td>@(EstimateVM.RmrateSQR)</td>
-                                                </tr>
-                                                <tr>
-                                                    <td class="text-start">RM Cost (Rs.)</td>
-                                                    <td>@(EstimateVM.RmcostSQR)</td>
-                                                </tr>
-                                            </tbody>
-                                            
-                                         </table>
-                                        
-                                        
+                                            @if (!string.IsNullOrWhiteSpace(EstimateVM.Shape))
+                                            {
+                                                <tbody>
+                                                    @if (CommonShapes.Contains(EstimateVM.Shape))
+                                                    {
+                                                        <tr>
+                                                            <td class="text-start">Shape</td>
+                                                            <td>@EstimateVM.Shape</td>
+                                                        </tr>
+
+                                                        <tr>
+                                                            <td class="text-start">Density</td>
+                                                            <td>@EstimateVM.Density</td>
+                                                        </tr>
+
+                                                        <tr>
+                                                            <td class="text-start">Length</td>
+                                                            <td>@EstimateVM.Length</td>
+                                                        </tr>
+                                                    }
+
+                                                    @if (new[] { "Rectangle Plate", "Square Plate", "Square Tube", "Rectangle Tube", "U or C Channel", "I or H Channel", "L Angle", "Sheet" }.Contains(EstimateVM.Shape))
+                                                    {
+                                                        <tr>
+                                                            <td class="text-start">Width</td>
+                                                            <td>@EstimateVM.Width</td>
+                                                        </tr>
+                                                    }
+
+                                                    @if (new[] { "Rectangle Plate", "U or C Channel", "I or H Channel", "L Angle", "Sheet" }.Contains(EstimateVM.Shape))
+                                                    {
+                                                        <tr>
+                                                            <td class="text-start">Thickness</td>
+                                                            <td>@EstimateVM.Thickness</td>
+                                                        </tr>
+                                                    }
+
+                                                    @if (new[] { "Round Tube", "Square Tube", "U or C Channel", "I or H Channel", "L Angle", "Rectangle Tube" }.Contains(EstimateVM.Shape))
+                                                    {
+                                                        <tr>
+                                                            <td class="text-start">Wall Thickness</td>
+                                                            <td>@EstimateVM.WallThickness</td>
+                                                        </tr>
+                                                    }
+
+                                                    @if (new[] { "Round Tube", "Hexagonal Plate", "Round", "Octagonal", "Ring" }.Contains(EstimateVM.Shape))
+                                                    {
+                                                        <tr>
+                                                            <td class="text-start">Outer Dia</td>
+                                                            <td>@EstimateVM.OuterDia</td>
+                                                        </tr>
+                                                    }
+
+                                                    @if (EstimateVM.Shape == "Ring")
+                                                    {
+                                                        <tr>
+                                                            <td class="text-start">Inner Dia</td>
+                                                            <td>@EstimateVM.InnerDia</td>
+                                                        </tr>
+                                                    }
+
+                                                    @if (EstimateVM.Shape == "Rectangle Tube")
+                                                    {
+                                                        <tr>
+                                                            <td class="text-start">Height</td>
+                                                            <td>@EstimateVM.Height</td>
+                                                        </tr>
+                                                    }
+
+                                                    @if (CommonShapes.Contains(EstimateVM.Shape))
+                                                    {
+                                                        <tr>
+                                                            <td class="text-start">Weight</td>
+                                                            <td>@EstimateVM.Weight</td>
+                                                        </tr>
+                                                    }
+
+                                                    <tr>
+                                                        <td class="text-start">RM Price</td>
+                                                        <td>@EstimateVM.RmPrice</td>
+                                                    </tr>
+
+                                                    <tr>
+                                                        <td class="text-start">RM Total Amount</td>
+                                                        <td>@EstimateVM.RmTotAmount</td>
+                                                    </tr>
+
+                                                    <tr>
+                                                        <td class="text-start">Casting Weight</td>
+                                                        <td>@EstimateVM.Castwt</td>
+                                                    </tr>
+
+                                                    <tr>
+                                                        <td class="text-start">Casting Amount</td>
+                                                        <td>@EstimateVM.CastAmt</td>
+                                                    </tr>
+
+                                                </tbody>
+                                            }
+
+                                        </table>
                                     </div>
                                 </div>
-                            </div>
-                            <div class="col-md-6">
-                                <div class="card border-1 shadow-sm rounded-3 h-100">
-                                    <div class="card-header fw-bold">
-                                        Round Material
-                                    </div>
-                                    <div class="card-body p-0">
-                                         <table class="table table-bordered table-sm mb-0 align-middle text-center">
-                                            <tbody>
-                                                <tr>
-                                                    <td class="text-start">Dia (RM)</td>
-                                                    <td>@(EstimateVM.MtlRND)</td>
-                                                </tr>
-                                                <tr>
-                                                    <td class="text-start">Length (RM)</td>
-                                                    <td>@(EstimateVM.FnsizeRND)</td>
-                                                </tr>
-                                                <tr>
-                                                    <td class="text-start">Dia (FS)</td>
-                                                    <td>@(EstimateVM.RmdiaRND)</td>
-                                                </tr>
-                                                <tr>
-                                                    <td class="text-start">Length (FS)</td>
-                                                    <td>@(EstimateVM.RmlenRND)</td>
-                                                </tr>
-                                                <tr>
-                                                    <td class="text-start">Density (G/CM3)</td>
-                                                    <td>@(EstimateVM.DensityRND)</td>
-                                                </tr>
-                                                <tr>
-                                                    <td class="text-start">Weight (Kgs)</td>
-                                                    <td>@(EstimateVM.RmkgRND)</td>
-                                                </tr>
-                                                <tr>
-                                                    <td class="text-start">RM Price per Kgs.(Rs.)</td>
-                                                    <td>@(EstimateVM.RmrateRND)</td>
-                                                </tr>
-                                                <tr>
-                                                    <td class="text-start">RM Cost (Rs.)</td>
-                                                    <td>@(EstimateVM.RmcostRND)</td>
-                                                </tr>
-                                                <br />
-                                                @* <div class="card-header fw-bold">
-                                                    Casting Material
-                                                    <div class="card-body p-0">
-                                                    </div>
-                                                </div> *@
-                                                <tr>
-                                                    <td class="text-start">Casting Weight (Kgs)</td>
-                                                    <td>@(EstimateVM.Castwt)</td>
-                                                </tr>
-                                                <tr>
-                                                    <td class="text-start">Casting Price (Rs.)</td>
-                                                    <td>@(EstimateVM.CastAmt)</td>
-                                                </tr>
-                                            </tbody>
-                                         </table>
-                                    </div>
-                                </div>
+
                             </div>
                         </div>
+
+
+                        <!-- Old Design -->
+
+                        
 					</div>
+
+                   
 					
 
 				</div>
@@ -358,7 +366,7 @@ else
 
 @code {
     protected override string ScreenName => "Estimation";
-    // public int EstimateId { get; set; }
+    
     [Parameter]
     public int EstiamateId { get; set; }
 
@@ -369,7 +377,7 @@ else
     private bool isProcessing { get; set; } = true;
 
     private EstimateVM EstimateVM { get; set; } = new();
-    // private string? pdfBase64;
+    
     private string? pdfBase64 { get; set; } = string.Empty;
 
     protected override async Task OnInitializedAsync()
@@ -408,9 +416,16 @@ else
 
         foreach (var sub in EstimateVM.EstimateSubVM)
 		{
-				sub.Amount = sub.Hrs * sub.HrlyRate;
+				sub.Amount = (sub.Hrs/60) * sub.HrlyRate;
 		}
     }
+    //15-07-2026
+    private static readonly string[] CommonShapes = new[]
+    {
+                "Rectangle Plate", "Square Plate", "Round Tube", "Square Tube", "U or C Channel",
+                "L Angle", "Hexagonal Plate", "Round", "Sheet", "Octagonal", "Rectangle Tube",
+                "Ring", "I or H Channel"
+    };
     private async Task GenerateAndOpenPdf()
     {
         try

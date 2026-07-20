@@ -2445,6 +2445,9 @@ else
                     ? Convert.ToDecimal(item["QtyPerUnit"])
                     : 0;
 
+                decimal stockQty = item.GetValueOrDefault("StockQty") != null
+                  ? Convert.ToDecimal(item["StockQty"])
+                  : 0;
                 // =====================================================
                 // IN ITEM
                 // =====================================================
@@ -2465,6 +2468,8 @@ else
                     // Apply QtyPerUnit
                     decimal finalQtyIn = qtyPerUnit > 0 ? qtyIn * qtyPerUnit : qtyIn;
 
+                    decimal InQty = Math.Min(finalQtyIn, stockQty);
+
                     ProductionIssueCompVMs.ProductionIssueCompSubVMs.Add(
                         new ProductionIssueCompSubVM
                         {
@@ -2481,8 +2486,8 @@ else
                             ItemName = item.GetValueOrDefault("ItemNameIn")?.ToString() ?? "",
                             MeasureUnit = item.GetValueOrDefault("MeasureUnitIn")?.ToString() ?? "",
 
-                            Qty = finalQtyIn,
-                            BalQty = finalQtyIn,
+                            Qty = InQty,
+                            BalQty = InQty,
                             QtyPerUnit = qtyPerUnit,
 
                             ProcessId = item.GetValueOrDefault("ProcessId") != null
@@ -2532,15 +2537,14 @@ else
                         ? Convert.ToDecimal(item["QtyOut"])
                         : 0;
 
-                    decimal stockQty = item.GetValueOrDefault("StockQty") != null
-                        ? Convert.ToDecimal(item["StockQty"])
-                        : 0;
+                    decimal stockQty1 = item.GetValueOrDefault("StockQty") != null
+                                   ? Convert.ToDecimal(item["StockQty"])
+                                   : 0;
 
                     // Apply QtyPerUnit
                     decimal calculatedQtyOut = qtyPerUnit > 0 ? qtyOut * qtyPerUnit : qtyOut;
 
-                    decimal issueQty = Math.Min(calculatedQtyOut, stockQty);
-
+                    decimal issueQty = Math.Min(calculatedQtyOut, stockQty1);
                     // UNIT PRICE FROM BULK METHOD
                     decimal unitPrice = unitPriceDict.TryGetValue(itemIdOut, out var price)
                         ? price

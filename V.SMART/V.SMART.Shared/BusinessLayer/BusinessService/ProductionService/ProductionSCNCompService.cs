@@ -20,6 +20,7 @@ using System.Text;
 using System.Threading.Tasks;
 using V.SMART.Shared.ViewModels.ReportViewModel.ProdCompStatusVM;
 using V.SMART.Shared.Data.AccountsModule;
+using V.SMART.Shared.Data.Master.HumanResourceMaster_Module.V.SMART.Shared.Data.Master.HumanResourceMaster_Module;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
 {
@@ -31,14 +32,14 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
         private readonly IStockManagerService _stockManagerService;
         private readonly ILoggingService _logs;
         private readonly IMapper _mapper;
-
+        private readonly IProductionLogService _ProductionLogService;
         public ProductionSCNCompService(
             IUnitOfWork unitOfWork,
             ICommonService commonService,
             CurrentUserService userService,
             IStockManagerService stockManagerService,
             ILoggingService logs,
-            IMapper mapper)
+            IMapper mapper, IProductionLogService productionLogService)
         {
             _unitOfWork = unitOfWork;
             _commonService = commonService;
@@ -46,6 +47,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
             _stockManagerService = stockManagerService;
             _logs = logs;
             _mapper = mapper;
+            _ProductionLogService = productionLogService;
         }
 
         public async Task<ItemVM?> GetItemByItemIdAsync(int? itemId)
@@ -593,9 +595,32 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                             {
                                 await _stockManagerService.IssueOrUpdateStockAsync(sub.ItemId, entity.IssueStoreId.Value, sub.RewQty,
                                 sub.UnitPrice, null, screenCode, sub.SCNSubId, entity.SCNNo, entity.SCNDate, sub.RcSubId, allowMultipleIssue: true);
+                                if (sub.RcSubId.GetValueOrDefault() > 0)
+                                {
 
-                                await _stockManagerService.AddOrUpdateStockAsync(sub.ItemId, 7, sub.RewQty,
-                                    sub.UnitPrice, null, screenCode, sub.SCNSubId, entity.SCNNo, entity.SCNDate, $"RewReason: {sub.RewReason}", sub.RcSubId, allowMultipleAdd: true);
+                                    var RcsubDetails = await _unitOfWork.RouteCardSubs.GetQueryable()
+                                       .FirstOrDefaultAsync(x =>
+                                           x.RCSubId == sub.RcSubId &&
+                                           x.ItemIdIn == sub.ItemId
+                                       );
+
+                                    var sourceRcSubIds = await _ProductionLogService.GetIssueSourceRCSubIdsAsync(RcsubDetails.RCId, RcsubDetails.SeqNo.Value, RcsubDetails.RCSubId);
+
+                                    foreach (var subs in sourceRcSubIds)
+                                    {
+                                        await _stockManagerService.AddOrUpdateStockAsync(sub.ItemId, 7, sub.RewQty,
+                                        sub.UnitPrice, null, screenCode, sub.SCNSubId, entity.SCNNo, entity.SCNDate, $"RewReason: {sub.RewReason}", subs, allowMultipleAdd: true);
+                                    }
+                                }
+                                else
+                                {
+                                    await _stockManagerService.AddOrUpdateStockAsync(sub.ItemId, 7, sub.RewQty,
+                                       sub.UnitPrice, null, screenCode, sub.SCNSubId, entity.SCNNo, entity.SCNDate, $"RewReason: {sub.RewReason}", sub.RcSubId, allowMultipleAdd: true);
+
+                                }
+
+                                //await _stockManagerService.AddOrUpdateStockAsync(sub.ItemId, 7, sub.RewQty,
+                                //    sub.UnitPrice, null, screenCode, sub.SCNSubId, entity.SCNNo, entity.SCNDate, $"RewReason: {sub.RewReason}", sub.RcSubId, allowMultipleAdd: true);
                             }
 
                         }
@@ -656,10 +681,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
         }
 
 
+
         public async Task SyncRCSubProcessQtyAsync(int? rcSubId,
-                    decimal oldAccQty, decimal oldRejQty, decimal oldRewQty,
-                    decimal newAccQty, decimal newRejQty, decimal newRewQty,
-                    string context)
+                       decimal oldAccQty, decimal oldRejQty, decimal oldRewQty,
+                       decimal newAccQty, decimal newRejQty, decimal newRewQty,
+                       string context)
         {
             try
             {
@@ -672,20 +698,51 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                     .FirstOrDefaultAsync(x => x.RCSubId == rcSubId.Value)
                     ?? throw new InvalidOperationException("Route Card Process not found");
 
-                var oldTotal = oldAccQty + oldRejQty + oldRewQty;
+                var oldTotal = oldAccQty + oldRejQty;
 
                 if (oldTotal > 0)
                 {
-                    routeCardProcess.WipQty += oldTotal;
+                    routeCardProcess.WipQty += oldTotal + oldRewQty;
 
                     routeCardProcess.AccQty -= oldAccQty;
                     routeCardProcess.RejQty -= oldRejQty;
                     routeCardProcess.RewQty -= oldRewQty;
+                    routeCardProcess.BalQty -= oldRewQty;
 
                     routeCardProcess.NextProcessQty -= oldAccQty;
+
+
+                    if (oldRejQty > 0)
+                    {
+
+                        var current = await _unitOfWork.RouteCardSubs.GetQueryable()
+                           .FirstOrDefaultAsync(x => x.RCSubId == rcSubId.Value);
+
+                        // Current process + all next processes
+                        var routeSubs = await _unitOfWork.RouteCardSubs.GetQueryable()
+                            .Where(x =>
+                                x.RCId == current.RCId &&
+                                x.ItemIdIn == routeCardProcess.ItemIdIn &&
+                                !x.IsProcessSkip &&
+                                x.SlNo >= current.SlNo)
+                            .OrderBy(x => x.SlNo)
+                            .ToListAsync();
+
+                        foreach (var sub in routeSubs)
+                        {
+                            if (sub.RCSubId == current.RCSubId)
+                                continue;
+
+                            sub.BalQty += oldRejQty;
+
+                            await _unitOfWork.RouteCardSubs.UpdateAsync(sub);
+
+                        }
+                    }
+
                 }
 
-                var newTotal = newAccQty + newRejQty + newRewQty;
+                var newTotal = newAccQty + newRejQty;
 
                 if (newTotal > 0)
                 {
@@ -693,14 +750,25 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                         throw new InvalidOperationException(
                             $"{context}: Process qty cannot exceed available WIP.");
 
-                    routeCardProcess.WipQty -= newTotal;
+                    routeCardProcess.WipQty -= newTotal + newRewQty;
 
                     routeCardProcess.AccQty += newAccQty;
                     routeCardProcess.RejQty += newRejQty;
                     routeCardProcess.RewQty += newRewQty;
 
                     routeCardProcess.NextProcessQty += newAccQty;
+                    routeCardProcess.BalQty += newRewQty;
+
+                    if (newRejQty > 0)
+                    {
+                        await _ProductionLogService.UpdateRouteCardSubRejQtyAsync(routeCardProcess.ItemIdIn.GetValueOrDefault(), routeCardProcess.ProcessId, newRejQty, routeCardProcess.RCSubId);
+                    }
+
+
                 }
+
+
+
 
                 routeCardProcess.ProcessStatus = await GetProcessStatusAsync(routeCardProcess);
 
@@ -714,9 +782,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                     if (rc != null)
                     {
                         bool isProcessCompleted =
-                            routeCardProcess.IsFinalProcess &&
-                            routeCardProcess.TotalQty ==
-                            (routeCardProcess.AccQty + routeCardProcess.RejQty + routeCardProcess.RewQty) &&
+                            routeCardProcess.IsFinalProcess && routeCardProcess.ProcessStatus == 3
+
+                           &&
                             routeCardProcess.BalQty == 0;
 
                         rc.RcStatus = isProcessCompleted ? (byte)2 : (byte)1; // 2 completed  // 1 inProgress
@@ -754,23 +822,46 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                 decimal rewQty = routeCardProcess.RewQty;
 
                 decimal issuedQty = routeCardProcess.IssuedQty;
-                decimal wipQty = routeCardProcess.WipQty;
+                decimal WipQty = routeCardProcess.WipQty;
 
-                decimal usedQty = accQty + rejQty + rewQty;
+                //  decimal usedQty = accQty + rejQty + rewQty;
+                decimal usedQty = accQty + rejQty;
+                decimal compareQty = 0;
 
-                decimal compareQty = routeCardProcess.RouteCard.RcQty;
+                // =========================
+                // DETERMINE COMPARISON QTY
+                // =========================
+                if (routeCardProcess.SeqNo == 1)
+                {
+                    compareQty = routeCardProcess.RouteCard.RcQty;
+                }
+                else
+                {
+                    int? prevSeqNo = await _ProductionLogService.GetEffectivePreviousSeqNoAsync(routeCardProcess.RCId, routeCardProcess.SeqNo.Value);
 
-                // Completed
-                if (usedQty == compareQty && compareQty > 0 && balQty == 0)
-                    return 3;
+                    if (prevSeqNo == null)
+                        return 0;
 
-                // Partially Completed
-                if ((rejQty > 0 || rewQty > 0) && balQty > 0)
-                    return 2;
+                    compareQty = await _ProductionLogService.GetPrevSeqMinNextQtyAsync(routeCardProcess.RCId, prevSeqNo.Value);
+                }
+
+                // =========================
+                // STATUS DECISION
+                // =========================
 
                 // In Progress
                 if ((usedQty > 0 || issuedQty > 0) && balQty > 0)
                     return 1;
+
+                // Partially Completed
+                if ((rejQty > 0 || rewQty > 0) && balQty > 0)
+                    return 0;
+
+                // Completed
+                if (usedQty == compareQty && compareQty > 0 && balQty == 0 && issuedQty == 0 && WipQty == 0)
+                    return 3;
+
+
 
                 // Not Started
                 return 0;
@@ -790,6 +881,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                 throw new InvalidOperationException("Failed to calculate process status. Please try again.", ex);
             }
         }
+
 
         private async Task HandleChildUpdatesAsync(ProductionSCNComp existingProdScn, List<ProductionSCNCompSubVM> incomingSubVMs, int screenCode, StringBuilder changes)
         {
@@ -855,9 +947,31 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                         {
                             await _stockManagerService.IssueOrUpdateStockAsync(newSub.ItemId, existingProdScn.IssueStoreId.Value, newSub.RewQty, newSub.UnitPrice, null,
                                 screenCode, newSub.SCNSubId, existingProdScn.SCNNo, existingProdScn.SCNDate, newSub.RcSubId, allowMultipleIssue: true);
+                            
+                            if (newSub.RcSubId.GetValueOrDefault() > 0)
+                            {
+                                var RcsubDetails = await _unitOfWork.RouteCardSubs.GetQueryable()
+                                     .FirstOrDefaultAsync(x =>
+                                         x.RCSubId == newSub.RcSubId &&
+                                         x.ItemIdIn == newSub.ItemId
+                                     );
 
-                            await _stockManagerService.AddOrUpdateStockAsync(newSub.ItemId, 7, newSub.RewQty,
-                                newSub.UnitPrice, null, screenCode, newSub.SCNSubId, existingProdScn.SCNNo, existingProdScn.SCNDate, $"RewReason: {newSub.RewReason}", newSub.RcSubId, allowMultipleAdd: true);
+                                var sourceRcSubIds = await _ProductionLogService.GetIssueSourceRCSubIdsAsync(RcsubDetails.RCId, RcsubDetails.SeqNo.Value, RcsubDetails.RCSubId);
+
+                                foreach (var subs in sourceRcSubIds)
+                                {
+                                    await _stockManagerService.AddOrUpdateStockAsync(newSub.ItemId, 7, newSub.RewQty,
+                                    newSub.UnitPrice, null, screenCode, newSub.SCNSubId, existingProdScn.SCNNo, existingProdScn.SCNDate, $"RewReason: {newSub.RewReason}", subs, allowMultipleAdd: true);
+                                }
+                            }
+                            else
+                            {
+                                await _stockManagerService.AddOrUpdateStockAsync(newSub.ItemId, 7, newSub.RewQty,
+                                   newSub.UnitPrice, null, screenCode, newSub.SCNSubId, existingProdScn.SCNNo, existingProdScn.SCNDate, $"RewReason: {newSub.RewReason}", subVM.RcSubId, allowMultipleAdd: true);
+                            }
+
+                            //await _stockManagerService.AddOrUpdateStockAsync(newSub.ItemId, 7, newSub.RewQty,
+                            //    newSub.UnitPrice, null, screenCode, newSub.SCNSubId, existingProdScn.SCNNo, existingProdScn.SCNDate, $"RewReason: {newSub.RewReason}", newSub.RcSubId, allowMultipleAdd: true);
                         }
 
                         if (newSub.RcSubId.GetValueOrDefault() > 0)
@@ -907,8 +1021,27 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                                     subVM.UnitPrice.GetValueOrDefault(), null,
                                     screenCode, subVM.SCNSubId, existingProdScn.SCNNo, existingProdScn.SCNDate, subVM.RcSubId, allowMultipleIssue: true);
 
-                                await _stockManagerService.AddOrUpdateStockAsync(subVM.ItemId.Value, 7, subVM.RewQty.GetValueOrDefault(),
-                                    subVM.UnitPrice.GetValueOrDefault(), null, screenCode, subVM.SCNSubId, existingProdScn.SCNNo, existingProdScn.SCNDate, $"RewReason: {subVM.RewReason}", subVM.RcSubId, allowMultipleAdd: true);
+                                if (subVM.RcSubId.GetValueOrDefault() > 0)
+                                {
+                                    var RcsubDetails = await _unitOfWork.RouteCardSubs.GetQueryable()
+                                   .FirstOrDefaultAsync(x =>
+                                       x.RCSubId == subVM.RcSubId &&
+                                       x.ItemIdIn == subVM.ItemId
+                                   );
+
+                                    var sourceRcSubIds = await _ProductionLogService.GetIssueSourceRCSubIdsAsync(RcsubDetails.RCId, RcsubDetails.SeqNo.Value, RcsubDetails.RCSubId);
+
+                                    foreach (var subs in sourceRcSubIds)
+                                    {
+                                        await _stockManagerService.AddOrUpdateStockAsync(subVM.ItemId.Value, 7, subVM.RewQty.GetValueOrDefault(),
+                                        subVM.UnitPrice.GetValueOrDefault(), null, screenCode, subVM.SCNSubId, existingProdScn.SCNNo, existingProdScn.SCNDate, $"RewReason: {subVM.RewReason}", subs, allowMultipleAdd: true);
+                                    }
+                                }
+                                else
+                                {
+                                    await _stockManagerService.AddOrUpdateStockAsync(subVM.ItemId.Value, 7, subVM.RewQty.GetValueOrDefault(),
+                                       subVM.UnitPrice.GetValueOrDefault(), null, screenCode, subVM.SCNSubId, existingProdScn.SCNNo, existingProdScn.SCNDate, $"RewReason: {subVM.RewReason}", subVM.RcSubId, allowMultipleAdd: true);
+                                }
                             }
 
                             if (subVM.RcSubId.GetValueOrDefault() > 0)
@@ -1297,6 +1430,25 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                 throw new InvalidOperationException("Failed to adjust Route Card balance. Please contact support.");
             }
         }
-        
+
+        public async Task<bool> IsProductionLogAsync()
+        {
+            try
+            {
+                return await _unitOfWork.ScreenManagements.AnyAsync(i =>
+                               i.ScreenName == "Production Return Component" &&
+                               i.Display == "Production Log Configuration" &&
+                               i.Required);
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Error checking Production Log configuration");
+                throw new InvalidOperationException("Failed to check Production Log configuration. Please try again.", ex);
+            }
+        }
+
+        public async Task<List<Staff>> GetAllStaffAsync()
+              => await _commonService.GetAllStaffAsync();
+
     }
 }

@@ -60,5 +60,16 @@ namespace V.SMART.Shared.Repository.MasterRepository.AdminRepository
         }
 
 
+        public async Task<UserVM?> GetUserTrialAsync(int userId)
+        {
+            return await _db.Users
+             .Where(x => x.UserId == userId)
+             .Select(x => new UserVM
+             {
+                 TrialDays = x.TrialDays,
+                 ExpiryDate = x.ExpiryDate
+             }).SingleOrDefaultAsync();
+        }
+
     }
 }

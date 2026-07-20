@@ -1,14 +1,15 @@
-﻿using V.SMART.Shared.Data.Master.Company_Module;
-using V.SMART.Shared.Data.Master.Inventory;
-using V.SMART.Shared.ViewModels;
-using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
-using V.SMART.Shared.ViewModels.OutSourcingViewModel.SubContractViewModel;
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.Data.Master.Company_Module;
+using V.SMART.Shared.Data.Master.Inventory;
 using V.SMART.Shared.Data.OutSourcing.SubContractSCN;
+using V.SMART.Shared.ViewModels;
+using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
+using V.SMART.Shared.ViewModels.OutSourcingViewModel.SubContractViewModel;
+using V.SMART.Shared.ViewModels.ReportViewModel.OutSourcingRptVM;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.ISubContractSCNService
 {
@@ -69,5 +70,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<List<RejectionMasterVM>> GetAllRejectionReasonAsync();
 
         Task<decimal> GetStockQtyFromStockManager(int ItemId, int StoreId);
+
+
+        Task<List<SubContractSCNPendingVM>> GetSubContractScnPendingList(string status);//Shankar
+
+        Task<bool> IsDocumentUploaded(int invId);
     }
 }

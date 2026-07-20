@@ -317,7 +317,7 @@
 </style>
 
 <MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="1200px" OnClose="CloseModal">
-    <CorrespondenceListByReference refType="Labour-Invoice" refId="@AttachItemSelected.InvId"
+    <CorrespondenceListByReference refType="@reftypename" refId="@AttachItemSelected.InvId"
                                    refName="@invoiceNo" docType="Correspondence" isModelVisible="true" />
 </MasterModal>
 
@@ -435,7 +435,7 @@ else
 
                 </div>
 
-                <div class="table-wrapper">
+                    <div class="table-wrapper" style="max-height:600px; overflow-y:auto;">
 
                     <table>
 
@@ -567,6 +567,22 @@ else
 
     public List<PendingBillVM> AllData { get; set; } = new();
     string invoiceNo = string.Empty;
+    private string reftypename
+    {
+        get
+        {
+            return SelectedBillType switch
+            {
+                "Sales" => "Sales-Invoice",
+                "Purchase" => "Purchase Invoice",
+                "Subcontract" => "Sub-Contract Invoice",
+                "Labour" => "Labour-Invoice",
+                "Service Bill In" => "ServiceBill-In",
+                "Service Bill Out" => "ServiceBill-Out",
+                _ => string.Empty,
+            };
+        }
+    }
 
     protected override async Task OnInitializedAsync()
     {
@@ -638,7 +654,7 @@ else
                 {
                     if (item.InvNo != null)
                     {
-                        attachmentCounts[item.InvId] = await pendingBillsService.GetCorrespondenceAttachmentsCountAsync(item.InvId, "Labour-Invoice");
+                        attachmentCounts[item.InvId] = await pendingBillsService.GetCorrespondenceAttachmentsCountAsync(item.InvId, reftypename);
                     }
                 }
             }

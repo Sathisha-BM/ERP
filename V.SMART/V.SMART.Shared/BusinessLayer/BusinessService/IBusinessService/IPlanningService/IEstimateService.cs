@@ -8,6 +8,7 @@ using V.SMART.Shared.ViewModels;
 using V.SMART.Shared.ViewModels.MasterViewModel.AccountsViewModel;
 using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
 using V.SMART.Shared.ViewModels.PlanningViewModel.EstimationViewModel;
+using V.SMART.Shared.Data.Master.Inventory;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPlanningService
 {
@@ -20,7 +21,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPlannin
         Task<IEnumerable<CustomerVM>> SearchCustomersAsync(string searchText);
         Task<ItemVM?> GetItemByItemIdAsync(int? itemId);
         Task<List<EstimateSubVM>> GetItemProcessList(int itemId, int estimateId);//ItemProcess
-        //Task<List<EstimateSubVM>> GetItemProcessList(int itemId); //ItemDetails
+        ///Task<List<Process>> GetItemProcessList(int itemId, int estimateId);//ItemProcess
+        Task<List<Process>> GetAllProcessAsync();
         Task<List<ItemVM>> GetAllActiveItemsAsync();//All Items
         Task<IEnumerable<ItemVM>> SearchItemsAsync(string searchText); //3 Letters Item Search
         Task<EstimateVM> Calculate(EstimateVM vm);
@@ -37,5 +39,12 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPlannin
         Task<int> GetEnqSubId(int enquiryId, int itemId);
 
         Task<string?> GetEnquiryNo(int enquirySubId);
+
+        //Task<ItemDetails?> GetItemDetails(int itemId); //ItemDetails
+        Task<List<EstimateVM>> GetItemDetails(int itemId); //ItemDetails
+
+        Task<decimal> ProcessRate(int SelectedProcessId);
+        Task<bool> IsProcessFlowExists(int itemId);
+
     }
 }

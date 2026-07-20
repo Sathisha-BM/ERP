@@ -26,6 +26,7 @@ namespace V.SMART.Shared.Data.Planning.Estimaton
         public decimal? HrlyRate { get; set; } //Hourly Rate
         public decimal? Hrs { get; set; } //Hours
 
+        public decimal? Amount { get; set; }   //Amount
         public int? RefEnqSubId { get; set; }
 
         [ForeignKey(nameof(RefEnqSubId))]

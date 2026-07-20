@@ -614,7 +614,11 @@ else
             }
 
             screenCode = await productionAssySCNService.GetScreenCodeByScreenNameAsync(ScreenName);
-            IssueStores = await productionAssySCNService.GetAllIssueStoresAsync();
+
+            //////////////////vs//////////////////vs
+            //IssueStores = await productionAssySCNService.GetAllIssueStoresAsync();
+            ////////////////////////////////////////////////
+            
             AddStores = await productionAssySCNService.GetAllAddStoresAsync();
             prodReturnPendingCount= await productionAssySCNService.GetReturnPendingCountAsync();
 
@@ -668,6 +672,29 @@ else
                                 ProductionSCNAssyVMs.ProductionSCNAssySubVMs
                                     .Select(s => s.SCNSubId)
                                     .ToList());
+
+            //////////////////vs
+            var MapStoreForProdIssue = await productionAssySCNService.GetMappedStoreForFormAsync("PMReturnAssyForm");
+            if (MapStoreForProdIssue.StoreId > 0)
+            {
+                //////////////////vs//////////////////vs
+                IssueStores.Clear();
+
+                IssueStores.Add(new Store
+                {
+                    StoreId = MapStoreForProdIssue.StoreId,
+                    StoreName = MapStoreForProdIssue.StoreName
+                });
+                ///////////////////////////////////////////
+                ProductionSCNAssyVMs.IssueStoreId = MapStoreForProdIssue.StoreId;
+                ProductionSCNAssyVMs.IssueStoreName = MapStoreForProdIssue.StoreName;
+            }
+            else
+            {
+                ProductionSCNAssyVMs.IssueStoreId = null;
+                ProductionSCNAssyVMs.IssueStoreName = null;
+            }
+            /////////////////////////////////////////
         }
         catch (Exception ex)
         {
@@ -688,6 +715,15 @@ else
             var MapStoreForProdIssue = await productionAssySCNService.GetMappedStoreForFormAsync("PMReturnAssyForm");
             if (MapStoreForProdIssue.StoreId > 0)
             {
+                //////////////////vs//////////////////vs
+                IssueStores.Clear();
+
+                IssueStores.Add(new Store
+                {
+                    StoreId = MapStoreForProdIssue.StoreId,
+                    StoreName = MapStoreForProdIssue.StoreName
+                });
+                ///////////////////////////////////////////
                 ProductionSCNAssyVMs.IssueStoreId = MapStoreForProdIssue.StoreId;
                 ProductionSCNAssyVMs.IssueStoreName = MapStoreForProdIssue.StoreName;
             }

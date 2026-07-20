@@ -16,6 +16,8 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using V.SMART.Shared.ViewModels.ReportViewModel.ToolCribIssueStatusViewModel;
+using V.SMART.Shared.ViewModels.MasterViewModel.HumanResourceViewModel;
+using V.SMART.Shared.Data.Master.HumanResourceMaster_Module.V.SMART.Shared.Data.Master.HumanResourceMaster_Module;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.InventoryService
 {
@@ -53,6 +55,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InventoryService
             => _commonService.GetCorrespondenceAttachmentsCountAsync(refId, refType);
         public async Task<Companydetails?> GetCompanyDetailsAsync()
             => await _commonService.GetCompanyDetailsAsync();
+        public async Task<List<Staff>> GetAllStaffAsync()
+            => await _commonService.GetAllStaffAsync();
 
         public async Task<(int StoreId, string StoreName)> GetMappedStoreForFormAsync(string formName)
            => await _commonService.GetMappedStoreForFormAsync(formName);

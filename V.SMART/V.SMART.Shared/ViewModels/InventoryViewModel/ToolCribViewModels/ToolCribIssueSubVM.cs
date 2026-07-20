@@ -39,8 +39,8 @@ namespace V.SMART.Shared.ViewModels.InventoryViewModel.ToolCribViewModels
         public decimal? StockQty { get; set; }
 
 
-        [Required(ErrorMessage = "Please Enter the Price")]
-        [Range(0.0001, double.MaxValue, ErrorMessage = "Price must be greater than 0.")]
+        //[Required(ErrorMessage = "Please Enter the Price")]
+        //[Range(0.0001, double.MaxValue, ErrorMessage = "Price must be greater than 0.")]
         public decimal? UnitPrice { get; set; }
 
 

@@ -99,5 +99,13 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
         Task<bool> HasRejectReworkPoByPoSubidAsync(int PosubId);
 
         Task<List<CreditNoteListVM>> GetCreditNoteListAsync(string status);
+
+
+        //CreditNote Cancel Operation
+        Task ValidateCreditNoteBalanceBeforeRevertAsync(CreditNoteSub sub);
+        Task<List<CreditNoteSub>> GetCreditSubDetailsByCrIdAsync(int CrId);
+
+        Task UpdatedCancelStatusAndAddOrRevertQty(CreditNoteVM ceditNoteVM, int screenCode);
+
     }
 }

@@ -3,6 +3,7 @@
 @inherits BaseUserRightsComponent
 
 @using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesService
+@using V.SMART.Shared.Repository.IRepository.IMasterRepository.IAdmins
 @using V.SMART.Shared.Services.ReportViewer
 @using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel
 @using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.QuotationVM
@@ -11,6 +12,7 @@
 @inject ILoggingService LoggingService
 @inject NavigationManager _navigationManager
 @inject ReportService reportService
+@inject IUserAuthorityRepository userAuthority
 
 @if (isProcessing)
 {
@@ -366,10 +368,19 @@ else
                     <a href="@($"/MfgQuote/update/{QuoteId}")" class="btn btn-outline-primary">
                         <i class="bi bi-pencil-square"></i> Modify
                     </a>
-
-                    <button class="btn btn-outline-success" @onclick="GenerateAndOpenPdf">
-                        <i class="bi bi-printer"></i> Print
-                    </button>
+                    @if (!Autharization || (Autharization && MfgQuoteVMs.IsAuthorized))
+                    {
+                        <button class="btn btn-outline-success" @onclick="GenerateAndOpenPdf">
+                            <i class="bi bi-printer"></i> Print
+                        </button>
+                    }
+                    else if (Autharization && !MfgQuoteVMs.IsAuthorized)
+                    {
+                        <button class="btn btn-danger" disabled title="Authorization required to generate PDF">
+                            <i class="bi bi-file-earmark-pdf"></i> Authorization Required
+                        </button>
+                    }
+                   
 
                 </div>
             }
@@ -395,6 +406,8 @@ else
     private string refEnqNosDisplay = "N/A";
     private string refEnqDatesDisplay = "N/A";
     private int Decimalplaces { get; set; } = 2;
+
+    public bool Autharization = false;
 
     private string FormatDecimal(decimal? value)
     {
@@ -443,6 +456,7 @@ else
             if (QuoteId > 0)
             {
                 var quote = await _quoteService.GetQuotationByQuoteIdAsync(QuoteId);
+                Autharization = (await userAuthority.GetAllWithUserAsync()).Any(x => x.IsMfgQuote == true);
                 if (quote != null)
                 {
                     MfgQuoteVMs = quote;
@@ -493,8 +507,8 @@ else
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, "Error in GenerateAndOpenPdf Manufacturing Invoice");
-            await _js.ToastrError("An unexpected error occurred while generating the PDF in Manufacturing Invoice.");
+            await LoggingService.LogDeveloperError(ex, "Error in GenerateAndOpenPdf Manufacturing Quote");
+            await _js.ToastrError("An unexpected error occurred while generating the PDF in Manufacturing Quote.");
         }
         finally
         {
