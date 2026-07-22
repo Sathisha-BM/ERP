@@ -2,6 +2,7 @@
 @page "/productionReturnAssy/update/{ReturnId:int}"
 
 @using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProductionService
+@using V.SMART.Shared.Services.ReportViewer
 @using V.SMART.Shared.ViewModels.PlanningViewModel.JobOrderViewModel
 @using V.SMART.Shared.ViewModels.ProductionViewModel.ProductionIssueWOAssyVM
 @using V.SMART.Shared.ViewModels.ProductionViewModel.ProductionReturnAssyViewModel
@@ -12,7 +13,7 @@
 @inject ICalculationService _calculationService
 @inject IProductionReturnAssyService prodReturnAssyService
 @inject ILoggingService logs
-
+@inject ReportService reportService
 @inject NavigationManager _navigationManager
 @inject IJSRuntime _js
 
@@ -475,6 +476,15 @@ else
                         <div class="col-6 col-md-3 mt-3">
                             <SmartBackButton Url="@($"/productionReturnAssyList?currentPage={currentPage}")" />
                         </div>
+
+                        @if (CanCreate || CanEdit && ReturnId > 0)
+                        {
+                            <div class="col-12 col-md-3">
+                                <button type="button" class="btn btn-info w-100 h-100" @onclick="GenerateAndOpenPdf">
+                                    <i class="bi bi-printer me-1"></i>Print
+                                </button>
+                            </div>
+                        }
                     </div>
 
                 </EditForm>
@@ -505,6 +515,7 @@ else
     [SupplyParameterFromQuery]
     public int currentPage { get; set; } = 1;
 
+    private string? pdfBase64;
 
     // Modal properties
     private string ModalTitle = string.Empty;
@@ -1216,155 +1227,7 @@ else
     }
 
 
-    // private async Task OnJobOrderSelectedAsync(List<Dictionary<string, object>> selectedItems)
-    // {
-    //     try
-    //     {
-    //         if (selectedItems == null || selectedItems.Count == 0)
-    //         {
-    //             await _js.ToastrWarning("No items selected.");
-    //             return;
-    //         }
-
-    //         if (ProductionReturnAssyVMs.AddStoreId.GetValueOrDefault() == 0)
-    //         {
-    //             await _js.ToastrWarning("Please select 'Issue From Store' before loading Job Orders.");
-    //             return;
-    //         }
-
-    //         ProductionReturnAssyVMs.ProductionReturnAssySubVMs ??= new List<ProductionReturnAssySubVM>();
-
-    //         // 🔥 STEP 1: Extract all selected ItemIds
-    //         var itemIds = selectedItems
-    //                         .Where(x => x.ContainsKey("ItemId") && x["ItemId"] != null)
-    //                         .Select(x => Convert.ToInt32(x["ItemId"]))
-    //                         .Distinct()
-    //                         .ToList();
-
-    //         // 🔥 STEP 2: Get BULK last unit prices
-    //         var unitPriceMap = await prodReturnAssyService.GetBulkLastUnitPricesAsync(itemIds);
-
-    //         if (ProductionReturnAssyVMs.Return || ProductionReturnAssyVMs.Rejection)
-    //         {
-    //             foreach (var item in selectedItems)
-    //             {
-    //                 int issueSubId = item.TryGetValue("RefIssueSubId", out var issid)
-    //                                  ? Convert.ToInt32(issid)
-    //                                  : 0;
-
-    //                 bool exists = ProductionReturnAssyVMs.ProductionReturnAssySubVMs
-    //                                 .Any(x => x.RefIssueSubId == issueSubId);
-
-    //                 if (exists)
-    //                     continue;
-
-    //                 int jobId = item.TryGetValue("RefJobId", out var refJob)
-    //                             ? Convert.ToInt32(refJob) : 0;
-
-    //                 var issueBalQty = item.TryGetValue("IssueBalQty", out var bal)
-    //                                   ? Convert.ToDecimal(bal) : 0;
-
-    //                 int itemId = item.TryGetValue("ItemId", out var iid) ? Convert.ToInt32(iid) : 0;
-
-    //                 // 🔥 STEP 3: GET UNIT PRICE OF THIS ITEM
-    //                 unitPriceMap.TryGetValue(itemId, out decimal unitPrice);
-
-    //                 var subVm = new ProductionReturnAssySubVM
-    //                 {
-    //                     RefJobOrderId = jobId,
-    //                     RefIssueSubId = issueSubId,
-
-    //                     RefJobOrderNo = item.TryGetValue("RefJobNo", out var jno) ? jno?.ToString() : "",
-    //                     RefJobOrderDate = item.TryGetValue("RefJobDate", out var jdate) && jdate != null
-    //                                       ? Convert.ToDateTime(jdate) : null,
-
-    //                     ItemId = itemId,
-    //                     ItemCode = item.TryGetValue("ItemCode", out var icode) ? icode?.ToString() : "",
-    //                     ItemName = item.TryGetValue("ItemName", out var iname) ? iname?.ToString() : "",
-    //                     MeasureUnit = item.TryGetValue("MeasureUnit", out var mu) ? mu?.ToString() : "",
-
-    //                     QtyReturned = issueBalQty,
-    //                     PossibleQty = issueBalQty,
-    //                     BalQty = issueBalQty,
-
-    //                     UnitPrice = unitPrice,     // 🔥 SETTING THE UNIT PRICE
-
-    //                     CostId = item.TryGetValue("CostCenterId", out var cid)
-    //                                 ? (Convert.ToInt32(cid) == 0 ? (int?)null : Convert.ToInt32(cid))
-    //                                 : null,
-
-    //                     ProjectNo = item.TryGetValue("CostCenter", out var pno) ? pno?.ToString() : "",
-    //                     IsEditable = true
-    //                 };
-
-    //                 ProductionReturnAssyVMs.ProductionReturnAssySubVMs.Add(subVm);
-    //             }
-    //         }
-    //         else
-    //         {
-    //             foreach (var item in selectedItems)
-    //             {
-    //                 int jobId = item.TryGetValue("RefJobId", out var j) ? Convert.ToInt32(j) : 0;
-    //                 int itemId = item.TryGetValue("Assy/SubAssyId", out var iid) ? Convert.ToInt32(iid) : 0;
-
-    //                 bool exists = ProductionReturnAssyVMs.ProductionReturnAssySubVMs
-    //                                 .Any(x => x.RefJobOrderId == jobId && x.ItemId == itemId);
-
-    //                 if (exists)
-    //                     continue;
-
-    //                 var possibleQty = item.TryGetValue("PossibleQty", out var bal)
-    //                                   ? Convert.ToDecimal(bal) : 0;
-
-    //                 // 🔥 GET UNIT PRICE FOR SUB-ASSY ITEM
-    //                 unitPriceMap.TryGetValue(itemId, out decimal unitPrice);
-
-    //                 var subVm = new ProductionReturnAssySubVM
-    //                 {
-    //                     RefJobOrderId = jobId,
-
-    //                     RefJobOrderNo = item.TryGetValue("RefJobNo", out var jno) ? jno?.ToString() : "",
-    //                     RefJobOrderDate = item.TryGetValue("RefJobDate", out var jdate) && jdate != null
-    //                                       ? Convert.ToDateTime(jdate) : null,
-
-    //                     ItemId = itemId,
-    //                     ItemCode = item.TryGetValue("Assy/SubAssyCode", out var icode) ? icode?.ToString() : "",
-    //                     ItemName = item.TryGetValue("ItemName", out var iname) ? iname?.ToString() : "",
-    //                     MeasureUnit = item.TryGetValue("MeasureUnit", out var mu) ? mu?.ToString() : "",
-
-    //                     QtyReturned = possibleQty,
-    //                     PossibleQty = possibleQty,
-    //                     BalQty = possibleQty,
-
-    //                     UnitPrice = unitPrice,     // 🔥 SETTING THE UNIT PRICE
-
-    //                     CostId = item.TryGetValue("CostCenterId", out var cid)
-    //                                 ? (Convert.ToInt32(cid) == 0 ? (int?)null : Convert.ToInt32(cid))
-    //                                 : null,
-
-    //                     ProjectNo = item.TryGetValue("CostCenter", out var pno) ? pno?.ToString() : "",
-    //                     IsEditable = true
-    //                 };
-
-    //                 ProductionReturnAssyVMs.ProductionReturnAssySubVMs.Add(subVm);
-    //             }
-
-    //             await ResetSlno();
-    //             await _js.ToastrSuccess("Return items loaded successfully.");
-    //             StateHasChanged();
-    //             return;
-    //         }
-
-    //         await ResetSlno();
-    //         await _js.ToastrSuccess("Selected job orders loaded successfully.");
-    //     }
-    //     catch
-    //     {
-    //         await _js.ToastrError("Error while loading selected job orders.");
-    //     }
-
-    //     StateHasChanged();
-    // }
+   
 
 
 
@@ -1787,5 +1650,36 @@ else
     }
 
     #endregion
+    private async Task GenerateAndOpenPdf()
+    {
+        try
+        {
+            isProcessing = true;
+            pdfBase64 = null;
 
+            var pdfBytes = await reportService.Generate_Report(ReturnId.GetValueOrDefault(), "ProdAssyGRN.frx", "ReturnId", false, ScreenName, "Sp_Print_ProdAssyGRN");
+
+            if (pdfBytes == null || pdfBytes.Length == 0)
+            {
+                await _js.ToastrError("PDF generation failed.");
+                return;
+            }
+
+            pdfBase64 = Convert.ToBase64String(pdfBytes);
+            await _js.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
+        }
+        catch (InvalidOperationException ex)
+        {
+            await _js.ToastrError(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            await logs.LogDeveloperError(ex, "Error in GenerateAndOpenPdf ProdAssy GRN");
+            await _js.ToastrError("An unexpected error occurred while generating the PDF in ProdAssy GRN.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
 }

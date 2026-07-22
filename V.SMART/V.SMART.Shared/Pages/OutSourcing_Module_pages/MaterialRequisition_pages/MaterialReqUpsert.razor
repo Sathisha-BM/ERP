@@ -1,6 +1,8 @@
 ﻿@page "/materialRequisition/create"
 @page "/materialRequisition/update/{MreqId:int}"
 
+@using V.SMART.Shared.Repository.IRepository.IMasterRepository.IAdmins
+@using V.SMART.Shared.Services.ReportViewer
 @using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel
 @using MudBlazor
 
@@ -10,6 +12,8 @@
 @inject ILoggingService _logs
 @inject NavigationManager _navigationManager
 @inject IJSRuntime _js
+@inject ReportService reportService
+@inject IUserAuthorityRepository userAuthority
 
 <BsModal OnModalConfirmation="HandleModalConfirmation"
          Title="@ModalTitle"
@@ -822,6 +826,23 @@ else
                                     </span>
                                 </div>
                             }
+                               
+                            @if ((MreqId > 0 && CanEdit && (!Autharization || MaterialReqVMs.IsAuthorized)))
+                            {
+                                <div class="col-12 col-md-3">
+                                    <button type="button" class="btn btn-info w-100 h-100" @onclick="GenerateAndOpenPdf">
+                                        <i class="bi bi-printer me-1"></i>Print
+                                    </button>
+                                </div>
+                            }
+                            else if (Autharization && !MaterialReqVMs.IsAuthorized)
+                            {
+                                <div class="col-12 col-md-3">
+                                    <button class="btn btn-danger" disabled title="Authorization required to generate PDF">
+                                        <i class="bi bi-file-earmark-pdf"></i> Authorization Required
+                                    </button>
+                                </div>
+                            }
 
                         </div>
                     </div>
@@ -852,6 +873,9 @@ else
     private List<(int StoreId, string StoreName)> Stores = new();
 
     private string selectedStoreValue = "-1";
+
+    private string? pdfBase64;
+    public bool Autharization = false;
 
     private DateTime? DueDate { get; set; } = DateTime.Today;
     private bool IsSomeItemsTransMade { get; set; } = false;
@@ -968,12 +992,16 @@ else
         try
         {
             MaterialReqVMs = await _mreqService.GetMreqByMreqIdAsync(mreqId);
+
             SelectedStaff = StaffList.FirstOrDefault(x => x.StaffName == MaterialReqVMs.KindAttn);
+
             if (MaterialReqVMs == null)
             {
                 await _js.ToastrWarning("Material Requisition not found.");
                 return;
             }
+
+            Autharization = (await userAuthority.GetAllWithUserAsync()).Any(x => x.IsPR == true);
 
             var validSubs = MaterialReqVMs.MaterialReqSubVMs.Where(q => q.ItemId > 0).ToList();
             var attachmentTasks = validSubs.Select(async mreqSub =>
@@ -2688,5 +2716,39 @@ else
         }
 
         return Task.CompletedTask;
+    }
+
+
+    private async Task GenerateAndOpenPdf()
+    {
+        try
+        {
+            isProcessing = true;
+            pdfBase64 = null;
+
+            var pdfBytes = await reportService.Generate_Report(MreqId.GetValueOrDefault(), "PurchReq.frx", "MReqId", MaterialReqVMs.MreqCancel, ScreenName, "Sp_Print_MaterialReq");
+
+            if (pdfBytes == null || pdfBytes.Length == 0)
+            {
+                await _js.ToastrError("PDF generation failed.");
+                return;
+            }
+
+            pdfBase64 = Convert.ToBase64String(pdfBytes);
+            await _js.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
+        }
+        catch (InvalidOperationException ex)
+        {
+            await _js.ToastrError(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(ex, "Error in GenerateAndOpenPdf in MaterialReq");
+            await _js.ToastrError("An unexpected error occurred while generating the PDF in MaterialReq.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
     }
 }

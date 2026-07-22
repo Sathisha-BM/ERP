@@ -1,5 +1,4 @@
-﻿
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -48,51 +47,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SettingsService
             }
         }
 
-        // ✅ SAVE (ONLY ONE RECORD EVER)
-        //public async Task SaveBiometricExcelSetsAsync(BiometricExcelSetting biometricExcelSet)
-        //{
-        //    var changes = new StringBuilder();
-
-        //    using var transaction = await _unitOfWork.BeginTransactionAsync();
-
-        //    try
-        //    {
-        //        // 🔥 ALWAYS FETCH EXISTING RECORD
-        //        var existing = await _unitOfWork.BiometricExcelSettings.GetFirstAsync();
-
-        //        if (existing == null)
-        //        {
-        //            // ✅ FIRST TIME INSERT
-        //            await _unitOfWork.BiometricExcelSettings.CreateAsync(biometricExcelSet);
-        //            await _unitOfWork.SaveAsync();
-        //            changes.AppendLine("<tr><td colspan='4'><b>New Biometric Excel Setting Created</b></td></tr>");
-        //        }
-        //        else
-        //        {
-        //            // ✅ FORCE UPDATE SAME RECORD
-        //            //biometricExcelSet.Id = existing.Id;
-
-        //            var diff = GetPropertyChanges(existing, biometricExcelSet);
-
-        //            if (!string.IsNullOrWhiteSpace(diff))
-        //                changes.Append(diff);
-
-        //            await _unitOfWork.BiometricExcelSettings.UpdateAsync(biometricExcelSet);
-        //            await _unitOfWork.SaveAsync();
-        //        }
-
-        //       // await _unitOfWork.SaveAsync();
-        //        await transaction.CommitAsync();
-
-        //        await LogChangesAsync(changes, "Biometric Excel Setting Saved");
-        //    }
-        //    catch (Exception ex)
-        //    {
-        //        await transaction.RollbackAsync();
-        //        await _loggingService.LogDeveloperError(ex, "Failed to save Biometric Excel Settings");
-        //        throw new InvalidOperationException("Failed to save Biometric Excel Settings.");
-        //    }
-        //}
+       
         public async Task SaveBiometricExcelSetsAsync(BiometricExcelSetting biometricExcelSet)
         {
             var changes = new StringBuilder();
@@ -188,8 +143,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SettingsService
             }
             catch (Exception ex)
             {
-                //await _logs.LogDeveloperError(ex, $"GetBESByIdAsync({Id}) failed.");
-                return null;
+                await _loggingService.LogDeveloperError(ex, $"GetBESByIdAsync({Id}) failed.");
+                throw;
             }
         }
 

@@ -102,6 +102,7 @@ using V.SMART.Shared.ViewModels.ReportViewModel.ProdCompStatusVM;
 using V.SMART.Shared.ViewModels.ReportViewModel.PurchaseGRNStatusViewModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.PurchaseSCNStatusViewModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.PurchaseStatusVM;
+using V.SMART.Shared.ViewModels.ReportViewModel.Ratings;
 using V.SMART.Shared.ViewModels.ReportViewModel.RatingsVM;
 using V.SMART.Shared.ViewModels.ReportViewModel.SalesStatusVM;
 using V.SMART.Shared.ViewModels.ReportViewModel.TaxDetailsReportViewModel;
@@ -1090,6 +1091,11 @@ namespace V.SMART.Shared.Data
                 entity.ToView(null);
             });
             builder.Entity<SubConInvoicePendingVM>(entity =>
+            {
+                entity.HasNoKey();
+                entity.ToView(null);
+            });
+            builder.Entity<PrPoratingVM>(entity =>
             {
                 entity.HasNoKey();
                 entity.ToView(null);

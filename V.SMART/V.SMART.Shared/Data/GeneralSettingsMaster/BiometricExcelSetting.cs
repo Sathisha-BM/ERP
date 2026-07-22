@@ -11,7 +11,10 @@ namespace V.SMART.Shared.Data.GeneralSettingsMaster
     {
         [Key]
         public int Id { get; set; }
+        public int MonthDateRow { get; set; }
+        public int MonthDateColumn { get; set; }
         public string? StatusName { get; set; }
+
         public string? InTimeName { get; set; }
         public string? OutTimeName { get; set; }
         public string? TotalWorkedHrs { get; set; }
@@ -25,6 +28,7 @@ namespace V.SMART.Shared.Data.GeneralSettingsMaster
         public int TotalWorkHrsIndexFromInTime { get; set; }
         public int EmpIdColIndex { get; set; }
         public int HeaderInTimeStartCol { get; set; }
+
         public string? P { get; set; }
         public string? H { get; set; }
         public string? A { get; set; }
@@ -35,10 +39,9 @@ namespace V.SMART.Shared.Data.GeneralSettingsMaster
 
         public string? O { get; set; }
 
+        //public string? PrefixBfrID { get; set; }
+        //public string? SplCharAfterID { get; set; }
         public string? OTName { get; set; }
         public int OTNameIndexFromInTime { get; set; }
-
-        public string? IsMonthRow { get; set; }
-        public string? IsColumnsRow { get; set; }
     }
 }

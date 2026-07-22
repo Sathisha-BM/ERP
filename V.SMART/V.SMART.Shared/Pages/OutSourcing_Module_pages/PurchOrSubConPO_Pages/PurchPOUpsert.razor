@@ -4,6 +4,8 @@
 
 @using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IPurchOrSubConPoService
 @using V.SMART.Shared.Pages.Master_Module_pages.VendorSupplier_Pages
+@using V.SMART.Shared.Repository.IRepository.IMasterRepository.IAdmins
+@using V.SMART.Shared.Services.ReportViewer
 @using V.SMART.Shared.ViewModels.MasterViewModel.AccountsViewModel
 @using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel
 @using V.SMART.Shared.ViewModels.OutSourcingViewModel.PurchPoVM
@@ -16,6 +18,8 @@
 @inject PoSelectionService PoSelection
 @inject NavigationManager _navigationManager
 @inject IJSRuntime _js
+@inject ReportService reportService
+@inject IUserAuthorityRepository userAuthority
 
 <BsModal OnModalConfirmation="@HandleModalConfirmation"
     ButtonBootstrapStyle="@btnColor"
@@ -1976,6 +1980,23 @@ else
                                 <div class="col-6 col-md-3 mt-3">
                                     <SmartBackButton Url="@($"/PurchPOList?currentPage={currentPage}")" />
                                 </div>
+
+                                @if ((PoId > 0 && CanEdit && (!Autharization || PurchPoVMs.Authorized)))
+                                {
+                                    <div class="col-12 col-md-3">
+                                        <button type="button" class="btn btn-info w-100 h-100" @onclick="GenerateAndOpenPdf">
+                                            <i class="bi bi-printer me-1"></i>Print
+                                        </button>
+                                    </div>
+                                }
+                                else if (Autharization && !PurchPoVMs.Authorized)
+                                {
+                                     <div class="col-12 col-md-3">
+                                        <button class="btn btn-danger" disabled title="Authorization required to generate PDF">
+                                            <i class="bi bi-file-earmark-pdf"></i> Authorization Required
+                                        </button>
+                                     </div>
+                                }
                             </div>
 
                         </div>
@@ -2001,6 +2022,9 @@ else
     //Sathish
     [SupplyParameterFromQuery]
     public int currentPage { get; set; } = 1;
+    
+    private string? pdfBase64;
+    public bool Autharization = false;
 
     private bool isProcessing = true;
     private PurchPoVM PurchPoVMs { get; set; } = new();
@@ -2312,6 +2336,7 @@ else
                 await _js.ToastrWarning("Po not found.");
                 return;
             }
+            Autharization = (await userAuthority.GetAllWithUserAsync()).Any(x => x.IsPO == true);
 
             SelectedVendor = await purchPoSevice.GetVendorByIdAsync(PurchPoVMs.VendorCode);
             if (SelectedVendor != null)
@@ -4560,4 +4585,37 @@ else
     return Math.Max(0, usedColumns+1);
 }
   #endregion 
+
+  private async Task GenerateAndOpenPdf()
+  {
+        try
+        {
+            isProcessing = true;
+            pdfBase64 = null;
+
+            var pdfBytes = await reportService.Generate_Report(PoId.GetValueOrDefault(), "PurchaseOrder.frx", "PoId", PurchPoVMs.PoCancl, ScreenName, "Sp_Print_PurchasePo");
+
+            if (pdfBytes == null || pdfBytes.Length == 0)
+            {
+                await _js.ToastrError("PDF generation failed.");
+                return;
+            }
+
+            pdfBase64 = Convert.ToBase64String(pdfBytes);
+            await _js.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
+        }
+        catch (InvalidOperationException ex)
+        {
+            await _js.ToastrError(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error in GenerateAndOpenPdf Manufacturing Invoice");
+            await _js.ToastrError("An unexpected error occurred while generating the PDF in Manufacturing Invoice.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+  }
 }

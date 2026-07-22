@@ -91,8 +91,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.HRMasterSer
                     }
                     await _unitOfWork.SaveAsync();
 
-                    // 🔹 Update EmployeeLeaveBalance
-                    await UpdateEmployeeLeaveBalance(leaveApplication, isUpdate: false);
+                    // 🔹 Update EmployeeLeaveBalance Pooja Commented to correct the leavebalanace
+                    // await UpdateEmployeeLeaveBalance(leaveApplication, isUpdate: false);
 
                     await _loggingService.LogUserAction(
                         UserName: leaveApplication.CreatedBy,
@@ -181,8 +181,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.HRMasterSer
 
                     await _unitOfWork.SaveAsync();
 
-                    await UpdateEmployeeLeaveBalance(leaveApplication, isUpdate: true);
-                  
+                    //pooja commented this for correct leave balance after approved
+                    //await UpdateEmployeeLeaveBalance(leaveApplication, isUpdate: true);
+
                     await _loggingService.LogUserAction(
                         UserName: leaveApplication.ModifiedBy,
                         Machine: _currentUserService.MachineName,
@@ -225,11 +226,13 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.HRMasterSer
                 // 🔹 Sum all approved/pending leaves for the same year
                 var totalTaken = await _unitOfWork.LeaveApplications
                     .GetQueryable()
-                    .Where(l => l.EmployeeID == leaveApplication.EmployeeID &&
-                                l.LeaveTypeId == leaveApplication.LeaveTypeId &&
-                                l.LeaveStatus != "Rejected" &&
-                                l.FromDate.Year == year)
-                    .SumAsync(l => l.TotalDays);
+             
+
+                .Where(l => l.EmployeeID == leaveApplication.EmployeeID &&
+                            l.LeaveTypeId == leaveApplication.LeaveTypeId &&
+                            l.LeaveStatus == "Approved" &&
+                            l.FromDate.Year == year)
+                .SumAsync(l => l.TotalDays);
 
                 balance.LeavesTaken = totalTaken;
                 balance.Balance = balance.TotalAllocatedLeave - totalTaken;
@@ -263,6 +266,5 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.HRMasterSer
                 .Where(x => x.EmployeeID == employeeId)
                 .ToListAsync();
         }
-
     }
 }

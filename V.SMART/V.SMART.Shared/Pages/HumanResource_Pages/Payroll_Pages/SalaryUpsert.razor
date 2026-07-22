@@ -2,9 +2,6 @@
 @page "/salary/update/{RowId:int}"
 
 @using AutoMapper
-
-
-
 @using MudBlazor
 @using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IHumanResourceService.IEmployeeLoanService
 @using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IHumanResourceService.IPayrollService
@@ -26,7 +23,7 @@
 @inject ILoggingService _logs
 @inject ReportService _reportService
 @inject ISalaryHeadPrintSettingService salaryHeadPrintSettingService
-@inject IHRMasterService hrMasterSettingService
+@inject IHRMasterService hrMasterService
 @inject IBiometricExcelSettingService biometricExcelSettingService
 @inject ILeaveTypeService leaveTypeService
 
@@ -86,7 +83,8 @@ else
                                     <div class="row mb-3">
                                         <div class="col-md-6">
                                             <label class="form-label fw-semibold">Year</label>
-                                            <select class="form-select" @bind="CurrentSalary.SalYear">
+                                            <select class="form-select" @bind="CurrentSalary.SalYear"
+                                                    @bind:after="UpdateWorkingDays">
                                                 <option value="0">-- Select Year --</option>
                                                 @for (int year = 2023; year <= 2026; year++)
                                                 {
@@ -97,6 +95,7 @@ else
                                         <div class="col-md-6">
                                             <label class="form-label fw-semibold">Month</label>
                                             <select class="form-select" @bind="CurrentSalary.SalMonth"
+                                                    @bind:after="UpdateWorkingDays"
                                                     disabled="@(CurrentSalary.SalYear == 0)">
                                                 <option value="0">-- Select Month --</option>
                                                 @for (int month = 1; month <= 12; month++)
@@ -107,8 +106,8 @@ else
                                                 }
                                             </select>
                                         </div>
-
-                                    </div>
+                                       
+                                    </div> 
                                     <div class="mt-2">
                                         <label class="form-label text-primary small fw-bold">Select Employee Type</label>
                                         <div class="row">
@@ -147,21 +146,9 @@ else
                                                     <label class="form-check-label">Out Sourced</label>
                                                 </div>
                                             </div>
-
-                                            <div class="col-6">
-                                                <div class="form-check">
-                                                    <input class="form-check-input"
-                                                           type="radio"
-                                                           name="EmployeeType"
-                                                           value="Others"
-                                                           checked="@(SelectedEmployeeType == "Others")"
-                                                           @onchange="OnEmployeeTypeChanged" />
-                                                    <label class="form-check-label">Others</label>
-                                                </div>
-                                            </div>
                                         </div>
                                     </div>
-
+                                    
 
                                     <div class="row">
                                         <div class="col-md-6 mb-3">
@@ -221,6 +208,30 @@ else
                             <div class="card shadow-sm h-100">
                                 <div class="card-header" style="background-color:#008080; color:white;">
                                     <span class="fw-bold small">Shortcut Details</span>
+                                
+                                   @*  <div class="form-check mb-0">
+                                        <input class="form-check-input"
+                                               type="checkbox"
+                                               id="editAttendance"
+                                               @bind="EnableAttendanceEdit" />
+
+                                        <label class="form-check-label text-white small ms-1"
+                                               for="editAttendance">
+                                            Edit Attendance
+                                        </label>
+                                    </div> *@
+
+                                    <div class="form-check mb-0">
+                                        <input class="form-check-input"
+                                               type="checkbox"
+                                               id="editAttendance"
+                                               @bind="CurrentSalary.EnableAttendanceEdit" />
+
+                                        <label class="form-check-label text-white small ms-1"
+                                               for="editAttendance">
+                                            Edit Attendance
+                                        </label>
+                                    </div>
                                 </div>
 
                                 <div class="card-body p-2">
@@ -245,68 +256,66 @@ else
 
                                     <div style="min-width:140px;">
                                         <label class="small fw-semibold">@GetLabel("Working Days")</label>
-
-                                        <input class="form-control form-control-sm"
+                                        
+                                        @* <input class="form-control form-control-sm"
                                                @bind="CurrentSalary.WorkingDays"
+                                               readonly /> *@
+                                        <input class="form-control form-control-sm"
+                                               value="@CurrentSalary.WorkingDays"
                                                readonly />
                                     </div>
 
+
                                     <div style="min-width:140px;">
                                         <label class="small fw-semibold">@GetLabel("Payable Days")</label>
+                                        @* <input class="form-control form-control-sm"
+                                               @bind="CurrentSalary.PayableDays"
+                                               readonly="@(!EnableAttendanceEdit)" /> *@
                                         <input class="form-control form-control-sm"
                                                @bind="CurrentSalary.PayableDays"
-                                               readonly />
+                                               @bind:event="oninput"
+                                               @bind:after="RecalculateEarnings"
+                                               readonly="@(!CurrentSalary.EnableAttendanceEdit)" />
+
                                     </div>
 
                                     <div style="min-width:140px;">
                                         <label class="small fw-semibold">@GetLabel("Present Days")</label>
                                         <input class="form-control form-control-sm"
                                                @bind="CurrentSalary.PresentDays"
-                                               readonly />
+                                               @bind:event="oninput"
+                                               @bind:after="RecalculateEarnings"
+                                               readonly="@(!CurrentSalary.EnableAttendanceEdit)" />
                                     </div>
+
+
 
                                     <div style="min-width:140px;">
                                         <label class="small fw-semibold">@GetLabel("Absent Days")</label>
                                         <input class="form-control form-control-sm"
                                                @bind="CurrentSalary.AbsentDays"
-                                               readonly />
+                                               @bind:event="oninput"
+                                               @bind:after="RecalculateEarnings"
+                                               readonly="@(!CurrentSalary.EnableAttendanceEdit)" />
                                     </div>
 
                                     <div style="min-width:140px;">
                                         <label class="small fw-semibold">@GetLabel("Leave Days")</label>
                                         <input class="form-control form-control-sm"
                                                @bind="CurrentSalary.LeaveDays"
-                                               readonly />
+                                               @bind:event="oninput"
+                                               @bind:after="RecalculateEarnings"
+                                               readonly="@(!CurrentSalary.EnableAttendanceEdit)" />
                                     </div>
 
                                     <div style="min-width:140px;">
                                         <label class="small fw-semibold">@GetLabel("Holidays")</label>
                                         <input class="form-control form-control-sm"
                                                @bind="CurrentSalary.Holidays"
-                                               readonly />
+                                               @bind:event="oninput"
+                                               @bind:after="RecalculateEarnings"
+                                               readonly="@(!CurrentSalary.EnableAttendanceEdit)" />
                                     </div>
-
-                                    @* <div style="min-width:120px;">
-                                        <label class="small fw-semibold">@GetLabel("OT")</label>
-                                        <input class="form-control form-control-sm"
-                                               @bind="CurrentSalary.OT"
-                                               readonly />
-                                    </div> *@
-
-                                    @* <div style="min-width:120px;">
-                                        <label class="small fw-semibold">
-                                            @GetLabel("OT")
-
-                                            @if (!CurrentSalary.OtCount)
-                                            {
-                                                <span class="badge bg-secondary ms-1">Disabled</span>
-                                            }
-                                        </label>
-
-                                        <input class="form-control form-control-sm"
-                                               value="@(CurrentSalary.OtCount? CurrentSalary.OT: 0)"
-                                               readonly />
-                                    </div> *@
 
                                     <div style="min-width:120px;">
                                         <label class="small fw-semibold">
@@ -318,15 +327,21 @@ else
                                             }
                                         </label>
 
-                                        <input class="form-control form-control-sm"
+                                       @*  <input class="form-control form-control-sm"
                                                value="@(CurrentSalary.OtCount? CurrentSalary.OT: 0)"
-                                               readonly />
+                                               readonly="@(!EnableAttendanceEdit)" /> *@
+
+                                        <input class="form-control form-control-sm"
+                                               @bind="CurrentSalary.OT"
+                                               @bind:event="oninput"
+                                               @bind:after="RecalculateEarnings"
+                                               readonly="@(!CurrentSalary.EnableAttendanceEdit || !CurrentSalary.OtCount)" />
                                     </div>
 
                                 </div>
                             </div>
                         </div>
-
+                        
 
                         <div class="col-lg-4 col-md-6 mb-2">
                             <div class="card shadow-sm h-100">
@@ -340,7 +355,7 @@ else
                                         <div class="col-md-6 mb-3">
                                             @* <label>Basic</label> *@
                                             <label>@GetLabel("Basic")</label>
-
+                                            
                                             <input type="number"
                                                    class="form-control"
                                                    @bind="CurrentSalary.Basic"
@@ -380,7 +395,7 @@ else
                                                        type="checkbox"
                                                        @bind="CurrentSalary.IsAttBonus" />
                                                 <label class="form-check-label">
-                                                    @GetLabel("Attendance Bonus")
+                                                   @GetLabel("Attendance Bonus")
                                                 </label>
                                             </div>
                                         </div>
@@ -393,265 +408,134 @@ else
                                         </div>
                                     </div>
 
-
+                                    
                                 </div>
 
                             </div>
                         </div>
 
                         <!-- CARD 5 -->
-                        @* <div class="col-lg-4 col-md-6 mb-2"> *@
                         <div class="col-12 col-md-6 col-lg-4 mb-2">
                             <div class="card shadow-sm h-100">
 
                                 <div class="card-header" style="background-color:#C50D56; color:white;">
                                     <span class="fw-bold small">Earnings</span>
                                 </div>
-                                @* <div class="card-body p-2" @oninput="RecalculateEarnings"> *@
                                 <div class="card-body p-2 p-md-3" @oninput="RecalculateEarnings">
                                     <!----HRA---->
-                                    @*  <div class="row"> *@
-                                    @* <div class="col-md-6 mb-3"> *@
-                                    <div class="mb-3">
-
-                                        @* <div class="d-flex align-items-center"> *@
+                                        <div class="mb-3">
 
                                         <div class="d-flex flex-wrap align align-items-center gap-2">
                                             <!-- Radio Buttons -->
-                                            <div class="form-check me-2">
-                                                <input class="form-check-input"
-                                                       type="radio"
-                                                       name="HRAType"
-                                                       checked="@(CurrentSalary.IsHRAPerDay)"
-                                                       @onchange="(e) => OnHRAPerDayToggle(e)" />
-                                                <label class="form-check-label small">Fixed/Day</label>
-                                            </div>
+                                                <div class="form-check me-2">
+                                                    <input class="form-check-input"
+                                                           type="radio"
+                                                           name="HRAType"
+                                                           checked="@(CurrentSalary.IsHRAPerDay)"
+                                                           @onchange="(e) => OnHRAPerDayToggle(e)" />
+                                                    <label class="form-check-label small">Fixed/Day</label>
+                                                </div>
 
-                                            <div class="form-check me-3">
-                                                <input class="form-check-input"
-                                                       type="radio"
-                                                       name="HRAType"
-                                                       checked="@(CurrentSalary.IsHRAPerMonth)"
-                                                       @onchange="(e) => OnHRAPerMonthToggle(e)" />
-                                                <label class="form-check-label small">Fixed/Month</label>
-                                            </div>
+                                                <div class="form-check me-3">
+                                                    <input class="form-check-input"
+                                                           type="radio"
+                                                           name="HRAType"
+                                                           checked="@(CurrentSalary.IsHRAPerMonth)"
+                                                           @onchange="(e) => OnHRAPerMonthToggle(e)" />
+                                                    <label class="form-check-label small">Fixed/Month</label>
+                                                </div>
+                                              
 
-
-                                            <!-- Amount Box -->
-                                            <input type="number"
-                                                   class="form-control form-control-sm me-2"
-                                                   style="width:90px;"
-                                                   @bind="CurrentSalary.HRA"
-                                                   @bind:event="oninput" />
-
-                                            <!-- Label at End -->
-                                            <label>@GetLabel("HRA")</label>
-                                        </div>
-                                    </div>
-                                    @* </div> *@
-
-                                    <!----TA---->
-                                    @*  <div class="row"> *@
-                                    @* <div class="col-md-6 mb-3"> *@
-                                    <div class="mb-3">
-
-                                        <div class="d-flex flex-wrap align-items-center gap-2">
-                                            <!-- Radio Buttons -->
-                                            <div class="form-check me-2">
-                                                <input class="form-check-input"
-                                                       type="radio"
-                                                       name="TAType"
-                                                       checked="@(CurrentSalary.IsTAPerDay)"
-                                                       @onchange="(e) => OnTAPerDayToggle(e)" />
-                                                <label class="form-check-label small">Fixed/Day</label>
-                                            </div>
-
-                                            <div class="form-check me-3">
-                                                <input class="form-check-input"
-                                                       type="radio"
-                                                       name="TAType"
-                                                       checked="@(CurrentSalary.IsTAPerMonth)"
-                                                       @onchange="(e) => OnTAPerMonthToggle(e)" />
-                                                <label class="form-check-label small">Fixed/Month</label>
-                                            </div>
-
-
-                                            <!-- Amount Box -->
-                                            <input type="number"
-                                                   class="form-control form-control-sm me-2"
-                                                   style="width:90px;"
-                                                   @bind="CurrentSalary.TA"
-                                                   @bind:event="oninput" />
-                                            @* 
+                                                <!-- Amount Box -->
                                                 <input type="number"
                                                        class="form-control form-control-sm me-2"
                                                        style="width:90px;"
-                                                       value="@CurrentSalary.EA"
-                                                       @onchange="OnEAChanged" /> *@
+                                                       @bind="CurrentSalary.HRA"
+                                                       @bind:event="oninput" 
+                                                       />
 
-                                            <!-- Label at End -->
-                                            <label>@GetLabel("TA")</label>
+                                                <!-- Label at End -->
+                                                <label>@GetLabel("HRA")</label>
+                                            </div>
                                         </div>
-                                    </div>
+                                 
+
+                                    <!----TA---->
+                                 
+                                        <div class="mb-3">
+
+                                            <div class="d-flex flex-wrap align-items-center gap-2">
+                                                <!-- Radio Buttons -->
+                                                <div class="form-check me-2">
+                                                    <input class="form-check-input"
+                                                           type="radio"
+                                                           name="TAType"
+                                                           checked="@(CurrentSalary.IsTAPerDay)"
+                                                           @onchange="(e) => OnTAPerDayToggle(e)" />
+                                                    <label class="form-check-label small">Fixed/Day</label>
+                                                </div>
+
+                                                <div class="form-check me-3">
+                                                    <input class="form-check-input"
+                                                           type="radio"
+                                                           name="TAType"
+                                                           checked="@(CurrentSalary.IsTAPerMonth)"
+                                                           @onchange="(e) => OnTAPerMonthToggle(e)" />
+                                                    <label class="form-check-label small">Fixed/Month</label>
+                                                </div>
+                                               
+
+                                                <!-- Amount Box -->
+                                                <input type="number"
+                                                       class="form-control form-control-sm me-2"
+                                                       style="width:90px;"
+                                                       @bind="CurrentSalary.TA"
+                                                       @bind:event="oninput"/>
+
+                                                <!-- Label at End -->
+                                                <label>@GetLabel("TA")</label>
+                                            </div>
+                                        </div>
                                     @* </div> *@
 
                                     <!----Special Allowance---->
-                                    @*  <div class="row"> *@
-                                    <div class="mb-3">
+                                        <div class="mb-3">
 
-                                        <div class="d-flex flex-wrap align-items-center gap-2">
-                                            <!-- Radio Buttons -->
-                                            <div class="form-check me-2">
-                                                <input class="form-check-input"
-                                                       type="radio"
-                                                       name="SpecialAllowType"
-                                                       checked="@(CurrentSalary.IsSplAllowPerDay)"
-                                                       @onchange="(e) => OnSplAllowPerDayToggle(e)" />
-                                                <label class="form-check-label small">Fixed/Day</label>
+                                            <div class="d-flex flex-wrap align-items-center gap-2">
+                                                <!-- Radio Buttons -->
+                                                <div class="form-check me-2">
+                                                    <input class="form-check-input"
+                                                           type="radio"
+                                                           name="SpecialAllowType"
+                                                           checked="@(CurrentSalary.IsSplAllowPerDay)"
+                                                           @onchange="(e) => OnSplAllowPerDayToggle(e)" />
+                                                    <label class="form-check-label small">Fixed/Day</label>
+                                                </div>
+
+                                                <div class="form-check me-3">
+                                                    <input class="form-check-input"
+                                                           type="radio"
+                                                           name="SpecialAllowType"
+                                                           checked="@(CurrentSalary.IsSplAllowPerMonth)"
+                                                           @onchange="(e) => OnSplAllowPerMonthToggle(e)" />
+                                                    <label class="form-check-label small">Fixed/Month</label>
+                                                </div>
+                                               
+
+                                                <!-- Amount Box -->
+                                                <input type="number"
+                                                       class="form-control form-control-sm me-2"
+                                                       style="width:90px;"
+                                                       @bind="CurrentSalary.SplAllow"
+                                                       @bind:event="oninput" 
+                                                      />
+
+                                                <!-- Label at End -->
+                                                <label>@GetLabel("Spl Allowance")</label>
                                             </div>
-
-                                            <div class="form-check me-3">
-                                                <input class="form-check-input"
-                                                       type="radio"
-                                                       name="SpecialAllowType"
-                                                       checked="@(CurrentSalary.IsSplAllowPerMonth)"
-                                                       @onchange="(e) => OnSplAllowPerMonthToggle(e)" />
-                                                <label class="form-check-label small">Fixed/Month</label>
-                                            </div>
-
-
-                                            <!-- Amount Box -->
-                                            <input type="number"
-                                                   class="form-control form-control-sm me-2"
-                                                   style="width:90px;"
-                                                   @bind="CurrentSalary.SplAllow"
-                                                   @bind:event="oninput" />
-
-                                            <!-- Label at End -->
-                                            <label>@GetLabel("Spl Allowance")</label>
                                         </div>
-                                    </div>
-                                    @*  </div> *@
 
                                     <!----LTA---->
-                                    @* <div class="row"> *@
-                                    <div class="mb-3">
-
-                                        <div class="d-flex flex-wrap align-items-center gap-2">
-
-                                            <!-- Radio Buttons -->
-                                            <div class="form-check me-2">
-                                                <input class="form-check-input"
-                                                       type="radio"
-                                                       name="LTAType"
-                                                       checked="@(CurrentSalary.IsLTAPerDay)"
-                                                       @onchange="(e) => OnLTAPerDayToggle(e)" />
-                                                <label class="form-check-label small">Fixed/Day</label>
-                                            </div>
-
-                                            <div class="form-check me-3">
-                                                <input class="form-check-input"
-                                                       type="radio"
-                                                       name="LTAType"
-                                                       checked="@(CurrentSalary.IsLTAPerMonth)"
-                                                       @onchange="(e) => OnLTAPerMonthToggle(e)" />
-                                                <label class="form-check-label small">Fixed/Month</label>
-                                            </div>
-
-
-                                            <!-- Amount Box -->
-                                            <input type="number"
-                                                   class="form-control form-control-sm me-2"
-                                                   style="width:90px;"
-                                                   @bind="CurrentSalary.LTA"
-                                                   @bind:event="oninput" />
-
-                                            <!-- Label at End -->
-                                            <label>@GetLabel("LTA")</label>
-                                        </div>
-                                    </div>
-                                    @* </div> *@
-
-                                    <!----MR---->
-                                    @*  <div class="row"> *@
-                                    <div class="mb-3">
-
-                                        <div class="d-flex flex-wrap align-items-center gap-2">
-
-                                            <!-- Radio Buttons -->
-                                            <div class="form-check me-2">
-                                                <input class="form-check-input"
-                                                       type="radio"
-                                                       name="MRType"
-                                                       checked="@(CurrentSalary.IsMRPerDay)"
-                                                       @onchange="(e) => OnMRPerDayToggle(e)" />
-                                                <label class="form-check-label small">Fixed/Day</label>
-                                            </div>
-
-                                            <div class="form-check me-3">
-                                                <input class="form-check-input"
-                                                       type="radio"
-                                                       name="MRType"
-                                                       checked="@(CurrentSalary.IsMRPerMonth)"
-                                                       @onchange="(e) => OnMRPerMonthToggle(e)" />
-                                                <label class="form-check-label small">Fixed/Month</label>
-                                            </div>
-
-
-                                            <!-- Amount Box -->
-                                            <input type="number"
-                                                   class="form-control form-control-sm me-2"
-                                                   style="width:90px;"
-                                                   @bind="CurrentSalary.MR"
-                                                   @bind:event="oninput" />
-
-                                            <!-- Label at End -->
-                                            <label>@GetLabel("MR")</label>
-                                        </div>
-                                    </div>
-                                    @* </div> *@
-
-                                    <!----EA---->
-                                    @* <div class="row"> *@
-                                    <div class="mb-3">
-
-                                        <div class="d-flex flex-wrap align-items-center gap-2">
-
-                                            <!-- Radio Buttons -->
-                                            <div class="form-check me-2">
-                                                <input class="form-check-input"
-                                                       type="radio"
-                                                       name="EAType"
-                                                       checked="@(CurrentSalary.IsEAPerDay)"
-                                                       @onchange="(e) => OnEAPerDayToggle(e)" />
-                                                <label class="form-check-label small">Fixed/Day</label>
-                                            </div>
-
-                                            <div class="form-check me-3">
-                                                <input class="form-check-input"
-                                                       type="radio"
-                                                       name="EAType"
-                                                       checked="@(CurrentSalary.IsEAPerMonth)"
-                                                       @onchange="(e) => OnEAPerMonthToggle(e)" />
-                                                <label class="form-check-label small">Fixed/Month</label>
-                                            </div>
-
-
-                                            <!-- Amount Box -->
-                                            <input type="number"
-                                                   class="form-control form-control-sm me-2"
-                                                   style="width:90px;"
-                                                   @bind="CurrentSalary.EA"
-                                                   @bind:event="oninput" />
-
-                                            <!-- Label at End -->
-                                            <label>@GetLabel("EA")</label>
-                                        </div>
-                                    </div>
-                                    @*  </div> *@
-
-                                    <!----OT---->
-                                    @* <div class="row"> 
                                         <div class="mb-3">
 
                                             <div class="d-flex flex-wrap align-items-center gap-2">
@@ -660,43 +544,114 @@ else
                                                 <div class="form-check me-2">
                                                     <input class="form-check-input"
                                                            type="radio"
-                                                           name="OTType"
-                                                           checked="@(CurrentSalary.IsOTunderBasic)"
-                                                           @onchange="(e) => OnOTUnderBasicToggle(e)" />
-                                                    <label class="form-check-label small">OT Times</label>
+                                                           name="LTAType"
+                                                           checked="@(CurrentSalary.IsLTAPerDay)"
+                                                           @onchange="(e) => OnLTAPerDayToggle(e)" />
+                                                    <label class="form-check-label small">Fixed/Day</label>
                                                 </div>
 
                                                 <div class="form-check me-3">
                                                     <input class="form-check-input"
                                                            type="radio"
-                                                           name="OTType"
-                                                           checked="@(CurrentSalary.IsOTPerHour)"
-                                                           @onchange="(e) => OnOTPerHourToggle(e)" />
-                                                    <label class="form-check-label small">Fixed/Hour</label>
+                                                           name="LTAType"
+                                                           checked="@(CurrentSalary.IsLTAPerMonth)"
+                                                           @onchange="(e) => OnLTAPerMonthToggle(e)" />
+                                                    <label class="form-check-label small">Fixed/Month</label>
                                                 </div>
+                                               
 
                                                 <!-- Amount Box -->
                                                 <input type="number"
                                                        class="form-control form-control-sm me-2"
                                                        style="width:90px;"
-                                                       @bind="CurrentSalary.OT_times_now"
+                                                       @bind="CurrentSalary.LTA"
                                                        @bind:event="oninput" 
-                                                       />
+                                                      />
+
+                                                <!-- Label at End -->
+                                                <label>@GetLabel("LTA")</label>
+                                            </div>
+                                        </div>
+                         
+                                    <!----MR---->
+                                        <div class="mb-3">
+
+                                            <div class="d-flex flex-wrap align-items-center gap-2">
+
+                                                <!-- Radio Buttons -->
+                                                <div class="form-check me-2">
+                                                    <input class="form-check-input"
+                                                           type="radio"
+                                                           name="MRType"
+                                                           checked="@(CurrentSalary.IsMRPerDay)"
+                                                           @onchange="(e) => OnMRPerDayToggle(e)" />
+                                                    <label class="form-check-label small">Fixed/Day</label>
+                                                </div>
+
+                                                <div class="form-check me-3">
+                                                    <input class="form-check-input"
+                                                           type="radio"
+                                                           name="MRType"
+                                                           checked="@(CurrentSalary.IsMRPerMonth)"
+                                                           @onchange="(e) => OnMRPerMonthToggle(e)" />
+                                                    <label class="form-check-label small">Fixed/Month</label>
+                                                </div>
+                                               
+
+                                                <!-- Amount Box -->
                                                 <input type="number"
                                                        class="form-control form-control-sm me-2"
                                                        style="width:90px;"
-                                                       @bind="CurrentSalary.OT"
-                                                       @bind:event="oninput" /> 
+                                                       @bind="CurrentSalary.MR"
+                                                       @bind:event="oninput" 
+                                                       />
 
                                                 <!-- Label at End -->
-                                                <label>@GetLabel("OT")</label>
-
-
+                                                <label>@GetLabel("MR")</label>
                                             </div>
-                                        </div> 
-                                   </div> *@
+                                        </div>
+                                    
 
+                                    <!----EA---->
+                                        <div class="mb-3">
 
+                                            <div class="d-flex flex-wrap align-items-center gap-2">
+
+                                                <!-- Radio Buttons -->
+                                                <div class="form-check me-2">
+                                                    <input class="form-check-input"
+                                                           type="radio"
+                                                           name="EAType"
+                                                           checked="@(CurrentSalary.IsEAPerDay)"
+                                                           @onchange="(e) => OnEAPerDayToggle(e)" />
+                                                    <label class="form-check-label small">Fixed/Day</label>
+                                                </div>
+
+                                                <div class="form-check me-3">
+                                                    <input class="form-check-input"
+                                                           type="radio"
+                                                           name="EAType"
+                                                           checked="@(CurrentSalary.IsEAPerMonth)"
+                                                           @onchange="(e) => OnEAPerMonthToggle(e)" />
+                                                    <label class="form-check-label small">Fixed/Month</label>
+                                                </div>
+                                               
+
+                                                <!-- Amount Box -->
+                                                <input type="number"
+                                                       class="form-control form-control-sm me-2"
+                                                       style="width:90px;"
+                                                       @bind="CurrentSalary.EA"
+                                                       @bind:event="oninput" 
+                                                       />
+
+                                                <!-- Label at End -->
+                                                <label>@GetLabel("EA")</label>
+                                            </div>
+                                        </div>
+                                   
+                                    
+                                    <!----OT---->
                                     @if (CurrentSalary.OtCount && FilteredStaff.Any())
                                     {
                                         <div class="mb-3">
@@ -744,7 +699,7 @@ else
                                             </span>
 
                                         }
-
+                                     
                                     }
 
                                     <div class="mb-3">
@@ -754,7 +709,7 @@ else
                                     </div>
                                 </div>
                             </div>
-                        </div>
+                        </div> 
 
 
                         <!-- CARD 6 -->
@@ -767,18 +722,18 @@ else
                                 <div class="card-body p-2" @oninput="RecalculateEarnings">
                                     <div class="row">
                                         <div class="col-md-6 mb-3">
-                                            <label>@GetLabel("TDS")</label>
-                                            <input type="number"
-                                                   class="form-control"
+                                             <label>@GetLabel("TDS")</label>
+                                             <input type="number"
+                                                 class="form-control"
                                                    @bind="CurrentSalary.TDS"
-                                                   @bind:event="oninput" />
+                                                 @bind:event="oninput"/>
                                         </div>
                                         <div class="col-md-6 mb-3">
                                             <label>@GetLabel("Insurance")</label>
                                             <input type="number"
-                                                   class="form-control"
+                                                class="form-control"
                                                    @bind="CurrentSalary.Insurance"
-                                                   @bind:event="oninput" />
+                                                @bind:event="oninput"/>
                                         </div>
                                     </div>
 
@@ -786,16 +741,16 @@ else
                                         <div class="col-md-6 mb-3">
                                             <label>@GetLabel("Fines")</label>
                                             <input type="number"
-                                                   class="form-control"
+                                                class="form-control"
                                                    @bind="CurrentSalary.Fines"
-                                                   @bind:event="oninput" />
+                                                @bind:event="oninput"/>
                                         </div>
                                         <div class="col-md-6 mb-3">
                                             <label>@GetLabel("Damage Loss")</label>
                                             <input type="number"
-                                                   class="form-control"
+                                                class="form-control"
                                                    @bind="CurrentSalary.DamageLoss"
-                                                   @bind:event="oninput" />
+                                                @bind:event="oninput"/>
                                         </div>
                                     </div>
 
@@ -803,16 +758,16 @@ else
                                         <div class="col-md-6 mb-3">
                                             <label>@GetLabel("Salary Advance")</label>
                                             <input type="number"
-                                                   class="form-control"
+                                                class="form-control"
                                                    @bind="CurrentSalary.SalAdvance"
                                                    @bind:event="oninput" />
                                         </div>
                                         <div class="col-md-6 mb-3">
                                             <label>@GetLabel("Society")</label>
                                             <input type="number"
-                                                   class="form-control"
+                                                class="form-control"
                                                    @bind="CurrentSalary.Society"
-                                                   @bind:event="oninput" />
+                                                   @bind:event="oninput"/>
                                         </div>
                                     </div>
 
@@ -829,7 +784,7 @@ else
                                         <!-- Total Loan Balance (Display only) -->
                                         <div class="col-md-6 mb-3">
                                             <label>@GetLabel("Loan Balance Amount in Rs.")</label>
-
+                                           
                                             <input type="number"
                                                    class="form-control"
                                                    @bind="CurrentSalary.LoanAmtDed"
@@ -840,7 +795,7 @@ else
                                     <div class="row mb-3">
                                         <div class="col-4">
                                             <div class="form-check">
-
+                                               
                                                 <input class="form-check-input"
                                                        type="checkbox"
                                                        checked="@CurrentSalary.IsPF"
@@ -853,7 +808,7 @@ else
 
                                         <div class="col-4">
                                             <div class="form-check">
-
+                                               
                                                 <input class="form-check-input"
                                                        type="checkbox"
                                                        checked="@CurrentSalary.IsESI"
@@ -864,17 +819,7 @@ else
                                             </div>
                                         </div>
 
-                                        <div class="col-4">
-                                            <div class="form-check">
-                                                <input class="form-check-input"
-                                                       type="checkbox"
-                                                       checked="@CurrentSalary.IsPT"
-                                                       @onchange="OnPTChanged" />
-                                                <label class="form-check-label">
-                                                    @GetLabel("PT")
-                                                </label>
-                                            </div>
-                                        </div>
+                                       
                                     </div>
 
                                     <div class="mb-3">
@@ -890,7 +835,7 @@ else
                     <div class="card mb-3 shadow-sm">
                         <div class="card-header fw-bold text-white"
                              style="background-color:#9CB263">
-                            Gross Summary
+                        Gross Summary
                         </div>
 
                         <div class="row mt-4 g-3">
@@ -922,24 +867,17 @@ else
                                                 <tr>
                                                     <td>@GetLabel("HRA")</td>
                                                     <td class="text-end">@CurrentSalary.EarnedHRA</td>
-                                                    @*  <td>
-                                                        @(CurrentSalary.IsHRAPerDay? CurrentSalary.HRA: CurrentSalary.EarnedHRA)
-                                                    </td> *@
+                                                  
                                                 </tr>
                                                 <tr>
                                                     <td>@GetLabel("TA")</td>
                                                     <td class="text-end">@CurrentSalary.EarnedTA</td>
-                                                    @* <td>
-                                                        @(CurrentSalary.IsLTAPerDay? CurrentSalary.TA: CurrentSalary.EarnedTA)
-                                                    </td> *@
                                                 </tr>
 
                                                 <tr>
                                                     <td>@GetLabel("LTA")</td>
                                                     <td class="text-end">@CurrentSalary.EarnedLTA</td>
-                                                    @*  <td>
-                                                        @(CurrentSalary.IsLTAPerDay ? CurrentSalary.LTA : CurrentSalary.EarnedLTA)
-                                                    </td> *@
+                                                   
                                                 </tr>
 
                                                 @if (CurrentSalary.IsAttBonus && CurrentSalary.PayableDays >= CurrentSalary.WorkingDays)
@@ -949,36 +887,28 @@ else
                                                         <td class="text-end">@CurrentSalary.AttBonus</td>
                                                     </tr>
                                                 }
-
+                                                
                                                 <tr>
                                                     <td>@GetLabel("Special Allowance")</td>
                                                     <td class="text-end">@CurrentSalary.EarnedSplAllow</td>
-                                                    @*  <td class="text-end"> 
-                                                        @(CurrentSalary.IsSplAllowPerDay? CurrentSalary.SplAllow: CurrentSalary.EarnedSplAllow)
-                                                    </td> *@
+                                                  
                                                 </tr>
-
+                                               
                                                 <tr>
                                                     <td>@GetLabel("OT")</td>
                                                     <td class="text-end">@CurrentSalary.EarnedOT</td>
-                                                    @* <td class="text-end">
-                                                        @(CurrentSalary.IsOTunderBasic? CurrentSalary.OT_times_now: CurrentSalary.EarnedOT)
-                                                    </td> *@
+                                                   
                                                 </tr>
 
                                                 <tr>
                                                     <td>@GetLabel("EA")</td>
                                                     <td class="text-end">@CurrentSalary.EarnedEA</td>
-                                                    @* <td class="text-end">
-                                                        @(CurrentSalary.IsEAPerDay? CurrentSalary.EA: CurrentSalary.EarnedEA)
-                                                    </td> *@
+                                                    
                                                 </tr>
                                                 <tr>
                                                     <td>@GetLabel("MR")</td>
                                                     <td class="text-end">@CurrentSalary.EarnedMR</td>
-                                                    @*  <td class="text-end">
-                                                        @(CurrentSalary.IsMRPerDay? CurrentSalary.MR: CurrentSalary.EarnedMR)
-                                                    </td> *@
+                                                   
                                                 </tr>
                                                 <tr>
                                                     <td>@GetLabel("Miscellaneous")</td>
@@ -1031,12 +961,12 @@ else
                                                     </td>
                                                 </tr>
 
-                                                <tr>
+                                                @* <tr>
                                                     <td>@GetLabel("PT")</td>
                                                     <td class="text-end">
                                                         @(CurrentSalary.IsPT? CurrentSalary.PT: 0)
                                                     </td>
-                                                </tr>
+                                                </tr> *@
                                                 <tr>
                                                     <td>@GetLabel("TDS")</td>
                                                     <td class="text-end">@CurrentSalary.TDS</td>
@@ -1061,14 +991,14 @@ else
                                                     <td>@GetLabel("Damage Loss")</td>
                                                     <td class="text-end">@CurrentSalary.DamageLoss</td>
                                                 </tr>
-
+                                               
                                                 <tr>
                                                     <td>@GetLabel("Loan Amount")</td>
                                                     <td class="text-end">@CurrentSalary.LoanAmtDed</td>
                                                 </tr>
 
 
-
+                                                
                                                 <tr class="fw-bold table-light">
                                                     <td>@GetLabel("Total Deductions")</td>
                                                     <td class="text-end">@TotalDeductions</td>
@@ -1095,7 +1025,7 @@ else
                                 <div class="col-md-3">
                                     <label class="fw-semibold">@GetLabel("Actual Gross")</label>
                                     <input class="form-control fw-bold text-success"
-                                           @bind="CurrentSalary.TotalEarnings" />
+                                           @bind="CurrentSalary.TotalEarnings"/>
                                 </div>
 
                                 <!-- Net Pay -->
@@ -1111,14 +1041,6 @@ else
                                     <input class="form-control"
                                            @bind="CurrentSalary.NetPay" />
                                 </div>
-
-                                @* <!-- Old Balance -->
-                                <div class="col-md-3">
-                                    <label>@GetLabel("Old Balance")</label>
-                                    <input class="form-control"
-                                           @bind="CurrentSalary.OldBal" />
-                                </div> *@
-
                             </div>
                         </div>
                     </div>
@@ -1160,7 +1082,7 @@ else
 
     private List<SalaryHeadPrintSetting> SalaryHeadSettings = new();
     private BiometricExcelSetting biometricExcelSetting { get; set; } = new();
-
+    private bool EnableAttendanceEdit = false;
     private decimal TotalLoanBalance = 0;
 
     private string? pdfBase64 { get; set; } = string.Empty;
@@ -1265,50 +1187,53 @@ else
             biometricExcelSetting = await biometricExcelSettingService.GetBiometricExcelSetAsync();
 
             SalaryHeadSettings = await salaryHeadPrintSettingService.GetAllSalaryPrintHeadSettingsAsync();
-            var hr = await hrMasterSettingService.GetHRMSettingAsync();
+            var hr = await hrMasterService.GetHRMSettingAsync();
             HrMasterSetting = new HRMasterSettingVM
-            {
-                Id = hr.Id,
-                EmpPF = hr.EmpPF,
-                PFSealing = hr.PFSealing,
-                EmpESI = hr.EmpESI,
-                ESISealing = hr.ESISealing,
+                {
+                    Id = hr.Id,
+                    EmpPF = hr.EmpPF,
+                    PFSealing = hr.PFSealing,
+                    EmpESI = hr.EmpESI,
+                    ESISealing = hr.ESISealing,
 
-                PFBasic = hr.PFBasic,
-                PFDA = hr.PFDA,
-                PFHRA = hr.PFHRA,
-                PFConveyance = hr.PFConveyance,
-                PFOTAmount = hr.PFOTAmount,
-                PFSplAllow = hr.PFSplAllow,
-                PFMedicalAllow = hr.PFMedicalAllow,
-                PFLTA = hr.PFLTA,
-                PFEA = hr.PFEA,
-                PFMiscEarning = hr.PFMiscEarning,
-                PFOtherAllow = hr.PFOtherAllow,
-                PFAttendBonus = hr.PFAttendBonus,
+                    PFBasic = hr.PFBasic,
+                    PFDA = hr.PFDA,
+                    PFHRA = hr.PFHRA,
+                    PFConveyance = hr.PFConveyance,
+                    PFOTAmount = hr.PFOTAmount,
+                    PFSplAllow = hr.PFSplAllow,
+                    PFMedicalAllow = hr.PFMedicalAllow,
+                    PFLTA = hr.PFLTA,
+                    PFEA = hr.PFEA,
+                    PFMiscEarning = hr.PFMiscEarning,
+                    PFOtherAllow = hr.PFOtherAllow,
+                    PFAttendBonus = hr.PFAttendBonus,
 
-                ESIBasic = hr.ESIBasic,
-                ESIDA = hr.ESIDA,
-                ESIHRA = hr.ESIHRA,
-                ESIConveyance = hr.ESIConveyance,
-                ESIOTAmt = hr.ESIOTAmt,
-                ESISplAllow = hr.ESISplAllow,
-                ESIMedicalAllow = hr.ESIMedicalAllow,
-                ESILTA = hr.ESILTA,
-                ESIEA = hr.ESIEA,
-                ESIMiscEarning = hr.ESIMiscEarning,
-                ESIOtherAllow = hr.ESIOtherAllow,
-                ESIAttBonus = hr.ESIAttBonus
-            };
+                    ESIBasic = hr.ESIBasic,
+                    ESIDA = hr.ESIDA,
+                    ESIHRA = hr.ESIHRA,
+                    ESIConveyance = hr.ESIConveyance,
+                    ESIOTAmt = hr.ESIOTAmt,
+                    ESISplAllow = hr.ESISplAllow,
+                    ESIMedicalAllow = hr.ESIMedicalAllow,
+                    ESILTA = hr.ESILTA,
+                    ESIEA = hr.ESIEA,
+                    ESIMiscEarning = hr.ESIMiscEarning,
+                    ESIOtherAllow = hr.ESIOtherAllow,
+                    ESIAttBonus = hr.ESIAttBonus,
+
+                    OTBasic = hr.OTBasic,
+                    OTDA = hr.OTDA
+                };
 
             AllStaff = (await _unitOfWork.Staffs.GetAllAsync())
                         .Where(x => x.Status == "Active")
                         .ToList();
-            if (RowId.HasValue && RowId > 0)
+            if (RowId.HasValue && RowId>0)
             {
                 await LoadExistingSalary(RowId.Value);
             }
-            else
+            else 
             {
                 await InitializeNewSalary(0);
             }
@@ -1321,6 +1246,21 @@ else
         {
             isProcessing = false;
             StateHasChanged();
+        }
+    }
+
+    private void UpdateWorkingDays()
+    {
+        int year = CurrentSalary.SalYear ?? 0;
+        int month = CurrentSalary.SalMonth ?? 0;
+
+        if (year > 0 && month > 0)
+        {
+            CurrentSalary.WorkingDays = DateTime.DaysInMonth(year, month);
+        }
+        else
+        {
+            CurrentSalary.WorkingDays = 0;
         }
     }
 
@@ -1505,13 +1445,353 @@ else
 
     void CalculateSalary()
     {
-        salaryService.CalculateEarnings(CurrentSalary);
-        // salaryService.CalculateDeductions(CurrentSalary, 12, 0.75m);
-        salaryService.CalculateDeductions(CurrentSalary, HrMasterSetting);
+        salaryService.CalculateEarnings(CurrentSalary,HrMasterSetting);
+        salaryService.CalculateDeductions(CurrentSalary,HrMasterSetting);
     }
 
 
-    private async Task OnStaffChanged(ChangeEventArgs e)
+    // private async Task OnStaffChanged(ChangeEventArgs e)
+    // {
+    //     try
+    //     {
+    //         // =========================================================
+    //         // VALIDATION
+    //         // =========================================================
+
+    //         if (CurrentSalary.SalYear == 0 || CurrentSalary.SalMonth == 0)
+    //         {
+    //             await _js.ToastrWarning("Please select Year and Month first.");
+    //             return;
+    //         }
+
+    //         if (!int.TryParse(e.Value?.ToString(), out int selectedId))
+    //         {
+    //             await _js.ToastrWarning("Invalid staff selected.");
+    //             return;
+    //         }
+
+    //         // SAVE MONTH & YEAR BEFORE RESETTING OBJECT
+    //         var oldMonth = CurrentSalary.SalMonth;
+    //         var oldYear = CurrentSalary.SalYear;
+
+    //         // =========================================================
+    //         // CHECK EXISTING SALARY
+    //         // =========================================================
+
+    //         var existingSalary = await salaryService
+    //             .GetSalaryByStaffMonthYearAsync(
+    //                 selectedId,
+    //                 oldMonth,
+    //                 oldYear);
+
+    //         // =========================================================
+    //         // IF SALARY ALREADY EXISTS
+    //         // =========================================================
+
+    //         if (existingSalary != null)
+    //         {
+    //             CurrentSalary = existingSalary;
+
+    //             // LOAD LOAN DETAILS
+    //             var staffLoan = await staffLoanService
+    //                 .GetStaffLoanByStaffIdAsync(CurrentSalary.StaffId.Value);
+
+    //             if (staffLoan != null && staffLoan.LoanRows.Any())
+    //             {
+    //                 TotalLoanBalance = staffLoan.LoanRows
+    //                     .Where(x => !x.IsFinished)
+    //                     .Sum(x => x.BalanceAmount);
+
+    //                 CurrentSalary.LoanBalB4 = TotalLoanBalance;
+
+    //                 CurrentSalary.LoanAmtDed = staffLoan.LoanRows
+    //                     .Where(x => !x.IsFinished &&
+    //                                 x.NumberOfMonthsRecoveries > 0)
+    //                     .Sum(x => Math.Round(
+    //                         x.Amount / x.NumberOfMonthsRecoveries,
+    //                         2,
+    //                         MidpointRounding.AwayFromZero));
+
+    //                 var firstLoan = staffLoan.LoanRows
+    //                     .FirstOrDefault(x => !x.IsFinished);
+
+    //                 if (firstLoan != null)
+    //                 {
+    //                     CurrentSalary.LoanId = firstLoan.LoanId;
+    //                 }
+    //             }
+    //             else
+    //             {
+    //                 TotalLoanBalance = 0;
+    //                 CurrentSalary.LoanBalB4 = 0;
+    //                 CurrentSalary.LoanAmtDed = 0;
+    //                 CurrentSalary.LoanId = null;
+    //             }
+
+    //             RecalculateEarnings();
+
+    //             await _js.ToastrInfo("Existing salary record loaded.");
+
+    //             await InvokeAsync(StateHasChanged);
+
+    //             return;
+    //         }
+
+    //         // =========================================================
+    //         // CREATE FRESH OBJECT FOR NEW STAFF
+    //         // =========================================================
+
+    //         CurrentSalary = new SalaryVM
+    //         {
+    //             StaffId = selectedId,
+    //             SalMonth = oldMonth,
+    //             SalYear = oldYear
+    //         };
+
+    //         // =====================================
+    //         // 🔥 GET PREVIOUS SALARY STRUCTURE
+    //         // =====================================
+    //         var previousSalary = await _unitOfWork.Salaries
+    //             .GetQueryable()
+    //             .Where(x => x.StaffId == selectedId)
+    //             .OrderByDescending(x => x.SalYear)
+    //             .ThenByDescending(x => x.SalMonth)
+    //             .FirstOrDefaultAsync();
+
+    //         // =====================================
+    //         // 🔥 COPY ALLOWANCE FIELDS
+    //         // =====================================
+    //         if (previousSalary != null)
+    //         {
+    //             CurrentSalary.DA = previousSalary.DA;
+    //             CurrentSalary.HRA = previousSalary.HRA;
+    //             CurrentSalary.TA = previousSalary.TA;
+    //             CurrentSalary.MR = previousSalary.MR;
+    //             CurrentSalary.EA = previousSalary.EA;
+    //             CurrentSalary.LTA = previousSalary.LTA;
+    //             CurrentSalary.SplAllow = previousSalary.SplAllow;
+    //             CurrentSalary.Basic = previousSalary.Basic;
+
+    //             CurrentSalary.IsHRAPerDay = previousSalary.IsHRAPerDay;
+    //             CurrentSalary.IsHRAPerMonth = previousSalary.IsHRAPerMonth;
+    //             CurrentSalary.IsTAPerDay = previousSalary.IsTAPerDay;
+    //             CurrentSalary.IsTAPerMonth = previousSalary.IsTAPerMonth;
+    //             CurrentSalary.IsLTAPerDay = previousSalary.IsLTAPerDay;
+    //             CurrentSalary.IsLTAPerMonth = previousSalary.IsLTAPerMonth;
+    //             CurrentSalary.IsSplAllowPerDay = previousSalary.IsSplAllowPerDay;
+    //             CurrentSalary.IsSplAllowPerMonth = previousSalary.IsSplAllowPerMonth;
+    //             CurrentSalary.IsMRPerDay = previousSalary.IsMRPerDay;
+    //             CurrentSalary.IsMRPerMonth = previousSalary.IsMRPerMonth;
+    //             CurrentSalary.IsEAPerDay = previousSalary.IsEAPerMonth;
+    //             CurrentSalary.IsEAPerMonth = previousSalary.IsEAPerMonth;
+    //         }
+
+    //         // =========================================================
+    //         // GET SELECTED STAFF
+    //         // =========================================================
+
+    //         var selectedStaff = FilteredStaff
+    //             .FirstOrDefault(x => x.StaffID == selectedId);
+
+    //        //24/04/26
+    //         CurrentSalary.OtCount = selectedStaff.OtCount;
+    //         //24/04/26
+
+    //         if (selectedStaff == null)
+    //         {
+    //             await _js.ToastrWarning("Staff not found.");
+    //             return;
+    //         }
+
+    //         // =========================================================
+    //         // STAFF DETAILS
+    //         // =========================================================
+        
+    //         CurrentSalary.Dept = selectedStaff.Department;
+
+    //         // WORKING HOURS
+    //         if (TimeSpan.TryParse(selectedStaff.WorkingHrs, out var ts))
+    //             CurrentSalary.WorkingHrs = (decimal)ts.TotalHours;
+    //         else
+    //             CurrentSalary.WorkingHrs = 0;
+
+    //         // =========================================================
+    //         // ATTENDANCE
+    //         // =========================================================
+
+    //         var attendanceData = await _unitOfWork.Attendances
+    //             .Query()
+    //             .Where(a =>
+    //                 a.StaffId == selectedId &&
+    //                 a.Year == oldYear &&
+    //                 a.MonthId == oldMonth)
+    //             .ToListAsync();
+
+    //         if (!attendanceData.Any())
+    //         {
+    //             if (!EnableAttendanceEdit)
+    //             {
+    //                 await _js.ToastrWarning("No attendance found for selected month.");
+    //                 return;
+    //             }
+    //         }
+
+    //         if (attendanceData.Any())
+         
+    //         {
+    //             var firstAttendance = attendanceData.First();
+
+    //             var ldetailString = firstAttendance.Ldetail ?? "";
+
+    //             var otDetailString = firstAttendance.OtDetail ?? "";
+
+    //             // ATTENDANCE DAYS
+    //             var days = ldetailString
+    //                 .Split(',', StringSplitOptions.RemoveEmptyEntries)
+    //                 .Select(x => x.Trim().ToUpper())
+    //                 .ToList();
+
+    //             // OT VALUES
+    //             var otdays = otDetailString
+    //                 .Split(',', StringSplitOptions.RemoveEmptyEntries)
+    //                 .Select(x =>
+    //                     decimal.TryParse(x.Trim(), out var val)
+    //                         ? val
+    //                         : 0)
+    //                 .ToList();
+
+    //             int totalDays = DateTime.DaysInMonth(
+    //                  CurrentSalary.SalYear!.Value,
+    //                  CurrentSalary.SalMonth!.Value);
+
+    //             CurrentSalary.WorkingDays = totalDays;
+
+    //             CurrentSalary.PresentDays = days.Count(x => MapStatus(x, biometricExcelSetting) == "P");
+
+    //             CurrentSalary.AbsentDays = days.Count(x => MapStatus(x, biometricExcelSetting) == "A");
+
+    //             CurrentSalary.Holidays =days.Count(x => MapStatus(x, biometricExcelSetting) == "H");
+
+
+    //             /////POOOOO///////
+    //             decimal paidLeave = 0;
+    //             decimal unpaidLeave = 0;
+    //             decimal paidLCount = 0;
+    //             foreach (var status in days)
+    //             {
+    //                 if (MapStatus(status, biometricExcelSetting) != "L")
+    //                     continue;
+
+    //                 var leave = await leaveTypeService.GetByAttendanceCode(status);
+
+    //                 if (leave == null)
+    //                     continue;
+
+    //                 // L follows special rule pooja commented for leave deduction in salary
+    //                 if (leave.AttendanceCode.Trim().ToUpper() == "L")
+    //                 {
+    //                     if (paidLCount < 1)
+    //                     {
+    //                         paidLeave++;
+    //                         paidLCount++;
+    //                     }
+    //                     else
+    //                     {
+    //                         unpaidLeave++;
+    //                     }
+    //                 }
+    //                 else
+    //                 {
+    //                     // SL / CL / EL...
+    //                     if (leave.DeductSalary)
+    //                         unpaidLeave++;
+    //                     else
+    //                         paidLeave++;
+    //                 }
+    //             }
+
+    //             CurrentSalary.LeaveDays = days.Count(x => MapStatus(x, biometricExcelSetting) == "L");
+
+    //             // Do not pay LOP
+    //             CurrentSalary.PayableDays =
+    //                 CurrentSalary.PresentDays +
+    //                 paidLeave +
+    //                 CurrentSalary.Holidays;
+
+    //             CurrentSalary.OT = CurrentSalary.OtCount ? otdays.Sum() : 0;
+
+    //         }
+
+    //         // =========================================================
+    //         // LOAN DETAILS
+    //         // =========================================================
+    //         var loanData = await staffLoanService
+    // .GetStaffLoanByStaffIdAsync(selectedId);
+
+    //         if (loanData != null && loanData.LoanRows.Any())
+    //         {
+    //             var eligibleLoans = loanData.LoanRows
+    //                 .Where(x =>
+    //                 {
+    //                     if (x.IsFinished) return false;
+
+    //                     var loanMonth = new DateTime(
+    //                         x.DateOfIssue.Year,
+    //                         x.DateOfIssue.Month,
+    //                         1);
+
+    //                     // compare directly using CurrentSalary month/year
+    //                     return new DateTime(x.DateOfIssue.Year, x.DateOfIssue.Month, 1)
+    //     < new DateTime(oldYear.GetValueOrDefault(), oldMonth.GetValueOrDefault(), 1);
+    //                 })
+    //                 .ToList();
+
+    //             TotalLoanBalance = eligibleLoans.Sum(x => x.BalanceAmount);
+
+    //             CurrentSalary.LoanBalB4 = TotalLoanBalance;
+
+    //             CurrentSalary.LoanAmtDed = eligibleLoans
+    //                 .Where(x => x.NumberOfMonthsRecoveries > 0)
+    //                 .Sum(x => Math.Round(
+    //                     x.Amount / x.NumberOfMonthsRecoveries,
+    //                     2,
+    //                     MidpointRounding.AwayFromZero));
+
+    //             CurrentSalary.LoanId = eligibleLoans.FirstOrDefault()?.LoanId;
+    //         }
+    //         else
+    //         {
+    //             TotalLoanBalance = 0;
+    //             CurrentSalary.LoanBalB4 = 0;
+    //             CurrentSalary.LoanAmtDed = 0;
+    //             CurrentSalary.LoanId = null;
+    //         }
+           
+    //         // =========================================================
+    //         // RECALCULATE
+    //         // =========================================================
+    //         //24/04/26
+    //         if (!CurrentSalary.OtCount)
+    //         {
+    //             CurrentSalary.OT = 0;
+    //             CurrentSalary.EarnedOT = 0;
+    //         }
+    //         //24/04/26
+
+    //         RecalculateEarnings();
+
+
+    //         await InvokeAsync(StateHasChanged);
+    //     }
+    //     catch (Exception ex)
+    //     {
+    //         await _logs.LogDeveloperError(ex,"Error occurred while changing staff.");
+
+    //         await _js.ToastrError("Failed to load employee details.");
+    //     }
+    // }
+
+     private async Task OnStaffChanged(ChangeEventArgs e)
     {
         try
         {
@@ -1643,7 +1923,7 @@ else
                 CurrentSalary.IsSplAllowPerMonth = previousSalary.IsSplAllowPerMonth;
                 CurrentSalary.IsMRPerDay = previousSalary.IsMRPerDay;
                 CurrentSalary.IsMRPerMonth = previousSalary.IsMRPerMonth;
-                CurrentSalary.IsEAPerDay = previousSalary.IsEAPerMonth;
+                CurrentSalary.IsEAPerDay = previousSalary.IsEAPerDay;
                 CurrentSalary.IsEAPerMonth = previousSalary.IsEAPerMonth;
             }
 
@@ -1654,7 +1934,7 @@ else
             var selectedStaff = FilteredStaff
                 .FirstOrDefault(x => x.StaffID == selectedId);
 
-            //24/04/26
+           //24/04/26
             CurrentSalary.OtCount = selectedStaff.OtCount;
             //24/04/26
 
@@ -1667,7 +1947,7 @@ else
             // =========================================================
             // STAFF DETAILS
             // =========================================================
-
+        
             CurrentSalary.Dept = selectedStaff.Department;
 
             // WORKING HOURS
@@ -1688,27 +1968,46 @@ else
                     a.MonthId == oldMonth)
                 .ToListAsync();
 
+            int totalDays = DateTime.DaysInMonth(
+oldYear.GetValueOrDefault(),
+oldMonth.GetValueOrDefault());
+            // Always set Working Days
+            CurrentSalary.WorkingDays = totalDays;
+
+
             if (!attendanceData.Any())
             {
-                await _js.ToastrWarning(
-                    "No attendance found for selected month.");
+                await _js.ToastrWarning("No attendance found for selected month. You can continue with manual salary entry.");
+             
+                // ======================================
+                // MANUAL ENTRY MODE
+                // ======================================
+                // If Edit Attendance is checked, initialize attendance values
+                
+                CurrentSalary.PresentDays = totalDays;
+                CurrentSalary.AbsentDays = 0;
+                CurrentSalary.LeaveDays = 0;
+                CurrentSalary.Holidays = 0;
+                CurrentSalary.PayableDays = totalDays;
+
+                CurrentSalary.OT = 0;
+                CurrentSalary.EarnedOT = 0;
+               
             }
 
-            if (attendanceData.Any())
+            // if (attendanceData.Any())
+            else
             {
                 var firstAttendance = attendanceData.First();
 
                 var ldetailString = firstAttendance.Ldetail ?? "";
-
                 var otDetailString = firstAttendance.OtDetail ?? "";
 
-                // ATTENDANCE DAYS
                 var days = ldetailString
                     .Split(',', StringSplitOptions.RemoveEmptyEntries)
                     .Select(x => x.Trim().ToUpper())
                     .ToList();
 
-                // OT VALUES
                 var otdays = otDetailString
                     .Split(',', StringSplitOptions.RemoveEmptyEntries)
                     .Select(x =>
@@ -1717,31 +2016,18 @@ else
                             : 0)
                     .ToList();
 
-                CurrentSalary.WorkingDays = days.Count;
+                CurrentSalary.PresentDays =
+                    days.Count(x => MapStatus(x, biometricExcelSetting) == "P");
 
-                // CurrentSalary.PresentDays =
-                //     days.Count(x => x == "P");
+                CurrentSalary.AbsentDays =
+                    days.Count(x => MapStatus(x, biometricExcelSetting) == "A");
 
-                // CurrentSalary.AbsentDays =
-                //     days.Count(x => x == "A");
+                CurrentSalary.Holidays =
+                    days.Count(x => MapStatus(x, biometricExcelSetting) == "H");
 
-                // CurrentSalary.LeaveDays =
-                //     days.Count(x => x == "L");
-
-                // CurrentSalary.Holidays =
-                //     days.Count(x => x == "H");
-                CurrentSalary.PresentDays = days.Count(x => MapStatus(x, biometricExcelSetting) == "P");
-
-                CurrentSalary.AbsentDays = days.Count(x => MapStatus(x, biometricExcelSetting) == "A");
-
-                // CurrentSalary.LeaveDays = days.Count(x => MapStatus(x, biometricExcelSetting) == "L");
-
-                CurrentSalary.Holidays = days.Count(x => MapStatus(x, biometricExcelSetting) == "H");
-
-
-                /////POOOOO///////
                 decimal paidLeave = 0;
                 decimal unpaidLeave = 0;
+                decimal paidLCount = 0;
 
                 foreach (var status in days)
                 {
@@ -1753,41 +2039,40 @@ else
                     if (leave == null)
                         continue;
 
-                    if (leave.DeductSalary)
-                        unpaidLeave++;
+                    if (leave.AttendanceCode.Trim().ToUpper() == "L")
+                    {
+                        if (paidLCount < 1)
+                        {
+                            paidLeave++;
+                            paidLCount++;
+                        }
+                        else
+                        {
+                            unpaidLeave++;
+                        }
+                    }
                     else
-                        paidLeave++;
+                    {
+                        if (leave.DeductSalary)
+                            unpaidLeave++;
+                        else
+                            paidLeave++;
+                    }
                 }
 
-                CurrentSalary.LeaveDays = days.Count(x => MapStatus(x, biometricExcelSetting) == "L");
+                CurrentSalary.LeaveDays =
+                    days.Count(x => MapStatus(x, biometricExcelSetting) == "L");
 
-                // Do not pay LOP
                 CurrentSalary.PayableDays =
                     CurrentSalary.PresentDays +
                     paidLeave +
                     CurrentSalary.Holidays;
-                ////POOOO/////
 
-                // If you use Week Off
-                // CurrentSalary.WeekOff = days.Count(x => MapStatus(x, biometricExcelSetting) == "WO");
-
-                // CurrentSalary.HalfLeave = days.Count(x => MapStatus(x, biometricExcelSetting) == "M");
-
-                // CurrentSalary.HalfAbsent = days.Count(x => MapStatus(x, biometricExcelSetting) == "N");
-
-                //24/06/26
-                // CurrentSalary.OT =
-                //     otdays.Sum();
-                //24/06/26
-
-                CurrentSalary.OT = CurrentSalary.OtCount ? otdays.Sum() : 0;
-
-                // CurrentSalary.PayableDays =
-                //     CurrentSalary.PresentDays +
-                //     CurrentSalary.LeaveDays +
-                //     CurrentSalary.Holidays;
+                CurrentSalary.OT =
+                    CurrentSalary.OtCount ? otdays.Sum() : 0;
             }
-
+            // Recalculate salary
+            RecalculateEarnings();
             // =========================================================
             // LOAN DETAILS
             // =========================================================
@@ -1832,42 +2117,7 @@ else
                 CurrentSalary.LoanAmtDed = 0;
                 CurrentSalary.LoanId = null;
             }
-            // var loanData = await staffLoanService
-            //     .GetStaffLoanByStaffIdAsync(selectedId);
-
-            // if (loanData != null && loanData.LoanRows.Any())
-            // {
-            //     TotalLoanBalance = loanData.LoanRows
-            //         .Where(x => !x.IsFinished)
-            //         .Sum(x => x.BalanceAmount);
-
-            //     CurrentSalary.LoanBalB4 = TotalLoanBalance;
-
-            //     CurrentSalary.LoanAmtDed = loanData.LoanRows
-            //         .Where(x => !x.IsFinished &&
-            //                     x.NumberOfMonthsRecoveries > 0)
-            //         .Sum(x => Math.Round(
-            //             x.Amount / x.NumberOfMonthsRecoveries,
-            //             2,
-            //             MidpointRounding.AwayFromZero));
-
-            //     var firstLoan = loanData.LoanRows
-            //         .FirstOrDefault(x => !x.IsFinished);
-
-            //     if (firstLoan != null)
-            //     {
-            //         CurrentSalary.LoanId = firstLoan.LoanId;
-            //     }
-            // }
-            // else
-            // {
-            //     TotalLoanBalance = 0;
-
-            //     CurrentSalary.LoanBalB4 = 0;
-            //     CurrentSalary.LoanAmtDed = 0;
-            //     CurrentSalary.LoanId = null;
-            // }
-
+           
             // =========================================================
             // RECALCULATE
             // =========================================================
@@ -1886,7 +2136,7 @@ else
         }
         catch (Exception ex)
         {
-            await _logs.LogDeveloperError(ex, "Error occurred while changing staff.");
+            await _logs.LogDeveloperError(ex,"Error occurred while changing staff.");
 
             await _js.ToastrError("Failed to load employee details.");
         }
@@ -1918,16 +2168,16 @@ else
             return "H";
 
         if (IsMatch(status, setting.W))
-            return "WO";
-
-        if (IsMatch(status, setting.M))
-            return "M";
-
-        if (IsMatch(status, setting.N))
-            return "N";
+            return "W";
 
         if (IsMatch(status, setting.O))
             return "O";
+
+        // if (IsMatch(status, setting.M))
+        //     return "M";
+
+        // if (IsMatch(status, setting.N))
+        //     return "N";
         return status;
     }
 
@@ -1990,16 +2240,16 @@ else
     private void RecalculateEarnings()
     {
         // // 1. Calculate earnings
-        salaryService.CalculateEarnings(CurrentSalary);
+        salaryService.CalculateEarnings(CurrentSalary, HrMasterSetting);
 
         // // 2. Calculate deductions
-        // salaryService.CalculateDeductions(CurrentSalary, 12m, 0.75m);
-        salaryService.CalculateDeductions(CurrentSalary, HrMasterSetting);
+        salaryService.CalculateDeductions(CurrentSalary,HrMasterSetting);
     }
 
     private void OnPFChanged(ChangeEventArgs e)
     {
         CurrentSalary.IsPF = (bool)e.Value!;
+        
 
         salaryService.CalculateDeductions(CurrentSalary, HrMasterSetting);
 

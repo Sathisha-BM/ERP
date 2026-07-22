@@ -115,7 +115,7 @@ namespace V.SMART.Shared.ViewModels.HumanResourceViewModel.AttendanceeVM
         public string WorkingHrs { get; set; }
 
         public int TotalDays { get; set; } = 31;
-
+        //public int TotalDays { get; set; }
         public List<EmployeeAttendanceRow> EmployeeList { get; set; } = new();
 
         public List<HolidayItem> HolidayList { get; set; } = new();

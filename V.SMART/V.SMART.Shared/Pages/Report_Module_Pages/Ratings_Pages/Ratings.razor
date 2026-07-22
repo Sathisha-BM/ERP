@@ -28,6 +28,21 @@
             color: #fff;
             border-bottom: 2px solid #0a58ca;
         }
+
+        .small-autocomplete .mud-input-control {
+            min-height: 32px;
+        }
+
+        .small-autocomplete .mud-input-slot {
+            min-height: 32px;
+            padding-top: 4px;
+            padding-bottom: 4px;
+        }
+
+        .small-autocomplete input {
+            padding: 4px 8px !important;
+            font-size: 13px;
+        }
 </style>
 
 @if (isProcessing)
@@ -44,10 +59,6 @@ else
 
         <!-- Header -->
         <div class="card border-0 shadow-lg mb-4">
-
-            <PageHeader TitleText="Rating Report"
-                        TitleIcon="bi bi-list-check"
-                        Breadcrumbs="@RatingBreadcrumbs" />
 
             <div class="card-header bg-light border-bottom">
 
@@ -115,7 +126,30 @@ else
                         <label class="form-label fw-bold text-primary">
                             Type
                         </label>
+@* 
+                        <InputSelect class="form-select shadow-sm"
+                                     @bind-Value="SelectedType">
 
+                            <option value="">Select Type</option>
+                            <option value="Sales">Sales</option>
+                            <option value="Purchase">Purchase</option>
+                            <option value="Labour">Labour</option>
+                            <option value="Subcontract">Subcontract</option>
+
+                        </InputSelect> *@
+
+                      @*   <InputSelect class="form-select shadow-sm"
+                                     Value="SelectedType"
+                                     ValueChanged="OnTypeChanged"
+                                     ValueExpression="() => SelectedType">
+
+                            <option value="">Select Type</option>
+                            <option value="Sales">Sales</option>
+                            <option value="Purchase">Purchase</option>
+                            <option value="Labour">Labour</option>
+                            <option value="Subcontract">Subcontract</option>
+
+                        </InputSelect> *@
 
                         <InputSelect class="form-select shadow-sm"
                                      Value="@SelectedType"
@@ -131,10 +165,29 @@ else
                         </InputSelect>
                     </div>
 
-                   
+                   @*  <!-- Party -->
+                    <div class="col-lg-3 col-md-6">
+                        <label class="form-label fw-bold text-success">
+                            @PartyLabel
+                        </label>
+
+                        <InputSelect class="form-select shadow-sm"
+                                     @bind-Value="SelectedParty">
+                                    
 
 
-                    <div class="col-lg-2 col-md-6">
+                            <option value="">Select Party</option>
+
+                            @foreach (var item in Parties)
+                            {
+                                <option value="@item.Id">@item.Name</option>
+                            }
+
+                        </InputSelect>
+                    </div> *@
+
+
+                   @*  <div class="col-lg-2 col-md-6">
                        
                         <label class="form-label fw-bold text-success">
                             @PartyLabel
@@ -154,11 +207,27 @@ else
 
                         </InputSelect>
 
+                    </div> *@
+
+                     <div class="col-lg-2 col-md-6">
+                        <label class="form-label fw-bold text-success">
+                            @PartyLabel
+                        </label>
+
+                        <MudBlazor.MudAutocomplete T="PartyVM"
+                                         Class="small-autocomplete"
+                                         Value="@SelectedPartyVM"
+                                         ValueChanged="@OnPartyChanged"
+                                         SearchFunc="@SearchCustomers"
+                                         ToStringFunc="@(new Func<PartyVM?, string>(x => x?.Name ?? string.Empty))"
+                                         Placeholder="Search or select party"
+                                         Variant="MudBlazor.Variant.Outlined"
+                                         Dense="true"
+                                         Clearable="true" />
                     </div>
 
 
-
-                    <div class="col-lg-2 col-md-6">
+                   @*  <div class="col-lg-2 col-md-6">
                         <label class="form-label fw-bold text-success">
                             Item
                         </label>
@@ -175,7 +244,25 @@ else
                             }
 
                         </InputSelect>
-                    </div>
+                    </div> *@
+
+                <div class="col-lg-2 col-md-6">
+                    <label class="form-label fw-bold text-success">
+                        Item
+                    </label>
+
+                <MudBlazor.MudAutocomplete T="ItemVM"
+                                     Value="@SelectedItemVM"
+                                     ValueChanged="@OnItemChanged"
+                                     SearchFunc="@SearchItems"
+                                     ToStringFunc="@(x => x?.ItemCode ?? string.Empty)" 
+                                     Placeholder="Search or select Item"
+                                     Variant="MudBlazor.Variant.Outlined"
+                                     Dense="true"
+                                     Clearable="true"
+                                     ResetValueOnEmptyText="true"
+                                     Class="w-100 small-autocomplete" />
+                </div>
 
 
 
@@ -185,7 +272,7 @@ else
                                 @onclick="GetRatings">
 
                             <i class="bi bi-search me-2"></i>
-                            Ratings Search
+                            Ratings View
 
                         </button>
 
@@ -193,7 +280,7 @@ else
                                 @onclick="GetFPYReport">
 
                             <i class="bi bi-search me-2"></i>
-                            FPY Search
+                            FPY View
 
                         </button>
                     </div>
@@ -321,11 +408,12 @@ else
                         <!-- Put your existing Rating table here -->
                         @* <table class="table table-hover table-striped table-bordered align-middle"> *@
 
-                        <div class="table-responsive border  overflow-auto" style="max-height:650px;">
+                        <div class="table-responsive table-scroll">
 
-                            <table class="table table-hover table-bordered align-middle text-center mb-0" style="min-width:1900px; white-space:nowrap;">
+                            <table class="table table-bordered table-striped table-hover mb-0 py-2">
 
-                                <thead class="custom-blue position-sticky top-0 z-3">
+
+                             <thead class="table-primary">
                                 <tr>
                                     @if (IsVisible("SlNo"))
                                     {
@@ -582,13 +670,14 @@ else
                     {
                         <div class="table-responsive table-scroll">
 
-                            <table class="table table-bordered table-striped table-hover">
+                            <table class="table table-bordered table-striped table-hover mb-0 py-2">
 
                                 <thead class="table-success">
 
                                     <tr>
                                         <th>Party</th>
-                                        <th>Item</th>
+                                        <th>Item code</th>
+                                        <th>Item Name</th>
                                         <th class="text-end">Production Qty</th>
                                         <th class="text-end">Reject Qty</th>
                                         <th class="text-end">Rework Qty</th>
@@ -605,6 +694,9 @@ else
                                         <tr>
 
                                             <td>@item.PartyName</td>
+                                           
+                                            <td>@item.Itemcode</td>
+
                                             <td>@item.ItemName</td>
 
                                             <td class="text-end">
@@ -636,9 +728,9 @@ else
 
                         </div>
 
-                        <div class="row mt-4">
+                         <div class="row mt-4">
 
-                            <div class="col-md-3">
+                            <div class="col-md-4">
                                 <div class="card border-primary shadow">
                                     <div class="card-body text-center">
                                         <h6>Production Qty</h6>
@@ -649,7 +741,7 @@ else
                                 </div>
                             </div>
 
-                            <div class="col-md-3">
+                            <div class="col-md-2">
                                 <div class="card border-danger shadow">
                                     <div class="card-body text-center">
                                         <h6>Reject Qty</h6>
@@ -660,7 +752,7 @@ else
                                 </div>
                             </div>
 
-                            <div class="col-md-3">
+                            <div class="col-md-2">
                                 <div class="card border-warning shadow">
                                     <div class="card-body text-center">
                                         <h6>Rework Qty</h6>
@@ -671,12 +763,33 @@ else
                                 </div>
                             </div>
 
-                            <div class="col-md-3">
+                            <div class="col-md-2">
                                 <div class="card border-success shadow">
                                     <div class="card-body text-center">
                                         <h6>FPY Qty</h6>
                                         <h3 class="text-success">
                                             @FPYReport.Sum(x => x.FPYQty)
+                                        </h3>
+                                    </div>
+                                </div>
+                            </div>
+
+
+                            <div class="col-md-2">
+                                <div class="card border-info shadow">
+                                    <div class="card-body text-center">
+                                        <h6>FPY %</h6>
+                                        <h3 class="text-info">
+                                            @{
+                                                var totalProduction = FPYReport.Sum(x => x.ProductionQty);
+                                                var totalFPYQty = FPYReport.Sum(x => x.FPYQty);
+
+                                                var overallFPY = totalProduction > 0
+                                                ? Math.Round((totalFPYQty / totalProduction) * 100, 2)
+                                                : 0;
+                                            }
+
+                                            @overallFPY.ToString("0.00")%
                                         </h3>
                                     </div>
                                 </div>
@@ -707,11 +820,16 @@ else
     protected override string ScreenName => "Ratings";
     private List<PartyVM> Parties = new();
 
-    private List<PartyVM> Items = new();
+    private List<ItemVM> Items = new();
 
     private List<FPYVM> FPYReport = new();
 
+    public decimal FPYPercent { get; set; }
+
     private bool isProcessing = false;
+
+
+    private decimal OverallFPYPercentage;
 
     private bool ShowRatings = false;
     private bool ShowFPY = false;
@@ -740,6 +858,8 @@ else
 
 
     private List<RatingVM> RatingVMs = new();
+
+
 
 
     protected override async Task OnInitializedAsync()
@@ -771,8 +891,8 @@ else
     private List<PageHeader.BreadcrumbItem> RatingBreadcrumbs = new()
     {
         new() { Text = "Reports" },
-        new() { Text = "Rating" },
-        new() { Text = "Ratings", IsLast = true }
+        new() { Text = "Ratings" },
+        new() { Text = "Rating", IsLast = true }
     };
 
 
@@ -851,31 +971,40 @@ else
         }
     }
 
-    // private async Task OnDetailViewChanged(ChangedEventArgs e)
-    // {
-    //     try
-    //     {
-    //         DetailsView = (bool)e.NewValue;
-    //         IsLoading = true;
+    
 
-    //         string partyType = SelectedType;
+    
+    private ItemVM? SelectedItemVM;
+
+    private PartyVM? SelectedPartyVM;
+
+    private async Task<IEnumerable<PartyVM>> SearchCustomers(string value, CancellationToken token)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return Parties;
+
+        return Parties.Where(x =>
+            x.Name.Contains(value, StringComparison.OrdinalIgnoreCase));
+    }
 
 
 
-    //     RatingVMs = await ratingService.GetRatings(
-    //       DetailsView,
-    //       SelectedType,
-    //       SelectedParty,
-    //       FromDate,
-    //       ToDate);
+    private Task<IEnumerable<ItemVM>> SearchItems(string value, CancellationToken cancellationToken)
+    {
+        IEnumerable<ItemVM> result;
 
-    //         StateHasChanged();
-    //     }
-    //     finally
-    //     {
-    //         IsLoading = false;
-    //     }
-    // }
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            result = Items;
+        }
+        else
+        {
+            result = Items.Where(x =>
+                x.ItemCode.Contains(value, StringComparison.OrdinalIgnoreCase));
+        }
+
+        return Task.FromResult(result);
+    }
 
 
     private async Task OnDetailViewChanged(ChangeEventArgs e)
@@ -908,6 +1037,16 @@ else
         DetailsView = false;
         SelectedParty = "";
         Parties.Clear();
+
+        // Clear Party
+        SelectedParty = "";
+        SelectedPartyVM = null;
+        Parties.Clear();
+
+        // Clear Item
+        SelectedItem = "";
+        SelectedItemVM = null;
+        Items.Clear();
 
         if (FromDate == null || ToDate == null)
             return;
@@ -983,8 +1122,9 @@ else
                 break;
         }
 
-   
+
     }
+
 
     private async Task GetRatings()
     {
@@ -993,6 +1133,7 @@ else
             isProcessing = true;
             ShowRatings = true;
             ShowFPY = false;
+            DetailsView = false;
             if (SelectedParty == "") { SelectedParty = null; }
             RatingVMs = await ratingService.GetRatings(
                 DetailsView,
@@ -1081,8 +1222,8 @@ else
                 (!string.IsNullOrWhiteSpace(x.PartyName) &&
                  x.PartyName.Contains(searchText1, StringComparison.OrdinalIgnoreCase))
                 ||
-                (!string.IsNullOrWhiteSpace(x.ItemName) &&
-                 x.ItemName.Contains(searchText1, StringComparison.OrdinalIgnoreCase))
+                (!string.IsNullOrWhiteSpace(x.Itemcode) &&
+                 x.Itemcode.Contains(searchText1, StringComparison.OrdinalIgnoreCase))
                 ||
                 x.ProductionQty.ToString().Contains(searchText1)
                 ||
@@ -1111,147 +1252,39 @@ else
         }
     }
 
-    // private async Task OnPartyChanged(string value)
-    // {
-    //     SelectedParty = value;
-    //     DetailsView = true;
+    
 
-
-    //     Items.Clear();
-
-    //     if (string.IsNullOrEmpty(SelectedParty))
-    //         return;
-
-    //      await GetRatings();
-
-    //    Items = RatingVMs
-    //   .Where(x => x.ItemId.HasValue)
-    //   .GroupBy(x => new { x.ItemId, x.ItemName })
-    //   .Select(g => new PartyVM
-    //   {
-    //       Id = (int)g.Key.ItemId.Value,
-    //       Name = g.Key.ItemName
-    //   })
-    //   .OrderBy(x => x.Name)
-    //   .ToList();
-
-    // }
-
-    // private async Task OnPartyChanged(string value)
-    // {
-    //     SelectedParty = value;
-    //     DetailsView = true;
-
-    //     Items.Clear();
-
-    //     if (string.IsNullOrWhiteSpace(SelectedParty))
-    //         return;
-
-    //     int partyId = Convert.ToInt32(SelectedParty);
-
-
-
-    //     Items = await _unitOfWork.ItemRepositories
-    //         .GetQueryable()
-    //         .Where(i => i.ItemCustomerAssigns.Any(a => a.CustomerId == partyId))
-    //         .Select(i => new PartyVM
-    //         {
-    //             Id = i.ItemId,
-    //             Name = i.ItemName
-    //         })
-    //         .OrderBy(i => i.Name)
-    //         .ToListAsync();
-
-    //     StateHasChanged();
-    // }
-
-    // private async Task OnPartyChanged(string value)
-    // {
-    //     SelectedParty = value;
-    //     // DetailsView = true;
-
-    //     Items.Clear();
-
-    //     if (string.IsNullOrWhiteSpace(SelectedParty))
-    //         return;
-
-    //     int partyId = Convert.ToInt32(SelectedParty);
-
-    //     if (SelectedType == "Sales")
-    //     {
-    //         Items = await _unitOfWork.MfgDcs
-    //             .GetQueryable()
-    //             .Where(dc => dc.CustId == partyId)
-    //             .SelectMany(dc => dc.MfgDcSubs) // Replace with your DC detail collection
-    //             .Select(x => new PartyVM
-    //             {
-    //                 Id = x.Item.ItemId,
-    //                 Name = x.Item.ItemName
-    //             })
-    //             .Distinct()
-    //             .OrderBy(x => x.Name)
-    //             .ToListAsync();
-    //     }
-    //     else if (SelectedType == "Purchase") 
-
-    //     {
-    //         Items = await _unitOfWork.PurchaseGRNs
-    //             .GetQueryable()
-    //             .Where(grn => grn.VendorCode == partyId)
-    //             .SelectMany(grn => grn.PurchaseGRNSubs) // Replace with your GRN detail collection
-    //             .Select(x => new PartyVM
-    //             {
-    //                 Id = x.ItemId,
-    //                 Name = x.Item.ItemName
-    //             })
-    //             .Distinct()
-    //             .OrderBy(x => x.Name)
-    //             .ToListAsync();
-    //     }
-
-    //     else if (SelectedType == "Subcontract")
-
-    //     {
-    //         Items = await _unitOfWork.SubConGRNs
-    //             .GetQueryable()
-    //             .Where(grn => grn.VendorCode == partyId)
-    //             .SelectMany(grn => grn.SubConGRNSubs) // Replace with your GRN detail collection
-    //             .Select(x => new PartyVM
-    //             {
-    //                 Id = x.ItemId.Value,
-    //                 Name = x.Item.ItemName
-    //             })
-    //             .Distinct()
-    //             .OrderBy(x => x.Name)
-    //             .ToListAsync();
-    //     }
-
-    //     else if (SelectedType == "Labour")
-
-    //     {
-    //         Items = await _unitOfWork.LabourGRNs
-    //             .GetQueryable()
-    //             .Where(grn => grn.CustId == partyId)
-    //             .SelectMany(grn => grn.LabourGRNSubs) // Replace with your GRN detail collection
-    //             .Select(x => new PartyVM
-    //             {
-    //                 Id = x.ItemId.Value,
-    //                 Name = x.Item.ItemName
-    //             })
-    //             .Distinct()
-    //             .OrderBy(x => x.Name)
-    //             .ToListAsync();
-    //     }
-
-    //     StateHasChanged();
-    // }
-
-    private async Task OnPartyChanged(string value)
+    private async Task OnPartyChanged(PartyVM? value)
     {
-        SelectedParty = value;
-        // Select it automatically
-        
+        SelectedPartyVM = value;
+        if (value == null)
+        {
+            SelectedParty = "";      // or null
+            SelectedItem = "";
+            SelectedItemVM = null;
+            Items.Clear();
 
+            // Load all parties data
+
+
+            RatingVMs = await ratingService.GetRatings(
+             DetailsView,
+             SelectedType,
+             SelectedParty,
+             FromDate,
+             ToDate);
+
+            return;
+        }
+
+
+        SelectedParty = value.Id.ToString();
+        // Select it automatically
+       
+        
+        // Clear Item
+        SelectedItem = "";
+        SelectedItemVM = null;
         Items.Clear();
 
         if (string.IsNullOrWhiteSpace(SelectedParty))
@@ -1259,325 +1292,107 @@ else
 
         int partyId = Convert.ToInt32(SelectedParty);
 
+      
+
         if (SelectedType == "Sales")
         {
             Items = await _unitOfWork.MfgDcs
                 .GetQueryable()
-                .Where(dc => dc.CustId == partyId)
+                .Where(dc =>
+                    dc.CustId == partyId &&
+                    (!FromDate.HasValue || dc.DcDate >= FromDate.Value) &&
+                    (!ToDate.HasValue || dc.DcDate < ToDate.Value.AddDays(1)))
                 .SelectMany(dc => dc.MfgDcSubs)
-                .Select(x => new PartyVM
+                .Select(x => new ItemVM
                 {
-                    Id = x.Item.ItemId,
-                    Name = x.Item.ItemName
+                    ItemId = x.Item.ItemId,
+                    ItemCode = x.Item.ItemCode
                 })
                 .Distinct()
-                .OrderBy(x => x.Name)
+                .OrderBy(x => x.ItemCode)
                 .ToListAsync();
         }
         else if (SelectedType == "Purchase")
         {
             Items = await _unitOfWork.PurchaseGRNs
                 .GetQueryable()
-                .Where(grn => grn.VendorCode == partyId)
+                .Where(grn =>
+                    grn.VendorCode == partyId &&
+                    (!FromDate.HasValue || grn.GRNDate >= FromDate.Value) &&
+                    (!ToDate.HasValue || grn.GRNDate < ToDate.Value.AddDays(1)))
                 .SelectMany(grn => grn.PurchaseGRNSubs)
-                .Select(x => new PartyVM
+                .Select(x => new ItemVM
                 {
-                    Id = x.ItemId,
-                    Name = x.Item.ItemName
+                    ItemId = x.ItemId,
+                    ItemCode = x.Item.ItemCode
                 })
                 .Distinct()
-                .OrderBy(x => x.Name)
+                .OrderBy(x => x.ItemCode)
                 .ToListAsync();
         }
-        else if (SelectedType == "Subcontract")
+        else if (SelectedType == "SubContract")
         {
             Items = await _unitOfWork.SubConGRNs
                 .GetQueryable()
-                .Where(grn => grn.VendorCode == partyId)
+                .Where(grn =>
+                    grn.VendorCode == partyId &&
+                    (!FromDate.HasValue || grn.GRNDate >= FromDate.Value) &&
+                    (!ToDate.HasValue || grn.GRNDate < ToDate.Value.AddDays(1)))
                 .SelectMany(grn => grn.SubConGRNSubs)
-                .Select(x => new PartyVM
+                .Select(x => new ItemVM
                 {
-                    Id = x.ItemId.Value,
-                    Name = x.Item.ItemName
+                    ItemId = x.ItemId!.Value,
+                    ItemCode = x.Item.ItemCode
                 })
                 .Distinct()
-                .OrderBy(x => x.Name)
+                .OrderBy(x => x.ItemCode)
                 .ToListAsync();
         }
         else if (SelectedType == "Labour")
         {
             Items = await _unitOfWork.LabourGRNs
                 .GetQueryable()
-                .Where(grn => grn.CustId == partyId)
+                .Where(grn =>
+                    grn.CustId == partyId &&
+                    (!FromDate.HasValue || grn.GRNDate >= FromDate.Value) &&
+                    (!ToDate.HasValue || grn.GRNDate < ToDate.Value.AddDays(1)))
                 .SelectMany(grn => grn.LabourGRNSubs)
-                .Select(x => new PartyVM
+                .Select(x => new ItemVM
                 {
-                    Id = x.ItemId.Value,
-                    Name = x.Item.ItemName
+                    ItemId = x.ItemId!.Value,
+                    ItemCode = x.Item.ItemCode
                 })
                 .Distinct()
-                .OrderBy(x => x.Name)
+                .OrderBy(x => x.ItemCode)
                 .ToListAsync();
         }
 
-        // Add "All Items" as the first option
-        Items.Insert(0, new PartyVM
+        Items.Insert(0, new ItemVM
         {
-            Id = 0,
-            Name = "All Items"
+            ItemId = 0,
+            ItemCode = "All Items"
         });
-
         SelectedItem = "0"; // Select "All Items" by default
 
         StateHasChanged();
     }
 
-    // private async Task GetFPYReport()
-    // {
+    private async Task OnItemChanged(ItemVM? value)
+    {
+        SelectedItemVM = value;
 
-    //     ShowRatings = false;
-    //     ShowFPY = true;
+        if (value == null)
+        {
+            SelectedItem = "";
+            return;
+        }
 
-    //     if (string.IsNullOrWhiteSpace(SelectedParty) ||
-    //         string.IsNullOrWhiteSpace(SelectedItem))
-    //         return;
+        SelectedItem = value.ItemId.ToString();
 
-    //     int partyId = Convert.ToInt32(SelectedParty);
-    //     int itemId = Convert.ToInt32(SelectedItem);
+        // Your existing code after selecting an item
+    }
 
-    //     var fromDate = FromDate.Value.Date;
-    //     var toDate = ToDate.Value.Date.AddDays(1).AddTicks(-1);
-
-    //     decimal productionQty = 0;
-    //     decimal rejectionQty = 0;
-    //     decimal reworkQty = 0;
-
-    //     switch (SelectedType)
-    //     {
-    //         case "Sales":
-
-    //             if (itemId == 0)
-    //             {
-    //                 var result = await _unitOfWork.MfgDcSubs
-    //                     .GetQueryable()
-    //                     .Where(x =>
-    //                         x.MfgDc.CustId == partyId &&
-    //                         x.MfgDc.DcDate >= fromDate &&
-    //                         x.MfgDc.DcDate <= toDate)
-    //                     .GroupBy(x => new
-    //                     {
-    //                         x.ItemId,
-    //                         x.Item.ItemName
-    //                     })
-    //                     .Select(g => new
-    //                     {
-    //                         ItemId = g.Key.ItemId,
-    //                         ItemName = g.Key.ItemName,
-    //                         ProductionQty = g.Sum(x => x.Qty),
-    //                         RejectQty = g.Sum(x => x.RejectQty),
-    //                         ReworkQty = g.Sum(x => x.ReworkQty)
-    //                     })
-    //                     .ToListAsync();
-
-    //                 foreach (var x in result)
-    //                 {
-    //                     decimal itemFpyQty = x.ProductionQty - x.RejectQty - x.ReworkQty;
-
-    //                     decimal itemFpyPercent = x.ProductionQty == 0
-    //                         ? 0
-    //                         : Math.Round((itemFpyQty / x.ProductionQty) * 100, 2);
-
-    //                     FPYReport.Add(new FPYVM
-    //                     {
-    //                         PartyName = Parties.FirstOrDefault(p => p.Id == partyId)?.Name,
-    //                         ItemName = x.ItemName,
-
-    //                         ProductionQty = x.ProductionQty,
-    //                         RejectionQty = x.RejectQty,
-    //                         ReworkQty = x.ReworkQty,
-    //                         FPYQty = itemFpyQty,
-    //                         FPYPercentage = itemFpyPercent
-    //                     });
-    //                 }
-    //             }
-    //             else
-    //             {
-    //                 // Existing single-item logic
-
-
-    //                 productionQty = await _unitOfWork.MfgDcSubs
-    //                     .GetQueryable()
-    //                     .Where(x =>
-    //                         x.MfgDc.CustId == partyId &&
-    //                         (itemId == 0 || x.ItemId == itemId) &&
-    //                         x.MfgDc.DcDate >= fromDate &&
-    //                         x.MfgDc.DcDate <= toDate)
-    //                     .SumAsync(x => (decimal?)x.Qty) ?? 0;
-
-
-    //                 rejectionQty = await _unitOfWork.MfgDcSubs
-    //                        .GetQueryable()
-    //                        .Where(x =>
-    //                              x.MfgDc.CustId == partyId &&
-    //                             (itemId == 0 || x.ItemId == itemId) &&
-    //                              x.MfgDc.DcDate >= fromDate &&
-    //                              x.MfgDc.DcDate <= toDate)
-    //                        .SumAsync(x => (decimal?)x.RejectQty) ?? 0;
-
-
-    //                 reworkQty = await _unitOfWork.MfgDcSubs
-    //                     .GetQueryable()
-    //                     .Where(x =>
-    //                              x.MfgDc.CustId == partyId &&
-    //                              (itemId == 0 || x.ItemId == itemId) &&
-    //                              x.MfgDc.DcDate >= fromDate &&
-    //                              x.MfgDc.DcDate <= toDate)
-    //                     .SumAsync(x => (decimal?)x.ReworkQty) ?? 0;
-    //             }
-    //             break;
-                
-
-    //         case "Purchase":
-
-    //             productionQty = await _unitOfWork.PurchaseGRNSubs
-    //                 .GetQueryable()
-    //                 .Where(x =>
-    //                     x.PurchaseGRN.VendorCode == partyId &&
-    //                     x.ItemId == itemId &&
-    //                     x.PurchaseGRN.GRNDate >= fromDate &&
-    //                     x.PurchaseGRN.GRNDate <= toDate)
-    //                 .SumAsync(x => (decimal?)x.Qty) ?? 0;
-
-    //             rejectionQty = await _unitOfWork.PurchaseSCNSubs
-    //              .GetQueryable()
-    //              .Where(x =>
-    //                  x.PurchaseSCN.VendorCode == partyId &&
-    //                  x.ItemId == itemId &&
-    //                  x.PurchaseSCN.SCNDate >= fromDate &&
-    //                  x.PurchaseSCN.SCNDate <= toDate)
-    //              .SumAsync(x => (decimal?)x.RejectQty) ?? 0;
-
-
-    //             reworkQty = await _unitOfWork.PurchaseSCNSubs
-    //                 .GetQueryable()
-    //                 .Where(x =>
-    //                     x.PurchaseSCN.VendorCode == partyId &&
-    //                     x.ItemId == itemId &&
-    //                     x.PurchaseSCN.SCNDate >= fromDate &&
-    //                     x.PurchaseSCN.SCNDate <= toDate)
-    //                 .SumAsync(x => (decimal?)x.ReworkQty) ?? 0;
-
-    //             break;
-
-    //         case "Subcontract":
-
-    //             productionQty = await _unitOfWork.SubConGRNSubs
-    //                 .GetQueryable()
-    //                 .Where(x =>
-    //                     x.SubConGRNs.VendorCode == partyId &&
-    //                     x.ItemId == itemId &&
-    //                     x.SubConGRNs.GRNDate >= fromDate &&
-    //                     x.SubConGRNs.GRNDate <= toDate)
-    //                 .SumAsync(x => (decimal?)x.Qty) ?? 0;
-
-
-    //             rejectionQty = await _unitOfWork.SubConSCNSubs
-    //              .GetQueryable()
-    //              .Where(x =>
-    //                  x.SubConSCN.VendorCode == partyId &&
-    //                  x.ItemId == itemId &&
-    //                  x.SubConSCN.SCNDate >= fromDate &&
-    //                  x.SubConSCN.SCNDate <= toDate)
-    //              .SumAsync(x => (decimal?)x.RejQty) ?? 0;
-
-
-    //             reworkQty = await _unitOfWork.SubConSCNSubs
-    //                 .GetQueryable()
-    //                 .Where(x =>
-    //                     x.SubConSCN.VendorCode == partyId &&
-    //                     x.ItemId == itemId &&
-    //                     x.SubConSCN.SCNDate >= fromDate &&
-    //                     x.SubConSCN.SCNDate <= toDate)
-    //                 .SumAsync(x => (decimal?)x.RewQty) ?? 0;
-
-    //             break;
-
-    //         case "Labour":
-
-    //             productionQty = await _unitOfWork.LabourGRNSubs
-    //                 .GetQueryable()
-    //                 .Where(x =>
-    //                     x.LabourGRN.CustId == partyId &&
-    //                     x.ItemId == itemId &&
-    //                     x.LabourGRN.GRNDate >= fromDate &&
-    //                     x.LabourGRN.GRNDate <= toDate)
-    //                 .SumAsync(x => (decimal?)x.Qty) ?? 0;
-
-
-    //             rejectionQty = await _unitOfWork.LabourSCNSubs
-    //                .GetQueryable()
-    //                .Where(x =>
-    //                    x.LabourSCN.CustId == partyId &&
-    //                    x.ItemId == itemId &&
-    //                    x.LabourSCN.SCNDate >= fromDate &&
-    //                    x.LabourSCN.SCNDate <= toDate)
-    //                .SumAsync(x => (decimal?)x.RejectQty) ?? 0;
-
-
-    //             reworkQty = await _unitOfWork.LabourSCNSubs
-    //                 .GetQueryable()
-    //                 .Where(x =>
-    //                     x.LabourSCN.CustId == partyId &&
-    //                     x.ItemId == itemId &&
-    //                     x.LabourSCN.SCNDate >= fromDate &&
-    //                     x.LabourSCN.SCNDate <= toDate)
-    //                 .SumAsync(x => (decimal?)x.ReworkQty) ?? 0;
-
-    //             break;
-    //     }
-
-    //     decimal fpyQty = productionQty - rejectionQty - reworkQty;
-
-    //     decimal fpyPercent = productionQty == 0
-    //         ? 0
-    //         : Math.Round((fpyQty / productionQty) * 100, 2);
-
-    //     FPYReport.Clear();
-
-    //     FPYReport.Add(new FPYVM
-    //     {
-    //         PartyName = Parties.FirstOrDefault(x => x.Id == partyId)?.Name,
-    //         ItemName = Items.FirstOrDefault(x => x.Id == itemId)?.Name,
-
-    //         ProductionQty = productionQty,
-    //         RejectionQty = rejectionQty,
-    //         ReworkQty = reworkQty,
-    //         FPYQty = fpyQty,
-    //         FPYPercentage = fpyPercent
-    //     });
-
-    //     pieData.Clear();
-
-    //     pieData.Add(new PieData
-    //     {
-    //         Name = "FPY Qty",
-    //         Value = fpyQty
-    //     });
-
-    //     pieData.Add(new PieData
-    //     {
-    //         Name = "Rework Qty",
-    //         Value = reworkQty
-    //     });
-
-    //     pieData.Add(new PieData
-    //     {
-    //         Name = "Reject Qty",
-    //         Value = rejectionQty
-    //     });
-
-    //     StateHasChanged();
-    // }
+   
 
     private async Task GetFPYReport()
     {
@@ -1585,14 +1400,14 @@ else
         ShowFPY = true;
 
         FPYReport.Clear();
-      
 
-        if (string.IsNullOrWhiteSpace(SelectedParty) ||
-            string.IsNullOrWhiteSpace(SelectedItem))
-            return;
+        int partyId = string.IsNullOrWhiteSpace(SelectedParty)
+            ? 0
+            : Convert.ToInt32(SelectedParty);
 
-        int partyId = Convert.ToInt32(SelectedParty);
-        int itemId = Convert.ToInt32(SelectedItem);
+        int itemId = string.IsNullOrWhiteSpace(SelectedItem)
+            ? 0
+            : Convert.ToInt32(SelectedItem);
 
         var fromDate = FromDate.Value.Date;
         var toDate = ToDate.Value.Date.AddDays(1).AddTicks(-1);
@@ -1604,18 +1419,20 @@ else
                 var sales = await _unitOfWork.MfgDcSubs
                     .GetQueryable()
                     .Where(x =>
-                        x.MfgDc.CustId == partyId &&
+                        (partyId == 0 || x.MfgDc.CustId == partyId) &&
                         (itemId == 0 || x.ItemId == itemId) &&
                         x.MfgDc.DcDate >= fromDate &&
                         x.MfgDc.DcDate <= toDate)
                     .GroupBy(x => new
                     {
                         x.ItemId,
+                        x.Item.ItemCode,
                         x.Item.ItemName
                     })
                     .Select(g => new
                     {
                         g.Key.ItemId,
+                        g.Key.ItemCode,
                         g.Key.ItemName,
                         ProductionQty = g.Sum(x => x.Qty),
                         RejectQty = g.Sum(x => x.RejectQty),
@@ -1625,7 +1442,7 @@ else
 
                 foreach (var x in sales)
                 {
-                    AddFPYRow(partyId, x.ItemName, x.ProductionQty, x.RejectQty, x.ReworkQty);
+                    AddFPYRow(partyId, x.ItemCode, x.ItemName, x.ProductionQty, x.RejectQty, x.ReworkQty);
                 }
 
                 break;
@@ -1635,18 +1452,20 @@ else
                 var purchase = await _unitOfWork.PurchaseGRNSubs
                     .GetQueryable()
                     .Where(x =>
-                        x.PurchaseGRN.VendorCode == partyId &&
+                        (partyId == 0 || x.PurchaseGRN.VendorCode == partyId) &&
                         (itemId == 0 || x.ItemId == itemId) &&
                         x.PurchaseGRN.GRNDate >= fromDate &&
                         x.PurchaseGRN.GRNDate <= toDate)
                     .GroupBy(x => new
                     {
                         x.ItemId,
+                        x.Item.ItemCode,
                         x.Item.ItemName
                     })
                     .Select(g => new
                     {
                         g.Key.ItemId,
+                        g.Key.ItemCode,
                         g.Key.ItemName,
                         ProductionQty = g.Sum(x => x.Qty)
                     })
@@ -1657,7 +1476,7 @@ else
                     decimal reject = await _unitOfWork.PurchaseSCNSubs
                         .GetQueryable()
                         .Where(x =>
-                            x.PurchaseSCN.VendorCode == partyId &&
+                            (partyId == 0 || x.PurchaseSCN.VendorCode == partyId) &&
                             x.ItemId == p.ItemId &&
                             x.PurchaseSCN.SCNDate >= fromDate &&
                             x.PurchaseSCN.SCNDate <= toDate)
@@ -1666,13 +1485,13 @@ else
                     decimal rework = await _unitOfWork.PurchaseSCNSubs
                         .GetQueryable()
                         .Where(x =>
-                            x.PurchaseSCN.VendorCode == partyId &&
+                            (partyId == 0 || x.PurchaseSCN.VendorCode == partyId) &&
                             x.ItemId == p.ItemId &&
                             x.PurchaseSCN.SCNDate >= fromDate &&
                             x.PurchaseSCN.SCNDate <= toDate)
                         .SumAsync(x => (decimal?)x.ReworkQty) ?? 0;
 
-                    AddFPYRow(partyId, p.ItemName, p.ProductionQty, reject, rework);
+                    AddFPYRow(partyId, p.ItemCode, p.ItemCode, p.ProductionQty, reject, rework);
                 }
 
                 break;
@@ -1682,18 +1501,20 @@ else
                 var subcontract = await _unitOfWork.SubConGRNSubs
                     .GetQueryable()
                     .Where(x =>
-                        x.SubConGRNs.VendorCode == partyId &&
+                       (partyId == 0 || x.SubConGRNs.VendorCode == partyId) &&
                         (itemId == 0 || x.ItemId == itemId) &&
                         x.SubConGRNs.GRNDate >= fromDate &&
                         x.SubConGRNs.GRNDate <= toDate)
                     .GroupBy(x => new
                     {
                         x.ItemId,
+                        x.Item.ItemCode,
                         x.Item.ItemName
                     })
                     .Select(g => new
                     {
                         g.Key.ItemId,
+                        g.Key.ItemCode,
                         g.Key.ItemName,
                         ProductionQty = g.Sum(x => x.Qty)
                     })
@@ -1704,7 +1525,7 @@ else
                     decimal reject = await _unitOfWork.SubConSCNSubs
                         .GetQueryable()
                         .Where(x =>
-                            x.SubConSCN.VendorCode == partyId &&
+                            (partyId == 0 || x.SubConSCN.VendorCode == partyId) &&
                             x.ItemId == s.ItemId &&
                             x.SubConSCN.SCNDate >= fromDate &&
                             x.SubConSCN.SCNDate <= toDate)
@@ -1713,13 +1534,13 @@ else
                     decimal rework = await _unitOfWork.SubConSCNSubs
                         .GetQueryable()
                         .Where(x =>
-                            x.SubConSCN.VendorCode == partyId &&
+                            (partyId == 0 || x.SubConSCN.VendorCode == partyId) &&
                             x.ItemId == s.ItemId &&
                             x.SubConSCN.SCNDate >= fromDate &&
                             x.SubConSCN.SCNDate <= toDate)
                         .SumAsync(x => (decimal?)x.RewQty) ?? 0;
 
-                    AddFPYRow(partyId, s.ItemName, s.ProductionQty ?? 0, reject, rework);
+                    AddFPYRow(partyId, s.ItemCode, s.ItemName, s.ProductionQty ?? 0, reject, rework);
                 }
 
                 break;
@@ -1729,18 +1550,20 @@ else
                 var labour = await _unitOfWork.LabourGRNSubs
                     .GetQueryable()
                     .Where(x =>
-                        x.LabourGRN.CustId == partyId &&
+                        (partyId == 0 || x.LabourGRN.CustId == partyId) &&
                         (itemId == 0 || x.ItemId == itemId) &&
                         x.LabourGRN.GRNDate >= fromDate &&
                         x.LabourGRN.GRNDate <= toDate)
                     .GroupBy(x => new
                     {
                         x.ItemId,
+                        x.Item.ItemCode,
                         x.Item.ItemName
                     })
                     .Select(g => new
                     {
                         g.Key.ItemId,
+                        g.Key.ItemCode,
                         g.Key.ItemName,
                         ProductionQty = g.Sum(x => x.Qty)
                     })
@@ -1751,7 +1574,7 @@ else
                     decimal reject = await _unitOfWork.LabourSCNSubs
                         .GetQueryable()
                         .Where(x =>
-                            x.LabourSCN.CustId == partyId &&
+                            (partyId == 0 || x.LabourSCN.CustId == partyId) &&
                             x.ItemId == l.ItemId &&
                             x.LabourSCN.SCNDate >= fromDate &&
                             x.LabourSCN.SCNDate <= toDate)
@@ -1760,13 +1583,13 @@ else
                     decimal rework = await _unitOfWork.LabourSCNSubs
                         .GetQueryable()
                         .Where(x =>
-                            x.LabourSCN.CustId == partyId &&
+                            (partyId == 0 || x.LabourSCN.CustId == partyId) &&
                             x.ItemId == l.ItemId &&
                             x.LabourSCN.SCNDate >= fromDate &&
                             x.LabourSCN.SCNDate <= toDate)
                         .SumAsync(x => (decimal?)x.ReworkQty) ?? 0;
 
-                    AddFPYRow(partyId, l.ItemName, l.ProductionQty, reject, rework);
+                    AddFPYRow(partyId, l.ItemCode, l.ItemName, l.ProductionQty, reject, rework);
                 }
 
                 break;
@@ -1776,21 +1599,26 @@ else
     }
 
     private void AddFPYRow(
-    int partyId,
-    string itemName,
-    decimal productionQty,
-    decimal rejectionQty,
-    decimal reworkQty)
+      int partyId,
+      string itemCode,
+      string itemName,
+      decimal productionQty,
+      decimal rejectionQty,
+      decimal reworkQty)
     {
         decimal fpyQty = productionQty - rejectionQty - reworkQty;
 
-        decimal fpyPercentage = productionQty == 0
-            ? 0
-            : Math.Round((fpyQty / productionQty) * 100, 2);
+        decimal fpyPercentage = productionQty > 0
+            ? Math.Round((fpyQty / productionQty) * 100, 2)
+            : 0;
 
         FPYReport.Add(new FPYVM
         {
-            PartyName = Parties.FirstOrDefault(x => x.Id == partyId)?.Name,
+            PartyName = partyId == 0
+                ? "All Parties"
+                : Parties.FirstOrDefault(x => x.Id == partyId)?.Name,
+
+            Itemcode = itemCode,
             ItemName = itemName,
             ProductionQty = productionQty,
             RejectionQty = rejectionQty,
@@ -1798,314 +1626,18 @@ else
             FPYQty = fpyQty,
             FPYPercentage = fpyPercentage
         });
+        decimal totalProduction = FPYReport.Sum(x => x.ProductionQty);
+        decimal totalReject = FPYReport.Sum(x => x.RejectionQty);
+        decimal totalRework = FPYReport.Sum(x => x.ReworkQty);
 
+        decimal totalFPYQty = totalProduction - totalReject - totalRework;
+
+        OverallFPYPercentage = totalProduction > 0
+            ? Math.Round((totalFPYQty / totalProduction) * 100, 2)
+            : 0;
     }
 
-    // private async Task OnPrintPendingTrack()
-    // {
-    //     try
-    //     {
-    //         if (FilteredRatings == null || !FilteredRatings.Any())
-    //         {
-    //             await _JS.InvokeVoidAsync(
-    //                 "alert",
-    //                 "No data found to export.");
-    //             return;
-    //         }
-
-    //         string[] headers;
-    //         IEnumerable<object> exportData;
-
-    //         #region Sales
-
-    //         if (SelectedType == "Sales")
-    //         {
-    //             headers = new[]
-    //             {
-    //             "Sl No",
-    //             "Customer Name",
-    //             "Pono",
-    //             "Podate",
-    //             "itemcode",
-    //             "itemname",
-    //             "Qty",
-    //             "wono",
-    //             "Duedate",
-    //             "dcno",
-    //             "dcdate",
-    //             "dcqty",
-    //             "rej Qty",
-    //             "R/W Qty",
-    //             "Invno",
-    //             "InvDate",
-    //             "InvQty",
-    //             "Delaydays",
-    //             "Perfarmence Rating",
-    //             "Delivery Rating",
-    //             "Quality Rating",
-    //             "sales Rating",
-    //             "Vendor Rating"
-
-    //         };
-            
-
-    //             exportData = FilteredRatings
-    //                        .Select((x, i) => new
-    //             {
-
-    //                 SlNo = i + 1,
-    //                 x.CustName,
-    //                 x.PONo,
-    //                 x.PODate,
-    //                 x.ItemCode,
-    //                 x.ItemName,
-    //                 x.Qty,
-    //                 x.WoNo,
-    //                 x.PoDueDate,
-    //                 x.DCDate,
-    //                 x.DcQty,
-    //                 x.RejectQty,
-    //                 x.ReworkQty,
-    //                 x.InvNo,
-    //                 x.InvDate,
-    //                 x.INVQty,
-    //                 x.TotalDays,
-    //                 x.Rating,
-    //                 x.DeliveryRating,
-    //                 x.QualityRating,
-    //                 x.SalesRating,
-    //                 x.VendorRating
-    //             }).Cast<object>().ToList();
-    //         }
-
-
-    //         else if (SelectedType == "Labour")
-    //         {
-    //             headers = new[]
-    //             {
-    //             "Sl No",
-    //             "Customer Name",
-    //             "Pono",
-    //             "Podate",
-    //             "itemcode",
-    //             "itemname",
-    //             "Qty",
-    //             "wono",
-    //             "Duedate",
-    //             "dcno",
-    //             "dcdate",
-    //             "dcqty",
-    //             "rej Qty",
-    //             "R/W Qty",
-    //             "Invno",
-    //             "InvDate",
-    //             "InvQty",
-    //             "Delaydays",
-    //             "Perfarmence Rating",
-    //             "Delivery Rating",
-    //             "Quality Rating",
-    //             "sales Rating",
-    //             "Vendor Rating"
-
-    //         };
-
-
-    //             exportData = FilteredRatings
-    //                        .Select((x, i) => new
-    //                        {
-
-    //                            SlNo = i + 1,
-    //                            x.CustName,
-    //                            x.PONo,
-    //                            x.PODate,
-    //                            x.ItemCode,
-    //                            x.ItemName,
-    //                            x.Qty,
-    //                            x.WoNo,
-    //                            x.PoDueDate,
-    //                            x.DcNo,
-    //                            x.DCDate,
-    //                            x.DcQty,
-    //                            x.RejectQty,
-    //                            x.ReworkQty,
-    //                            x.InvNo,
-    //                            x.InvDate,
-    //                            x.INVQty,
-    //                            x.TotalDays,
-    //                            x.Rating,
-    //                            x.DeliveryRating,
-    //                            x.QualityRating,
-    //                            x.SalesRating,
-    //                            x.VendorRating
-    //                        }).Cast<object>().ToList();
-    //         }
-
-
-    //         else if (SelectedType == "Purchase")
-    //         {
-    //             headers = new[]
-    //             {
-    //             "Sl No",
-    //             "Customer Name",
-    //             "Pono",
-    //             "Podate",
-    //             "itemcode",
-    //             "itemname",
-    //             "Qty",
-    //             "wono",
-    //             "Duedate",
-    //             "dcno",
-    //             "dcdate",
-    //             "dcqty",
-    //             "rej Qty",
-    //             "R/W Qty",
-    //             "Invno",
-    //             "InvDate",
-    //             "InvQty",
-    //             "Delaydays",
-    //             "Perfarmence Rating",
-    //             "Delivery Rating",
-    //             "Quality Rating",
-    //             "sales Rating",
-    //             "Vendor Rating"
-
-    //         };
-
-
-    //             exportData = FilteredRatings
-    //                        .Select((x, i) => new
-    //                        {
-
-    //                            SlNo = i + 1,
-    //                            x.CustName,
-    //                            x.PONo,
-    //                            x.PODate,
-    //                            x.ItemCode,
-    //                            x.ItemName,
-    //                            x.Qty,
-    //                            x.WoNo,
-    //                            x.PoDueDate,
-    //                            x.DcNo,
-    //                            x.DCDate,
-    //                            x.DcQty,
-    //                            x.RejectQty,
-    //                            x.ReworkQty,
-    //                            x.InvNo,
-    //                            x.InvDate,
-    //                            x.INVQty,
-    //                            x.TotalDays,
-    //                            x.Rating,
-    //                            x.DeliveryRating,
-    //                            x.QualityRating,
-    //                            x.SalesRating,
-    //                            x.VendorRating
-    //                        }).Cast<object>().ToList();
-    //         }
-    //         else if (SelectedType == "Subcontract")
-    //         {
-    //             headers = new[]
-    //             {
-    //             "Sl No",
-    //             "Customer Name",
-    //             "Pono",
-    //             "Podate",
-    //             "itemcode",
-    //             "itemname",
-    //             "Qty",
-    //             "wono",
-    //             "Duedate",
-    //             "dcno",
-    //             "dcdate",
-    //             "dcqty",
-    //             "rej Qty",
-    //             "R/W Qty",
-    //             "Invno",
-    //             "InvDate",
-    //             "InvQty",
-    //             "Delaydays",
-    //             "Perfarmence Rating",
-    //             "Delivery Rating",
-    //             "Quality Rating",
-    //             "sales Rating",
-    //             "Vendor Rating"
-
-    //         };
-
-
-    //             exportData = FilteredRatings
-    //                        .Select((x, i) => new
-    //                        {
-
-    //                            SlNo = i + 1,
-    //                            x.CustName,
-    //                            x.PONo,
-    //                            x.PODate,
-    //                            x.ItemCode,
-    //                            x.ItemName,
-    //                            x.Qty,
-    //                            x.WoNo,
-    //                            x.PoDueDate,
-    //                            x.DcNo,
-    //                            x.DCDate,
-    //                            x.DcQty,
-    //                            x.RejectQty,
-    //                            x.ReworkQty,
-    //                            x.InvNo,
-    //                            x.InvDate,
-    //                            x.INVQty,
-    //                            x.TotalDays,
-    //                            x.Rating,
-    //                            x.DeliveryRating,
-    //                            x.QualityRating,
-    //                            x.SalesRating,
-    //                            x.VendorRating
-    //                        }).Cast<object>().ToList();
-    //         }
-
-    //         #endregion
-
-    //         #region Production Component Issue
-
-            
-
-    //         #endregion
-
-    //         else
-    //         {
-    //             return;
-    //         }
-
-    //         var fileBytes =
-    //             await excelTemplateService.CreateTemplateAsync(
-    //                 sheetName: "Rating Report",
-    //                 headers: headers,
-    //                 sampleData: exportData);
-
-    //         var base64 = Convert.ToBase64String(fileBytes);
-
-    //         string fileName = SelectedType;
-
-    //         fileName = fileName.Replace(" ", "_");
-
-    //         await _JS.InvokeVoidAsync(
-    //             "downloadExcelFile",
-    //             base64,
-    //             $"Rating_{fileName}.xlsx");
-
-
-    //         // await _JS.InvokeVoidAsync(
-    //         //     "downloadExcelFile",
-    //         //     base64,
-    //         //     $"ProductionPending_{SelectedType}.xlsx");
-    //     }
-    //     catch (Exception ex)
-    //     {
-    //         Console.WriteLine(ex.Message);
-    //     }
-    // }
-
-
-
+    
     private async Task OnPrintPendingTrack()
     {
         try
@@ -2253,7 +1785,8 @@ else
             string[] headers =
             {
                 "Party",
-                "Item",
+                "Item Code",
+                "Item Name",
                 "Production Qty",
                 "Reject Qty",
                 "Rework Qty",
@@ -2265,6 +1798,7 @@ else
                 .Select(x => new
                 {
                     x.PartyName,
+                    x.Itemcode,
                     x.ItemName,
                     x.ProductionQty,
                     x.RejectionQty,

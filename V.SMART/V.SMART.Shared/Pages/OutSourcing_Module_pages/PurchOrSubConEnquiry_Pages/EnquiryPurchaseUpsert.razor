@@ -5,6 +5,7 @@
 @using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IPurchOrSubConEnquiryService
 @using V.SMART.Shared.Data.OutSourcing.PurchaseEnquiry
 @using V.SMART.Shared.Pages.Master_Module_pages.VendorSupplier_Pages
+@using V.SMART.Shared.Services.ReportViewer
 @using V.SMART.Shared.ViewModels.MasterViewModel.AccountsViewModel
 @using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel
 @using V.SMART.Shared.ViewModels.OutSourcingViewModel.MaterialRequisitionViewModel
@@ -18,6 +19,7 @@
 @inject IJSRuntime _JS
 @inject IUnitOfWork _unitOfWork
 @inject ICommonService _commonService
+@inject ReportService reportService
 
 <BsModal OnModalConfirmation="@HandleModalConfirmation"
          ButtonBootstrapStyle="@btnColor"
@@ -775,6 +777,16 @@ else
                                 <div class="col-md-3">
                                     <SmartBackButton Url="/enquiryPurchase" />
                                 </div>
+
+                                @if (CanCreate || CanEdit && EnquiryId > 0)
+                                {
+                                    <div class="col-12 col-md-3">
+                                        <button type="button" class="btn btn-info w-100 h-100" @onclick="OpenPdf">
+                                            <i class="bi bi-printer me-1"></i>Print
+                                        </button>
+                                    </div>
+                                }
+
                             </div>
 
                         </EditForm>
@@ -796,6 +808,7 @@ else
 
     private ItemVM? AttachItemSelected = null;
     private bool isProcessing = true;
+    private string? pdfBase64;
 
     private List<VendorContact> VendorContacts { get; set; } = new List<VendorContact>();
     private VendorVM? SelectedVendor;
@@ -2285,4 +2298,38 @@ else
     }
    
     #endregion
+
+    private async Task OpenPdf()
+    {
+
+        try
+        {
+            isProcessing = true;
+            pdfBase64 = null;
+
+            var pdfBytes = await reportService.Generate_Report(EnquiryId.Value, "Enquiry.frx", "EnquiryId", EnquiryPurchaseVM.Cancel, ScreenName, "Sp_Print_PurchaseEnquiry");
+
+            if (pdfBytes == null || pdfBytes.Length == 0)
+            {
+                await _JS.ToastrError("PDF generation failed.");
+                return;
+            }
+
+            pdfBase64 = Convert.ToBase64String(pdfBytes);
+            await _JS.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
+        }
+        catch (InvalidOperationException ex)
+        {
+            await _JS.ToastrError(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error in GenerateAndOpenPdf Purchase enquiry");
+            await _JS.ToastrError("An unexpected error occurred while generating the PDF in Purchase enquiry.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
 }

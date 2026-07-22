@@ -1,4 +1,4 @@
-﻿@page "/hr-hrmaster"
+﻿@page "/hr-masterr"
 
 @inherits BaseUserRightsComponent
 
@@ -24,12 +24,7 @@ else
 
         <div class="card shadow-sm">
 
-            @* <div class="card-header text-black style="background:#902214;">
-                <h5 class="mb-0">
-                    <i class="bi bi-person-workspace me-2"></i>
-                    HR Master Settings
-                </h5>
-            </div> *@
+           
             <div class="card-header text-white" style="background-color:#902214;">
                 <h5 class="mb-0">
                     <i class="bi bi-person-workspace me-2"></i>
@@ -46,107 +41,6 @@ else
                     <div class="row g-2 align-items-stretch">
 
                         <!-- CARD 1 -->
-                        <div class="col-lg-4 col-md-12 mb-2">
-                            <div class="card shadow-sm h-100">
-                                <div class="card-header" style="background-color:#FEEBE7; color:black;">
-                                    <span class="fw-bold small">ESI Salary Related</span>
-                                </div>
-                                <div class="card-body p-2">
-                                    <div class="row">
-                                        @* <div class="col-md-6 mb-3">
-                                            <label class="form-label fw-semibold">PF %</label>
-                                            <InputNumber TValue="decimal" class="form-control"
-                                                            @bind-Value="HRMasterSettings.EmplrESICode" />
-                                        </div> *@
-                                        <div class="col-md-6 mb-3">
-                                            <label class="form-label fw-semibold">ESI %</label>
-                                            <InputNumber TValue="decimal" class="form-control"
-                                                            @bind-Value="HRMasterSettings.EmpESI" />
-                                        </div>
-
-                                        <div class="col-md-6 mb-3">
-                                            <label class="form-label fw-semibold">PF %</label>
-                                            <InputNumber TValue="decimal" class="form-control"
-                                                         @bind-Value="HRMasterSettings.EmpPF" />
-                                        </div>
-                                    </div>
-                                    <div class="row">
-                                        <div class="col-md-6 mb-3">
-                                        <label class="form-label fw-semibold">Max PF</label>
-                                            <InputNumber TValue="decimal" class="form-control"
-                                                        @bind-Value="HRMasterSettings.PFSealing" />
-                                        </div>
-                                        <div class="col-md-6 mb-3">
-                                        <label class="form-label fw-semibold">Max ESI</label>
-                                            <InputNumber TValue="decimal" class="form-control"
-                                                        @bind-Value="HRMasterSettings.ESISealing" />
-                                        </div>
-                                    </div>
-
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- CARD 2 -->
-                        @*<div class="col-lg-4 col-md-12 mb-2">
-                            <div class="card shadow-sm h-100">
-                                <div class="card-header" style="background-color:#F9F9BE; color:black;">
-                                    <span class="fw-bold small">PF Salary Related</span>
-                                </div>
-                                 <div class="card-body p-2">
-                                    <div class="row">
-                                        <div class="col-md-6 mb-3">
-                                            <label class="form-label fw-semibold">Employer PF</label>
-                                            <InputNumber TValue="decimal" class="form-control"
-                                                         @bind-Value="HRMasterSettings.EmplrCodeNo" />
-                                        </div>
-                                        <div class="col-md-6 mb-3">
-                                            <label class="form-label fw-semibold">Employer ESI</label>
-                                            <InputNumber TValue="decimal" class="form-control"
-                                                         @bind-Value="HRMasterSettings.EmprAcGroupNo" />
-                                        </div>
-                                    </div>
-                                    <div class="row">
-                                        <div class="col-md-6 mb-3">
-                                            <label class="form-label fw-semibold">Admin Charges</label>
-                                            <InputNumber TValue="decimal" class="form-control"
-                                                         @bind-Value="HRMasterSettings.EmpPF" />
-                                        </div>
-                                        <div class="col-md-6 mb-3">
-                                            <label class="form-label fw-semibold">Admin Charges 2</label>
-                                            <InputNumber TValue="decimal" class="form-control"
-                                                         @bind-Value="HRMasterSettings.PFSealing" />
-                                        </div>
-                                    </div>
-                                    <div class="row">
-                                        <div class="col-md-6 mb-3">
-                                            <label class="form-label fw-semibold">Admin Charges</label>
-                                            <InputNumber TValue="decimal" class="form-control"
-                                                         @bind-Value="HRMasterSettings.EmplrPFAcNo" />
-                                        </div>
-                                        <div class="col-md-6 mb-3">
-                                            <label class="form-label fw-semibold">Admin Charges 2</label>
-                                            <InputNumber TValue="decimal" class="form-control"
-                                                         @bind-Value="HRMasterSettings.EmplrPFAcNo21" />
-                                        </div>
-                                    </div>
-                                    <div class="row">
-                                        <div class="col-md-6 mb-3">
-                                            <label class="form-label fw-semibold">Admin Charges</label>
-                                            <InputNumber TValue="decimal" class="form-control"
-                                                         @bind-Value="HRMasterSettings.AdminChrAcNo2" />
-                                        </div>
-                                        <div class="col-md-6 mb-3">
-                                            <label class="form-label fw-semibold">Admin Charges 2</label>
-                                            <InputNumber TValue="decimal" class="form-control"
-                                                         @bind-Value="HRMasterSettings.AdminChrAcNo22" />
-                                        </div>
-                                    </div>
-                                </div> 
-                            </div>
-                        </div>*@
-
-                        <!-- card 3 -->
                         <div class="col-lg-4 col-md-12 mb-2">
                             <div class="card shadow-sm h-100">
                                 <div class="card-header" style="background-color:#DBC9EE; color:black;">
@@ -234,8 +128,9 @@ else
                                 </div>
                             </div>
                         </div>
+                        
 
-                        <!-- CARD 4 -->
+                        <!-- CARD 2 -->
                         <div class="col-lg-4 col-md-12 mb-2">
                             <div class="card shadow-sm h-100">
                                 <div class="card-header" style="background-color:#EAEFFA; color:black;">
@@ -258,61 +153,61 @@ else
                                     <div class="row">
                                         <div class="col-md-6 mb-3">
                                             <InputCheckbox class="form-check-input"
-                                                         @bind-Value="HRMasterSettings.ESIHRA" />
+                                                           @bind-Value="HRMasterSettings.ESIHRA" />
                                             <label class="form-check-label fw-semibold">ESI HRA</label>
                                         </div>
                                         <div class="col-md-6 mb-3">
                                             <InputCheckbox class="form-check-input"
-                                                         @bind-Value="HRMasterSettings.ESIConveyance" />
+                                                           @bind-Value="HRMasterSettings.ESIConveyance" />
                                             <label class="form-check-label fw-semibold">ESI Conveyance</label>
                                         </div>
                                     </div>
                                     <div class="row">
                                         <div class="col-md-6 mb-3">
                                             <InputCheckbox class="form-check-input"
-                                                         @bind-Value="HRMasterSettings.ESIOTAmt" />
+                                                           @bind-Value="HRMasterSettings.ESIOTAmt" />
                                             <label class="form-check-label fw-semibold">ESI OT Amount</label>
                                         </div>
                                         <div class="col-md-6 mb-3">
-                                            
+
                                             <InputCheckbox class="form-check-input"
-                                                         @bind-Value="HRMasterSettings.ESISplAllow" />
+                                                           @bind-Value="HRMasterSettings.ESISplAllow" />
                                             <label class="form-check-label fw-semibold">ESI Special Allow</label>
                                         </div>
                                     </div>
                                     <div class="row">
                                         <div class="col-md-6 mb-3">
                                             <InputCheckbox class="form-check-input"
-                                                         @bind-Value="HRMasterSettings.ESIMedicalAllow" />
+                                                           @bind-Value="HRMasterSettings.ESIMedicalAllow" />
                                             <label class="form-check-label fw-semibold">ESI Medical Allow</label>
                                         </div>
-                                        <div class="col-md-6 mb-3">                                            
+                                        <div class="col-md-6 mb-3">
                                             <InputCheckbox class="form-check-input"
-                                                         @bind-Value="HRMasterSettings.ESILTA" />
+                                                           @bind-Value="HRMasterSettings.ESILTA" />
                                             <label class="form-check-label fw-semibold">ESI LTA</label>
                                         </div>
                                     </div>
                                     <div class="row">
                                         <div class="col-md-6 mb-3">
                                             <InputCheckbox class="form-check-input"
-                                                         @bind-Value="HRMasterSettings.ESIEA" />
+                                                           @bind-Value="HRMasterSettings.ESIEA" />
                                             <label class="form-check-label fw-semibold">ESI EA</label>
                                         </div>
                                         <div class="col-md-6 mb-3">
                                             <InputCheckbox class="form-check-input"
-                                                         @bind-Value="HRMasterSettings.ESIMiscEarning" />
+                                                           @bind-Value="HRMasterSettings.ESIMiscEarning" />
                                             <label class="form-check-label fw-semibold">ESI Misc Earning</label>
                                         </div>
                                     </div>
                                     <div class="row">
                                         <div class="col-md-6 mb-3">
                                             <InputCheckbox class="form-check-input"
-                                                         @bind-Value="HRMasterSettings.ESIOtherAllow" />
+                                                           @bind-Value="HRMasterSettings.ESIOtherAllow" />
                                             <label class="form-check-label fw-semibold">ESI Other Allow</label>
                                         </div>
                                         <div class="col-md-6 mb-3">
                                             <InputCheckbox class="form-check-input"
-                                                         @bind-Value="HRMasterSettings.ESIAttBonus" />
+                                                           @bind-Value="HRMasterSettings.ESIAttBonus" />
                                             <label class="form-check-label fw-semibold">ESI Attend Bonus</label>
                                         </div>
                                     </div>
@@ -320,7 +215,7 @@ else
                             </div>
                         </div>
 
-                        <!-- CARD 5 -->
+                        <!-- card 3 -->
                         <div class="col-lg-4 col-md-12 mb-2">
                             <div class="card shadow-sm h-100">
                                 <div class="card-header" style="background-color:#E2F0C6; color:black;">
@@ -330,72 +225,130 @@ else
                                     <div class="row">
                                         <div class="col-md-6 mb-3">
                                             <InputCheckbox class="form-check-input"
-                                                         @bind-Value="HRMasterSettings.OTBasic" />
+                                                           @bind-Value="HRMasterSettings.OTBasic" />
                                             <label class="form-check-label fw-semibold">OT Basic</label>
                                         </div>
                                         <div class="col-md-6 mb-3">
                                             <InputCheckbox class="form-check-input"
-                                                         @bind-Value="HRMasterSettings.OTDA" />
+                                                           @bind-Value="HRMasterSettings.OTDA" />
                                             <label class="form-check-label fw-semibold">OT DA</label>
                                         </div>
                                     </div>
                                     <div class="row">
                                         <div class="col-md-6 mb-3">
                                             <InputCheckbox class="form-check-input"
-                                                         @bind-Value="HRMasterSettings.OTHRA" />
+                                                           @bind-Value="HRMasterSettings.OTHRA" />
                                             <label class="form-check-label fw-semibold">OT HRA</label>
                                         </div>
                                         <div class="col-md-6 mb-3">
                                             <InputCheckbox class="form-check-input"
-                                                         @bind-Value="HRMasterSettings.OTConveyance" />
+                                                           @bind-Value="HRMasterSettings.OTConveyance" />
                                             <label class="form-check-label fw-semibold">OT Conveyance</label>
                                         </div>
                                     </div>
                                     <div class="row">
                                         <div class="col-md-6 mb-3">
                                             <InputCheckbox class="form-check-input"
-                                                         @bind-Value="HRMasterSettings.OTSplAllow" />
+                                                           @bind-Value="HRMasterSettings.OTSplAllow" />
                                             <label class="form-check-label fw-semibold">OT SplAllow</label>
                                         </div>
                                         <div class="col-md-6 mb-3">
                                             <InputCheckbox class="form-check-input"
-                                                         @bind-Value="HRMasterSettings.OTMedicalAllow" />
+                                                           @bind-Value="HRMasterSettings.OTMedicalAllow" />
                                             <label class="form-check-label fw-semibold">OT MedicalAllow</label>
                                         </div>
                                     </div>
                                     <div class="row">
                                         <div class="col-md-6 mb-3">
                                             <InputCheckbox class="form-check-input"
-                                                         @bind-Value="HRMasterSettings.OTLTA" />
+                                                           @bind-Value="HRMasterSettings.OTLTA" />
                                             <label class="form-check-label fw-semibold">OT LTA</label>
                                         </div>
                                         <div class="col-md-6 mb-3">
                                             <InputCheckbox class="form-check-input"
-                                                         @bind-Value="HRMasterSettings.OTEA" />
+                                                           @bind-Value="HRMasterSettings.OTEA" />
                                             <label class="form-check-label fw-semibold">OT EA</label>
                                         </div>
                                     </div>
                                     <div class="row">
                                         <div class="col-md-6 mb-3">
                                             <InputCheckbox class="form-check-input"
-                                                         @bind-Value="HRMasterSettings.OTMiscEarning" />
+                                                           @bind-Value="HRMasterSettings.OTMiscEarning" />
                                             <label class="form-check-label fw-semibold">OT MiscEarning</label>
                                         </div>
                                         <div class="col-md-6 mb-3">
                                             <InputCheckbox class="form-check-input"
-                                                         @bind-Value="HRMasterSettings.OTOtherAllow" />
+                                                           @bind-Value="HRMasterSettings.OTOtherAllow" />
                                             <label class="form-check-label fw-semibold">OT OtherAllow</label>
                                         </div>
                                     </div>
                                     <div class="col-md-2">
-                                        
+
                                         <div class="form-check">
                                             <InputCheckbox class="form-check-input"
                                                            @bind-Value="HRMasterSettings.OTAttendBonus" />
                                             <label class="form-check-label fw-semibold">OT AttendBonus</label>
-                                            
+
                                         </div>
                                     </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- CARD 4 -->
+                        <div class="col-lg-4 col-md-12 mb-2">
+                            <div class="card shadow-sm h-100">
+                                <div class="card-header" style="background-color:#FEEBE7; color:black;">
+                                    <span class="fw-bold small">PF Salary Related</span>
+                                </div>
+                                <div class="card-body p-2">
+                                    <div class="row">
+                                        <div class="col-md-6 mb-3">
+                                            <label class="form-label fw-semibold">PF %</label>
+                                            <InputNumber TValue="decimal" class="form-control"
+                                                         @bind-Value="HRMasterSettings.EmpPF" />
+                                        </div>
+                                    </div>
+                                    <div class="row">
+
+                                        <div class="col-md-6 mb-3">
+                                            <label class="form-label fw-semibold">Max PF</label>
+                                            <InputNumber TValue="decimal" class="form-control"
+                                                         @bind-Value="HRMasterSettings.PFSealing" />
+                                        </div>
+                                    </div>
+
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- CARD 5 -->
+                        <div class="col-lg-4 col-md-12 mb-2">
+                            <div class="card shadow-sm h-100">
+                                <div class="card-header" style="background-color:#F9F9BE; color:black;">
+                                    <span class="fw-bold small">ESI Salary Related</span>
+                                </div>
+                                <div class="card-body p-2">
+                                    <div class="row">
+                                        <div class="col-md-6 mb-3">
+                                            <label class="form-label fw-semibold">ESI %</label>
+                                            <InputNumber TValue="decimal" class="form-control"
+                                                         @bind-Value="HRMasterSettings.EmpESI" />
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <label class="form-label fw-semibold">Max ESI</label>
+                                            <InputNumber TValue="decimal" class="form-control"
+                                                         @bind-Value="HRMasterSettings.ESISealing" />
+                                        </div>
+                                    </div>
+                                    <div class="row">
+                                        <div class="col-md-6 mb-3">
+                                            <label class="form-label fw-semibold">Employer ESI</label>
+                                            <InputNumber TValue="decimal" class="form-control"
+                                                         @bind-Value="HRMasterSettings.EmplrESI" />
+                                        </div>
+                                    </div>
+
                                 </div>
                             </div>
                         </div>

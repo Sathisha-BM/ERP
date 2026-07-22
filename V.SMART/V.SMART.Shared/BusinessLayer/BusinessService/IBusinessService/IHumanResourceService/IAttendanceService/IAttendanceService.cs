@@ -1,5 +1,4 @@
-﻿
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -11,18 +10,13 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IHumanRe
 {
     public interface IAttendanceService
     {
-
-            Task<(bool CanDelete, string Message)> CanDeleteIdAsync(int id);
-            Task<bool> DeleteAttendanceByIdAsync(int id);
-            // Task<AttendanceVM?> GetAttendanceByIdAsync(int id);
-            Task<IEnumerable<AttendanceVM>> GetAllAttendanceAsync();
-            Task<AttendanceVM> UpsertAttendanceAsync(AttendanceVM attendanceVM, List<AttendanceVM> detailRows);
-
-            Task<AttendanceVM> GetAttendanceByIdAsync(int attendanceId);
-            Task<List<AttendanceVM>> GetAttendanceDetailsByAttendanceIdAsync(int attendanceId);
-            Task<Companydetails> GetCompanyDetailsAsync();
-
-            Task<List<AttendanceVM>> GetAttendanceByMonthYearAsync(int monthId,  int year,string reportingType);
-        
+        Task<(bool CanDelete, string Message)> CanDeleteIdAsync(int id);
+        Task<bool> DeleteAttendanceByIdAsync(int id);
+        Task<IEnumerable<AttendanceVM>> GetAllAttendanceAsync();
+        Task<AttendanceVM> UpsertAttendanceAsync(AttendanceVM attendanceVM, List<AttendanceVM> detailRows);
+        Task<AttendanceVM> GetAttendanceByIdAsync(int attendanceId);
+        Task<List<AttendanceVM>> GetAttendanceDetailsByAttendanceIdAsync(int attendanceId);
+        Task<Companydetails> GetCompanyDetailsAsync();
+        Task<List<AttendanceVM>> GetAttendanceByMonthYearAsync(int monthId,int year,string reportingType);
     }
 }

@@ -5,7 +5,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace V.SMART.Shared.ViewModels.Settings
+namespace IQSMART.Shared.ViewModels.Settings
 {
     public class SalaryHeadPrintSettingVM
     {

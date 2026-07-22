@@ -1,4 +1,10 @@
 ﻿using AutoMapper;
+using Microsoft.EntityFrameworkCore;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISettingsService;
 using V.SMART.Shared.Data.GeneralSettingsMaster;
@@ -6,12 +12,6 @@ using V.SMART.Shared.Data.Master.MasterScreeenManagement;
 using V.SMART.Shared.Repository.IRepository;
 using V.SMART.Shared.Services;
 using V.SMART.Shared.ViewModels;
-using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.SettingsService
 {

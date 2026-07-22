@@ -1,5 +1,4 @@
-﻿
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -10,7 +9,6 @@ using V.SMART.Shared.Data.HumanResource.Attendance;
 using V.SMART.Shared.Repository.IRepository.IHumanResourceRepository.IAttendanceRepository;
 using V.SMART.Shared.Services;
 using V.SMART.Shared.ViewModels.HumanResourceViewModel.AttendanceeVM;
-
 
 namespace V.SMART.Shared.Repository.HumanResourceRepository.AttendanceRepository
 {
@@ -51,70 +49,6 @@ namespace V.SMART.Shared.Repository.HumanResourceRepository.AttendanceRepository
         }
 
 
-        //public async Task<List<AttendanceVM>> GetAttendanceDetailsAsync(int attendanceId)
-        //{
-        //    return await (from a in _db.Attendance
-        //                  join s in _db.Staff on a.StaffId equals s.StaffID
-        //                  where a.Id == attendanceId
-        //                  select new AttendanceVM
-        //                  {
-        //                      Id = a.Id,
-        //                      StaffId = a.StaffId,
-        //                      StaffName = s.StaffName,
-        //                      WorkingHrs = s.WorkingHrs,
-
-        //                      Year = a.Year,
-        //                      MonthId = a.MonthId,   // ✅ ONLY THIS
-
-        //                      Ldetail = a.Ldetail,
-        //                      InTime = a.InTime,
-        //                      OutTime = a.OutTime,
-        //                      OtDetail = a.OtDetail,
-
-        //                      BioMetricId = a.BioMetricId,
-        //                      Reporting = a.Reporting,
-        //                      AttendanceSource = a.AttendanceSource,
-        //                      CreatedBy = a.CreatedBy,
-        //                      CreatedDate = a.CreatedDate,
-        //                      ModifiedBy = a.ModifiedBy,
-        //                      ModifiedDate = a.ModifiedDate
-        //                  })
-        //                  .ToListAsync();
-        //}
-        //public async Task<List<AttendanceVM>> GetAttendanceDetailsAsync(int attendanceId)
-        //{
-        //    return await (
-        //        from a in _db.Attendance
-        //        join s in _db.Staff on a.StaffId equals s.StaffID
-        //        where a.Id == attendanceId
-        //        select new AttendanceVM
-        //        {
-        //            Id = a.Id,
-        //            StaffId = a.StaffId,
-        //            StaffName = s.StaffName,
-        //            WorkingHrs = s.WorkingHrs,
-
-        //            Year = a.Year,
-        //            MonthId = a.MonthId,
-
-        //            Ldetail = a.Ldetail,
-        //            InTime = a.InTime,
-        //            OutTime = a.OutTime,
-        //            OtDetail = a.OtDetail,
-
-        //            BioMetricId = a.BioMetricId,
-        //            Reporting = a.Reporting,
-        //            AttendanceSource = a.AttendanceSource,
-        //            CreatedBy = a.CreatedBy,
-        //            CreatedDate = a.CreatedDate,
-        //            ModifiedBy = a.ModifiedBy,
-        //            ModifiedDate = a.ModifiedDate
-        //        })
-        //        .GroupBy(x => new { x.Year, x.MonthId })
-        //        .Select(g => g.First())
-        //        .ToListAsync();
-        //}
-
         public async Task<List<AttendanceVM>> GetAttendanceDetailsAsync(int attendanceId)
         {
             var selected = await _db.Attendance
@@ -146,31 +80,8 @@ namespace V.SMART.Shared.Repository.HumanResourceRepository.AttendanceRepository
                 .ToListAsync();
         }
 
-        //public async Task<List<AttendanceVM>> GetAttendanceByMonthYearAsync(int monthId,int year)
-        //{
-        //    return await (
-        //        from a in _db.Attendance
-        //        join s in _db.Staff on a.StaffId equals s.StaffID
-        //        where a.MonthId == monthId
-        //              && a.Year == year
-        //        select new AttendanceVM
-        //        {
-        //            Id = a.Id,
-        //            StaffId = a.StaffId,
-        //            StaffName = s.StaffName,
-        //            WorkingHrs = s.WorkingHrs,
-
-        //            MonthId = a.MonthId,
-        //            Year = a.Year,
-
-        //            Ldetail = a.Ldetail,
-        //            InTime = a.InTime,
-        //            OutTime = a.OutTime,
-        //            OtDetail = a.OtDetail
-        //        })
-        //        .ToListAsync();
-        //}
-        public async Task<List<AttendanceVM>> GetAttendanceByMonthYearAsync( int monthId, int year,string reportingType)
+      
+        public async Task<List<AttendanceVM>> GetAttendanceByMonthYearAsync(int monthId,int year,string reportingType)
         {
             var result = await (
                 from s in _db.Staff

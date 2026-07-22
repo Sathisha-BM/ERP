@@ -1,5 +1,4 @@
-﻿
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -21,14 +20,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IHumanRe
         Task<bool> DeleteSalaryByRowIdAsync(int RowId);
         Task<SalaryVM?> GetSalaryByRowIdAsync(int rowId);
         Task<Staff?> GetStaffByStaffIdAsync(int staffId);
-        //Task<string> GetReportNameBySceenNameAsync(string screenName);
-        void CalculateEarnings(SalaryVM vm);
+        void CalculateEarnings(SalaryVM vm, HRMasterSettingVM hr);
 
-        //void CalculateEarnings(SalaryVM vm, HRMasterSetting hr);
-        //decimal CalcOtAmount(SalaryVM vm, HRMasterSetting hr);
-        //void CalculateDeductions(SalaryVM vm,decimal pfPercent,decimal esiPercent);
         void CalculateDeductions(SalaryVM vm, HRMasterSettingVM hr);
-        decimal CalculateESIWage(SalaryVM vm, HRMasterSettingVM hr);
+        decimal CalculateESIWage(SalaryVM vm,HRMasterSettingVM hr);
         decimal CalculatePFWage(SalaryVM vm, HRMasterSettingVM hr);
         Task<SalaryVM?> GetSalaryByStaffMonthYearAsync(int? staffId, int? month, int? year);
 

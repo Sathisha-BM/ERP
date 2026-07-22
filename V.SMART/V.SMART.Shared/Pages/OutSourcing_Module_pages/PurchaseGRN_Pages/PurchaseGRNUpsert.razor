@@ -4,6 +4,7 @@
 
 @using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IPurchaseGRN_Service
 @using V.SMART.Shared.Pages.Master_Module_pages.VendorSupplier_Pages
+@using V.SMART.Shared.Services.ReportViewer
 @using V.SMART.Shared.ViewModels.MasterViewModel.AccountsViewModel
 @using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel
 @using V.SMART.Shared.ViewModels.OutSourcingViewModel.PurchaseGRNVM
@@ -16,6 +17,7 @@
 @inject IColumnPreferenceService PreferenceService
 @inject NavigationManager _navigation
 @inject IPurchaseGRNService _grnService
+@inject ReportService reportService
 
 
 <BsModal OnModalConfirmation="@HandleModalConfirmation"
@@ -874,6 +876,16 @@ else
                             <div class="col-6 col-md-3 mt-3">
                                 <SmartBackButton Url="@($"/purchaseGRNList?currentPage={currentPage}")" />
                             </div>
+
+                            @if (CanCreate || CanEdit && GRNId > 0)
+                            {
+                                <div class="col-12 col-md-3">
+                                    <button type="button" class="btn btn-info w-100 h-100" @onclick="GenerateAndOpenPdf">
+                                        <i class="bi bi-printer me-1"></i>Print
+                                    </button>
+                                </div>
+                            }
+
                         </div>
 
                     </div>
@@ -908,6 +920,7 @@ else
     //Sathish
     [SupplyParameterFromQuery]
     public int currentPage { get; set; } = 1;
+    string? pdfBase64;
 
     // Modal properties
     private string ModalTitle = string.Empty;
@@ -2638,4 +2651,29 @@ else
         return value?.ToString($"F{DecimalPlaces}") ?? (0m).ToString($"F{DecimalPlaces}");
     }
     #endregion
+
+
+    private async Task GenerateAndOpenPdf()
+    {
+        try
+        {
+            isProcessing = true;
+            pdfBase64 = null;
+            var pdfBytes = await reportService.Generate_Report(GRNId.GetValueOrDefault(), "PurchaseGRN.frx", "GRNId", PurchaseGRNVMs.GRNCancel, ScreenName, "Sp_Print_PurchaseGRN");
+            if (pdfBytes != null && pdfBytes.Length > 0)
+            {
+                pdfBase64 = Convert.ToBase64String(pdfBytes);
+                await _JS.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error in GenerateAndOpenPdf Purchase GRN");
+            await _JS.ToastrError("An unexpected error occurred while generating the PDF in Purchase GRN.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
 }

@@ -1,7 +1,7 @@
 ﻿@page "/attendanceList"
-
 @using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IHumanResourceService.IAttendanceService
 @using V.SMART.Shared.ViewModels.HumanResourceViewModel.AttendanceeVM
+
 
 @inherits BaseUserRightsComponent
 
@@ -71,7 +71,7 @@ else
                     </div>
 
                     <div class="col-12 col-lg-2">
-                        <select class="form-select form-select-sm shadow-sm" 
+                        <select class="form-select form-select-sm shadow-sm"
                                 @onchange="OnPageSizeChanged"
                                 title="Select number of records per page">
                             <option value="10" selected>10 per page</option>
@@ -127,35 +127,7 @@ else
 
                                             case "MonthId":
                                                 <PropertyColumn Title="Month Id" Property="@(c => c.MonthId)" />
-                                                break;
-
-                                            @* case "Staff Id":
-                                                <PropertyColumn Title="Staff Id" Property="@(c => c.StaffId)" />
-                                                break;
-
-                                             case "Ldetail":
-                                                <PropertyColumn Title="Ldetail" Property="@(c => c.Ldetail)" />
-                                                break;
-
-                                            case "OtDetail":
-                                                <PropertyColumn Title="OtDetail" Property="@(c => c.OtDetail)" />
-                                                break;
-
-                                            case "InTime":
-                                                <PropertyColumn Title="In Time" Property="@(c => c.InTime)" />
-                                                break;
-
-                                            case "OutTime":
-                                                <PropertyColumn Title="Out Time" Property="@(c => c.OutTime)" />
-                                                break;  *@
-
-                                            @* case "BioMetricId":
-                                                <PropertyColumn Title="BioMetric Id" Property="@(c => c.BioMetricId)" />
-                                                break;
-
-                                            case "Attendance Source":
-                                                <PropertyColumn Title="Attendance Source" Property="@(c => c.AttendanceSource)" />
-                                                break; *@
+                                                break;  
 
                                             case "Reporting":
                                                 <TemplateColumn Title="Reporting" Context="c">
@@ -196,34 +168,6 @@ else
                                     </div>
                                 }
                             }
-                            @* else
-                            {
-                                <PropertyColumn Title="Year" Property="@(c => c.Year)" Sortable="true" />
-                                 <PropertyColumn Title="Staff Name" Property="@(c => c.StaffName)" Sortable="true" /> 
-                                <PropertyColumn Title="Month Id" Property="@(c => c.MonthId)" Sortable="true" />
-                                
-                               <PropertyColumn Title="Attendance Source" Property="@(c => c.AttendanceSource)" Sortable="true" /> 
-                                <PropertyColumn Title="In Time" Property="@(c => c.InTime)" Sortable="true" />
-                                <PropertyColumn Title="Out Time" Property="@(c => c.OutTime)" Sortable="true" /> 
-                                 <PropertyColumn Title="BioMetric Id" Property="@(c => c.BioMetricId)" /> 
-                                <PropertyColumn Title="Created By" Property="@(c => c.CreatedBy)" Sortable="true" />
-                                <PropertyColumn Title="Created Date" Property="@(c => c.CreatedDate)" Format="dd/MM/yyyy" />
-                                <PropertyColumn Title="Reporting" Property="@(c => c.Reporting)" Sortable="true" />
-                                <TemplateColumn Title="Reporting" Context="c">
-                                    @if (c.Reporting == "Trainee")
-                                    {
-                                        <span class="badge-bg-danger">Trainee</span>
-                                    }
-                                    @if (c.Reporting == "On Role")
-                                    {
-                                        <span class="badge-bg-danger">OnRole</span>
-                                    }
-                                    @if (c.Reporting == "Out Sourced")
-                                    {
-                                        <span class="badge-bg-danger">OutSourced</span>
-                                    }
-                                </TemplateColumn>
-                            } *@
 
                             <TemplateColumn Title="Actions" Context="c">
                                 <div class="d-flex gap-2">
@@ -281,7 +225,6 @@ else
     public List<GridColumn> Columns { get; set; } = new();
     private IEnumerable<AttendanceVM> AttendaceVMs = new List<AttendanceVM>();
     private string selectedStatus = string.Empty;
-    private int pageSize { get; set; } = 10;
 
     private List<PageHeader.BreadcrumbItem> AttendanceBreadcrumbs = new()
     {
@@ -370,7 +313,6 @@ else
     {
         try
         {
-            isProcessing = true;
             await LoadRightsAsync();
 
             if (!CanView)

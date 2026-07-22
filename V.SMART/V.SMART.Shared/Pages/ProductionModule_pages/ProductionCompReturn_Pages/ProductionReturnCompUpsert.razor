@@ -2,6 +2,7 @@
 @page "/productionReturnComp/update/{ReturnId:int}"
 
 @using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProductionService
+@using V.SMART.Shared.Services.ReportViewer
 @using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel
 @using V.SMART.Shared.ViewModels.PlanningViewModel.JobOrderViewModel
 @using V.SMART.Shared.ViewModels.ProductionViewModel.ProductionIssueWOAssyVM
@@ -16,6 +17,7 @@
 @inject ILoggingService logs
 @inject IJSRuntime _js
 
+@inject ReportService reportService
 @inject NavigationManager _navigationManager
 
 <BsModal OnModalConfirmation="HandleModalConfirmation"
@@ -964,6 +966,15 @@ else
                         <div class="col-6 col-md-3 mt-3">
                             <SmartBackButton Url="@($"/productionCompReturnList?currentPage={currentPage}")" />
                         </div>
+
+                        @if (CanCreate || CanEdit && ReturnId > 0)
+                        {
+                            <div class="col-12 col-md-3">
+                                <button type="button" class="btn btn-info w-100 h-100" @onclick="GenerateAndOpenPdf">
+                                    <i class="bi bi-printer me-1"></i>Print
+                                </button>
+                            </div>
+                        }
                     </div>
 
                 </EditForm>
@@ -996,6 +1007,8 @@ else
     private ProductionReturnCompSubVM? rowToDelete;
 
     private bool IsSomeItemsTransMade { get; set; } = false;
+    
+    private string? pdfBase64;
 
     // Modal properties
     private string ModalTitle = string.Empty;
@@ -3598,4 +3611,36 @@ else
 
     #endregion
 
+    private async Task GenerateAndOpenPdf()
+    {
+        try
+        {
+            isProcessing = true;
+            pdfBase64 = null;
+
+            var pdfBytes = await reportService.Generate_Report(ReturnId.GetValueOrDefault(), "ProdCompGRN.frx", "ReturnId", false, ScreenName, "Sp_Print_ProductionCompGRN");
+
+            if (pdfBytes == null || pdfBytes.Length == 0)
+            {
+                await _js.ToastrError("PDF generation failed.");
+                return;
+            }
+
+            pdfBase64 = Convert.ToBase64String(pdfBytes);
+            await _js.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
+        }
+        catch (InvalidOperationException ex)
+        {
+            await _js.ToastrError(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            await logs.LogDeveloperError(ex, "Error in GenerateAndOpenPdf Production Return Component details");
+            await _js.ToastrError("An unexpected error occurred while generating the PDF in Production Return Component details");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
 }

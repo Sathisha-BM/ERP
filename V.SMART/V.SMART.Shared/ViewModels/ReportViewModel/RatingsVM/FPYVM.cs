@@ -8,6 +8,7 @@ namespace V.SMART.Shared.ViewModels.ReportViewModel.RatingsVM
 {
     public class FPYVM
     {
+        public string Itemcode { get; set; }
         public string PartyName { get; set; }
         public string ItemName { get; set; }
 

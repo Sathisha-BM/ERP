@@ -1,7 +1,5 @@
 ﻿using AutoMapper;
 using DocumentFormat.OpenXml.Office2010.Excel;
-
-
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
@@ -29,7 +27,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.HumanResourceService.Payr
         private readonly CurrentUserService _currentUserService;
         private readonly ICommonService _commonService;
         private readonly IMapper _mapper;
-
+        
 
 
         public SalaryService(
@@ -380,8 +378,149 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.HumanResourceService.Payr
 
         //22/03/26
 
-        public void CalculateEarnings(SalaryVM vm)
+        //public void CalculateEarnings(SalaryVM vm, HRMasterSettingVM hr)
+        //{
+        //    decimal wdays = vm.WorkingDays;
+        //    decimal paydays = vm.PayableDays;
+
+        //    if (wdays <= 0)
+        //    {
+        //        vm.EarnedBasic = 0;
+        //        vm.EarnedDA = 0;
+        //        vm.EarnedHRA = 0;
+        //        vm.EarnedTA = 0;
+        //        vm.EarnedLTA = 0;
+        //        vm.EarnedSplAllow = 0;
+        //        vm.EarnedMR = 0;
+        //        vm.EarnedEA = 0;
+        //        vm.EarnedAttBonus = 0;
+        //        vm.EarnedOT = 0;
+        //        vm.TotalEarnings = 0;
+        //        return;
+        //    }
+
+        //    // BASIC
+        //    vm.EarnedBasic = Math.Round((vm.Basic / wdays) * paydays, 2);
+
+        //    // DA
+        //    vm.EarnedDA = Math.Round((vm.DA / wdays) * paydays, 2);
+
+        //    // HRA
+        //    vm.EarnedHRA = vm.IsHRAPerDay
+        //        ? Math.Round((vm.HRA / wdays) * paydays, 2)
+        //        : vm.HRA;
+
+        //    // TA
+        //    vm.EarnedTA = vm.IsTAPerDay
+        //        ? Math.Round((vm.TA / wdays) * paydays, 2)
+        //        : vm.TA;
+
+        //    // LTA
+        //    vm.EarnedLTA = vm.IsLTAPerDay
+        //        ? Math.Round((vm.LTA / wdays) * paydays, 2)
+        //        : vm.LTA;
+
+        //    // SPECIAL ALLOWANCE
+        //    vm.EarnedSplAllow = vm.IsSplAllowPerDay
+        //        ? Math.Round((vm.SplAllow / wdays) * paydays, 2)
+        //        : vm.SplAllow;
+
+        //    // EA
+        //    vm.EarnedEA = vm.IsEAPerDay
+        //        ? Math.Round((vm.EA / wdays) * paydays, 2)
+        //        : vm.EA;
+
+        //    // MR
+        //    vm.EarnedMR = vm.IsMRPerDay
+        //        ? Math.Round((vm.MR / wdays) * paydays, 2)
+        //        : vm.MR;
+
+        //    // Attendance Bonus
+        //    vm.EarnedAttBonus =
+        //        (vm.IsAttBonus && paydays >= wdays)
+        //        ? vm.AttBonus
+        //        : 0;
+
+        //    // OT
+        //    vm.EarnedOT = 0;
+
+        //    if (!vm.OtCount)
+        //    {
+        //        vm.EarnedOT = 0;
+        //        return;
+        //    }
+
+
+        //    if (vm.WorkingDays > 0 && vm.WorkingHrs > 0)
+        //    {
+        //        if (!vm.IsOTunderBasic)
+        //        {
+        //            decimal otSalary = 0;
+
+        //            if (hr.OTBasic) otSalary += vm.Basic;
+        //            if (hr.OTDA) otSalary += vm.DA;
+        //            if (hr.OTHRA) otSalary += vm.HRA;
+        //            if (hr.OTConveyance) otSalary += vm.TA;
+        //            if (hr.OTLTA) otSalary += vm.LTA;
+        //            if (hr.OTSplAllow) otSalary += vm.SplAllow;
+        //            if (hr.OTEA) otSalary += vm.EA;
+        //            if (hr.OTMedicalAllow) otSalary += vm.MR;
+        //            if (hr.OTAttendBonus) otSalary += vm.AttBonus;
+        //            if (hr.OTMiscEarning) otSalary += vm.Miscellaneous;
+        //            if (hr.OTOtherAllow) otSalary += vm.Others;
+
+        //            vm.EarnedOT = Math.Round(
+        //                (vm.OT * vm.OT_times_now) *
+        //                ((otSalary / vm.WorkingDays) / vm.WorkingHrs),
+        //                2);
+        //        }
+        //        else if (!vm.IsOTPerHour)
+        //        {
+        //            vm.EarnedOT = Math.Round(vm.OT * vm.OT_times_now, 2);
+        //        }
+        //    }
+
+
+
+        //    // TOTAL EARNINGS
+        //    vm.TotalEarnings =
+        //        vm.EarnedBasic +
+        //        vm.EarnedDA +
+        //        vm.EarnedHRA +
+        //        vm.EarnedTA +
+        //        vm.EarnedLTA +
+        //        vm.EarnedSplAllow +
+        //        vm.EarnedEA +
+        //        vm.EarnedMR +
+        //        vm.EarnedAttBonus +
+        //        vm.Miscellaneous +
+        //        vm.Others +
+        //        vm.EarnedOT;
+        //}
+
+        public void CalculateEarnings(SalaryVM vm, HRMasterSettingVM hr)
         {
+            if (vm.EnableAttendanceEdit)
+            {
+                // User entered attendance manually
+                // vm.PayableDays = vm.PresentDays + vm.LeaveDays + vm.Holidays;
+                decimal total = vm.PresentDays + vm.LeaveDays + vm.Holidays;
+
+                if (total > vm.WorkingDays)
+                {
+                    // Reduce holidays so total never exceeds working days
+                    vm.Holidays = Math.Max(
+                        0,
+                        vm.WorkingDays - vm.PresentDays - vm.LeaveDays);
+
+                    total = vm.PresentDays + vm.LeaveDays + vm.Holidays;
+                }
+
+                vm.PayableDays = total;
+                vm.AbsentDays = vm.WorkingDays - vm.PayableDays;
+            }
+    
+
             decimal wdays = vm.WorkingDays;
             decimal paydays = vm.PayableDays;
 
@@ -449,71 +588,35 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.HumanResourceService.Payr
             if (!vm.OtCount)
             {
                 vm.EarnedOT = 0;
-                return;
             }
-
-            if (vm.WorkingDays > 0 && vm.WorkingHrs > 0)
+            else if (vm.WorkingDays > 0 && vm.WorkingHrs > 0)
             {
                 if (!vm.IsOTunderBasic)
                 {
-                    decimal grossSalary =
-                        vm.Basic +
-                        vm.DA +
-                        vm.HRA +
-                        vm.TA +
-                        vm.LTA +
-                        vm.SplAllow +
-                        vm.EA +
-                        vm.MR +
-                        vm.AttBonus +
-                        vm.Miscellaneous +
-                        vm.Others;
+                    decimal otSalary = 0;
+
+                    if (hr.OTBasic) otSalary += vm.Basic;
+                    if (hr.OTDA) otSalary += vm.DA;
+                    if (hr.OTHRA) otSalary += vm.HRA;
+                    if (hr.OTConveyance) otSalary += vm.TA;
+                    if (hr.OTLTA) otSalary += vm.LTA;
+                    if (hr.OTSplAllow) otSalary += vm.SplAllow;
+                    if (hr.OTEA) otSalary += vm.EA;
+                    if (hr.OTMedicalAllow) otSalary += vm.MR;
+                    if (hr.OTAttendBonus) otSalary += vm.AttBonus;
+                    if (hr.OTMiscEarning) otSalary += vm.Miscellaneous;
+                    if (hr.OTOtherAllow) otSalary += vm.Others;
 
                     vm.EarnedOT = Math.Round(
                         (vm.OT * vm.OT_times_now) *
-                        ((grossSalary / vm.WorkingDays) / vm.WorkingHrs),
+                        ((otSalary / vm.WorkingDays) / vm.WorkingHrs),
                         2);
                 }
                 else if (!vm.IsOTPerHour)
                 {
-                    vm.EarnedOT = Math.Round(
-                        vm.OT * vm.OT_times_now,
-                        2);
+                    vm.EarnedOT = Math.Round(vm.OT * vm.OT_times_now, 2);
                 }
             }
-
-            // OT
-            //vm.EarnedOT = 0;
-
-            //if (vm.WorkingDays > 0 && vm.WorkingHrs > 0)
-            //{
-            //    if (!vm.IsOTunderBasic)
-            //    {
-            //        decimal grossSalary =
-            //            vm.Basic +
-            //            vm.DA +
-            //            vm.HRA +
-            //            vm.TA +
-            //            vm.LTA +
-            //            vm.SplAllow +
-            //            vm.EA +
-            //            vm.MR +
-            //            vm.AttBonus +
-            //            vm.Miscellaneous +
-            //            vm.Others;
-
-            //        vm.EarnedOT = Math.Round(
-            //            (vm.OT * vm.OT_times_now) *
-            //            ((grossSalary / vm.WorkingDays) / vm.WorkingHrs),
-            //            2);
-            //    }
-            //    else if (!vm.IsOTPerHour)
-            //    {
-            //        vm.EarnedOT = Math.Round(
-            //            vm.OT * vm.OT_times_now,
-            //            2);
-            //    }
-            //}
 
             // TOTAL EARNINGS
             vm.TotalEarnings =
@@ -531,46 +634,13 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.HumanResourceService.Payr
                 vm.EarnedOT;
         }
 
-        //public void CalculateDeductions(SalaryVM vm, decimal pfPercent, decimal esiPercent)
-        //{
-        //    decimal pf = 0;
-        //    decimal esi = 0;
 
-        //    if (vm.IsPF)
-        //    {
-        //        pf = Math.Round((pfPercent * vm.TotalEarnings) / 100, 2);
-        //    }
-
-        //    if (vm.IsESI)
-        //    {
-        //        esi = Math.Round((esiPercent * vm.TotalEarnings) / 100, 2);
-        //    }
-
-        //    vm.EarnedPF = pf;
-        //    vm.EarnedESI = esi;
-
-        //    vm.TotalDed =
-        //        vm.EarnedPF +
-        //        vm.EarnedESI +
-        //        vm.PT +
-        //        vm.TDS +
-        //        vm.Society +
-        //        vm.Insurance +
-        //        vm.SalAdvance +
-        //        vm.Fines +
-        //        vm.DamageLoss +
-        //        vm.OtherDed +
-        //        vm.LoanAmtDed;
-
-        //    vm.NetPay = vm.TotalEarnings - vm.TotalDed;
-        //}
-
-        //22/06/26
         public void CalculateDeductions(SalaryVM vm, HRMasterSettingVM hr)
         {
             decimal pf = 0;
             decimal esi = 0;
 
+            // ================= PF =================
             decimal pfWage = 0;
 
             if (hr.PFBasic) pfWage += vm.Basic;
@@ -592,12 +662,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.HumanResourceService.Payr
 
             if (vm.IsPF)
             {
-                pf = Math.Round(
-                    (pfBase * hr.EmpPF) / 100,
-                    2,
-                    MidpointRounding.AwayFromZero);
+                pf = Math.Round(pfBase * hr.EmpPF / 100, 2, MidpointRounding.AwayFromZero);
             }
 
+            // ================= ESI =================
             decimal esiWage = 0;
 
             if (hr.ESIBasic) esiWage += vm.Basic;
@@ -618,29 +686,16 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.HumanResourceService.Payr
             bool esiEligible;
 
             if (hr.ESIBasicDA)
-            {
-                // Same as WinForms:
-                // Basic + DA must be within ESI ceiling
                 esiEligible = (vm.Basic + vm.DA) <= hr.ESISealing;
-            }
             else
-            {
-                // Same as WinForms:
-                // Selected ESI wage must be within ESI ceiling
                 esiEligible = esiWage <= hr.ESISealing;
-            }
 
             if (vm.IsESI && esiEligible)
             {
-                // Same as WinForms logic:
-                // ESI calculated on Total Earnings
-                esi = Math.Round(
-    (vm.Basic * hr.EmpESI) / 100,
-    2,
-    MidpointRounding.AwayFromZero);
+                esi = Math.Round(esiWage * hr.EmpESI / 100, 2, MidpointRounding.AwayFromZero);
             }
 
-
+            // ================= TOTAL =================
             vm.EarnedPF = pf;
             vm.EarnedESI = esi;
 
@@ -658,13 +713,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.HumanResourceService.Payr
                 + vm.LoanAmtDed;
 
             vm.NetPay = vm.TotalEarnings - vm.TotalDed;
-
-
         }
 
-        public decimal CalculatePFWage(
-    SalaryVM vm,
-    HRMasterSettingVM hr)
+        public decimal CalculatePFWage(SalaryVM vm,HRMasterSettingVM hr)
         {
             decimal grossAmountSalary = 0;
 
@@ -686,9 +737,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.HumanResourceService.Payr
             return grossAmountSalary;
         }
 
-        public decimal CalculateESIWage(
-    SalaryVM vm,
-    HRMasterSettingVM hr)
+        public decimal CalculateESIWage(SalaryVM vm,HRMasterSettingVM hr)
         {
             decimal grossAmountSalary = 0;
 

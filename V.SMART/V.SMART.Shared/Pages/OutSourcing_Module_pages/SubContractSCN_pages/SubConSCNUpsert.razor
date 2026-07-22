@@ -3,20 +3,21 @@
 
 
 @using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.ISubContractSCNService
+@using V.SMART.Shared.Repository.IRepository.IMasterRepository.IAdmins
+@using V.SMART.Shared.Services.ReportViewer
 @using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel
 @using V.SMART.Shared.ViewModels.OutSourcingViewModel.SubContractViewModel
 @using MudBlazor
 
 @inherits BaseUserRightsComponent
-
 @inject ICalculationService _calculationService
-
 @inject ISubConSCNService subConSCNService
-
 @inject ILoggingService LoggingService
-
 @inject NavigationManager _navigationManager
 @inject IJSRuntime _js
+
+@inject IUserAuthorityRepository userAuthority
+@inject ReportService reportService
 
 <BsModal OnModalConfirmation="HandleModalConfirmation"
     Title="@ModalTitle"
@@ -645,6 +646,17 @@ else
                                 <i class="bi bi-arrow-bar-left me-1"></i> Back To List
                             </a>
                         </div>
+
+                            
+                        @if (SCNId > 0 && CanEdit)
+                        {
+                            <div class="col-12 col-md-3">
+                                <button type="button" class="btn btn-info w-100 h-100" @onclick="GenerateAndOpenPdf">
+                                    <i class="bi bi-printer me-1"></i>Print
+                                </button>
+                            </div>
+                        }
+                       
                     </div>
                    
                 </EditForm>
@@ -665,6 +677,8 @@ else
     [Parameter] public int VendorCode { get; set; }
     private int screenCode { get; set; }
     private bool isProcessing = true;
+    string? pdfBase64;
+    public bool Autharization = false;
 
     private SubConSCNVM SubConSCNVMs { get; set; } = new();
     private SubConSCNSubVM? rowToDelete;
@@ -2344,5 +2358,28 @@ else
         }
     }
     #endregion
-
+    private async Task GenerateAndOpenPdf()
+    {
+        try
+        {
+            isProcessing = true;
+            pdfBase64 = null;
+            // Sathish
+            var pdfBytes = await reportService.Generate_Report(SCNId.GetValueOrDefault(), "SubconSCN.frx", "SCNId", SubConSCNVMs.SCNCancel, ScreenName, "Sp_Print_SubconSCN");
+            if (pdfBytes != null && pdfBytes.Length > 0)
+            {
+                pdfBase64 = Convert.ToBase64String(pdfBytes);
+                await _js.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error in GenerateAndOpenPdf LabourSCN");
+            await _js.ToastrError("An unexpected error occurred while generating the PDF in LabourSCN.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
 }

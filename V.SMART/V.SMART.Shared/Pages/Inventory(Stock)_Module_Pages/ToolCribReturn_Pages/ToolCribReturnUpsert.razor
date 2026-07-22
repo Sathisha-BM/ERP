@@ -6,6 +6,7 @@
 @using V.SMART.Shared.Data.Master.MasterScreeenManagement_Module
 @using V.SMART.Shared.Pages.Master_Module_pages.Items_Pages
 @using V.SMART.Shared.Pages.Master_Module_pages.TermsAndConditions_Pages
+@using V.SMART.Shared.Services.ReportViewer
 @using V.SMART.Shared.ViewModels.InventoryViewModel
 @using V.SMART.Shared.ViewModels.InventoryViewModel.ToolCribViewModels
 @using MudBlazor
@@ -16,6 +17,7 @@
 @inject IToolCribReturnService tcReturnService
 @inject ILoggingService LoggingService
 
+@inject ReportService _reportService
 @inject NavigationManager _navigationManager
 @inject IJSRuntime _JS
 
@@ -406,6 +408,15 @@ else
                         <div class="col-6 col-md-3">
                             <SmartBackButton Url="/tcReturnList" />
                         </div>
+
+                        @if (CanCreate || CanEdit && TCReturnId > 0)
+                        {
+                            <div class="col-12 col-md-3">
+                                <button type="button" class="btn btn-info w-100 h-100" @onclick="GenerateAndOpenPdf">
+                                    <i class="bi bi-printer me-1"></i>Print
+                                </button>
+                            </div>
+                        }
                     </div>
 
                 </EditForm>
@@ -425,6 +436,7 @@ else
     [Parameter] public int? TCReturnId { get; set; }
 
     private int screenCode { get; set; }
+    private string? pdfBase64 { get; set; } = string.Empty;
 
     private bool isProcessing = true;
     private ToolCribReturnVM TCRVMs { get; set; } = new();
@@ -1347,5 +1359,25 @@ else
         }
 
         return Task.CompletedTask;
+    }
+
+
+    private async Task GenerateAndOpenPdf()
+    {
+        try
+        {
+            var pdfBytes = await _reportService.Generate_Report(TCReturnId.GetValueOrDefault(), "ToolCribReturnNote.frx", "TCReturnId", false, ScreenName, "Sp_Print_ToolCribReturn");
+
+            if (pdfBytes != null && pdfBytes.Length > 0)
+            {
+                pdfBase64 = Convert.ToBase64String(pdfBytes);
+                await _JS.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error in GenerateAndOpenPdf ToolCribReturn");
+            await _JS.ToastrError("An unexpected error occurred while generating the PDF in ToolCribReturn.");
+        }
     }
 }

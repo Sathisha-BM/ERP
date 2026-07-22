@@ -3,16 +3,11 @@
 @page "/leaveApplication/authorize/{LeaveAppID:int}"
 @using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices.IHRMasterservice
 
+@inject ILoggingService LoggingService
 @inherits BaseUserRightsComponent
 @inject ILeaveApplicationService _leaveApplicationService
 @inject NavigationManager _navigationManager
 @inject IJSRuntime _js
-s
-@* <BsModal OnModalConfirmation="@HandleModalConfirmation"
-         ButtonBootstrapStyle="@BtnColour"
-         ButtonText="@ButtonText"
-         Title="@ModalTitle">
-</BsModal> *@
 
 @if (isProcessing)
 {
@@ -30,8 +25,8 @@ else
             <div class="card shadow-sm border-1">
 
                 <PageHeader TitleText="@(LeaveAppID > 0 ? "Update Leave Application" : "Create Leave Application")"
-                    TitleIcon="bi bi-person"
-                    Breadcrumbs="@leaveBalanceBreadcrumbs" />
+                            TitleIcon="bi bi-person"
+                            Breadcrumbs="@leaveBalanceBreadcrumbs" />
 
                 <div class="card-body p-4">
 
@@ -225,8 +220,9 @@ else
                                     <i class="bi bi-floppy2-fill me-1"></i> @(LeaveAppID == 0 ? "Create" : "Update")
                                 </button>
                             }
-
-                            <SmartBackButton Url="/leaveApplication" />
+                            <a href="/leaveApplication" class="btn btn-secondary px-4 py-2" disabled="@isProcessing">
+                                <i class="bi bi-arrow-bar-left me-1"></i> Back To List
+                            </a>
 
                             @if (LeaveAppID > 0 && LeaveApplication?.LeaveStatus == "Pending")
                             {
@@ -298,9 +294,7 @@ else
         }
         catch (Exception ex)
         {
-            // It's good practice to re-throw or log the exception if the service doesn't handle logging.
-            // await _js.ToastrError("Failed to load data. An error occurred.");
-            // Service handles logging, so no need to log here again.
+            await LoggingService.LogDeveloperError(ex, "Initialization error.");
         }
         finally
         {
@@ -376,8 +370,8 @@ else
             {
                 EmployeeImageBytes = employee.Img?.Length > 0 ? employee.Img : null;
                 LeaveApplication.Department = employee.Department ?? string.Empty;
-                var balance = EmployeeLeaveBalances.FirstOrDefault(lb => lb.LeaveTypeId == LeaveApplication.LeaveTypeId 
-                    && lb.EmployeeID == LeaveApplication.EmployeeID 
+                var balance = EmployeeLeaveBalances.FirstOrDefault(lb => lb.LeaveTypeId == LeaveApplication.LeaveTypeId
+                    && lb.EmployeeID == LeaveApplication.EmployeeID
                     && lb.Year == DateTime.Now.Year);
                 LeaveApplication.BalDaysBeforeLeaveApp = balance?.Balance ?? 0;
             }
@@ -389,9 +383,9 @@ else
         if (int.TryParse(e.Value?.ToString(), out int selectedTypeId))
         {
             LeaveApplication.LeaveTypeId = selectedTypeId;
-            var balance = EmployeeLeaveBalances.FirstOrDefault(lb => lb.LeaveTypeId == selectedTypeId 
-                && lb.EmployeeID == LeaveApplication.EmployeeID 
-                && lb.Year== DateTime.Now.Year);
+            var balance = EmployeeLeaveBalances.FirstOrDefault(lb => lb.LeaveTypeId == selectedTypeId
+                && lb.EmployeeID == LeaveApplication.EmployeeID
+                && lb.Year == DateTime.Now.Year);
             LeaveApplication.BalDaysBeforeLeaveApp = balance?.Balance ?? 0;
         }
     }
@@ -406,19 +400,11 @@ else
         if (message.Contains("Successfully"))
         {
             await _js.ToastrSuccess(message);
-
-            // Discard popup Clear
-            await _js.InvokeVoidAsync("NavigationGuard.clear");
-
             _navigationManager.NavigateTo("/leaveApplication");
         }
         else
         {
             await _js.ToastrError(message);
-
-            // Discard popup Clear
-            await _js.InvokeVoidAsync("NavigationGuard.clear");
-
         }
         isProcessing = false;
     }

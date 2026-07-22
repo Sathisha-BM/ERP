@@ -1,5 +1,4 @@
-﻿
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -7,7 +6,6 @@ using System.Text;
 using System.Threading.Tasks;
 using V.SMART.Shared.Data;
 using V.SMART.Shared.Data.GeneralSettingsMaster;
-using V.SMART.Shared.Repository;
 using V.SMART.Shared.Repository.IRepository.ISettingsRepository;
 using V.SMART.Shared.Services;
 
@@ -27,7 +25,6 @@ namespace V.SMART.Shared.Repository.SettingsRepository
             _currentUserService = currentUserService;
         }
 
-
         public async Task<BiometricExcelSetting> GetFirstAsync()
         {
             return await _db.BiometricExcelSetting
@@ -45,11 +42,6 @@ namespace V.SMART.Shared.Repository.SettingsRepository
             await _db.BiometricExcelSetting.AddAsync(entity);
         }
 
-        //public Task UpdateAsync(BiometricExcelSetting entity)
-        //{
-        //    _db.BiometricExcelSetting.Update(entity);
-        //    return Task.CompletedTask;
-        //}
         public Task UpdateAsync(BiometricExcelSetting entity)
         {
             var trackedEntity = _db.BiometricExcelSetting.Local

@@ -342,8 +342,8 @@ else
         }
         catch (Exception ex)
         {
-            await _logs.LogDeveloperError(ex, "Error in GenerateAndOpenPdf Manufacturing Invoice");
-            await _js.ToastrError("An unexpected error occurred while generating the PDF in Manufacturing Invoice.");
+            await _logs.LogDeveloperError(ex, "Error in GenerateAndOpenPdf Route Card");
+            await _js.ToastrError("An unexpected error occurred while generating the PDF in Route Card");
         }
         finally
         {

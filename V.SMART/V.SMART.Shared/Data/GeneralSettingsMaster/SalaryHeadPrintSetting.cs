@@ -28,4 +28,5 @@ namespace V.SMART.Shared.Data.GeneralSettingsMaster
 
         public int? VertRow { get; set; }
     }
+
 }

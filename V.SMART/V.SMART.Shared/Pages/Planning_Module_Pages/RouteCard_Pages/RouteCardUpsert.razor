@@ -2,6 +2,7 @@
 @page "/routeCard/update/{RCId:int}"
 
 @using V.SMART.Shared.Data.Planning.AssyJobOrder
+@using V.SMART.Shared.Services.ReportViewer
 @using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel
 @using V.SMART.Shared.ViewModels.PlanningViewModel.JobOrderViewModel
 @using V.SMART.Shared.ViewModels.PlanningViewModel.RouteCardViewModel
@@ -13,6 +14,7 @@
 @inject IRouteCardService rcService
 @inject ILoggingService LoggingService
 @inject BarcodeService barcodeService
+@inject ReportService reportService
 
 @inject NavigationManager _navigationManager
 @inject IJSRuntime _js
@@ -994,6 +996,15 @@ else
                                 <SmartBackButton Url="/routeCardList" />
                             </div>
 
+                            @if (CanCreate || CanEdit && RCId > 0)
+                            {
+                                <div class="col-12 col-md-3">
+                                    <button type="button" class="btn btn-info w-100 h-100" @onclick="GenerateAndOpenPdf">
+                                        <i class="bi bi-printer me-1"></i>Print
+                                    </button>
+                                </div>
+                            }
+
                         </div>
                     </div>
                 </EditForm>
@@ -1012,6 +1023,7 @@ else
     public int? RCId { get; set; }
 
     private bool isProcessing = true;
+     private string? pdfBase64;
 
     private RouteCardVM RouteCardVMs { get; set; } = new();
     private RouteCardSubVM? rowToDelete;
@@ -3297,4 +3309,44 @@ else
 
 
     #endregion
+    private async Task GenerateAndOpenPdf()
+    {
+        try
+        {
+            isProcessing = true;
+            pdfBase64 = null;
+
+            bool Cancel = false;
+
+            if (RouteCardVMs.RcStatus == 3)
+            {
+                Cancel = true;
+            }
+
+            var pdfBytes = await reportService.Generate_Report(RCId.GetValueOrDefault(), "RouteCard.frx", "RcId", Cancel, ScreenName, "Sp_Print_RouteCard");
+
+            if (pdfBytes == null || pdfBytes.Length == 0)
+            {
+                await _js.ToastrError("PDF generation failed.");
+                return;
+            }
+
+            pdfBase64 = Convert.ToBase64String(pdfBytes);
+            await _js.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
+
+        }
+        catch (InvalidOperationException ex)
+        {
+            await _js.ToastrError(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error in GenerateAndOpenPdf Route Card");
+            await _js.ToastrError("An unexpected error occurred while generating the PDF in Route Card");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
 }

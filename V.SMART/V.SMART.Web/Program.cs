@@ -5,6 +5,7 @@ using DocumentFormat.OpenXml.Office2016.Drawing.ChartDrawing;
 
 using IQSMART.Shared.BusinessLayer.BusinessService.MasterService.AccountsService;
 using IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.DebitNote_Service;
+using IQSMART.Shared.BusinessLayer.BusinessService.ReportService.RatingService;
 using IQSMART.Shared.BusinessLayer.BusinessService.ReportService.TaxDeatilsReportService;
 using IQSMART.Shared.BusinessLayer.BusinessService.ReportService.TrackReportService;
 
@@ -60,6 +61,7 @@ using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportServi
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.IAnalysisReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.IGSTITC;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.IPOTrack_Service;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.IRatingService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITaxDetailsReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesService;
@@ -571,6 +573,7 @@ builder.Services.AddScoped<IRouteCardAnalysisService, RouteCardAnalysisService>(
 builder.Services.AddScoped<IItemModificationReportServices, ItemModificationReportServices>();
 builder.Services.AddScoped<IRejectionService, RejectionService>();
 builder.Services.AddScoped<IRatingService, GetRatingsService>();
+builder.Services.AddScoped<IPrPoRatingService, PrPoRatingService>();
 
 
 //Human Resource

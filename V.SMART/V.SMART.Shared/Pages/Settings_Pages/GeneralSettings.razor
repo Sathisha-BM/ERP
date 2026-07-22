@@ -1,5 +1,4 @@
 ﻿@page "/generalSettings"
-@using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices.IInventoryService
 
 @inherits BaseUserRightsComponent
 
@@ -109,49 +108,50 @@ else
                         </div>
                     </div>
 
-                     <!---Biometric Excel->
+                    <!---Biometric Excel->
+                    <div class="col-6 col-md-3">
+                        <NavLink href="/biometric-excel" class="text-decoration-none">
+
+                            <div class="card text-center shadow-sm h-100 border-0 settings-card">
+
+                                <div class="card-body d-flex flex-column justify-content-center align-items-center">
+
+                                    <i class="bi bi-people-fill fs-1 text-success mb-2"></i>
+
+                                    <span class="fw-semibold">Biometric Excel Upload Setting</span>
+                                </div>
+                            </div>
+                        </NavLink>
+                    </div>
+
+                    <!--HRMaster-->
                      <div class="col-6 col-md-3">
-                         <NavLink href="/biometric-excel" class="text-decoration-none">
+                        <NavLink href="/hr-masterr" class="text-decoration-none">
 
-                             <div class="card text-center shadow-sm h-100 border-0 settings-card">
+                            <div class="card text-center shadow-sm h-100 border-0 settings-card">
 
-                                 <div class="card-body d-flex flex-column justify-content-center align-items-center">
+                                <div class="card-body d-flex flex-column justify-content-center align-items-center">
 
-                                     <i class="bi bi-people-fill fs-1 text-success mb-2"></i>
+                                    <i class="bi bi-people-fill fs-1 text-success mb-2"></i>
 
-                                     <span class="fw-semibold">Biometric Excel Upload Setting</span>
-                                 </div>
-                             </div>
-                         </NavLink>
-                     </div>
+                                    <span class="fw-semibold">HR Master</span>
+                                </div>
+                            </div>
+                        </NavLink>
+                    </div>
 
-                     <!--HRMaster-->
-                      <div class="col-6 col-md-3">
-                         <NavLink href="/hr-hrmaster" class="text-decoration-none">
+                    <!-- SalaryPrint Settings -->
+                    <div class="col-6 col-md-3">
+                        <div class="card text-center shadow-sm h-100 border-0 settings-card"
+                             style="cursor:pointer"
+                             @onclick="@(() => _navigationManager.NavigateTo("/print-salaryHeadSettings"))">
+                            <div class="card-body d-flex flex-column justify-content-center align-items-center">
+                                <i class="bi bi-printer-fill fs-1 text-primary mb-2"></i>
+                                <span class="fw-semibold">Salary HeadPrint Settings</span>
+                            </div>
+                        </div>
+                    </div>
 
-                             <div class="card text-center shadow-sm h-100 border-0 settings-card">
-
-                                 <div class="card-body d-flex flex-column justify-content-center align-items-center">
-
-                                     <i class="bi bi-people-fill fs-1 text-success mb-2"></i>
-
-                                     <span class="fw-semibold">HR Master</span>
-                                 </div>
-                             </div>
-                         </NavLink>
-                     </div>
-
-                     <!-- SalaryPrint Settings -->
-                     <div class="col-6 col-md-3">
-                         <div class="card text-center shadow-sm h-100 border-0 settings-card"
-                              style="cursor:pointer"
-                              @onclick="@(() => _navigationManager.NavigateTo("/print-salaryHeadSettings"))">
-                             <div class="card-body d-flex flex-column justify-content-center align-items-center">
-                                 <i class="bi bi-printer-fill fs-1 text-primary mb-2"></i>
-                                 <span class="fw-semibold">Salary HeadPrint Settings</span>
-                             </div>
-                         </div>
-                     </div>
                 </div>
             </div>
         </div>

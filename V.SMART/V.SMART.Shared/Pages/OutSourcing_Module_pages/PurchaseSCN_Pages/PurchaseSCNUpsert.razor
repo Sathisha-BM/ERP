@@ -4,6 +4,8 @@
 
 @using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IPurchaseSCNService
 @using V.SMART.Shared.Pages.Master_Module_pages.VendorSupplier_Pages
+@using V.SMART.Shared.Repository.IRepository.IMasterRepository.IAdmins
+@using V.SMART.Shared.Services.ReportViewer
 @using V.SMART.Shared.ViewModels.MasterViewModel.AccountsViewModel
 @using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel
 @using V.SMART.Shared.ViewModels.OutSourcingViewModel.PurchaseSCNVM
@@ -17,6 +19,8 @@
 @inject IColumnPreferenceService PreferenceService
 @inject NavigationManager _navigation
 @inject IPurchaseSCNService _scnService
+@inject ReportService reportService
+@inject IUserAuthorityRepository userAuthority
 
 <BsModal OnModalConfirmation="@HandleModalConfirmation"
          ButtonBootstrapStyle="@btnColor"
@@ -826,6 +830,23 @@ else
                             <div class="col-6 col-md-3 mt-3">
                                 <SmartBackButton Url="@($"/purchaseSCNList?currentPage={currentPage}")" />
                             </div>
+
+                            @if ((SCNId > 0 && CanEdit && (!Autharization || PurchaseSCNVMs.Authorized)))
+                            {
+                                <div class="col-12 col-md-3">
+                                    <button type="button" class="btn btn-info w-100 h-100" @onclick="GenerateAndOpenPdf">
+                                        <i class="bi bi-printer me-1"></i>Print
+                                    </button>
+                                </div>
+                            }
+                            else if (Autharization && !PurchaseSCNVMs.Authorized)
+                            {
+                                <div class="col-12 col-md-3">
+                                    <button class="btn btn-danger" disabled title="Authorization required to generate PDF">
+                                        <i class="bi bi-file-earmark-pdf"></i> Authorization Required
+                                    </button>
+                                </div>
+                            }
                         </div>
                     </div>
                 </EditForm>
@@ -857,6 +878,8 @@ else
     //Sathish
     [SupplyParameterFromQuery]
     public int currentPage { get; set; } = 1;
+    string? pdfBase64;
+    public bool Autharization = false;
 
     private List<Store> AddStores = new();
     private List<Store> IssStores = new();
@@ -964,7 +987,7 @@ else
                 await _JS.ToastrWarning("SCN not found.");
                 return;
             }
-
+            Autharization = (await userAuthority.GetAllWithUserAsync()).Any(x => x.IsPurchSCN == true);
             SelectedVendor = await _scnService.GetVendorByIdAsync(PurchaseSCNVMs.VendorCode.Value);
             if (SelectedVendor != null)
                 await ApplyVendorSelectionAsync(SelectedVendor);
@@ -2717,4 +2740,28 @@ else
 
     #endregion
 
+    private async Task GenerateAndOpenPdf()
+    {
+        try
+        {
+            isProcessing = true;
+            pdfBase64 = null;
+
+            var pdfBytes = await reportService.Generate_Report(SCNId.GetValueOrDefault(), "PurchaseSCN.frx", "SCNId", PurchaseSCNVMs.SCNCancel, ScreenName, "Sp_Print_PurchaseSCN");
+            if (pdfBytes != null && pdfBytes.Length > 0)
+            {
+                pdfBase64 = Convert.ToBase64String(pdfBytes);
+                await _JS.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error in GenerateAndOpenPdf PurchaseSCN");
+            await _JS.ToastrError("An unexpected error occurred while generating the PDF in PurchaseSCN.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
 }

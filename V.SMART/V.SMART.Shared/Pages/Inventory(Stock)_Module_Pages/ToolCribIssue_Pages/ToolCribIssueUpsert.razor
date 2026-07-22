@@ -4,6 +4,7 @@
 @using V.SMART.Shared.Data.Master.MasterScreeenManagement_Module
 @using V.SMART.Shared.Pages.Master_Module_pages.Items_Pages
 @using V.SMART.Shared.Pages.Master_Module_pages.TermsAndConditions_Pages
+@using V.SMART.Shared.Services.ReportViewer
 @using V.SMART.Shared.ViewModels.InventoryViewModel
 @using V.SMART.Shared.ViewModels.InventoryViewModel.ToolCribViewModels
 @using MudBlazor
@@ -14,7 +15,7 @@
 @inject ICalculationService _calculationService
 @inject IToolCribIssueService tcIssueService
 @inject ILoggingService LoggingService
-
+@inject ReportService _reportService
 @inject NavigationManager _navigationManager
 @inject IJSRuntime _JS
 
@@ -518,6 +519,7 @@ else
     private bool IsSomeItemsTransMade { get; set; } = false;
 
     private List<string> UserList = new();
+    private string? pdfBase64 { get; set; } = string.Empty;
 
     private List<Store> stores = new();
     private List<Category> categories = new();
@@ -1502,5 +1504,23 @@ else
         return Task.CompletedTask;
     }
 
-    
+    private async Task GenerateAndOpenPdf()
+    {
+        try
+        {
+            var pdfBytes = await _reportService.Generate_Report(TCIssueId.GetValueOrDefault(), "ToolCribIssueNote.frx", "TCIssueId", false, ScreenName, "Sp_Print_ToolCribIssueNote");
+
+            if (pdfBytes != null && pdfBytes.Length > 0)
+            {
+                pdfBase64 = Convert.ToBase64String(pdfBytes);
+                await _JS.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error in GenerateAndOpenPdf ToolCribIssue");
+            await _JS.ToastrError("An unexpected error occurred while generating the PDF in ToolCrib Issue.");
+        }
+    }
+
 }

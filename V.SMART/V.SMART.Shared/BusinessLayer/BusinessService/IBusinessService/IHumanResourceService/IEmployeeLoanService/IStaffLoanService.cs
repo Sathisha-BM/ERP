@@ -1,5 +1,4 @@
-﻿
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -12,11 +11,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IHumanRe
 {
     public interface IStaffLoanService
     {
-        //Task<List<Staff>> GetStaffsAsync();
-        //Task<Staff?> GetStaffByStaffIdAsync(int staffId);
-
         Task<bool> IsLoanTransactionsMatchedAsync(int loanId, StaffLoanVM loanVMs);
-        //Task<(List<StaffLoanVM> staffLoanVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters);
+      
         Task<(bool CanDelete, string Message)> CanDeleteStaffLoanAsync(int loanId);
         Task<List<StaffLoan>> GetLoanByLoanIdAsync(int loanId);
 
@@ -27,10 +23,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IHumanRe
         Task<StaffLoanVM> UpsertLoanAsync(StaffLoanVM loan);
         Task<StaffLoanVM?> GetStaffLoanByStaffIdAsync(int staffId);
         Task<bool> HasAnySalaryTransactionMadeAsync(int loanId);
-        //Task DeleteAndResequenceAsync(StaffLoanVM loan);
         Task<string> GetLoanNumberAsync();
         Task<bool> DeleteStaffLoanByLoanIdAsync(int LoanId);
         Task<List<StaffLoanVM>> GetRecoveriesByLoanIdAsync(int loanId, int staffId);
-        //Task<StaffLoanVM?> GetStaffLoanItemDetailByLoanIdAsync(int loanId);
+  
     }
 }

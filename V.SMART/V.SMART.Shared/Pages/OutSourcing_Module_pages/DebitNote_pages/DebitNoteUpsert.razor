@@ -7,6 +7,7 @@
 @using MudBlazor
 @using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IEInvoiceAPI
 @using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IDebitNote_Service
+@using V.SMART.Shared.Services.ReportViewer
 @using V.SMART.Shared.ViewModels.MasterViewModel.AccountsViewModel
 @using V.SMART.Shared.ViewModels.OutSourcingViewModel.DebitNote_VM
 
@@ -16,7 +17,7 @@
 @inject NavigationManager _navigationManager
 @inject IJSRuntime _js
 @inject IEinvoiceDatabaseService _einvoiceService
-
+@inject ReportService reportService
 @inject IDebitNoteService _debitNoteService
 
 <BsModal OnModalConfirmation="HandleModalConfirmation"
@@ -1295,6 +1296,15 @@ else
                             <SmartBackButton Url="@($"/debitNoteList?currentPage={currentPage}")" />
                         </div>
 
+                        @if (CanCreate || CanEdit && DbId > 0)
+                        {
+                            <div class="col-12 col-md-3">
+                                <button type="button" class="btn btn-info w-100 h-100" @onclick="GenerateAndOpenPdf">
+                                    <i class="bi bi-printer me-1"></i>Print
+                                </button>
+                            </div>
+                        }
+
                     </div>
 
                 </EditForm>
@@ -1331,6 +1341,7 @@ else
     //Sathish
     [SupplyParameterFromQuery]
     public int currentPage { get; set; } = 1;
+    string? pdfBase64;
 
     private bool IsSomeItemsTransMade { get; set; } = false;
 
@@ -3256,6 +3267,40 @@ else
         {
             await _js.ToastrError("An error occurred while cancelling/reverting the DebitNote.");
             await LoggingService.LogDeveloperError(ex, $"DebitNote failed for DbId: {DebitNoteVMs.DbId}");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+
+    private async Task GenerateAndOpenPdf()
+    {
+        try
+        {
+            isProcessing = true;
+            pdfBase64 = null;
+
+            var pdfBytes = await reportService.Generate_Report(DbId.Value, "DebitNote.frx", "DbId", false, ScreenName, "Sp_Print_DebitNote");
+
+            if (pdfBytes == null || pdfBytes.Length == 0)
+            {
+                await _js.ToastrError("PDF generation failed.");
+                return;
+            }
+
+            pdfBase64 = Convert.ToBase64String(pdfBytes);
+            await _js.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
+        }
+        catch (InvalidOperationException ex)
+        {
+            await _js.ToastrError(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error in GenerateAndOpenPdf Debit Note ");
+            await _js.ToastrError("An unexpected error occurred while generating the PDF in Debit Note");
         }
         finally
         {

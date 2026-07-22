@@ -2,6 +2,7 @@
 @page "/storeInterTrans/update/{ISTId:int}"
 
 @using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInventoryService
+@using V.SMART.Shared.Services.ReportViewer
 @using V.SMART.Shared.ViewModels.InventoryViewModel.MaterialIssueNoteVM
 @using V.SMART.Shared.ViewModels.InventoryViewModel.SCNGenViewModel
 @using V.SMART.Shared.ViewModels.InventoryViewModel.StoreInterTransferViewModel
@@ -14,7 +15,7 @@
 @inject ICalculationService _calculationService
 @inject IStoreInterTransService _storeInterTransService
 @inject ILoggingService _logs
-
+@inject ReportService _reportService
 @inject NavigationManager _navigationManager
 @inject IJSRuntime _js
 
@@ -367,6 +368,16 @@ else
                             <div class="col-6 col-md-3">
                                 <SmartBackButton Url="/storeIntertransList" />
                             </div>
+
+                            @if (CanCreate || CanEdit && ISTId > 0)
+                            {
+                                <div class="col-12 col-md-3">
+                                    <button type="button" class="btn btn-info w-100 h-100" @onclick="GenerateAndOpenPdf">
+                                        <i class="bi bi-printer me-1"></i>Print
+                                    </button>
+                                </div>
+                            }
+
                         </div>
 
                     </div>
@@ -394,6 +405,8 @@ else
     StoreInterTransVMs.StoreIdFrom != StoreInterTransVMs.StoreIdTo;
 
     private bool isProcessing = true;
+
+    private string? pdfBase64 { get; set; } = string.Empty;
 
     private StoreInterTransVM StoreInterTransVMs { get; set; } = new();
     private StoreInterTransSubVM? rowToDelete;
@@ -1252,68 +1265,7 @@ else
     }
 
 
-    // private async Task UpsertIST()
-    // {
-    //     try
-    //     {
-    //         isProcessing = true;
-
-    //         StoreInterTransVMs.StoreInterTransSubVMs.RemoveAll(x =>
-    //            !x.ItemId.HasValue);
-
-    //         if (!StoreInterTransVMs.StoreInterTransSubVMs.Any())
-    //         {
-    //             await _js.ToastrError("Cannot save a IST without valid items.");
-    //             return;
-    //         }
-
-    //         // Validate each line
-    //         foreach (var line in StoreInterTransVMs.StoreInterTransSubVMs)
-    //         {
-    //             //26/11/25
-    //             // Subtract ReceivedQty from IssuedQty to get current BalQty
-    //             line.BalQty = (line.BalQty == 0 ? line.Qty : line.BalQty)
-    //            - Convert.ToDecimal(line.AddQty == 0 ? 0 : line.AddQty);
-
-    //             if (line.BalQty < 0)
-    //                 line.BalQty = 0;   // Optional: avoid negative balance
-
-    //             //26/11/25
-
-    //             bool isValid = await ValidateISTLineAsync(line);
-    //             if (!isValid) return;
-    //         }
-
-    //         // Save
-    //         var isNewMIN = StoreInterTransVMs.ISTId == 0;
-
-    //         try
-    //         {
-    //             await _storeInterTransService.UpsertISTAsync(StoreInterTransVMs, screenCode);
-    //         }
-    //         catch (Exception ex)
-    //         {
-    //             await _js.ToastrError(ex.Message);
-    //             return;
-    //         }
-
-    //         if (isNewMIN)
-    //             await _js.ToastrSuccess("Internal Store Transfer saved successfully.");
-    //         else
-    //             await _js.ToastrSuccess("Internal Store Transfer updated successfully.");
-
-    //         _navigationManager.NavigateTo("/storeIntertransList");
-    //     }
-    //     catch (Exception ex)
-    //     {
-    //         await _logs.LogDeveloperError(ex, "UpsertIST failed.");
-    //         await _js.ToastrError("Error saving Inter Store Transfer.");
-    //     }
-    //     finally
-    //     {
-    //         isProcessing = false;
-    //     }
-    // }
+    
 
     private async Task<bool> ValidateISTLineAsync(StoreInterTransSubVM line)
     {
@@ -1380,4 +1332,25 @@ else
             item.StockQty = await _storeInterTransService.GetStockQtyFromStockManager(item.ItemId.Value, storeId);
         }
     }
+
+
+    private async Task GenerateAndOpenPdf()
+    {
+        try
+        {
+            var pdfBytes = await _reportService.Generate_Report(ISTId.GetValueOrDefault(), "StoreInterTransfer.frx", "ISTId", false, "StoreInterTrans", "Sp_Print_InterStoreTransfer");
+
+            if (pdfBytes != null && pdfBytes.Length > 0)
+            {
+                pdfBase64 = Convert.ToBase64String(pdfBytes);
+                await _js.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
+            }
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(ex, "Error in GenerateAndOpenPdf Store Inter Transfer");
+            await _js.ToastrError("An unexpected error occurred while generating the PDF in Store Inter Transfer.");
+        }
+    }
+
 }

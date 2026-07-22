@@ -3,6 +3,7 @@
 
 
 @using MudBlazor
+@using V.SMART.Shared.Services.ReportViewer
 @using V.SMART.Shared.ViewModels.MasterViewModel.HumanResourceViewModel
 
 @inherits BaseUserRightsComponent
@@ -10,7 +11,7 @@
 @inject ICalculationService _calculationService
 @inject IProductionIssueAssyService prodIssueAssyService
 @inject ILoggingService logs
-
+@inject ReportService reportService
 @inject NavigationManager _navigationManager
 @inject IJSRuntime _js
 
@@ -527,6 +528,16 @@ else
                         <div class="col-6 col-md-3 mt-3">
                             <SmartBackButton Url="@($"/productionIssueList?currentPage={currentPage}")" />
                         </div>
+
+                        @if (CanCreate || CanEdit && IssueId > 0)
+                        {
+                            <div class="col-12 col-md-3">
+                                <button type="button" class="btn btn-info w-100 h-100" @onclick="GenerateAndOpenPdf">
+                                    <i class="bi bi-printer me-1"></i>Print
+                                </button>
+                            </div>
+                        }
+
                     </div>
 
                 </EditForm>
@@ -560,6 +571,8 @@ else
     //Sathish
     [SupplyParameterFromQuery]
     public int currentPage { get; set; } = 1;
+
+    private string? pdfBase64;
 
     // Modal properties
     private string ModalTitle = string.Empty;
@@ -1724,6 +1737,37 @@ else
     }
 
     #endregion
+    private async Task GenerateAndOpenPdf()
+    {
+        try
+        {
+            isProcessing = true;
+            pdfBase64 = null;
 
+            var pdfBytes = await reportService.Generate_Report(IssueId.GetValueOrDefault(), "ProdMtlIssNoteAssy.frx", "IssueId", false, ScreenName, "Sp_Print_ProductionIssueAss");
+
+            if (pdfBytes == null || pdfBytes.Length == 0)
+            {
+                await _js.ToastrError("PDF generation failed.");
+                return;
+            }
+
+            pdfBase64 = Convert.ToBase64String(pdfBytes);
+            await _js.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
+        }
+        catch (InvalidOperationException ex)
+        {
+            await _js.ToastrError(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            await logs.LogDeveloperError(ex, "Error in GenerateAndOpenPdf Production Issue Assy");
+            await _js.ToastrError("An unexpected error occurred while generating the PDF in Production Issue Assy.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
 
 }

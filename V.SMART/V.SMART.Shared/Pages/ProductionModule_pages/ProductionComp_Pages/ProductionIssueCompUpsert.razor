@@ -2,6 +2,7 @@
 @page "/ProductionIssueComp/update/{IssueId:int}"
 
 @using V.SMART.Shared.Pages.Master_Module_pages.VendorSupplier_Pages
+@using V.SMART.Shared.Services.ReportViewer
 @using V.SMART.Shared.ViewModels.MasterViewModel.AccountsViewModel
 @using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel
 @using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.LabourSCN_VM
@@ -16,6 +17,7 @@
 @inject NavigationManager _navigation
 @inject IProductionIssueCompService productionIssueCompService
 @inject ILabourDcOutgoingService _dcService
+@inject ReportService reportService
 
 <BsModal OnModalConfirmation="@HandleModalConfirmation"
          ButtonBootstrapStyle="@btnColor"
@@ -908,6 +910,15 @@ else
                                 <SmartBackButton Url="@($"/productionCompIssueList?currentPage={currentPage}")" />
                             </div>
 
+                            @if (CanCreate || CanEdit && IssueId > 0)
+                            {
+                                <div class="col-12 col-md-3">
+                                    <button type="button" class="btn btn-info w-100 h-100" @onclick="GenerateAndOpenPdf">
+                                        <i class="bi bi-printer me-1"></i>Print
+                                    </button>
+                                </div>
+                            }
+
                         </div>
 
                     </div>
@@ -934,6 +945,7 @@ else
     //Sathish
     [SupplyParameterFromQuery]
     public int currentPage { get; set; } = 1;
+    string? pdfBase64;
 
     private ProductionIssueCompVM ProductionIssueCompVMs { get; set; } = new();
     private ProductionIssueCompSubVM? rowToDelete;
@@ -3873,5 +3885,28 @@ else
         return null;
     }
 #endregion
+    private async Task GenerateAndOpenPdf()
+    {
+        try
+        {
+            isProcessing = true;
+            pdfBase64 = null;
+            var pdfBytes = await reportService.Generate_Report(IssueId.GetValueOrDefault(), "ProdMtlIssNoteComp.frx", "IssueId", false, ScreenName, "Sp_Print_ProductionIssueComp");
+            if (pdfBytes != null && pdfBytes.Length > 0)
+            {
+                pdfBase64 = Convert.ToBase64String(pdfBytes);
+                await _JS.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error in GenerateAndOpenPdf Production Issue Component");
+            await _JS.ToastrError("An unexpected error occurred while generating the PDF in Production Issue Component.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
 
 }

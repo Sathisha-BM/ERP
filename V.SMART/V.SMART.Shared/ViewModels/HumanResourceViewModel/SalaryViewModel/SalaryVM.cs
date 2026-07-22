@@ -27,6 +27,8 @@ namespace V.SMART.Shared.ViewModels.HumanResourceViewModel.SalaryViewModel
 
         public string Dept { get; set; }
 
+        public bool EnableAttendanceEdit { get; set; }
+
         public decimal WorkingDays { get; set; }
         public decimal PayableDays { get; set; }
         public decimal LeaveDays { get; set; }
@@ -115,6 +117,10 @@ namespace V.SMART.Shared.ViewModels.HumanResourceViewModel.SalaryViewModel
         public int? LoanDedId { get; set; }
 
         public bool IsDAtoPF { get; set; }
+
+        public decimal DeductionLeaveDays { get; set; }
+
+        public decimal LeaveDeduction { get; set; }
 
 
         // ESI Details

@@ -1,5 +1,4 @@
-﻿
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -13,7 +12,7 @@ namespace V.SMART.Shared.Repository.IRepository.IHumanResourceRepository.IAttend
     {
         Task<string> GetLastIdAsync();
         Task<List<AttendanceVM>> GetAttendanceDetailsAsync(int attendanceId);
-        Task<List<AttendanceVM>> GetAttendanceByMonthYearAsync( int monthId, int year, string reportingType);
+        Task<List<AttendanceVM>> GetAttendanceByMonthYearAsync(int monthId,int year,string reportingType);
         IQueryable<Attendance> Query();
     }
 }

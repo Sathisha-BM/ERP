@@ -2,6 +2,7 @@
 @page "/productionCompScn/update/{SCNId:int}"
 
 @using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProductionService
+@using V.SMART.Shared.Services.ReportViewer
 @using V.SMART.Shared.ViewModels.ProductionViewModel.ProductionSCNAssyViewModel
 @using MudBlazor
 
@@ -10,7 +11,7 @@
 @inject ICalculationService _calculationService
 @inject IProductionSCNCompService productionSCNService
 @inject ILoggingService LoggingService
-
+@inject ReportService reportService
 @inject NavigationManager _navigationManager
 @inject IJSRuntime _js
 
@@ -555,6 +556,16 @@ else
                         <div class="col-6 col-md-3 mt-3">
                             <SmartBackButton Url="@($"/productionCompSCNList?currentPage={currentPage}")" />
                         </div>
+
+
+                        @if (CanCreate || CanEdit && SCNId > 0)
+                        {
+                            <div class="col-12 col-md-3">
+                                <button type="button" class="btn btn-info w-100 h-100" @onclick="GenerateAndOpenPdf">
+                                    <i class="bi bi-printer me-1"></i>Print
+                                </button>
+                            </div>
+                        }
                     </div>
                    
                 </EditForm>
@@ -587,6 +598,7 @@ else
     //Sathish
     [SupplyParameterFromQuery]
     public int currentPage { get; set; } = 1;
+    private string? pdfBase64;
 
     // Modal properties
     private string ModalTitle = string.Empty;
@@ -1742,5 +1754,38 @@ else
         }
     }
     #endregion
+
+    private async Task GenerateAndOpenPdf()
+    {
+        try
+        {
+            isProcessing = true;
+            pdfBase64 = null;
+
+            var pdfBytes = await reportService.Generate_Report(SCNId.GetValueOrDefault(), "ProdCompSCN.frx", "SCNId", false, ScreenName, "Sp_Print_ProdCompSCN");
+
+            if (pdfBytes == null || pdfBytes.Length == 0)
+            {
+                await _js.ToastrError("PDF generation failed.");
+                return;
+            }
+
+            pdfBase64 = Convert.ToBase64String(pdfBytes);
+            await _js.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
+        }
+        catch (InvalidOperationException ex)
+        { 
+            await _js.ToastrError(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error in GenerateAndOpenPdf Production SCN Component details");
+            await _js.ToastrError("An unexpected error occurred while generating the PDF in Production SCN Component details.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
 
 }

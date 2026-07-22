@@ -4,6 +4,7 @@
 
 @using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.ISubContractDcOutservice
 @using V.SMART.Shared.Pages.Master_Module_pages.VendorSupplier_Pages
+@using V.SMART.Shared.Services.ReportViewer
 @using V.SMART.Shared.ViewModels.MasterViewModel.AccountsViewModel
 @using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel
 @using V.SMART.Shared.ViewModels.OutSourcingViewModel.SubContractViewModel
@@ -16,6 +17,7 @@
 @inject IJSRuntime _JS
 @inject IColumnPreferenceService PreferenceService
 @inject NavigationManager _navigation
+@inject ReportService reportService
 
 @inject ISubConDcOutService subConDcOutService
 @inject IStockManagerService _stockManagerService
@@ -1148,6 +1150,15 @@ else
                                 <SmartBackButton Url="/subConDcOutList" />
                             </div>
 
+                            @if (CanCreate || CanEdit && DcId > 0)
+                            {
+                                <div class="col-12 col-md-3">
+                                    <button type="button" class="btn btn-info w-100 h-100" @onclick="GenerateAndOpenPdf">
+                                        <i class="bi bi-printer me-1"></i>Print
+                                    </button>
+                                </div>
+                            }
+
                         </div>
 
                     </div>
@@ -1178,6 +1189,7 @@ else
 
     private const int QTY_DECIMAL = 3;
     private int rcPendingCount = 0;
+    string? pdfBase64;
 
     private VendorVM? SelectedVendor;
     private List<VendorContact> contactPersons = new();
@@ -3862,6 +3874,38 @@ else
         foreach (var item in SubConDcOutVMs.SubConDcOutSubVMs)
         {
             item.StockQty = await subConDcOutService.GetStockForItemsAsync(item.ItemId.Value, storeId);
+        }
+    }
+    private async Task GenerateAndOpenPdf()
+    {
+        try
+        {
+            isProcessing = true;
+            pdfBase64 = null;
+            
+            var pdfBytes = await reportService.Generate_Report(DcId.GetValueOrDefault(),"SubConDC.frx","DcId", SubConDcOutVMs.Cancel,ScreenName,"Sp_Print_SubConDcOut");
+
+            if (pdfBytes == null || pdfBytes.Length == 0)
+            {
+                await _JS.ToastrError("PDF generation failed.");
+                return;
+            }
+
+            pdfBase64 = Convert.ToBase64String(pdfBytes);
+            await _JS.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
+        }
+        catch (InvalidOperationException ex)
+        {
+            await _JS.ToastrError(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex,"Unexpected error occurred while generating pdf in SubConDcout.");
+            await _JS.ToastrError("Unexpected error occurred while generating report in SubConDcout");
+        }
+        finally
+        {
+            isProcessing = false;
         }
     }
 }

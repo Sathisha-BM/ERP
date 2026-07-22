@@ -14,7 +14,5 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterS
         Task<bool> DeleteEmpLeaveBalAsync(int leaveBalId);
         Task<EmployeeLeaveBalanceVM?> GetBalanceAsync(int employeeId, int leaveTypeId, int year);
         Task UpdateLeaveBalanceFromAttendanceAsync(int year);
-
-
     }
 }

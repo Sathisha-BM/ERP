@@ -1,7 +1,6 @@
 ﻿using AutoMapper;
 using DocumentFormat.OpenXml.InkML;
 using DocumentFormat.OpenXml.Office2010.Excel;
-
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;

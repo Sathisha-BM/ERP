@@ -1,11 +1,11 @@
-﻿using V.SMART.Shared.Data.GeneralSettingsMaster;
-using V.SMART.Shared.Data.Master.MasterScreeenManagement;
-using V.SMART.Shared.ViewModels;
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.Data.GeneralSettingsMaster;
+using V.SMART.Shared.Data.Master.MasterScreeenManagement;
+using V.SMART.Shared.ViewModels;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISettingsService
 {

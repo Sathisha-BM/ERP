@@ -1,5 +1,4 @@
 ﻿@page "/salaryList"
-
 @using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IHumanResourceService.IPayrollService
 @using V.SMART.Shared.Data.HumanResource.Salary
 
@@ -104,15 +103,7 @@ else
                         </select>
                     </div>
 
-                    @* @if (CanCreate)
-                    {
-                        <div class="col-6 col-md-2 ms-md-auto text-end">
-                            <button class="btn btn-success btn-sm shadow-sm d-block d-md-inline-block w-100 w-md-auto"
-                                    @onclick="AddNewSalary">
-                                <i class="bi bi-plus-square me-1"></i> Add New
-                            </button>
-                        </div>
-                    } *@
+                    
 
                     @if (CanCreate)
                     {
@@ -593,25 +584,8 @@ else
             preferencesLoaded = true;
         }
     }
-
-    // private void AddNewSalary()
-    // {
-    //     var returnUrl = Uri.EscapeDataString("MfgPO/create/{id}");
-    //     _navigation.NavigateTo($"/Customer/Select?ReturnUrl={returnUrl}");
-    // }
-
     #endregion
 
-    #region === Data Loading ===
-
-
-
-    // private void AddNewQuote()
-    // {
-    //     _navigation.NavigateTo("/Customer/Select?ReturnUrl=MfgQuote/create/{id}");
-    // }
-
-    #endregion
 
     #region ===  Columns ===
 
@@ -646,67 +620,13 @@ else
 
                 new() { Title = "Earned HRA", Field = "EarnedHRA", IsVisible = false },
                 new() { Title = "Earned TA", Field = "EarnedTA", IsVisible = false },
-                // new() { Title = "Today's Value", Field = "TodayVal", IsVisible = false },
-
-                // new() { Title = "Total Gross Amount", Field = "TotalGrossAmount", IsVisible = false },
-                // new() { Title = "Total Basic Amount", Field = "TotalBasicAmount", IsVisible = false },
-                // new() { Title = "Total Taxable Amount", Field = "TotalTaxable", IsVisible = false },
-
-                // new() { Title = "Discount %", Field = "DiscountPercent", IsVisible = false },
-                // new() { Title = "Discount Amount", Field = "DiscountAmount", IsVisible = false },
-                // new() { Title = "Freight Charges", Field = "FreightCharges", IsVisible = false },
-                // new() { Title = "Packing Charges", Field = "PackingCharges", IsVisible = false },
-                // new() { Title = "Insurance Charges", Field = "InsuranceCharges", IsVisible = false },
-                // new() { Title = "Other Charges", Field = "OtherCharges", IsVisible = false },
-
-                // new() { Title = "CGST Rate", Field = "CGstRate", IsVisible = false },
-                // new() { Title = "SGST Rate", Field = "SGstRate", IsVisible = false },
-                // new() { Title = "IGST Rate", Field = "IGstRate", IsVisible = false },
-
-                // new() { Title = "Total CGST Amount", Field = "TotalCGSTAmount", IsVisible = false },
-                // new() { Title = "Total SGST Amount", Field = "TotalSGSTAmount", IsVisible = false },
-                // new() { Title = "Total IGST Amount", Field = "TotalIGSTAmount", IsVisible = false },
-
-                // new() { Title = "TCS %", Field = "TCSPercent", IsVisible = false },
-                // new() { Title = "TCS Amount", Field = "TCSAmount", IsVisible = false },
-
-                // new() { Title = "Round Off", Field = "RoundOff", IsVisible = false },
-                // new() { Title = "Grand Total", Field = "GrandTotal", IsVisible = false },
-
-                // new() { Title = "Payment Terms", Field = "PayTerms", IsVisible = false },
-                // new() { Title = "Delivery Terms", Field = "DeliveryTerms", IsVisible = false },
-                // new() { Title = "Remarks", Field = "MainRemark", IsVisible = false },
-
-
-                // new() { Title = "Open PO", Field = "IsOpenPO", IsVisible = false },
-
-                // new() { Title = "PO Status", Field = "status", IsVisible = true },
-
-                // new() { Title = "Cancel Reason", Field = "CancelReason", IsVisible = false },
-                // new() { Title = "Cancel Date", Field = "CancelDate", IsVisible = false },
-                // new() { Title = "Cancel By", Field = "CancelBy", IsVisible = false },
-
-                // new() { Title = "OA No", Field = "OANo", IsVisible = false },
-                // new() { Title = "OA Date", Field = "OADate", IsVisible = false },
-
-                // new() { Title = "OA Remarks", Field = "OARemarks", IsVisible = false },
-
-
-
-                // new() { Title = "Created By", Field = "CreatedBy", IsVisible = true },
-                // new() { Title = "Created Date", Field = "CreatedDate", IsVisible = true },
-                // new() { Title = "Modified By", Field = "ModifiedBy", IsVisible = false },
-                // new() { Title = "Modified Date", Field = "ModifiedDate", IsVisible = false }
+               
             };
 
 
             if (!Hidden)
             {
-                // Columns.AddRange(new[]
-                // {
-                //     new GridColumn { Title = "Extra Column 1", Field = "Extra1", IsVisible = false },
-                //     new GridColumn { Title = "Extra Column 2", Field = "Extra2", IsVisible = false },
-                // });
+                
             }
         }
         catch (Exception ex)
@@ -764,7 +684,7 @@ else
             if (currentPage != 1)
             {
                 currentPage = 1;
-                //await LoadAllPos();
+           
             }
         }
         catch (Exception ex)
@@ -787,7 +707,7 @@ else
             if (currentPage > 1)
             {
                 currentPage--;
-                //await LoadAllPos();
+             
             }
         }
         catch (Exception ex)
@@ -809,7 +729,7 @@ else
             if (currentPage < totalPages)
             {
                 currentPage++;
-                //await LoadAllPos();
+            
             }
         }
         catch (Exception ex)
@@ -831,7 +751,7 @@ else
             if (currentPage != totalPages)
             {
                 currentPage = totalPages;
-                //await LoadAllPos();
+               
             }
         }
         catch (Exception ex)
@@ -852,7 +772,7 @@ else
             isProcessing = true;
             pageSize = int.Parse(e.Value?.ToString() ?? "10");
             currentPage = 1;
-            //await LoadAllPos();
+ 
         }
         catch (Exception ex)
         {
@@ -871,7 +791,7 @@ else
         {
             isProcessing = true;
             SearchFilters = new Dictionary<string, object>();
-            //await LoadAllPos();
+           
             StateHasChanged();
         }
         catch (Exception ex)
@@ -892,31 +812,7 @@ else
 
     private async Task HandleDelete(int rowId)
     {
-        // try
-        // {
-        //     var (canDelete, message) = await salaryService.CanDeleteSalaryAsync(DeleteRowId);
-
-        //     if (!canDelete)
-        //     {
-        //         await _JS.ToastrWarning(message);
-        //         return;
-        //     }
-
-        //     DeleteRowId = rowId;
-
-        //     ModalTitle = "Are you sure you want to delete this Salary";
-        //     btnColor = "btn-danger";
-        //     btnText = "Yes! Delete";
-        //     confirmation = "Delete";
-        //     showCancelReasonBox = false;
-
-        //     await _JS.InvokeVoidAsync("ShowConfirmationModal");
-        // }
-        // catch (Exception ex)
-        // {
-        //     await LoggingService.LogDeveloperError(ex, $"Error initiating delete for RowId: {rowId}");
-        //     await _JS.ToastrError("Failed to initiate delete operation.");
-        // }
+        
         try
         {
             var (canDelete, message) = await salaryService.CanDeleteSalaryAsync(DeleteRowId);
@@ -946,24 +842,7 @@ else
 
     private async Task ConfirmDelete_Click(bool isConfirmed)
     {
-        // try
-        // {
-        //     if (!isConfirmed) return;
-
-        //     isProcessing = true;
-
-        //     var deleted = await salaryService.DeleteSalaryByRowIdAsync(DeleteRowId);
-        // }
-        // catch (Exception ex)
-        // {
-        //     await LoggingService.LogDeveloperError(ex, $"Error deleting RowId: {DeleteRowId}");
-        //     await _JS.ToastrError("Failed to delete Salary.");
-        // }
-        // finally
-        // {
-        //     DeleteRowId = 0;
-        //     isProcessing = false;
-        // }
+        
         try
         {
             await _JS.InvokeVoidAsync("HideConfirmationModal");
@@ -976,7 +855,7 @@ else
             if (deleted)
             {
                 await _JS.ToastrSuccess("Salary deleted successfully.");
-                //await LoadAllStaffAsync();
+              
                 await InvokeAsync(StateHasChanged);
             }
             else
@@ -1068,7 +947,7 @@ else
             isProcessing = true;
             SearchFilters = filters;
             currentPage = 1;
-            //await LoadAllPos();
+           
             StateHasChanged();
         }
         catch (Exception ex)

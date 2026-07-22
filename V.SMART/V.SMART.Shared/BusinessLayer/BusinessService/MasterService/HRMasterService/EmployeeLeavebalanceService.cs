@@ -42,8 +42,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.HRMasterSer
             {
                 var query = _unitOfWork.EmployeeLeaveBalances
                     .GetQueryable()
-                    .Include(x=>x.Staff)
-                    .Include(x=> x.LeaveType)
+                    .Include(x => x.Staff)
+                    .Include(x => x.LeaveType)
                     .AsNoTracking();
 
                 // Apply Filters
@@ -115,7 +115,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.HRMasterSer
             {
                 var employeeLeaveBalance = await _unitOfWork.EmployeeLeaveBalances
                     .GetQueryable()
-                    .Include(x=> x.Staff)
+                    .Include(x => x.Staff)
                     .FirstOrDefaultAsync(s => s.LeaveBalanceID == leaveBalId);
 
                 if (employeeLeaveBalance == null)
@@ -165,7 +165,6 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.HRMasterSer
             }
         }
 
-
         public async Task<EmployeeLeaveBalanceVM?> GetBalanceAsync(int employeeId, int leaveTypeId, int year)
         {
             var entity = await _unitOfWork.EmployeeLeaveBalances
@@ -182,7 +181,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.HRMasterSer
             return _mapper.Map<EmployeeLeaveBalanceVM>(entity);
         }
 
-
+       
         public async Task UpdateLeaveBalanceFromAttendanceAsync(int year)
         {
             var balances = await _unitOfWork.EmployeeLeaveBalances
@@ -202,34 +201,85 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.HRMasterSer
 
                 string code = leaveType.AttendanceCode.Trim().ToUpper();
 
-                // Get all attendance rows for this employee and year
                 var attendances = await _unitOfWork.Attendances
                     .GetQueryable()
                     .Where(x => x.StaffId == bal.EmployeeID &&
                                 x.Year == year)
                     .ToListAsync();
 
-                int taken = 0;
+                decimal taken = 0m;
 
                 foreach (var att in attendances)
                 {
                     if (string.IsNullOrWhiteSpace(att.Ldetail))
                         continue;
 
-                    taken += att.Ldetail
-                        .Split(',', StringSplitOptions.RemoveEmptyEntries)
-                        .Count(x => x.Trim().Equals(code, StringComparison.OrdinalIgnoreCase));
+                    foreach (var value in att.Ldetail.Split(',', StringSplitOptions.RemoveEmptyEntries))
+                    {
+                        string status = value.Trim().ToUpper();
+
+                        // Full-day leave
+                        if (status == code)
+                        {
+                            if (code == "L")
+                            {
+                                // Only one L can be deducted from balance in a month
+                                if (taken < 1m)
+                                    taken += 1m;
+                            }
+                            else
+                            {
+                                // SL, CL, EL... normal calculation
+                                taken += 1m;
+                            }
+                        }
+                        // Half-day leave entered as 1/2L
+                        //else if (status == $"1/2{code}")
+                        //{
+                        //    taken += 0.5m;
+                        //}
+                        else if (status == $"1/2{code}")
+                        {
+                            if (code == "L")
+                            {
+                                if (taken < 1m)
+                                {
+                                    taken += 0.5m;
+
+                                    if (taken > 1m)
+                                        taken = 1m;
+                                }
+                            }
+                            else
+                            {
+                                taken += 0.5m;
+                            }
+                        }
+                        // Half-day leave entered as M
+                        //else if (code == "L" && status == "M")
+                        //{
+                        //    taken += 0.5m;
+                        //}
+                        else if (code == "L" && status == "M")
+                        {
+                            if (taken < 1m)
+                            {
+                                taken += 0.5m;
+
+                                if (taken > 1m)
+                                    taken = 1m;
+                            }
+                        }
+                    }
                 }
 
                 bal.LeavesTaken = taken;
-                bal.Balance = Math.Max(0, bal.TotalAllocatedLeave - taken);
+                bal.Balance = Math.Max(0m, bal.TotalAllocatedLeave - taken);
 
                 await _unitOfWork.EmployeeLeaveBalances.UpdateAsync(bal);
             }
 
             await _unitOfWork.SaveAsync();
         }
-
-
     }
 }

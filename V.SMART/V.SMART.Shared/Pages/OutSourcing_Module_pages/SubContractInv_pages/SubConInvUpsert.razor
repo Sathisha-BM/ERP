@@ -4,6 +4,7 @@
 @using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IPurchase_Invoice_Service
 @using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.ISubContractInvoiceService
 @using V.SMART.Shared.Pages.Master_Module_pages.VendorSupplier_Pages
+@using V.SMART.Shared.Services.ReportViewer
 @using V.SMART.Shared.ViewModels.MasterViewModel.AccountsViewModel
 @using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel
 @using V.SMART.Shared.ViewModels.OutSourcingViewModel.PurchaseInvoiceVM
@@ -16,7 +17,7 @@
 @inject IJSRuntime _JS
 @inject IColumnPreferenceService PreferenceService
 @inject NavigationManager _navigation
-
+@inject ReportService reportService
 @inject ISubConInvService subConInvService
 
 @inject ICalculationService _calculationService
@@ -1283,6 +1284,8 @@ else
     private List<Banks> banks = new();
 
     private bool IsSomeItemsTransMade { get; set; } = false;
+
+    string? pdfBase64;
 
     private VendorVM? SelectedVendor;
 
@@ -2765,4 +2768,28 @@ else
     }
 
     #endregion
+
+    private async Task GenerateAndOpenPdf()
+    {
+        try
+        {
+            isProcessing = true;
+            pdfBase64 = null;
+            var pdfBytes = await reportService.Generate_Report(InvId.GetValueOrDefault(), "PurchaseInvoice.frx", "InvId", SubConInvVMs.InvCancel, "PurchaseInvoice", "Sp_Print_PurchaseInvoice");
+            if (pdfBytes != null && pdfBytes.Length > 0)
+            {
+                pdfBase64 = Convert.ToBase64String(pdfBytes);
+                await _JS.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error in GenerateAndOpenPdf PurchaseInvoice");
+            await _JS.ToastrError("An unexpected error occurred while generating the PDF in PurchaseInvoice.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
 }

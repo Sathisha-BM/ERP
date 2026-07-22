@@ -1,5 +1,5 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<Report ScriptLanguage="CSharp" DoublePass="true" ReportInfo.Created="01/12/2026 17:47:30" ReportInfo.Modified="07/01/2026 11:51:52" ReportInfo.CreatorVersion="2026.2.1.0">
+<Report ScriptLanguage="CSharp" DoublePass="true" ReportInfo.Created="01/12/2026 17:47:30" ReportInfo.Modified="07/04/2026 12:53:19" ReportInfo.CreatorVersion="2026.2.1.0">
   <ScriptText>using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -72,7 +72,7 @@ namespace FastReport
 }
 </ScriptText>
   <Dictionary>
-    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlqM7gJFg/iaLrqMhRfGy5lGmk9Kx5mFYqxmLSs0WhFf9tIjZKy5TH4JSo3Wj0fiqqXxaEDRndfeXpWs56sSIsJB3G9Qw2AZvWlt1RPaTtWC1jNpyyE2rYU7YxDpt8OZcUbLVyK2ivIcGgHzBHV0mL0rn5oupFQCPP00uaiTR3W+noq/8y6IvFMtxmdell9J/WQMvyrc0QLlmdVjAesorG5GmGMPeHmhCGOPO8xHImffszxTzWHVKqCHQ/rqu6znCTT">
+    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlqM7gJFg/iaLrqMhRfGy5lGmk9Kx5mFYqxmLSs0WhFf9tIjZKy5TH4JSo3Wj0fiqqXxaEDRndfeXpWs56sSIsJB3G9Qw2AZvWlt1RPaTtWC1jNpyyE2rYU7YxDpt8OZcUbLVyK2ivIcGgHzBHV0mL0rn5oupFQCPP00uaiTR3W+noq/8y6IvFMtxmdell9J/WQMvyrc0QLlmdVjAesorG5GmGMPeHmhCGOPO8xHImffsyUjRs7quJaJLhGfERInmhq">
       <ProcedureDataSource Name="Sp_Print_CompanyDetails" DataType="System.Int32" Enabled="true" TableName="Sp_Print_CompanyDetails" SelectCommand="Sp_Print_CompanyDetails">
         <Column Name="CompanyName" DataType="System.String"/>
         <Column Name="RegisteredAddress" DataType="System.String"/>
@@ -174,6 +174,8 @@ namespace FastReport
         <Column Name="SalMonthYear" DataType="System.String"/>
         <Column Name="NetPay" DataType="System.Decimal"/>
         <Column Name="MonthName" DataType="System.String"/>
+        <Column Name="EarnedPF" DataType="System.Decimal"/>
+        <Column Name="EarnedESI" DataType="System.Decimal"/>
         <ProcedureParameter Name="@RowId" DataType="8" DefaultValue="1" Direction="Input"/>
       </ProcedureDataSource>
     </MsSqlDataConnection>
@@ -341,13 +343,13 @@ namespace FastReport
           <TableCell Name="Cell169" Border.Lines="Right" Font="Arial, 10pt">
             <TextObject Name="txtESI" Width="180.03" Height="20.25" Dock="Fill" Text="ESI" Padding="0, 0, 0, 0" Font="Calibri, 11pt"/>
           </TableCell>
-          <TableCell Name="Cell170" Font="Arial, 10pt"/>
+          <TableCell Name="Cell170" Text="[Sp_Print_Salary.EarnedESI]" Font="Arial, 10pt"/>
         </TableRow>
         <TableRow Name="rowPF" Height="20.74">
           <TableCell Name="Cell173" Border.Lines="Right" Font="Arial, 10pt">
             <TextObject Name="txtPF" Width="180.03" Height="20.74" Dock="Fill" Text="P.F" Padding="0, 0, 0, 0" Font="Calibri, 11pt"/>
           </TableCell>
-          <TableCell Name="Cell174" Font="Arial, 10pt"/>
+          <TableCell Name="Cell174" Text="[Sp_Print_Salary.EarnedPF]" Font="Arial, 10pt"/>
         </TableRow>
         <TableRow Name="rowTDS" Height="20.74">
           <TableCell Name="Cell181" Border.Lines="Right" Font="Arial, 10pt">
