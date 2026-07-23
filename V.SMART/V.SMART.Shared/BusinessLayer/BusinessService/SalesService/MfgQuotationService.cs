@@ -27,6 +27,9 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using System.Data;
+using Microsoft.Data.SqlClient;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
 {
@@ -38,14 +41,14 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
         private readonly ILoggingService _logs;
         private readonly IMapper _mapper;
         private readonly IExcelTemplateService _excelTemplateService;
-
+        private readonly IReportExecutor _report;
         public MfgQuotationService(
             IUnitOfWork unitOfWork,
             ICommonService commonService,
             CurrentUserService userService,
             ILoggingService logs,
             IMapper mapper,
-            IExcelTemplateService excelTemplateService)
+            IExcelTemplateService excelTemplateService, IReportExecutor report)
         {
             _unitOfWork = unitOfWork;
             _commonService = commonService;
@@ -53,6 +56,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
             _logs = logs;
             _mapper = mapper;
             _excelTemplateService = excelTemplateService;
+            _report = report;
         }
 
 
@@ -1525,5 +1529,25 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                 throw;
             }
         }
+
+        public async Task<DataTable> GetMfgLabQuotePendingList(string status)//Shankar
+        {
+            try
+            {
+                var parameters = new[]
+                {
+                    new SqlParameter("@Status", status ?? (object)DBNull.Value),
+                   
+                };
+                var result = await _report.ExecuteDataTableAsync("Sp_GetSalesandLabQuotePendingList", parameters);
+                return result ?? new DataTable();
+            }
+            catch (Exception ex)
+            {
+
+                throw;
+            }
+        }
+       
     }
 }

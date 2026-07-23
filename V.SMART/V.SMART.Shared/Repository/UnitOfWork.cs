@@ -12,8 +12,10 @@ using V.SMART.Shared.Data.Utilities;
 using V.SMART.Shared.Repository.AccountsRepository;
 using V.SMART.Shared.Repository.CashFlowRepository.ServiceBillsRepository;
 using V.SMART.Shared.Repository.DcRunningNoRep;
+using V.SMART.Shared.Repository.HumanResourceRepository.AppointmentLetterRepository;
 using V.SMART.Shared.Repository.HumanResourceRepository.AttendanceRepository;
 using V.SMART.Shared.Repository.HumanResourceRepository.EmployeeLoanRepository;
+using V.SMART.Shared.Repository.HumanResourceRepository.OfferLetterRepository;
 using V.SMART.Shared.Repository.HumanResourceRepository.PayrollRepository;
 using V.SMART.Shared.Repository.InspectionRepository.FinalInspectionRepository;
 using V.SMART.Shared.Repository.InspectionRepository.IncominInspectionRepository;
@@ -30,8 +32,10 @@ using V.SMART.Shared.Repository.IRepository;
 using V.SMART.Shared.Repository.IRepository.IAccountRepository.IPaymentsRepository;
 using V.SMART.Shared.Repository.IRepository.ICashFlowRepository.IServiceBillsRepository;
 using V.SMART.Shared.Repository.IRepository.IDcRunninigNo;
+using V.SMART.Shared.Repository.IRepository.IHumanResourceRepository.IAppointmentLetterRepository;
 using V.SMART.Shared.Repository.IRepository.IHumanResourceRepository.IAttendanceRepository;
 using V.SMART.Shared.Repository.IRepository.IHumanResourceRepository.IEmployeeRepository;
+using V.SMART.Shared.Repository.IRepository.IHumanResourceRepository.IOfferLetterRepository;
 using V.SMART.Shared.Repository.IRepository.IHumanResourceRepository.IPayrollRepository;
 using V.SMART.Shared.Repository.IRepository.IInspectionRepository.IFinalInspection;
 using V.SMART.Shared.Repository.IRepository.IInspectionRepository.IIncomingInspectionRepository;
@@ -246,6 +250,9 @@ namespace V.SMART.Shared.Repository
         public IShiftAllocationRepository ShiftAllocations { get; private set; }
         public IHolidayListRepository HolidayLists { get; private set; }
 
+        public ICandidateRepository Candidate { get; private set; }
+       
+
         //Company
         public ICompanyRepository Companies { get; private set; }
 
@@ -454,6 +461,14 @@ namespace V.SMART.Shared.Repository
         public ISalaryRepository Salaries { get; private set; }
         public IStaffLoanRepository StaffLoans { get; private set; }
 
+        public IOfferLetterRepository Offers { get; private set; }
+        public IOfferLetterSubRepository OffersSubs { get; private set; }
+
+
+        public IAppointmentLetterRepository AppointmentLetters { get; private set; }
+        public IAppointmentLetterSubRepository AppointmentLetterSubs { get; private set; }
+
+
         public IStockRequestIssueRepository StockRequestIssues { get; private set; }
         public IStockRequestIssueSubRepository StockRequestIssueSubs { get; private set; }
 
@@ -533,6 +548,10 @@ namespace V.SMART.Shared.Repository
             LeaveApplications = new LeaveApplicationRepository(_db, loggingService, currentUserService);
             DailyLeaveRecords = new DailyLeaveRecordRepository(_db, loggingService, currentUserService);
             ShiftAllocations = new ShiftAllocationRepository(_db, loggingService, currentUserService);
+
+            //SBM
+            Candidate = new CandidateRepository(_db, loggingService, currentUserService);
+           
 
             //Settings 
             UserThemePreferences = new UserThemePrefRepository(_db, loggingService);
@@ -760,6 +779,11 @@ namespace V.SMART.Shared.Repository
             Attendances = new AttendanceRepository(_db, loggingService, currentUserService);
             Salaries = new SalaryRepository(_db, loggingService);
             StaffLoans = new StaffLoanRepository(_db, loggingService, currentUserService);
+
+            Offers = new OfferLetterRepository(_db, loggingService, currentUserService);
+            OffersSubs = new OfferLetterSubRepository(_db, loggingService, currentUserService);
+            AppointmentLetters = new AppointmentLetterRepository(_db, loggingService, currentUserService);
+            AppointmentLetterSubs = new AppointmentLetterSubRepository(_db, loggingService, currentUserService);
 
             StockRequestIssues = new StockRequestIssueRepository(_db, loggingService);
             StockRequestIssueSubs = new StockRequestIssueSubRepository(_db, loggingService);

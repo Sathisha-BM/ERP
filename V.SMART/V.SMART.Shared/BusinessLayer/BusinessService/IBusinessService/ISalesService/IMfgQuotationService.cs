@@ -12,6 +12,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using System.Data;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesService
 {
@@ -80,6 +81,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
         Task<MfgQuoteVM> ReviseQuotationDraftAsync(int QuoteId);
 
         Task<bool> CheckreviseQuoteByQuoteIdAsyn(string quoteNo);
+
+        Task<DataTable> GetMfgLabQuotePendingList(string status);//Shankar
     }
 
 }

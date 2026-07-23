@@ -29,5 +29,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterS
         Task<bool> IsAssignStatesFeatureEnabledAsync();
 
         Task<byte[]> PrintQrCards(int UserId);
+
+        Task UpdateUserDeviceAsync(int userId);
     }
 }

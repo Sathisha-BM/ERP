@@ -5,6 +5,7 @@ using FastReport;
 using FastReport.Export.PdfSimple;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.JSInterop;
 using QRCoder;
 using System;
 using System.Collections.Generic;
@@ -38,11 +39,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.AdminServic
         private readonly IMapper _mapper;
         private readonly ICommonService _commonService;
         private readonly IPasswordHasher<User> _passwordHasher;
-
+        private readonly IJSRuntime _JS;
         private readonly IPathProvider _pathProvider;
 
         public UserService(IUnitOfWork unitOfWork, ILoggingService loggingService, CurrentUserService currentUserService, 
-                            IMapper mapper,ICommonService commonService,IPasswordHasher<User> passwordHasher, IPathProvider pathProvider)
+                            IMapper mapper,ICommonService commonService,IPasswordHasher<User> passwordHasher, IPathProvider pathProvider, IJSRuntime JS)
         {
             _unitOfWork = unitOfWork;
             _loggingService = loggingService;
@@ -51,6 +52,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.AdminServic
             _commonService = commonService;
             _passwordHasher = passwordHasher;
             _pathProvider = pathProvider;
+            _JS = JS;
+            
         }
 
 
@@ -707,6 +710,50 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.AdminServic
                 throw;
             }
         }
+        public async Task UpdateUserDeviceAsync(int userId)
+        {
+            try
+            {
+                var user = await _unitOfWork.Users.GetAsync(userId);
 
+                if (user == null)
+                    return;
+
+                var deviceId = await _JS.InvokeAsync<string>("deviceHelper.getDeviceId");
+                var isMobile = await _JS.InvokeAsync<bool>("deviceHelper.isMobile");
+                var platform = await _JS.InvokeAsync<string>("deviceHelper.getPlatform");
+                var userAgent = await _JS.InvokeAsync<string>("deviceHelper.getUserAgent");
+
+                if (isMobile)
+                {
+                    // Mobile Login
+                    if (string.IsNullOrWhiteSpace(user.MobileDeviceId))
+                    {
+                        user.MobileDeviceId = deviceId;
+                    }
+
+                    user.MobileName = platform;
+                    user.MobileIpAddress = _currentUserService.IpAddress;
+                }
+                else
+                {
+                    // Desktop Login
+                    if (string.IsNullOrWhiteSpace(user.DesktopDeviceId))
+                    {
+                        user.DesktopDeviceId = deviceId;
+                    }
+
+                    user.DesktopName = _currentUserService.MachineName;
+                    user.IpAddress = _currentUserService.IpAddress;
+                }
+
+                await _unitOfWork.SaveAsync();
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, "UpdateUserDeviceAsync");
+                throw;
+            }
+        }
     }
 }

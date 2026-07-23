@@ -9,7 +9,9 @@ using V.SMART.Shared.Data.DataSeeder;
 using V.SMART.Shared.Data.DcAutoRunning;
 using V.SMART.Shared.Data.Enum;
 using V.SMART.Shared.Data.GeneralSettingsMaster;
+using V.SMART.Shared.Data.HumanResource.AppointmentLetter;
 using V.SMART.Shared.Data.HumanResource.Attendance;
+using V.SMART.Shared.Data.HumanResource.OfferLetter;
 using V.SMART.Shared.Data.HumanResource.Salary;
 using V.SMART.Shared.Data.HumanResource.StaffLoan;
 using V.SMART.Shared.Data.Inspection.FinalInspection;
@@ -88,6 +90,7 @@ using V.SMART.Shared.ViewModels.ProductionViewModel.ProuctionCompViewModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.AccountsReportViewModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.AccountsVM;
 using V.SMART.Shared.ViewModels.ReportViewModel.AnalysisReportViewModel;
+using V.SMART.Shared.ViewModels.ReportViewModel.AnalysisViewModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.CreditNoteListViewModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.DebitNoteListViewModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.GRNPendingVM;
@@ -202,6 +205,14 @@ namespace V.SMART.Shared.Data
         public DbSet<DailyLeaveRecord> DailyLeaveRecord { get; set; }
         public DbSet<HolidayList> HolidayList { get; set; }
         public DbSet<ShiftAllocation> ShiftAllocation { get; set; }
+
+        public DbSet<Candidate> Candidate { get; set; }
+        //Human resource
+        public DbSet<OfferLetter> OfferLetter { get; set; }
+        public DbSet<OfferLetterSub> OfferLetterSub { get; set; }
+
+        public DbSet<AppointmentLetter> AppointmentLetter { get; set; }
+        public DbSet<AppointmetLetterSub> AppointmetLetterSub { get; set; }
 
         //Comapny Details
         public DbSet<Companydetails> CompanyDetails { get; set; }
@@ -1100,6 +1111,11 @@ namespace V.SMART.Shared.Data
                 entity.HasNoKey();
                 entity.ToView(null);
             });
+            builder.Entity<JobOrderAnalysisVM>(entity =>
+            {
+                entity.HasNoKey();
+                entity.ToView(null);
+            });
            
 
             // Avoid cascade
@@ -1303,7 +1319,11 @@ namespace V.SMART.Shared.Data
                 new Screens { Id = 145, ScreenCode = 145, ScreenName = "CreditDebit Summary Report", IsPrintRequired = false },
                 new Screens { Id = 146, ScreenCode = 146, ScreenName = "TDSummary Report", IsPrintRequired = false },
                 new Screens { Id = 147, ScreenCode = 147, ScreenName = "HSNSummary Report", IsPrintRequired = false },
-                new Screens { Id = 148, ScreenCode = 148, ScreenName = "PR PO Rating Report", IsPrintRequired = false }
+                new Screens { Id = 148, ScreenCode = 148, ScreenName = "PR PO Rating Report", IsPrintRequired = false },
+                new Screens { Id = 149, ScreenCode = 149, ScreenName = "Candidate", IsPrintRequired = false },
+                new Screens { Id = 150, ScreenCode = 150, ScreenName = "Offer Letter", IsPrintRequired = false },
+                new Screens { Id = 151, ScreenCode = 151, ScreenName = "Appointment Letter", IsPrintRequired = false },
+                new Screens { Id = 152, ScreenCode = 152, ScreenName = "Joborder Track", IsPrintRequired = false }
 
             );
 
@@ -1656,6 +1676,15 @@ namespace V.SMART.Shared.Data
                         Display = "Production Log Configuration",
                         Topic = "Sharadha Production Log Customization",
                         Description = "Enables Sharadha-specific Production Log functionality, including customized screen layout, shift selection, vat selection, and other production-related fields as per business requirements.",
+                        Required = false
+                    },
+                    new ScreenManagement
+                    {
+                        Id = 36,
+                        ScreenName = "Route Card",
+                        Display = "Route Card Sub Process Enable",
+                        Topic = "Same Sequence Process Flow",
+                        Description = "When enabled, multiple processes can be assigned to the same sequence in a Route Card. The quantity is tracked across all processes within the same sequence, and the next process sequence becomes available based on the quantity completed by the required same-sequence processes.",
                         Required = false
                     }
 

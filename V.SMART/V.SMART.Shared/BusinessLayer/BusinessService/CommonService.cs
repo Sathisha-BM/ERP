@@ -41,6 +41,7 @@ using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
 
 using static MudBlazor.Icons;
 using V.SMART.Shared.Services;
+using V.SMART.Shared.ViewModels.MasterViewModel.HumanResourceViewModel;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService
 {
@@ -2471,6 +2472,109 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService
         #endregion
 
 
-       
+        public async Task<IEnumerable<CandidateVM>> SearchCandidatesAsync(string searchText)
+        {
+            if (string.IsNullOrWhiteSpace(searchText))
+                return Enumerable.Empty<CandidateVM>();
+            try
+            {
+                searchText = searchText.Trim().ToLower();
+                var candidates = await _unitOfWork.Candidate.GetQueryable()
+                   .Where(c => EF.Functions.Like(c.CandidateName, $"%{searchText}%"))
+                    .Select(c => new CandidateVM
+                    {
+                        CandidateID = c.CandidateID,
+                        CandidateName = c.CandidateName,
+                        Address = c.Address,
+                        PhoneNo = c.PhoneNo,
+                        Gmail = c.Gmail,
+                        Position = c.Position,
+                        Qualification = c.Qualification,
+                        Status = c.Status,
+                        Skills = c.Skills,
+                        Notice_Period = c.Notice_Period,
+                        Current_Salary = c.Current_Salary,
+                        Expected_Salary = c.Expected_Salary,
+                        Experience = c.Experience,
+                        Source = c.Source,
+
+                    })
+                    .ToListAsync();
+                return candidates;
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, $"Error searching customers with text='{searchText}'.");
+                return Enumerable.Empty<CandidateVM>();
+            }
+        }
+
+
+
+        public async Task<CandidateVM?> GetCandidateByIdAsync(int CandidateId)
+        {
+            try
+            {
+                var cust = await _unitOfWork.Candidate.GetAsync(CandidateId);
+                if (cust == null) return null;
+
+                return new CandidateVM
+                {
+                    CandidateID = cust.CandidateID,
+                    CandidateName = cust.CandidateName,
+                    Address = cust.Address,
+                    PhoneNo = cust.PhoneNo,
+                    Gmail = cust.Gmail,
+                    Position = cust.Position,
+                    Qualification = cust.Qualification,
+                    Status = cust.Status,
+                    Skills = cust.Skills,
+                    Notice_Period = cust.Notice_Period,
+                    Current_Salary = cust.Current_Salary,
+                    Expected_Salary = cust.Expected_Salary,
+                    Experience = cust.Experience,
+                    Source = cust.Source,
+
+                };
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, $"Error fetching Candidate details for CandidateID={CandidateId}.");
+                return null;
+            }
+        }
+
+        public async Task<List<CandidateVM>> GetAllActiveCadidatesAsync()
+        {
+            try
+            {
+                var candidate = await _unitOfWork.Candidate.FindAllProjectedAsync(
+                   c => true,
+                    c => new CandidateVM
+                    {
+                        CandidateID = c.CandidateID,
+                        CandidateName = c.CandidateName,
+                        Address = c.Address,
+                        PhoneNo = c.PhoneNo,
+                        Gmail = c.Gmail,
+                        Position = c.Position,
+                        Qualification = c.Qualification,
+                        Status = c.Status,
+                        Skills = c.Skills,
+                        Notice_Period = c.Notice_Period,
+                        Current_Salary = c.Current_Salary,
+                        Expected_Salary = c.Expected_Salary,
+                        Experience = c.Experience,
+                        Source = c.Source,
+                    });
+
+                return candidate.ToList();
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, "Error fetching active customers.");
+                return new List<CandidateVM>();
+            }
+        }
     }
 }

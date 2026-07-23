@@ -1,5 +1,6 @@
 ﻿@page "/employee-details/create"
 @page "/employee-details/update/{StaffID:int}"
+@page "/employee-details/create/candidate/{CandidateID:int}"
 
 @inject HttpClient Http
 
@@ -828,6 +829,9 @@
     [Parameter]
     public int? StaffID { get; set; }
     private Staff Employee  { get; set; }  = new Staff();
+
+    [Parameter] public int? CandidateID { get; set; }
+
     public List<StaffEmergency> EmergencyContacts { get; set; } = new(); ///Emergency contacts
     public List<StaffFamilyDetails> FamilyMembers { get; set; } = new(); ///Family Details
     public List<StaffEducation> EducationHistory { get; set; } =new ();
@@ -1027,6 +1031,11 @@
                 }
 
                 await LoadEmployee();
+
+                if (CandidateID > 0)
+                {
+                     await LoadCandidateToStaff(CandidateID.Value);
+                }
                 DepartmentList = await LoadDepartmentsAsync();
                 DesignationList = await LoadDesignationsAsync();
                 UserName = await CurrentUserService.GetUsernameAsync();
@@ -1494,6 +1503,7 @@
         "Aunt",
         "Cousin",
         "Guardian",
+        "Spouse",
         "Other"
     };
 
@@ -1558,4 +1568,32 @@
             .OrderBy(d => d)
             .ToList();
     }
- }
+
+    private async Task LoadCandidateToStaff(int CandidateID)
+    {
+        try
+        {
+            var candidate = await _unitOfWork.Candidate.GetAsync(CandidateID);
+            if (candidate == null)
+                return;
+            Employee.StaffName = candidate.CandidateName;
+            Employee.PhoneNo = candidate.PhoneNo;
+            Employee.PresentAddr = candidate.Address;
+            Employee.PermanentAddr = candidate.Address;
+            Employee.Designation = candidate.Position;
+            Employee.TotExp = candidate.Experience;
+            Employee.Gmail = candidate.Gmail;
+            Employee.Gender = candidate.Gender;
+            Employee.DOB = candidate.DOB;
+            Employee.Department = candidate.Department;
+            Employee.DOJ = DateTime.Now;
+            Employee.Status = "Active";
+        }
+        catch (Exception)
+        {
+
+            throw;
+        }
+
+    }
+}

@@ -13,6 +13,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using System.Data;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesService
 {
@@ -60,6 +61,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
         #endregion
 
         Task<byte[]?> GenerateAndOpenPdf(int RefId, string refTemplatefrx, string ParamName, bool Cancel, string ScreenName, string ProcedureName);
+
+        Task<DataTable> GetSalesandLabeourEnquiryPendingList(string status);
     }
 
 }

@@ -1715,8 +1715,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
 
                         // ================= ITEM =================
                         InvSubId = s.LabInvSubId,
-                        Qty = Math.Round(s.Qty),
-                        UnitPrice = Math.Round(s.UnitPrice),
+                        Qty = Math.Round(s.Qty,2),
+                        UnitPrice = Math.Round(s.UnitPrice,2),
                         TotalAmount = Math.Round(s.Qty * s.UnitPrice, 2),
 
                         ItemDiscAmt = Math.Round(d.DiscountAmount, 2),

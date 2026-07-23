@@ -825,17 +825,17 @@ namespace V.SMART.Shared.Migrations
                     b.Property<int>("InTimeNameStartRow")
                         .HasColumnType("int");
 
-                    b.Property<string>("IsColumnsRow")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("IsMonthRow")
-                        .HasColumnType("nvarchar(max)");
-
                     b.Property<string>("L")
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("M")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("MonthDateColumn")
+                        .HasColumnType("int");
+
+                    b.Property<int>("MonthDateRow")
+                        .HasColumnType("int");
 
                     b.Property<string>("N")
                         .HasColumnType("nvarchar(max)");
@@ -1609,6 +1609,90 @@ namespace V.SMART.Shared.Migrations
                         });
                 });
 
+            modelBuilder.Entity("V.SMART.Shared.Data.HumanResource.AppointmentLetter.AppointmentLetter", b =>
+                {
+                    b.Property<int>("AppointmentId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("AppointmentId"));
+
+                    b.Property<DateTime>("AppointmentDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("AppointmentNo")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("CandidateID")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ClosingNotes")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Introduction")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime?>("ModifiedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Position")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("Suffix")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("AppointmentId");
+
+                    b.HasIndex("CandidateID");
+
+                    b.ToTable("AppointmentLetter");
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.Data.HumanResource.AppointmentLetter.AppointmetLetterSub", b =>
+                {
+                    b.Property<int>("AppointmentSubId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("AppointmentSubId"));
+
+                    b.Property<int>("AppointmentId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("SlNo")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("AppointmentSubId");
+
+                    b.HasIndex("AppointmentId");
+
+                    b.ToTable("AppointmetLetterSub");
+                });
+
             modelBuilder.Entity("V.SMART.Shared.Data.HumanResource.Attendance.Attendance", b =>
                 {
                     b.Property<int>("Id")
@@ -1664,6 +1748,90 @@ namespace V.SMART.Shared.Migrations
                     b.HasIndex("StaffId");
 
                     b.ToTable("Attendance");
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.Data.HumanResource.OfferLetter.OfferLetter", b =>
+                {
+                    b.Property<int>("OfferId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("OfferId"));
+
+                    b.Property<int>("CandidateID")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ClosingNotes")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Introduction")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime?>("ModifiedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("OfferDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("OfferNo")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Position")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("Suffix")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("OfferId");
+
+                    b.HasIndex("CandidateID");
+
+                    b.ToTable("OfferLetter");
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.Data.HumanResource.OfferLetter.OfferLetterSub", b =>
+                {
+                    b.Property<int>("OfferSubId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("OfferSubId"));
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("OfferId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SlNo")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("OfferSubId");
+
+                    b.HasIndex("OfferId");
+
+                    b.ToTable("OfferLetterSub");
                 });
 
             modelBuilder.Entity("V.SMART.Shared.Data.HumanResource.Salary.Salary", b =>
@@ -4296,6 +4464,14 @@ namespace V.SMART.Shared.Migrations
                     b.Property<DateTime?>("CreatedDate")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("DesktopDeviceId")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("DesktopName")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<string>("EmailAppPassword")
                         .HasMaxLength(250)
                         .HasColumnType("nvarchar(250)");
@@ -4318,7 +4494,17 @@ namespace V.SMART.Shared.Migrations
                     b.Property<bool>("HideManualJobOrderButton")
                         .HasColumnType("bit");
 
+                    b.Property<string>("IpAddress")
+                        .HasMaxLength(45)
+                        .HasColumnType("nvarchar(45)");
+
                     b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsDesktop")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsMobile")
                         .HasColumnType("bit");
 
                     b.Property<bool>("IsProductionBased")
@@ -4335,6 +4521,18 @@ namespace V.SMART.Shared.Migrations
 
                     b.Property<bool>("LevelAuthorization")
                         .HasColumnType("bit");
+
+                    b.Property<string>("MobileDeviceId")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("MobileIpAddress")
+                        .HasMaxLength(45)
+                        .HasColumnType("nvarchar(45)");
+
+                    b.Property<string>("MobileName")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("ModifiedBy")
                         .HasMaxLength(100)
@@ -4413,6 +4611,8 @@ namespace V.SMART.Shared.Migrations
                             EmailId = "admin@example.com",
                             HideManualJobOrderButton = false,
                             IsActive = true,
+                            IsDesktop = false,
+                            IsMobile = false,
                             IsProductionBased = false,
                             IsQrEnabled = false,
                             IsViewOnly = false,
@@ -5798,6 +5998,102 @@ namespace V.SMART.Shared.Migrations
                     b.HasIndex("VendorCode");
 
                     b.ToTable("VendorInDirect");
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.Data.Master.HumanResourceMaster_Module.Candidate", b =>
+                {
+                    b.Property<int>("CandidateID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("CandidateID"));
+
+                    b.Property<string>("Address")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<string>("CandidateName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<DateTime?>("CreatedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("Current_Salary")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<DateTime>("DOB")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Department")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<decimal>("Expected_Salary")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<float>("Experience")
+                        .HasColumnType("real");
+
+                    b.Property<string>("Gender")
+                        .IsRequired()
+                        .HasMaxLength(25)
+                        .HasColumnType("nvarchar(25)");
+
+                    b.Property<string>("Gmail")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<DateTime?>("ModifiedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Notice_Period")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("PhoneNo")
+                        .IsRequired()
+                        .HasMaxLength(13)
+                        .HasColumnType("nvarchar(13)");
+
+                    b.Property<string>("Position")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("Qualification")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("Skills")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Status")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("CandidateID");
+
+                    b.ToTable("Candidate");
                 });
 
             modelBuilder.Entity("V.SMART.Shared.Data.Master.HumanResourceMaster_Module.DailyLeaveRecord", b =>
@@ -8816,6 +9112,15 @@ namespace V.SMART.Shared.Migrations
                             Required = false,
                             ScreenName = "Production Return Component",
                             Topic = "Sharadha Production Log Customization"
+                        },
+                        new
+                        {
+                            Id = 36,
+                            Description = "When enabled, multiple processes can be assigned to the same sequence in a Route Card. The quantity is tracked across all processes within the same sequence, and the next process sequence becomes available based on the quantity completed by the required same-sequence processes.",
+                            Display = "Route Card Sub Process Enable",
+                            Required = false,
+                            ScreenName = "Route Card",
+                            Topic = "Same Sequence Process Flow"
                         });
                 });
 
@@ -9877,6 +10182,34 @@ namespace V.SMART.Shared.Migrations
                             IsPrintRequired = false,
                             ScreenCode = 148,
                             ScreenName = "PR PO Rating Report"
+                        },
+                        new
+                        {
+                            Id = 149,
+                            IsPrintRequired = false,
+                            ScreenCode = 149,
+                            ScreenName = "Candidate"
+                        },
+                        new
+                        {
+                            Id = 150,
+                            IsPrintRequired = false,
+                            ScreenCode = 150,
+                            ScreenName = "Offer Letter"
+                        },
+                        new
+                        {
+                            Id = 151,
+                            IsPrintRequired = false,
+                            ScreenCode = 151,
+                            ScreenName = "Appointment Letter"
+                        },
+                        new
+                        {
+                            Id = 152,
+                            IsPrintRequired = false,
+                            ScreenCode = 152,
+                            ScreenName = "Joborder Track"
                         });
                 });
 
@@ -20390,6 +20723,94 @@ namespace V.SMART.Shared.Migrations
                     b.ToView(null, (string)null);
                 });
 
+            modelBuilder.Entity("V.SMART.Shared.ViewModels.ReportViewModel.AnalysisViewModel.JobOrderAnalysisVM", b =>
+                {
+                    b.Property<decimal?>("AccQty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("AssSCNNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Assembly")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("AssemblyIssNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("DcNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("DcOutgoingNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("GRNNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("InvNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal?>("IssBalQty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("IssQty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Item")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal?>("JobBalQty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime?>("JobDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("JobNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal?>("JobQty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("LabInvNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("LabourGrnNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("LabourScnNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("PODate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("PoNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal?>("RejQty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("ReturnBalQty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("ReturnItem")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal?>("ReturnQty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("ReworkQty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("SCNBalQty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int?>("SlNo")
+                        .HasColumnType("int");
+
+                    b.ToTable((string)null);
+
+                    b.ToView(null, (string)null);
+                });
+
             modelBuilder.Entity("V.SMART.Shared.ViewModels.ReportViewModel.CreditNoteListViewModel.CreditNoteListVM", b =>
                 {
                     b.Property<decimal>("CDQty")
@@ -22887,6 +23308,67 @@ namespace V.SMART.Shared.Migrations
                     b.ToView(null, (string)null);
                 });
 
+            modelBuilder.Entity("V.SMART.Shared.ViewModels.ReportViewModel.Ratings.PrPoratingVM", b =>
+                {
+                    b.Property<int?>("DelayDays")
+                        .HasColumnType("int");
+
+                    b.Property<bool?>("ItemCancel")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("ItemCode")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ItemName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("POCreatedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("POCreatedDate")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("PODate")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("PONo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal?>("POQty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("PRCreatedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("PRCreatedDate")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("PRDate")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool?>("PRItemCancl")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("PRNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal?>("PRQty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Rating")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<long?>("SlNo")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("VendorName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.ToTable((string)null);
+
+                    b.ToView(null, (string)null);
+                });
+
             modelBuilder.Entity("V.SMART.Shared.ViewModels.ReportViewModel.RatingsVM.RatingVM", b =>
                 {
                     b.Property<string>("CustName")
@@ -24768,6 +25250,28 @@ namespace V.SMART.Shared.Migrations
                     b.Navigation("Store");
                 });
 
+            modelBuilder.Entity("V.SMART.Shared.Data.HumanResource.AppointmentLetter.AppointmentLetter", b =>
+                {
+                    b.HasOne("V.SMART.Shared.Data.Master.HumanResourceMaster_Module.Candidate", "Candidate")
+                        .WithMany()
+                        .HasForeignKey("CandidateID")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Candidate");
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.Data.HumanResource.AppointmentLetter.AppointmetLetterSub", b =>
+                {
+                    b.HasOne("V.SMART.Shared.Data.HumanResource.AppointmentLetter.AppointmentLetter", "AppointmentLetter")
+                        .WithMany("AppointmetLetterSubs")
+                        .HasForeignKey("AppointmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("AppointmentLetter");
+                });
+
             modelBuilder.Entity("V.SMART.Shared.Data.HumanResource.Attendance.Attendance", b =>
                 {
                     b.HasOne("V.SMART.Shared.Data.Master.HumanResourceMaster_Module.V.SMART.Shared.Data.Master.HumanResourceMaster_Module.Staff", "Staff")
@@ -24777,6 +25281,28 @@ namespace V.SMART.Shared.Migrations
                         .IsRequired();
 
                     b.Navigation("Staff");
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.Data.HumanResource.OfferLetter.OfferLetter", b =>
+                {
+                    b.HasOne("V.SMART.Shared.Data.Master.HumanResourceMaster_Module.Candidate", "Candidate")
+                        .WithMany()
+                        .HasForeignKey("CandidateID")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Candidate");
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.Data.HumanResource.OfferLetter.OfferLetterSub", b =>
+                {
+                    b.HasOne("V.SMART.Shared.Data.HumanResource.OfferLetter.OfferLetter", "OfferLetter")
+                        .WithMany("OfferLetterSubs")
+                        .HasForeignKey("OfferId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("OfferLetter");
                 });
 
             modelBuilder.Entity("V.SMART.Shared.Data.Inspection.FinalInspection.FinalInspection", b =>
@@ -28748,6 +29274,16 @@ namespace V.SMART.Shared.Migrations
             modelBuilder.Entity("V.SMART.Shared.Data.CashFlow.ServiceBills.ServiceBills", b =>
                 {
                     b.Navigation("ServiceBillSub");
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.Data.HumanResource.AppointmentLetter.AppointmentLetter", b =>
+                {
+                    b.Navigation("AppointmetLetterSubs");
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.Data.HumanResource.OfferLetter.OfferLetter", b =>
+                {
+                    b.Navigation("OfferLetterSubs");
                 });
 
             modelBuilder.Entity("V.SMART.Shared.Data.Inventory_Stock_.InterStoreTransfer.StoreInterTrans", b =>

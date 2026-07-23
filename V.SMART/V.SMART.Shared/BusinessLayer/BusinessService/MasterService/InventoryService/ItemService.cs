@@ -1157,22 +1157,22 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
                 {
                     case "ItemCode":
                         return query.Where(x =>
-                            EF.Functions.Like(x.ItemCode, val + "%"));
+                            EF.Functions.Like(x.ItemCode, $"%{val}%" ));
 
                     case "ItemName":
                         return query.Where(x =>
-                            EF.Functions.Like(x.ItemName, val + "%"));
+                            EF.Functions.Like(x.ItemName, $"%{val}%"));
 
                     case "CategoryName":
                         return query.Where(x =>
-                            EF.Functions.Like(x.Category.CategoryName, val + "%"));
+                            EF.Functions.Like(x.Category.CategoryName, $"%{val}%"));
 
                     case "ActiveStatus":
                         return ApplyStatusFilter(query, val);
 
                     case "CreatedBy":
                         return query.Where(x =>
-                            EF.Functions.Like(x.CreatedBy, val + "%"));
+                            EF.Functions.Like(x.CreatedBy, $"%{val}%"));
 
                     case "FromDate":
                         if (DateTime.TryParse(val, out var from))
@@ -1187,7 +1187,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
                     case "AssignedCustomer":
                         return query.Where(x =>
                             x.ItemCustomerAssigns.Any(ica =>
-                                EF.Functions.Like(ica.Customer.CustName, val + "%")));
+                                EF.Functions.Like(ica.Customer.CustName, $"%{val}%")));
                 }
 
                 return query;

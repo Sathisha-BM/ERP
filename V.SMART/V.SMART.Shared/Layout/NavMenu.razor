@@ -221,11 +221,15 @@
                                         <MudNavLink Href="costCenter">Cost Centre Master</MudNavLink>
                                     </MudNavGroup>
                                     <MudNavGroup Title="Human Resource Master" Icon="@Icons.Material.Filled.People" Expanded="false">
+                                        <MudNavLink Href="candidate">Candidate Master</MudNavLink>
+                                        <MudNavLink Href="offer_Letter">Offer Letter</MudNavLink>
+                                        <MudNavLink Href="appointment_Letter">Appointment Letter</MudNavLink>
                                         <MudNavLink Href="Staff">Employee Master</MudNavLink>
                                         <MudNavLink Href="hrMaster/holidayList">Holiday Master</MudNavLink>
                                         <MudNavLink Href="leaveType">Leave Master</MudNavLink>
                                         <MudNavLink Href="employeeLeaveBalance">Leave Allocation Master</MudNavLink>
                                         <MudNavLink Href="shiftAllocation">Shift Allocation Master</MudNavLink>
+                                       
                                     </MudNavGroup>
                                     <MudNavGroup Title="Settings Master" Icon="@Icons.Material.Filled.ManageAccounts" Expanded="false">
                                         <MudNavLink Href="screenManagement">Screen Manage Master</MudNavLink>
@@ -349,6 +353,7 @@
                                     <MudNavLink Href="attendanceList">Attendance</MudNavLink>
                                     <MudNavLink Href="salaryList">Salary</MudNavLink>
                                     <MudNavLink Href="staffLoanList">StaffLoan</MudNavLink>
+                                   
                                 </MudNavGroup>
 
                                 <MudNavGroup Title="Cash Flow / Accounts" Icon="@Icons.Material.Filled.AccountBalanceWallet" Expanded="false">
@@ -388,6 +393,7 @@
                                         <MudNavLink Href="dc-inout-report">Tally DC Inwards &amp; Outwards</MudNavLink>
                                         <MudNavLink Href="po-tally">View Po Track </MudNavLink>
                                         <MudNavLink Href="Purchase-Sales_Track"> Purchas Sales Track</MudNavLink>
+                                        <MudNavLink Href="joborderAnalysis">Joborder Track</MudNavLink>
                                     </MudNavGroup>
 
                                     <MudNavGroup Title="Analysis Reports" Icon="@Icons.Material.Filled.EventNote" Expanded="false">
@@ -544,6 +550,9 @@
             new("Cost Centre Master",             "costCenter"),
 
             // HR
+            new("Candidate Master",                     "candidate"),
+            new("Offer Letter",                     "offer_Letter"),
+            new("Appointment Letter",           "appointment_Letter"),
             new("Employee Master",                "Staff"),
             new("Holiday Master",                 "hrMaster/holidayList"),
             new("Leave Master",                   "leaveType"),
@@ -552,7 +561,7 @@
             new("Attendance",                     "attendanceList"),
             new("Salary",                         "salaryList"),
             new("Staff Loan",                     "staffLoanList"),
-
+           
 
 
             // Settings
@@ -700,6 +709,7 @@
             new("Attendance",                     "attendanceList"),
             new("Salary",                         "salaryList"),
             new("Staff Loan",                     "staffLoanList"),
+
         }),
 
         // ═══════════════════════════════════════
@@ -740,6 +750,9 @@
             new("Tally DC Inwards & Outwards",    "dc-inout-report"),
             new("View Po Track",                  "po-tally"),
             new("Purchas Sales Track",           "Purchase-Sales_Track"),
+            new("Joborder Track",           "joborderAnalysis"),
+
+           
 
             // Analysis
             new("Stock Ledger",                   "StockLedger"),

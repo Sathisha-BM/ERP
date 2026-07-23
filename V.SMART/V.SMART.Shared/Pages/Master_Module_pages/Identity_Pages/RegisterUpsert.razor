@@ -441,6 +441,125 @@ else
                                 
                             </div>
 
+                            @if (userSession.UserId == 1)
+                            {
+                                <!-- Device Access Control -->
+                                <h5 class="text-primary mt-5"><i class="bi bi-laptop me-2"></i>User Device Settings</h5>
+                                <hr />
+
+                                <div class="row g-4">
+
+                                    <!-- Desktop -->
+                                    <div class="col-md-6">
+
+                                        <div class="card shadow-sm border-0 h-100">
+                                            <div class="card-header bg-primary text-white">
+                                                <i class="bi bi-pc-display me-2"></i>
+                                                Desktop Login
+                                            </div>
+
+                                            <div class="card-body">
+
+                                                <!-- Allow Desktop -->
+                                                <div class="form-check form-switch mb-3">
+                                                    <InputCheckbox class="form-check-input"
+                                                                   @bind-Value="UserVMs.IsDesktop" />
+                                                    <label class="form-check-label fw-semibold">
+                                                        Allow Desktop Login
+                                                    </label>
+                                                </div>
+
+                                                <div class="mb-3">
+                                                    <label class="form-label">Desktop Name</label>
+                                                    <InputText class="form-control"
+                                                               @bind-Value="UserVMs.DesktopName"
+                                                               readonly />
+                                                </div>
+
+                                                <div class="mb-3">
+                                                    <label class="form-label" style="display:none">Device ID</label>
+                                                    <InputText class="form-control"
+                                                               @bind-Value="UserVMs.DesktopDeviceId"
+                                                               readonly style="display:none" />
+                                                </div>
+
+                                                <div class="mb-3">
+                                                    <label class="form-label">IP Address</label>
+                                                    <InputText class="form-control"
+                                                               @bind-Value="UserVMs.IpAddress"
+                                                               readonly />
+                                                </div>
+
+                                                <button type="button"
+                                                        class="btn btn-outline-danger btn-sm" @onclick="ResetDesktopControl">
+                                                    <i class="bi bi-arrow-repeat me-1"></i>
+                                                    Reset Desktop
+                                                </button>
+
+                                            </div>
+                                        </div>
+
+                                    </div>
+
+                                    <!-- Mobile -->
+                                    <div class="col-md-6">
+
+                                        <div class="card shadow-sm border-0 h-100">
+
+                                            <div class="card-header bg-success text-white">
+                                                <i class="bi bi-phone me-2"></i>
+                                                Mobile Login
+                                            </div>
+
+                                            <div class="card-body">
+
+                                                <!-- Allow Mobile -->
+                                                <div class="form-check form-switch mb-3">
+                                                    <InputCheckbox class="form-check-input"
+                                                                   @bind-Value="UserVMs.IsMobile" />
+                                                    <label class="form-check-label fw-semibold">
+                                                        Allow Mobile Login
+                                                    </label>
+                                                </div>
+
+                                                <div class="mb-3">
+                                                    <label class="form-label" >Mobile Name</label>
+                                                    <InputText class="form-control"
+                                                               @bind-Value="UserVMs.MobileName"
+                                                               readonly />
+                                                </div>
+
+                                                <div class="mb-3">
+                                                    <label class="form-label" style="display:none">Device ID</label>
+                                                    <InputText class="form-control"
+                                                               @bind-Value="UserVMs.MobileDeviceId"
+                                                               readonly style="display:none" />
+                                                </div>
+
+                                                <div class="mb-3">
+                                                    <label class="form-label">IP Address</label>
+                                                    <InputText class="form-control"
+                                                               @bind-Value="UserVMs.MobileIpAddress"
+                                                               readonly />
+                                                </div>
+
+                                                <button type="button"
+                                                        class="btn btn-outline-danger btn-sm" @onclick="ResetMobileControl">
+                                                    <i class="bi bi-arrow-repeat me-1"></i>
+                                                    Reset Mobile
+                                                </button>
+
+                                            </div>
+                                        </div>
+
+                                    </div>
+
+                                </div>
+
+                                ////////////////////////////////////////////////
+
+                            }
+
                             <div class="row g-3 mt-2">
                                 <div class="col-6 col-md-3">
                                     <div class="form-floating">
@@ -1103,6 +1222,20 @@ else
             return "Enter the number of trial days.";
 
         return $"The application trial license will expire after {UserVMs.TrialDays} day{(UserVMs.TrialDays > 1 ? "s" : "")} from the installation date.";
+    }
+
+    private void ResetMobileControl()
+    {
+        UserVMs.MobileDeviceId = null;
+        UserVMs.MobileName = null;
+        UserVMs.MobileIpAddress = null;
+    }
+
+    private void ResetDesktopControl()
+    {
+        UserVMs.DesktopDeviceId = null;
+        UserVMs.DesktopName = null;
+        UserVMs.IpAddress = null;
     }
 }
 

@@ -20,6 +20,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.ViewModels.MasterViewModel.HumanResourceViewModel;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService
 {
@@ -254,6 +255,14 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService
         Task<RejectionMasterVM?> GetRejectionReasonByIdAsync(int? rejectionId);
 
 
-        
+
+        #region Candidate
+        Task<IEnumerable<CandidateVM>> SearchCandidatesAsync(string searchText);
+
+        Task<CandidateVM?> GetCandidateByIdAsync(int custId);
+
+        Task<List<CandidateVM>> GetAllActiveCadidatesAsync();
+
+        #endregion
     }
 }

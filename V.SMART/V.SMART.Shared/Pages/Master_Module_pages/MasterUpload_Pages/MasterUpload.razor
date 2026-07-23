@@ -96,6 +96,12 @@ else
                                        checked="@(uploadType == "Vendor")" />
                                 <label class="form-check-label text-warning"><i class="bi bi-truck me-1"></i>Vendor</label>
                             </div>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="radio" name="uploadType" value="Staff"
+                                       @onchange="@(() => OnUploadTypeChanged("Staff"))"
+                                       checked="@(uploadType == "Staff")" />
+                                <label class="form-check-label text-info"><i class="bi bi-person me-1"></i>Staff</label>
+                            </div>
                         </div>
                     </div>
 
@@ -222,6 +228,26 @@ else
                                             <th style="width: 150px; font-size: 13px;">Make</th>
                                             <th style="width: 150px; font-size: 13px;">Total Area</th>
                                             <th style="width: 150px; font-size: 13px;">Drawing</th>
+                                        </tr>
+                                        break;
+                                    case "Staff":
+                                        <tr>
+                                            <th style="width: 200px; font-size: 13px;">EmployeeID</th>
+                                            <th style="width: 250px; font-size: 13px;">StaffName</th>
+                                            <th style="width: 150px; font-size: 13px;">Gender</th>
+                                            <th style="width: 150px; font-size: 13px;">Date Of Birth</th>
+                                            <th style="width: 100px; font-size: 13px;">Designation</th>
+                                            <th style="width: 150px; font-size: 13px;">Department</th>
+                                            <th style="width: 100px; font-size: 13px;">DOJ</th>
+                                            <th style="width: 150px; font-size: 13px;">PhoneNo</th>
+                                            <th style="width: 150px; font-size: 13px;">PresentAddr</th>
+                                            <th style="width: 150px; font-size: 13px;">RelationType</th>
+                                            <th style="width: 150px; font-size: 13px;">RelationName</th>
+                                            <th style="width: 180px; font-size: 13px;">City</th>
+                                            <th style="width: 150px; font-size: 13px;">Reporting To</th>
+                                            <th style="width: 150px; font-size: 13px;">Status</th>
+                                            <th style="width: 180px; font-size: 13px;">Email</th>
+                                            <th style="width: 180px; font-size: 13px;">BloodGroup</th>
                                         </tr>
                                         break;
                                 }
@@ -443,6 +469,25 @@ else
         { "Remarks", "Remark" },
         { "Make", "Make" }
     };
+    private Dictionary<string, string> StaffPropertyHeaderMap = new() //sbm
+     {
+        { "StaffRefId", "EmployeeID" },
+        { "StaffName", "StaffName" },
+        { "Gender", "Gender" },
+        { "DOB", "Date Of Birth" },
+        { "Designation", "Designation" },
+        { "Department", "Department" },
+        { "DOJ", "DOJ" },
+        { "PhoneNo", "PhoneNo" },
+        { "PresentAddr", "PresentAddr" },
+        { "RelationType", "RelationType" },
+        { "RelationName", "RelationName" },
+        { "City", "City" },
+        { "Reporting", "Reporting To" },
+        { "Status", "Status" },
+        { "Gmail", "Email" },
+        { "BloodGroup", "BloodGroup" },
+      };
 
     private async Task OnSelectedSheetChanged(ChangeEventArgs e)
     {
@@ -599,6 +644,14 @@ else
                         await _js.ToastrSuccess("Vendor records saved successfully");
                         _navigationManager.NavigateTo("/vendor");
                         break;
+
+                    case "Staff": 
+                        await _unitOfWork.SaveAsync();
+                        await _loggingService.LogUserAction(UserName: await _userService.GetUsernameAsync(), Machine: _userService.MachineName, IP_Address: _userService.IpAddress, screen: "Master Upload", action: $"Staff Master Uploaded",
+                        additionalInfo: $"Staff Master Uploaded");
+                        await _js.ToastrSuccess("Staff records saved successfully");
+                        _navigationManager.NavigateTo("/Staff");
+                        break;
                 }
 
             }
@@ -652,6 +705,14 @@ else
                     break;
 
                 case "Vendor":
+                    if (uploadType == SelectedSheet)
+                    {
+                        SelectedSheet = "";
+                        await ProcessExcelUploadAsync(uploadedFile);
+                        await OnSelectedSheetChanged(new ChangeEventArgs { Value = SelectedSheet });
+                    }
+                    break;
+                case "Staff": //sbm
                     if (uploadType == SelectedSheet)
                     {
                         SelectedSheet = "";
@@ -747,6 +808,10 @@ else
                                     .ToList(),
 
                     "Vendor" => VendorPropertyHeaderMap
+                                    .Where(h => !normalizedHeaders.Contains(Clean(h.Value)))
+                                    .Select(h => h.Value)
+                                    .ToList(),
+                    "Staff" => StaffPropertyHeaderMap
                                     .Where(h => !normalizedHeaders.Contains(Clean(h.Value)))
                                     .Select(h => h.Value)
                                     .ToList(),
@@ -1214,7 +1279,80 @@ else
 
                                 await _unitOfWork.Vendors.CreateAsync(vendor);
                                 break;
+                            case "Staff":
+                                {
+                                    DateTime? dob = null;
 
+                                    if (DateTime.TryParse(GetValue("Date Of Birth", data, columnIndex), out DateTime parsedDob))
+                                    {
+                                        dob = parsedDob;
+                                    }
+
+                                    DateTime? doj = null;
+
+                                    if (DateTime.TryParse(GetValue("DOJ", data, columnIndex), out DateTime parsedDoj))
+                                    {
+                                        doj = parsedDoj;
+                                    }
+                                    var staff = new Staff
+                                    {
+                                        StaffRefId = GetValue("EmployeeID", data, columnIndex).Trim(),
+                                        StaffName = GetValue("StaffName", data, columnIndex),
+                                        Gender = GetValue("Gender", data, columnIndex),
+                                        DOB = parsedDob,
+                                        Designation = GetValue("Designation", data, columnIndex),
+                                        Department = GetValue("Department", data, columnIndex),
+                                        DOJ = parsedDoj,
+                                        PhoneNo = GetValue("PhoneNo", data, columnIndex),
+                                        PresentAddr = GetValue("PresentAddr", data, columnIndex),
+                                        RelationType = GetValue("RelationType", data, columnIndex),
+                                        FatherHusbName = GetValue("RelationName", data, columnIndex),
+                                        City = GetValue("City", data, columnIndex),
+                                        Reporting = GetValue("Reporting To", data, columnIndex),
+                                        Status = GetValue("Status", data, columnIndex),
+                                        Gmail = GetValue("Email", data, columnIndex),
+                                        BloodGroup = GetValue("BloodGroup", data, columnIndex),
+                                        CreatedDate = DateTime.Now,
+                                        CreatedBy = createdBy
+                                    };
+                                    var validationContextStaff = new ValidationContext(staff);
+                                    var resultsStaff = new List<ValidationResult>();
+
+                                    if (!Validator.TryValidateObject(staff, validationContextStaff, resultsStaff, true))
+                                    {
+                                        foreach (var error in resultsStaff)
+                                        {
+                                            var member = error.MemberNames.FirstOrDefault();
+
+                                            if (member != null && StaffPropertyHeaderMap.ContainsKey(member))
+                                            {
+                                                var header = StaffPropertyHeaderMap[member];
+                                                row.Errors.Add($"{header}|{error.ErrorMessage}");
+                                            }
+                                            else
+                                            {
+                                                row.Errors.Add(error.ErrorMessage);
+                                            }
+                                        }
+                                    }
+
+                                    processedRows.Add(row);
+
+                                    if (row.Errors.Any())
+                                        continue;
+
+
+
+                                    isDuplicate = await _unitOfWork.Staffs.ExistsByNameAsync("StaffName", GetValue("StaffName", data, columnIndex).Trim(), "StaffId", null);
+                                    if (isDuplicate)
+                                    {
+                                        continue;
+                                    }
+
+                                    await _unitOfWork.Staffs.CreateAsync(staff);
+
+                                }
+                                break;
                         }
                         rowIndex++;
                     }

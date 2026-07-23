@@ -308,6 +308,54 @@ else
                 await _js.ToastrWarning("Your trial period has expired. Please contact Administrator.");
                 return;
             }
+
+            if (user.UserId > 1 && (user.IsMobile || user.IsDesktop))
+            {
+                var deviceId = await _js.InvokeAsync<string>("deviceHelper.getDeviceId");
+                var isMobile = await _js.InvokeAsync<bool>("deviceHelper.isMobile");
+
+                if (isMobile)
+                {
+                    if (!user.IsMobile)
+                    {
+                        await _js.ToastrError("Mobile login is not allowed.");
+                        return;
+                    }
+
+                    // First Login
+                    if (string.IsNullOrWhiteSpace(user.MobileDeviceId))
+                    {
+                        await UserService.UpdateUserDeviceAsync(user.UserId);
+                    }
+                    // Existing Device Validation
+                    else if (user.MobileDeviceId != deviceId)
+                    {
+                        await _js.ToastrError("This account is already registered on another mobile device.");
+                        return;
+                    }
+                }
+                else
+                {
+                    if (!user.IsDesktop)
+                    {
+                        await _js.ToastrError("Desktop login is not allowed.");
+                        return;
+                    }
+
+                    // First Login
+                    if (string.IsNullOrWhiteSpace(user.DesktopDeviceId))
+                    {
+                        await UserService.UpdateUserDeviceAsync(user.UserId);
+                    }
+                    // Existing Device Validation
+                    else if (user.DesktopDeviceId != deviceId)
+                    {
+                        await _js.ToastrError("This account is already registered on another desktop.");
+                        return;
+                    }
+                }
+            }
+
             
             if (IsDesktop)
             {

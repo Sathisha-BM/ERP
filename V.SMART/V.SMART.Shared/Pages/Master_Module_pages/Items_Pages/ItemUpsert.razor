@@ -200,7 +200,7 @@ else
                                     <!-- Category -->
                                     <div class="col-12 col-md-6 col-lg-4 col-xl-3">
                                         <div class="form-floating">
-                                            <InputSelect @bind-Value="Items.CategoryCode" class="form-select">
+                                            <InputSelect @bind-Value="Items.CategoryCode" class="form-select" @bind-Value:after="OnCategoryChanged">
                                                 <option value="">-- Select Category --</option>
                                                 @foreach (var cat in _categories)
                                                 {
@@ -2213,7 +2213,7 @@ else
     private string itemTitle => (ItemId == 0 || ItemId == null) ? "Create Item" : "Update Item";
 
     private bool focusDetInput;
-   // private ElementReference processSelectRef;
+    // private ElementReference processSelectRef;
 
     #region Tab Control
 
@@ -2911,7 +2911,7 @@ else
     {
         try
         {
-             _process = await itemService.GetAllProcessAsync();
+            _process = await itemService.GetAllProcessAsync();
             //Process = (await itemService.GetAllProcessDetailsAsync()).ToList();
         }
         catch(Exception ex)
@@ -3181,7 +3181,7 @@ else
 
                 if (previousRec != null)
                 {
-                   //06072026 processFlowVM.RmWt = previousRec.RmWt;
+                    //06072026 processFlowVM.RmWt = previousRec.RmWt;
 
                     processFlowVM.RmWt = previousRec.CompWt;
                     processFlowVM.CompWt = previousRec.CompWt;
@@ -3200,7 +3200,7 @@ else
                 }
                 else if (Items != null)
                 {
-                    
+
                     processFlowVM.RmWt = compMaster.Weight;
                     processFlowVM.CompWt = compMaster.Weight;
                 }
@@ -3308,7 +3308,7 @@ else
             if (!row.CycleTime.HasValue || row.CycleTime.Value.TotalSeconds <= 0)
                 errors.Add("Cycle Time must be greater than 0.");
 
-           if (!row.SettingTime.HasValue || row.SettingTime.Value.TotalSeconds <= 0)
+            if (!row.SettingTime.HasValue || row.SettingTime.Value.TotalSeconds <= 0)
                 errors.Add("Setting Time must be greater than 0.");
 
             if ((row.MachId == null || row.MachId <= 0) &&
@@ -3370,7 +3370,7 @@ else
                 CompItemId = compMaster.CompItemId,
                 IsEditable = true,
                 GroupKey = Guid.NewGuid().ToString() ,  // NEW GROUP
-                
+
             });
 
             _focusProcess = true;
@@ -4603,7 +4603,7 @@ else
             _focusProcess = false;
             await processSelectRef.FocusAsync();
         }
-      
+
     }
 
 
@@ -4647,8 +4647,8 @@ else
 
         return Task.FromResult(result);
     }
-   
-    
+
+
     private async Task OnProChanged(int ProcessId, ProcessFlowChartVM processFlowVM)
     {
         try
@@ -4700,6 +4700,30 @@ else
         {
             await _logger.LogDeveloperError(ex, "Error in OnProcessChanged");
             await _js.ToastrError("An error occurred while changing the process.");
+        }
+    }
+
+    private async Task OnCategoryChanged()
+    {
+        try
+        {
+            var category = _categories.FirstOrDefault(x => x.CategoryCode == Items.CategoryCode);
+
+            if (category != null && category.CategoryName.Equals("Raw Material", StringComparison.OrdinalIgnoreCase))
+            {
+                Items.MeasureUnit = "KGS";
+                Items.PurchaseUnit = "KGS";
+            }
+            else
+            {
+                Items.MeasureUnit = "NOS";
+                Items.PurchaseUnit = "NOS";
+            }
+        }
+        catch (Exception ex)
+        {
+            await _logger.LogDeveloperError(ex, "Error in OnCategoryChanged");
+            await _js.ToastrError("An error occurred while changing the category.");
         }
     }
 }

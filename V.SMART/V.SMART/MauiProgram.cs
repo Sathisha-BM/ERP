@@ -22,6 +22,7 @@ using V.SMART.Shared.BusinessLayer.BusinessService.AccountsService;
 using V.SMART.Shared.BusinessLayer.BusinessService.CashFlowService;
 using V.SMART.Shared.BusinessLayer.BusinessService.DashboardService;
 using V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService;
+using V.SMART.Shared.BusinessLayer.BusinessService.HumanResourceService;
 using V.SMART.Shared.BusinessLayer.BusinessService.HumanResourceService.AttendanceService;
 using V.SMART.Shared.BusinessLayer.BusinessService.HumanResourceService.EmployeeLoanService;
 using V.SMART.Shared.BusinessLayer.BusinessService.HumanResourceService.PayrollService;
@@ -30,6 +31,7 @@ using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IAccountsSer
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ICashFlowService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IDashboardService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IEInvoiceAPI;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IHumanResourceService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IHumanResourceService.IAttendanceService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IHumanResourceService.IEmployeeLoanService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IHumanResourceService.IPayrollService;
@@ -95,6 +97,7 @@ using V.SMART.Shared.BusinessLayer.BusinessService.ProductionService;
 using V.SMART.Shared.BusinessLayer.BusinessService.PurchaseService;
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.AccountReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.AnalysisReportService;
+using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.AnalysisService;
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.GSTITC;
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.POTrack_Service;
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.TaxDeatilsReportService;
@@ -329,6 +332,9 @@ namespace V.SMART
             builder.Services.AddScoped<IDailyLeaveRecordRepository, DailyLeaveRecordRepository>();
             builder.Services.AddScoped<IShiftAllocationRepository, ShiftAllocationRepository>();
             builder.Services.AddScoped<IHolidayListRepository, HolidayListRepository>();
+            builder.Services.AddScoped<ICandidateService, CandidateService>();
+            builder.Services.AddScoped<IOfferLetterService, OfferLetterService>();
+            builder.Services.AddScoped<IAppointmentLetterService, AppointmentLetterService>();
 
             // Company
             builder.Services.AddScoped<ICompanyRepository, CompanyRepository>();
@@ -563,6 +569,7 @@ namespace V.SMART
             builder.Services.AddScoped<ISalesTrackReportService, SalesTrackReportService>();
             builder.Services.AddScoped<IViewTallyDCInOutTrackService, ViewTallyDCInOutTrackService>();
             builder.Services.AddScoped<IPOTrackService, POTrackService>();
+            builder.Services.AddScoped<IJobOrdeAnalysisService, JobOrderAnalysisService>();
             builder.Services.AddScoped<IPoPendingServices, PoPendingServices>();
             builder.Services.AddScoped<ILabourPendingService, LabourPendingService>();
             builder.Services.AddScoped<IProductionPendingService, ProductionPendingService>();

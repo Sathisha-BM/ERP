@@ -4,8 +4,10 @@ using V.SMART.Shared.Data.Planning;
 using V.SMART.Shared.Repository.IRepository.IAccountRepository.IPaymentsRepository;
 using V.SMART.Shared.Repository.IRepository.ICashFlowRepository.IServiceBillsRepository;
 using V.SMART.Shared.Repository.IRepository.IDcRunninigNo;
+using V.SMART.Shared.Repository.IRepository.IHumanResourceRepository.IAppointmentLetterRepository;
 using V.SMART.Shared.Repository.IRepository.IHumanResourceRepository.IAttendanceRepository;
 using V.SMART.Shared.Repository.IRepository.IHumanResourceRepository.IEmployeeRepository;
+using V.SMART.Shared.Repository.IRepository.IHumanResourceRepository.IOfferLetterRepository;
 using V.SMART.Shared.Repository.IRepository.IHumanResourceRepository.IPayrollRepository;
 using V.SMART.Shared.Repository.IRepository.IInspectionRepository.IFinalInspection;
 using V.SMART.Shared.Repository.IRepository.IInspectionRepository.IIncomingInspectionRepository;
@@ -159,6 +161,10 @@ namespace V.SMART.Shared.Repository.IRepository
         ILeaveApplicationRepository LeaveApplications { get; }
         IDailyLeaveRecordRepository DailyLeaveRecords { get; }
         IShiftAllocationRepository ShiftAllocations { get; }
+
+        //sbm
+        ICandidateRepository Candidate { get; }
+        
 
 
         //Company
@@ -363,6 +369,14 @@ namespace V.SMART.Shared.Repository.IRepository
         IAttendanceRepository Attendances { get; }
         ISalaryRepository Salaries { get; }
         IStaffLoanRepository StaffLoans { get; }
+
+        IOfferLetterRepository Offers { get; }
+        IOfferLetterSubRepository OffersSubs { get; }
+
+        IAppointmentLetterRepository AppointmentLetters { get; }
+        IAppointmentLetterSubRepository AppointmentLetterSubs { get; }
+
+
         IStockRequestIssueRepository StockRequestIssues { get; }
         IStockRequestIssueSubRepository StockRequestIssueSubs { get; }
     }

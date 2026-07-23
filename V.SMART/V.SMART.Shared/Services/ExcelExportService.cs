@@ -307,6 +307,66 @@ public class ExcelExportService
     }
 
 
+    //private DataTable ToDataTable<T>(List<T> items)
+    //{
+    //    DataTable dataTable = new DataTable();
+
+    //    if (items == null || !items.Any())
+    //        return dataTable;
+
+    //    if (items.First() is Dictionary<string, object>)
+    //    {
+    //        var dictItems = items
+    //            .Cast<Dictionary<string, object>>()
+    //            .ToList();
+
+    //        // CREATE COLUMNS
+    //        foreach (var key in dictItems.First().Keys)
+    //        {
+    //            var firstValue = dictItems.First()[key];
+
+    //            Type columnType = firstValue?.GetType() ?? typeof(string);
+
+    //            dataTable.Columns.Add(key, columnType);
+    //        }
+
+    //        foreach (var key in dictItems.First().Keys)
+    //        {
+    //            var value = dictItems.First()[key];
+
+    //            dataTable.Columns.Add(
+    //                key,
+    //                value == null || value == DBNull.Value
+    //                    ? typeof(string)              
+    //                    : value.GetType());
+    //        }
+
+    //        return dataTable;
+    //    }
+
+
+    //    PropertyInfo[] properties = typeof(T).GetProperties();
+
+    //    foreach (PropertyInfo prop in properties)
+    //    {
+    //        Type colType = Nullable.GetUnderlyingType(prop.PropertyType)
+    //                       ?? prop.PropertyType;
+
+    //        dataTable.Columns.Add(prop.Name, colType);
+    //    }
+
+    //    foreach (T item in items)
+    //    {
+    //        var values = properties
+    //            .Select(p => p.GetValue(item) ?? DBNull.Value)
+    //            .ToArray();
+
+    //        dataTable.Rows.Add(values);
+    //    }
+
+    //    return dataTable;
+    //}
+
     private DataTable ToDataTable<T>(List<T> items)
     {
         DataTable dataTable = new DataTable();
@@ -314,6 +374,7 @@ public class ExcelExportService
         if (items == null || !items.Any())
             return dataTable;
 
+        // Dictionary<string, object> support
         if (items.First() is Dictionary<string, object>)
         {
             var dictItems = items
@@ -323,9 +384,11 @@ public class ExcelExportService
             // CREATE COLUMNS
             foreach (var key in dictItems.First().Keys)
             {
-                var firstValue = dictItems.First()[key];
+                var value = dictItems.First()[key];
 
-                Type columnType = firstValue?.GetType() ?? typeof(string);
+                Type columnType = (value == null || value == DBNull.Value)
+                    ? typeof(object)
+                    : value.GetType();
 
                 dataTable.Columns.Add(key, columnType);
             }
@@ -346,7 +409,7 @@ public class ExcelExportService
             return dataTable;
         }
 
-       
+        // Strongly typed objects
         PropertyInfo[] properties = typeof(T).GetProperties();
 
         foreach (PropertyInfo prop in properties)
@@ -359,11 +422,14 @@ public class ExcelExportService
 
         foreach (T item in items)
         {
-            var values = properties
-                .Select(p => p.GetValue(item) ?? DBNull.Value)
-                .ToArray();
+            DataRow row = dataTable.NewRow();
 
-            dataTable.Rows.Add(values);
+            foreach (PropertyInfo prop in properties)
+            {
+                row[prop.Name] = prop.GetValue(item) ?? DBNull.Value;
+            }
+
+            dataTable.Rows.Add(row);
         }
 
         return dataTable;

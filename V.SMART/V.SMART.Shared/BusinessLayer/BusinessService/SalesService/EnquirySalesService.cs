@@ -1,7 +1,18 @@
 ﻿using AutoMapper;
 using AutoMapper.QueryableExtensions;
 using DocumentFormat.OpenXml.Wordprocessing;
+using FastReport;
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
+using System;
+using System.Collections.Generic;
+using System.Data;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesService;
 using V.SMART.Shared.Data.Master.Accounts_Module;
 using V.SMART.Shared.Data.Master.Company_Module;
@@ -18,13 +29,6 @@ using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.FeasibilityVM;
 using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.QuotationVM;
 using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.SalesEnquiryVM;
 using V.SMART.Shared.ViewModels.OutSourcingViewModel.MaterialRequisitionViewModel;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.IdentityModel.Tokens;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using static MudBlazor.Icons;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
@@ -38,7 +42,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
         private readonly IMapper _mapper;
         private readonly IExcelTemplateService _excelTemplateService;
         private readonly V.SMART.Shared.Services.ReportViewer.ReportService _reportService;
-
+        private readonly IReportExecutor _report;
         public EnquirySalesService(
             IUnitOfWork unitOfWork,
             ILoggingService loggingService,
@@ -46,7 +50,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
             ICommonService commonService,
             IMapper mapper,
             IExcelTemplateService excelTemplateService,
-            V.SMART.Shared.Services.ReportViewer.ReportService reportService)
+            V.SMART.Shared.Services.ReportViewer.ReportService reportService, IReportExecutor report)
         {
             _unitOfWork = unitOfWork;
             _loggingService = loggingService;
@@ -55,6 +59,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
             _mapper = mapper;
             _excelTemplateService = excelTemplateService;
             _reportService = reportService;
+            _report = report;
         }
 
         #region Common Services
@@ -968,6 +973,25 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
             }
         }
         #endregion
+        public async Task<DataTable> GetSalesandLabeourEnquiryPendingList(string status)
+        {
+            try
+            {
+                var parameters = new[]
+                {
+                    new SqlParameter("@Status", status ?? (object)DBNull.Value),
+
+                };
+                var result = await _report.ExecuteDataTableAsync("Sp_GetSalesandlabourPendingList", parameters);
+                return result ?? new DataTable();
+            }
+            catch (Exception ex)
+            {
+
+                throw;
+            }
+        }
     }
 
+    
 }

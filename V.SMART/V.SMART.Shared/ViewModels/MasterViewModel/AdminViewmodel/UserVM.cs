@@ -72,6 +72,32 @@ namespace V.SMART.Shared.ViewModels.MasterViewModel.AdminViewmodel
         public int TrialDays { get; set; }
         public DateTime? ExpiryDate { get; set; }
 
+
+        // Desktop 22072026----------------------------------
+        public bool IsDesktop { get; set; } = false;
+
+        [StringLength(100)]
+        public string? DesktopName { get; set; }
+
+        [StringLength(100)]
+        public string? DesktopDeviceId { get; set; }
+
+        [StringLength(45)]
+        public string? IpAddress { get; set; }
+
+        // Mobile
+        public bool IsMobile { get; set; } = false;
+
+        [StringLength(100)]
+        public string? MobileName { get; set; }
+
+        [StringLength(100)]
+        public string? MobileDeviceId { get; set; }
+
+        [StringLength(45)]
+        public string? MobileIpAddress { get; set; }
+        //---------------------------------------------------------
+
         public string? CreatedBy { get; set; }
         public DateTime? CreatedDate { get; set; }
 
