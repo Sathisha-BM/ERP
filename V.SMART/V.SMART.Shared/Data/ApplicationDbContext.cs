@@ -1704,6 +1704,26 @@ namespace V.SMART.Shared.Data
                         Topic = "Same Sequence Process Flow",
                         Description = "When enabled, multiple processes can be assigned to the same sequence in a Route Card. The quantity is tracked across all processes within the same sequence, and the next process sequence becomes available based on the quantity completed by the required same-sequence processes.",
                         Required = false
+                    },
+
+                    new ScreenManagement
+                    {
+                        Id = 37,
+                        ScreenName = "Credit Note",
+                        Display = "Prefix",
+                        Topic = "Document Number Prefix Requirement",
+                        Description = "When enabled, a prefix must be defined for the document number. The system will not allow saving or generating the Credit Note without a valid prefix.",
+                        Required = false
+                    },
+
+                    new ScreenManagement
+                    {
+                        Id = 38,
+                        ScreenName = "Debit Note",
+                        Display = "Prefix",
+                        Topic = "Document Number Prefix Requirement",
+                        Description = "When enabled, a prefix must be defined for the document number. The system will not allow saving or generating the Debit Note without a valid prefix.",
+                        Required = false
                     }
 
           );

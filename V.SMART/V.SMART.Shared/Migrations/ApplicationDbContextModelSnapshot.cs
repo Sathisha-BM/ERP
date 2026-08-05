@@ -9125,6 +9125,24 @@ namespace V.SMART.Shared.Migrations
                             Required = false,
                             ScreenName = "Route Card",
                             Topic = "Same Sequence Process Flow"
+                        },
+                        new
+                        {
+                            Id = 37,
+                            Description = "When enabled, a prefix must be defined for the document number. The system will not allow saving or generating the Credit Note without a valid prefix.",
+                            Display = "Prefix",
+                            Required = false,
+                            ScreenName = "Credit Note",
+                            Topic = "Document Number Prefix Requirement"
+                        },
+                        new
+                        {
+                            Id = 38,
+                            Description = "When enabled, a prefix must be defined for the document number. The system will not allow saving or generating the Debit Note without a valid prefix.",
+                            Display = "Prefix",
+                            Required = false,
+                            ScreenName = "Debit Note",
+                            Topic = "Document Number Prefix Requirement"
                         });
                 });
 

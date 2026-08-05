@@ -61,6 +61,12 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                                          .Where(x => x.InvId == InvId)
                                          .Select(x => x.Prefix)
                                          .FirstOrDefaultAsync();
+
+                        IsPrefix = await _unitOfWork.ScreenManagements.GetQueryable()
+                               .Where(x => x.ScreenName == ScreenName && x.Display == "Prefix")
+                               .Select(x => x.Required)
+                               .FirstOrDefaultAsync();
+
                         break;
 
                     case "Labour":
@@ -69,6 +75,12 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                                          .Where(x => x.LabInvId == InvId)
                                          .Select(x => x.Prefix)
                                          .FirstOrDefaultAsync();
+
+                        IsPrefix = await _unitOfWork.ScreenManagements.GetQueryable()
+                               .Where(x => x.ScreenName == ScreenName && x.Display == "Prefix")
+                               .Select(x => x.Required)
+                               .FirstOrDefaultAsync();
+
                         break;
 
                     case "Export":
@@ -77,6 +89,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                                          .Where(x => x.ExpInvId == InvId)
                                          .Select(x => x.Prefix)
                                          .FirstOrDefaultAsync();
+
+                        IsPrefix = await _unitOfWork.ScreenManagements.GetQueryable()
+                               .Where(x => x.ScreenName == ScreenName && x.Display == "Prefix")
+                               .Select(x => x.Required)
+                               .FirstOrDefaultAsync();
                         break;
 
                     case "CreditNote":
@@ -85,6 +102,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                                          .Where(x => x.CrId == InvId)
                                          .Select(x => x.Prefix)
                                          .FirstOrDefaultAsync();
+
+                        IsPrefix = await _unitOfWork.ScreenManagements.GetQueryable()
+                               .Where(x => x.ScreenName == ScreenName && x.Display == "Prefix")
+                               .Select(x => x.Required)
+                               .FirstOrDefaultAsync();
                         break;
 
                     case "DebitNote":
@@ -93,6 +115,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                                         .Where(x => x.DbId == InvId)
                                         .Select(x => x.Prefix)
                                         .FirstOrDefaultAsync();
+
+                        IsPrefix = await _unitOfWork.ScreenManagements.GetQueryable()
+                               .Where(x => x.ScreenName == ScreenName && x.Display == "Prefix")
+                               .Select(x => x.Required)
+                               .FirstOrDefaultAsync();
                         break;
 
                 }
@@ -103,10 +130,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                                 .FirstOrDefaultAsync();
 
 
-                IsPrefix =await _unitOfWork.ScreenManagements.GetQueryable()
-                                .Where(x => x.ScreenName == "Export Invoice" && x.Display == "Prefix")
-                                .Select(x => x.Required)
-                                .FirstOrDefaultAsync();
+               
 
 
                 if (IsPrefix && string.IsNullOrEmpty(prefix))
