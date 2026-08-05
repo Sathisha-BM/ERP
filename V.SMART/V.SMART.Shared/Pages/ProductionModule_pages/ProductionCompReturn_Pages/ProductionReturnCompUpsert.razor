@@ -385,6 +385,22 @@ else
                                         </div>
                                     }
 
+                                              <div class="mb-2 row">
+                                                  <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                                      <small>QR Code Scan </small>
+                                                  </label>
+
+                                                      <div class="col-12 col-sm-9">
+                                                          <input type="text"
+                                                                 class="form-control form-control-sm rounded-3 w-100"
+                                                                 @bind="QrLoginText"
+                                                                 @bind:event="oninput"
+                                                                 @onchange="OnQrKeyDown"
+                                                                 placeholder="Scan QR here..."
+                                                                 autofocus />
+                                                      </div>
+                                              </div>
+
                                        @if(IsProductionlog)
    {
        <!--For Sharadha Customization-->
@@ -967,7 +983,7 @@ else
                             <SmartBackButton Url="@($"/productionCompReturnList?currentPage={currentPage}")" />
                         </div>
 
-                        @if (CanCreate || CanEdit && ReturnId > 0)
+                        @if ((CanCreate || CanEdit) && ReturnId > 0)
                         {
                             <div class="col-12 col-md-3">
                                 <button type="button" class="btn btn-info w-100 h-100" @onclick="GenerateAndOpenPdf">
@@ -1046,6 +1062,8 @@ else
     private List<string> RcFields = new();
     private List<string> RcHiddenColumns = new();
     public bool PoWiseDcOut = false;
+    private string QrLoginText { get; set; } = "";
+
     #endregion
 
     #region PO-Model
@@ -3643,4 +3661,41 @@ else
             isProcessing = false;
         }
     }
+
+    private async Task OnQrKeyDown(ChangeEventArgs e)
+{
+    try
+    {
+        QrLoginText= e.Value?.ToString() ?? ""; 
+        var customerDetails = await prodReturnCompService.GetCustomersByBatchNo(QrLoginText);
+        await ApplyCustomerSelectionAsync(customerDetails);
+        var Issueno = await prodReturnCompService.GetIssueNo(QrLoginText);
+
+        // // VALIDATION
+
+        if (ProductionReturnCompVMs.CustId <= 0)
+        {
+            await _js.ToastrWarning("Customer Not Found.");
+            return;
+        }
+
+        if (!ProductionReturnCompVMs.AddStoreId.HasValue || ProductionReturnCompVMs.AddStoreId <= 0)
+        {
+            await _js.ToastrWarning("Select Store First.");
+            return;
+        }
+
+        // DATA LOAD
+        DcData = await prodReturnCompService.GetDCDetailsByCustId(ProductionReturnCompVMs.CustId.Value);
+
+        DcData = DcData.Where(x => x.TryGetValue("IssueNo", out var grnNo) && string.Equals(grnNo?.ToString()?.Trim(), Issueno?.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
+        await OnDCSelectedAsync(DcData);
+    }
+    catch (Exception ex)
+    {
+        await logs.LogDeveloperError(ex, "OnQrKeyDown failed.");
+        await _js.ToastrError("Error processing QR code.");
+    }
+
+}
 }

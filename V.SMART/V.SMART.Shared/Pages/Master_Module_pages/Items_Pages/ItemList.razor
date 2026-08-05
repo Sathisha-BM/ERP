@@ -95,7 +95,19 @@ else
                         </button>
                     </div>
 
-                    <div class="col-12 col-md"></div>
+                    <div class="col-6 col-md-2">
+                        <select class="form-select form-select-sm shadow-sm"
+                                value="@selectedStatus"
+                                @onchange="OnStatusChanged"
+                                title="Select item status">
+
+                            <option value="">All</option>
+                            <option value="Completed">Completed</option>
+                            <option value="Pending">Pending</option>
+                        </select>
+                    </div>
+
+                 
 
                     <div class="col-6 col-md-2 text-end">
                         <select class="form-select form-select-sm shadow-sm w-100"
@@ -361,6 +373,23 @@ else
                                                                 Property="@(c => c.ModifiedDate)"
                                                                 Format="dd/MM/yyyy" />
                                                 break;
+
+                                            case "Status":
+                                                <TemplateColumn Title="Status" Context="x">
+                                                    @if (x.Status == "Completed")
+                                                    {
+                                                        <span class="badge bg-success rounded-pill px-3">
+                                                            <i class="bi bi-check-circle me-1"></i> Completed
+                                                        </span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="badge bg-warning text-dark rounded-pill px-3">
+                                                            <i class="bi bi-hourglass-split me-1"></i> Pending
+                                                        </span>
+                                                    }
+                                                </TemplateColumn>
+                                                break;
                                         }
                                     </div>
                                 }
@@ -516,6 +545,10 @@ else
         new() { Text = "Inventory Master" },
         new() { Text = "Item Master", IsLast = true }
     };
+
+    private string selectedStatus = "";
+    private List<ItemVM> TempItemVMs = new();
+
     #endregion
 
     #region INITIALIZATION
@@ -583,6 +616,9 @@ else
                 new() { Title = "Measure Unit", Field = "MeasureUnit", IsVisible = true },
                 new() { Title = "Purchase Unit", Field = "PurchaseUnit", IsVisible = false },
                 new() { Title = "Unit Convert", Field = "UnitConvert", IsVisible = false },
+
+                new() { Title = "Status", Field = "Status", IsVisible = false },
+
 
                 // Inventory Details
                 new() { Title = "Rack No", Field = "RackNo", IsVisible = false },
@@ -684,6 +720,7 @@ else
             );
 
             ItemVMs = result.Items;
+            TempItemVMs = ItemVMs.ToList();
             if (ItemVMs != null)
             {
                 foreach (var item in ItemVMs)
@@ -695,6 +732,19 @@ else
                         item.AssignedCustomerName = await itemService.GetAssignedCustomer(item.ItemId);
 
                         item.DrawingImage = await itemService.GetDrawingPath(item.ItemId);
+
+                        //Sathish
+                        var drawingstatus = await itemService.GetDrawingStatus(item.ItemId);
+
+                        // Completed / Pending check
+                        if (!string.IsNullOrWhiteSpace(item.Remarks) && item.Remarks.Length > 2 && item.TotalArea > 0 && drawingstatus)
+                        {
+                            item.Status = "Completed";
+                        }
+                        else
+                        {
+                            item.Status = "Pending";
+                        }
                     }
                 }
             }
@@ -1103,5 +1153,31 @@ else
             return dict;
         })
         .ToList();
+    }
+
+    private async Task OnStatusChanged(ChangeEventArgs e)
+    {
+        try
+        {
+            isProcessing = true;
+
+            SearchFilters = new();
+            selectedStatus = e.Value?.ToString() ?? "";
+
+            ItemVMs = TempItemVMs.Where(x => selectedStatus == "" || x.Status == selectedStatus).ToList();
+
+
+            currentPage = 1;
+
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error OnStatusChanged in Sales Order List");
+            await _js.ToastrError("Failed to Load Sales Order List filters.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
     }
 }

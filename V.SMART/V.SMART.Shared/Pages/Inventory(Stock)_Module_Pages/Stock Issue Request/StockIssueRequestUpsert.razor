@@ -3,6 +3,7 @@
 
 
 @using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInventoryService
+@using V.SMART.Shared.Services.ReportViewer
 @using V.SMART.Shared.ViewModels.InventoryViewModel.MaterialIssueNoteVM
 @using V.SMART.Shared.ViewModels.InventoryViewModel.SCNGenViewModel
 @using V.SMART.Shared.ViewModels.InventoryViewModel.StockIssueRequestVM
@@ -10,7 +11,7 @@
 @using MudBlazor
 
 @inherits BaseUserRightsComponent
-
+@inject ReportService reportService
 @inject IExcelTemplateService _excelTemplateService
 @inject ICalculationService _calculationService
 @inject IStockIssueRequestService _minService
@@ -728,6 +729,15 @@ else
                                     }
                                 </div>
                             }
+
+                            @if ((CanCreate || CanEdit) && RequestId > 0)
+                            {
+                                <div class="col-12 col-md-3">
+                                    <button type="button" class="btn btn-info w-100 h-100" @onclick="GenerateAndOpenPdf">
+                                        <i class="bi bi-printer me-1"></i>Print
+                                    </button>
+                                </div>
+                            }
                         </div>
 
                     </div>
@@ -767,6 +777,8 @@ else
     private List<ItemVM> SubAssyList3 = new();
 
     private string uploadMessage;
+
+    private string? pdfBase64;
 
     // Modal properties
     private string ModalTitle = string.Empty;
@@ -1997,4 +2009,23 @@ else
     }
 
     #endregion
+
+    private async Task GenerateAndOpenPdf()
+    {
+        try
+        {
+            pdfBase64 = null;
+            var pdfBytes = await reportService.Generate_Report(RequestId.GetValueOrDefault(), "MaterialIssueNoteReduction.frx", "ReqID", false, ScreenName, "Sp_Print_MaterialIssueNoteReduction");
+            if (pdfBytes != null && pdfBytes.Length > 0)
+            {
+                pdfBase64 = Convert.ToBase64String(pdfBytes);
+                await _js.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
+            }
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(ex, "Error in GenerateAndOpenPdf MaterialIssueNote Reduction");
+            await _js.ToastrError("An unexpected error occurred while generating the PDF in MaterialIssueNote Reduction.");
+        }
+    }
 }

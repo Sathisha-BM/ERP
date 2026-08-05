@@ -46,6 +46,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInvento
 
 
         Task<bool> IsRouteCardStockExistsAsync(int itemId);
+        Task<List<Dictionary<string, object>>> GetPoDetailsByStoreId(int storeIssId);
 
     }
 }

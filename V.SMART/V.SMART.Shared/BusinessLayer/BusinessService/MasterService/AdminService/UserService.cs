@@ -1,8 +1,11 @@
 ﻿using AutoMapper;
 using ClosedXML.Excel;
 using DocumentFormat.OpenXml.InkML;
+using DocumentFormat.OpenXml.Spreadsheet;
 using FastReport;
 using FastReport.Export.PdfSimple;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.JSInterop;
@@ -41,9 +44,13 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.AdminServic
         private readonly IPasswordHasher<User> _passwordHasher;
         private readonly IJSRuntime _JS;
         private readonly IPathProvider _pathProvider;
+        private readonly NavigationManager _navigationManager;
+
+        private readonly IHttpContextAccessor _httpContextAccessor;
 
         public UserService(IUnitOfWork unitOfWork, ILoggingService loggingService, CurrentUserService currentUserService, 
-                            IMapper mapper,ICommonService commonService,IPasswordHasher<User> passwordHasher, IPathProvider pathProvider, IJSRuntime JS)
+                            IMapper mapper,ICommonService commonService,IPasswordHasher<User> passwordHasher, IPathProvider pathProvider, 
+                            IJSRuntime JS, NavigationManager navigationManager, IHttpContextAccessor httpContextAccessor)
         {
             _unitOfWork = unitOfWork;
             _loggingService = loggingService;
@@ -53,6 +60,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.AdminServic
             _passwordHasher = passwordHasher;
             _pathProvider = pathProvider;
             _JS = JS;
+            _navigationManager = navigationManager; 
+            _httpContextAccessor = httpContextAccessor;
             
         }
 
@@ -603,7 +612,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.AdminServic
             }
         }
 
-        private byte[] GenerateQrImage(string text)
+        private string GenerateQrImage(string text)
         {
            
             using QRCodeGenerator qrGenerator = new QRCodeGenerator();
@@ -612,9 +621,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.AdminServic
                 qrGenerator.CreateQrCode(text,QRCodeGenerator.ECCLevel.Q);
             PngByteQRCode qrCode = new PngByteQRCode(qrCodeData);
 
-            return qrCode.GetGraphic(20);
+            return $"data:image/png;base64,{Convert.ToBase64String(qrCode.GetGraphic(20))}";
         }
+      
 
+        
         public async Task<byte[]> PrintBulkQrExcel(int UserId)
         {
             try
@@ -662,14 +673,19 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.AdminServic
 
                         ws.Row(row - 1).Height = 30;
                     }
+                    string qrUrl = $"{_navigationManager.BaseUri.TrimEnd('/')}/qrlogin/{user.QrToken}";
 
-                    byte[] qr = GenerateQrImage(user.QrToken.Value.ToString());
+                    string qr = GenerateQrImage(qrUrl);
 
-                    using MemoryStream imgStream = new MemoryStream(qr);
+                    // Remove the data:image/png;base64, prefix
+                    string base64 = qr.Substring(qr.IndexOf(',') + 1);
 
-                    // QR Code
+                    byte[] qrBytes = Convert.FromBase64String(base64);
+
+                    using MemoryStream imgStream = new MemoryStream(qrBytes);
+
                     ws.AddPicture(imgStream)
-                      .MoveTo(ws.Cell(row, col), 30, 10) 
+                      .MoveTo(ws.Cell(row, col), 30, 10)
                       .WithSize(60, 60);
 
                     // Employee ID + User Name in same cell
@@ -710,50 +726,79 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.AdminServic
                 throw;
             }
         }
-        public async Task UpdateUserDeviceAsync(int userId)
+        public async Task<bool> UpdateUserDeviceAsync(int userId,bool offline)
         {
             try
             {
                 var user = await _unitOfWork.Users.GetAsync(userId);
 
                 if (user == null)
-                    return;
+                    return false;
 
                 var deviceId = await _JS.InvokeAsync<string>("deviceHelper.getDeviceId");
                 var isMobile = await _JS.InvokeAsync<bool>("deviceHelper.isMobile");
                 var platform = await _JS.InvokeAsync<string>("deviceHelper.getPlatform");
                 var userAgent = await _JS.InvokeAsync<string>("deviceHelper.getUserAgent");
 
+                var httpcontext= _httpContextAccessor.HttpContext;
+
                 if (isMobile)
                 {
-                    // Mobile Login
+                    user.IsMobile = true;
+                    user.IsDesktop = false;
+
+                    
                     if (string.IsNullOrWhiteSpace(user.MobileDeviceId))
                     {
                         user.MobileDeviceId = deviceId;
                     }
+                    else if (user.MobileDeviceId != deviceId)
+                    {
+                        return false;
+                    }
 
                     user.MobileName = platform;
-                    user.MobileIpAddress = _currentUserService.IpAddress;
+                    user.MobileIpAddress = offline ? _currentUserService.IpAddress : GetIpDebugInfo();
                 }
                 else
                 {
-                    // Desktop Login
+                    user.IsDesktop = true;
+                    user.IsMobile = false;
+
                     if (string.IsNullOrWhiteSpace(user.DesktopDeviceId))
                     {
                         user.DesktopDeviceId = deviceId;
                     }
+                    
+                    else if (user.DesktopDeviceId != deviceId)
+                    {
+                        return false;
+                    }
 
-                    user.DesktopName = _currentUserService.MachineName;
-                    user.IpAddress = _currentUserService.IpAddress;
+                    user.DesktopName = offline? _currentUserService.MachineName:platform;
+
+                    user.IpAddress = offline ? _currentUserService.IpAddress : GetIpDebugInfo();
                 }
 
                 await _unitOfWork.SaveAsync();
+                return true;
             }
             catch (Exception ex)
             {
-                await _loggingService.LogDeveloperError(ex, "UpdateUserDeviceAsync");
+                await _loggingService.LogDeveloperError(ex, nameof(UpdateUserDeviceAsync));
                 throw;
             }
+        }
+
+        public string GetIpDebugInfo()
+        {
+            var context = _httpContextAccessor.HttpContext;
+
+            if (context == null)
+                return "No HttpContext";
+
+            return $"{context.Connection.RemoteIpAddress}";
+                
         }
     }
 }

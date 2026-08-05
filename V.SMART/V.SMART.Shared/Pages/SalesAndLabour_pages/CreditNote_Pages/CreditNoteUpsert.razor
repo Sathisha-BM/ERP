@@ -1296,7 +1296,7 @@ else
                             <SmartBackButton Url="@($"/creditNoteList?currentPage={currentPage}")" />
                         </div>
 
-                        @if (CanCreate || CanEdit && CrId > 0)
+                        @if ((CanCreate || CanEdit) && CrId > 0)
                         {
                             <div class="col-12 col-md-3">
                                 <button type="button" class="btn btn-info w-100 h-100" @onclick="GenerateAndOpenPdf">
@@ -3264,7 +3264,7 @@ else
     {
         try
         {
-             await _einvoiceService.GetRequiredDetailsFromDb(CreditNoteVMs.CreditNo, "CreditNote", false);
+             await _einvoiceService.GetRequiredDetailsFromDb(CreditNoteVMs.CrId.GetValueOrDefault(), "CreditNote", false);
              await _js.ToastrSuccess("E-Invoice generated successfully.");
         }
         catch (InvalidOperationException ex)

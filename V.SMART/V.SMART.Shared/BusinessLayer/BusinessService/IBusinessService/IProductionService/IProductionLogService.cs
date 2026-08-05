@@ -68,5 +68,6 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProduct
         Task<List<int>> GetIssueSourceRCSubIdsAsync(int rcId, int seqNo, int currentRcSubId);
         Task<int?> GetEffectivePreviousSeqNoAsync(int rcId, int currentSeqNo);
         Task<decimal> GetPrevSeqMinNextQtyAsync(int rcId, int prevSeqNo);
+        Task<bool> IsRouteCardSubProcessEnableAsync();
     }
 }

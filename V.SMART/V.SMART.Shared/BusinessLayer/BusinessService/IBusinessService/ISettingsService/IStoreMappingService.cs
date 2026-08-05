@@ -12,6 +12,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISetting
     {
         Task<IEnumerable<Store>> GetAllStoreIssueAsync();
         Task<IEnumerable<Store>> GetAllActiveStoresAsync();
+
+        Task<IEnumerable<Store>> GetAllActiveStoreForStoreMapAsync();
         Task<List<StoreMap>> GetAllScreenStoreMapAsync();
         Task SaveScreenStoreMapsAsync(IEnumerable<StoreMap> storeMaps);
     }

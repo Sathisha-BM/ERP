@@ -477,7 +477,7 @@ else
                             <SmartBackButton Url="@($"/productionReturnAssyList?currentPage={currentPage}")" />
                         </div>
 
-                        @if (CanCreate || CanEdit && ReturnId > 0)
+                        @if ((CanCreate || CanEdit) && ReturnId > 0)
                         {
                             <div class="col-12 col-md-3">
                                 <button type="button" class="btn btn-info w-100 h-100" @onclick="GenerateAndOpenPdf">

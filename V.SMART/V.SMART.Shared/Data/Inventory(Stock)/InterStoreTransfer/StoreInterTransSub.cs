@@ -47,5 +47,8 @@ namespace V.SMART.Shared.Data.Inventory_Stock_.InterStoreTransfer
         [StringLength(500, ErrorMessage = "Remark cannot exceed 500 characters.")]
         public string? Remark { get; set; }
 
+        [StringLength(200)]
+        public string? RcSubIds { get; set; }
+
     }
 }

@@ -89,6 +89,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPlannin
         Task<(bool CanDelete, string Message)> CanDeleteJobOrderAsync(int jobId);
         //Task<List<BOMItem>> GetBOMSubAssyByAssyIdAsync(int assyId);
         Task<List<Dictionary<string, object>>> GetExistingBOMDetailsAsync(int jobId);
+        Task<bool> IsRouteCardSubProcessEnableAsync();
+
+        Task<decimal?> GetExistingRCExtraQtyByRoutecard(int rcId);
+
+        Task<decimal?> GetExistingPOQtyByRoutecard(int rcId);
 
     }
 

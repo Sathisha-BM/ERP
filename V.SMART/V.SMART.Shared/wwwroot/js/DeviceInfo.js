@@ -1,26 +1,44 @@
 ﻿window.deviceHelper = {
 
-    getDeviceId: function () {
+    getDeviceId() {
+        return this.getDeviceInfo().deviceId;
+    },
 
-        let id = localStorage.getItem("VSMART_DEVICE_ID");
+    isMobile() {
+        return this.getDeviceInfo().isMobile;
+    },
+
+    getPlatform() {
+        return this.getDeviceInfo().platform;
+    },
+
+    getUserAgent() {
+        return this.getDeviceInfo().userAgent;
+    },
+
+    getDeviceInfo() {
+
+        let id = localStorage.getItem("deviceId");
 
         if (!id) {
-            id = crypto.randomUUID();
-            localStorage.setItem("VSMART_DEVICE_ID", id);
+
+            id = 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'
+                .replace(/[xy]/g, function (c) {
+                    var r = Math.random() * 16 | 0;
+                    var v = c === 'x' ? r : (r & 0x3 | 0x8);
+                    return v.toString(16);
+                });
+
+            localStorage.setItem("deviceId", id);
         }
 
-        return id;
-    },
-
-    isMobile: function () {
-        return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
-    },
-
-    getPlatform: function () {
-        return navigator.platform;
-    },
-
-    getUserAgent: function () {
-        return navigator.userAgent;
+        return {
+            deviceId: id,
+            platform: navigator.platform,
+            userAgent: navigator.userAgent,
+            language: navigator.language,
+            screenResolution: screen.width + "x" + screen.height,
+            isMobile: /Android|iPhone|iPad|iPod|Opera Mini|IEMobile/i.test(navigator.userAgent)
+        };
     }
 };

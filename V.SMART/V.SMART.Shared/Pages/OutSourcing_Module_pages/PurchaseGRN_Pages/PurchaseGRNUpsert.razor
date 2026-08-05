@@ -877,7 +877,7 @@ else
                                 <SmartBackButton Url="@($"/purchaseGRNList?currentPage={currentPage}")" />
                             </div>
 
-                            @if (CanCreate || CanEdit && GRNId > 0)
+                            @if ((CanCreate || CanEdit) && GRNId > 0)
                             {
                                 <div class="col-12 col-md-3">
                                     <button type="button" class="btn btn-info w-100 h-100" @onclick="GenerateAndOpenPdf">

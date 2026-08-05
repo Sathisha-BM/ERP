@@ -47,6 +47,8 @@ namespace V.SMART.Shared.Mappings.ProductionMappingProfile.ProductionLogMap
 
                 .ForMember(dest => dest.ItemInCode, opt => opt.MapFrom(src => src.ItemIn != null ? src.ItemIn.ItemCode : string.Empty))
 
+                .ForMember(dest => dest.ItemInName, opt => opt.MapFrom(src => src.ItemIn != null ? src.ItemIn.ItemName : string.Empty))
+
                 .ForMember(dest => dest.RewProcessName, opt => opt.MapFrom(src => src.ReworkProcess != null ? src.ReworkProcess.ProcessName : string.Empty))
 
                 .ForMember(dest => dest.IssueStoreName, opt => opt.MapFrom(src => src.IssueStore != null ? src.IssueStore.StoreName : string.Empty))

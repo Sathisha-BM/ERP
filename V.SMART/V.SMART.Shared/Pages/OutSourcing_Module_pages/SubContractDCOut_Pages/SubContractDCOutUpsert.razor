@@ -1150,7 +1150,7 @@ else
                                 <SmartBackButton Url="/subConDcOutList" />
                             </div>
 
-                            @if (CanCreate || CanEdit && DcId > 0)
+                            @if ((CanCreate || CanEdit) && DcId > 0)
                             {
                                 <div class="col-12 col-md-3">
                                     <button type="button" class="btn btn-info w-100 h-100" @onclick="GenerateAndOpenPdf">

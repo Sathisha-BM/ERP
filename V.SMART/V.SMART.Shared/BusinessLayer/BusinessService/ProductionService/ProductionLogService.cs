@@ -115,6 +115,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
         public async Task<decimal> GetAvailableStockByItemIdAsync(int itemId, int? storeId)
             => await _stockManagerService.GetStockForItemAsync(itemId, storeId);
 
+        public async Task<bool> IsRouteCardSubProcessEnableAsync()
+            => await _commonService.GetScreenPermissionsAsync("Route Card", "Route Card Sub Process Enable");
         public async Task<decimal> GetAvailableStockByItemIdAndRcAndScreenAsync(int itemId,int? storeId,int rcSubId)
         {
             try
@@ -1005,17 +1007,35 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                 }
                 else
                 {
+                    //var minNextQty = currentSeqProcesses.Min(x => x.NextProcessQty);
+
+                    //canMoveNext = minNextQty > 0;
+
+                    //if (canMoveNext)
+                    //{
+                    //    hierarchy.RemoveAll(x => x.SeqNo == currentSeq);
+
+                    //    hierarchy.AddRange(
+                    //        currentSeqProcesses
+                    //            .Where(x => x.NextProcessQty == minNextQty)
+                    //    );
+                    //}
+
                     var minNextQty = currentSeqProcesses.Min(x => x.NextProcessQty);
 
-                    canMoveNext = minNextQty > 0;
+                    var allProcessesCompleted = currentSeqProcesses.Any(x => x.BalQty == 0 && x.IssuedQty == 0 && x.WipQty == 0);
+
+                    var allProcessesHaveNextQty = currentSeqProcesses.All(x => x.NextProcessQty > 0);
+
+                    canMoveNext = minNextQty > 0 && allProcessesCompleted && allProcessesHaveNextQty;
+
+                    hierarchy.RemoveAll(x => x.SeqNo == currentSeq && x.BalQty == 0 && x.IssuedQty == 0 && x.WipQty == 0);
 
                     if (canMoveNext)
                     {
-                        hierarchy.RemoveAll(x => x.SeqNo == currentSeq);
-
                         hierarchy.AddRange(
                             currentSeqProcesses
-                                .Where(x => x.NextProcessQty == minNextQty)
+                                .Where(x => x.NextProcessQty == minNextQty && x.ProcessStatus != 3)
                         );
                     }
                 }

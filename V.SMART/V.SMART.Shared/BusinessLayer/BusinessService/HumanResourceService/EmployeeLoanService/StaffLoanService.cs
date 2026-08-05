@@ -491,6 +491,23 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.HumanResourceService.Empl
             }
         }
 
+        public async Task<bool> IsDuplicateLoanAsync(string loanNo, int? loanId = null, int? staffId = null)
+        {
+            try
+            {
+                return await _unitOfWork.StaffLoans
+                    .AnyAsync(s =>
+                        s.LoanNo == loanNo &&
+                        (!staffId.HasValue || s.LoanId != loanId) &&
+                        (!staffId.HasValue || s.StaffId == staffId));
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Failed to check duplicate LoanNo '{loanNo}'");
+                throw;
+            }
+        }
+
         public async Task<StaffLoanVM> UpsertLoanAsync(StaffLoanVM loanVM)
         {
             if (loanVM == null)
@@ -503,55 +520,51 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.HumanResourceService.Empl
 
             try
             {
-                StaffLoan entity;
-
-                // ✅ STEP 1: Calculate totals FIRST
                 if (loanVM.LoanRows == null || !loanVM.LoanRows.Any())
                     throw new Exception("Loan details are required.");
 
+                // Calculate totals
                 loanVM.Amount = loanVM.LoanRows.Sum(x => x.Amount);
                 loanVM.NumberOfMonthsRecoveries = loanVM.LoanRows.Sum(x => x.NumberOfMonthsRecoveries);
 
-                if (loanVM.LoanId == 0)
-                {
-                    entity = _mapper.Map<StaffLoan>(loanVM);
+                StaffLoan entity;
 
-                    var nextNumber = await _unitOfWork.StaffLoans.GetLastLoanNoAsync();
-                    entity.LoanNo = nextNumber;
+                if (loanVM.LoanId == null || loanVM.LoanId == 0)
+                {
+                    // INSERT
+                    entity = _mapper.Map<StaffLoan>(loanVM);
 
                     entity.CreatedBy = currentUser;
                     entity.CreatedDate = now;
                     entity.Status ??= "Active";
+                    entity.BalanceAmount = loanVM.Amount;
 
-                    entity.BalanceAmount = entity.Amount; // Now it won't be 0
+
+                    var nextNumber = await _unitOfWork.StaffLoans.GetLastLoanNoAsync();
+                    entity.LoanNo = nextNumber;
 
                     await _unitOfWork.StaffLoans.CreateAsync(entity);
                 }
                 else
                 {
+                    // UPDATE
                     entity = await _unitOfWork.StaffLoans
                         .GetQueryable()
-                        .FirstOrDefaultAsync(x => x.LoanId == loanVM.LoanId);
+                        .FirstOrDefaultAsync(x => x.LoanId == loanVM.LoanId.Value);
 
                     if (entity == null)
-                    {
-                        entity = _mapper.Map<StaffLoan>(loanVM);
-                        var nextNumber = await _unitOfWork.StaffLoans.GetLastLoanNoAsync();
-                        entity.LoanNo = nextNumber;
-                        entity.CreatedBy = currentUser;
-                        entity.CreatedDate = now;
-                        entity.Status ??= "Active";
-                        entity.BalanceAmount = entity.Amount;
+                        throw new Exception("Loan record not found.");
 
-                        await _unitOfWork.StaffLoans.CreateAsync(entity);
-                    }
-                    else
-                    {
-                        // Only map once
-                        _mapper.Map(loanVM, entity);
-                        entity.ModifiedBy = currentUser;
-                        entity.ModifiedDate = now;
-                    }
+                    // Update fields manually
+                    entity.StaffId = loanVM.StaffId;
+                    entity.LoanType = loanVM.LoanType;
+                    entity.DateOfIssue = loanVM.DateOfIssue;
+                    entity.Amount = loanVM.Amount;
+                    entity.NumberOfMonthsRecoveries = loanVM.NumberOfMonthsRecoveries;
+                    entity.BalanceAmount = loanVM.BalanceAmount;
+
+                    entity.ModifiedBy = currentUser;
+                    entity.ModifiedDate = now;
                 }
 
                 await _unitOfWork.SaveAsync();
@@ -566,7 +579,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.HumanResourceService.Empl
             }
         }
 
-        // Get property changes for logging
+        
         private string GetPropertyChanges<TSource, TTarget>(TSource entity, TTarget vm)
         {
             var sb = new StringBuilder();

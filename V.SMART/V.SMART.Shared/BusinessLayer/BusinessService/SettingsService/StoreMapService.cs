@@ -39,6 +39,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SettingsService
             return await _commonService.GetAllActiveStoresAsync();
         }
 
+        public async Task<IEnumerable<Store>> GetAllActiveStoreForStoreMapAsync()
+        {
+            return await _commonService.GetAllActiveStoreForStoreMapAsync();
+        }
+
         public async Task<IEnumerable<Store>> GetAllStoreIssueAsync()
         {
             return await _commonService.GetAllIssueStoresAsync();

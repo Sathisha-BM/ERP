@@ -40,15 +40,15 @@
                         <div class="vs-mini-item">
 
                             <button class="vs-mini-btn   @(IsActive("/productionLogList") ? "vs-mini-btn--active" : "")"
-                            title="Daily Production Log"
-                            @onclick='() => Navigate("/productionLogList/true")'>
+                                    title="Daily Production Log"
+                                    @onclick='() => Navigate("/productionLogList/true")'>
 
                                 <MudIcon Icon="@Icons.Material.Filled.Assignment" Size="Size.Small" />
 
                             </button>
 
                         </div>
-                                }
+                    }
                     else
                     {
                         <!-- Groups -->
@@ -60,10 +60,10 @@
 
                                 <!-- ICON BUTTON -->
                                 <button class="vs-mini-btn
-                                    @(_activeFlyout == g.Key ? "vs-mini-btn--open" : "")
-                                    @(g.Value.Items.Any(x => IsActive(x.Href))
-                                    ? "vs-mini-btn--active"
-                                    : "")"
+                                                @(_activeFlyout == g.Key ? "vs-mini-btn--open" : "")
+                                                @(g.Value.Items.Any(x => IsActive(x.Href))
+                                                                            ? "vs-mini-btn--active"
+                                                                            : "")"
                             title="@g.Key"
                             @onclick="() => ToggleFlyout(g.Key)">
 
@@ -199,7 +199,7 @@
                                         <MudNavLink Href="factorlist">Factors Master</MudNavLink>
                                         <MudNavLink Href="groupingList">Grouping Master</MudNavLink>
                                         <MudNavLink Href="ItemRate_Updation">Item Price Update</MudNavLink>
-                                       
+
                                     </MudNavGroup>
                                     <MudNavGroup Title="General Master" Icon="@Icons.Material.Filled.SettingsApplications" Expanded="false">
                                         <MudNavLink Href="customer">Customer Master</MudNavLink>
@@ -229,7 +229,7 @@
                                         <MudNavLink Href="leaveType">Leave Master</MudNavLink>
                                         <MudNavLink Href="employeeLeaveBalance">Leave Allocation Master</MudNavLink>
                                         <MudNavLink Href="shiftAllocation">Shift Allocation Master</MudNavLink>
-                                       
+
                                     </MudNavGroup>
                                     <MudNavGroup Title="Settings Master" Icon="@Icons.Material.Filled.ManageAccounts" Expanded="false">
                                         <MudNavLink Href="screenManagement">Screen Manage Master</MudNavLink>
@@ -301,9 +301,9 @@
                                         <MudNavLink Href="productionCompReturnList">Goods Received Note</MudNavLink>
                                         <MudNavLink Href="productionCompSCNList">Store Credit Note</MudNavLink>
                                     </MudNavGroup>
-                                   
-                                       <MudNavLink Href="productionLogList">Daily Production Log</MudNavLink> 
-                                    
+
+                                    <MudNavLink Href="productionLogList">Daily Production Log</MudNavLink>
+
                                 </MudNavGroup>
 
                                 <MudNavGroup Title="Planning" Icon="@Icons.Material.Filled.EventNote" Expanded="false">
@@ -319,7 +319,7 @@
                                 <div class="vs-section-label">Warehouse &amp; QC</div>
 
                                 <MudNavGroup Title="Inventory / Stock" Icon="@Icons.Material.Filled.Warehouse" Expanded="false">
-                                     <MudNavLink Href="stockIssReqList">Stock Issue-Request</MudNavLink>
+                                    <MudNavLink Href="stockIssReqList">Stock Issue-Request</MudNavLink>
                                     <MudNavLink Href="stockPosition">Stock Position (Internal)</MudNavLink>
                                     <MudNavLink Href="stockPositionInternalExternal">Stock Position with WIP</MudNavLink>
                                     <MudNavLink Href="scnGenList">Stock Transfer Note</MudNavLink>
@@ -328,7 +328,7 @@
                                     <MudNavLink Href="tcReturnList">Tool Crib Return Note</MudNavLink>
                                     <MudNavLink Href="storeIntertransList">Inter Store Transfer</MudNavLink>
                                     <MudNavLink Href="bomPRScn">BOM to Indent / STN</MudNavLink>
-                                   
+
                                 </MudNavGroup>
 
                                 <MudNavGroup Title="Inspection / QC" Icon="@Icons.Material.Filled.FactCheck" Expanded="false">
@@ -353,7 +353,7 @@
                                     <MudNavLink Href="attendanceList">Attendance</MudNavLink>
                                     <MudNavLink Href="salaryList">Salary</MudNavLink>
                                     <MudNavLink Href="staffLoanList">StaffLoan</MudNavLink>
-                                   
+
                                 </MudNavGroup>
 
                                 <MudNavGroup Title="Cash Flow / Accounts" Icon="@Icons.Material.Filled.AccountBalanceWallet" Expanded="false">
@@ -381,8 +381,8 @@
                                         <MudNavLink Href="Profit_LossAccounts">Profit_LossAccounts</MudNavLink>
                                         <MudNavLink Href="taxDetailsList">Tax Details</MudNavLink>
                                         <MudNavLink Href="tdsSummaryReport">TDS Summary</MudNavLink>
-                                         <MudNavLink Href="hsnCodeSummaryReport">HSN Code Summary</MudNavLink>
-                                         <MudNavLink Href="creditdebitSummaryReport">CreditDebit Summary Report</MudNavLink>
+                                        <MudNavLink Href="hsnCodeSummaryReport">HSN Code Summary</MudNavLink>
+                                        <MudNavLink Href="creditdebitSummaryReport">CreditDebit Summary Report</MudNavLink>
                                         <MudNavLink Href="summarygraphs">Summary & Graphs</MudNavLink>
                                         <MudNavLink Href="GSTITC">GSTITC_04</MudNavLink>
                                     </MudNavGroup>
@@ -407,6 +407,7 @@
                                     <MudNavGroup Title="Rating" Icon="@Icons.Material.Filled.Star" Expanded="false">
                                         <MudNavLink Href="Ratings">Ratings</MudNavLink>
                                         <MudNavLink Href="prpoRating">PR PO Rating</MudNavLink>
+                                        <MudNavLink Href="VendorPerformance">VendorPerformance</MudNavLink>
                                     </MudNavGroup>
 
                                     <MudNavGroup Title="Pending Report" Icon="@Icons.Material.Filled.PendingActions" Expanded="false">
@@ -415,6 +416,7 @@
                                         <MudNavLink Href="PendingStatements">Pending Statements</MudNavLink>
                                         <MudNavLink Href="labourpending">Labour Pending Summary</MudNavLink>
                                         <MudNavLink Href="ProductionPending">Production Pending Summary</MudNavLink>
+                                        <MudNavLink Href="Material_stockLeft">Material_stockLeft</MudNavLink>
                                     </MudNavGroup>
 
                                     <MudNavGroup Title="History" Icon="@Icons.Material.Filled.ManageHistory" Expanded="false">
@@ -427,6 +429,9 @@
 
                                 <MudNavLink Href="instantSearch" Icon="@Icons.Material.Filled.ManageSearch">
                                     Instant Search
+                                </MudNavLink>
+                                <MudNavLink Href="qmsdocuments" Icon="@Icons.Material.Filled.Verified">
+                                    QMS/ISO
                                 </MudNavLink>
 
                             </Authorized>
@@ -561,7 +566,7 @@
             new("Attendance",                     "attendanceList"),
             new("Salary",                         "salaryList"),
             new("Staff Loan",                     "staffLoanList"),
-           
+
 
 
             // Settings
@@ -636,7 +641,7 @@
             new("Material Requirement Analysis",  "materialReqAnalysis"),
             new("Assembly Requirement Analysis",  "assemblyReqAnalysis"),
             new("Estimation",                        "estimationList"),
-            
+
         }),
 
         // ═══════════════════════════════════════
@@ -655,8 +660,8 @@
             new("Component Store Credit Note",    "productionCompSCNList"),
 
             new("Daily Production Log",           "productionLogList"),
-            
-            
+
+
         }),
 
         // ═══════════════════════════════════════
@@ -742,7 +747,7 @@
             new("CreditDebit Summary Report",     "creditdebitSummaryReport"),
             new("Summary & Graphs",               "summarygraphs"),
             new("GSTITC_04",                      "GSTITC"),
-             
+
 
             // Track Reports
             new("Sales Track",                    "SalesTrack"),
@@ -752,7 +757,7 @@
             new("Purchas Sales Track",           "Purchase-Sales_Track"),
             new("Joborder Track",           "joborderAnalysis"),
 
-           
+
 
             // Analysis
             new("Stock Ledger",                   "StockLedger"),
@@ -763,14 +768,20 @@
             //Rating
             new("Rating",                             "Ratings"),
             new("PR PO Rating",                      "prpoRating"),
+            new("Vendor Performance",               "VendorPerformance"),
 
-          
+
+            
+
             // Pending
             new("PO Pending List",                "SalesPoPending"),
             new("Bills Pending List",             "Pending_Bills"),
             new("Pending Statements",             "PendingStatements"),
             new("Labour Pending Summary",             "labourpending"),
             new("Production Pending Summary",      "ProductionPending"),
+
+            new("Material Stock Left",      "Material_stockLeft"),
+
 
             //History
             new("Day Book",                       "Daybook"),

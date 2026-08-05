@@ -1832,7 +1832,7 @@ else
                             <SmartBackButton Url="@($"/mfgInvList?currentPage={currentPage}")" />
                         </div>
 
-                        @if (CanCreate || CanEdit && InvId > 0)
+                        @if ((CanCreate || CanEdit) && InvId > 0)
                         {
                             <div class="col-12 col-md-3">
                                 <button type="button" class="btn btn-info w-100 h-100" @onclick="GenerateAndOpenPdf">
@@ -4342,7 +4342,7 @@ else
     {
         try
         {
-             await _einvoiceService.GetRequiredDetailsFromDb(MfgInvVMs.InvNo, "Sales", false);
+             await _einvoiceService.GetRequiredDetailsFromDb(MfgInvVMs.InvId, "Sales", false);
              await _js.ToastrSuccess("E-Invoice generated successfully.");
         }
         catch (InvalidOperationException ex)
@@ -4369,7 +4369,7 @@ else
     {
         try
         {
-            await _einvoiceService.GetRequiredDetailsFromDb(MfgInvVMs.InvNo, "Sales", true);
+            await _einvoiceService.GetRequiredDetailsFromDb(MfgInvVMs.InvId, "Sales", true);
 
              string filePath= await mfgInvService.GetBasicDirectory();
 

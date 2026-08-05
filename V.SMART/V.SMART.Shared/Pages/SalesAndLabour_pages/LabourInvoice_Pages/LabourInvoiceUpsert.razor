@@ -1516,7 +1516,7 @@ else
                         <div class="col-4 col-md-3 mt-3">
                             <SmartBackButton Url="@($"/LabourInvoiceList?currentPage={currentPage}")" />
                         </div>
-                        @if (CanCreate || CanEdit && LabInvId > 0)
+                        @if ((CanCreate || CanEdit) && LabInvId > 0)
                         {
                             <div class="col-12 col-md-3">
                                 <button type="button" class="btn btn-info w-100 h-100" @onclick="GenerateAndOpenPdf">
@@ -3516,7 +3516,7 @@ else
     {
         try
         {
-             await _einvoiceService.GetRequiredDetailsFromDb(LabourInvoiceVM.LabInvNo, "Labour", false);
+             await _einvoiceService.GetRequiredDetailsFromDb(LabourInvoiceVM.LabInvId, "Labour", false);
              await _js.ToastrSuccess("E-Invoice generated successfully.");
         }
         catch (InvalidOperationException ex)

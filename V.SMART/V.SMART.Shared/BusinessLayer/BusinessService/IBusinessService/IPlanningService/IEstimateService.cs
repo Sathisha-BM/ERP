@@ -9,6 +9,7 @@ using V.SMART.Shared.ViewModels.MasterViewModel.AccountsViewModel;
 using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
 using V.SMART.Shared.ViewModels.PlanningViewModel.EstimationViewModel;
 using V.SMART.Shared.Data.Master.Inventory;
+using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.SalesEnquiryVM;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPlanningService
 {
@@ -21,7 +22,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPlannin
         Task<IEnumerable<CustomerVM>> SearchCustomersAsync(string searchText);
         Task<ItemVM?> GetItemByItemIdAsync(int? itemId);
         Task<List<EstimateSubVM>> GetItemProcessList(int itemId, int estimateId);//ItemProcess
-    
+        ///Task<List<Process>> GetItemProcessList(int itemId, int estimateId);//ItemProcess
         Task<List<Process>> GetAllProcessAsync();
         Task<List<ItemVM>> GetAllActiveItemsAsync();//All Items
         Task<IEnumerable<ItemVM>> SearchItemsAsync(string searchText); //3 Letters Item Search
@@ -33,17 +34,28 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPlannin
         Task<bool> DeleteEstimationByEstimateIdAsync(int EstiamateId);
         Task<List<CostCenterVM>> GetCostCenterDetailsByCustId(int custId, HashSet<int> usedCostCenterIds);
 
-        Task<List<Dictionary<string, object>>> GetEnquiryDetailsByCustId(int custId);//bool mfgOrLab
+        Task<List<Dictionary<string, object>>> GetEnquiryDetailsByCustId(int? custId);//bool mfgOrLab
 
         Task<List<ItemVM>> GetItemByEnquirySubId(int EnquiryId);
         Task<int> GetEnqSubId(int enquiryId, int itemId);
 
         Task<string?> GetEnquiryNo(int enquirySubId);
 
+        //Task<ItemDetails?> GetItemDetails(int itemId); //ItemDetails
         Task<List<EstimateVM>> GetItemDetails(int itemId); //ItemDetails
 
         Task<decimal> ProcessRate(int SelectedProcessId);
         Task<bool> IsProcessFlowExists(int itemId);
+        //Shankar
+        Task<(List<EstimateVM> EstimateVM, int TotalCount)> GetEnquiryItemsPendingAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters);
+        //Task<(List<EnquirySalesVM> enquirySalesVMs, int TotalCount)> GetEnquiryItemsPendingAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters);
+
+        //Sathish
+        Task<Item> GetItem(int itemid);
+
+        Task<EstimateVM?> GetEstimationByItemIdAsync(int itemid);
+
+        Task<bool> IsEstimateUsedAsync(int estimateId);
 
     }
 }

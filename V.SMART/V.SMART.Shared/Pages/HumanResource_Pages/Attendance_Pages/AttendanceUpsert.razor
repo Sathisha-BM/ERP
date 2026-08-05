@@ -1684,7 +1684,7 @@ else
         }
 
         // A or L status
-        if (mappedStatus == "A" || mappedStatus == "L")
+        if (mappedStatus == "A" || mappedStatus == "L" || mappedStatus == "W")
         {
             emp.InTime[day] = "";
             emp.OutTime[day] = "";
@@ -1693,7 +1693,7 @@ else
             if (!_aOrLWarningShown)
             {
                 _aOrLWarningShown = true;
-                await _js.ToastrWarning("In Time and Out Time are not allowed for A or L.");
+                await _js.ToastrWarning("In Time and Out Time are not allowed for A or L or W.");
             }
 
             StateHasChanged();
@@ -2180,26 +2180,67 @@ else
                 if (employeeRow < 0 || employeeRow >= table.Rows.Count)
                     continue;
 
+                // string employeeCode = GetCell(table.Rows[employeeRow], employeeCol)?.Trim() ?? "";
+
+                // Match match = Regex.Match(employeeCode, @"\d+");
+                // employeeCode = match.Success ? match.Value : "";
+
+                // // ============================
+                // // Employee Code
+                // // ============================
+                // if (string.IsNullOrWhiteSpace(employeeCode))
+                //     continue;
+
+                // // ============================
+                // // Find Staff
+                // // ============================
+
+                // var staff = await _unitOfWork.Staffs.GetQueryable()
+                //     .FirstOrDefaultAsync(x =>
+                //         x.StaffRefId == employeeCode ||
+                //         x.StaffID.ToString() == employeeCode);
+
+                // if (staff == null)
+                // {
+                //     await _js.ToastrWarning($"Staff not found : {employeeCode}");
+                //     continue;
+                // }
+                // Employee code from Excel
                 string employeeCode = GetCell(table.Rows[employeeRow], employeeCol)?.Trim() ?? "";
 
-                Match match = Regex.Match(employeeCode, @"\d+");
-                employeeCode = match.Success ? match.Value : "";
-
-                // ============================
-                // Employee Code
-                // ============================
                 if (string.IsNullOrWhiteSpace(employeeCode))
                     continue;
-
-                // ============================
-                // Find Staff
-                // ============================
+             
+                if (employeeCode.Contains("-"))
+                {
+                    employeeCode = employeeCode.Split('-')[0].Trim();
+                }
 
                 var staff = await _unitOfWork.Staffs.GetQueryable()
-                    .FirstOrDefaultAsync(x =>
-                        x.StaffRefId == employeeCode ||
-                        x.StaffID.ToString() == employeeCode);
+                    .FirstOrDefaultAsync(x => x.StaffRefId == employeeCode);
 
+                // If StaffRefId not found, try StaffID
+                if (staff == null && int.TryParse(employeeCode, out int staffId))
+                {
+                    staff = await _unitOfWork.Staffs.GetQueryable()
+                        .FirstOrDefaultAsync(x => x.StaffID == staffId);
+                }
+
+                // Finally, if still not found, try extracting numeric part
+                if (staff == null)
+                {
+                    Match match = Regex.Match(employeeCode, @"\d+");
+
+                    if (match.Success)
+                    {
+                        string numericCode = match.Value;
+
+                        staff = await _unitOfWork.Staffs.GetQueryable()
+                            .FirstOrDefaultAsync(x => x.StaffID.ToString() == numericCode);
+                    }
+                }
+
+                // Only here check if staff is still null
                 if (staff == null)
                 {
                     await _js.ToastrWarning($"Staff not found : {employeeCode}");

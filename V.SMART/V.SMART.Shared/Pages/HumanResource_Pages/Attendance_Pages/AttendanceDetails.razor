@@ -192,13 +192,48 @@ else
 
 
         <!-- Actions -->
-        <div class="d-flex gap-2 justify-content-end">
+        <div class="d-flex gap-2 justify-content-end mt-2">
             <a href="/attendanceList" class="btn btn-outline-secondary">
                 <i class="bi bi-arrow-left-circle"></i> Back To List
             </a>
             <a href="@($"/attendance/update/{Id}")" class="btn btn-outline-primary">
                 <i class="bi bi-pencil-square"></i> Modify
             </a>
+            <div class="d-flex align-items-center gap-3">
+
+                <!-- Empty Sheet Checkbox -->
+                <div class="form-check mb-0 d-flex align-items-center">
+                    <input class="form-check-input me-2"
+                           type="checkbox"
+                           @bind="isChecked"
+                           id="chkValidate" />
+                    <label class="form-check-label mb-0" for="chkValidate">
+                        Empty Sheet
+                    </label>
+                </div>
+
+                <!-- Week Dropdown -->
+                <div class="input-group input-group-sm" style="width:170px;">
+                    <span class="input-group-text bg-primary text-white">
+                        <i class="bi bi-calendar-week"></i>
+                    </span>
+
+                    <select class="form-select fw-semibold" @bind="weekno">
+                        <option value="0">Select Week</option>
+                        <option value="1">Week 1</option>
+                        <option value="2">Week 2</option>
+                        <option value="3">Week 3</option>
+                        <option value="4">Week 4</option>
+                        <option value="5">Week 5</option>
+                    </select>
+                </div>
+
+                <!-- Print Button -->
+                <button class="btn btn-success" @onclick="GenerateAndOpenPdf">
+                    <i class="bi bi-printer"></i> Print
+                </button>
+
+            </div>
         </div>
     </div>
 
@@ -217,6 +252,9 @@ else
     string? pdfBase64;
     private Companydetails company { get; set; } = new Companydetails();
 
+    private int weekno { get; set; }
+
+    private bool isChecked;
 
     protected override async Task OnInitializedAsync()
     {
@@ -277,6 +315,14 @@ else
         try
         {
             isProcessing = true;
+
+            //Sathish
+            if (weekno > 0)
+            {
+                await GenerateAttendancePdf();
+                return;
+            }
+
             pdfBase64 = null;
             // string Reportname = await _attendanceService.GetReportNameBySceenNameAsync(ScreenName);
             var pdfBytes = await reportService.Generate_Report(Id, "Attendance.frx", "Id", AttendanceVMs.AttendanceCancel, "Attendance", "Sp_AttendanceReport");
@@ -290,6 +336,49 @@ else
         {
             await LoggingService.LogDeveloperError(ex, "Error in GenerateAndOpenPdf Attendance");
             await _JS.ToastrError("An unexpected error occurred while generating the PDF in Attendance.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task GenerateAttendancePdf()
+    {
+        try
+        {
+            isProcessing = true;
+
+            if (weekno <= 0)
+            {
+                await _JS.ToastrWarning("Please select a week.");
+                return;
+            }
+
+            pdfBase64 = null;
+            if (isChecked)
+            {
+                var pdfBytes = await reportService.Generate_Attendance_Report(AttendanceVMs.Year, AttendanceVMs.MonthId, weekno, "WeeklyEmptyAttendance.frx", "Sp_Print_Attendence");
+                if (pdfBytes != null && pdfBytes.Length > 0)
+                {
+                    pdfBase64 = Convert.ToBase64String(pdfBytes);
+                    await _JS.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
+                }
+            }
+            else
+            {
+                var pdfBytes = await reportService.Generate_Attendance_Report(AttendanceVMs.Year, AttendanceVMs.MonthId, weekno, "WeeklyAttendance.frx", "Sp_Print_Attendence");
+                if (pdfBytes != null && pdfBytes.Length > 0)
+                {
+                    pdfBase64 = Convert.ToBase64String(pdfBytes);
+                    await _JS.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
+                }
+            }
+
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error in GenerateAttendancePdf");
         }
         finally
         {

@@ -56,6 +56,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InventoryService.StockAdd
         // 🔹 Sores
         public async Task<IEnumerable<Store>> GetAllActiveStoresAsync()
             => await _commonService.GetAllActiveStoresAsync();
+        public async Task<IEnumerable<Store>> GetAllActiveStoreForStoreMapAsync()
+            => await _commonService.GetAllActiveStoreForStoreMapAsync();
+
+
 
         //Attachments
         public async Task<ItemVM?> GetItemByItemIdAsync(int? itemId)

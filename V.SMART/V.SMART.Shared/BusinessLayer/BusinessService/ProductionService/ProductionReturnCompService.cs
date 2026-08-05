@@ -5514,5 +5514,50 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
             }
         }
 
+        public async Task<CustomerVM> GetCustomersByBatchNo(string Batchno)
+        {
+            try
+            {
+                var customer = await _unitOfWork.LabourGRNs
+                    .GetQueryable()
+                    .Where(x => x.BatchNo == Batchno)
+                    .Select(x => x.Customer)
+                    .FirstOrDefaultAsync();
+                return _mapper.Map<CustomerVM>(customer);
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error Occured in GetCustomersByBatchNo for Batchno: {Batchno}");
+                return null;
+
+            }
+        }
+
+        public async Task<string> GetIssueNo(string batchNo)
+        {
+            try
+            {
+                var issueNo = await (from grn in _unitOfWork.LabourGRNs.GetQueryable()
+                                     join grnSub in _unitOfWork.LabourGRNSubs.GetQueryable()
+                                         on grn.GRNId equals grnSub.GRNId
+                                     join issueSub in _unitOfWork.ProductionIssueCompSubs.GetQueryable()
+                                         on grnSub.GRNSubId equals issueSub.RefGRNSubId
+                                     join issue in _unitOfWork.ProductionIssueComps.GetQueryable()
+                                         on issueSub.IssueId equals issue.IssueId
+                                     where grn.BatchNo == batchNo
+                                     select issue.IssueNo + issue.Suffix
+                          ).FirstOrDefaultAsync();
+
+                return issueNo ?? string.Empty;
+            }
+            catch (Exception ex)
+            {
+
+                await _logs.LogDeveloperError(ex, $"Error Occured in GetIssueNo for Batchno: {batchNo}");
+                throw new InvalidOperationException("Failed to retrieve issue number. Please try again.");
+
+            }
+        }
+
     }
 }

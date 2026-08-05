@@ -86,6 +86,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
         public Task<int> GetCorrespondenceAttachmentsCountAsync(int refId, string refType)
            => _commonService.GetCorrespondenceAttachmentsCountAsync(refId, refType);
 
+        public async Task<bool> IsRouteCardSubProcessEnableAsync()
+           => await _commonService.GetScreenPermissionsAsync("Route Card", "Route Card Sub Process Enable");
+
         public async Task<bool> DeleteItemProductAssign(ItemProductAssign assign)
         {
             try
@@ -1409,6 +1412,27 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
                 return Array.Empty<byte>();
             }
         }
+
+        public async Task<bool> GetDrawingStatus(int? itemId)
+        {
+            try
+            {
+                var drawingExists = await _unitOfWork.Correspondances
+                    .GetQueryable()
+                    .AnyAsync(s =>
+                        s.DocumentType == "Drawing" &&
+                        s.ReferenceId == itemId &&
+                        s.ReferenceType == "Item");
+
+                return drawingExists;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "GetDrawingStatus");
+                return false;
+            }
+        }
+
 
     }
 }

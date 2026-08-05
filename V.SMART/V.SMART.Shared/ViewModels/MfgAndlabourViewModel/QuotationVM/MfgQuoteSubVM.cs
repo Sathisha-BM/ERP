@@ -80,6 +80,11 @@ namespace V.SMART.Shared.ViewModels.MfgAndlabourViewModel.QuotationVM
         public bool IsEditable { get; set; } = false;
         public bool CanEditItem => (Qty ?? 0) == (BalQty ?? 0) && (RefEnqSubId ?? 0) == 0 && !ItemCancel;
 
+        public string EstimateNo { get; set; }
+        public DateTime EstimateDate { get; set; } = DateTime.Now;
+        public int? EstiamateId { get; set; }
+
+        public decimal? EstimateValue { get; set; }
 
         // ===== Computed properties =====
         public decimal LineGross => (Qty ?? 0m) * (UnitPrice ?? 0m);

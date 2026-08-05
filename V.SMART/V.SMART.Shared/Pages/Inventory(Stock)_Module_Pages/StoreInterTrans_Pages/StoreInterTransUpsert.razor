@@ -25,6 +25,17 @@
          Title=@ModalTitle>
 </BsModal>
 
+<DetailsModal Title="@("RC Stock Details")"
+              Columns="@(PoColumns)"
+              ColumnFields="@(PoFields)"
+              HiddenColumns="@(PoHiddenColumns)"
+              Data="@(PoData)"
+              IsVisible="@IsPoModalVisible"
+              IsVisibleChanged="@((val) => IsPoModalVisible = val)"
+              OnSelectedItems="@(OnRCStockSelectedAsync)">
+</DetailsModal>
+
+
 <!-- Shared Modal -->
 <MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="1200px" OnClose="CloseModal">
 
@@ -120,6 +131,19 @@ else
                                             <InputDate class="form-control form-control-sm rounded-3"
                                                        @bind-Value="@StoreInterTransVMs.ISTDate" />
                                             <ValidationMessage For="@(() => StoreInterTransVMs.ISTDate)" />
+                                        </div>
+                                    </div>
+
+                                    <div class="mb-2 row">
+                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                            <small>RC Stock Details</small>
+                                        </label>
+                                        <div class="col-12 col-sm-9 position-relative">
+                                            <button type="button"
+                                                    class="btn btn-sm btn-primary w-100 d-flex align-items-center justify-content-center"
+                                                    @onclick="ShowRCStockDetails">
+                                                <i class="bi bi-list-ul me-1"></i> RC Stock Details
+                                            </button>
                                         </div>
                                     </div>
 
@@ -369,7 +393,7 @@ else
                                 <SmartBackButton Url="/storeIntertransList" />
                             </div>
 
-                            @if (CanCreate || CanEdit && ISTId > 0)
+                            @if ((CanCreate || CanEdit) && ISTId > 0)
                             {
                                 <div class="col-12 col-md-3">
                                     <button type="button" class="btn btn-info w-100 h-100" @onclick="GenerateAndOpenPdf">
@@ -444,6 +468,34 @@ else
     private string MasterModalTitle = "";
 
     private int DecimalPlaces { get; set; } = 2;
+
+    private bool IsPoModalVisible = false;
+    private List<Dictionary<string, object>>? PoData;
+
+    // 🔹 Visible Column Titles
+    private List<string> PoColumns = new()
+    {
+         "ItemId",
+        "Item Code", "Item Name", "UOM", "HSN Code",
+        "Qty", "Bal Qty", "Unit Price","Stock Qty","CostCenterId",
+        "Project No", "Remark","Customer"
+    };
+
+    // 🔹 Field Names (backend binding)
+    private List<string> PoFields = new()
+    {
+        "ItemId",
+        "ItemCode", "ItemName", "UOM", "HSNCode",
+        "Qty", "BalQty", "UnitPrice","StockQty","CostCenterId",
+        "ProjectNo", "Remark","Customer"
+    };
+
+    // 🔹 Hidden Columns (IDs and internal refs)
+    private List<string> PoHiddenColumns = new()
+    {
+       "ItemId", "CostCenterId"
+    };
+
 
     #endregion
 
@@ -1217,12 +1269,14 @@ else
                 bool isValid = await ValidateISTLineAsync(line);
                 if (!isValid) return;
 
-
-                exist = await _storeInterTransService.IsRouteCardStockExistsAsync(line.ItemId.GetValueOrDefault());
-                if (exist)
+                if (line.RcSubIds == null && line.RcSubIds == "")
                 {
-                    await _js.ToastrError($"This item {line.ItemCode} is already linked to a Route Card. Manual issue is not allowed.");
-                    return;
+                    exist = await _storeInterTransService.IsRouteCardStockExistsAsync(line.ItemId.GetValueOrDefault());
+                    if (exist)
+                    {
+                        await _js.ToastrError($"This item {line.ItemCode} is already linked to a Route Card. Manual issue is not allowed.");
+                        return;
+                    }
                 }
 
             }
@@ -1350,6 +1404,123 @@ else
         {
             await _logs.LogDeveloperError(ex, "Error in GenerateAndOpenPdf Store Inter Transfer");
             await _js.ToastrError("An unexpected error occurred while generating the PDF in Store Inter Transfer.");
+        }
+    }
+
+    private async Task ShowRCStockDetails()
+    {
+
+        try
+        {
+            isProcessing = true;
+            if (StoreInterTransVMs.StoreIdFrom > 0)
+            {
+                PoData = await _storeInterTransService.GetPoDetailsByStoreId(StoreInterTransVMs.StoreIdFrom.Value);
+            }
+            else
+            {
+                await _js.ToastrError("Select the Issue Store First");
+            }
+            IsPoModalVisible = true;
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(ex, "Show RCStockDetails failed.");
+            await _js.ToastrError("Error fetching Show RCStockDetails details.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+
+    }
+
+    private async Task OnRCStockSelectedAsync(List<Dictionary<string, object>> selectedItems)
+    {
+        if (StoreInterTransVMs.StoreInterTransSubVMs == null)
+            StoreInterTransVMs.StoreInterTransSubVMs = new List<StoreInterTransSubVM>();
+
+        int StorefromId = StoreInterTransVMs.StoreIdFrom.Value;
+
+        try
+        {
+            var itemIds = selectedItems
+                .Where(i => i.ContainsKey("ItemId") && i["ItemId"] != null)
+                .Select(i => Convert.ToInt32(i["ItemId"]))
+                .ToList();
+
+
+            foreach (var item in selectedItems)
+            {
+                int itemId = item.ContainsKey("ItemId") && item["ItemId"] != null
+                    ? Convert.ToInt32(item["ItemId"])
+                    : 0;
+
+                int? poSubId = item.ContainsKey("PoSubId") && item["PoSubId"] != null
+                    ? Convert.ToInt32(item["PoSubId"])
+                    : (int?)null;
+
+                string? RcSubIds = item.ContainsKey("RcSubId") ? item["RcSubId"]?.ToString() : "";
+
+                if (StoreInterTransVMs.StoreInterTransSubVMs.Any(x => x.ItemId == itemId && x.RcSubIds == RcSubIds))
+                    continue;
+
+                var subVm = new StoreInterTransSubVM
+                {
+                    ItemId = itemId,
+                    ItemCode = item.TryGetValue("ItemCode", out var itemCode) ? itemCode?.ToString() : string.Empty,
+                    ItemName = item.TryGetValue("ItemName", out var itemName) ? itemName?.ToString() : string.Empty,
+                    UOM = item.TryGetValue("UOM", out var uom) ? uom?.ToString() : string.Empty,
+
+
+                    Qty = item.TryGetValue("Qty", out var qtyVal) && decimal.TryParse(qtyVal?.ToString(), out var parsedQty)
+                        ? parsedQty
+                        : 0m,
+
+                    BalQty = item.TryGetValue("BalQty", out var balQtyVal) && decimal.TryParse(balQtyVal?.ToString(), out var parsedBalQty)
+                        ? parsedBalQty
+                        : 0m,
+
+
+
+                    UnitPrice = item.TryGetValue("UnitPrice", out var unitPrice) && decimal.TryParse(unitPrice?.ToString(), out var parsedPrice)
+                        ? parsedPrice
+                        : 0m,
+
+
+                    StockQty = item.TryGetValue("StockQty", out var StockQty) && decimal.TryParse(StockQty?.ToString(), out var parsedStockQty)
+                        ? parsedStockQty
+                        : 0m,
+
+
+
+                    CostId = item.TryGetValue("CostCenterId", out var costId) && int.TryParse(costId?.ToString(), out var parsedCostId) && parsedCostId != 0
+                        ? parsedCostId
+                        : (int?)null,
+
+                    ProjectNo = item.TryGetValue("ProjectNo", out var projectNo) ? projectNo?.ToString() : string.Empty,
+
+                    RcSubIds = item.ContainsKey("RcSubId") ? item["RcSubId"]?.ToString() : "",
+
+
+                    IsEditable = false
+                };
+
+
+                StoreInterTransVMs.StoreInterTransSubVMs.Add(subVm);
+            }
+
+            int slNo = 1;
+            foreach (var row in StoreInterTransVMs.StoreInterTransSubVMs)
+            {
+                row.SlNo = slNo++;
+            }
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(ex, "OnPoSelectedAsync failed.");
+            await _js.ToastrError("Error processing selected PoSelected items.");
         }
     }
 

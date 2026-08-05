@@ -46,7 +46,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
            
         }
 
-        public async Task GetRequiredDetailsFromDb(string DcNo, string DcType, bool isPreView)
+        public async Task GetRequiredDetailsFromDb(string DcIds, string DcType, bool isPreView)
         {
             try
             {
@@ -61,7 +61,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
 
                 if (Enum.TryParse(DcType, out EwayType type))
                 {
-                    await GenerateEwayBillNo(DcNo, type, auth.UserName, auth.Password);
+                    await GenerateEwayBillNo(DcIds, type, auth.UserName, auth.Password);
                 }
                 else
                 {
@@ -195,25 +195,29 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
             }
         }
 
-        private async Task GenerateEwayBillNo(string DcNo, Enum ewayType, string username, string password)
+        private async Task GenerateEwayBillNo(string DcIds, Enum ewayType, string username, string password)
         {
             try
             {
-                DataSet dinvoiceDet = await UpdateDcDetails(DcNo, ewayType);
+                DataSet dinvoiceDet = await UpdateDcDetails(DcIds, ewayType);
 
                 if (await IsValid(dinvoiceDet))
                 {
 
-                    IAPIService eWayPIService = APIFactory.GetAPIService("EWay", await GetEwayJsonData(dinvoiceDet, ewayType, DcNo));
+                    IAPIService eWayPIService = APIFactory.GetAPIService("EWay", await GetEwayJsonData(dinvoiceDet, ewayType, DcIds));
                     var ewayResponse = await eWayPIService.GetResponseByJsonData(new AuthenticationDetails(await GetUserNameandPassword(username, password), await GetGstIn(dinvoiceDet))).ConfigureAwait(true);
 
-                    var docList = DcNo.Split(',').Select(s => s.Trim()).ToList();
+                    //var docList = DcIds.Split(',').Select(s => s.Trim()).ToList();
+                    var docList = DcIds
+                         .Split(',', StringSplitOptions.RemoveEmptyEntries)
+                         .Select(int.Parse)
+                         .ToList();
 
 
                     switch (ewayType)
                     {
                         case EwayType.MfgDc:
-                            var Mfgrecords = await _unitOfWork.MfgDcs.GetQueryable().Where(x => docList.Contains(x.DcNo + x.Suffix)).ToArrayAsync();
+                            var Mfgrecords = await _unitOfWork.MfgDcs.GetQueryable().Where(x => docList.Contains(x.DcId)).ToArrayAsync();
                             foreach (var item in Mfgrecords)
                             {
                                 item.EwayBillNo = ewayResponse.ewayBillNo;
@@ -224,7 +228,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                             //_js.ToastrSuccess("E-Way Bill Successfully Updated, BHARGAVI SOFT-TECH PVT LTD");
                             break;
                         case EwayType.MfgInv:
-                            var MfgInvrecords = await _unitOfWork.MfgInvs.GetQueryable().Where(x => docList.Contains(x.InvNo+x.Suffix)).ToArrayAsync();
+                            var MfgInvrecords = await _unitOfWork.MfgInvs.GetQueryable().Where(x => docList.Contains(x.InvId)).ToArrayAsync();
                             foreach (var item in MfgInvrecords)
                             {
                                 item.EWayNo = ewayResponse.ewayBillNo;
@@ -236,7 +240,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
 
 
                         case EwayType.LabourDc:
-                            var Labrecords = await _unitOfWork.LabourDcOutgoings.GetQueryable().Where(x => docList.Contains(x.DcNo + x.Suffix)).ToArrayAsync();
+                            var Labrecords = await _unitOfWork.LabourDcOutgoings.GetQueryable().Where(x => docList.Contains(x.DcId)).ToArrayAsync();
                             foreach (var item in Labrecords)
                             {
                                 item.EwayNo = ewayResponse.ewayBillNo;
@@ -248,7 +252,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                             break;
                         
                         case EwayType.SubConDc:
-                            var Subrecords = await _unitOfWork.SubConDCOuts.GetQueryable().Where(x => docList.Contains(x.DcNo + x.Suffix)).ToArrayAsync();
+                            var Subrecords = await _unitOfWork.SubConDCOuts.GetQueryable().Where(x => docList.Contains(x.DcId)).ToArrayAsync();
                             foreach (var item in Subrecords)
                             {
                                 item.EwayBillNumber = ewayResponse.ewayBillNo;
@@ -273,7 +277,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
             }
         }
 
-        private async Task<DataSet> UpdateDcDetails(string DcNo, Enum DcType)
+        private async Task<DataSet> UpdateDcDetails(string DcIds, Enum DcType)
         {
             try
             {
@@ -303,26 +307,26 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                 {
                     case EwayType.MfgDc:
 
-                        var mfgResult = await GetMfgDcByDcNos(DcNo);
+                        var mfgResult = await GetMfgDcByDcNos(DcIds);
                         var mfgdt = EWayDatabaseService.ToDataTable<EWayDocument>((IEnumerable<EWayDocument>)mfgResult);
                         dinvoiceDet.Tables.Add(mfgdt);
                         break;
                     case EwayType.MfgInv:
 
-                        var mfgInvResult = await GetMfgInvoiceByInvNos(DcNo);
+                        var mfgInvResult = await GetMfgInvoiceByInvNos(DcIds);
                         var mfginvdt = EWayDatabaseService.ToDataTable<EWayDocument>((IEnumerable<EWayDocument>)mfgInvResult);
                         dinvoiceDet.Tables.Add(mfginvdt);
                         break;
 
                     case EwayType.LabourDc:
-                        var labResult = await GetLabDcByDcNos(DcNo);
+                        var labResult = await GetLabDcByDcNos(DcIds);
                         var labdt = EWayDatabaseService.ToDataTable<EWayDocument>((IEnumerable<EWayDocument>)labResult);
                         dinvoiceDet.Tables.Add(labdt);
                         break;
                    
                     case EwayType.SubConDc:
                         
-                         var subconResult = await GetSubConDcByDcNos(DcNo);
+                         var subconResult = await GetSubConDcByDcNos(DcIds);
                         var subcondt = EWayDatabaseService.ToDataTable<EWayDocument>((IEnumerable<EWayDocument>)subconResult);
                         dinvoiceDet.Tables.Add(subcondt);
                         break;
@@ -367,7 +371,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
             return dt;
         }
 
-        private  async Task<string> GetEwayJsonData(DataSet dInvoiceDet, Enum EwayType, string Invnos)
+        private  async Task<string> GetEwayJsonData(DataSet dInvoiceDet, Enum EwayType, string DcIds)
         {
             try
             {
@@ -389,16 +393,16 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                     return 0;
                 });
 
-                var TotInvNos = Invnos.Split(',');
+                var TotInvNos = DcIds.Split(',');
                 if (TotInvNos.Length == 1)
                 {
                     EwayCalculations_For_Single_DocNo(dInvoiceDet, mainTaxCalculation, dr, row, out Igst, out Cgst, out Sgst, out subtot3, out cgstval, out sgstval, out igstval, out totcgstval, out totsgstval, out totigstval, out totalVal, TotInvNos);
-                    await GetEwayDtls(ewayJsonSerializer, dr, row, OtherCharges, subtot3, totcgstval, totsgstval, totigstval, totalVal, Invnos, _unitOfWork);
+                    await GetEwayDtls(ewayJsonSerializer, dr, row, OtherCharges, subtot3, totcgstval, totsgstval, totigstval, totalVal, DcIds, _unitOfWork,  EwayType);
                 }
                 else // for Calculations of Multiple Invoice's Mainly 
                 {
                     EwayCalculations_For_Multi_DocNo(dInvoiceDet, mainTaxCalculation, dr, ref Igst, ref Cgst, ref Sgst, ref OtherCharges, ref overallsubtot3, ref subtot3, ref cgstval, ref sgstval, ref igstval, ref totcgstval, ref totsgstval, ref totigstval, ref overallTotAmt, ref overallCgstAmt, ref overallSgstAmt, ref overallIgstAmt, ref totalVal, TotInvNos);
-                    await GetEwayDtls(ewayJsonSerializer, dr, row, OtherCharges, overallsubtot3, overallCgstAmt, overallSgstAmt, overallIgstAmt, overallTotAmt, Invnos, _unitOfWork);
+                    await GetEwayDtls(ewayJsonSerializer, dr, row, OtherCharges, overallsubtot3, overallCgstAmt, overallSgstAmt, overallIgstAmt, overallTotAmt, DcIds, _unitOfWork, EwayType);
                 }
 
                await GetEwayItemDtls(dInvoiceDet, ewayJsonSerializer, Igst, Cgst, Sgst); // Item Details
@@ -698,7 +702,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
             }
         }
 
-        private  async Task  GetEwayDtls(EwayJsonSerializer ewayJsonSerializer, DataRow dr, DataRow r, decimal OtherCharges, decimal subtot3, decimal cgstval, decimal sgstval, decimal igstval, decimal totalVal, string Invnos, IUnitOfWork unitOfWork)
+        private  async Task  GetEwayDtls(EwayJsonSerializer ewayJsonSerializer, DataRow dr, DataRow r, decimal OtherCharges, decimal subtot3, decimal cgstval, decimal sgstval, decimal igstval, decimal totalVal, string DcIds, IUnitOfWork unitOfWork, Enum DcType)
         {
             try
             {
@@ -754,26 +758,82 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                     "$1/$2/$3"
                 );
 
-                var TotInvNos = Invnos.Split(',');
+                var TotInvNos = DcIds.Split(',');
                 string DocNo1 = "";
+
+                var ids = DcIds
+             .Split(',', StringSplitOptions.RemoveEmptyEntries)
+             .Select(int.Parse)
+             .ToList();
+
+                List<string> docNos = new();
+
+                switch (DcType)
+                {
+                    case EwayType.MfgDc:
+
+                        docNos = await unitOfWork.MfgDcs.GetQueryable()
+                            .Where(x => ids.Contains(x.DcId))
+                            .OrderBy(x => x.DcId)
+                            .Select(x => x.DcNo)
+                            .ToListAsync();
+
+                        break;
+
+                    case EwayType.MfgInv:
+
+                        docNos = await unitOfWork.MfgInvs.GetQueryable()
+                            .Where(x => ids.Contains(x.InvId))
+                            .OrderBy(x => x.InvId)
+                            .Select(x => x.InvNo)
+                            .ToListAsync();
+
+                        break;
+
+                    case EwayType.LabInv:
+
+                        docNos = await unitOfWork.LabInvs.GetQueryable()
+                            .Where(x => ids.Contains(x.LabInvId))
+                            .OrderBy(x => x.LabInvId)
+                            .Select(x => x.LabInvNo)
+                            .ToListAsync();
+
+                        break;
+
+
+
+                    case EwayType.SubConDc:
+
+                        docNos = await unitOfWork.SubConDCOuts.GetQueryable()
+                            .Where(x => ids.Contains(x.DcId))
+                            .OrderBy(x => x.DcId)
+                            .Select(x => x.DcNo)
+                            .ToListAsync();
+
+                        break;
+                }
+
+               
 
 
                 if (TotInvNos.Length == 1)
                 {
-                    DocNo1 = string.Concat(r["Prefix"].ToString().Trim(), Invnos);
+
+
+                    DocNo1 = string.Concat(r["Prefix"].ToString().Trim(), docNos.First());
                 }
                 else
                 {
-                    var firstInvNo = TotInvNos.First().Split('/')[0];
-                    var lastInvNo = TotInvNos.Last().Split('/')[0];
-                    DocNo1 = string.Concat(r["Prefix"].ToString().Trim(), $"{firstInvNo}to{lastInvNo}");
+                    //var firstInvNo = TotInvNos.First().Split('/')[0];
+                    //var lastInvNo = TotInvNos.Last().Split('/')[0];
+                    DocNo1 = string.Concat(r["Prefix"].ToString().Trim(), $"{docNos.First()}to{docNos.Last()}");
                 }
 
                 //Bill For Consignee
                 var Custid = r["Custid"].ToString().ValueConverter<double>();
 
                 var altCustid = await  unitOfWork.MfgDcs.GetQueryable()
-                                 .Where(dc => DocNo1.Contains(dc.DcNo) && dc.Customer.CustId == Custid)
+                                 .Where(dc => ids.Contains(dc.DcId) && dc.Customer.CustId == Custid)
                                  .Select(dc => dc.ShippingId)
                                  .FirstOrDefaultAsync();
 
@@ -921,13 +981,18 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
             }
         }
 
-        public async Task<List<EWayDocument>> GetMfgDcByDcNos(string dcNos)
+        public async Task<List<EWayDocument>> GetMfgDcByDcNos(string DcIds)
         {
             try
             {
-                var dcNoList = dcNos.Split(',', StringSplitOptions.RemoveEmptyEntries)
-                                    .Select(x => x.Trim())
-                                    .ToList();
+                //var dcNoList = dcNos.Split(',', StringSplitOptions.RemoveEmptyEntries)
+                //                    .Select(x => x.Trim())
+                //                    .ToList();
+
+                var dcNoList = DcIds
+                      .Split(',', StringSplitOptions.RemoveEmptyEntries)
+                      .Select(int.Parse)
+                      .ToList();
 
                 var result = await
                     (from d in _unitOfWork.MfgDcs.GetQueryable().AsNoTracking()
@@ -938,7 +1003,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                      join c in _unitOfWork.Customers.GetQueryable().AsNoTracking()
                          on d.CustId equals c.CustId
                      where (string.IsNullOrEmpty(d.EwayBillNo) || d.EwayBillNo == "0")
-                           && dcNoList.Contains(d.DcNo + d.Suffix)
+                           && dcNoList.Contains(d.DcId)
                      select new EWayDocument
                      {
                          DcId = d.DcId,
@@ -988,13 +1053,18 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
         }
 
         //MfgInvoice E-way
-        public async Task<List<EWayDocument>> GetMfgInvoiceByInvNos(string invNos)
+        public async Task<List<EWayDocument>> GetMfgInvoiceByInvNos(string DcIds)
         {
             try
             {
-                var dcNoList = invNos.Split(',', StringSplitOptions.RemoveEmptyEntries)
-                                    .Select(x => x.Trim())
-                                    .ToList();
+                //var dcNoList = invNos.Split(',', StringSplitOptions.RemoveEmptyEntries)
+                //                    .Select(x => x.Trim())
+                //                    .ToList();
+                var dcNoList = DcIds
+                    .Split(',', StringSplitOptions.RemoveEmptyEntries)
+                    .Select(int.Parse)
+                    .ToList();
+
 
                 var result = await
                     (from d in _unitOfWork.MfgInvs.GetQueryable().AsNoTracking()
@@ -1005,7 +1075,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                      join c in _unitOfWork.Customers.GetQueryable().AsNoTracking()
                          on d.CustId equals c.CustId
                      where (string.IsNullOrEmpty(d.EWayNo) || d.EWayNo == "0")
-                           && dcNoList.Contains(d.InvNo + d.Suffix)
+                           && dcNoList.Contains(d.InvId)
                      select new EWayDocument
                      {
                          DcId = d.InvId,
@@ -1083,14 +1153,20 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
         }
 
         //LabourDcOutgoing E-way
-        public async Task<List<EWayDocument>> GetLabDcByDcNos(string dcNos)
+        public async Task<List<EWayDocument>> GetLabDcByDcNos(string DcIds)
         {
             try
             {
 
-                var dcNoList = dcNos.Split(',', StringSplitOptions.RemoveEmptyEntries)
-                                    .Select(x => x.Trim())
-                                    .ToList();
+                //var dcNoList = dcNos.Split(',', StringSplitOptions.RemoveEmptyEntries)
+                //                    .Select(x => x.Trim())
+                //                    .ToList();
+                var dcNoList = DcIds
+                          .Split(',', StringSplitOptions.RemoveEmptyEntries)
+                          .Select(int.Parse)
+                          .ToList();
+                
+
                 var result = await
                 (from d in _unitOfWork.LabourDcOutgoings.GetQueryable().AsNoTracking()
                  join s in _unitOfWork.LabourDcOutgoingSubs.GetQueryable().AsNoTracking()
@@ -1100,7 +1176,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                  join c in _unitOfWork.Customers.GetQueryable().AsNoTracking()
                      on d.CustId equals c.CustId
                  where (string.IsNullOrEmpty(d.EwayNo) || d.EwayNo == "0")
-                       && dcNoList.Contains(d.DcNo + d.Suffix)
+                       && dcNoList.Contains(d.DcId)
                  select new EWayDocument
                  {
                      DcId = d.DcId,
@@ -1151,14 +1227,19 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
         }
 
         // SubContractDc E-way
-        public async Task<List<EWayDocument>> GetSubConDcByDcNos(string dcNos)
+        public async Task<List<EWayDocument>> GetSubConDcByDcNos(string DcIds)
         {
             try
             {
 
-                var dcNoList = dcNos.Split(',', StringSplitOptions.RemoveEmptyEntries)
-                                    .Select(x => x.Trim())
-                                    .ToList();
+                //var dcNoList = dcNos.Split(',', StringSplitOptions.RemoveEmptyEntries)
+                //                    .Select(x => x.Trim())
+                //                    .ToList();
+                var dcNoList = DcIds
+                      .Split(',', StringSplitOptions.RemoveEmptyEntries)
+                      .Select(int.Parse)
+                      .ToList();
+
 
                 var flatData = await
                     (from d in _unitOfWork.SubConDCOuts.GetQueryable().AsNoTracking()
@@ -1170,7 +1251,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                          on d.VendorCode equals c.VendorCode
                      where
                           (string.IsNullOrEmpty(d.EwayBillNumber) || d.EwayBillNumber == "0")
-                           && dcNoList.Contains(d.DcNo + d.Suffix) && s.TransType=="Out"
+                           && dcNoList.Contains(d.DcId) && s.TransType=="Out"
                      select new EWayDocument
                      {
                          DcId = d.DcId,

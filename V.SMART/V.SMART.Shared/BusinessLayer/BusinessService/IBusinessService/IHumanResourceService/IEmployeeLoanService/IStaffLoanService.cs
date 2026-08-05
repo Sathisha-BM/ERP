@@ -26,6 +26,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IHumanRe
         Task<string> GetLoanNumberAsync();
         Task<bool> DeleteStaffLoanByLoanIdAsync(int LoanId);
         Task<List<StaffLoanVM>> GetRecoveriesByLoanIdAsync(int loanId, int staffId);
-  
+        Task<bool> IsDuplicateLoanAsync(string loanNo, int? loanId = null, int? staffId = null);
+
+
     }
 }

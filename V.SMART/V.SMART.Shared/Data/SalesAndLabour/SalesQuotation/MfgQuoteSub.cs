@@ -10,6 +10,7 @@ using System.ComponentModel.DataAnnotations.Schema;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.Data.Planning.Estimaton;
 
 namespace V.SMART.Shared.Data.SalesAndLabour_Module.SalesQuotation
 {
@@ -82,6 +83,12 @@ namespace V.SMART.Shared.Data.SalesAndLabour_Module.SalesQuotation
         public string? ItemCancelReason { get; set; }
 
         public string? Remarks { get; set; }
+
+        public int? EstiamateId { get; set; }
+
+        [ForeignKey(nameof(EstiamateId))]
+        public Estimate? Estimate { get; set; }
+
     }
 
 }

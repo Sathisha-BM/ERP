@@ -1,9 +1,4 @@
-﻿using V.SMART.Shared.Data.Master.Accounts_Module;
-using V.SMART.Shared.Data.Master.Inventory;
-using V.SMART.Shared.Data.Planning.ComponentRouteCard;
-using V.SMART.Shared.Data.SalesAndLabour.Labour_SCN;
-using V.SMART.Shared.Data.SalesAndLabour.LabourGRN;
-using V.SMART.Shared.Data.SalesAndLabour.SalesPo;
+﻿using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
@@ -11,6 +6,12 @@ using System.ComponentModel.DataAnnotations.Schema;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.Data.Master.Accounts_Module;
+using V.SMART.Shared.Data.Master.Inventory;
+using V.SMART.Shared.Data.Planning.ComponentRouteCard;
+using V.SMART.Shared.Data.SalesAndLabour.Labour_SCN;
+using V.SMART.Shared.Data.SalesAndLabour.LabourGRN;
+using V.SMART.Shared.Data.SalesAndLabour.SalesPo;
 
 namespace V.SMART.Shared.Data.SalesAndLabour.LabourDC
 {
@@ -37,6 +38,7 @@ namespace V.SMART.Shared.Data.SalesAndLabour.LabourDC
 
         public decimal BalQty { get; set; }
 
+        [Precision(18, 4)]
         [Range(0.0001, double.MaxValue, ErrorMessage = "UnitPrice must be greater than 0.")]
         public decimal UnitPrice { get; set; }
 

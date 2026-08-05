@@ -697,7 +697,8 @@ else
                                                         }
 
                                                         <!-- THICKNESS -->
-                                                        @if (new[] { "Rectangle Plate", "U or C Channel", "I or H Channel", "L Angle", "Sheet" }.Contains(Items.Shape))
+                                                       // @if (new[] { "Rectangle Plate", "U or C Channel", "I or H Channel", "L Angle", "Sheet" }.Contains(Items.Shape))
+                                                        @if (new[] { "Rectangle Plate", "Sheet", "Hexagonal Plate", "Square Plate", "Octagonal" }.Contains(Items.Shape))
                                                         {
                                                             <div class="col-md-6 col-12">
                                                                 <div class="input-group">
@@ -781,7 +782,8 @@ else
                                                         }
 
                                                         <!-- HEIGHT -->
-                                                        @if (Items.Shape == "Rectangle Tube")
+                                                       @*  @if (Items.Shape == "Rectangle Tube") *@
+                                                        @if (new[] { "Rectangle Tube", "U or C Channel", "I or H Channel", "L Angle" }.Contains(Items.Shape))
                                                         {
                                                             <div class="col-md-6 col-12">
                                                                 <div class="input-group">
@@ -801,11 +803,44 @@ else
                                                             </div>
                                                         }
 
-                                                        <!-- CALCULATE BUTTON -->
+                                                       @*  <!-- CALCULATE BUTTON -->
                                                         <div class="col-12">
                                                             <button type="button" class="btn btn-secondary w-100" @onclick="CalculateWeightAsync">
                                                                 <i class="bi bi-calculator"></i> Calculate
                                                             </button>
+                                                        </div> *@
+                                                        <div class="col-12">
+                                                            <div class="row g-2 align-items-stretch">
+
+                                                                <!-- Calculate Button -->
+                                                                <div class="col-12 col-lg-6 d-flex">
+                                                                    <button class="btn btn-secondary w-100 h-100 py-3"
+                                                                            @onclick="CalculateWeightAsync">
+                                                                        <i class="bi bi-calculator"></i> Calculate
+                                                                    </button>
+                                                                </div>
+
+                                                                <!-- Formula -->
+                                                                @if (!string.IsNullOrWhiteSpace(WeightFormula))
+                                                                {
+                                                                    <div class="col-12 col-lg-6">
+                                                                        <div class="card border-primary shadow-sm h-100">
+                                                                            <div class="card-body d-flex align-items-center py-3 px-3">
+
+                                                                                <div style="font-family:Cambria,'Times New Roman',serif;
+                                                                                            font-size:1.05rem;
+                                                                                            line-height:1.5;
+                                                                                            overflow-wrap:anywhere;
+                                                                                            width:100%;">
+                                                                                    @((MarkupString)WeightFormula)
+                                                                                </div>
+
+                                                                            </div>
+                                                                        </div>
+                                                                    </div>
+                                                                }
+
+                                                            </div>
                                                         </div>
                                                     }
 
@@ -1346,8 +1381,11 @@ else
                                                                 <th style="width: 120px;">Inspection</th>
                                                                 <th style="width: 120px;">ProcessSkip</th>
                                                                 <th style="width: 300px;">Remarks</th>
-                                                                <th style="width: 170px;">Use Same Sub-Process</th>
-                                                                <th style="width: 100px;">Sub-Process</th>
+                                                                @if (IsSubSequenceEnable)
+                                                                {
+                                                                    <th style="width: 170px;">Use Same Sub-Process</th>
+                                                                    <th style="width: 100px;">Sub-Process</th>
+                                                                }
                                                                 <th style="width: 80px;">Actions</th>
                                                             </tr>
                                                         </thead>
@@ -1635,25 +1673,27 @@ else
                                                                             <span>@processFlow.Remarks</span>
                                                                         }
                                                                     </td>
+                                                                    @if (IsSubSequenceEnable)
+                                                                    {
+                                                                        <td>
+                                                                            @if (processFlow.IsEditable)
+                                                                            {
+                                                                                <div class="form-check form-switch d-flex justify-content-center">
+                                                                                    <InputCheckbox class="form-check-input border border-2 shadow-lg 
+                                                                                            focus-ring focus-ring-primary p-2 fs-4 rounded-pill"
+                                                                                            @bind-Value="processFlow.UseSameSubProcess"
+                                                                                            @bind-Value:event="onchange"
+                                                                                                   ValueChanged="@(value => OnUseSameSubProcessChanged(processFlow, value))" disabled="@(processFlow.SlNo == 1 || processFlow.SlNo == 2)" />
+                                                                                </div>
+                                                                            }
+                                                                            else
+                                                                            {
+                                                                                <span>@(processFlow.UseSameSubProcess ? "Yes" : "No")</span>
+                                                                            }
+                                                                        </td>
 
-                                                                    <td>
-                                                                        @if (processFlow.IsEditable)
-                                                                        {
-                                                                            <div class="form-check form-switch d-flex justify-content-center">
-                                                                                <InputCheckbox class="form-check-input border border-2 shadow-lg 
-                                                                                        focus-ring focus-ring-primary p-2 fs-4 rounded-pill"
-                                                                                        @bind-Value="processFlow.UseSameSubProcess"
-                                                                                        @bind-Value:event="onchange"
-                                                                                        ValueChanged="@(value => OnUseSameSubProcessChanged(processFlow, value))" />
-                                                                            </div>
-                                                                        }
-                                                                        else
-                                                                        {
-                                                                            <span>@(processFlow.UseSameSubProcess ? "Yes" : "No")</span>
-                                                                        }
-                                                                    </td>
-
-                                                                    <td>@processFlow.SubProcess</td>
+                                                                        <td>@processFlow.SubProcess</td>
+                                                                    }
 
                                                                     @* Actions *@
                                                                     <td class="freeze-last-col text-end">
@@ -2213,6 +2253,7 @@ else
     private string itemTitle => (ItemId == 0 || ItemId == null) ? "Create Item" : "Update Item";
 
     private bool focusDetInput;
+    private bool IsSubSequenceEnable;
     // private ElementReference processSelectRef;
 
     #region Tab Control
@@ -2340,6 +2381,7 @@ else
             await LoadUOM();
             await LoadHSN();
             await LoadRm();
+          
 
             if (ItemId == 0 || ItemId == null)
             {
@@ -2842,7 +2884,7 @@ else
             CompMasterListCount = await itemService.GetCompMasterCountAsync(Items.ItemId);
             PreviousProcessAllocatedCount = await itemService.GetCompMasterCountAsync(Items.ItemId);
             PrevProcessRawMaterials = await itemService.GetPrevProcessFlowRMAsyncByCompItemId(Items.ItemId);
-
+            IsSubSequenceEnable = await itemService.IsRouteCardSubProcessEnableAsync();
             if(CompMasterListCount > 0)
             {
                 CompMasterListVMs= await itemService.GetCompMastersByItemIdAsync(Items.ItemId);
@@ -4726,6 +4768,50 @@ else
             await _js.ToastrError("An error occurred while changing the category.");
         }
     }
+
+    private string WeightFormula => Items.Shape switch
+    {
+        "Round" =>
+            "Material Weight = (π × OD² / 4 × L × D) / 1000000",
+
+        "Rectangle Plate" =>
+            "Material Weight = (L × W × T × D) / 1000000",
+
+        "Square Plate" =>
+            "Material Weight = (L × W × T × D) / 1000000",
+
+        "Round Tube" =>
+            "Material Weight = (π × (OD² - (OD - (2WT))²) / 4 × L × D) / 1000000",
+
+        "Square Tube" =>
+            "Material Weight = ((W² - (W - 2WT)²) × L × D) / 1000000",
+
+        "Rectangle Tube" =>
+            "Material Weight = ((W × H - (W - 2WT) × (H - 2WT)) × L × D) / 1000000",
+
+        "U or C Channel" =>
+            "Material Weight = (((H - 2WT) × WT) + (2 × (W × WT))) × L × D / 1000000",
+
+        "I or H Channel" =>
+            "Material Weight = (((H - 2WT) × WT) + (2 × (W × WT))) × L × D / 1000000",
+
+        "L Angle" =>
+            "Material Weight = (L × ((W × WT) + (H × WT)) × D) / 1000000",
+
+        "Hexagonal Plate" =>
+            "Material Weight = (2.598 × OD² × T × D) / 1000000",
+
+        "Sheet" =>
+            "Material Weight = (L × W × T × D) / 1000000",
+
+        "Octagonal" =>
+            "Material Weight = (2 × (1 + √2) × OD² × T × L × D) / 1000000",
+
+        "Ring" =>
+            "Material Weight = (π × (OD² - ID²) / 4 × L × D) / 1000000",
+
+        _ => ""
+    };
 }
 
 

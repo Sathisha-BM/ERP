@@ -98,6 +98,8 @@ namespace V.SMART.Shared.Services.ReportViewer
 
                 var page = report.Pages.OfType<ReportPage>().FirstOrDefault();
 
+                page.Watermark.Enabled = true;
+
                 if (printSettings != null && printSettings.Count > 0 && page != null)
                 {
                     int totalSettings = printSettings.Count;
@@ -133,7 +135,7 @@ namespace V.SMART.Shared.Services.ReportViewer
                             }
                             else
                             {
-                                page.Watermark.Enabled = false;
+                                page.Watermark.Enabled = true;
                             }
 
                             page.Watermark.Font = new Font("Times New Roman", 72, FontStyle.Bold);

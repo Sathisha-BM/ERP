@@ -304,6 +304,14 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                 if (enquiry.EnquirySalesSub.Any(es => es.ItemCancel))
                     return (false, "Cannot delete this Sales Enquiry as one or more enquiry items are cancelled.");
 
+                bool hasEstimate = await _unitOfWork.Estimates
+                    .GetQueryable()
+                    .AnyAsync(qs =>
+                        qs.RefEnqSubId.HasValue &&
+                        enqSubIds.Contains(qs.RefEnqSubId.Value));
+
+                if (hasEstimate)
+                    return (false, "Cannot delete this Sales Enquiry as a Estimation transaction exists.");
 
                 return (true, "Sales Enquiry can be safely deleted.");
             }

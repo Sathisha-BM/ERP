@@ -778,7 +778,7 @@ else
                                     <SmartBackButton Url="/enquiryPurchase" />
                                 </div>
 
-                                @if (CanCreate || CanEdit && EnquiryId > 0)
+                                @if ((CanCreate || CanEdit) && EnquiryId > 0)
                                 {
                                     <div class="col-12 col-md-3">
                                         <button type="button" class="btn btn-info w-100 h-100" @onclick="OpenPdf">

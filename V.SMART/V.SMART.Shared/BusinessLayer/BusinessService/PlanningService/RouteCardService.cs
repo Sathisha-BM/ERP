@@ -80,6 +80,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
 
         public async Task<bool> GetScreenPermissionsAsync()
             => await _commonService.GetScreenPermissionsAsync("Route Card", "Manual RC");
+        public async Task<bool> IsRouteCardSubProcessEnableAsync()
+           => await _commonService.GetScreenPermissionsAsync("Route Card", "Route Card Sub Process Enable");
 
         // 🔹 Route Card operations
 
@@ -216,11 +218,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
 
                 if (routeCard.RefRcReleseId > 0 && routeCard.AssyId > 0)
                 {
-                    await AdjustRcReleaseComponentTrackerAsync(routeCard.RefRcReleseId, routeCard.AssyId, routeCard.CompItemId, routeCard.RcQty, 0, "Route Card Delete");
+                    await AdjustRcReleaseComponentTrackerAsync(routeCard.RefRcReleseId, routeCard.AssyId, routeCard.CompItemId, routeCard.POQty, 0, "Route Card Delete");
                 }
                 else if (routeCard.RefPoId > 0 && routeCard.CompItemId > 0)
                 {
-                    await AdjustPoRouteCardBalanceAsync(routeCard.RefPoId, routeCard.CompItemId, routeCard.RcQty, 0, "Route Card Deletion");
+                    await AdjustPoRouteCardBalanceAsync(routeCard.RefPoId, routeCard.CompItemId, routeCard.POQty, 0, "Route Card Deletion");
                 }
 
                 var deleted = await _unitOfWork.RouteCards.DeleteAsync(rcId);
@@ -1079,11 +1081,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
                     {
                         if (entity.SelectedItemType == "COMP")
                         {
-                            await AdjustPoRouteCardBalanceAsync(entity.RefPoId, entity.CompItemId, 0, entity.RcQty, "Route Card Created");
+                            await AdjustPoRouteCardBalanceAsync(entity.RefPoId, entity.CompItemId, 0, entity.POQty, "Route Card Created");
                         }
                         else
                         {
-                            await AdjustRcReleaseComponentTrackerAsync(entity.RefRcReleseId, entity.AssyId, entity.CompItemId, 0, entity.RcQty, "Route Card Created");
+                            await AdjustRcReleaseComponentTrackerAsync(entity.RefRcReleseId, entity.AssyId, entity.CompItemId, 0, entity.POQty, "Route Card Created");
                         }
                     }
                 }
@@ -1104,11 +1106,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
                     {
                         if (entity.SelectedItemType == "COMP")
                         {
-                            await AdjustPoRouteCardBalanceAsync(entity.RefPoId, entity.CompItemId, entity.RcQty, routeCardVM.RcQty, "Route Card Updated");
+                            await AdjustPoRouteCardBalanceAsync(entity.RefPoId, entity.CompItemId, entity.POQty, routeCardVM.POQty, "Route Card Updated");
                         }
                         else
                         {
-                            await AdjustRcReleaseComponentTrackerAsync(entity.RefRcReleseId, entity.AssyId, entity.CompItemId, entity.RcQty, routeCardVM.RcQty, "Route Card Updated");
+                            await AdjustRcReleaseComponentTrackerAsync(entity.RefRcReleseId, entity.AssyId, entity.CompItemId, entity.POQty, routeCardVM.POQty, "Route Card Updated");
                         }
                     }
 
@@ -1219,11 +1221,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
                 {
                     if (existingRC.SelectedItemType == "COMP")
                     {
-                        await AdjustPoRouteCardBalanceAsync(existingRC.RefPoId, existingRC.CompItemId, existingRC.RcQty, 0, "Route Card Delete");
+                        await AdjustPoRouteCardBalanceAsync(existingRC.RefPoId, existingRC.CompItemId, existingRC.POQty, 0, "Route Card Delete");
                     }
                     else
                     {
-                        await AdjustRcReleaseComponentTrackerAsync(existingRC.RefRcReleseId, existingRC.AssyId, existingRC.CompItemId, existingRC.RcQty, 0, "Route Card Delete");
+                        await AdjustRcReleaseComponentTrackerAsync(existingRC.RefRcReleseId, existingRC.AssyId, existingRC.CompItemId, existingRC.POQty, 0, "Route Card Delete");
                     }
                 }
 
@@ -1248,11 +1250,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
                     {
                         if (existingRC.SelectedItemType == "COMP")
                         {
-                            await AdjustPoRouteCardBalanceAsync(existingRC.RefPoId, existingRC.CompItemId, 0, existingRC.RcQty, "Route Card Created");
+                            await AdjustPoRouteCardBalanceAsync(existingRC.RefPoId, existingRC.CompItemId, 0, existingRC.POQty, "Route Card Created");
                         }
                         else
                         {
-                            await AdjustRcReleaseComponentTrackerAsync(existingRC.RefRcReleseId, existingRC.AssyId, existingRC.CompItemId, 0, existingRC.RcQty, "Route Card Created");
+                            await AdjustRcReleaseComponentTrackerAsync(existingRC.RefRcReleseId, existingRC.AssyId, existingRC.CompItemId, 0, existingRC.POQty, "Route Card Created");
                         }
                     }
                 }
@@ -1929,6 +1931,41 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
                 throw new InvalidOperationException("Failed to retrieve Existing BOM Details. Please try again.");
             }
         }
+        public async Task<decimal?> GetExistingRCExtraQtyByRoutecard(int rcId)
+        {
+            try
+            {
+                var balQty = await _unitOfWork.RouteCards.GetQueryable()
+                                .Where(x => x.RCId == rcId)
+                                .Select(x => x.RcExtraQty)
+                                .FirstOrDefaultAsync();
+
+                return balQty;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error in GetExistingRCExtraQtyByRoutecard for RCId: {rcId}");
+                return null;
+            }
+        }
+        public async Task<decimal?> GetExistingPOQtyByRoutecard(int rcId)
+        {
+            try
+            {
+                var balQty = await _unitOfWork.RouteCards.GetQueryable()
+                                .Where(x => x.RCId == rcId)
+                                .Select(x => x.POQty)
+                                .FirstOrDefaultAsync();
+
+                return balQty;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error in GetExistingRCExtraQtyByRoutecard for RCId: {rcId}");
+                return null;
+            }
+        }
 
     }
+
 }

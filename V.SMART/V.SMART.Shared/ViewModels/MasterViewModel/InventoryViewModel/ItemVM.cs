@@ -207,6 +207,8 @@ namespace V.SMART.Shared.ViewModels
 
         public byte[]? DrawingImage { get; set; }
 
+        public string Status { get; set; }
+
         /// </summary>
 
 

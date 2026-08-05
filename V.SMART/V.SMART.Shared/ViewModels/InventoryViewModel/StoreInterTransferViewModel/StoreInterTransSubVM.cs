@@ -46,5 +46,8 @@ namespace V.SMART.Shared.ViewModels.InventoryViewModel.StoreInterTransferViewMod
         public int? CostId { get; set; } = null;
         public string? ProjectNo { get; set; }
         public bool IsEditable { get; set; } = false;
+
+        [StringLength(200)]
+        public string? RcSubIds { get; set; }
     }
 }

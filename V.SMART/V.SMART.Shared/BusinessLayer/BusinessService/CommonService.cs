@@ -1232,6 +1232,18 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService
             }
         }
 
+        public async Task<IEnumerable<Store>> GetAllActiveStoreForStoreMapAsync()
+        {
+            try
+            {
+                return await _unitOfWork.Stores.GetQueryable().ToListAsync();
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, "Error fetching GetAllActiveStoreForStoreMapAsync");
+                return Enumerable.Empty<Store>();
+            }
+        }
 
         public async Task<IEnumerable<Store>> GetAllActiveStoresAsync()
         {

@@ -150,7 +150,8 @@ else
     {
         try
         {
-            var existing = await _storeMapService.GetAllActiveStoresAsync();
+           // var existing = await _storeMapService.GetAllActiveStoresAsync();
+            var existing = await _storeMapService.GetAllActiveStoreForStoreMapAsync();
             AllStores = existing.ToList();
 
         }

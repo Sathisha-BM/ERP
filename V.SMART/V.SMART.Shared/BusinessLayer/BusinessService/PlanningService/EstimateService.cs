@@ -21,9 +21,9 @@ using Microsoft.Data.SqlClient;
 using V.SMART.Shared.ViewModels.MasterViewModel.AccountsViewModel;
 using Org.BouncyCastle.Pqc.Crypto.Lms;
 using V.SMART.Shared.Data.Master.Inventory;
-using DocumentFormat.OpenXml.Spreadsheet;
 using DocumentFormat.OpenXml.Drawing.Charts;
 using DocumentFormat.OpenXml.Vml.Office;
+using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.SalesEnquiryVM;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
 {
@@ -76,6 +76,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
                     .GetQueryable()
                     .Include(x => x.Customer)
                      .Include(x => x.Item)
+                     .Include(x => x.EnquirySalesSub)
+                     .ThenInclude(x => x.EnquirySales)
                     .AsNoTracking();
 
                 
@@ -95,7 +97,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
                     .Skip((pageNumber - 1) * pageSize)
                     .Take(pageSize)
                     .ToListAsync();
-               
+                
 
                 var vmList = _mapper.Map<List<EstimateVM>>(list);
 
@@ -107,6 +109,59 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
                 throw new InvalidOperationException("Failed to load customer list.", ex);
             }
         }
+        
+        public async Task<(List<EstimateVM> EstimateVM, int TotalCount)> GetEnquiryItemsPendingAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters)
+        {
+            try
+            {
+                var query = _unitOfWork.EnquirySaless.GetQueryable()
+                .Include(j => j.Customer)
+                .Include(j => j.EnquirySalesSub)
+                    .ThenInclude(s => s.Item)
+                    .Where(e => !e.EnquiryTally && !e.Cancel && !e.ShortClose && e.EnquirySalesSub.Any(es => es.BalQty > 0 && !es.ItemCancel && !es.IsEstiItemTally))
+                .AsQueryable();
+
+                var data = query
+                    .SelectMany(e => e.EnquirySalesSub
+                        .Where(es =>
+                            es.BalQty > 0 &&
+                            !es.ItemCancel &&
+                            !es.IsEstiItemTally)
+                        .Select(es => new EstimateVM
+                        {
+                            CustId = e.Customer.CustId,
+                            Custname = e.Customer.CustName,
+                            //ContactPerson = e.Customer.ContactPerson,
+                            RefEnqSubId =es.EnquirySubId,
+                            EnquiryNo = e.EnquiryNo,
+                            //EstimateDate = e.EnquiryDate,
+
+                            ItemId = es.ItemId,
+                            ItemCode = es.Item.ItemCode,
+                            ItemName = es.Item.ItemName,
+                            Qty = es.BalQty,
+
+                            CreatedBy = e.CreatedBy,
+                            //CreatedDate = e.CreatedDate
+                        }));
+
+                var totalCount = await data.CountAsync();
+
+                var list = await data
+                    .Skip((pageNumber - 1) * pageSize)
+                    .Take(pageSize)
+                    .ToListAsync();
+
+                return (list, totalCount);
+
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, "Error in SearchWithDynamicFilterAsync (Customer)");
+                throw new InvalidOperationException("Failed to load customer list.", ex);
+            }
+        }
+
         public static class EstimationFilterBuilder
         {
             public static IQueryable<Estimate> ApplyFilter(
@@ -122,11 +177,16 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
 
                 switch (field)
                 {
-                    //case "EstiamateNo":
-                    //    return query.Where(x => x.Estimate.EstiamateNo.Contains(val));
+                    case "EstiamateNo":
+                        return query.Where(x => x.EstiamateNo.ToString().Contains(val));
 
                     case "Customer":
                         return query.Where(x => x.Customer.CustName.Contains(val));
+
+                    case "ItemCode":
+                        return query.Where(x =>
+                            EF.Functions.Like(x.Item.ItemCode, $"%{val}%") ||
+                            EF.Functions.Like(x.Item.ItemName, $"%{val}%"));
 
                     case "CreatedBy":
                         return query.Where(x =>
@@ -136,14 +196,13 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
 
 
                     default:
-                        return query;
+                         return query;
                 }
             }
 
-
         }
-      
-
+        
+        //Sathish
         public async Task<List<EstimateSubVM>> GetItemProcessList(int itemId, int estimateId)
         {
             var processFlows = await _unitOfWork.ProcessFlowCharts.GetAllAsync();
@@ -173,10 +232,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
                             ProcessName = p.ProcessName,
                             HrlyRate = Convert.ToDecimal(p.HrlyRate),
                             Hrs = es.Hrs,
-                            Amount = es.Amount
+                            Amount = Math.Round(es.Amount??0,3)
                         }).ToList();
 
-              
+                
             }
             else
             {
@@ -196,7 +255,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
                               ProcessName = p.ProcessName,
                               HrlyRate = Convert.ToDecimal(p.HrlyRate),
                               Hrs = (decimal)pf.CycleTime.TotalMinutes,
-                              Amount = ((decimal)pf.CycleTime.TotalMinutes / 60m) * Convert.ToDecimal(p.HrlyRate)
+                              Amount = Math.Round(((decimal)pf.CycleTime.TotalMinutes / 60m) * Convert.ToDecimal(p.HrlyRate),3)
                           }
                         : from est in estimate
                           where est.ItemId == itemId
@@ -211,19 +270,19 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
                               ProcessName = p.ProcessName,
                               HrlyRate = es.HrlyRate,//Convert.ToDecimal(p.HrlyRate),
                               Hrs = es.Hrs,
-                              Amount = es.Amount
+                              Amount = Math.Round(es.Amount??0,3)
                           }
                        )
                        .DistinctBy(x => x.ProcessName)
                        .ToList();
 
-               
+                
             }
         }
         public async Task<List<Process>> GetAllProcessAsync()
             => (await _commonService.GetAllProcessAsync()).ToList();
 
-
+        
         public async Task<List<EstimateVM>> GetItemDetails(int itemId)
         {
             try
@@ -232,7 +291,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
                     .FirstOrDefaultAsync(x => x.ItemId == itemId);
                 var EstimateItem = await _unitOfWork.Estimates.GetQueryable().Where(x => x.ItemId == itemId).OrderByDescending(x => x.EstiamateId).FirstOrDefaultAsync();
 
-                //var EstimateItem = await _unitOfWork.Estimates.FirstOrDefaultAsync(x => x.ItemId == itemId).OrderByDescending(x => x.EstimateId).FirstOrDefaultAsync(); 
+                
 
                 if (item == null)
                     return new List<EstimateVM>();
@@ -273,7 +332,6 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
                                          Logesticper = EstimateItem?.Logesticper ?? 0,
                                          Logestic = EstimateItem?.Logestic ?? 0,
                                         
-
                             }
                         };
                 }
@@ -328,7 +386,6 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
             try
             {
                 //15-07-2026
-
                 decimal D = vm.Density ?? 0m;
                 decimal L = vm.Length ?? 0m;
                 decimal W = vm.Width ?? 0m;
@@ -454,6 +511,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
                 decimal Logistic = ((vm.Totalcost ?? 0) * (vm.Logesticper ?? 0)) / 100;
                 vm.Logestic = Logistic;
 
+                
+                //Total Indirect Cost
+                vm.TotalHeadCost = Math.Round((overp + margin + riskfactor + Packing + Logistic),3);
+               
+
                 ////Total Grand Total 
                 // decimal GrandTotal = (vm.Over ?? 0 + vm.Mar ?? 0 + vm.Risk ?? 0 + vm.Packing ?? 0 + vm.Logestic ?? 0 + vm.Totalcost ?? 0);
                 decimal GrandTotal = (overp + margin + riskfactor + Packing + Logistic + totalCost + CastAmt);
@@ -461,63 +523,6 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
 
                 return vm;
 
-
-
-                //
-
-               // //FirstLine    RM ThickNess.         RM Width            RM Len.              Density
-               // decimal tot = (vm.RmthSQR ?? 0) * (vm.RmwdSQR ?? 0) * (vm.RmlenSQR ?? 0) * (vm.DenSQR ?? 0) / 1000000;
-               // vm.RmkgSQR = Math.Round(tot, 2);//firstLine Rawmaterial Kg
-               // //firstLine RmCost              RM Kg              RM rate
-               // vm.RmcostSQR = Math.Round(((vm.RmkgSQR ?? 0) * (vm.RmrateSQR ?? 0)), 3);
-
-               // //SecondLine
-               // //tot1 = (((3.14 * Rmdia * Rmdia) / 4) * Rm_len * Density) / 1000000;
-
-               // //SecondLine                         //RM Dia             //RM Dia            RM Len.           Rm Density
-               // decimal Secondlietot = (((3.14m * (vm.RmdiaRND ?? 0) * (vm.RmdiaRND ?? 0)) / 4 * (vm.RmlenRND ?? 0) * (vm.DensityRND ?? 0)) / 1000000);
-               // vm.RmkgRND = Math.Round(Secondlietot, 2);//SecondLine Rawmaterial Kg
-               // //SecondLine RmCost         RM Kg              RM Rate
-               // vm.RmcostRND = Math.Round(((vm.RmkgRND ?? 0) * (vm.RmrateRND ?? 0)), 3);
-
-
-               // //Both RawMaterial Cost
-               // decimal bothrawMaterilCost = (vm.RmcostSQR ?? 0) + (vm.RmcostRND ?? 0);
-               // vm.totalRmcost = bothrawMaterilCost;
-
-               // //SubTot(); //Important for sub part Calculation Grid
-
-               // //TotlCost means RawMaterial Cost and ProcessCost
-               // decimal totalCost = ((vm.totalRmcost ?? 0) + (vm.Conv ?? 0));
-               // vm.Totalcost = totalCost;
-
-               // //OTHER HEADS -  (O)
-               // //Overp% = Over
-               // decimal overp = ((vm.Totalcost ?? 0) * (vm.Overp ?? 0)) / 100;
-               // vm.Over = overp;
-
-               // //Margin %
-               // decimal margin = ((vm.Totalcost ?? 0) * (vm.Marp ?? 0)) / 100;
-               // vm.Mar = margin;
-
-               // //Risk Factor %
-               // decimal riskfactor = ((vm.Totalcost ?? 0) * (vm.Riskp ?? 0)) / 100;
-               // vm.Risk = riskfactor;
-
-               // //Packing %
-               // decimal Packing = ((vm.Totalcost ?? 0) * (vm.Packingper ?? 0)) / 100;
-               // vm.Packing = Packing;
-
-               // //Logistics % 
-               // decimal Logistic = ((vm.Totalcost ?? 0) * (vm.Logesticper ?? 0)) / 100;
-               // vm.Logestic = Logistic;
-
-               // ////Total Grand Total 
-               //// decimal GrandTotal = (vm.Over ?? 0 + vm.Mar ?? 0 + vm.Risk ?? 0 + vm.Packing ?? 0 + vm.Logestic ?? 0 + vm.Totalcost ?? 0);
-               // decimal GrandTotal = (overp + margin + riskfactor + Packing + Logistic  + totalCost);
-               // vm.Grand = Math.Round(GrandTotal, 3);
-
-               // return vm;
             }
             catch (Exception ex)
             {
@@ -527,7 +532,6 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
             }
         }
         
-
         public async Task<string> GetEstimateNumberAsync(string suffix)
         {
             try
@@ -659,7 +663,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
                     await _unitOfWork.EstimateSubs.DeleteAsync(sub.EstiamateSubId);
                     await _unitOfWork.SaveAsync();
 
-                    
+                    //if (sub.RefEnqSubId > 0)
+                    //    await AdjustEnquiryBalanceAsync(sub.RefEnqSubId, sub.Qty, 0, "Quote Deletion");
+                    //else
+                    //    await UpdateCostCenterAsync(sub.CostId, false, changes);
                 }
 
                 // ADD or UPDATE children
@@ -680,10 +687,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
                         var existingSub = existingEstimate.EstimateSub.FirstOrDefault(s => s.EstiamateSubId == subVM.EstiamateSubId);
                         if (existingSub != null)
                         {
-                            
-
-
-
+                           
                             var subChanges = GetPropertyChanges(existingSub, subVM);
                             if (!string.IsNullOrEmpty(subChanges))
                                 changes.AppendLine($"Child Updated - ItemCode {subVM.ProcessId}:\n{subChanges}");
@@ -748,7 +752,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
                     .Select(es => es.EstiamateSubId)
                     .ToList();
 
-                
+                //SAthish
+                bool hasQuote = Estimate.RefEnqSubId.HasValue && await _unitOfWork.MfgQuoteSubs.GetQueryable().AnyAsync(qs => qs.RefEnqSubId == Estimate.RefEnqSubId.Value);
+
+                if (hasQuote)
+                    return (false, "Cannot delete this Estimation as a Sales Quotation exists.");
 
                 return (true, "Estimation can be safely deleted.");
             }
@@ -799,6 +807,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
                     await AdjustEnquiryBalanceAsync(Estimation.RefEnqSubId, "Estimation Deletion");
                 }
 
+
                 // Delete the quotation
                 await _unitOfWork.Estimates.DeleteAsync(Estimation);
 
@@ -840,6 +849,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
                     enqSub.IsEstiItemTally = false;
                 }
 
+
                 await _unitOfWork.EnquirySalesSubs.UpdateAsync(enqSub);
                 await _unitOfWork.SaveAsync();
 
@@ -869,16 +879,21 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
             }
         }
 
-        public async Task<List<Dictionary<string, object>>> GetEnquiryDetailsByCustId(int custId)//, bool mfgOrLab
+        public async Task<List<Dictionary<string, object>>> GetEnquiryDetailsByCustId(int? custId)//, bool mfgOrLab
         {
             try
             {
                 var result = await (from e in _unitOfWork.EnquirySaless.GetQueryable()
                                     join es in _unitOfWork.EnquirySalesSubs.GetQueryable()
                                         on e.EnquiryId equals es.EnquiryId
-                                    where e.CustId == custId && !e.EnquiryTally && !e.Cancel && !e.ShortClose && es.BalQty > 0 && !es.ItemCancel && !es.IsEstiItemTally  /*&& e.MfgORLab == mfgOrLab*/
+                                    join c in _unitOfWork.Customers.GetQueryable()
+                                          on e.CustId equals c.CustId
+                                    where (custId == 0 || e.CustId == custId)  && !e.Cancel && !e.ShortClose && es.BalQty > 0 && !es.ItemCancel && !es.IsEstiItemTally  /*&& e.MfgORLab == mfgOrLab*/
                                     select new
                                     {
+                                        e.CustId,
+                                        c.CustName,
+
                                         es.EnquirySubId,
                                         es.EnquiryId,
                                         e.EnquiryNo,
@@ -899,6 +914,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
                 return result.Select(r => new Dictionary<string, object>
                 {
                     ["Selected"] = false,
+
+                    ["CustId"] = r.CustId,
+                    ["CustName"] = r.CustName ?? string.Empty,
+
                     ["RefEnqSubId"] = r.EnquirySubId,
                     ["EnquiryId"] = r.EnquiryId,
                     ["EnquiryNo"] = $"{r.EnquiryNo}{r.Suffix}",
@@ -974,6 +993,65 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
                 throw;
             }
         }
+
+        //Sathish
+        public async Task<Item?> GetItem(int itemId)
+        {
+            try
+            {
+                return await _unitOfWork.ItemRepositories
+                    .GetQueryable()
+                    .Where(i => i.ItemId == itemId)
+                    .Select(i => new Item
+                    {
+                        ItemId = i.ItemId,
+                        ItemCode = i.ItemCode,
+                        ItemName = i.ItemName,
+                        Shape = i.Shape,
+                        Density = i.Density,
+                        Length = i.Length,
+                        Width = i.Width,
+                        Height = i.Height,
+                        Thickness = i.Thickness,
+                        WallThickness = i.WallThickness,
+                        OuterDia = i.OuterDia,
+                        InnerDia = i.InnerDia,
+                        Weight = i.Weight
+                    })
+                    .FirstOrDefaultAsync();
+            }
+            catch (Exception ex)
+            {
+                throw new Exception($"Error retrieving Item with ItemId {itemId}.", ex);
+            }
+        }
+
+        public async Task<EstimateVM?> GetEstimationByItemIdAsync(int itemid)
+        {
+            try
+            {
+                var entity = await _unitOfWork.Estimates.GetQueryable()
+                    .Include(q => q.EstimateSub).ThenInclude(i => i.Process)
+                    .Include(q => q.EnquirySalesSub)
+                    .Include(q => q.Customer)
+                    .Include(x => x.Item)
+                    .FirstOrDefaultAsync(q => q.ItemId == itemid);
+                return _mapper.Map<EstimateVM?>(entity);
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, $"GetEstimateAsync({itemid})");
+                return null;
+            }
+        }
+
+        public async Task<bool> IsEstimateUsedAsync(int estimateId)
+        {
+            return await _unitOfWork.MfgQuoteSubs
+                .GetQueryable()
+                .AnyAsync(x => x.EstiamateId == estimateId);
+        }
+
     }
 }
 

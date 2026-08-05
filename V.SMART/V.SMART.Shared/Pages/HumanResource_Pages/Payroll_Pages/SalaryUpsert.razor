@@ -27,6 +27,7 @@
 @inject IBiometricExcelSettingService biometricExcelSettingService
 @inject ILeaveTypeService leaveTypeService
 
+
 <style>
     .freeze-last-col {
         position: sticky;
@@ -1057,6 +1058,14 @@ else
                             Back
                         </a>
                     </div>
+                    @if ((CanCreate || CanEdit) && RowId > 0)
+                    {
+                        <div class="col-12 col-md-3">
+                            <button type="button" class="btn btn-info w-100 h-100" @onclick="GenerateAndOpenPdf">
+                                <i class="bi bi-printer me-1"></i>Print
+                            </button>
+                        </div>
+                    }
 
                 </EditForm>
 
@@ -2016,8 +2025,11 @@ oldMonth.GetValueOrDefault());
                             : 0)
                     .ToList();
 
+                // CurrentSalary.PresentDays =
+                //     days.Count(x => MapStatus(x, biometricExcelSetting) == "P");
+
                 CurrentSalary.PresentDays =
-                    days.Count(x => MapStatus(x, biometricExcelSetting) == "P");
+                    days.Count(x => new[] { "P", "O" }.Contains(MapStatus(x, biometricExcelSetting)));
 
                 CurrentSalary.AbsentDays =
                     days.Count(x => MapStatus(x, biometricExcelSetting) == "A");
@@ -2224,7 +2236,7 @@ oldMonth.GetValueOrDefault());
             await _js.ToastrSuccess("Salary saved successfully.");
 
             await _js.ToastrSuccess("Salary saved successfully.");
-            _navigationManager.NavigateTo("/salaryList");
+           // _navigationManager.NavigateTo("/salaryList");
         }
         catch (Exception ex)
         {
@@ -2276,4 +2288,30 @@ oldMonth.GetValueOrDefault());
 
 
     #endregion
+
+    private async Task GenerateAndOpenPdf()
+    {
+        try
+        {
+            isProcessing = true;
+            pdfBase64 = null;
+
+            //var pdfBytes = await reportService.Generate_Report(RowId, "SalarySlip.frx", "RowId", SalaryVMs.SalaryCancel, "Salary", "Sp_Print_Salary");
+            var pdfBytes = await _reportService.GenerateSalarySlipReport(RowId.GetValueOrDefault(), "SalarySlip.frx", "RowId", false, "Salary", "Sp_Print_Salary");
+            if (pdfBytes != null && pdfBytes.Length > 0)
+            {
+                pdfBase64 = Convert.ToBase64String(pdfBytes);
+                await _js.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error in GenerateAndOpenPdf Salary");
+            await _js.ToastrError("An unexpected error occurred while generating the PDF in Salary.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
 }

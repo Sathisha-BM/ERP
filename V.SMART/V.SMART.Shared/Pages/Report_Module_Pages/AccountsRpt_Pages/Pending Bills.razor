@@ -13,7 +13,7 @@
 @inject IExcelTemplateService excelTemplateService
 
 <style>
-
+   
     :root {
         --primary: #5b21b6;
         --primary-light: #7c3aed;
@@ -314,8 +314,23 @@
         }
     }
 
+    /* Sathish */
+
+    .subtotal-row td {
+        background-color: #FFF59D !important;
+        font-weight: 700 !important;
+        color: #000 !important;
+        border-top: 2px solid #EAB308;
+        border-bottom: 2px solid #EAB308;
+    }
+
+    .subtotal-row:hover td {
+        background-color: #FFF59D !important;
+    }
+
 </style>
 
+@* Sathish *@
 <MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="1200px" OnClose="CloseModal">
     <CorrespondenceListByReference refType="@reftypename" refId="@AttachItemSelected.InvId"
                                    refName="@invoiceNo" docType="Correspondence" isModelVisible="true" />
@@ -434,8 +449,8 @@ else
                     </button>
 
                 </div>
-
-                    <div class="table-wrapper" style="max-height:600px; overflow-y:auto;">
+                @* Sathish *@
+                <div class="table-wrapper" style="max-height:600px; overflow-y:auto;">
 
                     <table>
 
@@ -461,7 +476,8 @@ else
                             {
                                 @foreach (var item in PendingBillVMs)
                                 {
-                                    <tr>
+                                     @* Sathish *@
+                                        <tr class="@(item.InvNo == "Sub Total" ? "subtotal-row" : "")">
 
                                         <td>@item.CustomerName</td>
 
@@ -567,9 +583,9 @@ else
 
     public List<PendingBillVM> AllData { get; set; } = new();
     string invoiceNo = string.Empty;
-    private string reftypename
-    {
-        get
+
+    //Sathish
+    private string reftypename{ get
         {
             return SelectedBillType switch
             {
@@ -646,7 +662,39 @@ else
         {
             AllData = await pendingBillsService.GetPendingBills(SelectedBillType, FromDate, ToDate);
 
-            PendingBillVMs = AllData;
+            //Sathish
+            var groups = AllData.GroupBy(x => x.CustomerName);
+
+            foreach (var group in groups)
+            {
+                decimal subTotal = 0;
+                decimal totalinvValue = 0;
+                decimal totalCredit = 0;
+                decimal totalTDS = 0;
+
+
+                foreach (var item in group)
+                {
+                    PendingBillVMs.Add(item);
+                    subTotal += item.Balance??0;
+                    totalinvValue += item.GrandTotal ?? 0;
+                    totalCredit += item.Credit ?? 0;
+                    totalTDS += item.TDSAmount ?? 0;
+                }
+
+                PendingBillVMs.Add(new PendingBillVM
+                {
+                    CustId = group.First().CustId,
+                    CustomerName = "",
+                    InvNo = "Sub Total",
+                    Balance = subTotal,
+                    GrandTotal = totalinvValue,
+                    Credit = totalCredit,
+                    TDSAmount = totalTDS
+                });
+            }
+
+            AllData=PendingBillVMs ;
 
             if (PendingBillVMs != null)
             {
@@ -654,12 +702,13 @@ else
                 {
                     if (item.InvNo != null)
                     {
+                        //Sathish
                         attachmentCounts[item.InvId] = await pendingBillsService.GetCorrespondenceAttachmentsCountAsync(item.InvId, reftypename);
                     }
                 }
             }
 
-            PendingBillVMs = AllData;
+            //PendingBillVMs = AllData;
 
             await LoadPendingCustomers(SelectedBillType);
         }
@@ -672,19 +721,21 @@ else
         }
     }
 
+    //Sathish
     private async Task LoadPendingCustomers(string SelectedBillType)
     {
         try
         {
             PendingCustomers = PendingBillVMs
-                .GroupBy(i => new { i.CustId, i.CustomerName })
-                .Select(g => new PendingBillVM
-                {
-                    CustId = g.Key.CustId,
-                    CustomerName = g.Key.CustomerName
-                })
-                .OrderBy(x => x.CustomerName)
-                .ToList();
+        .Where(x => !string.IsNullOrWhiteSpace(x.CustomerName))
+        .GroupBy(i => new { i.CustId, i.CustomerName })
+        .Select(g => new PendingBillVM
+        {
+            CustId = g.Key.CustId,
+            CustomerName = g.Key.CustomerName
+        })
+        .OrderBy(x => x.CustomerName)
+        .ToList();
         }
         catch (Exception ex)
         {
@@ -817,7 +868,9 @@ else
 
             invoiceNo = AttachItemSelected.InvNo;
 
-            invoiceNo = invoiceNo.Split('/')[0];
+            //Sathish
+
+            invoiceNo = invoiceNo[..invoiceNo.LastIndexOf('/')];
 
             isModalVisible = true;
 
@@ -825,12 +878,9 @@ else
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(
-                ex,
-                "OpenAttachmentButton");
+            await LoggingService.LogDeveloperError(ex,"OpenAttachmentButton");
 
-            await _JS.ToastrError(
-                "Error while opening attachments.");
+            await _JS.ToastrError("Error while opening attachments.");
         }
     }
 

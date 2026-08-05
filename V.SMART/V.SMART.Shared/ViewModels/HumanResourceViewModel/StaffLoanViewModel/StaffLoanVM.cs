@@ -12,12 +12,13 @@ namespace V.SMART.Shared.ViewModels.HumanResourceViewModel.StaffLoanViewModel
     {
         [Required(ErrorMessage = "Select Staff Name")]
         public int StaffId { get; set; }
+        public string? StaffName { get; set; }
 
         public bool IsFinished { get; set; }
 
         public string? LoanNo { get; set; }
 
-        public DateTime DateOfIssue { get; set; } = DateTime.Today;
+        public DateTime DateOfIssue { get; set; } = DateTime.Now;
 
         public string? Description { get; set; }
 
@@ -47,7 +48,7 @@ namespace V.SMART.Shared.ViewModels.HumanResourceViewModel.StaffLoanViewModel
 
         // ===== NEW: Loan Recovery Details for display =====
         public int LoanDedId { get; set; }      // Deduction record ID
-        //public int LoanId { get; set; }         // FK to Loan
+                                                //public int LoanId { get; set; }         // FK to Loan
         public DateTime SalDate { get; set; }   // Salary date
         public decimal LoanAmtDed { get; set; } // Deducted amount
 
@@ -57,6 +58,6 @@ namespace V.SMART.Shared.ViewModels.HumanResourceViewModel.StaffLoanViewModel
         // Collections for mapping
         public List<StaffLoanVM> LoanRows { get; set; } = new();
         public List<StaffLoanVM> LoanRecoveries { get; set; } = new();
-        
+
     }
 }

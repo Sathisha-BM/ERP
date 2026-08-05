@@ -59,6 +59,7 @@ using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcing
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPlanningService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProductionService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPurchaseService;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IQimsIsoService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.IAccountReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.IAnalysisReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.IGSTITC;
@@ -95,6 +96,7 @@ using V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubContrac
 using V.SMART.Shared.BusinessLayer.BusinessService.PlanningService;
 using V.SMART.Shared.BusinessLayer.BusinessService.ProductionService;
 using V.SMART.Shared.BusinessLayer.BusinessService.PurchaseService;
+using V.SMART.Shared.BusinessLayer.BusinessService.QimsIsoService;
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.AccountReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.AnalysisReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.AnalysisService;
@@ -513,6 +515,7 @@ builder.Services.AddScoped<IRouteCardService, RouteCardService>();
 builder.Services.AddScoped<IProcessLogService, ProcessLogService>();
 
 builder.Services.AddScoped<IEstimateService, EstimateService>(); //Estimation
+builder.Services.AddScoped<NavigationStateService>();//Shanakr
 
 builder.Services.AddScoped<IProductionReturnAssyService, ProductionReturnAssyService>();
 builder.Services.AddScoped<IProductionSCNAssyservice, ProductionSCNAssyService>();
@@ -605,17 +608,19 @@ builder.Services.AddScoped<IPaidBillsService, PaidBillsService>();
 builder.Services.AddScoped<IPendingStatementsService, PendingStatementsService>();
 builder.Services.AddScoped<IProfit_LossAccountService, Profit_LossAccountsService>();
 builder.Services.AddScoped<ISummaryAndGraphsService, SummaryAndGraphsService>();
-
+builder.Services.AddScoped<IMaterialstockLeftService, MaterialStockLeftService>();
+builder.Services.AddScoped<IVenderratingService, VenderratingService>();
 //Confirmation of accounts
 builder.Services.AddScoped<IAccountReportService, AccountReportService>();
 builder.Services.AddScoped<IRejectionMasterService, RejectionMasterService>();
 builder.Services.AddSingleton<SessionTimeoutService>();
 builder.Services.AddScoped<IStockIssueRequestService, StockIssueRequestService>();
 
-
+builder.Services.AddScoped<IQimsService, QimsService>();
 
 //11072026-------------------------------------------------------------------
 builder.Services.AddScoped<IAppVersionService, AppVersionService>();
+
 builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
 {
     ["AppEnvironment"] = "Web"

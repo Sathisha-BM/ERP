@@ -30,12 +30,24 @@ namespace V.SMART.Shared.Mappings.SalesMapping.MfgQuotation
                             ? src.EnquirySalesSub.EnquirySales.EnquiryDate
                             : (DateTime?)null))
 
+                 .ForMember(dest => dest.EstimateNo,
+                    opt => opt.MapFrom(src =>
+                        src.Estimate != null
+                            ? src.Estimate.EstiamateNo + "" + src.EnquirySalesSub.EnquirySales.Suffix
+                            : string.Empty))
+
+                  .ForMember(dest => dest.EstimateValue, opt => opt.MapFrom(src => src.Estimate != null
+                            ? src.Estimate.Grand
+                            : 0))
+
+
                 .ForMember(dest => dest.ItemCode, opt => opt.MapFrom(src => src.Item != null ? src.Item.ItemCode : string.Empty))
                 .ForMember(dest => dest.ItemName, opt => opt.MapFrom(src => src.Item != null ? src.Item.ItemName : string.Empty))
                 .ForMember(dest => dest.HsnCode, opt => opt.MapFrom(src => src.Item != null ? src.Item.HSNCode : string.Empty))
                 .ForMember(dest => dest.MeasureUnit, opt => opt.MapFrom(src => src.Item != null ? src.Item.MeasureUnit : string.Empty))
                 .ForMember(dest => dest.LabourCost, opt => opt.MapFrom(src => src.Item!.AssemblyPrice))
-                .ForMember(dest => dest.ProjectNo, opt => opt.MapFrom(src => src.CostCenter != null ? src.CostCenter.ProjectNo : string.Empty));
+                .ForMember(dest => dest.ProjectNo, opt => opt.MapFrom(src => src.CostCenter != null ? src.CostCenter.ProjectNo : string.Empty)
+                );
 
 
             // ===================== VM -> Entity =====================
@@ -43,6 +55,7 @@ namespace V.SMART.Shared.Mappings.SalesMapping.MfgQuotation
             CreateMap<MfgQuoteSubVM, MfgQuoteSub>()
                             .ForMember(dest => dest.Item, opt => opt.Ignore())
                             .ForMember(dest => dest.CostCenter, opt => opt.Ignore())
+                            .ForMember(dest=>dest.Estimate, opt => opt.Ignore())
                             .ForMember(dest => dest.EnquirySalesSub, opt => opt.Ignore());
         }
     }

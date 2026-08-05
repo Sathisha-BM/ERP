@@ -74,6 +74,8 @@ namespace V.SMART.Shared.ViewModels.PlanningViewModel.EstimationViewModel
         public decimal? Packing { get; set; } //Packing
         public decimal? Logestic { get; set; } //Logestic
 
+        public decimal? TotalHeadCost { get; set; }
+
         //15-07-2026
         public string? Shape { get; set; }//Shape
         public decimal? Density { get; set; } //Density

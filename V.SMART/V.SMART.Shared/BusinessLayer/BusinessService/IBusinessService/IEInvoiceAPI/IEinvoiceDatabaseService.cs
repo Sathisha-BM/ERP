@@ -8,6 +8,6 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IEInvoic
 {
     public interface IEinvoiceDatabaseService
     {
-        Task GetRequiredDetailsFromDb(string Invno, string InvTyp, bool isPreView);
+        Task GetRequiredDetailsFromDb(long InvId, string InvTyp, bool isPreView);
     }
 }

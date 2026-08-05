@@ -647,10 +647,16 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InventoryService
                     // ISSUE + ADD STOCK
                     foreach (var sub in entity.StoreInterTransSubs)
                     {
-                        // ISSUE FROM SOURCE STORE
-                        await _stockManagerService.IssueOrUpdateStockAsync(sub.ItemId!.Value, entity.StoreIssueId, sub.Qty,
+                        if (sub.RcSubIds != "" && sub.RcSubIds != null)
+                        {
+                            await IssueStockBySeqLogicAsync(sub, entity, screenCode);
+                        }
+                        else
+                        {
+                            // ISSUE FROM SOURCE STORE
+                            await _stockManagerService.IssueOrUpdateStockAsync(sub.ItemId!.Value, entity.StoreIssueId, sub.Qty,
                             sub.UnitPrice, sub.BatchNo, screenCode, sub.ISTSubId, entity.ISTNo, entity.ISTDate);
-
+                        }
                         // ADD TO DESTINATION STORE
                         await _stockManagerService.AddOrUpdateStockAsync(sub.ItemId!.Value, entity.StoreAddId, sub.Qty,
                             sub.UnitPrice, sub.BatchNo, screenCode, sub.ISTSubId, entity.ISTNo, entity.ISTDate, entity.MainRemark);
@@ -729,11 +735,16 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InventoryService
                     await _unitOfWork.SaveAsync();
 
                     changes.AppendLine($"Child Added - ItemCode: {subVM.ItemCode}, Qty: {subVM.Qty}");
-
-                    // Update stock for new child: issue from Source and add to Destination
-                    await _stockManagerService.IssueOrUpdateStockAsync(newSub.ItemId!.Value, existingSit.StoreIssueId, newSub.Qty, newSub.UnitPrice, newSub.BatchNo,
+                    if (subVM.RcSubIds != "" && subVM.RcSubIds != null)
+                    {
+                        await IssueStockBySeqLogicAsync(newSub, existingSit, screenCode);
+                    }
+                    else
+                    {
+                        // Update stock for new child: issue from Source and add to Destination
+                        await _stockManagerService.IssueOrUpdateStockAsync(newSub.ItemId!.Value, existingSit.StoreIssueId, newSub.Qty, newSub.UnitPrice, newSub.BatchNo,
                         screenCode, newSub.ISTSubId, existingSit.ISTNo, existingSit.ISTDate);
-
+                    }
                     await _stockManagerService.AddOrUpdateStockAsync(newSub.ItemId!.Value, existingSit.StoreAddId, newSub.Qty, newSub.UnitPrice, newSub.BatchNo,
                        screenCode, newSub.ISTSubId, existingSit.ISTNo, existingSit.ISTDate, existingSit.MainRemark);
                 }
@@ -742,9 +753,16 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InventoryService
                     var existingSub = existingSit.StoreInterTransSubs.FirstOrDefault(s => s.ISTSubId == subVM.ISTSubId);
                     if (existingSub != null)
                     {
-                        await _stockManagerService.IssueOrUpdateStockAsync(subVM.ItemId.Value, existingSit.StoreIssueId, subVM.Qty.GetValueOrDefault(),
-                        subVM.UnitPrice.GetValueOrDefault(), subVM.BatchNo, screenCode, subVM.ISTSubId, existingSit.ISTNo, existingSit.ISTDate);
-
+                        if (subVM.RcSubIds != "" && subVM.RcSubIds != null)
+                        {
+                            existingSub.Qty = subVM.Qty ?? existingSub.Qty;
+                            await IssueStockBySeqLogicAsync(existingSub, existingSit, screenCode);
+                        }
+                        else
+                        {
+                            await _stockManagerService.IssueOrUpdateStockAsync(subVM.ItemId.Value, existingSit.StoreIssueId, subVM.Qty.GetValueOrDefault(),
+                             subVM.UnitPrice.GetValueOrDefault(), subVM.BatchNo, screenCode, subVM.ISTSubId, existingSit.ISTNo, existingSit.ISTDate);
+                        }
                         await _stockManagerService.AddOrUpdateStockAsync(existingSub.ItemId!.Value, existingSit.StoreAddId, subVM.Qty.GetValueOrDefault(),
                              subVM.UnitPrice.GetValueOrDefault(), subVM.BatchNo, screenCode, subVM.ISTSubId, existingSit.ISTNo, existingSit.ISTDate, existingSit.MainRemark);
 
@@ -757,7 +775,96 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InventoryService
                 }
             }
         }
+        private async Task IssueStockBySeqLogicAsync(StoreInterTransSub sub, StoreInterTrans parent, int screenCode)
+        {
+            try
+            {
+                decimal remainingQty = sub.Qty;
+                if (remainingQty <= 0)
+                    return;
 
+
+                var existingIssues = await _unitOfWork.StockIssues
+                    .GetQueryable()
+                    .Where(x =>
+                        x.SubItemRefID == sub.ISTSubId &&
+                        x.ScreenCode == screenCode)
+                    .ToListAsync();
+
+                foreach (var issue in existingIssues)
+                    await _stockManagerService.DeleteStockIssueAsync(issue.IssueId);
+
+
+
+                var ids = sub.RcSubIds
+                        .Replace("'", "")
+                        .Split(',', StringSplitOptions.RemoveEmptyEntries);
+
+                foreach (var rcSubId in ids)
+                {
+                    if (remainingQty <= 0)
+                        break;
+
+                    int.TryParse(rcSubId.ToString(), out int rsubid);
+
+                    var available = await GetAvailableStockByItemIdAndRcAndScreenAsync(
+                        sub.ItemId.Value,
+                        parent.StoreIssueId,
+                        rsubid);
+
+                    if (available <= 0)
+                        continue;
+
+                    var issueQty = Math.Min(available, remainingQty);
+
+
+
+                    await _stockManagerService.IssueOrUpdateStockAsync(
+                        sub.ItemId.Value,
+                        parent.StoreIssueId,
+                        issueQty,
+                        sub.UnitPrice,
+                        null,
+                        screenCode,
+                        sub.ISTSubId,
+                         parent.ISTNo,
+                         parent.ISTDate,
+                        rsubid,
+                        allowMultipleIssue: true);
+
+                    remainingQty -= issueQty;
+                }
+
+                if (remainingQty > 0)
+                    throw new InvalidOperationException(
+                        $"Insufficient RC stock after adjustment. Remaining Qty: {remainingQty}");
+
+            }
+            catch (Exception ex)
+            {
+
+                await _logs.LogDeveloperError(ex, $"Error in IssueStockBySeqLogicAsync");
+            }
+        }
+        public async Task<decimal> GetAvailableStockByItemIdAndRcAndScreenAsync(int itemId, int? storeId, int rcSubId)
+        {
+            try
+            {
+                decimal availableStock = await _unitOfWork.StockAdds.GetQueryable()
+                    .Where(x =>
+                        x.ItemId == itemId &&
+                        x.StoreId == storeId &&
+                        x.RcSubID == rcSubId)
+                    .SumAsync(x => (decimal?)x.BalQty) ?? 0;
+
+                return availableStock;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error in GetAvailableStockByItemIdAsync | ItemId={itemId}, StoreId={storeId}, rcSubId={rcSubId}");
+                throw;
+            }
+        }
         public async Task<(bool CanDelete, string Message)> ToCheck_Stock_Qty_Issued(int ISTId, int screenCode, string refNo)
         {
             try
@@ -818,6 +925,166 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InventoryService
                 action: action,
                 additionalInfo: changes.ToString()
             );
+        }
+        public async Task<List<Dictionary<string, object>>> GetPoDetailsByStoreId(int storeIssId)
+        {
+            try
+            {
+                var poLines = await (
+                    from p in _unitOfWork.MfgPos.GetQueryable()
+                    join ps in _unitOfWork.MfgPoSubs.GetQueryable()
+                        on p.PoId equals ps.PoId
+                    where p.PoTally
+                          && p.MfgORLab
+                          && !p.PoCancl
+                          && ps.BalQty == 0
+                          && !ps.ItemCancel
+                          && p.IsAuthorized
+                          && !p.ShortClose
+                    select new
+                    {
+                        ps.PoId,
+                        ps.PoSubId,
+                        p.IsOpenPO,
+                        p.PONo,
+                        p.Suffix,
+                        p.PODate,
+                        ps.LineNo,
+                        ps.ItemId,
+                        ps.Item.ItemCode,
+                        ps.Item.ItemName,
+                        ps.Item.MeasureUnit,
+                        ps.Item.HSNCode,
+                        ps.Qty,
+                        ps.BalQty,
+                        ps.UnitPrice,
+                        ps.DueDate,
+                        CostCenterId = ps.CostId == 0 ? (int?)null : ps.CostId,
+                        ps.CostCenter.ProjectNo,
+                        p.MainRemark,
+                        p.Customer
+                    })
+                    .ToListAsync();
+
+                if (!poLines.Any())
+                    return new();
+
+                var poIds = poLines
+                    .Select(x => x.PoId)
+                    .Distinct()
+                    .ToList();
+
+                // Get only Route Cards belonging to current PO
+                var rcSubs = await _unitOfWork.RouteCardSubs
+                    .GetQueryable()
+                    .Where(rcs =>
+                        rcs.RouteCard != null &&
+                        rcs.IsFinalProcess &&
+                        rcs.RouteCard.RefPoId.HasValue &&
+                        poIds.Contains(rcs.RouteCard.RefPoId.Value))
+                    .Select(rcs => new
+                    {
+                        rcs.RCSubId,
+                        rcs.ItemIdIn,
+                        PoId = rcs.RouteCard.RefPoId.Value
+                    })
+                    .ToListAsync();
+
+                var rcSubIds = rcSubs
+                    .Select(x => x.RCSubId)
+                    .ToList();
+
+                // Stock of Route Card items
+                var rcStockDict = await _unitOfWork.StockAdds
+                    .GetQueryable()
+                    .Where(s =>
+                        s.StoreId == storeIssId &&
+                        s.RcSubID.HasValue &&
+                        rcSubIds.Contains(s.RcSubID.Value))
+                    .GroupBy(s => new
+                    {
+                        s.RcSubID,
+                        s.ItemId
+                    })
+                    .Select(g => new
+                    {
+                        RcSubId = g.Key.RcSubID.Value,
+                        ItemId = g.Key.ItemId,
+                        BalQty = g.Sum(x => x.BalQty)
+                    })
+                    .Where(x => x.BalQty > 0)
+                    .ToDictionaryAsync(
+                        x => (x.RcSubId, x.ItemId),
+                        x => x.BalQty);
+
+                var data = new List<Dictionary<string, object>>();
+
+                foreach (var po in poLines)
+                {
+                    // Get only RCSubIds belonging to this PO and item
+                    var currentRcSubs = rcSubs
+                        .Where(x =>
+                            x.PoId == po.PoId &&
+                            x.ItemIdIn == po.ItemId)
+                        .ToList();
+
+                    decimal stockQty = 0;
+                    int? currentRcSubId = null;
+
+                    foreach (var rc in currentRcSubs)
+                    {
+                        if (rcStockDict.TryGetValue(
+                                (rc.RCSubId, po.ItemId),
+                                out var qty)
+                            && qty > 0)
+                        {
+                            stockQty += qty;
+                            currentRcSubId = rc.RCSubId;
+                        }
+                    }
+
+                    // Only return PO item if current PO RC stock exists
+                    if (stockQty <= 0)
+                        continue;
+
+                    data.Add(new Dictionary<string, object>
+                    {
+                        ["Selected"] = false,
+
+                        ["ItemId"] = po.ItemId,
+                        ["ItemCode"] = po.ItemCode ?? string.Empty,
+                        ["ItemName"] = po.ItemName ?? string.Empty,
+                        ["UOM"] = po.MeasureUnit ?? string.Empty,
+                        ["HSNCode"] = po.HSNCode ?? string.Empty,
+
+                        ["Qty"] = stockQty,
+                        ["BalQty"] = stockQty,
+                        ["UnitPrice"] = po.UnitPrice,
+
+                        ["CostCenterId"] = po.CostCenterId,
+                        ["ProjectNo"] = po.ProjectNo ?? string.Empty,
+                        ["Remark"] = po.MainRemark ?? string.Empty,
+
+                        ["StockQty"] = stockQty,
+
+                        // Only current PO's RCSubId
+                        ["RcSubId"] = currentRcSubId,
+
+                        ["Customer"] = po.Customer?.CustName ?? string.Empty
+                    });
+                }
+
+                return data;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(
+                    ex,
+                    $"Error fetching PO details For fteching Rcstock Quantity ");
+
+                throw new InvalidOperationException(
+                    "Failed to retrieve PO details. Please try again.");
+            }
         }
     }
 }

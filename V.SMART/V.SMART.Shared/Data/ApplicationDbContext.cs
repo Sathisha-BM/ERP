@@ -64,6 +64,7 @@ using V.SMART.Shared.Data.Production.ProductionIssueWOAssy;
 using V.SMART.Shared.Data.Production.ProductionReturnGrnAssy;
 using V.SMART.Shared.Data.Production.ProductionSCNAssembly;
 using V.SMART.Shared.Data.PurchaseAndSubcontract.Purchase_Quote;
+using V.SMART.Shared.Data.QMSISO;
 using V.SMART.Shared.Data.SalesAndLabour.ContractReview;
 using V.SMART.Shared.Data.SalesAndLabour.Credit_Note;
 using V.SMART.Shared.Data.SalesAndLabour.Export;
@@ -96,6 +97,7 @@ using V.SMART.Shared.ViewModels.ReportViewModel.DebitNoteListViewModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.GRNPendingVM;
 using V.SMART.Shared.ViewModels.ReportViewModel.JobOrderStatusVM;
 using V.SMART.Shared.ViewModels.ReportViewModel.LabourStatusVM;
+using V.SMART.Shared.ViewModels.ReportViewModel.MaterialStockLeftVM;
 using V.SMART.Shared.ViewModels.ReportViewModel.NewFolder;
 using V.SMART.Shared.ViewModels.ReportViewModel.OutSourcingRptVM;
 using V.SMART.Shared.ViewModels.ReportViewModel.PoPendingModel;
@@ -114,6 +116,7 @@ using V.SMART.Shared.ViewModels.ReportViewModel.ToolCribReturnStatusViewModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel.LabourTrackViewModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel.PurchaseSalesTrackViewModel;
+using V.SMART.Shared.ViewModels.ReportViewModel.VendorRatingVM;
 
 namespace V.SMART.Shared.Data
 {
@@ -419,6 +422,9 @@ namespace V.SMART.Shared.Data
 
 
         public DbSet<AppVersion> AppVersions { get; set; }
+
+        public DbSet<QmsDocument> QmsDocument { get; set; }
+        public DbSet<QmsDocumentHeader> QmsDocumentHeader { get; set; }
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
@@ -1116,8 +1122,17 @@ namespace V.SMART.Shared.Data
                 entity.HasNoKey();
                 entity.ToView(null);
             });
-           
+            builder.Entity<MaterialStockLeftVM>(entity =>
+            {
+                entity.HasNoKey();
+                entity.ToView(null);
+            });
 
+            builder.Entity<VendorRatingVM>(entity =>
+            {
+                entity.HasNoKey();
+                entity.ToView(null);
+            });
             // Avoid cascade
 
             // --- Global Restrict for all FKs unless explicitly set ---
@@ -1323,7 +1338,10 @@ namespace V.SMART.Shared.Data
                 new Screens { Id = 149, ScreenCode = 149, ScreenName = "Candidate", IsPrintRequired = false },
                 new Screens { Id = 150, ScreenCode = 150, ScreenName = "Offer Letter", IsPrintRequired = false },
                 new Screens { Id = 151, ScreenCode = 151, ScreenName = "Appointment Letter", IsPrintRequired = false },
-                new Screens { Id = 152, ScreenCode = 152, ScreenName = "Joborder Track", IsPrintRequired = false }
+                new Screens { Id = 152, ScreenCode = 152, ScreenName = "Joborder Track", IsPrintRequired = false },
+                new Screens { Id = 153, ScreenCode = 153, ScreenName = "Material_stockLeft", IsPrintRequired = false },
+                new Screens { Id = 154, ScreenCode = 154, ScreenName = "Qmsdocuments", IsPrintRequired = false },
+                new Screens { Id = 155, ScreenCode = 155, ScreenName = "VendorPerformance", IsPrintRequired = false }
 
             );
 

@@ -578,7 +578,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
                 return await _unitOfWork.MfgPos.GetQueryable()
                    .Include(p => p.MfgPoSubs)
                    .Where(p => p.CustId == custId && !p.PoTally && !p.PoCancl 
-                            && p.MfgPoSubs.Any(ps => ps.WOBalQty > 0 && !ps.ItemCancel))
+                            && p.MfgPoSubs.Any(ps => ps.WOBalQty > 0 && !ps.ItemCancel) && p.IsAuthorized)
                    .Select(p => new MfgPoVM
                    {
                        PoId = p.PoId,

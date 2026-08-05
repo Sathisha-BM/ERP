@@ -746,7 +746,8 @@ else
 
     private async Task LoadMasterDataAsync()
     {
-        Stores = (await _stockPosition.GetAllActiveStoresAsync()).ToList();
+       // Stores = (await _stockPosition.GetAllActiveStoresAsync()).ToList();
+        Stores = (await _stockPosition.GetAllActiveStoreForStoreMapAsync()).ToList();
         Categories = await _stockPosition.GetAllActiveCategoriesAsync(0);
 
     }

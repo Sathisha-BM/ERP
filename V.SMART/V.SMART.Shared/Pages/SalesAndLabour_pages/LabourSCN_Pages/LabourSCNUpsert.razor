@@ -306,7 +306,7 @@ else
                                                     @onchange="OnStoreChanged"
                                                     class="form-select form-select-sm rounded-3 w-100"
                                                     id="labourscn"
-                                                    disabled="@(LabourSCNVMs.SCNId > 0)">
+                                                    disabled>
                                                 <option value="0">--Select Issue Store--</option>
                                                 @foreach (var storeid in IssStores)
                                                 {
@@ -916,7 +916,7 @@ else
                                 <SmartBackButton Url="@($"/labourSCNList?currentPage={currentPage}")" />
                             </div>
 
-                            @if ((!Autharization) || (Autharization && LabourSCNVMs.Authorized))
+                            @if ((SCNId > 0 && CanEdit && (!Autharization || LabourSCNVMs.Authorized)))
                             {
                                 <div class="col-12 col-md-3">
                                      <button type="button" class="btn btn-info w-100 h-100" @onclick="GenerateAndOpenPdf">
@@ -1147,6 +1147,14 @@ else
 
         if (MapStoreForGRN.StoreId > 0)
         {
+            IssStores.Clear();
+
+            IssStores.Add(new Store
+            {
+                StoreId = MapStoreForGRN.StoreId,
+                StoreName = MapStoreForGRN.StoreName
+            });
+
             LabourSCNVMs.StoreIssId = MapStoreForGRN.StoreId;
             LabourSCNVMs.IssueStoreName = MapStoreForGRN.StoreName;
 
@@ -1224,7 +1232,7 @@ else
             contactPersons = await _scnService.GetContactPersonsCustomerAsync(customer.CustId);
 
             AddStores = (await _scnService.GetAllAddStoresAsync()).ToList();
-            IssStores = (await _scnService.GetAllIssueStoresAsync()).ToList();
+           // IssStores = (await _scnService.GetAllIssueStoresAsync()).ToList();
 
 
             LabourSCNVMs.KindofAttention = contactPersons.Count == 1 ? contactPersons.First().ContactPersonName : string.Empty;

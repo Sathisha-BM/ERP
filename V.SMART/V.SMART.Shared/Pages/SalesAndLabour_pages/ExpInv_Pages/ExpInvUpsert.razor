@@ -4083,7 +4083,7 @@ else
     {
         try
         {
-             await _einvoiceService.GetRequiredDetailsFromDb(ExpInvVMs.ExpInvNo, "Export", false);
+             await _einvoiceService.GetRequiredDetailsFromDb(ExpInvVMs.ExpInvId, "Export", false);
              await _js.ToastrSuccess("E-Invoice generated successfully.");
         }
         catch (InvalidOperationException ex)

@@ -834,6 +834,7 @@ else
 
 
     #region StaffLoan Operations
+   
     private async Task UpsertStaffLoan()
     {
         try
@@ -850,17 +851,34 @@ else
                 return;
             }
 
-            StaffLoanVMs = new StaffLoanVM
+            var isNewLoan = StaffLoanVMs.LoanId == 0;
+            if (isNewLoan)
             {
-                LoanId = 0,
-                StaffId = SelectedStaff.StaffID,
-                LoanType = StaffLoanVMs.LoanType, // map the selected loan type from your UI
-                LoanRows = StaffLoanDetails
-            };
+                bool isDuplicate = await staffLoanService.IsDuplicateLoanAsync(StaffLoanVMs.LoanNo, StaffLoanVMs.LoanId, StaffLoanVMs.StaffId);
+                if (isDuplicate)
+                {
+                    await _js.ToastrError($"Loan No '{StaffLoanVMs.LoanNo}' with Employee '{StaffLoanVMs.StaffId}' already exists.");
+                    return;
+                }
+            }
+
+            
+            // IMPORTANT
+            StaffLoanVMs.StaffId = SelectedStaff.StaffID;
+            StaffLoanVMs.LoanRows = StaffLoanDetails
+                .Where(x => x.RowType == "LoanItem")
+                .ToList();
 
             await staffLoanService.UpsertLoanAsync(StaffLoanVMs);
+            if (isNewLoan)
+            {
+                await _js.ToastrSuccess("Staff Loan saved successfully.");
+            }
+            else
+            {
+                await _js.ToastrSuccess("Staff Loan updated successfully.");
+            }
 
-            await _js.ToastrSuccess("Staff Loan saved successfully.");
             _navigationManager.NavigateTo("/staffLoanList");
         }
         catch (Exception ex)
@@ -868,7 +886,12 @@ else
             await _js.ToastrError(ex.Message);
             await LoggingService.LogDeveloperError(ex, "UpsertStaffLoan failed.");
         }
+        finally
+        {
+            isProcessing = false;
+        }
     }
+
     #endregion
 
     #region Formatting

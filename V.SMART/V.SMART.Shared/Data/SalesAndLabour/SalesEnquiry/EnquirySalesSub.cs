@@ -47,6 +47,8 @@ namespace V.SMART.Shared.Data.SalesAndLabour.SalesEnquiry
         public bool ItemCancel { get; set; }
         public string? ItemCancelReason { get; set; }
 
+        [Precision(18, 4)]
+        [Range(0, double.MaxValue)]
         public decimal UnitPrice { get; set; }
 
         [StringLength(250, ErrorMessage = "Remark should not exceed 250 characters.")]

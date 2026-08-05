@@ -88,7 +88,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
                         custIds.Contains(p.CustId.Value) &&
                         !p.PoTally &&
                         !p.PoCancl && p.MfgORLab==true &&
-                        p.MfgPoSubs.Any(ps => ps.IndentBalQty > 0 && !ps.ItemCancel)
+                        p.MfgPoSubs.Any(ps => ps.IndentBalQty > 0 && !ps.ItemCancel && p.IsAuthorized)
                     )
                     .Select(p => new MfgPo
                     {

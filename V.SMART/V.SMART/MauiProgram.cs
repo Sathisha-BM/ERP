@@ -60,6 +60,7 @@ using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcing
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPlanningService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProductionService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPurchaseService;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IQimsIsoService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.IAccountReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.IAnalysisReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.IGSTITC;
@@ -95,6 +96,7 @@ using V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubContrac
 using V.SMART.Shared.BusinessLayer.BusinessService.PlanningService;
 using V.SMART.Shared.BusinessLayer.BusinessService.ProductionService;
 using V.SMART.Shared.BusinessLayer.BusinessService.PurchaseService;
+using V.SMART.Shared.BusinessLayer.BusinessService.QimsIsoService;
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.AccountReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.AnalysisReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.AnalysisService;
@@ -386,6 +388,10 @@ namespace V.SMART
             builder.Services.AddScoped<IProductionSCNAssyRepository, ProductionSCNAssyRepository>();
             builder.Services.AddScoped<IProductionSCNAssySubRepository, ProductionSCNAssySubRepository>();
 
+
+            builder.Services.AddScoped<IEstimateService, EstimateService>(); //Estimation
+            builder.Services.AddScoped<NavigationStateService>();//Shanakr
+
             // Terms & Correspondence
             builder.Services.AddScoped<ITermsAndConditionsRepository, TermsAndConditionsRepository>();
             builder.Services.AddScoped<ICorrespondanceRepository, CorrespondanceRepository>();
@@ -605,12 +611,13 @@ namespace V.SMART
             builder.Services.AddSingleton<SessionTimeoutService>();
             builder.Services.AddScoped<IStockIssueRequestService, StockIssueRequestService>();
             builder.Services.AddScoped<ISummaryAndGraphsService, SummaryAndGraphsService>();
-
+            builder.Services.AddScoped<IMaterialstockLeftService, MaterialStockLeftService>();
+            builder.Services.AddScoped<IVenderratingService, VenderratingService>();
 
             builder.Services.AddScoped<ITDSSummaryService, TDSSummaryService>();
             builder.Services.AddScoped<IHSNSummaryService, HSNSummaryService>();
             builder.Services.AddScoped<ICreditDebitSummaryService, CreditDebitSummaryService>();
-
+            builder.Services.AddScoped<IQimsService, QimsService>();
 
 
 

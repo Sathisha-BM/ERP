@@ -474,6 +474,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                     .Include(q => q.MfgQuoteSub).ThenInclude(s => s.Item)
                     .Include(q => q.MfgQuoteSub).ThenInclude(s => s.CostCenter)
                     .Include(q => q.Customer).ThenInclude(c => c.CustomerIndirects)
+                    .Include(q => q.MfgQuoteSub).ThenInclude(s=>s.Estimate)
                     .Include(q => q.Currency)
                     .FirstOrDefaultAsync(q => q.QuoteId == quoteId);
 
@@ -1022,6 +1023,12 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                 var result = await (from e in _unitOfWork.EnquirySaless.GetQueryable()
                                     join es in _unitOfWork.EnquirySalesSubs.GetQueryable()
                                         on e.EnquiryId equals es.EnquiryId
+                                  
+                                        // Left Join Estimate Header
+                                    join et in _unitOfWork.Estimates.GetQueryable()
+                                        on es.EnquirySubId equals et.RefEnqSubId into estimates
+                                    from et in estimates.DefaultIfEmpty()
+
                                     where e.CustId == custId && !e.EnquiryTally && !e.Cancel  && !e.ShortClose && es.BalQty > 0 && !es.ItemCancel && e.MfgORLab == mfgOrLab
                                     select new
                                     {
@@ -1039,7 +1046,12 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                                         es.UnitPrice,
                                         CostCenterId = es.CostCenterId == 0 ? (int?)null : es.CostCenterId,
                                         es.CostCenter.ProjectNo,
-                                        e.Customer
+                                        e.Customer,
+                                        EstiamateNo = et != null ? et.EstiamateNo : null,
+                                        EstimateDate = et != null ? (DateTime?)et.EstimateDate : null,
+                                        Grand = et != null ? et.Grand : (decimal?)null,
+                                        EstiamateId = et != null ? et.EstiamateId : 0
+
                                     }).ToListAsync();
 
                 return result.Select(r => new Dictionary<string, object>
@@ -1058,7 +1070,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                     ["Rate"] = r.UnitPrice,
                     ["CostCenterId"] = r.CostCenterId ?? (int?)null,
                     ["ProjectNo"] = r.ProjectNo ?? string.Empty,
-                    ["Customer"] = r.Customer.CustName ?? string.Empty
+                    ["Customer"] = r.Customer.CustName ?? string.Empty,
+                    ["EstimateNo"] = r.EstiamateNo == null ? string.Empty : $"{r.EstiamateNo}{r.Suffix}",
+                    ["EstimateDate"] =r.EstimateDate,
+                    ["EstimateValue"] =r.Grand,
+                    ["EstiamateId"] =r.EstiamateId
                 }).ToList();
             }
             catch (Exception ex)
@@ -1067,7 +1083,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                 throw new InvalidOperationException("Failed to retrieve enquiry details. Please try again.");
             }
         }
-        public async Task<Dictionary<int, decimal>> GetBulkLastUnitPricesAsync(List<int> itemIds, int custId)
+        //Sathish
+        public async Task<Dictionary<int, decimal>> GetBulkLastUnitPricesAsync(List<int> itemIds, int custId, List<int>? refEnqSubIds = null)
         {
             var result = new Dictionary<int, decimal>();
 
@@ -1077,12 +1094,28 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                 {
                     decimal rate = 0;
 
-                    rate = await (from qs in _unitOfWork.MfgQuoteSubs.GetQueryable()
-                                  join q in _unitOfWork.MfgQuotes.GetQueryable() on qs.QuoteId equals q.QuoteId
-                                  where qs.ItemId == itemId && q.CustId == custId
-                                  orderby q.QuoteId descending
-                                  select qs.UnitPrice)
+                    //Sathish
+                    rate = await _unitOfWork.Estimates.GetQueryable().Where(x => x.ItemId == itemId &&
+                           (refEnqSubIds == null || refEnqSubIds.Contains(x.RefEnqSubId ?? 0))).OrderByDescending(x => x.EstiamateId)
+                           .Select(x => x.Grand ?? 0).FirstOrDefaultAsync();
+
+
+                    if (rate == 0)
+                    {
+                        rate = await _unitOfWork.Estimates.GetQueryable().Where(x => x.ItemId == itemId)
+                                 .OrderByDescending(x => x.EstiamateId).Select(x => x.Grand ?? 0)
                                  .FirstOrDefaultAsync();
+                    }
+                    //---------------------
+                    if (rate == 0)
+                    {
+                        rate = await (from qs in _unitOfWork.MfgQuoteSubs.GetQueryable()
+                                      join q in _unitOfWork.MfgQuotes.GetQueryable() on qs.QuoteId equals q.QuoteId
+                                      where qs.ItemId == itemId && q.CustId == custId
+                                      orderby q.QuoteId descending
+                                      select qs.UnitPrice)
+                                 .FirstOrDefaultAsync();
+                    }
 
                     if (rate == 0)
                     {

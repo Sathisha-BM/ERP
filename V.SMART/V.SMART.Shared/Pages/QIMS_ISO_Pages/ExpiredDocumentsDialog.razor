@@ -1,0 +1,247 @@
+﻿@using MudBlazor
+@using V.SMART.Shared.ViewModels.QIMSViewModel
+
+<MudDialog Style="width:950px;max-width:95vw;border-radius:12px;overflow:hidden;"
+           DefaultFocus="DefaultFocus.None">
+
+    <DialogContent>
+
+        <div class="pa-0">
+
+            <!-- Header -->
+            <MudPaper Elevation="0"
+                      Class="pa-4"
+                      Style="background:linear-gradient(135deg,#0D47A1,#1976D2,#42A5F5);color:white;">
+
+                <MudStack Row="true"
+                          Justify="Justify.SpaceBetween"
+                          AlignItems="AlignItems.Center">
+
+                    <MudStack Row="true"
+                              AlignItems="AlignItems.Center"
+                              Spacing="2">
+
+                        <MudAvatar Color="Color.Primary"
+                                   Variant="Variant.Filled"
+                                   Size="Size.Large">
+                            <MudIcon Icon="@Icons.Material.Filled.Description" />
+                        </MudAvatar>
+
+                        <div>
+                            <MudText Typo="Typo.h5">
+                                Expired / Expiring Documents
+                            </MudText>
+
+                            <MudText Typo="Typo.body2">
+                                Quality Management System
+                            </MudText>
+                        </div>
+
+                    </MudStack>
+
+                    <MudChip T="string"
+                             Color="Color.Warning"
+                             Variant="Variant.Filled"
+                             StartIcon="@Icons.Material.Filled.List"
+                             Text="@($"Total : {Documents.Count}")" />
+
+                </MudStack>
+
+            </MudPaper>
+
+            <div class="pa-4">
+
+                @if (Documents.Any())
+                {
+                    var expiredCount = Documents.Count(x =>
+                    x.ExpiryDate.HasValue &&
+                    x.ExpiryDate.Value.Date < DateTime.Today);
+
+                    var warningCount = Documents.Count(x =>
+                    x.ExpiryDate.HasValue &&
+                    x.ExpiryDate.Value.Date >= DateTime.Today &&
+                    x.ExpiryDate.Value.Date <= DateTime.Today.AddDays(5));
+
+                    @if (expiredCount > 0 || warningCount > 0)
+                    {
+                        <MudAlert Severity="Severity.Warning"
+                                  Variant="Variant.Filled"
+                                  Class="mb-4">
+
+                            @if (expiredCount > 0)
+                            {
+                                <div>
+                                    🔴 <b>@expiredCount</b> document(s) have expired.
+                                </div>
+                            }
+
+                            @if (warningCount > 0)
+                            {
+                                <div>
+                                    🟡 <b>@warningCount</b> document(s) will expire within the next 5 days.
+                                </div>
+                            }
+
+                        </MudAlert>
+                    }
+                }
+
+                <MudTable Items="@Documents"
+                          Dense="true"
+                          Hover="true"
+                          Striped="true"
+                          Bordered="true"
+                          FixedHeader="true"
+                          Height="420px">
+
+                    <HeaderContent>
+                        <MudTh Width="60" Style="background:linear-gradient(135deg,#0D47A1,#1976D2,#42A5F5);color:white;">Sl</MudTh>
+
+                        <MudTh Style="background:linear-gradient(135deg,#0D47A1,#1976D2,#42A5F5);color:white;">Document No</MudTh>
+
+                        <MudTh Style="background:linear-gradient(135deg,#0D47A1,#1976D2,#42A5F5);color:white;">Document Name</MudTh>
+
+                        <MudTh Width="140" Style="background:linear-gradient(135deg,#0D47A1,#1976D2,#42A5F5);color:white;">Expiry Date</MudTh>
+
+                        <MudTh Width="150" Style="background:linear-gradient(135deg,#0D47A1,#1976D2,#42A5F5);color:white;">Remaining</MudTh>
+
+                        <MudTh Width="130" Style="background:linear-gradient(135deg,#0D47A1,#1976D2,#42A5F5);color:white;">Status</MudTh>
+                    </HeaderContent>
+
+                    <RowTemplate>
+
+                        <MudTd>
+                            @(Documents.IndexOf(context) + 1)
+                        </MudTd>
+
+                        <MudTd>
+                            <MudChip T="string"
+                                     Text="@context.DocumentNo"
+                                     Variant="Variant.Outlined"
+                                     Color="Color.Primary" />
+                        </MudTd>
+
+                        <MudTd>
+                            <b>@context.DocumentName</b>
+                        </MudTd>
+
+                        <MudTd>
+                            @context.ExpiryDate?.ToString("dd/MM/yyyy")
+                        </MudTd>
+
+                        <MudTd>
+
+                            @if (context.ExpiryDate.HasValue)
+                            {
+                                var days = (context.ExpiryDate.Value.Date - DateTime.Today).Days;
+
+                                @if (days < 0)
+                                {
+                                    <span class="text-danger">
+                                        Expired @Math.Abs(days) day(s) ago
+                                    </span>
+                                }
+                                else if (days == 0)
+                                {
+                                    <span class="text-warning fw-bold">
+                                        Expires Today
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="text-warning">
+                                        @days day(s) left
+                                    </span>
+                                }
+                            }
+
+                        </MudTd>
+
+                        <MudTd>
+
+                            @if (!context.ExpiryDate.HasValue)
+                            {
+                                <MudChip T="string"
+                                         Text="N/A"
+                                         Color="Color.Default" />
+                            }
+                            else if (context.ExpiryDate.Value.Date < DateTime.Today)
+                            {
+                                <MudChip T="string"
+                                         Text="Expired"
+                                         Color="Color.Error" />
+                            }
+                            else if (context.ExpiryDate.Value.Date <= DateTime.Today.AddDays(5))
+                            {
+                                <MudChip T="string"
+                                         Text="Expires Soon"
+                                         Color="Color.Warning" />
+                            }
+                            else
+                            {
+                                <MudChip T="string"
+                                         Text="Active"
+                                         Color="Color.Success" />
+                            }
+
+                        </MudTd>
+
+                    </RowTemplate>
+
+                    <NoRecordsContent>
+
+                        <MudPaper Class="pa-8">
+
+                            <MudStack AlignItems="AlignItems.Center">
+
+                                <MudIcon Icon="@Icons.Material.Filled.CheckCircle"
+                                         Color="Color.Success"
+                                         Size="Size.Large" />
+
+                                <MudText Typo="Typo.h6">
+                                    No expired or expiring documents.
+                                </MudText>
+
+                            </MudStack>
+
+                        </MudPaper>
+
+                    </NoRecordsContent>
+
+                </MudTable>
+
+            </div>
+
+        </div>
+
+    </DialogContent>
+
+    <DialogActions>
+
+        <MudSpacer />
+
+        <MudButton Variant="Variant.Filled"
+                   Color="Color.Error"
+                   StartIcon="@Icons.Material.Filled.Close"
+                   OnClick="CloseDialog">
+            Close
+        </MudButton>
+
+    </DialogActions>
+
+</MudDialog>
+
+@code {
+
+    [Parameter]
+    public List<QmsDocumentVM> Documents { get; set; } = new();
+
+    [CascadingParameter]
+    public IMudDialogInstance MudDialog { get; set; } = default!;
+
+    private void CloseDialog()
+    {
+        MudDialog.Close();
+    }
+
+}

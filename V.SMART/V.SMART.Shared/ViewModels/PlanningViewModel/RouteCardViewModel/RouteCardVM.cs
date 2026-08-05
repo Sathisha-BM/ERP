@@ -36,6 +36,12 @@ namespace V.SMART.Shared.ViewModels.PlanningViewModel.RouteCardViewModel
         [Precision(18, 3)]
         public decimal RcQty { get; set; }
 
+        [Precision(18, 3)]
+        public decimal POQty { get; set; }
+
+        [Precision(18, 3)]
+        public decimal RcExtraQty { get; set; }
+
         public byte RcType { get; set; }  // 1=Auto, 2=Manual
         public byte RcStatus { get; set; }  // 0=Pending 1=InProgress 2=Completed 3=Cancelled
 

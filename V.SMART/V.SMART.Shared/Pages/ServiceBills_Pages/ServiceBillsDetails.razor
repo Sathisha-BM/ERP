@@ -127,18 +127,40 @@ else
                             <th class="text-end">Unit Price</th>
                             <th class="text-end">Discount</th>
                             <th class="text-end">Basic Amount</th>
-                            @if (CustomerVMs.TaxValidate == false)
-                            {
-                                @if (CustomerVMs.BusiType == "Local")
+
+                            @* Sathish *@
+                                @if (ServiceBillVMs.IncomingServics == true)
                                 {
-                                    <th class="text-end">CGST</th>
-                                    <th class="text-end">SGST</th>
+                                    @if (SelectedVendor != null && SelectedVendor.TaxValidate == false)
+                                    {
+                                        @if (SelectedVendor.BusiType == "Local")
+                                        {
+                                            <th class="text-end">CGST</th>
+                                            <th class="text-end">SGST</th>
+                                        }
+                                        else if (SelectedVendor.BusiType == "InterState")
+                                        {
+                                            <th class="text-end">IGST</th>
+                                        }
+                                    }
                                 }
-                                else if (CustomerVMs.BusiType == "InterState")
+                                else
                                 {
-                                    <th class="text-end">IGST</th>
+                                    @if (CustomerVMs != null && CustomerVMs.TaxValidate == false)
+                                    {
+                                        @if (CustomerVMs.BusiType == "Local")
+                                        {
+                                            <th class="text-end">CGST</th>
+                                            <th class="text-end">SGST</th>
+                                        }
+                                        else if (CustomerVMs.BusiType == "InterState")
+                                        {
+                                            <th class="text-end">IGST</th>
+                                        }
+                                    }
+                                    
                                 }
-                            }
+                              
                             <th>Remarks</th>
                         </tr>
                     </thead>
@@ -158,17 +180,38 @@ else
                                     <td class="text-end">@FormatDecimal(item.LineDiscountAmount)</td>
                                     <td class="text-end">@FormatDecimal(item.LineBasicAmount)</td>
 
-                                    @if (CustomerVMs.TaxValidate == false)
+                                    @* Sathish *@
+                                    @if (ServiceBillVMs.IncomingServics == true)
                                     {
-                                        @if (CustomerVMs.BusiType == "Local")
+                                            @if (SelectedVendor.TaxValidate == false)
+                                            {
+                                                @if (SelectedVendor.BusiType == "Local")
+                                                {
+                                                    <td class="text-end">@FormatDecimal(item.LineCGSTAmount)</td>
+                                                    <td class="text-end">@FormatDecimal(item.LineSGSTAmount)</td>
+                                                }
+                                                else if (SelectedVendor.BusiType == "InterState")
+                                                {
+                                                    <td class="text-end">@FormatDecimal(item.LineIGSTAmount)</td>
+                                                }
+                                            }
+                                       
+                                    }
+                                    else
+                                    {
+                                        @if (CustomerVMs.TaxValidate == false)
                                         {
-                                            <td class="text-end">@FormatDecimal(item.LineCGSTAmount)</td>
-                                            <td class="text-end">@FormatDecimal(item.LineSGSTAmount)</td>
+                                            @if (CustomerVMs.BusiType == "Local")
+                                            {
+                                                <td class="text-end">@FormatDecimal(item.LineCGSTAmount)</td>
+                                                <td class="text-end">@FormatDecimal(item.LineSGSTAmount)</td>
+                                            }
+                                            else if (CustomerVMs.BusiType == "InterState")
+                                            {
+                                                <td class="text-end">@FormatDecimal(item.LineIGSTAmount)</td>
+                                            }
                                         }
-                                        else if (CustomerVMs.BusiType == "InterState")
-                                        {
-                                            <td class="text-end">@FormatDecimal(item.LineIGSTAmount)</td>
-                                        }
+                                            
                                     }
 
                                     <td>@item.Remarks</td>
@@ -206,18 +249,36 @@ else
                                 <tr><td class="text-secondary">Packing Charges</td><td class="text-end">@FormatDecimal(ServiceBillVMs.PackingCharges)</td></tr>
                                 <tr><td class="text-secondary">Insurance Charges</td><td class="text-end">@FormatDecimal(ServiceBillVMs.InsuranceCharges)</td></tr>
                                 <tr><td class="text-secondary">Total Taxable</td><td class="text-end">@FormatDecimal(ServiceBillVMs.TotalTaxable)</td></tr>
-                                @if (CustomerVMs.TaxValidate == false)
-                                {
-                                    @if (CustomerVMs.BusiType == "Local")
+                                    @if (ServiceBillVMs.IncomingServics == true)
                                     {
-                                        <tr><td class="text-secondary">Total CGST</td><td class="text-end">@FormatDecimal(ServiceBillVMs.TotalCGSTAmount)</td></tr>
-                                        <tr><td class="text-secondary">Total SGST</td><td class="text-end">@FormatDecimal(ServiceBillVMs.TotalSGSTAmount)</td></tr>
+                                        @if (SelectedVendor.TaxValidate == false)
+                                        {
+                                            @if (SelectedVendor.BusiType == "Local")
+                                            {
+                                                <tr><td class="text-secondary">Total CGST</td><td class="text-end">@FormatDecimal(ServiceBillVMs.TotalCGSTAmount)</td></tr>
+                                                <tr><td class="text-secondary">Total SGST</td><td class="text-end">@FormatDecimal(ServiceBillVMs.TotalSGSTAmount)</td></tr>
+                                            }
+                                            else if (SelectedVendor.BusiType == "InterState")
+                                            {
+                                                <tr><td class="text-secondary">Total IGST</td><td class="text-end">@FormatDecimal(ServiceBillVMs.TotalIGSTAmount)</td></tr>
+                                            }
+                                        }
                                     }
-                                    else if (CustomerVMs.BusiType == "InterState")
+                                    else
                                     {
-                                        <tr><td class="text-secondary">Total IGST</td><td class="text-end">@FormatDecimal(ServiceBillVMs.TotalIGSTAmount)</td></tr>
+                                         @if (CustomerVMs.TaxValidate == false)
+                                        {
+                                            @if (CustomerVMs.BusiType == "Local")
+                                            {
+                                                <tr><td class="text-secondary">Total CGST</td><td class="text-end">@FormatDecimal(ServiceBillVMs.TotalCGSTAmount)</td></tr>
+                                                <tr><td class="text-secondary">Total SGST</td><td class="text-end">@FormatDecimal(ServiceBillVMs.TotalSGSTAmount)</td></tr>
+                                            }
+                                            else if (CustomerVMs.BusiType == "InterState")
+                                            {
+                                                <tr><td class="text-secondary">Total IGST</td><td class="text-end">@FormatDecimal(ServiceBillVMs.TotalIGSTAmount)</td></tr>
+                                            }
+                                        }
                                     }
-                                }
                                 <tr><td class="text-secondary">TCS</td><td class="text-end">@FormatDecimal(ServiceBillVMs.TCSAmount)</td></tr>
                                 <tr><td class="text-secondary">Other Charges</td><td class="text-end">@FormatDecimal(ServiceBillVMs.OtherCharges)</td></tr>
                                 <tr><td class="text-secondary">Round Off</td><td class="text-end">@FormatDecimal(ServiceBillVMs.RoundOff)</td></tr>
@@ -357,6 +418,11 @@ else
                 {
                     SelectedVendor = await serviceBillService.GetVendorByIdAsync(ServiceBillVMs.CustVendorId ?? 0);
                     ServiceBillVMs.CustVendorName = SelectedVendor.VendorName;
+                }
+                else
+                {
+                    CustomerVMs = await serviceBillService.GetCustomerById(ServiceBillVMs.CustVendorId ?? 0);
+                    ServiceBillVMs.CustVendorName = CustomerVMs.CustName;
                 }
                 Decimalplaces = await serviceBillService.GetDecimalPlacesAsync();
                 CustomerVMs = await serviceBillService.GetCustomerById(ServiceBillVMs.CustVendorId ?? 0);

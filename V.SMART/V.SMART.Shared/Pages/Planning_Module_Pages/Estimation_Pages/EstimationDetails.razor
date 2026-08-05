@@ -100,8 +100,6 @@ else
                                         <td>@(EstimateVM?.Marp ?? 0)%</td>
                                         <td>@(EstimateVM?.Mar ?? 0)</td>
                                         <td>Rs.</td>
-
-
                                     </tr>
                                     <tr>
                                         <td class="text-start">Risk Factor:</td>
@@ -127,10 +125,11 @@ else
 
                                     </tr>
                                 </tbody>
+                                @* Shankar *@
                                 <tfoot class="table-warning fw-bold">
                                     <tr>
-                                        @* <td colspan="3" class="text-end">Total Cost (O)</td>
-                                         <td>@EstimateVM.Totalcost</td> *@
+                                        <td colspan="3" class="text-end">Total Cost (O)</td>
+                                        <td>@EstimateVM.TotalHeadCost</td>
                                     </tr>
                                 </tfoot>
                             </table>
@@ -414,10 +413,7 @@ else
 			return;
 		}
 
-        foreach (var sub in EstimateVM.EstimateSubVM)
-		{
-				sub.Amount = (sub.Hrs/60) * sub.HrlyRate;
-		}
+        
     }
     //15-07-2026
     private static readonly string[] CommonShapes = new[]

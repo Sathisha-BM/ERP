@@ -6,6 +6,7 @@
 @using QRCoder
 @using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IAccountsService
 @using V.SMART.Shared.Data.AccountsModule
+@using V.SMART.Shared.Services.ReportViewer
 @using V.SMART.Shared.ViewModels.AccountsViewModel
 @inject IJSRuntime JS
 @inherits BaseUserRightsComponent
@@ -13,6 +14,7 @@
 @inject IPaymentsService _PaymentsService
 @inject ILoggingService LoggingService
 @inject IBankService bankService
+@inject ReportService _reportService
 
 <PageTitle>Payments</PageTitle>
 
@@ -1181,6 +1183,15 @@ else
                             <i class="bi bi-x-circle me-2"></i>
                             Cancel
                         </button>
+
+                        @if ((CanCreate || CanEdit) && PaymentId > 0)
+                        {
+                            <div class="col-12 col-md-3">
+                                <button type="button" class="btn btn-info w-100 h-100" @onclick="GenerateAndOpenPdf">
+                                    <i class="bi bi-printer me-1"></i>Print
+                                </button>
+                            </div>
+                        }
                     </div>
 
                     <!-- QR Code Section -->
@@ -1237,6 +1248,7 @@ else
     private bool ShowVendorDropdown = false;
 
     private string BillSearchText = string.Empty;
+    private string? pdfBase64 { get; set; } = string.Empty;
 
     // Bill search functionality
     private string BillSearch { get; set; } = "";
@@ -2569,6 +2581,24 @@ else
     {
         FilterBills();
         StateHasChanged();
+    }
+
+    private async Task GenerateAndOpenPdf()
+    {
+        try
+        {
+            var pdfBytes = await _reportService.Generate_Report(PaymentId.GetValueOrDefault(), "PaymentVoucher.frx", "PaymentId", false, "Payments", "Sp_Print_Payments");
+            if (pdfBytes != null && pdfBytes.Length > 0)
+            {
+                pdfBase64 = Convert.ToBase64String(pdfBytes);
+                await JS.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error in GenerateAndOpenPdf PaymentDetails");
+            await JS.ToastrError("An unexpected error occurred while generating the PDF in PaymentDetails.");
+        }
     }
 }
 

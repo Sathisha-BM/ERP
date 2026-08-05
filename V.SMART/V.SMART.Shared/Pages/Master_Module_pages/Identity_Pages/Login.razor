@@ -20,6 +20,8 @@
 @inject IAppVersionService AppVersionService
 @inject IConfiguration Configuration
 
+@inject AuthenticationStateProvider AuthenticationStateProvider
+
 
 
 
@@ -258,6 +260,8 @@ else
     //11072026----------------------------------------------------------
     private bool IsDesktop => Configuration["AppEnvironment"] == "Desktop";
     //-----------------------------------------------------------------------
+    private CustomAuthStateProvider? CustomAuth =>
+AuthenticationStateProvider as CustomAuthStateProvider;
 
     protected override async Task OnInitializedAsync()
     {
@@ -325,7 +329,7 @@ else
                     // First Login
                     if (string.IsNullOrWhiteSpace(user.MobileDeviceId))
                     {
-                        await UserService.UpdateUserDeviceAsync(user.UserId);
+                        await UserService.UpdateUserDeviceAsync(user.UserId, IsDesktop);
                     }
                     // Existing Device Validation
                     else if (user.MobileDeviceId != deviceId)
@@ -345,7 +349,7 @@ else
                     // First Login
                     if (string.IsNullOrWhiteSpace(user.DesktopDeviceId))
                     {
-                        await UserService.UpdateUserDeviceAsync(user.UserId);
+                        await UserService.UpdateUserDeviceAsync(user.UserId, IsDesktop);
                     }
                     // Existing Device Validation
                     else if (user.DesktopDeviceId != deviceId)
@@ -383,6 +387,7 @@ else
                 await userRightService.SyncRightsForUserAsync(user.UserId);
             }
 
+            CustomAuth.ExpiredNotificationShown = true;
 
 
             await _js.InvokeVoidAsync("toastr.success", "Login successful!");
@@ -446,6 +451,71 @@ else
                 return;
             }
 
+            //11072026----------------------------------------------------------
+            if (!IsDesktop && user.UserId > 1 && user != null && user.TrialDays > 0 && user.ExpiryDate.HasValue && DateTime.Today > user.ExpiryDate.Value.Date)
+            {
+                await _js.ToastrWarning("Your trial period has expired. Please contact Administrator.");
+                return;
+            }
+
+
+            if (user.UserId > 1 && (user.IsMobile || user.IsDesktop))
+            {
+                var deviceId = await _js.InvokeAsync<string>("deviceHelper.getDeviceId");
+                var isMobile = await _js.InvokeAsync<bool>("deviceHelper.isMobile");
+
+                if (isMobile)
+                {
+                    if (!user.IsMobile)
+                    {
+                        await _js.ToastrError("Mobile login is not allowed.");
+                        return;
+                    }
+
+                    // First Login
+                    if (string.IsNullOrWhiteSpace(user.MobileDeviceId))
+                    {
+                        await UserService.UpdateUserDeviceAsync(user.UserId, IsDesktop);
+                    }
+                    // Existing Device Validation
+                    else if (user.MobileDeviceId != deviceId)
+                    {
+                        await _js.ToastrError("This account is already registered on another mobile device.");
+                        return;
+                    }
+                }
+                else
+                {
+                    if (!user.IsDesktop)
+                    {
+                        await _js.ToastrError("Desktop login is not allowed.");
+                        return;
+                    }
+
+                    // First Login
+                    if (string.IsNullOrWhiteSpace(user.DesktopDeviceId))
+                    {
+                        await UserService.UpdateUserDeviceAsync(user.UserId, IsDesktop);
+                    }
+                    // Existing Device Validation
+                    else if (user.DesktopDeviceId != deviceId)
+                    {
+                        await _js.ToastrError("This account is already registered on another desktop.");
+                        return;
+                    }
+                }
+            }
+
+
+            if (IsDesktop)
+            {
+                if (!await CheckDesktopAppVersionAsync())
+                {
+                    return;
+                }  
+            }
+            //-----------------------------------------------------------------------
+
             if (!user.IsQrEnabled)
             {
                 await _js.ToastrError("QR Login Disabled");
@@ -465,7 +535,8 @@ else
 
             var isProductionLog =
                 await UserService.IsProductionLogEnabledAsync(user.UserId);
-
+            session.UserName = user.UserName;
+            session.UserId = user.UserId;
             if (AuthStateProvider is CustomAuthStateProvider customAuth)
             {
                 customAuth.MarkUserAsAuthenticated(

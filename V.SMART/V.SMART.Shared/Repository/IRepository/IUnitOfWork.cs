@@ -1,6 +1,7 @@
 ﻿
 using Microsoft.EntityFrameworkCore.Storage;
 using V.SMART.Shared.Data.Planning;
+using V.SMART.Shared.Repository.IRepositor.IQmsISORepository;
 using V.SMART.Shared.Repository.IRepository.IAccountRepository.IPaymentsRepository;
 using V.SMART.Shared.Repository.IRepository.ICashFlowRepository.IServiceBillsRepository;
 using V.SMART.Shared.Repository.IRepository.IDcRunninigNo;
@@ -379,5 +380,8 @@ namespace V.SMART.Shared.Repository.IRepository
 
         IStockRequestIssueRepository StockRequestIssues { get; }
         IStockRequestIssueSubRepository StockRequestIssueSubs { get; }
+
+        IQmsRepository QmsDocuments { get; }
+        IQmsDocumentHeaderRepository QmsDocumentHeaders { get; }
     }
 }

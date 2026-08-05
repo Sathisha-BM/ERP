@@ -75,6 +75,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterS
         Task<byte[]> GetDrawingPath(int itemId);
 
         Task<IEnumerable<Process>> GetAllProcessDetailsAsync();
+        Task<bool> IsRouteCardSubProcessEnableAsync();
+
+
+        Task<bool> GetDrawingStatus(int? itemId);
 
     }
 

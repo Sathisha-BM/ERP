@@ -1,4 +1,6 @@
 ﻿@using MudBlazor
+@using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IQimsIsoService
+@using V.SMART.Shared.Pages.QIMS_ISO_Pages
 @inherits LayoutComponentBase
 
 @inject IJSRuntime _js
@@ -9,6 +11,9 @@
 @inject NavigationManager NavigationManager
 @inject SessionTimeoutService SessionService
 @inject UserSession session
+
+@inject IQimsService QimsService
+@inject IDialogService DialogService
 
 <MudThemeProvider Theme="@_appTheme" @bind-IsDarkMode="_isDark" />
 <MudPopoverProvider />
@@ -180,22 +185,52 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!firstRender) return;
-
-        // Initialize Navigation Guard
-        await _js.InvokeVoidAsync("NavigationGuard.initialize");
-
-        _isDark = await UserThemePreferenceService.LoadLocalThemeAsync();
-        ThemeStateService.SetTheme(_isDark);
-        StateHasChanged();
-
-        await UserThemePreferenceService.SyncThemeFromDatabaseAsync(v =>
+        if (firstRender)
         {
-            _isDark = v;
-            ThemeStateService.SetTheme(v);
-            InvokeAsync(StateHasChanged);
-        });
+            await _js.InvokeVoidAsync("NavigationGuard.initialize");
+
+            _isDark = await UserThemePreferenceService.LoadLocalThemeAsync();
+            ThemeStateService.SetTheme(_isDark);
+
+            await UserThemePreferenceService.SyncThemeFromDatabaseAsync(v =>
+            {
+                _isDark = v;
+                ThemeStateService.SetTheme(v);
+                InvokeAsync(StateHasChanged);
+            });
+        }
+
+
+        if (AuthStateProvider is CustomAuthStateProvider auth && auth.ExpiredNotificationShown)
+        {
+            auth.ExpiredNotificationShown = false;
+            await Task.Delay(500); // Optional delay to ensure the dialog shows after any navigation
+            var docs = await QimsService.GetExpiredDocuments5daysAsync();
+
+            if (docs.Any())
+            {
+                var parameters = new DialogParameters
+                {
+                    ["Documents"] = docs
+                };
+
+                var options = new DialogOptions
+                {
+                    CloseButton = true,
+                    FullWidth = true,
+                    MaxWidth = MaxWidth.Medium
+                };
+
+                await DialogService.ShowAsync<ExpiredDocumentsDialog>(
+                    "",
+                    parameters,
+                    options);
+            }
+        }
+
+        
     }
+   
 
     public void Dispose()
     {

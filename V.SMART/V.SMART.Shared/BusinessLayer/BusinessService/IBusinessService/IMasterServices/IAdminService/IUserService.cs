@@ -30,6 +30,6 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterS
 
         Task<byte[]> PrintQrCards(int UserId);
 
-        Task UpdateUserDeviceAsync(int userId);
+        Task<bool> UpdateUserDeviceAsync(int userId, bool offline);
     }
 }

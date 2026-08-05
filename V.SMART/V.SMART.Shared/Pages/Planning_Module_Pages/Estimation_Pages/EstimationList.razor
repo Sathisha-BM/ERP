@@ -12,6 +12,7 @@
 @inject IColumnPreferenceService PreferenceService
 @inject NavigationManager _navigation
 @inject ExcelExportService ExcelExportService
+@inject NavigationStateService NavigationState
 
 <MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="800px" OnClose="CloseModal">
     @if (ActiveModal == "InstantSearch")
@@ -32,6 +33,16 @@ ShowReasonBox="@showCancelReasonBox"
 Reason="@cancelReason"
 OnReasonChanged="(value) => cancelReason = value">
 </BsModal>
+
+<DetailsModal Title="Enquiry Details"
+Columns="@EnquiryColumns"
+ColumnFields="@EnquiryFields"
+HiddenColumns="@EnquiryHiddenColumns"
+Data="@EnquiryData"
+IsVisible="@IsEnquiryModalVisible"
+IsVisibleChanged="@((val) => IsEnquiryModalVisible = val)"
+OnSelectedItems="OnEnquirySelectedAsync">
+</DetailsModal>
 
 @if (isProcessing)
 {
@@ -87,19 +98,13 @@ else
                         </select>
                     </div>
 
-                    @* <div class="col-6 col-md-2">
-                        <select class="form-select form-select-sm shadow-sm"
-                                value="@selectedStatus"
-                                @onchange="OnStatusChanged"
-                                title="Select item status">
-
-                            <option value="">All</option>
-                            <option value="Completed">Completed</option>
-                            <option value="Pending">Pending</option>
-                            <option value="Cancelled">Cancelled</option>
-                            <option value="Short Closed">Short Closed</option>
-                        </select>
-                    </div> *@
+                    @*  Enquiry Pending Items OnStatusChanged *@
+                    <div class="col-6 col-md-2">
+                        <button type="button"
+                                class="btn btn-sm btn-primary px-4" @onclick="ShowEnquiryDetails">
+                            <i class="bi bi-list-ul me-1"></i> Enquiry Pending 
+                        </button>
+                    </div>
 
                     @if (CanCreate)
                     {
@@ -150,8 +155,8 @@ else
 
                                             case "TypeofWork":
                                                 <PropertyColumn Title="Type of Work"
-                                                                Property="@(c => c.TypeofWork)"
-                                                                Sortable="true" />
+                                                Property="@(c => c.TypeofWork)"
+                                                Sortable="true" />
                                                 break;
                                             case "CustId":
                                                 <PropertyColumn Title="Customer ID" Property="@(c => c.CustId)" />
@@ -225,7 +230,7 @@ else
                                     {
                                         <a href="@($"estimation/update/{c.EstiamateId}")"
                                         class="btn btn-sm btn-outline-primary"
-                                           title="Edit Estimation">
+                                        title="Edit Estimation">
                                             <i class="bi bi-pencil-square"></i>
                                         </a>
                                     }
@@ -233,16 +238,16 @@ else
                                     @if (CanView)
                                     {
                                         <a href="@($"estimationDetails/details/{c.EstiamateId}")"
-                                           class="btn btn-sm btn-outline-info"
-                                           title="View Estimation">
+                                        class="btn btn-sm btn-outline-info"
+                                        title="View Estimation">
                                             <i class="bi bi-eye"></i>
                                         </a>
                                     }
-                                   
+
                                     @if (CanDelete)
                                     {
                                         <button class="btn btn-sm btn-outline-danger"
-                                                title="Delete Estimation"
+                                        title="Delete Estimation"
                                         @onclick="() => HandleDelete(c.EstiamateId)">
                                             <i class="bi bi-trash3"></i>
                                         </button>
@@ -274,9 +279,18 @@ else
                             <button class="btn btn-outline-primary" title="Last Page" @onclick="LastPage" disabled="@(currentPage >= totalPages)">
                                 <i class="bi bi-skip-forward-fill"></i>
                             </button>
+                            @*  <div class="col-12 col-sm-9 position-relative">
+                                <button type="button"
+                                        class="btn btn-sm btn-primary w-100 d-flex align-items-center justify-content-center" @onclick="ShowEnquiryDetails">
 
+                                    <i class="bi bi-list-ul me-1"></i> Enquiry Details
+                                </button>
+                            </div> *@
 
                         </div>
+
+
+
                     </div>
 
                 }
@@ -302,6 +316,7 @@ else
     private int EstiamateId = 0;
 
     private List<EstimateVM> EstimateVM = new();
+    //private EstimateVM EstimateVM { get; set; } = new();
 
 
     private string selectedStatus = "";
@@ -341,6 +356,16 @@ else
     };
 
 
+    //EnquiryDetails
+    public List<EnquirySalesVM> EnquiryList { get; set; } = new();
+    private List<Dictionary<string, object>>? EnquiryData;
+    private bool IsEnquiryModalVisible = false;
+
+    private List<string> EnquiryColumns = new() { "CustId", "Customer", "Ref EnqSub Id", "Enquiry No", "Enquiry Date", "Item Id", "Item Code", "Item Name", "UOM", "Qty", "Bal Qty.", "Cost-Center Id", "Project No" };
+    private List<string> EnquiryFields = new() { "CustId", "CustName", "RefEnqSubId", "EnquiryNo", "EnquiryDate", "ItemId", "ItemCode", "ItemName", "UOM", "Qty", "BalQty", "CostCenterId", "ProjectNo" };
+    private List<string> EnquiryHiddenColumns = new() { "CustId", "Ref EnqSub Id", "Item Id", "Cost-Center Id" };
+
+
     //#region === initilization ===
     protected override async Task OnInitializedAsync()
     {
@@ -374,13 +399,13 @@ else
         {
             isProcessing = false;
             StateHasChanged();
-           // preferencesLoaded = true;
+            // preferencesLoaded = true;
         }
     }
 
-   // #endregion
+    // #endregion
 
-   // #region === Data Loading ===
+    // #region === Data Loading ===
     private async Task LoadAllEstimations()
     {
         try
@@ -402,6 +427,10 @@ else
     }
     private void AddNewEstimation()
     {
+        var vm = new EstimateVM();
+
+        NavigationState.Set("estimation", vm);
+
         _navigation.NavigateTo("/Customer/Select?ReturnUrl=estimation/create/{id}");
     }
     private async Task HandleDelete(int EstiamateId)
@@ -433,7 +462,7 @@ else
             await _JS.ToastrError("Failed to initiate delete operation.");
         }
     }
-   // #region PAGINATION
+    // #region PAGINATION
 
     private async Task FirstPage()
     {
@@ -611,7 +640,7 @@ else
             await _JS.ToastrError("Failed to close modal. Please try again.");
         }
     }
-   // #region === Modal Management ===
+    // #region === Modal Management ===
 
     private async Task HandleModalConfirmation(bool isConfirmed)
     {
@@ -696,6 +725,183 @@ else
     //         isProcessing = false;
     //     }
     // }
+
+    private async Task ShowEnquiryDetails()
+    {
+        try
+        {
+            isProcessing = true;
+            EnquiryData = await _EstimateServiecs.GetEnquiryDetailsByCustId(0);//EstimateVM  MfgQuoteVM.CustId, MfgQuoteVM.MfgOrLab
+
+
+            IsEnquiryModalVisible = true;
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "ShowEnquiryDetails failed.");
+            await _JS.ToastrError("Error fetching enquiry details.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+
+
+    private async Task EnqPendingItems(ChangeEventArgs e)
+    {
+        try
+        {
+            var result = await _EstimateServiecs.GetEnquiryItemsPendingAsync(
+                pageNumber: currentPage,
+                pageSize: pageSize,
+                filters: SearchFilters
+            );
+
+            
+
+
+            EstimateVM = result.EstimateVM;
+            
+        }
+        catch (Exception ex)
+        {
+
+            await LoggingService.LogDeveloperError(ex, "Error OnStatusChanged in SalesEnquiryItmePendListList");
+            await _JS.ToastrError("Failed to Load Sales Enquiry List filters.");
+        }
+    }
+   
+
+    private async Task OnEnquirySelectedAsync(List<Dictionary<string, object>> selectedItems)
+    {
+        try
+        {
+            if (selectedItems == null || !selectedItems.Any())
+            {
+                await _JS.ToastrWarning("Please select one item.");
+                return;
+            }
+
+            if (selectedItems.Count > 1)
+            {
+                await _JS.ToastrWarning("Please select only one item.");
+                return;
+            }
+            var item = selectedItems.First();
+
+            int custId = item.ContainsKey("CustId") && item["CustId"] != null
+                ? Convert.ToInt32(item["CustId"])
+                : 0;
+
+            int itemId = item.ContainsKey("ItemId") && item["ItemId"] != null
+                ? Convert.ToInt32(item["ItemId"])
+                : 0;
+
+            int? refEnqSubId = item.ContainsKey("RefEnqSubId") && item["RefEnqSubId"] != null
+                ? Convert.ToInt32(item["RefEnqSubId"])
+                : (int?)null;
+
+            var vm = new EstimateVM
+                {
+                    CustId = custId,
+                    RefEnqSubId = refEnqSubId,
+                    EnquiryNo = item["EnquiryNo"]?.ToString(),
+                    ItemId = itemId,
+                    ItemCode = item["ItemCode"]?.ToString(),
+                    ItemName = item["ItemName"]?.ToString()
+                };
+
+            vm.Suffix = FinancialYearHelper.GetFinancialYearSuffix(DateTime.Now);
+            vm.EstiamateNo = await _EstimateServiecs.GetEstimateNumberAsync(vm.Suffix);
+
+            vm.EstimateSubVM = await _EstimateServiecs.GetItemProcessList(vm.ItemId ?? 0, 0);
+
+            //Checking in MAster
+            var tempitem = await _EstimateServiecs.GetItem(vm.ItemId??0);
+
+            var Estimation = await _EstimateServiecs.GetEstimationByItemIdAsync(vm.ItemId??0);
+
+            if (tempitem != null)
+            {
+                if (!string.IsNullOrWhiteSpace(tempitem.Shape))
+                    vm.Shape = tempitem.Shape;
+
+                if (tempitem.Density > 0)
+                    vm.Density = tempitem.Density;
+
+                if (tempitem.Length > 0)
+                    vm.Length = tempitem.Length;
+
+                if (tempitem.Width > 0)
+                    vm.Width = tempitem.Width;
+
+                if (tempitem.Height > 0)
+                    vm.Height = tempitem.Height;
+
+                if (tempitem.Thickness > 0)
+                    vm.Thickness = tempitem.Thickness;
+
+                if (tempitem.WallThickness > 0)
+                    vm.WallThickness = tempitem.WallThickness;
+
+                if (tempitem.OuterDia > 0)
+                    vm.OuterDia = tempitem.OuterDia;
+
+                if (tempitem.InnerDia > 0)
+                    vm.InnerDia = tempitem.InnerDia;
+
+                if (tempitem.Weight > 0)
+                    vm.Weight = tempitem.Weight;
+            }
+            else
+            {
+                if (!string.IsNullOrWhiteSpace(Estimation.Shape))
+                    vm.Shape = Estimation.Shape;
+
+                if (Estimation.Density > 0)
+                    vm.Density = Estimation.Density;
+
+                if (Estimation.Length > 0)
+                    vm.Length = Estimation.Length;
+
+                if (Estimation.Width > 0)
+                    vm.Width = Estimation.Width;
+
+                if (Estimation.Height > 0)
+                    vm.Height = Estimation.Height;
+
+                if (Estimation.Thickness > 0)
+                    vm.Thickness = Estimation.Thickness;
+
+                if (Estimation.WallThickness > 0)
+                    vm.WallThickness = Estimation.WallThickness;
+
+                if (Estimation.OuterDia > 0)
+                    vm.OuterDia = Estimation.OuterDia;
+
+                if (Estimation.InnerDia > 0)
+                    vm.InnerDia = Estimation.InnerDia;
+
+                if (Estimation.Weight > 0)
+                    vm.Weight = Estimation.Weight;
+            }
+
+
+            NavigationState.Set("estimation", vm);
+
+            _navigation.NavigateTo($"/estimation/create/{custId}");
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "OnEnquirySelectedAsync");
+            throw;
+        }
+    }
+
+
+
     private async Task OnStatusChanged(ChangeEventArgs e)
     {
         try

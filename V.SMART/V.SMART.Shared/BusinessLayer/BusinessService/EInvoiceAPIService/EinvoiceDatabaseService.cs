@@ -48,7 +48,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
             _tenantProvider = tenant;
         }
 
-        public async Task GetRequiredDetailsFromDb(string InvNo, string InvType, bool isPreView)
+        public async Task GetRequiredDetailsFromDb(long InvId, string InvType, bool isPreView)
         {
             try
             {
@@ -58,7 +58,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                     case "Sales":
                         ScreenName = "Manufacturing Invoice";
                         prefix = await _unitOfWork.MfgInvs.GetQueryable()
-                                         .Where(x => x.InvNo == InvNo)
+                                         .Where(x => x.InvId == InvId)
                                          .Select(x => x.Prefix)
                                          .FirstOrDefaultAsync();
                         break;
@@ -66,7 +66,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                     case "Labour":
                         ScreenName = "Labour Invoice";
                         prefix = await _unitOfWork.LabInvs.GetQueryable()
-                                         .Where(x => x.LabInvNo == InvNo)
+                                         .Where(x => x.LabInvId == InvId)
                                          .Select(x => x.Prefix)
                                          .FirstOrDefaultAsync();
                         break;
@@ -74,7 +74,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                     case "Export":
                         ScreenName = "Export Invoice";
                         prefix = await _unitOfWork.ExpInvs.GetQueryable()
-                                         .Where(x => x.ExpInvNo == InvNo)
+                                         .Where(x => x.ExpInvId == InvId)
                                          .Select(x => x.Prefix)
                                          .FirstOrDefaultAsync();
                         break;
@@ -82,7 +82,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                     case "CreditNote":
                         ScreenName = "Credit Note";
                         prefix = await _unitOfWork.CreditNotes.GetQueryable()
-                                         .Where(x => x.CreditNo == InvNo)
+                                         .Where(x => x.CrId == InvId)
                                          .Select(x => x.Prefix)
                                          .FirstOrDefaultAsync();
                         break;
@@ -90,7 +90,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                     case "DebitNote":
                         ScreenName = "Debit Note";
                         prefix = await _unitOfWork.DebitNotes.GetQueryable()
-                                        .Where(x => x.DebitNo == InvNo)
+                                        .Where(x => x.DbId == InvId)
                                         .Select(x => x.Prefix)
                                         .FirstOrDefaultAsync();
                         break;
@@ -104,7 +104,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
 
 
                 IsPrefix =await _unitOfWork.ScreenManagements.GetQueryable()
-                                .Where(x => x.ScreenName == ScreenName && x.Display == "Prefix")
+                                .Where(x => x.ScreenName == "Export Invoice" && x.Display == "Prefix")
                                 .Select(x => x.Required)
                                 .FirstOrDefaultAsync();
 
@@ -122,11 +122,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                 {
                     if (!isPreView)
                     {
-                        await GenerateAckNo(InvNo, Type, Auth.UserName, Auth.Password);
+                        await GenerateAckNo(InvId, Type, Auth.UserName, Auth.Password);
                     }
                     else
                     {
-                        await PreView(InvNo, Type, Auth.UserName, Auth.Password);
+                        await PreView(InvId, Type, Auth.UserName, Auth.Password);
                     }
 
 
@@ -190,11 +190,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
             }
         }
 
-        private async Task GenerateAckNo(string Invno, Enum InvType, string username, string password)
+        private async Task GenerateAckNo(long InvId, Enum InvType, string username, string password)
         {
             try
             {
-                DataSet dinvoiceDet = await UpdateInvoiceDet(Invno, InvType);
+                DataSet dinvoiceDet = await UpdateInvoiceDet(InvId, InvType);
 
                 if (await IsValid(dinvoiceDet, InvType))
                 {
@@ -204,7 +204,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                     switch (InvType)
                     {
                         case Enums.InvType.Sales:
-                            var mfgRecord = await _unitOfWork.MfgInvs.GetQueryable().FirstOrDefaultAsync(x => x.InvNo == Invno);
+                            var mfgRecord = await _unitOfWork.MfgInvs.GetQueryable().FirstOrDefaultAsync(x => x.InvId == InvId);
                             if (mfgRecord!= null)
                             {
                                 mfgRecord.ACKNO = irnResponse.AckNo;
@@ -226,7 +226,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                             }
                             break;
                         case Enums.InvType.Labour:
-                            var LabRecord = await _unitOfWork.LabInvs.GetQueryable().FirstOrDefaultAsync(x => x.LabInvNo == Invno);
+                            var LabRecord = await _unitOfWork.LabInvs.GetQueryable().FirstOrDefaultAsync(x => x.LabInvId == InvId);
                             if (LabRecord != null)
                             {
                                 LabRecord.ACKNO = irnResponse.AckNo;
@@ -248,7 +248,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                             }
                             break;
                         case Enums.InvType.Export:
-                            var ExpRecord = await _unitOfWork.ExpInvs.GetQueryable().FirstOrDefaultAsync(x => x.ExpInvNo == Invno);
+                            var ExpRecord = await _unitOfWork.ExpInvs.GetQueryable().FirstOrDefaultAsync(x => x.ExpInvId == InvId);
                             if (ExpRecord != null)
                             {
                                 ExpRecord.ACKNO = irnResponse.AckNo;
@@ -270,7 +270,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                             }
                             break;
                         case Enums.InvType.CreditNote:
-                            var CreditRecord = await _unitOfWork.CreditNotes.GetQueryable().FirstOrDefaultAsync(x => x.CreditNo == Invno);
+                            var CreditRecord = await _unitOfWork.CreditNotes.GetQueryable().FirstOrDefaultAsync(x => x.CrId == InvId);
                             if (CreditRecord != null)
                             {
                                 CreditRecord.ACKNO = irnResponse.AckNo;
@@ -288,7 +288,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                             break;
 
                         case Enums.InvType.DebitNote:
-                            var DebitRecord = await _unitOfWork.DebitNotes.GetQueryable().FirstOrDefaultAsync(x => x.DebitNo == Invno);
+                            var DebitRecord = await _unitOfWork.DebitNotes.GetQueryable().FirstOrDefaultAsync(x => x.DbId == InvId);
                             if (DebitRecord != null)
                             {
                                 DebitRecord.ACKNO = irnResponse.AckNo;
@@ -1138,7 +1138,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
         }
 
 
-        private async Task<DataSet> UpdateInvoiceDet(string Invno, Enum InvType)
+        private async Task<DataSet> UpdateInvoiceDet(long InvId, Enum InvType)
         {
             try
             {
@@ -1167,28 +1167,28 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                 switch (InvType)
                 {
                     case Enums.InvType.Sales:
-                        var mfgResult = await GetMfgInvoiceByInvNo(Invno);
+                        var mfgResult = await GetMfgInvoiceByInvNo(InvId);
                         var mfgdt = EinvoiceDatabaseService.ToDataTable(mfgResult);
                         dinvoiceDet.Tables.Add(mfgdt);
                         break;
                     case Enums.InvType.Labour:
-                        var labResult = await GetLabourInvoiceByInvNo(Invno);
+                        var labResult = await GetLabourInvoiceByInvNo(InvId);
                         var labdt = EinvoiceDatabaseService.ToDataTable(labResult);
                         dinvoiceDet.Tables.Add(labdt);
                         break;
                     case Enums.InvType.Export:
-                        var expResult = await GetExportInvoiceByInvNo(Invno);
+                        var expResult = await GetExportInvoiceByInvNo(InvId);
                         var expdt = EinvoiceDatabaseService.ToDataTable(expResult);
                         dinvoiceDet.Tables.Add(expdt);
 
                         break;
                     case Enums.InvType.CreditNote:
-                        var crResult = await GetCreditNoteInvoiceByInvNo(Invno);
+                        var crResult = await GetCreditNoteInvoiceByInvNo(InvId);
                         var crdt = EinvoiceDatabaseService.ToDataTable(crResult);
                         dinvoiceDet.Tables.Add(crdt);
                         break;
                     case Enums.InvType.DebitNote:
-                        var drResult = await GetDebitNoteInvoiceByInvNo(Invno);
+                        var drResult = await GetDebitNoteInvoiceByInvNo(InvId);
                         var drdt = EinvoiceDatabaseService.ToDataTable(drResult);
                         dinvoiceDet.Tables.Add(drdt);
                         break;
@@ -1496,12 +1496,12 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
             }
         }
 
-        private async Task PreView(string Invno, Enum InvType, string username, string password)
+        private async Task PreView(long InvId, Enum InvType, string username, string password)
         {
             try
             {
 
-                DataSet dinvoiceDet = await UpdateInvoiceDet(Invno, InvType);
+                DataSet dinvoiceDet = await UpdateInvoiceDet(InvId, InvType);
 
                 if (await IsValid(dinvoiceDet, InvType))
                 {
@@ -1515,11 +1515,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
             }
         }
 
-        private async Task<List<EInvoiceDocument>> GetMfgInvoiceByInvNo(string invNo)
+        private async Task<List<EInvoiceDocument>> GetMfgInvoiceByInvNo(long InvId)
         {
             try
             {
-                if (string.IsNullOrWhiteSpace(invNo))
+                if (InvId<=0)
                     return null;
 
                 var data = await
@@ -1544,7 +1544,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                      where !d.IsCancel
                            && !d.PoShortClose
                            && (string.IsNullOrEmpty(d.ACKNO) || d.ACKNO == "0")
-                           && d.InvNo == invNo
+                           && d.InvId == InvId
                      select new EInvoiceDocument
                      {
                          // ================= HEADER =================
@@ -1634,13 +1634,13 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
             }
         }
 
-        private async Task<List<EInvoiceDocument>> GetLabourInvoiceByInvNo(string invNo)
+        private async Task<List<EInvoiceDocument>> GetLabourInvoiceByInvNo(long InvId)
         {
             try
             {
                 int stateCode = 0; 
 
-                if (string.IsNullOrWhiteSpace(invNo))
+                if (InvId<=0)
                     return null;
 
                 var data = await (
@@ -1666,7 +1666,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                     where !d.InvCancel
                           && !d.ShortClose
                           && (string.IsNullOrEmpty(d.ACKNO) || d.ACKNO == "0")
-                          && d.LabInvNo == invNo
+                          && d.LabInvId == InvId
                     select new EInvoiceDocument
                     {
                         // ================= HEADER =================
@@ -1755,12 +1755,12 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
 
 
         //Export Invoice
-        private async Task<List<EInvoiceDocument>> GetExportInvoiceByInvNo(string InvNo)
+        private async Task<List<EInvoiceDocument>> GetExportInvoiceByInvNo(long InvId)
         {
 
             try
             {
-                if (string.IsNullOrWhiteSpace(InvNo))
+                if (InvId<=0)
                     return null;
 
                 var data = await
@@ -1785,7 +1785,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                      where !d.IsCancel
                            && !d.InvShortClose
                            && (string.IsNullOrEmpty(d.ACKNO) || d.ACKNO == "0")
-                           && d.ExpInvNo == InvNo
+                           && d.ExpInvId == InvId
                      select new EInvoiceDocument
                      {
                          // ================= HEADER =================
@@ -1876,11 +1876,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
         }
 
         //Credit Note 
-        private async Task<List<EInvoiceDocument>> GetCreditNoteInvoiceByInvNo(string InvNo)
+        private async Task<List<EInvoiceDocument>> GetCreditNoteInvoiceByInvNo(long InvId)
         {
             try
             {
-                if (string.IsNullOrWhiteSpace(InvNo))
+                if (InvId<=0)
                     return null;
 
                 var data = await
@@ -1903,7 +1903,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                      from st in stGrp.DefaultIfEmpty()
                      where
                           (string.IsNullOrEmpty(d.ACKNO) || d.ACKNO == "0")
-                           && d.CreditNo == InvNo
+                           && d.CrId == InvId
                      select new EInvoiceDocument
                      {
                          // ================= HEADER =================
@@ -1959,8 +1959,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                          // ================= ITEM =================
                          InvSubId = s.ExpInvSubId,
                          Qty = Math.Round(s.Qty, 2),
-                         UnitPrice = Math.Round(s.UnitPrice, 2),
-                         TotalAmount = Math.Round(s.Qty * s.UnitPrice, 2),
+                         UnitPrice =d.RateDifference.HasValue? Math.Round(s.CrDrUnitPrice, 2): Math.Round(s.UnitPrice, 2),
+                         TotalAmount =Math.Round(s.LineBasicAmount,2), //Math.Round(s.Qty * s.UnitPrice, 2),
                          ItemDiscAmt = Math.Round(d.DiscountAmount, 2),
                          ItemWiseCgst = s.LineCGSTRate,
                          ItemWiseSgst = s.LineSGSTRate,
@@ -1993,11 +1993,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
             }
         }
 
-        private async Task<List<EInvoiceDocument>> GetDebitNoteInvoiceByInvNo(string InvNo)
+        private async Task<List<EInvoiceDocument>> GetDebitNoteInvoiceByInvNo(long InvId)
         {
             try
             {
-                if (string.IsNullOrWhiteSpace(InvNo))
+                if (InvId<=0)
                     return null;
 
                 var data = await
@@ -2020,7 +2020,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                      from st in stGrp.DefaultIfEmpty()
                      where
                           (string.IsNullOrEmpty(d.ACKNO) || d.ACKNO == "0")
-                           && d.DebitNo == InvNo
+                           && d.DbId == InvId
                      select new EInvoiceDocument
                      {
                          // ================= HEADER =================
@@ -2076,8 +2076,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                          // ================= ITEM =================
                          InvSubId = s.DbSubId,
                          Qty = Math.Round(s.Qty, 2),
-                         UnitPrice = Math.Round(s.UnitPrice, 2),
-                         TotalAmount = Math.Round(s.Qty * s.UnitPrice, 2),
+                         UnitPrice = d.RateDifference.HasValue ? Math.Round(s.CrDrUnitPrice, 2) : Math.Round(s.UnitPrice, 2),//Math.Round(s.UnitPrice, 2),
+                         TotalAmount = Math.Round(s.LineBasicAmount, 2),
                          ItemDiscAmt = Math.Round(d.DiscountAmount, 2),
                          ItemWiseCgst = s.LineCGSTRate,
                          ItemWiseSgst = s.LineSGSTRate,

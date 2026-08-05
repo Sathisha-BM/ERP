@@ -494,6 +494,55 @@ else
                                                 @if (RouteCardVMs.CompItemId > 0)
                                                 {
                                                     <div class="mb-2 row">
+                                                            <label class="col-sm-3 col-form-label"><small>PO Qty.</small></label>
+
+                                                            <div class="col-sm-9">
+                                                                <input type="number"
+                                                                    class="form-control form-control-sm"
+                                                                    placeholder="Qty"
+                                                                    step="any"
+                                                                    title="Enter Quantity"
+                                                                    @bind="RouteCardVMs.POQty"
+                                                                    @bind:event="oninput"
+                                                                    @onchange="@(e => OnRcPOQtyChanged(e, RouteCardVMs))"  disabled="@IsPOQtyDisabled(RouteCardVMs)"/>
+                                                                <ValidationMessage For="@(() => RouteCardVMs.POQty)" />
+                                                            </div>
+                                                        </div>
+                                                        <div class="mb-2 row">
+                                                            <label class="col-sm-3 col-form-label"><small>Route Card Extra Qty.</small></label>
+
+                                                            <div class="col-sm-9">
+                                                                <input type="number"
+                                                                    class="form-control form-control-sm"
+                                                                    placeholder="Extra Qty"
+                                                                    step="any"
+                                                                    title="Enter Extra Quantity"
+                                                                    @bind="RouteCardVMs.RcExtraQty"
+                                                                    @bind:event="oninput"
+                                                                    @onchange="@(e => OnRcextraQtyChanged(e, RouteCardVMs))"   disabled="@IsPOQtyDisabled(RouteCardVMs)"/>
+                                                                <ValidationMessage For="@(() => RouteCardVMs.RcExtraQty)" />
+                                                            </div>
+                                                        </div>
+                                                         <div class="mb-2 row">
+                                                             <label class="col-sm-3 col-form-label">
+                                                                 <small>Route Card Qty.</small>
+                                                             </label>
+
+                                                             <div class="col-sm-9">
+                                                                 <input type="number"
+                                                                        class="form-control form-control-sm"
+                                                                        placeholder="Qty"
+                                                                        step="any"
+                                                                        readonly
+                                                                        @bind="RouteCardVMs.RcQty" />
+
+                                                                 <ValidationMessage For="@(() => RouteCardVMs.RcQty)" />
+                                                             </div>
+                                                         </div>
+
+
+
+                                                    @* <div class="mb-2 row">
                                                         <label class="col-sm-3 col-form-label"><small>Route Card Qty.</small></label>
 
                                                         <div class="col-sm-9">
@@ -507,7 +556,7 @@ else
                                                                 @onchange="@(e => OnRcQtyChanged(e, RouteCardVMs))" />
                                                             <ValidationMessage For="@(() => RouteCardVMs.RcQty)" />
                                                         </div>
-                                                    </div>
+                                                    </div> *@
                                                 }
                                             }
                                         }
@@ -680,16 +729,20 @@ else
                                         <thead class="custom-blue">
                                             <tr>
                                                 <th style="width:80px;">Sl.No</th>
+                                                @if(IsSubSequenceEnable)
+                                               {
                                                 <th style="width:100px">Same Seq.</th>
                                                 <th style="width:80px;">Seq No.</th>
+                                               }
                                                 <th style="width:200px;">Process</th>
                                                 <th style="width:110px;">Total Qty</th>
+                                                <th style="width:110px;">Bal Qty</th>
                                                 <th style="width:110px;">Issued Qty</th>
 
                                                 <th style="width:110px;">Acc Qty</th>
                                                 <th style="width:110px;">Rej Qty</th>
                                                 <th style="width:110px;">Rew Qty</th>
-
+                                                 <th style="width:110px;">Next Pros Qty</th>
                                                 <th style="width:180px;">Alloc. Machine</th>
                                                 <th style="width:180px;">Alloc. Vendor</th>
 
@@ -720,27 +773,28 @@ else
                                                 <tr @key="sub">
 
                                                     <td>@sub.SlNo</td>
+                                                    @if(IsSubSequenceEnable)
+                                                    {
+                                                        <td class="text-center">
+                                                            @if (RouteCardVMs.RcType == 2)
+                                                            {
+                                                                <div class="form-check form-switch d-flex justify-content-center">
+                                                                    <InputCheckbox class="form-check-input border border-2 shadow-lg
+                                                                                          focus-ring focus-ring-primary p-2 fs-4 rounded-pill"
+                                                                                   @bind-Value="sub.UseSameSeq"
+                                                                                   @bind-Value:event="onchange"
+                                                                                   ValueChanged="@(value => OnUseSameSubProcessChanged(sub, value))"
+                                                                                   disabled="@(sub.SeqNo == 1 || isRowLocked)" />
+                                                                </div>
+                                                            }
+                                                            else
+                                                            {
+                                                                <span>@(sub.UseSameSeq ? "Yes" : "No")</span>
+                                                            }
+                                                        </td>
 
-                                                    <td class="text-center">
-                                                        @if (RouteCardVMs.RcType == 2)
-                                                        {
-                                                            <div class="form-check form-switch d-flex justify-content-center">
-                                                                <InputCheckbox class="form-check-input border border-2 shadow-lg
-                                                                                      focus-ring focus-ring-primary p-2 fs-4 rounded-pill"
-                                                                               @bind-Value="sub.UseSameSeq"
-                                                                               @bind-Value:event="onchange"
-                                                                               ValueChanged="@(value => OnUseSameSubProcessChanged(sub, value))"
-                                                                               disabled="@(sub.SeqNo == 1 || isRowLocked)" />
-                                                            </div>
-                                                        }
-                                                        else
-                                                        {
-                                                            <span>@(sub.UseSameSeq ? "Yes" : "No")</span>
-                                                        }
-                                                    </td>
-
-                                                    <td>@sub.SeqNo</td>
-
+                                                        <td>@sub.SeqNo</td>
+                                                    }
                                                    <td class="align-middle">
                                                         <div class="d-flex align-items-center gap-2">
                                                             <!-- LEFT : Process -->
@@ -784,6 +838,10 @@ else
                                                         @sub.TotalQty
                                                     </td>
 
+                                                     <td class="@((sub.BalQty == 0 ? "text-dark" : "text-primary")) fw-bold">
+                                                        @sub.BalQty
+                                                    </td>
+
                                                     <td class="@((sub.IssuedQty == 0 ? "text-dark" : "text-primary")) fw-bold">
                                                         @sub.IssuedQty
                                                     </td>
@@ -798,6 +856,10 @@ else
 
                                                     <td class="@((sub.RewQty == 0 ? "text-dark" : "text-warning")) fw-bold">
                                                         @sub.RewQty
+                                                    </td>
+
+                                                    <td class="fw-bold">
+                                                        @sub.NextProcessQty
                                                     </td>
 
                                                     <td>
@@ -996,7 +1058,7 @@ else
                                 <SmartBackButton Url="/routeCardList" />
                             </div>
 
-                            @if (CanCreate || CanEdit && RCId > 0)
+                            @if ((CanCreate || CanEdit) && RCId > 0)
                             {
                                 <div class="col-12 col-md-3">
                                     <button type="button" class="btn btn-info w-100 h-100" @onclick="GenerateAndOpenPdf">
@@ -1065,6 +1127,7 @@ else
     private bool isModalVisible = false;
     private string ActiveModal = "";
     private string MasterModalTitle = "";
+    private bool IsSubSequenceEnable;
 
     #endregion
 
@@ -1176,6 +1239,7 @@ else
         try
         {
             await LoadRightsAsync();
+            IsSubSequenceEnable = await rcService.IsRouteCardSubProcessEnableAsync();
 
             if (!CanView)
             {
@@ -2165,72 +2229,140 @@ else
 
 
     #region Component Changed
-
     private async Task OnComponentChanged(ChangeEventArgs e)
+{
+    if (e.Value == null || string.IsNullOrWhiteSpace(e.Value.ToString()))
     {
-        if (e.Value == null || string.IsNullOrWhiteSpace(e.Value.ToString()))
+        RouteCardVMs.CompItemId = 0;
+
+        RouteCardVMs.RcQty = 0;
+
+        RouteCardVMs.RMId = null;
+        RouteCardVMs.RMItemVMs = new List<ItemVM>();
+        RouteCardVMs.RMReqQty = 0;
+        RouteCardVMs.RMStockQty = 0;
+        RouteCardVMs.RMWeight = 0;
+        RouteCardVMs.RMBatchNo = string.Empty;
+
+        StateHasChanged();
+        return;
+    }
+
+    RouteCardVMs.CompItemId = Convert.ToInt32(e.Value);
+
+    if (RouteCardVMs.SelectedItemType == "COMP")
+    {
+        var mfgPoSub = await rcService.GetPOQtyAndRCBalQtyByPoIdAndItemId(
+                            RouteCardVMs.RefPoId.Value,
+                            RouteCardVMs.CompItemId.Value);
+
+        if (mfgPoSub != null)
         {
-            RouteCardVMs.CompItemId = 0;
-
-            RouteCardVMs.RcQty = 0;
-
-            RouteCardVMs.RMId = null;
-            RouteCardVMs.RMItemVMs = new List<ItemVM>();
-            RouteCardVMs.RMReqQty = 0;
-            RouteCardVMs.RMStockQty = 0;
-            RouteCardVMs.RMWeight = 0;
-            RouteCardVMs.RMBatchNo = string.Empty;
-
-            StateHasChanged();
-            return;
-        }
-
-        RouteCardVMs.CompItemId = Convert.ToInt32(e.Value);
-
-        if (RouteCardVMs.SelectedItemType == "COMP")
-        {
-            var mfgPoSub = await rcService.GetPOQtyAndRCBalQtyByPoIdAndItemId(
-                                RouteCardVMs.RefPoId.Value,
-                                RouteCardVMs.CompItemId.Value);
-
-            if (mfgPoSub != null)
-            {
-                RouteCardVMs.RcQty = mfgPoSub.RouteCardBalQty;
-            }
-            else
-            {
-                RouteCardVMs.RcQty = 0;
-            }
-        }
-        else if (RouteCardVMs.SelectedItemType == "ASSY")
-        {
-            var remainingQty = await rcService.GetRemainingQtyByAssyPoCompTrack(
-                        RouteCardVMs.RefRcReleseId.Value,
-                        RouteCardVMs.AssyId.Value,
-                        RouteCardVMs.CompItemId.Value);
-
-            RouteCardVMs.RcQty = remainingQty;
-        }
-
-        RouteCardVMs.RMItemVMs = await rcService.GetRawMaterialByCompItemId(RouteCardVMs.CompItemId.Value);
-
-        if (RouteCardVMs.RMItemVMs != null && RouteCardVMs.RMItemVMs.Count == 1)
-        {
-            var rm = RouteCardVMs.RMItemVMs.First();
-            RouteCardVMs.RMId = rm.ItemId;
-
-            await LoadRawMaterialDetails(rm.ItemId);
+            RouteCardVMs.RcQty = mfgPoSub.RouteCardBalQty;
+            RouteCardVMs.POQty = mfgPoSub.RouteCardBalQty;
         }
         else
         {
-            RouteCardVMs.RMId = null;
-            RouteCardVMs.RMReqQty = 0;
-            RouteCardVMs.RMStockQty = 0;
-            RouteCardVMs.RMWeight = 0;
-            RouteCardVMs.RMBatchNo = string.Empty;
+            RouteCardVMs.RcQty = 0;
+            RouteCardVMs.POQty = 0;
+            RouteCardVMs.RcExtraQty = 0;
         }
-        StateHasChanged();
     }
+    else if (RouteCardVMs.SelectedItemType == "ASSY")
+    {
+        var remainingQty = await rcService.GetRemainingQtyByAssyPoCompTrack(
+                    RouteCardVMs.RefRcReleseId.Value,
+                    RouteCardVMs.AssyId.Value,
+                    RouteCardVMs.CompItemId.Value);
+
+        RouteCardVMs.RcQty = remainingQty;
+        RouteCardVMs.POQty = remainingQty;
+    }
+
+    RouteCardVMs.RMItemVMs = await rcService.GetRawMaterialByCompItemId(RouteCardVMs.CompItemId.Value);
+
+    if (RouteCardVMs.RMItemVMs != null && RouteCardVMs.RMItemVMs.Count == 1)
+    {
+        var rm = RouteCardVMs.RMItemVMs.First();
+        RouteCardVMs.RMId = rm.ItemId;
+
+        await LoadRawMaterialDetails(rm.ItemId);
+    }
+    else
+    {
+        RouteCardVMs.RMId = null;
+        RouteCardVMs.RMReqQty = 0;
+        RouteCardVMs.RMStockQty = 0;
+        RouteCardVMs.RMWeight = 0;
+        RouteCardVMs.RMBatchNo = string.Empty;
+    }
+    StateHasChanged();
+}
+    // private async Task OnComponentChanged(ChangeEventArgs e)
+    // {
+    //     if (e.Value == null || string.IsNullOrWhiteSpace(e.Value.ToString()))
+    //     {
+    //         RouteCardVMs.CompItemId = 0;
+
+    //         RouteCardVMs.RcQty = 0;
+
+    //         RouteCardVMs.RMId = null;
+    //         RouteCardVMs.RMItemVMs = new List<ItemVM>();
+    //         RouteCardVMs.RMReqQty = 0;
+    //         RouteCardVMs.RMStockQty = 0;
+    //         RouteCardVMs.RMWeight = 0;
+    //         RouteCardVMs.RMBatchNo = string.Empty;
+
+    //         StateHasChanged();
+    //         return;
+    //     }
+
+    //     RouteCardVMs.CompItemId = Convert.ToInt32(e.Value);
+
+    //     if (RouteCardVMs.SelectedItemType == "COMP")
+    //     {
+    //         var mfgPoSub = await rcService.GetPOQtyAndRCBalQtyByPoIdAndItemId(
+    //                             RouteCardVMs.RefPoId.Value,
+    //                             RouteCardVMs.CompItemId.Value);
+
+    //         if (mfgPoSub != null)
+    //         {
+    //             RouteCardVMs.RcQty = mfgPoSub.RouteCardBalQty;
+    //         }
+    //         else
+    //         {
+    //             RouteCardVMs.RcQty = 0;
+    //         }
+    //     }
+    //     else if (RouteCardVMs.SelectedItemType == "ASSY")
+    //     {
+    //         var remainingQty = await rcService.GetRemainingQtyByAssyPoCompTrack(
+    //                     RouteCardVMs.RefRcReleseId.Value,
+    //                     RouteCardVMs.AssyId.Value,
+    //                     RouteCardVMs.CompItemId.Value);
+
+    //         RouteCardVMs.RcQty = remainingQty;
+    //     }
+
+    //     RouteCardVMs.RMItemVMs = await rcService.GetRawMaterialByCompItemId(RouteCardVMs.CompItemId.Value);
+
+    //     if (RouteCardVMs.RMItemVMs != null && RouteCardVMs.RMItemVMs.Count == 1)
+    //     {
+    //         var rm = RouteCardVMs.RMItemVMs.First();
+    //         RouteCardVMs.RMId = rm.ItemId;
+
+    //         await LoadRawMaterialDetails(rm.ItemId);
+    //     }
+    //     else
+    //     {
+    //         RouteCardVMs.RMId = null;
+    //         RouteCardVMs.RMReqQty = 0;
+    //         RouteCardVMs.RMStockQty = 0;
+    //         RouteCardVMs.RMWeight = 0;
+    //         RouteCardVMs.RMBatchNo = string.Empty;
+    //     }
+    //     StateHasChanged();
+    // }
 
     #endregion
 
@@ -2588,6 +2720,7 @@ else
 
                         SlNo = p.SlNo,
                         SeqNo = p.SubProcess,
+                        UseSameSeq=p.UseSameSubProcess,
 
                         ProcessId = p.ProcId,
                         ProcessName = p.Process?.ProcessName,
@@ -3349,4 +3482,148 @@ else
             isProcessing = false;
         }
     }
+    private async Task OnRcPOQtyChanged(ChangeEventArgs e,  RouteCardVM vm)
+    {
+        try
+        {
+            if (!decimal.TryParse(
+                    e.Value?.ToString(),
+                    out var newPoQty))
+            {
+                await _js.ToastrWarning(
+                    "Invalid PO quantity entered.");
+
+                return;
+            }
+
+            if (newPoQty < 0)
+            {
+                vm.POQty = 0;
+
+                await _js.ToastrWarning(
+                    "PO Qty cannot be negative.");
+
+                return;
+            }
+
+       
+           decimal balanceQty;
+
+            if (vm.SelectedItemType == "COMP")
+            {
+                balanceQty =
+                    await rcService.GetMfgPoRCBalQtyByRefPoIdAndItemId(
+                        vm.RefPoId!.Value,
+                        vm.CompItemId!.Value) ?? 0;
+            }
+            else
+            {
+                balanceQty =
+                    await rcService.GetRemainingQtyByAssyPoCompTrack(
+                        vm.RefRcReleseId!.Value,
+                        vm.AssyId!.Value,
+                        vm.CompItemId!.Value) ;
+            }
+          
+            balanceQty = Math.Max(0, balanceQty);
+            var originalPoQty = await rcService.GetExistingPOQtyByRoutecard(RouteCardVMs.RCId);
+
+             decimal maxAllowedQty = originalPoQty.GetValueOrDefault() + balanceQty;
+
+      
+            if (newPoQty > maxAllowedQty)
+            {
+                newPoQty = maxAllowedQty;
+
+                await _js.ToastrWarning(
+                    $"PO Qty cannot exceed PO Balance Qty: " +
+                    $"{balanceQty}");
+            }
+
+            vm.POQty = newPoQty;
+
+
+            var seq1 = vm.RouteCardSubVMs?
+                .FirstOrDefault(x => x.SeqNo == 1);
+
+            decimal alreadyTransactedQty =
+                seq1?.IssuedQty ?? 0 ;
+
+            vm.RcQty =
+                vm.POQty +
+                vm.RcExtraQty;
+
+       
+
+            if (vm.RcQty < alreadyTransactedQty)
+            {
+           
+                vm.RcExtraQty =  Math.Max( 0, alreadyTransactedQty - vm.POQty);
+
+                vm.RcQty = vm.POQty + vm.RcExtraQty;
+
+                await _js.ToastrWarning( $"RC Qty cannot be less than already " + $"processed Qty: {alreadyTransactedQty}");
+            }
+
+            vm.RMReqQty =vm.RcQty * vm.RMWeight;
+
+            UpdateSubRows();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError( ex,  $"Error in OnRcPOQtyChanged for Item: " + $"{vm?.CompItemCode}");
+
+            await _js.ToastrError( "Something went wrong while updating " + "PO Quantity.");
+        }
+        finally
+        {
+            StateHasChanged();
+        }
+    }
+  private async Task OnRcextraQtyChanged(ChangeEventArgs e, RouteCardVM vm)
+    {
+        try
+        {
+            if (!decimal.TryParse(
+                    e.Value?.ToString(),
+                    out var newExtraQty))
+            {
+                await _js.ToastrWarning(
+                    "Invalid extra quantity entered.");
+
+                return;
+            }
+
+            if (newExtraQty < 0)
+            {
+                vm.RcExtraQty = 0;
+
+                await _js.ToastrWarning(
+                    "RC Extra Qty cannot be negative.");
+
+                return;
+            }
+            vm.RcExtraQty = newExtraQty;
+            vm.RcQty = vm.POQty +  vm.RcExtraQty;
+            vm.RMReqQty =vm.RcQty * vm.RMWeight;
+
+            UpdateSubRows();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError( ex, $"Error in OnRcextraQtyChanged for Item: " + $"{vm?.CompItemCode}");
+
+            await _js.ToastrError( "Something went wrong while updating " + "RC Extra Quantity.");
+        }
+        finally
+        {
+            StateHasChanged();
+        }
+    }
+      private bool IsPOQtyDisabled(RouteCardVM vm)
+      {
+          return vm.RouteCardSubVMs?
+              .Any(x => x.TotalQty != x.BalQty)
+              ?? false;
+      }
 }

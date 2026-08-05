@@ -122,7 +122,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProduct
 
         Task<List<Process>> GetAllProcess();
 
+        Task<CustomerVM> GetCustomersByBatchNo(string Batchno);
 
-
+        Task<string> GetIssueNo(string batchNo);
     }
 }

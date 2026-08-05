@@ -539,7 +539,7 @@ else
                                         </div>
 
                                         <!-- Cycle / Setting / Idle -->
-                                        <div class="col-sm-3">
+                                        @* <div class="col-sm-3">
                                             <label class="form-label small fw-semibold">Cycle Time</label>
                                             <input class="form-control form-control-sm" value="@ProductionLogVMs.CycleTime?.ToString(@"hh\:mm\:ss")" disabled />
                                         </div>
@@ -547,6 +547,21 @@ else
                                         <div class="col-sm-3">
                                             <label class="form-label small fw-semibold">Setting Time</label>
                                             <input class="form-control form-control-sm" value="@ProductionLogVMs.SettingTime?.ToString(@"hh\:mm\:ss")" disabled />
+                                        </div> *@
+                                        <div class="col-sm-3">
+                                            <label class="form-label small fw-semibold">Cycle Time</label>
+                                           
+                                            <InputText class="form-control form-control-sm"
+                                                       placeholder="HH:MM or Min"
+                                                       @bind-Value="ProductionLogVMs.CycleTimeText" disabled="@(!IsSubSequenceEnable)" />
+                                        </div>
+
+                                        <div class="col-sm-3">
+                                            <label class="form-label small fw-semibold">Setting Time</label>
+                                           
+                                            <InputText class="form-control form-control-sm"
+                                                       placeholder="HH:MM or Min"
+                                                       @bind-Value="ProductionLogVMs.SettingTimeText" disabled="@(!IsSubSequenceEnable)" />
                                         </div>
 
                                         <div class="col-sm-3">
@@ -819,6 +834,8 @@ else
 
     //07072026
     public List<RouteCardSub> Process { get; set; } = new();
+    private bool IsSubSequenceEnable;
+
     //-----------------------------------------------
 
     // Modal state
@@ -855,6 +872,7 @@ else
             AddStores = await productionLogService.GetAllAddStoresAsync();
             MachineList = await productionLogService.GetAllActiveMachinesAsync();
             prodReturnPendingCount = await productionLogService.GetReturnPendingCountAsync();
+            IsSubSequenceEnable = await productionLogService.IsRouteCardSubProcessEnableAsync();
 
             if (LogId.HasValue)
             {

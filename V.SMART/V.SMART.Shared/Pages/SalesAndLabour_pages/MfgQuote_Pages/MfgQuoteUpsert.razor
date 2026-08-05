@@ -523,7 +523,7 @@ else
                                             <div class="col-12 col-sm-9">
                                                 <input type="date" class="form-control form-control-sm rounded-3 w-100"
                                                             @bind="MfgQuoteVM.CancelDate"
-                                                            readonly></input>
+                                                            readonly />
                                                 <ValidationMessage For="@(() => MfgQuoteVM.CancelDate)" />
                                             </div>
                                         </div>
@@ -611,6 +611,9 @@ else
                                                     <th style="width:200px;">Remarks</th>
                                                     <th style="width:110px;">Ref Enq No.</th>
                                                     <th style="width:110px;">Ref Enq Date</th>
+                                                    <th style="width:110px;">Ref Estimate No.</th>
+                                                    <th style="width:110px;">Estimate Value</th>
+
                                                     <th style="width:150px;">Cost-Center</th>
                                                     @if (!MfgQuoteVM.IsCancel && (QuoteId.HasValue || QuoteId > 0))
                                                     {
@@ -630,7 +633,11 @@ else
                                                 {
                                                     @foreach (var subitem in MfgQuoteVM.MfgQuoteSubVM)
                                                     {
-                                                        <tr @key="subitem" class="@(subitem.ItemCancel ? "table-danger text-danger fw-bold" : "")">
+                                                        @* <tr @key="subitem" class="@(subitem.ItemCancel ? "table-danger text-danger fw-bold" : "")"> *@
+                                                        <tr @key="subitem" class="@(subitem.ItemCancel ? "table-danger text-danger fw-bold"
+                                                                        : subitem.EstiamateId.HasValue
+                                                                            ? "table-success"
+                                                                            : "")">
                                                             <td>@subitem.SlNo</td>
 
                                                             <!-- Ref No -->
@@ -859,6 +866,8 @@ else
                                                             <!-- Ref Enquiry -->
                                                             <td>@subitem.RefEnqNo</td>
                                                             <td>@subitem.RefEnqDate?.ToString("dd/MM/yyyy")</td>
+                                                            <td>@subitem.EstimateNo</td>
+                                                            <td>@subitem.EstimateValue</td>
 
                                                             <!-- Cost Center -->
                                                             <td>
@@ -1572,9 +1581,9 @@ else
     private ItemVM? AttachItemSelected = null;
     private Dictionary<int, int> attachmentCounts = new();
 
-    private List<string> EnquiryColumns = new() { "Ref EnqSub Id","Enquiry No", "Enquiry Date","Item Id", "Item Code", "Item Name","UOM", "Qty","Bal Qty.","Cost-Center Id","Project No","Customer" };
-    private List<string> EnquiryFields = new() { "RefEnqSubId", "EnquiryNo", "EnquiryDate", "ItemId", "ItemCode", "ItemName", "UOM", "Qty", "BalQty", "CostCenterId", "ProjectNo", "Customer" };
-    private List<string> EnquiryHiddenColumns = new() { "Ref EnqSub Id", "Item Id", "Cost-Center Id" };
+    private List<string> EnquiryColumns = new() { "Ref EnqSub Id", "Enquiry No", "Enquiry Date", "Item Id", "Item Code", "Item Name", "UOM", "Qty", "Bal Qty.", "Cost-Center Id", "Project No", "Customer", "Estimation No", "Estimation Date", "Estimate Price", "EstiamateId" };
+    private List<string> EnquiryFields = new() { "RefEnqSubId", "EnquiryNo", "EnquiryDate", "ItemId", "ItemCode", "ItemName", "UOM", "Qty", "BalQty", "CostCenterId", "ProjectNo", "Customer", "EstimateNo", "EstimateDate", "EstimateValue", "EstiamateId" };
+    private List<string> EnquiryHiddenColumns = new() { "Ref EnqSub Id", "Item Id", "Cost-Center Id", "EstiamateId" };
 
     private List<PageHeader.BreadcrumbItem> QuoteFormBreadcrumbs = new()
     {
@@ -1989,10 +1998,8 @@ else
 
                 if (MfgQuoteVM?.CustId != null && subitem.ItemId.HasValue)
                 {
-                    var rates = await mfgQuotationService.GetBulkLastUnitPricesAsync(
-                        new List<int> { subitem.ItemId.Value },
-                        MfgQuoteVM.CustId
-                    );
+                   
+                    var rates = await mfgQuotationService.GetBulkLastUnitPricesAsync(new List<int> { subitem.ItemId.Value }, MfgQuoteVM?.CustId ?? 0);
 
                     if (rates.TryGetValue(subitem.ItemId.Value, out decimal rate))
                     {
@@ -3106,7 +3113,13 @@ else
                 .Select(i => Convert.ToInt32(i["ItemId"]))
                 .ToList();
 
-            var priceDict = await mfgQuotationService.GetBulkLastUnitPricesAsync(itemIds, custId);
+            //Sathish
+            var RefEnqids = selectedItems
+               .Where(i => i.ContainsKey("RefEnqSubId") && i["RefEnqSubId"] != null)
+               .Select(i => Convert.ToInt32(i["RefEnqSubId"]))
+               .ToList();
+
+            var priceDict = await mfgQuotationService.GetBulkLastUnitPricesAsync(itemIds, custId, RefEnqids);
 
             foreach (var item in selectedItems)
             {
@@ -3117,6 +3130,11 @@ else
                 int? RefEnqSubId = item.ContainsKey("RefEnqSubId") && item["RefEnqSubId"] != null
                     ? Convert.ToInt32(item["RefEnqSubId"])
                     : (int?)null;
+
+                int? RefEnstimateId = item.ContainsKey("EstiamateId") && item["EstiamateId"] != null
+               ? Convert.ToInt32(item["EstiamateId"])
+               : (int?)null;
+
 
                 if (MfgQuoteVM.MfgQuoteSubVM.Any(x => x.ItemId == itemId && x.RefEnqSubId == RefEnqSubId))
                     continue;
@@ -3147,6 +3165,13 @@ else
                             ? (Convert.ToInt32(item["CostCenterId"]) == 0 ? (int?)null : Convert.ToInt32(item["CostCenterId"]))
                             : (int?)null,
                     ProjectNo = item.ContainsKey("ProjectNo") ? item["ProjectNo"]?.ToString() : "",
+                    EstimateNo = item.ContainsKey("EstimateNo") ? item["EstimateNo"]?.ToString() : "",
+                    EstimateValue = item.ContainsKey("EstimateValue") && item["EstimateValue"] != null
+                            ? Convert.ToDecimal(item["EstimateValue"])
+                            : (decimal?)0,
+
+                    EstiamateId = RefEnstimateId <= 0 ? null : RefEnstimateId,
+
                     IsEditable = true
                 };
 

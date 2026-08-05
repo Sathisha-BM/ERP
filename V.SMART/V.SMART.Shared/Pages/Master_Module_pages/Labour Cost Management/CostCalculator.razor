@@ -447,7 +447,7 @@ else
                                                     </button>
                                                 </div>
 
-                                                @* @if (IsAssyExistsinAssydef)
+                                                @if (IsAssyExistsinAssydef)
                                                 {
                                                     <div class="col-6 col-md-3 mt-3">
                                                         <button type="button" class="btn btn-outline-secondary w-100"
@@ -457,7 +457,7 @@ else
                                                     </div>
                                                     
                                                   
-                                                } *@
+                                                }
 
                                             }
                                         
@@ -1416,7 +1416,7 @@ else
                 if (!isValid) return;
             }
 
-           
+
             await  _costingService.UpdateBOMOnlyAsync(assemblyDef, bomRows,AssemblyChargeVMs);
             await _js.ToastrSuccess("BOM updated successfully.");
 
@@ -1802,7 +1802,11 @@ else
         using var workbook = new ClosedXML.Excel.XLWorkbook();
         var ws = workbook.Worksheets.Add("BOM Cost Estimation");
 
-        int currentRow = 1;
+        ws.Cell(1, 3).Value = "Assembly Code";
+        ws.Cell(1, 4).Value = assemblyDef.SelectedAssyItemVMs?.ItemCode ?? "";
+        ws.Cell(1, 5).Value = "Assembly Name";
+        ws.Cell(1, 6).Value = assemblyDef.SelectedAssyItemVMs?.ItemName ?? "";
+        int currentRow = 2;
 
         // ==================== BOM MODIFY TRACK ====================
         if (bomData.Any())

@@ -190,17 +190,25 @@ else
                                             // ===== PURCHASE / SUBCONTRACT =====
                                             case "PurchORSubCon":
                                                 <TemplateColumn Title="Purchase / Subcontract" Context="c">
-                                                    @if (c.PurchORSubCon)
+                                                    @if (c.IsServiceBill ?? false)
                                                     {
-                                                        <span class="badge bg-primary">Purchase</span>
+                                                        <span class="badge bg-success">
+                                                            <i class="bi bi-person-raised-hand"></i>Service Bill
+                                                        </span>
                                                     }
                                                     else
                                                     {
-                                                        <span class="badge bg-info">Subcontract</span>
+                                                        @if (c.PurchORSubCon)
+                                                        {
+                                                            <span class="badge bg-primary">Purchase</span>
+                                                        }
+                                                        else
+                                                        {
+                                                            <span class="badge bg-info">Subcontract</span>
+                                                        }
                                                     }
                                                 </TemplateColumn>
                                                 break;
-
                                             // ===== VENDOR DETAILS =====
                                             case "VendorCode":
                                                 <PropertyColumn Title="Vendor Code" Property="@(c => c.VendorCode)" />

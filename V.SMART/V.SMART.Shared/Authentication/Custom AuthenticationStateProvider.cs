@@ -14,6 +14,8 @@ namespace V.SMART.Shared.Authentication
 
         public bool IsProductionUser { get; private set; } = false;
 
+        public bool ExpiredNotificationShown { get; set; } = false;
+
         public override Task<AuthenticationState> GetAuthenticationStateAsync()
         {
             return Task.FromResult(

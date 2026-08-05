@@ -65,7 +65,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
 
         Task<List<Dictionary<string, object>>> GetEnquiryDetailsByCustId(int custId ,bool mfgOrLab);
 
-        Task<Dictionary<int, decimal>> GetBulkLastUnitPricesAsync(List<int> itemIds, int custId);
+        Task<Dictionary<int, decimal>> GetBulkLastUnitPricesAsync(List<int> itemIds, int custId, List<int>? refEnqSubIds = null);
         Task<string> GetPrefixFromDb();
         Task<string> GetQuotationNumberAsync(string suffix);
         Task<bool> DeleteQuotationByQuoteIdAsync(int QuoteId);

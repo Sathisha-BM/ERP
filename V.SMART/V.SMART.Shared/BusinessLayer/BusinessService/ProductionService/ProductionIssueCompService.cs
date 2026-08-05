@@ -609,13 +609,31 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                 }
                 else
                 {
+                    //var minNextQty = currentSeqProcesses.Min(x => x.NextProcessQty);
+                    //canMoveNext = minNextQty > 0;
+
+                    //if (canMoveNext)
+                    //{
+                    //    hierarchy.RemoveAll(x => x.SeqNo == currentSeq);
+                    //    hierarchy.AddRange(currentSeqProcesses.Where(x => x.NextProcessQty == minNextQty));
+                    //}
+
                     var minNextQty = currentSeqProcesses.Min(x => x.NextProcessQty);
-                    canMoveNext = minNextQty > 0;
+
+                    var allProcessesCompleted = currentSeqProcesses.Any(x => x.BalQty == 0 && x.IssuedQty == 0 && x.WipQty == 0);
+
+                    var allProcessesHaveNextQty = currentSeqProcesses.All(x => x.NextProcessQty > 0);
+
+                    canMoveNext = minNextQty > 0 && allProcessesCompleted && allProcessesHaveNextQty;
+
+                    hierarchy.RemoveAll(x => x.SeqNo == currentSeq && x.BalQty == 0 && x.IssuedQty == 0 && x.WipQty == 0);
 
                     if (canMoveNext)
                     {
-                        hierarchy.RemoveAll(x => x.SeqNo == currentSeq);
-                        hierarchy.AddRange(currentSeqProcesses.Where(x => x.NextProcessQty == minNextQty));
+                        hierarchy.AddRange(
+                            currentSeqProcesses
+                                .Where(x => x.NextProcessQty == minNextQty && x.ProcessStatus != 3)
+                        );
                     }
                 }
 
@@ -2651,6 +2669,25 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
 
                 throw;
             }
+        }
+
+        public async Task<CustomerVM> GetCustomersByBatchNo(string Batchno)
+        {
+            var customer = await _unitOfWork.LabourGRNs
+                .GetQueryable()
+                .Where(x => x.BatchNo == Batchno)
+                .Select(x => x.Customer)
+                .FirstOrDefaultAsync();
+            return _mapper.Map<CustomerVM>(customer);
+        }
+
+        public async Task<string> GetGRNNo(string batchNo)
+        {
+            return await _unitOfWork.LabourGRNs
+                .GetQueryable()
+                .Where(x => x.BatchNo == batchNo)
+                .Select(x => x.GRNNo + x.Suffix)
+                .FirstOrDefaultAsync() ?? string.Empty;
         }
 
 

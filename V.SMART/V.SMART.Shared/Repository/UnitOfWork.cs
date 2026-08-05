@@ -28,6 +28,7 @@ using V.SMART.Shared.Repository.InventoryStockRepository.StoreInterTransferRepos
 using V.SMART.Shared.Repository.InventoryStockRepository.TooCribIssueRepo;
 using V.SMART.Shared.Repository.InventoryStockRepository.ToolCribReturnRepo;
 using V.SMART.Shared.Repository.InvoiceAutoRunnNo;
+using V.SMART.Shared.Repository.IRepositor.IQmsISORepository;
 using V.SMART.Shared.Repository.IRepository;
 using V.SMART.Shared.Repository.IRepository.IAccountRepository.IPaymentsRepository;
 using V.SMART.Shared.Repository.IRepository.ICashFlowRepository.IServiceBillsRepository;
@@ -141,6 +142,7 @@ using V.SMART.Shared.Repository.ProductionRepository.ProductionReturnAssyRepo;
 using V.SMART.Shared.Repository.ProductionRepository.ProductionSCNAssyRepo;
 using V.SMART.Shared.Repository.ProductionRepository.ProuctionCompRepo;
 using V.SMART.Shared.Repository.PurchaseAndSubConRepository.PurchaseQuotation;
+using V.SMART.Shared.Repository.QmsISORepository;
 using V.SMART.Shared.Repository.ReportRepository.TrackReportRepository;
 using V.SMART.Shared.Repository.SalesAndLabourRepository;
 using V.SMART.Shared.Repository.SalesAndLabourRepository.ContractReviewRepository;
@@ -472,6 +474,8 @@ namespace V.SMART.Shared.Repository
         public IStockRequestIssueRepository StockRequestIssues { get; private set; }
         public IStockRequestIssueSubRepository StockRequestIssueSubs { get; private set; }
 
+        public IQmsRepository QmsDocuments { get; private set; }
+        public IQmsDocumentHeaderRepository QmsDocumentHeaders { get; private set; }
 
         // Reports 
         #region Track Reports
@@ -787,6 +791,9 @@ namespace V.SMART.Shared.Repository
 
             StockRequestIssues = new StockRequestIssueRepository(_db, loggingService);
             StockRequestIssueSubs = new StockRequestIssueSubRepository(_db, loggingService);
+
+            QmsDocumentHeaders = new QmsDocumentHeaderRepository(_db, loggingService, currentUserService);
+            QmsDocuments = new QmsRepository(_db, loggingService, currentUserService);
 
         }
 

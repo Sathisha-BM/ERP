@@ -1098,7 +1098,7 @@ else
                             </div>
 
                                  
-                            @if (CanCreate || CanEdit && GRNId > 0)
+                            @if ((CanCreate || CanEdit) && GRNId > 0)
                             {
                                 <div class="col-12 col-md-3">
                                     <button type="button" class="btn btn-info w-100 h-100" @onclick="GenerateAndOpenPdf">
@@ -1462,7 +1462,23 @@ else
             }
             contactPersons = await _grnService.GetContactPersonsCustomerAsync(customer.CustId);
 
-            stores = (await _grnService.GetAllActiveStoresAsync()).ToList();
+           // stores = (await _grnService.GetAllActiveStoresAsync()).ToList();
+
+           var MapStoreForDc = await _grnService.GetMappedStoreForFormAsync("LabourDCInForm");
+
+            if (MapStoreForDc.StoreId > 0)
+            {
+                 stores.Clear();
+
+                stores.Add(new Store
+                {
+                    StoreId = MapStoreForDc.StoreId,
+                    StoreName = MapStoreForDc.StoreName
+                });
+
+                LabourGRNVMs.AddStoreId = MapStoreForDc.StoreId;
+                LabourGRNVMs.StoreName = MapStoreForDc.StoreName;
+            }
 
             LabourGRNVMs.KindofAttention = contactPersons.Count == 1 ? contactPersons.First().ContactPersonName : string.Empty;
 

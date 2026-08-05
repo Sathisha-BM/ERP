@@ -862,13 +862,30 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                 }
                 else
                 {
+                    //var minNextQty = currentSeqProcesses.Min(x => x.NextProcessQty);
+                    //canMoveNext = minNextQty > 0;
+
+                    //if (canMoveNext)
+                    //{
+                    //    hierarchy.RemoveAll(x => x.SeqNo == currentSeq);
+                    //    hierarchy.AddRange(currentSeqProcesses.Where(x => x.NextProcessQty == minNextQty));
+                    //}
                     var minNextQty = currentSeqProcesses.Min(x => x.NextProcessQty);
-                    canMoveNext = minNextQty > 0;
+
+                    var allProcessesCompleted = currentSeqProcesses.Any(x => x.BalQty == 0 && x.IssuedQty == 0 && x.WipQty == 0);
+
+                    var allProcessesHaveNextQty = currentSeqProcesses.All(x => x.NextProcessQty > 0);
+
+                    canMoveNext = minNextQty > 0 && allProcessesCompleted && allProcessesHaveNextQty;
+
+                    hierarchy.RemoveAll(x => x.SeqNo == currentSeq && x.BalQty == 0 && x.IssuedQty == 0 && x.WipQty == 0);
 
                     if (canMoveNext)
                     {
-                        hierarchy.RemoveAll(x => x.SeqNo == currentSeq);
-                        hierarchy.AddRange(currentSeqProcesses.Where(x => x.NextProcessQty == minNextQty));
+                        hierarchy.AddRange(
+                            currentSeqProcesses
+                                .Where(x => x.NextProcessQty == minNextQty && x.ProcessStatus != 3)
+                        );
                     }
                 }
 

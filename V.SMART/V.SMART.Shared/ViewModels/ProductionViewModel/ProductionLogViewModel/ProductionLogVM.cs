@@ -56,6 +56,68 @@ namespace V.SMART.Shared.ViewModels.ProductionViewModel.ProductionLogViewModel
 
         public TimeSpan? SettingTime { get; set; }
 
+        public string CycleTimeText
+        {
+            get => CycleTime.HasValue
+                ? $"{(int)CycleTime.Value.TotalHours:D2}:{CycleTime.Value.Minutes:D2}"
+                : "";
+
+            set
+            {
+                if (string.IsNullOrWhiteSpace(value))
+                {
+                    CycleTime = null;
+                    return;
+                }
+
+                // 1440 = 1440 minutes = 24 hours
+                if (int.TryParse(value, out int minutes))
+                {
+                    if (minutes < 0)
+                    {
+                        CycleTime = null;
+                        return;
+                    }
+
+                    CycleTime = TimeSpan.FromMinutes(minutes);
+                    return;
+                }
+
+                CycleTime = null;
+            }
+        }
+
+        public string SettingTimeText
+        {
+            get => SettingTime.HasValue
+                ? $"{(int)SettingTime.Value.TotalHours:D2}:{SettingTime.Value.Minutes:D2}"
+                : "";
+
+            set
+            {
+                if (string.IsNullOrWhiteSpace(value))
+                {
+                    SettingTime = null;
+                    return;
+                }
+
+                // 1440 = 1440 minutes = 24 hours
+                if (int.TryParse(value, out int minutes))
+                {
+                    if (minutes < 0)
+                    {
+                        SettingTime = null;
+                        return;
+                    }
+
+                    SettingTime = TimeSpan.FromMinutes(minutes);
+                    return;
+                }
+
+                SettingTime = null;
+            }
+        }
+
         // =========================
         // SHIFT & TIME
         // =========================

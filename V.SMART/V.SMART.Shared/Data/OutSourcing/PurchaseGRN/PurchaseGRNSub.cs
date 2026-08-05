@@ -35,8 +35,8 @@ namespace V.SMART.Shared.Data.OutSourcing.PurchaseGRN
         public Item? Item { get; set; }
 
         [Required(ErrorMessage = "Qty is Required")]
-        [Range(0.001, double.MaxValue, ErrorMessage = "Quantity must be greater than 0.")]
-        [Precision(18, 3)]
+        [Range(0.0001, double.MaxValue, ErrorMessage = "Quantity must be greater than 0.")]
+        [Precision(18, 4)]
         public decimal Qty { get; set; }
         [Precision(18, 3)]
         public decimal BalQty { get; set; }
