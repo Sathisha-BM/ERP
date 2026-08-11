@@ -363,10 +363,32 @@ else
                             <hr />
                             <div class="row g-4">
                                 <div class="col-md-6">
-                                    <div class="form-floating">
+                                    @* <div class="form-floating">
                                         <InputText @bind-Value="UserVMs.EmailId" class="form-control" id="EmailId" placeholder="Email" />
                                         <label for="EmailId">Email</label>
                                     </div>
+                                    <ValidationMessage For="@(() => UserVMs.EmailId)" /> *@
+                                    <div class="d-flex align-items-center gap-3">
+                                        <div class="form-floating flex-grow-1">
+                                            <InputText @bind-Value="UserVMs.EmailId"
+                                                       class="form-control"
+                                                       id="EmailId"
+                                                       placeholder="Email" />
+                                            <label for="EmailId">Email</label>
+                                        </div>
+                                    </div>
+                                    <div class="form-check form-switch d-flex align-items-center gap-2 mt-2">
+                                        <InputCheckbox @bind-Value="UserVMs.IsDefaultMail"
+                                                       class="form-check-input"
+                                                       id="IsDefaultMail" />
+
+                                        <label class="form-check-label fw-semibold" for="IsDefaultMail">
+                                            <i class="bi bi-mailbox2 me-1"></i>
+                                            Default Mail
+                                        </label>
+                                    </div>
+
+
                                     <ValidationMessage For="@(() => UserVMs.EmailId)" />
                                 </div>
 

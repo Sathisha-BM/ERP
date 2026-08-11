@@ -773,10 +773,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                     case EwayType.MfgDc:
 
                         docNos = await unitOfWork.MfgDcs.GetQueryable()
-                            .Where(x => ids.Contains(x.DcId))
-                            .OrderBy(x => x.DcId)
-                            .Select(x => x.DcNo)
-                            .ToListAsync();
+                                .Where(x => ids.Contains(x.DcId))
+                                .OrderBy(x => x.DcId)
+                                .Select(x => x.DcNo.ToString() + (x.Suffix ?? ""))
+                                .ToListAsync();
 
                         break;
 
@@ -785,7 +785,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                         docNos = await unitOfWork.MfgInvs.GetQueryable()
                             .Where(x => ids.Contains(x.InvId))
                             .OrderBy(x => x.InvId)
-                            .Select(x => x.InvNo)
+                            .Select(x => x.InvNo.ToString()+ (x.Suffix ?? ""))
                             .ToListAsync();
 
                         break;
@@ -795,7 +795,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                         docNos = await unitOfWork.LabInvs.GetQueryable()
                             .Where(x => ids.Contains(x.LabInvId))
                             .OrderBy(x => x.LabInvId)
-                            .Select(x => x.LabInvNo)
+                            .Select(x => x.LabInvNo.ToString() + (x.Suffix ?? ""))
                             .ToListAsync();
 
                         break;
@@ -807,7 +807,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                         docNos = await unitOfWork.SubConDCOuts.GetQueryable()
                             .Where(x => ids.Contains(x.DcId))
                             .OrderBy(x => x.DcId)
-                            .Select(x => x.DcNo)
+                            .Select(x => x.DcNo.ToString() + (x.Suffix ?? ""))
                             .ToListAsync();
 
                         break;

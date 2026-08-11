@@ -640,6 +640,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.CashFlowService
                 {
                     entity = _mapper.Map<ServiceBills>(serviceVM);
 
+                    var NextNumber = await _unitOfWork.ServiceBills.GetLastInvNoAsync(entity.Suffix);
+                    entity.InvNo = NextNumber;
+
                     entity.CreatedBy = currentUser;
                     entity.CreatedDate = now;
                     entity.Balance= serviceVM.GrandTotal;

@@ -14,7 +14,7 @@
 @inject IMfgPoService mfgPoService
 @inject ILoggingService LoggingService
 @inject ICostingService _CostingService
-
+@inject NavigationStateService AppState
 @inject NavigationManager _navigationManager
 @inject IJSRuntime _js
 
@@ -2110,6 +2110,14 @@ else
             {
                 await InitializeNewPo(CustId);
                 MfgPoVMs.isRejTrackReq = SelectedCustomer.RejectRetrac;
+            }
+            var savedPo = AppState.Get<MfgPoVM>("MfgPo");
+
+            if (savedPo != null)
+            {
+                MfgPoVMs = savedPo;
+
+                AppState.Clear("MfgPo");
             }
         }
         catch (Exception ex)

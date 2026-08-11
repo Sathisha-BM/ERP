@@ -129,6 +129,23 @@
             </div>
         }
 
+        <div class="col-12"><div class="erp-group-divider"><span>Production Reports</span></div></div>
+
+        @foreach (var item in _production)
+        {
+            var href = item.Href; var label = item.Label;
+            <div class="col-12 col-sm-6 col-xl-4">
+                <div class="erp-link-card" @onclick='() => Nav.NavigateTo("/" + href)'>
+                    <div class="erp-link-dot dot-purple"></div>
+                    <div class="erp-link-body">
+                        <div class="erp-link-title">@label</div>
+                        <div class="erp-link-path">/@href</div>
+                    </div>
+                    <i class="bi bi-arrow-right-short erp-link-arr"></i>
+                </div>
+            </div>
+        }
+
         <div class="col-12"><div class="erp-group-divider"><span>History Reports</span></div></div>
 
         @foreach (var item in _history)
@@ -239,6 +256,12 @@
 
     };
 
+    private readonly (string Href, string Label)[] _production = {
+        ("OperatorSummary",    "Production Operator Summary"),
+       
+    };
+
+    
     private readonly (string Href, string Label)[] _history = {
         ("Daybook",    "Day Book"),
         ("ItemWiseReport",    "Item Usage Tracking"),

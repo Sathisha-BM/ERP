@@ -383,5 +383,7 @@ namespace V.SMART.Shared.Repository.IRepository
 
         IQmsRepository QmsDocuments { get; }
         IQmsDocumentHeaderRepository QmsDocumentHeaders { get; }
+
+        ICustomScreenSettingRepository CustomScreenSettings { get; }
     }
 }

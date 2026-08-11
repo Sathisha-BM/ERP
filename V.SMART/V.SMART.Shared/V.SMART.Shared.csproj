@@ -40,6 +40,7 @@
     <PackageReference Include="FastReport.Data.MsSql" Version="2026.1.2" />
     <PackageReference Include="FastReport.OpenSource" Version="2026.1.2" />
     <PackageReference Include="FastReport.OpenSource.Export.PdfSimple" Version="2026.1.2" />
+    <PackageReference Include="MailKit" Version="4.17.0" />
     <PackageReference Include="Microsoft.AspNetCore.Components.Authorization" Version="9.0.5" />
     <PackageReference Include="Microsoft.AspNetCore.Components.DataAnnotations.Validation" Version="3.2.0-rc1.20223.4" />
     <PackageReference Include="Microsoft.AspNetCore.Components.QuickGrid" Version="9.0.5" />
@@ -53,6 +54,7 @@
     <PrivateAssets>all</PrivateAssets>
     <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
+    <PackageReference Include="MimeKit" Version="4.17.0" />
     <PackageReference Include="MudBlazor" Version="8.11.0" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
     <PackageReference Include="QRCoder" Version="1.7.0" />
@@ -95,6 +97,8 @@
     <Folder Include="ViewModels\ReportViewModel\TrakReportsViewModel\PoPendingModel\" />
     <Folder Include="wwwroot\templates\default\" />
     <Folder Include="wwwroot\templates\acucom.bhargavisofttech.co.in\" />
+    <Folder Include="wwwroot\templates\ByraveshwaraEnggEnts.bhargavisofttech.co.in\" />
+    <Folder Include="wwwroot\templates\rrforgspl.bhargavisofttech.co.in\" />
   </ItemGroup>
 
 </Project>

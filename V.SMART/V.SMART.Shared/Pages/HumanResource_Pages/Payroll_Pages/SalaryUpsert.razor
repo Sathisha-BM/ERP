@@ -2296,8 +2296,8 @@ oldMonth.GetValueOrDefault());
             isProcessing = true;
             pdfBase64 = null;
 
-            //var pdfBytes = await reportService.Generate_Report(RowId, "SalarySlip.frx", "RowId", SalaryVMs.SalaryCancel, "Salary", "Sp_Print_Salary");
-            var pdfBytes = await _reportService.GenerateSalarySlipReport(RowId.GetValueOrDefault(), "SalarySlip.frx", "RowId", false, "Salary", "Sp_Print_Salary");
+         
+            var pdfBytes = await _reportService.GenerateSalarySlipSingleReport(RowId.GetValueOrDefault(), "SalarySlip.frx", "RowId", false, "Salary", "Sp_Print_Salary");
             if (pdfBytes != null && pdfBytes.Length > 0)
             {
                 pdfBase64 = Convert.ToBase64String(pdfBytes);

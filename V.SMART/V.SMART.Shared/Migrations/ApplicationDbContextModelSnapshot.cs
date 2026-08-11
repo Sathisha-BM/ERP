@@ -4505,6 +4505,9 @@ namespace V.SMART.Shared.Migrations
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("IsDefaultMail")
+                        .HasColumnType("bit");
+
                     b.Property<bool>("IsDesktop")
                         .HasColumnType("bit");
 
@@ -4615,6 +4618,7 @@ namespace V.SMART.Shared.Migrations
                             EmailId = "admin@example.com",
                             HideManualJobOrderButton = false,
                             IsActive = true,
+                            IsDefaultMail = false,
                             IsDesktop = false,
                             IsMobile = false,
                             IsProductionBased = false,
@@ -9143,6 +9147,15 @@ namespace V.SMART.Shared.Migrations
                             Required = false,
                             ScreenName = "Debit Note",
                             Topic = "Document Number Prefix Requirement"
+                        },
+                        new
+                        {
+                            Id = 39,
+                            Description = "When enabled, the system will use the Custom Navigation configuration defined in Custom Screen Settings. When disabled, the system will use the default navigation menu.",
+                            Display = "CustomNavigation",
+                            Required = false,
+                            ScreenName = "Custom Navigation",
+                            Topic = "Custom Navigation Requirement"
                         });
                 });
 
@@ -9156,6 +9169,10 @@ namespace V.SMART.Shared.Migrations
 
                     b.Property<bool>("IsPrintRequired")
                         .HasColumnType("bit");
+
+                    b.Property<string>("Navigation")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<int>("ScreenCode")
                         .HasColumnType("int");
@@ -9173,6 +9190,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 1,
                             IsPrintRequired = false,
+                            Navigation = "user",
                             ScreenCode = 1,
                             ScreenName = "User"
                         },
@@ -9180,6 +9198,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 2,
                             IsPrintRequired = false,
+                            Navigation = "category",
                             ScreenCode = 2,
                             ScreenName = "Category"
                         },
@@ -9187,6 +9206,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 3,
                             IsPrintRequired = false,
+                            Navigation = "uom",
                             ScreenCode = 3,
                             ScreenName = "UOM"
                         },
@@ -9194,6 +9214,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 4,
                             IsPrintRequired = false,
+                            Navigation = "state",
                             ScreenCode = 4,
                             ScreenName = "State"
                         },
@@ -9201,6 +9222,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 5,
                             IsPrintRequired = false,
+                            Navigation = "currency",
                             ScreenCode = 5,
                             ScreenName = "Currency"
                         },
@@ -9208,6 +9230,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 6,
                             IsPrintRequired = false,
+                            Navigation = "userRights",
                             ScreenCode = 6,
                             ScreenName = "User Rights"
                         },
@@ -9215,6 +9238,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 7,
                             IsPrintRequired = false,
+                            Navigation = "stores",
                             ScreenCode = 7,
                             ScreenName = "Store"
                         },
@@ -9222,6 +9246,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 8,
                             IsPrintRequired = false,
+                            Navigation = "rawMaterialList",
                             ScreenCode = 8,
                             ScreenName = "Raw Material"
                         },
@@ -9229,6 +9254,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 9,
                             IsPrintRequired = false,
+                            Navigation = "factorlist",
                             ScreenCode = 9,
                             ScreenName = "Factors"
                         },
@@ -9236,6 +9262,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 10,
                             IsPrintRequired = false,
+                            Navigation = "processList",
                             ScreenCode = 10,
                             ScreenName = "Process"
                         },
@@ -9243,6 +9270,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 11,
                             IsPrintRequired = false,
+                            Navigation = "machineList",
                             ScreenCode = 11,
                             ScreenName = "Machine"
                         },
@@ -9250,6 +9278,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 12,
                             IsPrintRequired = false,
+                            Navigation = "groupingList",
                             ScreenCode = 12,
                             ScreenName = "Grouping"
                         },
@@ -9257,6 +9286,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 13,
                             IsPrintRequired = false,
+                            Navigation = "itemList",
                             ScreenCode = 13,
                             ScreenName = "Item"
                         },
@@ -9264,6 +9294,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 14,
                             IsPrintRequired = false,
+                            Navigation = "hsnMaster",
                             ScreenCode = 14,
                             ScreenName = "HSN Master"
                         },
@@ -9271,6 +9302,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 15,
                             IsPrintRequired = false,
+                            Navigation = "customer",
                             ScreenCode = 15,
                             ScreenName = "Customer"
                         },
@@ -9278,6 +9310,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 16,
                             IsPrintRequired = false,
+                            Navigation = "expense",
                             ScreenCode = 16,
                             ScreenName = "Expense"
                         },
@@ -9285,6 +9318,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 17,
                             IsPrintRequired = false,
+                            Navigation = "screenManagement",
                             ScreenCode = 17,
                             ScreenName = "Screen Management"
                         },
@@ -9292,6 +9326,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 18,
                             IsPrintRequired = false,
+                            Navigation = "vendor",
                             ScreenCode = 18,
                             ScreenName = "Vendor"
                         },
@@ -9299,6 +9334,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 19,
                             IsPrintRequired = false,
+                            Navigation = "bomList",
                             ScreenCode = 19,
                             ScreenName = "BOM"
                         },
@@ -9306,6 +9342,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 20,
                             IsPrintRequired = false,
+                            Navigation = "income",
                             ScreenCode = 20,
                             ScreenName = "Income"
                         },
@@ -9313,6 +9350,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 21,
                             IsPrintRequired = false,
+                            Navigation = "currency_today",
                             ScreenCode = 21,
                             ScreenName = "Currency Today"
                         },
@@ -9320,6 +9358,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 22,
                             IsPrintRequired = false,
+                            Navigation = "bank",
                             ScreenCode = 22,
                             ScreenName = "Bank"
                         },
@@ -9327,6 +9366,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 23,
                             IsPrintRequired = false,
+                            Navigation = "myCompany",
                             ScreenCode = 23,
                             ScreenName = "Company"
                         },
@@ -9334,6 +9374,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 24,
                             IsPrintRequired = false,
+                            Navigation = "correspondenceList",
                             ScreenCode = 24,
                             ScreenName = "Correspondences"
                         },
@@ -9341,6 +9382,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 25,
                             IsPrintRequired = false,
+                            Navigation = "master-upload",
                             ScreenCode = 25,
                             ScreenName = "Master Upload"
                         },
@@ -9348,6 +9390,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 26,
                             IsPrintRequired = false,
+                            Navigation = "hrMaster/holidayList",
                             ScreenCode = 26,
                             ScreenName = "Holiday List"
                         },
@@ -9355,6 +9398,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 27,
                             IsPrintRequired = false,
+                            Navigation = "Staff",
                             ScreenCode = 27,
                             ScreenName = "Staff"
                         },
@@ -9362,6 +9406,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 28,
                             IsPrintRequired = false,
+                            Navigation = "leaveType",
                             ScreenCode = 28,
                             ScreenName = "LeaveType"
                         },
@@ -9369,6 +9414,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 29,
                             IsPrintRequired = false,
+                            Navigation = "employeeLeaveBalance",
                             ScreenCode = 29,
                             ScreenName = "Employee Leave Balance"
                         },
@@ -9376,6 +9422,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 30,
                             IsPrintRequired = false,
+                            Navigation = "leaveApplication",
                             ScreenCode = 30,
                             ScreenName = "Leave Application"
                         },
@@ -9383,6 +9430,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 31,
                             IsPrintRequired = false,
+                            Navigation = "project-type-master",
                             ScreenCode = 31,
                             ScreenName = "Project Type Master"
                         },
@@ -9390,6 +9438,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 32,
                             IsPrintRequired = false,
+                            Navigation = "costCenter",
                             ScreenCode = 32,
                             ScreenName = "Cost-Center"
                         },
@@ -9397,6 +9446,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 33,
                             IsPrintRequired = false,
+                            Navigation = "userLevelAuthorization",
                             ScreenCode = 33,
                             ScreenName = "User Level Authorization"
                         },
@@ -9404,6 +9454,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 34,
                             IsPrintRequired = false,
+                            Navigation = "shiftAllocation",
                             ScreenCode = 34,
                             ScreenName = "Shift Allocation"
                         },
@@ -9411,6 +9462,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 35,
                             IsPrintRequired = false,
+                            Navigation = "",
                             ScreenCode = 35,
                             ScreenName = "Item Rate-Updation"
                         },
@@ -9418,6 +9470,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 36,
                             IsPrintRequired = true,
+                            Navigation = "mfgQuoteList",
                             ScreenCode = 36,
                             ScreenName = "Manufacturing Quotation"
                         },
@@ -9425,6 +9478,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 37,
                             IsPrintRequired = false,
+                            Navigation = "terms-and-conditions",
                             ScreenCode = 37,
                             ScreenName = "Terms and Conditions"
                         },
@@ -9432,6 +9486,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 38,
                             IsPrintRequired = false,
+                            Navigation = "Leads",
                             ScreenCode = 38,
                             ScreenName = "Leads"
                         },
@@ -9439,6 +9494,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 39,
                             IsPrintRequired = true,
+                            Navigation = "enquirySales",
                             ScreenCode = 39,
                             ScreenName = "Enquiry Sales"
                         },
@@ -9446,6 +9502,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 40,
                             IsPrintRequired = false,
+                            Navigation = "approval",
                             ScreenCode = 40,
                             ScreenName = "Authorization"
                         },
@@ -9453,6 +9510,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 41,
                             IsPrintRequired = false,
+                            Navigation = "mfgPOList",
                             ScreenCode = 41,
                             ScreenName = "Sales Order"
                         },
@@ -9460,6 +9518,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 42,
                             IsPrintRequired = false,
+                            Navigation = "mfgDcList",
                             ScreenCode = 42,
                             ScreenName = "Manufacturing DC"
                         },
@@ -9467,6 +9526,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 43,
                             IsPrintRequired = false,
+                            Navigation = "generalSettings",
                             ScreenCode = 43,
                             ScreenName = "General Settings"
                         },
@@ -9474,6 +9534,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 44,
                             IsPrintRequired = false,
+                            Navigation = "store-map",
                             ScreenCode = 44,
                             ScreenName = "Store Map"
                         },
@@ -9481,6 +9542,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 45,
                             IsPrintRequired = false,
+                            Navigation = "PerformaInvList",
                             ScreenCode = 45,
                             ScreenName = "Performa Invoice"
                         },
@@ -9488,6 +9550,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 46,
                             IsPrintRequired = false,
+                            Navigation = "scnGenList",
                             ScreenCode = 46,
                             ScreenName = "Stock-Add"
                         },
@@ -9495,6 +9558,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 47,
                             IsPrintRequired = false,
+                            Navigation = "materialRequisitionList",
                             ScreenCode = 47,
                             ScreenName = "Material Requisition"
                         },
@@ -9502,6 +9566,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 48,
                             IsPrintRequired = false,
+                            Navigation = "minIssList",
                             ScreenCode = 48,
                             ScreenName = "Material Issue-Note"
                         },
@@ -9509,6 +9574,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 49,
                             IsPrintRequired = false,
+                            Navigation = "EnquiryPurchase",
                             ScreenCode = 49,
                             ScreenName = "Enquiry Purchase"
                         },
@@ -9516,6 +9582,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 50,
                             IsPrintRequired = false,
+                            Navigation = "materialReqAnalysis",
                             ScreenCode = 50,
                             ScreenName = "Material Requirement Analysis"
                         },
@@ -9523,6 +9590,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 51,
                             IsPrintRequired = false,
+                            Navigation = "print-management",
                             ScreenCode = 51,
                             ScreenName = "Print Management"
                         },
@@ -9530,6 +9598,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 52,
                             IsPrintRequired = false,
+                            Navigation = "enquiryFeasibility",
                             ScreenCode = 52,
                             ScreenName = "Enquiry Feasibility"
                         },
@@ -9537,6 +9606,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 53,
                             IsPrintRequired = false,
+                            Navigation = "jobOrderList",
                             ScreenCode = 53,
                             ScreenName = "Job Order"
                         },
@@ -9544,6 +9614,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 54,
                             IsPrintRequired = false,
+                            Navigation = "productionIssueList",
                             ScreenCode = 54,
                             ScreenName = "Production Issue WO Assembly"
                         },
@@ -9551,6 +9622,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 55,
                             IsPrintRequired = false,
+                            Navigation = "productionReturnAssyList",
                             ScreenCode = 55,
                             ScreenName = "Production Return GRN Assembly"
                         },
@@ -9558,6 +9630,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 56,
                             IsPrintRequired = false,
+                            Navigation = "productionAssySCNList",
                             ScreenCode = 56,
                             ScreenName = "Production SCN Assembly"
                         },
@@ -9565,6 +9638,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 57,
                             IsPrintRequired = false,
+                            Navigation = "tcIssueList",
                             ScreenCode = 57,
                             ScreenName = "Tool-Crib Issue"
                         },
@@ -9572,6 +9646,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 58,
                             IsPrintRequired = false,
+                            Navigation = "tcReturnList",
                             ScreenCode = 58,
                             ScreenName = "Tool-Crib Return"
                         },
@@ -9579,6 +9654,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 59,
                             IsPrintRequired = false,
+                            Navigation = "instantSearch",
                             ScreenCode = 59,
                             ScreenName = "Instant Search"
                         },
@@ -9586,6 +9662,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 60,
                             IsPrintRequired = false,
+                            Navigation = "routeCardList",
                             ScreenCode = 60,
                             ScreenName = "Route Card"
                         },
@@ -9593,6 +9670,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 61,
                             IsPrintRequired = false,
+                            Navigation = "production-log-settings",
                             ScreenCode = 61,
                             ScreenName = "Production Log Setting"
                         },
@@ -9600,6 +9678,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 62,
                             IsPrintRequired = false,
+                            Navigation = "productionLogList",
                             ScreenCode = 62,
                             ScreenName = "Daily Production Log"
                         },
@@ -9607,6 +9686,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 63,
                             IsPrintRequired = false,
+                            Navigation = "Process Flow-RC",
                             ScreenCode = 63,
                             ScreenName = "Process Flow-RC"
                         },
@@ -9614,6 +9694,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 64,
                             IsPrintRequired = false,
+                            Navigation = "MaintenanceSchedule",
                             ScreenCode = 64,
                             ScreenName = "MaintenanceSchedule"
                         },
@@ -9621,6 +9702,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 65,
                             IsPrintRequired = false,
+                            Navigation = "MaintenanceProcess",
                             ScreenCode = 65,
                             ScreenName = "MaintenanceProcess"
                         },
@@ -9628,6 +9710,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 66,
                             IsPrintRequired = false,
+                            Navigation = "BreakdownMaintenance",
                             ScreenCode = 66,
                             ScreenName = "BreakdownMaintenance"
                         },
@@ -9635,6 +9718,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 67,
                             IsPrintRequired = false,
+                            Navigation = "CalibrationMaintenance",
                             ScreenCode = 67,
                             ScreenName = "CalibrationHistoryAndMaintenance"
                         },
@@ -9642,6 +9726,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 68,
                             IsPrintRequired = false,
+                            Navigation = "productionCompIssueList",
                             ScreenCode = 68,
                             ScreenName = "Production Issue WO Component"
                         },
@@ -9649,6 +9734,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 69,
                             IsPrintRequired = false,
+                            Navigation = "storeIntertransList",
                             ScreenCode = 69,
                             ScreenName = "Inter Store Transfer"
                         },
@@ -9656,6 +9742,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 70,
                             IsPrintRequired = false,
+                            Navigation = "productionCompReturnList",
                             ScreenCode = 70,
                             ScreenName = "Production Return Component"
                         },
@@ -9663,6 +9750,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 71,
                             IsPrintRequired = false,
+                            Navigation = "productionCompSCNList",
                             ScreenCode = 71,
                             ScreenName = "Production SCN Component"
                         },
@@ -9670,6 +9758,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 72,
                             IsPrintRequired = false,
+                            Navigation = "contractReviewMasterList",
                             ScreenCode = 72,
                             ScreenName = "Contract Review"
                         },
@@ -9677,6 +9766,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 73,
                             IsPrintRequired = false,
+                            Navigation = "contractReviewCheckList",
                             ScreenCode = 73,
                             ScreenName = "Contract Review CheckList"
                         },
@@ -9684,6 +9774,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 74,
                             IsPrintRequired = false,
+                            Navigation = "stockPosition",
                             ScreenCode = 74,
                             ScreenName = "Stock Position"
                         },
@@ -9691,6 +9782,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 75,
                             IsPrintRequired = false,
+                            Navigation = "purchaseQuoteList",
                             ScreenCode = 75,
                             ScreenName = "Purchase-Quotation"
                         },
@@ -9698,6 +9790,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 76,
                             IsPrintRequired = false,
+                            Navigation = "PurchPOList",
                             ScreenCode = 76,
                             ScreenName = "Purchase Order"
                         },
@@ -9705,6 +9798,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 77,
                             IsPrintRequired = false,
+                            Navigation = "purchaseGRNList",
                             ScreenCode = 77,
                             ScreenName = "Purchase GRN"
                         },
@@ -9712,6 +9806,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 78,
                             IsPrintRequired = false,
+                            Navigation = "purchaseSCNList",
                             ScreenCode = 78,
                             ScreenName = "Purchase SCN"
                         },
@@ -9719,6 +9814,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 79,
                             IsPrintRequired = false,
+                            Navigation = "purchaseInvoiceList",
                             ScreenCode = 79,
                             ScreenName = "Purchase Invoice"
                         },
@@ -9726,6 +9822,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 80,
                             IsPrintRequired = false,
+                            Navigation = "mfgInvList",
                             ScreenCode = 80,
                             ScreenName = "Manufacturing Invoice"
                         },
@@ -9733,6 +9830,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 81,
                             IsPrintRequired = false,
+                            Navigation = "subConDcOutList",
                             ScreenCode = 81,
                             ScreenName = "Sub-Contract DC-Out"
                         },
@@ -9740,6 +9838,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 82,
                             IsPrintRequired = false,
+                            Navigation = "subConGrnList",
                             ScreenCode = 82,
                             ScreenName = "Sub-Contrect GRN"
                         },
@@ -9747,6 +9846,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 83,
                             IsPrintRequired = false,
+                            Navigation = "subConScnList",
                             ScreenCode = 83,
                             ScreenName = "Sub-Contract SCN"
                         },
@@ -9754,6 +9854,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 84,
                             IsPrintRequired = false,
+                            Navigation = "subConInvList",
                             ScreenCode = 84,
                             ScreenName = "Sub-Contract Invoice"
                         },
@@ -9761,6 +9862,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 85,
                             IsPrintRequired = false,
+                            Navigation = "expInvList",
                             ScreenCode = 85,
                             ScreenName = "Export Invoice"
                         },
@@ -9768,6 +9870,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 86,
                             IsPrintRequired = false,
+                            Navigation = "MasterInspection",
                             ScreenCode = 86,
                             ScreenName = "MasterInspection"
                         },
@@ -9775,6 +9878,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 87,
                             IsPrintRequired = false,
+                            Navigation = "FinalInspection",
                             ScreenCode = 87,
                             ScreenName = "FinalInspection"
                         },
@@ -9782,6 +9886,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 88,
                             IsPrintRequired = false,
+                            Navigation = "IncomingInspection",
                             ScreenCode = 88,
                             ScreenName = "IncomingInspection"
                         },
@@ -9789,6 +9894,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 89,
                             IsPrintRequired = false,
+                            Navigation = "InspectionSettings",
                             ScreenCode = 89,
                             ScreenName = "InspectionSettings"
                         },
@@ -9796,6 +9902,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 90,
                             IsPrintRequired = false,
+                            Navigation = "DefectInfo",
                             ScreenCode = 90,
                             ScreenName = "DefectInfo"
                         },
@@ -9803,6 +9910,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 91,
                             IsPrintRequired = false,
+                            Navigation = "assemblyReqAnalysis",
                             ScreenCode = 91,
                             ScreenName = "Assembly Requirement Analysis"
                         },
@@ -9810,6 +9918,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 92,
                             IsPrintRequired = false,
+                            Navigation = "labourGRNList",
                             ScreenCode = 92,
                             ScreenName = "Labour GRN"
                         },
@@ -9817,6 +9926,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 93,
                             IsPrintRequired = false,
+                            Navigation = "labourSCNList",
                             ScreenCode = 93,
                             ScreenName = "Labour SCN"
                         },
@@ -9824,6 +9934,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 94,
                             IsPrintRequired = false,
+                            Navigation = "labourDcoutgoingList",
                             ScreenCode = 94,
                             ScreenName = "Labour Delivery Challan"
                         },
@@ -9831,6 +9942,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 95,
                             IsPrintRequired = false,
+                            Navigation = "LabourInvoiceList",
                             ScreenCode = 95,
                             ScreenName = "Labour Invoice"
                         },
@@ -9838,6 +9950,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 96,
                             IsPrintRequired = false,
+                            Navigation = "rcReleaseList",
                             ScreenCode = 96,
                             ScreenName = "Route Card Release"
                         },
@@ -9845,6 +9958,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 97,
                             IsPrintRequired = false,
+                            Navigation = "Excel Upload",
                             ScreenCode = 97,
                             ScreenName = "Excel Upload"
                         },
@@ -9852,6 +9966,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 98,
                             IsPrintRequired = false,
+                            Navigation = "creditNoteList",
                             ScreenCode = 98,
                             ScreenName = "Credit Note"
                         },
@@ -9859,6 +9974,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 99,
                             IsPrintRequired = false,
+                            Navigation = "print-management",
                             ScreenCode = 99,
                             ScreenName = "Printing Map"
                         },
@@ -9866,6 +9982,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 100,
                             IsPrintRequired = false,
+                            Navigation = "LabourCostManagement",
                             ScreenCode = 100,
                             ScreenName = "LabourCostManagement"
                         },
@@ -9873,6 +9990,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 101,
                             IsPrintRequired = false,
+                            Navigation = "costcalculator",
                             ScreenCode = 101,
                             ScreenName = "BOMLabourCost"
                         },
@@ -9880,6 +9998,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 102,
                             IsPrintRequired = false,
+                            Navigation = "SalesTrack",
                             ScreenCode = 102,
                             ScreenName = "Sales Track Report"
                         },
@@ -9887,6 +10006,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 103,
                             IsPrintRequired = false,
+                            Navigation = "debitNoteList",
                             ScreenCode = 103,
                             ScreenName = "Debit Note"
                         },
@@ -9894,6 +10014,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 104,
                             IsPrintRequired = false,
+                            Navigation = "Tags",
                             ScreenCode = 104,
                             ScreenName = "Tags"
                         },
@@ -9901,6 +10022,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 105,
                             IsPrintRequired = false,
+                            Navigation = "labourTrack",
                             ScreenCode = 105,
                             ScreenName = "Labour Track Report"
                         },
@@ -9908,6 +10030,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 106,
                             IsPrintRequired = false,
+                            Navigation = "PaymentList",
                             ScreenCode = 106,
                             ScreenName = "Payments"
                         },
@@ -9915,6 +10038,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 107,
                             IsPrintRequired = false,
+                            Navigation = "AdvanceAdjustmentList",
                             ScreenCode = 107,
                             ScreenName = "Advaceadjustment"
                         },
@@ -9922,6 +10046,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 108,
                             IsPrintRequired = false,
+                            Navigation = "ReceiptList",
                             ScreenCode = 108,
                             ScreenName = "Receipts"
                         },
@@ -9929,6 +10054,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 109,
                             IsPrintRequired = false,
+                            Navigation = "Fundtransactions",
                             ScreenCode = 109,
                             ScreenName = "Fundtransactions"
                         },
@@ -9936,6 +10062,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 110,
                             IsPrintRequired = false,
+                            Navigation = "dashboard",
                             ScreenCode = 110,
                             ScreenName = "Dashboard"
                         },
@@ -9943,6 +10070,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 111,
                             IsPrintRequired = false,
+                            Navigation = "StockLedger",
                             ScreenCode = 111,
                             ScreenName = "Stock Ledger"
                         },
@@ -9950,6 +10078,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 112,
                             IsPrintRequired = false,
+                            Navigation = "StockAnalysis",
                             ScreenCode = 112,
                             ScreenName = "Stock Analysis"
                         },
@@ -9957,6 +10086,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 113,
                             IsPrintRequired = false,
+                            Navigation = "dc-inout-report",
                             ScreenCode = 113,
                             ScreenName = "ViewTallyDc-In-Out"
                         },
@@ -9964,6 +10094,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 114,
                             IsPrintRequired = false,
+                            Navigation = "Pending_Bills",
                             ScreenCode = 114,
                             ScreenName = "Bill Pending List"
                         },
@@ -9971,6 +10102,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 115,
                             IsPrintRequired = false,
+                            Navigation = "PaidBills",
                             ScreenCode = 115,
                             ScreenName = "Bill Paid List"
                         },
@@ -9978,6 +10110,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 116,
                             IsPrintRequired = false,
+                            Navigation = "serviceBills",
                             ScreenCode = 116,
                             ScreenName = "Service Bills"
                         },
@@ -9985,6 +10118,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 117,
                             IsPrintRequired = false,
+                            Navigation = "SalesPoPending",
                             ScreenCode = 117,
                             ScreenName = "Po Pendings"
                         },
@@ -9992,6 +10126,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 118,
                             IsPrintRequired = false,
+                            Navigation = "PendingStatements",
                             ScreenCode = 118,
                             ScreenName = "Pending Statements"
                         },
@@ -9999,6 +10134,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 119,
                             IsPrintRequired = false,
+                            Navigation = "ToolCribReport",
                             ScreenCode = 119,
                             ScreenName = "ToolCribIssue Summary"
                         },
@@ -10006,6 +10142,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 120,
                             IsPrintRequired = false,
+                            Navigation = "ItemWiseReport",
                             ScreenCode = 120,
                             ScreenName = "ItemHistory"
                         },
@@ -10013,6 +10150,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 121,
                             IsPrintRequired = false,
+                            Navigation = "confirmationaccounts",
                             ScreenCode = 121,
                             ScreenName = "Confirmation Of Accounts"
                         },
@@ -10020,6 +10158,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 122,
                             IsPrintRequired = false,
+                            Navigation = "stockPositionInternalExternal",
                             ScreenCode = 122,
                             ScreenName = "Stock Position(Internal & External)"
                         },
@@ -10027,6 +10166,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 123,
                             IsPrintRequired = false,
+                            Navigation = "taxDetailsList",
                             ScreenCode = 123,
                             ScreenName = "TaxDetails Report"
                         },
@@ -10034,6 +10174,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 124,
                             IsPrintRequired = false,
+                            Navigation = "Profit_LossAccounts",
                             ScreenCode = 124,
                             ScreenName = "Profit & Loss Accounts"
                         },
@@ -10041,6 +10182,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 125,
                             IsPrintRequired = false,
+                            Navigation = "ItemModificationReport",
                             ScreenCode = 125,
                             ScreenName = "Item Modification"
                         },
@@ -10048,6 +10190,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 126,
                             IsPrintRequired = false,
+                            Navigation = "RejectionMaster",
                             ScreenCode = 126,
                             ScreenName = "RejectionMaster"
                         },
@@ -10055,6 +10198,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 127,
                             IsPrintRequired = false,
+                            Navigation = "Daybook",
                             ScreenCode = 127,
                             ScreenName = "Day Book"
                         },
@@ -10062,6 +10206,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 128,
                             IsPrintRequired = false,
+                            Navigation = "labourpending",
                             ScreenCode = 128,
                             ScreenName = "Labour Pending"
                         },
@@ -10069,6 +10214,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 129,
                             IsPrintRequired = false,
+                            Navigation = "po-tally",
                             ScreenCode = 129,
                             ScreenName = "View Po Track"
                         },
@@ -10076,6 +10222,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 130,
                             IsPrintRequired = false,
+                            Navigation = "ProductionPending",
                             ScreenCode = 130,
                             ScreenName = "Production Pending Summary"
                         },
@@ -10083,6 +10230,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 131,
                             IsPrintRequired = false,
+                            Navigation = "Rejection",
                             ScreenCode = 131,
                             ScreenName = "Rejection Analysis"
                         },
@@ -10090,6 +10238,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 132,
                             IsPrintRequired = false,
+                            Navigation = "GSTITC",
                             ScreenCode = 132,
                             ScreenName = "GSTITC04"
                         },
@@ -10097,6 +10246,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 133,
                             IsPrintRequired = false,
+                            Navigation = "hr-hrmaster",
                             ScreenCode = 133,
                             ScreenName = "HRMaster"
                         },
@@ -10104,6 +10254,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 134,
                             IsPrintRequired = false,
+                            Navigation = "biometric-Excel",
                             ScreenCode = 134,
                             ScreenName = "Biometric Excel Set"
                         },
@@ -10111,6 +10262,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 135,
                             IsPrintRequired = false,
+                            Navigation = "print-salaryHeadSettings",
                             ScreenCode = 135,
                             ScreenName = "Salary Head Print Setting"
                         },
@@ -10118,6 +10270,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 136,
                             IsPrintRequired = true,
+                            Navigation = "salaryList",
                             ScreenCode = 136,
                             ScreenName = "Salary"
                         },
@@ -10125,6 +10278,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 137,
                             IsPrintRequired = false,
+                            Navigation = "attendanceList",
                             ScreenCode = 137,
                             ScreenName = "Attendance"
                         },
@@ -10132,6 +10286,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 138,
                             IsPrintRequired = false,
+                            Navigation = "staffLoanList",
                             ScreenCode = 138,
                             ScreenName = "StaffLoan"
                         },
@@ -10139,6 +10294,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 139,
                             IsPrintRequired = false,
+                            Navigation = "bomLabourList",
                             ScreenCode = 139,
                             ScreenName = "BOM Labour"
                         },
@@ -10146,6 +10302,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 140,
                             IsPrintRequired = false,
+                            Navigation = "Ratings",
                             ScreenCode = 140,
                             ScreenName = "Ratings"
                         },
@@ -10153,6 +10310,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 141,
                             IsPrintRequired = false,
+                            Navigation = "Purchase-Sales_Track",
                             ScreenCode = 141,
                             ScreenName = "Purchase Sales Track"
                         },
@@ -10160,6 +10318,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 142,
                             IsPrintRequired = false,
+                            Navigation = "estimationList",
                             ScreenCode = 142,
                             ScreenName = "Estimation"
                         },
@@ -10167,6 +10326,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 143,
                             IsPrintRequired = false,
+                            Navigation = "RouteCardAnalysis",
                             ScreenCode = 143,
                             ScreenName = "Route Card Analysis"
                         },
@@ -10174,6 +10334,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 144,
                             IsPrintRequired = false,
+                            Navigation = "stockIssReqList",
                             ScreenCode = 144,
                             ScreenName = "Stock Issue-Request"
                         },
@@ -10181,6 +10342,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 145,
                             IsPrintRequired = false,
+                            Navigation = "creditdebitSummaryReport",
                             ScreenCode = 145,
                             ScreenName = "CreditDebit Summary Report"
                         },
@@ -10188,6 +10350,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 146,
                             IsPrintRequired = false,
+                            Navigation = "tdsSummaryReport",
                             ScreenCode = 146,
                             ScreenName = "TDSummary Report"
                         },
@@ -10195,6 +10358,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 147,
                             IsPrintRequired = false,
+                            Navigation = "hsnCodeSummaryReport",
                             ScreenCode = 147,
                             ScreenName = "HSNSummary Report"
                         },
@@ -10202,6 +10366,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 148,
                             IsPrintRequired = false,
+                            Navigation = "prpoRating",
                             ScreenCode = 148,
                             ScreenName = "PR PO Rating Report"
                         },
@@ -10209,6 +10374,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 149,
                             IsPrintRequired = false,
+                            Navigation = "candidate",
                             ScreenCode = 149,
                             ScreenName = "Candidate"
                         },
@@ -10216,6 +10382,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 150,
                             IsPrintRequired = false,
+                            Navigation = "offer_Letter",
                             ScreenCode = 150,
                             ScreenName = "Offer Letter"
                         },
@@ -10223,6 +10390,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 151,
                             IsPrintRequired = false,
+                            Navigation = "appointment_Letter",
                             ScreenCode = 151,
                             ScreenName = "Appointment Letter"
                         },
@@ -10230,6 +10398,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 152,
                             IsPrintRequired = false,
+                            Navigation = "joborderAnalysis",
                             ScreenCode = 152,
                             ScreenName = "Joborder Track"
                         },
@@ -10237,6 +10406,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 153,
                             IsPrintRequired = false,
+                            Navigation = "Material_stockLeft",
                             ScreenCode = 153,
                             ScreenName = "Material_stockLeft"
                         },
@@ -10244,6 +10414,7 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 154,
                             IsPrintRequired = false,
+                            Navigation = "qmsdocuments",
                             ScreenCode = 154,
                             ScreenName = "Qmsdocuments"
                         },
@@ -10251,8 +10422,41 @@ namespace V.SMART.Shared.Migrations
                         {
                             Id = 155,
                             IsPrintRequired = false,
+                            Navigation = "VendorPerformance",
                             ScreenCode = 155,
                             ScreenName = "VendorPerformance"
+                        },
+                        new
+                        {
+                            Id = 156,
+                            IsPrintRequired = false,
+                            Navigation = "OperatorSummary",
+                            ScreenCode = 156,
+                            ScreenName = "OperatorSummary"
+                        },
+                        new
+                        {
+                            Id = 157,
+                            IsPrintRequired = false,
+                            Navigation = "bomPRScn",
+                            ScreenCode = 157,
+                            ScreenName = "BOM PRSCN"
+                        },
+                        new
+                        {
+                            Id = 158,
+                            IsPrintRequired = false,
+                            Navigation = "summarygraphs",
+                            ScreenCode = 158,
+                            ScreenName = "Summary and Graphs"
+                        },
+                        new
+                        {
+                            Id = 159,
+                            IsPrintRequired = false,
+                            Navigation = "customscreensetting",
+                            ScreenCode = 159,
+                            ScreenName = "CustomScreenSetting"
                         });
                 });
 
@@ -10276,6 +10480,52 @@ namespace V.SMART.Shared.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("UserPreferences");
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.Data.Master.MasterScreeenManagement_Module.CustomScreenSetting", b =>
+                {
+                    b.Property<int>("CustomId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("CustomId"));
+
+                    b.Property<string>("Color")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("CustomChildId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Header")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Icon")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("ModifiedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("ScreenId")
+                        .HasColumnType("int");
+
+                    b.HasKey("CustomId");
+
+                    b.ToTable("CustomScreenSetting");
                 });
 
             modelBuilder.Entity("V.SMART.Shared.Data.Master.MasterScreeenManagement_Module.InspectionSettings", b =>
@@ -20881,17 +21131,23 @@ namespace V.SMART.Shared.Migrations
                     b.Property<decimal?>("AccQty")
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<DateTime?>("AssSCNDate")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("AssSCNNo")
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Assembly")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<DateTime?>("AssemblyIssDate")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("AssemblyIssNo")
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<string>("CustName")
-                        .HasColumnType("nvarchar(max)");
+                    b.Property<DateTime?>("DcDate")
+                        .HasColumnType("datetime2");
 
                     b.Property<string>("DcNo")
                         .HasColumnType("nvarchar(max)");
@@ -20899,8 +21155,20 @@ namespace V.SMART.Shared.Migrations
                     b.Property<string>("DcOutgoingNo")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<int?>("DelayDays")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("Duedate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("GRNDate")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("GRNNo")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("InvDate")
+                        .HasColumnType("datetime2");
 
                     b.Property<string>("InvNo")
                         .HasColumnType("nvarchar(max)");
@@ -20926,6 +21194,12 @@ namespace V.SMART.Shared.Migrations
                     b.Property<decimal?>("JobQty")
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<DateTime?>("LabDCDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("LabInvDate")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("LabInvNo")
                         .HasColumnType("nvarchar(max)");
 
@@ -20934,6 +21208,9 @@ namespace V.SMART.Shared.Migrations
 
                     b.Property<string>("LabourScnNo")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("LineId")
+                        .HasColumnType("int");
 
                     b.Property<DateTime?>("PODate")
                         .HasColumnType("datetime2");
@@ -23451,6 +23728,37 @@ namespace V.SMART.Shared.Migrations
                     b.ToView(null, (string)null);
                 });
 
+            modelBuilder.Entity("V.SMART.Shared.ViewModels.ReportViewModel.ProductionSummaryVM.OperationSummaryVM", b =>
+                {
+                    b.Property<string>("Operator")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("OperatorEfficiency")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("OperatorProdForActualMcHrs")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<long>("SlNo")
+                        .HasColumnType("bigint");
+
+                    b.Property<decimal>("TotalQtyProduced")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("TotalQtyRejected")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("TotalTargetQty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.ToTable((string)null);
+
+                    b.ToView(null, (string)null);
+                });
+
             modelBuilder.Entity("V.SMART.Shared.ViewModels.ReportViewModel.PurchaseGRNStatusViewModel.PurchaseGRNStatusVM", b =>
                 {
                     b.Property<decimal>("BalQty")
@@ -23760,6 +24068,9 @@ namespace V.SMART.Shared.Migrations
                     b.Property<long?>("DeliveryRating")
                         .HasColumnType("bigint");
 
+                    b.Property<string>("DepartmentCode")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<decimal?>("INVQty")
                         .HasColumnType("decimal(18,2)");
 
@@ -23777,6 +24088,15 @@ namespace V.SMART.Shared.Migrations
 
                     b.Property<string>("ItemName")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("JobDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("JobNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("LineNumber")
+                        .HasColumnType("int");
 
                     b.Property<DateTime?>("PODate")
                         .HasColumnType("datetime2");
@@ -24039,6 +24359,9 @@ namespace V.SMART.Shared.Migrations
                     b.Property<string>("ACKNO")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<decimal?>("AssemblyPrice")
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<decimal?>("CGstRate")
                         .HasColumnType("decimal(18,2)");
 
@@ -24083,6 +24406,12 @@ namespace V.SMART.Shared.Migrations
 
                     b.Property<string>("ItemName")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal?>("LabourPrice")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("LabourTimeMinutes")
+                        .HasColumnType("decimal(18,2)");
 
                     b.Property<decimal?>("LineBasicAmount")
                         .HasColumnType("decimal(18,2)");

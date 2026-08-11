@@ -108,7 +108,8 @@ namespace V.SMART.Shared.Data.Master.Admin
         [StringLength(45)]
         public string? MobileIpAddress { get; set; }
         //---------------------------------------------------------
-
+      
+        public bool IsDefaultMail { get; set; } = false;
 
         [StringLength(100)]
         public string? CreatedBy { get; set; }

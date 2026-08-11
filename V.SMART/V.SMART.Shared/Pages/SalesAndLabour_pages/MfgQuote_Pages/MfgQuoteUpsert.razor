@@ -20,6 +20,7 @@
 @inject IJSRuntime _js
 @inject ReportService reportService
 @inject IUserAuthorityRepository userAuthority
+@inject NavigationStateService AppState
 
 <BsModal OnModalConfirmation="HandleModalConfirmation"
          Title="@ModalTitle"
@@ -1520,7 +1521,7 @@ else
                         }
 
 
-                        @if (CanCreate || CanEdit && QuoteId > 0 && (!Autharization || (Autharization && MfgQuoteVM.IsAuthorized)))
+                        @if (CanEdit && QuoteId > 0 && (!Autharization || (Autharization && MfgQuoteVM.IsAuthorized)))
                         {
                             <div class="col-12 col-md-3">
                                 <button type="button" class="btn btn-info w-100 h-100" @onclick="GenerateAndOpenPdf">
@@ -1635,6 +1636,14 @@ else
             else if (CustId > 0)
             {
                 await InitializeNewQuote(CustId);
+            }
+            var savedQuote = AppState.Get<MfgQuoteVM>("MfgQuote");
+
+            if (savedQuote != null)
+            {
+                MfgQuoteVM = savedQuote;
+
+                AppState.Clear("MfgQuote");
             }
         }
         catch (Exception ex)

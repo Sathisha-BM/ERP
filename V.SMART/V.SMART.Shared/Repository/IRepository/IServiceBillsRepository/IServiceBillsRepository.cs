@@ -11,6 +11,6 @@ namespace V.SMART.Shared.Repository.IRepository.ICashFlowRepository.IServiceBill
 {
     public interface IServiceBillsRepository: IRepository<ServiceBills>
     {
-
+        Task<string> GetLastInvNoAsync(string suffix);
     }
 }

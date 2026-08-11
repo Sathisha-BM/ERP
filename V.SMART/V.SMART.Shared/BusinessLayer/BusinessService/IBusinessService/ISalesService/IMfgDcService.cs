@@ -114,7 +114,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
         Task<List<Dictionary<string, object>>> GetGRNDetailsByVendorCode(int VendorCode, int storeIssId);
         Task<decimal> GetSCNItemBalQtyFromSCNSubId(int ScnSubId);
 
-
+        Task<List<Dictionary<string, object>>> GetPendingPoDetailsAsync(DateTime? fromDate, DateTime? toDate);
 
         //------------**********DC Details for EWAY *****-----------------------\\
 

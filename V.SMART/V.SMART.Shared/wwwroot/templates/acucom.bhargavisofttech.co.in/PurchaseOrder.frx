@@ -1,5 +1,5 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<Report ScriptLanguage="CSharp" DoublePass="true" ReportInfo.Created="01/12/2026 17:47:30" ReportInfo.Modified="07/17/2026 10:30:11" ReportInfo.CreatorVersion="2026.2.0.0">
+<Report ScriptLanguage="CSharp" DoublePass="true" ReportInfo.Created="01/12/2026 17:47:30" ReportInfo.Modified="08/06/2026 14:31:07" ReportInfo.CreatorVersion="2026.2.0.0">
   <ScriptText>using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -72,7 +72,7 @@ namespace FastReport
 }
 </ScriptText>
   <Dictionary>
-    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlqM7gJFg/iaLrqMhRfGy5lGlwbGei+ldzpVmR4C+4S0cCabfGKkbMDACcFgqyfR2YiUCfPt4rDOs9imRw6wO3LIM+uhn8VortHu+PTdhi5Ba6rQZDH8gc0AMtO/hVjPGcjF/g+ETyVM8Na1qVBLKR/pfPKm+tjYJni844gM9fASI9vzjyoI+obrKAeKUqXVSQFhYis9TO962aWgpGUEUSI18quX15n+ZYMs6Qu0Rq/AWQ=">
+    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlqM7gJFg/iaLrqMhRfGy5lGlwbGei+ldzpVmR4C+4S0cCabfGKkbMDACcFgqyfR2YiUCfPt4rDOs9imRw6wO3LIM+uhn8VortHu+PTdhi5Ba6rQZDH8gc0AMtO/hVjPGcjF/g+ETyVM8Na1qVBLKR/pfPKm+tjYJni844gM9fASI9vzjyoI+obrKAeKUqXVSQFhYis9TO962aWgpGUEUSI1z3OqE/AecjJNgXH+q02xTE=">
       <ProcedureDataSource Name="Sp_Print_CompanyDetails" DataType="System.Int32" Enabled="true" TableName="Sp_Print_CompanyDetails" SelectCommand="Sp_Print_CompanyDetails">
         <Column Name="CompanyName" DataType="System.String"/>
         <Column Name="RegisteredAddress" DataType="System.String"/>
@@ -253,7 +253,7 @@ namespace FastReport
         <TextObject Name="Text237" Left="479.29" Top="138.28" Width="11.5" Height="18.9" Text=":" Font="Calibri, 11.25pt, style=Bold"/>
         <TextObject Name="Text238" Left="215.68" Top="117.18" Width="82.34" Height="17.01" Text="State Code :" Padding="0, 0, 0, 0" Font="Calibri, 11pt, style=Bold"/>
         <TextObject Name="Text239" Left="495.2" Top="138.1" Width="215.46" Height="18.9" Text="[Sp_Print_PurchasePo.DueDate]" Format="Date" Format.Format="d" Font="Calibri, 10pt"/>
-        <TextObject Name="Text248" Left="75.6" Top="22.9" Width="274.05" Height="18.9" Text="[Sp_Print_PurchasePo.VendorName]" Font="Calibri, 11pt, style=Bold"/>
+        <TextObject Name="Text248" Left="75.6" Top="22.9" Width="274.05" Height="18.9" Text="[Sp_Print_PurchasePo.VendorName]" Font="Calibri, 10pt, style=Bold"/>
         <TextObject Name="Text249" Left="495.4" Top="94.5" Width="217.35" Height="18.9" Text="[Sp_Print_PurchasePo.MReqNo]" Font="Calibri, 10pt"/>
         <TextObject Name="Text250" Left="495.4" Top="113.4" Width="217.35" Height="18.9" Text="[Sp_Print_PurchasePo.MreqDate]" Font="Calibri, 10pt"/>
         <TextObject Name="Text251" Left="303.95" Top="116.4" Width="37.8" Height="18.9" Text="[Sp_Print_PurchasePo.StateCode]" Font="Calibri, 10pt"/>
@@ -277,7 +277,7 @@ namespace FastReport
       <TextObject Name="Text209" Left="129.03" Top="-0.25" Width="190.26" Height="21.94" Border.Lines="Right, Bottom" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_PurchasePo.ItemName]" VertAlign="Center" Font="Calibri, 10pt"/>
       <TextObject Name="Text210" Left="449.61" Width="41.69" Height="21.18" Border.Lines="Right, Bottom" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_PurchasePo.MeasureUnit]" HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt"/>
       <TextObject Name="Text211" Left="320.51" Top="0.28" Width="73.98" Height="21.18" Border.Lines="Right, Bottom" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_PurchasePo.HSNCode]" VertAlign="Center" Font="Calibri, 10pt"/>
-      <TextObject Name="Text213" Left="395.08" Top="0.27" Width="54.98" Height="21.18" Border.Lines="Right, Bottom" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_PurchasePo.Qty]" Format="Number" Format.UseLocale="true" Format.DecimalDigits="0" HorzAlign="Center" VertAlign="Center" WordWrap="false" Font="Calibri, 10pt" Trimming="EllipsisCharacter"/>
+      <TextObject Name="Text213" Left="395.08" Top="0.27" Width="54.98" Height="21.18" Border.Lines="Right, Bottom" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_PurchasePo.Qty]" Format="Number" Format.UseLocale="true" Format.DecimalDigits="2" HorzAlign="Center" VertAlign="Center" WordWrap="false" Font="Calibri, 10pt" Trimming="EllipsisCharacter"/>
       <TextObject Name="Text214" Left="492.03" Top="-0.17" Width="89.51" Height="21.18" Border.Lines="Right, Bottom" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_PurchasePo.UnitPrice]" Format="Number" Format.UseLocale="true" Format.DecimalDigits="2" VertAlign="Center" WordWrap="false" Font="Calibri, 10pt" Trimming="EllipsisCharacter"/>
       <TextObject Name="Text215" Left="581.15" Top="0.23" Width="44.34" Height="21.18" Border.Lines="Right, Bottom" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_PurchasePo.LineDiscountPercent] %" Format="Number" Format.UseLocale="true" Format.DecimalDigits="0" HorzAlign="Center" VertAlign="Center" WordWrap="false" Font="Calibri, 10pt" Trimming="EllipsisCharacter"/>
       <TextObject Name="Text216" Left="625.97" Top="0.28" Width="92.16" Height="21.18" Border.Lines="Bottom" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_PurchasePo.LineBasicAmount]" Format="Currency" Format.UseLocale="false" Format.DecimalDigits="2" Format.DecimalSeparator="." Format.GroupSeparator="," Format.CurrencySymbol="₹" Format.PositivePattern="0" Format.NegativePattern="0" VertAlign="Center" WordWrap="false" Font="Calibri, 10pt" Trimming="EllipsisCharacter"/>

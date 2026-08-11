@@ -166,9 +166,7 @@ namespace V.SMART.Shared.Services.ReportViewer
             }
         }
 
-
-
-        public async Task<byte[]> GenerateSalarySlipReport(int id, string fileName, string parameter, bool cancel, string screenName, string procedureName)
+        public async Task<byte[]> GenerateSalarySlipSingleReport(int id, string fileName, string parameter, bool cancel, string screenName, string procedureName)
         {
             try
             {
@@ -290,6 +288,158 @@ namespace V.SMART.Shared.Services.ReportViewer
             }
         }
 
+        public async Task<byte[]> GenerateSalarySlipMultipleReport(int id, int salMonth, int salYear, string fileName, bool cancel, string screenName, string procedureName)
+        {
+            try
+            {
+                var tenant = _tenantProvider.GetCurrentTenant();
+
+                if (tenant == null || string.IsNullOrWhiteSpace(tenant.ConnectionString))
+                    throw new InvalidOperationException("Tenant connection is not configured.");
+
+                string tenantFolder = tenant.Hostname ?? "default";
+
+                string frxFile = Path.Combine(_reportFolder, tenantFolder, fileName);
+
+                if (!File.Exists(frxFile))
+                {
+                    frxFile = Path.Combine(_reportFolder, "default", fileName);
+
+                    if (!File.Exists(frxFile))
+                        throw new Exception($"Report {fileName} not found.");
+                }
+
+                RegisteredObjects.AddConnection(typeof(MsSqlDataConnection));
+
+                using Report report = new Report();
+
+                report.Load(frxFile);
+
+                report.Dictionary.Connections[0].ConnectionString =
+                    tenant.ConnectionString;
+
+                // Company Details
+                var dsCompany =
+                    report.GetDataSource("Sp_Print_CompanyDetails") as TableDataSource;
+
+                dsCompany.SelectCommand = "Sp_Print_CompanyDetails";
+
+                // Main Data Source
+                var dsMain =
+                    report.GetDataSource(procedureName) as TableDataSource;
+
+                dsMain.SelectCommand = procedureName;
+
+                dsMain.Parameters.Clear();
+
+                // -------------------------------
+                // Single Salary Slip
+                // -------------------------------
+                if (procedureName == "Sp_Print_Salary")
+                {
+                    dsMain.Parameters.Add(new CommandParameter()
+                    {
+                        Name = "@RowId",
+                        DataType = (int)DbType.String,
+                        Value = id
+                    });
+                }
+
+                // -------------------------------
+                // Multiple Salary Slip
+                // -------------------------------
+                else if (procedureName == "Sp_Print_Salary_Multiple")
+                {
+                    dsMain.Parameters.Add(new CommandParameter()
+                    {
+                        Name = "@SalMonth",
+                        DataType = (int)DbType.String,
+                        Value = salMonth
+                    });
+
+                    dsMain.Parameters.Add(new CommandParameter()
+                    {
+                        Name = "@SalYear",
+                        DataType = (int)DbType.String,
+                        Value = salYear
+                    });
+                }
+
+                //------------------------------------------
+                // Salary Head Print Settings
+                //------------------------------------------
+
+                var salaryHeads =
+                    await _salaryHeadPrintSettingService
+                        .GetAllSalaryPrintHeadSettingsAsync();
+
+                foreach (var item in salaryHeads)
+                {
+                    string fieldName = item.FieldName
+                        .Replace(" ", "")
+                        .Replace(".", "")
+                        .Replace("-", "");
+
+                    // Change Label
+                    var lbl = report.FindObject("txt" + fieldName) as TextObject;
+
+                    if (lbl != null)
+                    {
+                        lbl.Text = item.PrintName;
+                    }
+
+                    // Earnings Table
+                    var earningsTable =
+                        report.FindObject("tblEarnings") as TableObject;
+
+                    if (earningsTable != null)
+                    {
+                        foreach (TableRow row in earningsTable.Rows)
+                        {
+                            if (row.Name == "row" + fieldName)
+                            {
+                                row.Height = item.IsPrint ? row.Height : 0;
+                                break;
+                            }
+                        }
+                    }
+
+                    // Deduction Table
+                    var deductionTable =
+                        report.FindObject("tblDeductions") as TableObject;
+
+                    if (deductionTable != null)
+                    {
+                        foreach (TableRow row in deductionTable.Rows)
+                        {
+                            if (row.Name == "row" + fieldName)
+                            {
+                                row.Height = item.IsPrint ? row.Height : 0;
+                                break;
+                            }
+                        }
+                    }
+                }
+
+                //------------------------------------------
+
+                report.Prepare();
+
+                using MemoryStream ms = new();
+
+                report.Export(new PDFSimpleExport(), ms);
+
+                return ms.ToArray();
+            }
+            catch (Exception ex)
+            {
+                await _logger.LogDeveloperError(
+                    ex,
+                    "Error in GenerateSalarySlipReport()");
+
+                throw;
+            }
+        }
 
         public async Task<byte[]> Generate_Attendance_Report(int year, int monthId, int weekNo, string fileName, string procedureName)
         {
@@ -369,6 +519,147 @@ namespace V.SMART.Shared.Services.ReportViewer
             catch (Exception ex)
             {
                 await _logger.LogDeveloperError(ex, "Error in ReportService.Generate_Attendance_Report()");
+                throw;
+            }
+        }
+         // For Purchase enquiry Screen
+        public async Task<byte[]> Generate_Report(
+           int id,
+           int VendCode,
+           string fileName,
+           string parameterId, string parameterVCode,
+           bool cancel,
+           string screenName,
+           string procedureName)
+        {
+            try
+            {
+                // Tenant Validation
+                var tenant = _tenantProvider.GetCurrentTenant();
+                if (tenant == null || string.IsNullOrWhiteSpace(tenant.ConnectionString))
+                    throw new InvalidOperationException("Tenant connection is not configured.");
+
+                // File Path Check
+                string tenantFolder = tenant.Hostname ?? "default";
+                string frxFile = Path.Combine(_reportFolder, tenantFolder, fileName);
+
+                if (!File.Exists(frxFile))
+                {
+                    frxFile = Path.Combine(_reportFolder, "default", fileName);
+
+                    if (!File.Exists(frxFile))
+                        throw new InvalidOperationException($"Report template '{fileName}' does not exist in tenant or default folder.");
+                }
+
+                // Register FastReport Connection
+                RegisteredObjects.AddConnection(typeof(MsSqlDataConnection));
+
+                using Report report = new Report();
+                report.Load(frxFile);
+
+                // DB Connection Check
+                if (report.Dictionary.Connections.Count == 0)
+                    throw new InvalidOperationException("Database connection is missing in report template.");
+
+                report.Dictionary.Connections[0].ConnectionString = tenant.ConnectionString;
+
+                // Company Details Check
+                if (report.GetDataSource("Sp_Print_CompanyDetails") is not TableDataSource dsCompany)
+                    throw new InvalidOperationException("Company Details data source is not available in report.");
+
+                dsCompany.SelectCommand = "Sp_Print_CompanyDetails";
+                dsCompany.Parameters.Clear();
+
+                //Stored Procedure Check
+                if (report.GetDataSource(procedureName) is not TableDataSource dsMain)
+                    throw new InvalidOperationException($"Stored procedure '{procedureName}' is not mapped in report.");
+
+                dsMain.SelectCommand = procedureName;
+                dsMain.Parameters.Clear();
+
+                dsMain.Parameters.Add(new CommandParameter()
+                {
+                    Name = $"@{parameterId}",
+                    DataType = (int)DbType.String,
+                    Value = id.ToString()
+                });
+                dsMain.Parameters.Add(new CommandParameter()
+                {
+                    Name = $"@{parameterVCode}",
+                    DataType = (int)DbType.String,
+                    Value = VendCode.ToString()
+                });
+
+
+                using var ms = new MemoryStream();
+
+                // Print Settings Check
+                var printSettings = await _commonService.GetPrintSettingsDetailsAsync(screenName);
+
+                var page = report.Pages.OfType<ReportPage>().FirstOrDefault();
+
+                if (printSettings != null && printSettings.Count > 0 && page != null)
+                {
+                    int totalSettings = printSettings.Count;
+
+                    foreach (var setting in printSettings)
+                    {
+                        bool active = Convert.ToBoolean(setting.IsActive);
+                        bool watermark = Convert.ToBoolean(setting.WatermarkRequired);
+                        bool logoRequired = Convert.ToBoolean(setting.LogoRequired);
+                        bool isoLogoRequired = Convert.ToBoolean(setting.IsoLogoRequired);
+                        int copies = Convert.ToInt32(setting.NoOfCopies);
+                        copies = copies == 0 ? 1 : copies;
+
+                        if (!active) continue;
+
+                        for (int i = 0; i < copies; i++)
+                        {
+
+
+                            report.SetParameterValue("CopyName",
+                                totalSettings == 1 ? "" : setting.CopyName);
+
+                            // Watermark
+                            if (cancel)
+                            {
+                                page.Watermark.Enabled = true;
+                                page.Watermark.Text = "CANCELLED";
+                            }
+                            else if (watermark)
+                            {
+                                page.Watermark.Enabled = true;
+                                page.Watermark.Text = setting.WatermarkLable?.ToUpper();
+                            }
+                            else
+                            {
+                                page.Watermark.Enabled = false;
+                            }
+
+                            page.Watermark.Font = new Font("Times New Roman", 72, FontStyle.Bold);
+
+                            // Logos
+                            if (report.FindObject("Logo") is FastReport.PictureObject logo)
+                                logo.Visible = logoRequired;
+
+                            if (report.FindObject("IsoLogo") is FastReport.PictureObject isoLogo)
+                                isoLogo.Visible = isoLogoRequired;
+
+                            report.Prepare(true);
+                        }
+                    }
+                }
+                else
+                {
+                    report.Prepare(true);
+                }
+
+                report.Export(new PDFSimpleExport(), ms);
+                return ms.ToArray();
+            }
+            catch (Exception ex)
+            {
+                await _logger.LogDeveloperError(ex, "Error in ReportService.Generate_Report()");
                 throw;
             }
         }

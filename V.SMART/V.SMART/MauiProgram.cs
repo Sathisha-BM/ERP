@@ -9,6 +9,7 @@ using IQSMART.Shared.BusinessLayer.BusinessService.ReportService.TaxDeatilsRepor
 using IQSMART.Shared.BusinessLayer.BusinessService.ReportService.TrackReportService;
 
 using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -65,6 +66,7 @@ using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportServi
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.IAnalysisReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.IGSTITC;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.IPOTrack_Service;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.IProductionSummaryService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITaxDetailsReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesService;
@@ -102,6 +104,7 @@ using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.AnalysisReportS
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.AnalysisService;
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.GSTITC;
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.POTrack_Service;
+using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.ProductionSummaryService;
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.TaxDeatilsReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.TrackReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.SalesService;
@@ -172,6 +175,7 @@ using V.SMART.Shared.Repository.SalesAndLabourRepository.SalesPoRepository;
 using V.SMART.Shared.Repository.SettingsRepository;
 using V.SMART.Shared.Repository.UtilitiesRepository;
 using V.SMART.Shared.Services;
+using V.SMART.Shared.Services.Database_Backup;
 using V.SMART.Shared.Services.MultiCompanyService;
 using V.SMART.Shared.Services.ReportViewer;
 using V.SMART.Shared.Shared;
@@ -186,6 +190,8 @@ namespace V.SMART
         public static MauiApp CreateMauiApp()
         {
             var builder = MauiApp.CreateBuilder();
+
+            builder.Services.AddSingleton<IHttpContextAccessor, EmptyHttpContextAccessor>();
 
             builder
                 .UseMauiApp<App>()
@@ -619,7 +625,14 @@ namespace V.SMART
             builder.Services.AddScoped<ICreditDebitSummaryService, CreditDebitSummaryService>();
             builder.Services.AddScoped<IQimsService, QimsService>();
 
+            //Production Service
+            builder.Services.AddScoped<IOperatorSummaryService, OperatorSummaryService>();
+            builder.Services.AddMudServices();
+            builder.Services.AddScoped<EmailService>();
 
+
+            //CustomScreenSetting Service
+            builder.Services.AddScoped<ICustomScreenSettingService, CustomScreenSettingService>();
 
             //11072026-------------------------------------------------------------------
             builder.Services.AddScoped<IAppVersionService,AppVersionService>();
@@ -628,6 +641,9 @@ namespace V.SMART
                 ["AppEnvironment"] = "Desktop"
             });
             builder.Configuration.AddJsonFile("appsettings.json", optional: false, reloadOnChange: true);
+
+            builder.Services.Configure<DatabaseBackupOptions>(builder.Configuration.GetSection("DatabaseBackup"));
+            builder.Services.AddSingleton<IDatabaseBackupService, DatabaseBackupService>();
             //----------------------------------------------------------------------------
             // =========================
             // Blazor / UI

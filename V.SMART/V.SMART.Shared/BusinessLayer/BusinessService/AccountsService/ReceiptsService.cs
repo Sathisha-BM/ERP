@@ -436,6 +436,72 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.AccountsService
 
                         return resultPO.OrderBy(x => x.PartyName).ToList();
 
+                    case "SERVICE BILL(OUT)":
+                        if (IncomeType == "PAY ADVANCE" || IncomeType == "OPENING BALANCE")
+                        {
+                            // All vendors
+                            var vendors = await _unitOfWork.Vendors.GetQueryable()
+                                .Where(x => !x.Inactive)
+                                .ToListAsync();
+
+                            var result = new List<PartyVM>();
+
+                            foreach (var v in vendors)
+                            {
+                                decimal lastAdvance = await _unitOfWork.fundTranss.GetQueryable()
+                                    .Where(f => f.LedgerId == v.VendorCode)   // Change if your LedgerId stores VendorCode
+                                    .OrderByDescending(f => f.FundTransId)
+                                    .Select(f => f.AdvanceBalance)
+                                    .FirstOrDefaultAsync();
+
+                                result.Add(new PartyVM
+                                {
+                                    PartyCode = v.VendorCode,          // or v.VendorCode if PartyCode is string
+                                    PartyName = v.VendorName,
+                                    OpeningBalance = v.OpenBal ?? 0,
+                                    OpeningBalancePending = v.OpenBalPndg ?? 0,
+                                    AdvancePaid = lastAdvance
+                                });
+                            }
+
+                            return result.OrderBy(x => x.PartyName).ToList();
+                        }
+                        else
+                        {
+                            var serviceBills = await _unitOfWork.ServiceBills.GetQueryable()
+                                .Where(x => x.Balance > 0 && x.IncomingServics == false)
+                                .ToListAsync();
+
+                            var vendors = await _unitOfWork.Customers.GetQueryable()
+                                .ToDictionaryAsync(x => x.CustId);
+
+                            var result = new List<PartyVM>();
+
+                            var groups = serviceBills.GroupBy(x => x.CustVendorId);
+
+                            foreach (var g in groups)
+                            {
+                                if (!vendors.TryGetValue(g.Key, out var vendor))
+                                    continue;
+
+                                decimal lastAdvance = await _unitOfWork.fundTranss.GetQueryable()
+                                    .Where(f => f.LedgerId == vendor.CustId)   // Change if required
+                                    .OrderByDescending(f => f.FundTransId)
+                                    .Select(f => f.AdvanceBalance)
+                                    .FirstOrDefaultAsync();
+
+                                result.Add(new PartyVM
+                                {
+                                    PartyCode = vendor.CustId,      // or vendor.VendorCode
+                                    PartyName = vendor.CustName,
+                                    OpeningBalance = vendor.OpenBal ?? 0,
+                                    OpeningBalancePending = vendor.OpenBalPndg ?? 0,
+                                    AdvancePaid = lastAdvance
+                                });
+                            }
+
+                            return result.OrderBy(x => x.PartyName).ToList();
+                        }
                     default:
                         return new List<PartyVM>();
                 }
@@ -640,6 +706,19 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.AccountsService
                                 BillNo = e.PONo,
                                 BillDate = e.PODate,
                                 Balance = e.AdvanceAmountBal
+                            });
+                        break;
+                    case "SERVICE BILL(OUT)":
+                        query = _unitOfWork.ServiceBills.GetQueryable()
+                            .Where(e => e.Balance > 0 && e.CustVendorId == CustId && e.IncomingServics == false)
+                            .OrderByDescending(e => e.ServiceId)   // Replace with your primary key
+                            .Select(e => new BillsVM
+                            {
+                                Id = e.ServiceId,                  // Replace with your primary key
+                                PartyCode = e.CustVendorId,
+                                BillNo = e.InvNo,              // Replace with your bill number column
+                                BillDate = e.InvDate,          // Replace with your bill date column
+                                Balance = e.Balance
                             });
                         break;
 
@@ -1012,7 +1091,26 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.AccountsService
                             }
                             break;
                         }
-
+                    //Sathish
+                    case "SERVICE BILL(OUT)":
+                        {
+                            var serviceBills = await _unitOfWork.ServiceBills
+                                .GetQueryable()
+                                .Where(x => allRefIds.Contains(x.ServiceId))
+                                .ToListAsync();
+                            foreach (var bill in serviceBills)
+                            {
+                                oldMap.TryGetValue(bill.ServiceId, out var oldAdj);
+                                newMap.TryGetValue(bill.ServiceId, out var newAdj);
+                                decimal delta = newAdj - oldAdj;
+                                bill.Balance -= delta;
+                                if (bill.Balance < 0)
+                                    bill.Balance = 0;
+                                bill.ServiceTally = bill.Balance == 0;
+                                await _unitOfWork.ServiceBills.UpdateAsync(bill);
+                            }
+                            break;
+                        }
 
 
                     default:

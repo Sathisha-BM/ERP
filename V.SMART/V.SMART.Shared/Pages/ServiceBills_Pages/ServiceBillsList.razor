@@ -188,6 +188,22 @@ else
                                             case "NoOfItems":
                                                 <PropertyColumn Title="No. of Items" Property="@(c => c.NoOfItems)" />
                                                 break;
+                                            case "Status":
+                                                <TemplateColumn Title="Status" Context="x">
+                                                    @if (x.ServiceTally)
+                                                    {
+                                                        <span class="badge bg-success rounded-pill px-3">
+                                                            <i class="bi bi-check-circle me-1"></i> Completed
+                                                        </span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="badge bg-warning text-dark rounded-pill px-3">
+                                                            <i class="bi bi-hourglass-split me-1"></i> Pending
+                                                        </span>
+                                                    }
+                                                </TemplateColumn>
+                                                break;
 
                                             case "TotalGrossAmount":
                                                 <PropertyColumn Title="Total Gross Amount" Property="@(c => Math.Round(c.TotalGrossAmount, DecimalPlaces))" />
@@ -526,6 +542,8 @@ else
                 new() { Title = "Currency Name", Field = "CurrName", IsVisible = false },
                 new() { Title = "Today Value", Field = "TodayVal", IsVisible = false },
                 new() { Title = "No of Items", Field = "NoOfItems", IsVisible = false },
+                  // Sathish
+                new() { Title = "Bill Status", Field = "Status", IsVisible = false },
                 new() { Title = "Main Remarks", Field = "MainRemarks", IsVisible = false },
                 new() { Title = "Payment Terms", Field = "PayTerms", IsVisible = false },
                 new() { Title = "Created By", Field = "CreatedBy", IsVisible = false },

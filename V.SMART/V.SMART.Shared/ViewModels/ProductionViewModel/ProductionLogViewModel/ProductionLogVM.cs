@@ -259,8 +259,10 @@ namespace V.SMART.Shared.ViewModels.ProductionViewModel.ProductionLogViewModel
         [ValidateComplexType]
         public List<ProductionLogSubVM> ProductionLogSubVMs { get; set; } = new();
 
-        public decimal MachineIdleTime =>
-            ProductionLogSubVMs.Sum(x => x.StopageTime ?? 0);
+        //public decimal MachineIdleTime =>
+        //          ProductionLogSubVMs?.Sum(x => x.StopageTime ?? 0) ?? 0;
+
+        public decimal MachineIdleTime { get; set; }
 
         // =========================
         // AUDIT

@@ -64,6 +64,7 @@ using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportServi
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.IAnalysisReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.IGSTITC;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.IPOTrack_Service;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.IProductionSummaryService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.IRatingService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITaxDetailsReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService;
@@ -102,6 +103,7 @@ using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.AnalysisReportS
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.AnalysisService;
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.GSTITC;
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.POTrack_Service;
+using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.ProductionSummaryService;
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.TaxDeatilsReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.TrackReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.SalesService;
@@ -170,6 +172,7 @@ using V.SMART.Shared.Repository.SalesAndLabourRepository.SalesPoRepository;
 using V.SMART.Shared.Repository.SettingsRepository;
 using V.SMART.Shared.Repository.UtilitiesRepository;
 using V.SMART.Shared.Services;
+using V.SMART.Shared.Services.Database_Backup;
 using V.SMART.Shared.Services.MultiCompanyService;
 using V.SMART.Shared.Services.ReportViewer;
 using V.SMART.Shared.Shared;
@@ -618,6 +621,15 @@ builder.Services.AddScoped<IStockIssueRequestService, StockIssueRequestService>(
 
 builder.Services.AddScoped<IQimsService, QimsService>();
 
+//Production Service
+builder.Services.AddScoped<IOperatorSummaryService, OperatorSummaryService>();
+
+
+//CustomScreenSetting Service
+builder.Services.AddScoped<ICustomScreenSettingService, CustomScreenSettingService>();
+builder.Services.AddMudServices();
+builder.Services.AddScoped<EmailService>();
+
 //11072026-------------------------------------------------------------------
 builder.Services.AddScoped<IAppVersionService, AppVersionService>();
 
@@ -625,6 +637,8 @@ builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
 {
     ["AppEnvironment"] = "Web"
 });
+builder.Services.Configure<DatabaseBackupOptions>(builder.Configuration.GetSection("DatabaseBackup"));
+builder.Services.AddSingleton<IDatabaseBackupService, DatabaseBackupService>();
 //----------------------------------------------------------------------------
 
 

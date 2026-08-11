@@ -139,6 +139,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
 
         Task<List<ManufacturingInvoiceStatusListVM>> GetMfgInvoiceStatusListAsync(string status);
 
+        Task<List<Dictionary<string, object>>> GetPendingDcDetailsAsync(DateTime? fromDate, DateTime? toDate);
+        Task<List<Dictionary<string, object>>> GetPendingPoDetailsAsync(DateTime? fromDate, DateTime? toDate, int storeIssId);
 
         //------------**********Invoice Details for EWAY *****-----------------------\\
 

@@ -709,7 +709,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService
                         GSTNo = c.GSTNo,
                         BusiType = c.BusiType,
                         TaxValidate = c.TaxValidate,
-                        CurrId = c.CurrId
+                        CurrId = c.CurrId,
+                        Email = c.Email,
                     })
                     .ToListAsync();
                 return customers;
@@ -747,6 +748,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService
                     LineId = cust.LineId,
                     IsWoNoReq = cust.IsWoNoReq,
                     RejectRetrac = cust.RejectRetrac,
+                    Email= cust.Email,
 
 
                 };
@@ -783,6 +785,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService
                         LineId = c.LineId,
                         IsWoNoReq = c.IsWoNoReq,
                         RejectRetrac = c.RejectRetrac,
+                        Email = c.Email,
                     });
 
                 return customers.ToList();
@@ -820,6 +823,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService
                         LineId = c.LineId,
                         IsWoNoReq = c.IsWoNoReq,
                         RejectRetrac = c.RejectRetrac,
+                        Email = c.Email,
                     });
 
                 return customers.ToList();
@@ -886,7 +890,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService
                         TaxValidate = x.TaxValidate,
                         LineId = x.LineId,
                         IsWoNoReq = x.IsWoNoReq,
-                        RejectRetrac = x.RejectRetrac
+                        RejectRetrac = x.RejectRetrac,
+                        Email = x.Email,
                     })
                     .FirstOrDefaultAsync();
 

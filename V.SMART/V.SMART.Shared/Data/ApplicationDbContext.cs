@@ -104,6 +104,7 @@ using V.SMART.Shared.ViewModels.ReportViewModel.PoPendingModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.POTrackVM;
 using V.SMART.Shared.ViewModels.ReportViewModel.ProdAssStatusVM;
 using V.SMART.Shared.ViewModels.ReportViewModel.ProdCompStatusVM;
+using V.SMART.Shared.ViewModels.ReportViewModel.ProductionSummaryVM;
 using V.SMART.Shared.ViewModels.ReportViewModel.PurchaseGRNStatusViewModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.PurchaseSCNStatusViewModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.PurchaseStatusVM;
@@ -425,6 +426,8 @@ namespace V.SMART.Shared.Data
 
         public DbSet<QmsDocument> QmsDocument { get; set; }
         public DbSet<QmsDocumentHeader> QmsDocumentHeader { get; set; }
+
+        public DbSet<CustomScreenSetting> CustomScreenSetting { get; set; }
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
@@ -1133,6 +1136,12 @@ namespace V.SMART.Shared.Data
                 entity.HasNoKey();
                 entity.ToView(null);
             });
+
+            builder.Entity<OperationSummaryVM>(entity =>
+            {
+                entity.HasNoKey();
+                entity.ToView(null);
+            });
             // Avoid cascade
 
             // --- Global Restrict for all FKs unless explicitly set ---
@@ -1164,186 +1173,195 @@ namespace V.SMART.Shared.Data
 
             builder.Entity<Screens>().ToTable("Screens");
             builder.Entity<Screens>().HasData(
-                new Screens { Id = 1, ScreenCode = 1, ScreenName = "User", IsPrintRequired = false },
-                new Screens { Id = 2, ScreenCode = 2, ScreenName = "Category", IsPrintRequired = false },
-                new Screens { Id = 3, ScreenCode = 3, ScreenName = "UOM", IsPrintRequired = false },
-                new Screens { Id = 4, ScreenCode = 4, ScreenName = "State", IsPrintRequired = false },
-                new Screens { Id = 5, ScreenCode = 5, ScreenName = "Currency", IsPrintRequired = false },
-                new Screens { Id = 6, ScreenCode = 6, ScreenName = "User Rights", IsPrintRequired = false },
-                new Screens { Id = 7, ScreenCode = 7, ScreenName = "Store", IsPrintRequired = false },
-                new Screens { Id = 8, ScreenCode = 8, ScreenName = "Raw Material", IsPrintRequired = false },
-                new Screens { Id = 9, ScreenCode = 9, ScreenName = "Factors", IsPrintRequired = false },
-                new Screens { Id = 10, ScreenCode = 10, ScreenName = "Process", IsPrintRequired = false },
-                new Screens { Id = 11, ScreenCode = 11, ScreenName = "Machine", IsPrintRequired = false },
-                new Screens { Id = 12, ScreenCode = 12, ScreenName = "Grouping", IsPrintRequired = false },
-                new Screens { Id = 13, ScreenCode = 13, ScreenName = "Item", IsPrintRequired = false },
-                new Screens { Id = 14, ScreenCode = 14, ScreenName = "HSN Master", IsPrintRequired = false },
-                new Screens { Id = 15, ScreenCode = 15, ScreenName = "Customer", IsPrintRequired = false },
-                new Screens { Id = 16, ScreenCode = 16, ScreenName = "Expense", IsPrintRequired = false },
-                new Screens { Id = 17, ScreenCode = 17, ScreenName = "Screen Management", IsPrintRequired = false },
-                new Screens { Id = 18, ScreenCode = 18, ScreenName = "Vendor", IsPrintRequired = false },
-                new Screens { Id = 19, ScreenCode = 19, ScreenName = "BOM", IsPrintRequired = false },
-                new Screens { Id = 20, ScreenCode = 20, ScreenName = "Income", IsPrintRequired = false },
-                new Screens { Id = 21, ScreenCode = 21, ScreenName = "Currency Today", IsPrintRequired = false },
-                new Screens { Id = 22, ScreenCode = 22, ScreenName = "Bank", IsPrintRequired = false },
-                new Screens { Id = 23, ScreenCode = 23, ScreenName = "Company", IsPrintRequired = false },
-                new Screens { Id = 24, ScreenCode = 24, ScreenName = "Correspondences", IsPrintRequired = false },
-                new Screens { Id = 25, ScreenCode = 25, ScreenName = "Master Upload", IsPrintRequired = false },
-                new Screens { Id = 26, ScreenCode = 26, ScreenName = "Holiday List", IsPrintRequired = false },
-                new Screens { Id = 27, ScreenCode = 27, ScreenName = "Staff", IsPrintRequired = false },
-                new Screens { Id = 28, ScreenCode = 28, ScreenName = "LeaveType", IsPrintRequired = false },
-                new Screens { Id = 29, ScreenCode = 29, ScreenName = "Employee Leave Balance", IsPrintRequired = false },
-                new Screens { Id = 30, ScreenCode = 30, ScreenName = "Leave Application", IsPrintRequired = false },
-                new Screens { Id = 31, ScreenCode = 31, ScreenName = "Project Type Master", IsPrintRequired = false },
-                new Screens { Id = 32, ScreenCode = 32, ScreenName = "Cost-Center", IsPrintRequired = false },
-                new Screens { Id = 33, ScreenCode = 33, ScreenName = "User Level Authorization", IsPrintRequired = false },
-                new Screens { Id = 34, ScreenCode = 34, ScreenName = "Shift Allocation", IsPrintRequired = false },
-                new Screens { Id = 35, ScreenCode = 35, ScreenName = "Item Rate-Updation", IsPrintRequired = false },
-                new Screens { Id = 36, ScreenCode = 36, ScreenName = "Manufacturing Quotation", IsPrintRequired = true },
-                new Screens { Id = 37, ScreenCode = 37, ScreenName = "Terms and Conditions", IsPrintRequired = false },
-                new Screens { Id = 38, ScreenCode = 38, ScreenName = "Leads", IsPrintRequired = false },
-                new Screens { Id = 39, ScreenCode = 39, ScreenName = "Enquiry Sales", IsPrintRequired = true },
-                new Screens { Id = 40, ScreenCode = 40, ScreenName = "Authorization", IsPrintRequired = false },
-                new Screens { Id = 41, ScreenCode = 41, ScreenName = "Sales Order", IsPrintRequired = false },
-                new Screens { Id = 42, ScreenCode = 42, ScreenName = "Manufacturing DC", IsPrintRequired = false },
-                new Screens { Id = 43, ScreenCode = 43, ScreenName = "General Settings", IsPrintRequired = false },
-                new Screens { Id = 44, ScreenCode = 44, ScreenName = "Store Map", IsPrintRequired = false },
-                new Screens { Id = 45, ScreenCode = 45, ScreenName = "Performa Invoice", IsPrintRequired = false },
-                new Screens { Id = 46, ScreenCode = 46, ScreenName = "Stock-Add", IsPrintRequired = false },
-                new Screens { Id = 47, ScreenCode = 47, ScreenName = "Material Requisition", IsPrintRequired = false },
-                new Screens { Id = 48, ScreenCode = 48, ScreenName = "Material Issue-Note", IsPrintRequired = false },
-                new Screens { Id = 49, ScreenCode = 49, ScreenName = "Enquiry Purchase", IsPrintRequired = false },
-                new Screens { Id = 50, ScreenCode = 50, ScreenName = "Material Requirement Analysis", IsPrintRequired = false },
-                new Screens { Id = 51, ScreenCode = 51, ScreenName = "Print Management", IsPrintRequired = false },
-                new Screens { Id = 52, ScreenCode = 52, ScreenName = "Enquiry Feasibility", IsPrintRequired = false },
-                new Screens { Id = 53, ScreenCode = 53, ScreenName = "Job Order", IsPrintRequired = false },
-                new Screens { Id = 54, ScreenCode = 54, ScreenName = "Production Issue WO Assembly", IsPrintRequired = false },
-                new Screens { Id = 55, ScreenCode = 55, ScreenName = "Production Return GRN Assembly", IsPrintRequired = false },
-                new Screens { Id = 56, ScreenCode = 56, ScreenName = "Production SCN Assembly", IsPrintRequired = false },
-                new Screens { Id = 57, ScreenCode = 57, ScreenName = "Tool-Crib Issue", IsPrintRequired = false },
-                new Screens { Id = 58, ScreenCode = 58, ScreenName = "Tool-Crib Return", IsPrintRequired = false },
-                new Screens { Id = 59, ScreenCode = 59, ScreenName = "Instant Search", IsPrintRequired = false },
-                new Screens { Id = 60, ScreenCode = 60, ScreenName = "Route Card", IsPrintRequired = false },
-                new Screens { Id = 61, ScreenCode = 61, ScreenName = "Production Log Setting", IsPrintRequired = false },
-                new Screens { Id = 62, ScreenCode = 62, ScreenName = "Daily Production Log", IsPrintRequired = false },
-                new Screens { Id = 63, ScreenCode = 63, ScreenName = "Process Flow-RC", IsPrintRequired = false },
+             new Screens { Id = 1, ScreenCode = 1, ScreenName = "User", IsPrintRequired = false, Navigation = "user" },
+                new Screens { Id = 2, ScreenCode = 2, ScreenName = "Category", IsPrintRequired = false, Navigation = "category" },
+                new Screens { Id = 3, ScreenCode = 3, ScreenName = "UOM", IsPrintRequired = false, Navigation = "uom" },
+                new Screens { Id = 4, ScreenCode = 4, ScreenName = "State", IsPrintRequired = false, Navigation = "state" },
+                new Screens { Id = 5, ScreenCode = 5, ScreenName = "Currency", IsPrintRequired = false, Navigation = "currency" },
+                new Screens { Id = 6, ScreenCode = 6, ScreenName = "User Rights", IsPrintRequired = false, Navigation = "userRights" },
+                new Screens { Id = 7, ScreenCode = 7, ScreenName = "Store", IsPrintRequired = false, Navigation = "stores" },
+                new Screens { Id = 8, ScreenCode = 8, ScreenName = "Raw Material", IsPrintRequired = false, Navigation = "rawMaterialList" },
+                new Screens { Id = 9, ScreenCode = 9, ScreenName = "Factors", IsPrintRequired = false, Navigation = "factorlist" },
+                new Screens { Id = 10, ScreenCode = 10, ScreenName = "Process", IsPrintRequired = false, Navigation = "processList" },
+                new Screens { Id = 11, ScreenCode = 11, ScreenName = "Machine", IsPrintRequired = false, Navigation = "machineList" },
+                new Screens { Id = 12, ScreenCode = 12, ScreenName = "Grouping", IsPrintRequired = false, Navigation = "groupingList" },
+                new Screens { Id = 13, ScreenCode = 13, ScreenName = "Item", IsPrintRequired = false, Navigation = "itemList" },
+                new Screens { Id = 14, ScreenCode = 14, ScreenName = "HSN Master", IsPrintRequired = false, Navigation = "hsnMaster" },
+                new Screens { Id = 15, ScreenCode = 15, ScreenName = "Customer", IsPrintRequired = false, Navigation = "customer" },
+                new Screens { Id = 16, ScreenCode = 16, ScreenName = "Expense", IsPrintRequired = false, Navigation = "expense" },
+                new Screens { Id = 17, ScreenCode = 17, ScreenName = "Screen Management", IsPrintRequired = false, Navigation = "screenManagement" },
+                new Screens { Id = 18, ScreenCode = 18, ScreenName = "Vendor", IsPrintRequired = false, Navigation = "vendor" },
+                new Screens { Id = 19, ScreenCode = 19, ScreenName = "BOM", IsPrintRequired = false, Navigation = "bomList" },
+                new Screens { Id = 20, ScreenCode = 20, ScreenName = "Income", IsPrintRequired = false, Navigation = "income" },
+                new Screens { Id = 21, ScreenCode = 21, ScreenName = "Currency Today", IsPrintRequired = false, Navigation = "currency_today" },
+                new Screens { Id = 22, ScreenCode = 22, ScreenName = "Bank", IsPrintRequired = false, Navigation = "bank" },
+                new Screens { Id = 23, ScreenCode = 23, ScreenName = "Company", IsPrintRequired = false, Navigation = "myCompany" },
+                new Screens { Id = 24, ScreenCode = 24, ScreenName = "Correspondences", IsPrintRequired = false, Navigation = "correspondenceList" },
+                new Screens { Id = 25, ScreenCode = 25, ScreenName = "Master Upload", IsPrintRequired = false, Navigation = "master-upload" },
+                new Screens { Id = 26, ScreenCode = 26, ScreenName = "Holiday List", IsPrintRequired = false, Navigation = "hrMaster/holidayList" },
+                new Screens { Id = 27, ScreenCode = 27, ScreenName = "Staff", IsPrintRequired = false, Navigation = "Staff" },
+                new Screens { Id = 28, ScreenCode = 28, ScreenName = "LeaveType", IsPrintRequired = false, Navigation = "leaveType" },
+                new Screens { Id = 29, ScreenCode = 29, ScreenName = "Employee Leave Balance", IsPrintRequired = false, Navigation = "employeeLeaveBalance" },
+                new Screens { Id = 30, ScreenCode = 30, ScreenName = "Leave Application", IsPrintRequired = false, Navigation = "leaveApplication" },
+                new Screens { Id = 31, ScreenCode = 31, ScreenName = "Project Type Master", IsPrintRequired = false, Navigation = "project-type-master" },
+                new Screens { Id = 32, ScreenCode = 32, ScreenName = "Cost-Center", IsPrintRequired = false, Navigation = "costCenter" },
+                new Screens { Id = 33, ScreenCode = 33, ScreenName = "User Level Authorization", IsPrintRequired = false, Navigation = "userLevelAuthorization" },
+                new Screens { Id = 34, ScreenCode = 34, ScreenName = "Shift Allocation", IsPrintRequired = false, Navigation = "shiftAllocation" },
+                new Screens { Id = 35, ScreenCode = 35, ScreenName = "Item Rate-Updation", IsPrintRequired = false, Navigation = "" },
+                new Screens { Id = 36, ScreenCode = 36, ScreenName = "Manufacturing Quotation", IsPrintRequired = true, Navigation = "mfgQuoteList" },
+                new Screens { Id = 37, ScreenCode = 37, ScreenName = "Terms and Conditions", IsPrintRequired = false, Navigation = "terms-and-conditions" },
+                new Screens { Id = 38, ScreenCode = 38, ScreenName = "Leads", IsPrintRequired = false, Navigation = "Leads" },
+                new Screens { Id = 39, ScreenCode = 39, ScreenName = "Enquiry Sales", IsPrintRequired = true, Navigation = "enquirySales" },
+                new Screens { Id = 40, ScreenCode = 40, ScreenName = "Authorization", IsPrintRequired = false, Navigation = "approval" },
+                new Screens { Id = 41, ScreenCode = 41, ScreenName = "Sales Order", IsPrintRequired = false, Navigation = "mfgPOList" },
+                new Screens { Id = 42, ScreenCode = 42, ScreenName = "Manufacturing DC", IsPrintRequired = false, Navigation = "mfgDcList" },
+                new Screens { Id = 43, ScreenCode = 43, ScreenName = "General Settings", IsPrintRequired = false, Navigation = "generalSettings" },
+                new Screens { Id = 44, ScreenCode = 44, ScreenName = "Store Map", IsPrintRequired = false, Navigation = "store-map" },
+                new Screens { Id = 45, ScreenCode = 45, ScreenName = "Performa Invoice", IsPrintRequired = false, Navigation = "PerformaInvList" },
+                new Screens { Id = 46, ScreenCode = 46, ScreenName = "Stock-Add", IsPrintRequired = false, Navigation = "scnGenList" },
+                new Screens { Id = 47, ScreenCode = 47, ScreenName = "Material Requisition", IsPrintRequired = false, Navigation = "materialRequisitionList" },
+                new Screens { Id = 48, ScreenCode = 48, ScreenName = "Material Issue-Note", IsPrintRequired = false, Navigation = "minIssList" },
+                new Screens { Id = 49, ScreenCode = 49, ScreenName = "Enquiry Purchase", IsPrintRequired = false, Navigation = "EnquiryPurchase" },
+                new Screens { Id = 50, ScreenCode = 50, ScreenName = "Material Requirement Analysis", IsPrintRequired = false, Navigation = "materialReqAnalysis" },
+                new Screens { Id = 51, ScreenCode = 51, ScreenName = "Print Management", IsPrintRequired = false, Navigation = "print-management" },
+                new Screens { Id = 52, ScreenCode = 52, ScreenName = "Enquiry Feasibility", IsPrintRequired = false, Navigation = "enquiryFeasibility" },
+                new Screens { Id = 53, ScreenCode = 53, ScreenName = "Job Order", IsPrintRequired = false, Navigation = "jobOrderList" },
+                new Screens { Id = 54, ScreenCode = 54, ScreenName = "Production Issue WO Assembly", IsPrintRequired = false, Navigation = "productionIssueList" },
+                new Screens { Id = 55, ScreenCode = 55, ScreenName = "Production Return GRN Assembly", IsPrintRequired = false, Navigation = "productionReturnAssyList" },
+                new Screens { Id = 56, ScreenCode = 56, ScreenName = "Production SCN Assembly", IsPrintRequired = false, Navigation = "productionAssySCNList" },
+                new Screens { Id = 57, ScreenCode = 57, ScreenName = "Tool-Crib Issue", IsPrintRequired = false, Navigation = "tcIssueList" },
+                new Screens { Id = 58, ScreenCode = 58, ScreenName = "Tool-Crib Return", IsPrintRequired = false, Navigation = "tcReturnList" },
+                new Screens { Id = 59, ScreenCode = 59, ScreenName = "Instant Search", IsPrintRequired = false, Navigation = "instantSearch" },
+                new Screens { Id = 60, ScreenCode = 60, ScreenName = "Route Card", IsPrintRequired = false, Navigation = "routeCardList" },
+                new Screens { Id = 61, ScreenCode = 61, ScreenName = "Production Log Setting", IsPrintRequired = false, Navigation = "production-log-settings" },
+                new Screens { Id = 62, ScreenCode = 62, ScreenName = "Daily Production Log", IsPrintRequired = false, Navigation = "productionLogList" },
+                new Screens { Id = 63, ScreenCode = 63, ScreenName = "Process Flow-RC", IsPrintRequired = false, Navigation = "Process Flow-RC" },
 
 
-                new Screens { Id = 64, ScreenCode = 64, ScreenName = "MaintenanceSchedule", IsPrintRequired = false },
-                new Screens { Id = 65, ScreenCode = 65, ScreenName = "MaintenanceProcess", IsPrintRequired = false },
-                new Screens { Id = 66, ScreenCode = 66, ScreenName = "BreakdownMaintenance", IsPrintRequired = false },
-                new Screens { Id = 67, ScreenCode = 67, ScreenName = "CalibrationHistoryAndMaintenance", IsPrintRequired = false },
+                new Screens { Id = 64, ScreenCode = 64, ScreenName = "MaintenanceSchedule", IsPrintRequired = false, Navigation = "MaintenanceSchedule" },
+                new Screens { Id = 65, ScreenCode = 65, ScreenName = "MaintenanceProcess", IsPrintRequired = false, Navigation = "MaintenanceProcess" },
+                new Screens { Id = 66, ScreenCode = 66, ScreenName = "BreakdownMaintenance", IsPrintRequired = false, Navigation = "BreakdownMaintenance" },
+                new Screens { Id = 67, ScreenCode = 67, ScreenName = "CalibrationHistoryAndMaintenance", IsPrintRequired = false, Navigation = "CalibrationMaintenance" },
 
-                new Screens { Id = 68, ScreenCode = 68, ScreenName = "Production Issue WO Component", IsPrintRequired = false },
-                new Screens { Id = 69, ScreenCode = 69, ScreenName = "Inter Store Transfer", IsPrintRequired = false },
-                new Screens { Id = 70, ScreenCode = 70, ScreenName = "Production Return Component", IsPrintRequired = false },
+                new Screens { Id = 68, ScreenCode = 68, ScreenName = "Production Issue WO Component", IsPrintRequired = false, Navigation = "productionCompIssueList" },
+                new Screens { Id = 69, ScreenCode = 69, ScreenName = "Inter Store Transfer", IsPrintRequired = false, Navigation = "storeIntertransList" },
+                new Screens { Id = 70, ScreenCode = 70, ScreenName = "Production Return Component", IsPrintRequired = false, Navigation = "productionCompReturnList" },
 
-                new Screens { Id = 71, ScreenCode = 71, ScreenName = "Production SCN Component", IsPrintRequired = false },
-                new Screens { Id = 72, ScreenCode = 72, ScreenName = "Contract Review", IsPrintRequired = false },
-                new Screens { Id = 73, ScreenCode = 73, ScreenName = "Contract Review CheckList", IsPrintRequired = false },
-                new Screens { Id = 74, ScreenCode = 74, ScreenName = "Stock Position", IsPrintRequired = false },
-                new Screens { Id = 75, ScreenCode = 75, ScreenName = "Purchase-Quotation", IsPrintRequired = false },
-                new Screens { Id = 76, ScreenCode = 76, ScreenName = "Purchase Order", IsPrintRequired = false },
-                new Screens { Id = 77, ScreenCode = 77, ScreenName = "Purchase GRN", IsPrintRequired = false },
-                new Screens { Id = 78, ScreenCode = 78, ScreenName = "Purchase SCN", IsPrintRequired = false },
-                new Screens { Id = 79, ScreenCode = 79, ScreenName = "Purchase Invoice", IsPrintRequired = false },
-                new Screens { Id = 80, ScreenCode = 80, ScreenName = "Manufacturing Invoice", IsPrintRequired = false },
+                new Screens { Id = 71, ScreenCode = 71, ScreenName = "Production SCN Component", IsPrintRequired = false, Navigation = "productionCompSCNList" },
+                new Screens { Id = 72, ScreenCode = 72, ScreenName = "Contract Review", IsPrintRequired = false, Navigation = "contractReviewMasterList" },
+                new Screens { Id = 73, ScreenCode = 73, ScreenName = "Contract Review CheckList", IsPrintRequired = false, Navigation = "contractReviewCheckList" },
+                new Screens { Id = 74, ScreenCode = 74, ScreenName = "Stock Position", IsPrintRequired = false, Navigation = "stockPosition" },
+                new Screens { Id = 75, ScreenCode = 75, ScreenName = "Purchase-Quotation", IsPrintRequired = false, Navigation = "purchaseQuoteList" },
+                new Screens { Id = 76, ScreenCode = 76, ScreenName = "Purchase Order", IsPrintRequired = false, Navigation = "PurchPOList" },
+                new Screens { Id = 77, ScreenCode = 77, ScreenName = "Purchase GRN", IsPrintRequired = false, Navigation = "purchaseGRNList" },
+                new Screens { Id = 78, ScreenCode = 78, ScreenName = "Purchase SCN", IsPrintRequired = false, Navigation = "purchaseSCNList" },
+                new Screens { Id = 79, ScreenCode = 79, ScreenName = "Purchase Invoice", IsPrintRequired = false, Navigation = "purchaseInvoiceList" },
+                new Screens { Id = 80, ScreenCode = 80, ScreenName = "Manufacturing Invoice", IsPrintRequired = false, Navigation = "mfgInvList" },
 
-                new Screens { Id = 81, ScreenCode = 81, ScreenName = "Sub-Contract DC-Out", IsPrintRequired = false },
-                new Screens { Id = 82, ScreenCode = 82, ScreenName = "Sub-Contrect GRN", IsPrintRequired = false },
-                new Screens { Id = 83, ScreenCode = 83, ScreenName = "Sub-Contract SCN", IsPrintRequired = false },
-                new Screens { Id = 84, ScreenCode = 84, ScreenName = "Sub-Contract Invoice", IsPrintRequired = false },
-                new Screens { Id = 85, ScreenCode = 85, ScreenName = "Export Invoice", IsPrintRequired = false },
+                new Screens { Id = 81, ScreenCode = 81, ScreenName = "Sub-Contract DC-Out", IsPrintRequired = false, Navigation = "subConDcOutList" },
+                new Screens { Id = 82, ScreenCode = 82, ScreenName = "Sub-Contrect GRN", IsPrintRequired = false, Navigation = "subConGrnList" },
+                new Screens { Id = 83, ScreenCode = 83, ScreenName = "Sub-Contract SCN", IsPrintRequired = false, Navigation = "subConScnList" },
+                new Screens { Id = 84, ScreenCode = 84, ScreenName = "Sub-Contract Invoice", IsPrintRequired = false, Navigation = "subConInvList" },
+                new Screens { Id = 85, ScreenCode = 85, ScreenName = "Export Invoice", IsPrintRequired = false, Navigation = "expInvList" },
 
-                new Screens { Id = 86, ScreenCode = 86, ScreenName = "MasterInspection", IsPrintRequired = false },
-                new Screens { Id = 87, ScreenCode = 87, ScreenName = "FinalInspection", IsPrintRequired = false },
-                new Screens { Id = 88, ScreenCode = 88, ScreenName = "IncomingInspection", IsPrintRequired = false },
-                new Screens { Id = 89, ScreenCode = 89, ScreenName = "InspectionSettings", IsPrintRequired = false },
+                new Screens { Id = 86, ScreenCode = 86, ScreenName = "MasterInspection", IsPrintRequired = false, Navigation = "MasterInspection" },
+                new Screens { Id = 87, ScreenCode = 87, ScreenName = "FinalInspection", IsPrintRequired = false, Navigation = "FinalInspection" },
+                new Screens { Id = 88, ScreenCode = 88, ScreenName = "IncomingInspection", IsPrintRequired = false, Navigation = "IncomingInspection" },
+                new Screens { Id = 89, ScreenCode = 89, ScreenName = "InspectionSettings", IsPrintRequired = false, Navigation = "InspectionSettings" },
 
-                new Screens { Id = 90, ScreenCode = 90, ScreenName = "DefectInfo", IsPrintRequired = false },
-                new Screens { Id = 91, ScreenCode = 91, ScreenName = "Assembly Requirement Analysis", IsPrintRequired = false },
+                new Screens { Id = 90, ScreenCode = 90, ScreenName = "DefectInfo", IsPrintRequired = false, Navigation = "DefectInfo" },
+                new Screens { Id = 91, ScreenCode = 91, ScreenName = "Assembly Requirement Analysis", IsPrintRequired = false, Navigation = "assemblyReqAnalysis" },
 
-                new Screens { Id = 92, ScreenCode = 92, ScreenName = "Labour GRN", IsPrintRequired = false },
-                new Screens { Id = 93, ScreenCode = 93, ScreenName = "Labour SCN", IsPrintRequired = false },
-                new Screens { Id = 94, ScreenCode = 94, ScreenName = "Labour Delivery Challan", IsPrintRequired = false },
-                new Screens { Id = 95, ScreenCode = 95, ScreenName = "Labour Invoice", IsPrintRequired = false },
+                new Screens { Id = 92, ScreenCode = 92, ScreenName = "Labour GRN", IsPrintRequired = false, Navigation = "labourGRNList" },
+                new Screens { Id = 93, ScreenCode = 93, ScreenName = "Labour SCN", IsPrintRequired = false, Navigation = "labourSCNList" },
+                new Screens { Id = 94, ScreenCode = 94, ScreenName = "Labour Delivery Challan", IsPrintRequired = false, Navigation = "labourDcoutgoingList" },
+                new Screens { Id = 95, ScreenCode = 95, ScreenName = "Labour Invoice", IsPrintRequired = false, Navigation = "LabourInvoiceList" },
 
-                new Screens { Id = 96, ScreenCode = 96, ScreenName = "Route Card Release", IsPrintRequired = false },
-                new Screens { Id = 97, ScreenCode = 97, ScreenName = "Excel Upload", IsPrintRequired = false },
+                new Screens { Id = 96, ScreenCode = 96, ScreenName = "Route Card Release", IsPrintRequired = false, Navigation = "rcReleaseList" },
 
-                new Screens { Id = 98, ScreenCode = 98, ScreenName = "Credit Note", IsPrintRequired = false },
+                new Screens { Id = 97, ScreenCode = 97, ScreenName = "Excel Upload", IsPrintRequired = false, Navigation = "Excel Upload" },
 
-                new Screens { Id = 99, ScreenCode = 99, ScreenName = "Printing Map", IsPrintRequired = false },
+                new Screens { Id = 98, ScreenCode = 98, ScreenName = "Credit Note", IsPrintRequired = false, Navigation = "creditNoteList" },
 
-                new Screens { Id = 100, ScreenCode = 100, ScreenName = "LabourCostManagement", IsPrintRequired = false },
+                new Screens { Id = 99, ScreenCode = 99, ScreenName = "Printing Map", IsPrintRequired = false, Navigation = "print-management" },
 
-                new Screens { Id = 101, ScreenCode = 101, ScreenName = "BOMLabourCost", IsPrintRequired = false },
+                new Screens { Id = 100, ScreenCode = 100, ScreenName = "LabourCostManagement", IsPrintRequired = false, Navigation = "LabourCostManagement" },
 
-                new Screens { Id = 102, ScreenCode = 102, ScreenName = "Sales Track Report", IsPrintRequired = false },
+                new Screens { Id = 101, ScreenCode = 101, ScreenName = "BOMLabourCost", IsPrintRequired = false, Navigation = "costcalculator" },
 
-                new Screens { Id = 103, ScreenCode = 103, ScreenName = "Debit Note", IsPrintRequired = false },
+                new Screens { Id = 102, ScreenCode = 102, ScreenName = "Sales Track Report", IsPrintRequired = false, Navigation = "SalesTrack" },
 
-                new Screens { Id = 104, ScreenCode = 104, ScreenName = "Tags", IsPrintRequired = false },
+                new Screens { Id = 103, ScreenCode = 103, ScreenName = "Debit Note", IsPrintRequired = false, Navigation = "debitNoteList" },
 
-                new Screens { Id = 105, ScreenCode = 105, ScreenName = "Labour Track Report", IsPrintRequired = false },
-                new Screens { Id = 106, ScreenCode = 106, ScreenName = "Payments", IsPrintRequired = false },
-                new Screens { Id = 107, ScreenCode = 107, ScreenName = "Advaceadjustment", IsPrintRequired = false },
-                new Screens { Id = 108, ScreenCode = 108, ScreenName = "Receipts", IsPrintRequired = false },
-                new Screens { Id = 109, ScreenCode = 109, ScreenName = "Fundtransactions", IsPrintRequired = false },
+                new Screens { Id = 104, ScreenCode = 104, ScreenName = "Tags", IsPrintRequired = false, Navigation = "Tags" },
 
-                new Screens { Id = 110, ScreenCode = 110, ScreenName = "Dashboard", IsPrintRequired = false },
-                new Screens { Id = 111, ScreenCode = 111, ScreenName = "Stock Ledger", IsPrintRequired = false },
-                new Screens { Id = 112, ScreenCode = 112, ScreenName = "Stock Analysis", IsPrintRequired = false },
-                new Screens { Id = 113, ScreenCode = 113, ScreenName = "ViewTallyDc-In-Out", IsPrintRequired = false },
+                new Screens { Id = 105, ScreenCode = 105, ScreenName = "Labour Track Report", IsPrintRequired = false, Navigation = "labourTrack" },
+                new Screens { Id = 106, ScreenCode = 106, ScreenName = "Payments", IsPrintRequired = false, Navigation = "PaymentList" },
+                new Screens { Id = 107, ScreenCode = 107, ScreenName = "Advaceadjustment", IsPrintRequired = false, Navigation = "AdvanceAdjustmentList" },
+                new Screens { Id = 108, ScreenCode = 108, ScreenName = "Receipts", IsPrintRequired = false, Navigation = "ReceiptList" },
+                new Screens { Id = 109, ScreenCode = 109, ScreenName = "Fundtransactions", IsPrintRequired = false, Navigation = "Fundtransactions" },
 
-                new Screens { Id = 114, ScreenCode = 114, ScreenName = "Bill Pending List", IsPrintRequired = false },
-                new Screens { Id = 115, ScreenCode = 115, ScreenName = "Bill Paid List", IsPrintRequired = false },
-                new Screens { Id = 116, ScreenCode = 116, ScreenName = "Service Bills", IsPrintRequired = false },
-                new Screens { Id = 117, ScreenCode = 117, ScreenName = "Po Pendings", IsPrintRequired = false },
-                new Screens { Id = 118, ScreenCode = 118, ScreenName = "Pending Statements", IsPrintRequired = false },
-                new Screens { Id = 119, ScreenCode = 119, ScreenName = "ToolCribIssue Summary", IsPrintRequired = false },
-                new Screens { Id = 120, ScreenCode = 120, ScreenName = "ItemHistory", IsPrintRequired = false },
-                new Screens { Id = 121, ScreenCode = 121, ScreenName = "Confirmation Of Accounts", IsPrintRequired = false },
-                new Screens { Id = 122, ScreenCode = 122, ScreenName = "Stock Position(Internal & External)", IsPrintRequired = false },
-                new Screens { Id = 123, ScreenCode = 123, ScreenName = "TaxDetails Report", IsPrintRequired = false },
-                new Screens { Id = 124, ScreenCode = 124, ScreenName = "Profit & Loss Accounts", IsPrintRequired = false },
-                new Screens { Id = 125, ScreenCode = 125, ScreenName = "Item Modification", IsPrintRequired = false },
-                new Screens { Id = 126, ScreenCode = 126, ScreenName = "RejectionMaster", IsPrintRequired = false },
-                new Screens { Id = 127, ScreenCode = 127, ScreenName = "Day Book", IsPrintRequired = false },
-                new Screens { Id = 128, ScreenCode = 128, ScreenName = "Labour Pending", IsPrintRequired = false },
-                new Screens { Id = 129, ScreenCode = 129, ScreenName = "View Po Track", IsPrintRequired = false },
-                new Screens { Id = 130, ScreenCode = 130, ScreenName = "Production Pending Summary", IsPrintRequired = false },
-                new Screens { Id = 131, ScreenCode = 131, ScreenName = "Rejection Analysis", IsPrintRequired = false },
-                new Screens { Id = 132, ScreenCode = 132, ScreenName = "GSTITC04", IsPrintRequired = false },
+                new Screens { Id = 110, ScreenCode = 110, ScreenName = "Dashboard", IsPrintRequired = false, Navigation = "dashboard" },
+                new Screens { Id = 111, ScreenCode = 111, ScreenName = "Stock Ledger", IsPrintRequired = false, Navigation = "StockLedger" },
+                new Screens { Id = 112, ScreenCode = 112, ScreenName = "Stock Analysis", IsPrintRequired = false, Navigation = "StockAnalysis" },
+                new Screens { Id = 113, ScreenCode = 113, ScreenName = "ViewTallyDc-In-Out", IsPrintRequired = false, Navigation = "dc-inout-report" },
 
-
-                new Screens { Id = 133, ScreenCode = 133, ScreenName = "HRMaster", IsPrintRequired = false },
-                new Screens { Id = 134, ScreenCode = 134, ScreenName = "Biometric Excel Set", IsPrintRequired = false },
-                new Screens { Id = 135, ScreenCode = 135, ScreenName = "Salary Head Print Setting", IsPrintRequired = false },
+                new Screens { Id = 114, ScreenCode = 114, ScreenName = "Bill Pending List", IsPrintRequired = false, Navigation = "Pending_Bills" },
+                new Screens { Id = 115, ScreenCode = 115, ScreenName = "Bill Paid List", IsPrintRequired = false, Navigation = "PaidBills" },
+                new Screens { Id = 116, ScreenCode = 116, ScreenName = "Service Bills", IsPrintRequired = false, Navigation = "serviceBills" },
+                new Screens { Id = 117, ScreenCode = 117, ScreenName = "Po Pendings", IsPrintRequired = false, Navigation = "SalesPoPending" },
+                new Screens { Id = 118, ScreenCode = 118, ScreenName = "Pending Statements", IsPrintRequired = false, Navigation = "PendingStatements" },
+                new Screens { Id = 119, ScreenCode = 119, ScreenName = "ToolCribIssue Summary", IsPrintRequired = false, Navigation = "ToolCribReport" },
+                new Screens { Id = 120, ScreenCode = 120, ScreenName = "ItemHistory", IsPrintRequired = false, Navigation = "ItemWiseReport" },
+                new Screens { Id = 121, ScreenCode = 121, ScreenName = "Confirmation Of Accounts", IsPrintRequired = false, Navigation = "confirmationaccounts" },
+                new Screens { Id = 122, ScreenCode = 122, ScreenName = "Stock Position(Internal & External)", IsPrintRequired = false, Navigation = "stockPositionInternalExternal" },
+                new Screens { Id = 123, ScreenCode = 123, ScreenName = "TaxDetails Report", IsPrintRequired = false, Navigation = "taxDetailsList" },
+                new Screens { Id = 124, ScreenCode = 124, ScreenName = "Profit & Loss Accounts", IsPrintRequired = false, Navigation = "Profit_LossAccounts" },
+                new Screens { Id = 125, ScreenCode = 125, ScreenName = "Item Modification", IsPrintRequired = false, Navigation = "ItemModificationReport" },
+                new Screens { Id = 126, ScreenCode = 126, ScreenName = "RejectionMaster", IsPrintRequired = false, Navigation = "RejectionMaster" },
+                new Screens { Id = 127, ScreenCode = 127, ScreenName = "Day Book", IsPrintRequired = false, Navigation = "Daybook" },
+                new Screens { Id = 128, ScreenCode = 128, ScreenName = "Labour Pending", IsPrintRequired = false, Navigation = "labourpending" },
+                new Screens { Id = 129, ScreenCode = 129, ScreenName = "View Po Track", IsPrintRequired = false, Navigation = "po-tally" },
+                new Screens { Id = 130, ScreenCode = 130, ScreenName = "Production Pending Summary", IsPrintRequired = false, Navigation = "ProductionPending" },
+                new Screens { Id = 131, ScreenCode = 131, ScreenName = "Rejection Analysis", IsPrintRequired = false, Navigation = "Rejection" },
+                new Screens { Id = 132, ScreenCode = 132, ScreenName = "GSTITC04", IsPrintRequired = false, Navigation = "GSTITC" },
 
 
-                new Screens { Id = 136, ScreenCode = 136, ScreenName = "Salary", IsPrintRequired = true },
-                new Screens { Id = 137, ScreenCode = 137, ScreenName = "Attendance", IsPrintRequired = false },
-                new Screens { Id = 138, ScreenCode = 138, ScreenName = "StaffLoan", IsPrintRequired = false },
-                new Screens { Id = 139, ScreenCode = 139, ScreenName = "BOM Labour", IsPrintRequired = false },
-                new Screens { Id = 140, ScreenCode = 140, ScreenName = "Ratings", IsPrintRequired = false },
-                new Screens { Id = 141, ScreenCode = 141, ScreenName = "Purchase Sales Track", IsPrintRequired = false },
-                new Screens { Id = 142, ScreenCode = 142, ScreenName = "Estimation", IsPrintRequired = false },
-                new Screens { Id = 143, ScreenCode = 143, ScreenName = "Route Card Analysis", IsPrintRequired = false },
-                new Screens { Id = 144, ScreenCode = 144, ScreenName = "Stock Issue-Request", IsPrintRequired = false },
-                new Screens { Id = 145, ScreenCode = 145, ScreenName = "CreditDebit Summary Report", IsPrintRequired = false },
-                new Screens { Id = 146, ScreenCode = 146, ScreenName = "TDSummary Report", IsPrintRequired = false },
-                new Screens { Id = 147, ScreenCode = 147, ScreenName = "HSNSummary Report", IsPrintRequired = false },
-                new Screens { Id = 148, ScreenCode = 148, ScreenName = "PR PO Rating Report", IsPrintRequired = false },
-                new Screens { Id = 149, ScreenCode = 149, ScreenName = "Candidate", IsPrintRequired = false },
-                new Screens { Id = 150, ScreenCode = 150, ScreenName = "Offer Letter", IsPrintRequired = false },
-                new Screens { Id = 151, ScreenCode = 151, ScreenName = "Appointment Letter", IsPrintRequired = false },
-                new Screens { Id = 152, ScreenCode = 152, ScreenName = "Joborder Track", IsPrintRequired = false },
-                new Screens { Id = 153, ScreenCode = 153, ScreenName = "Material_stockLeft", IsPrintRequired = false },
-                new Screens { Id = 154, ScreenCode = 154, ScreenName = "Qmsdocuments", IsPrintRequired = false },
-                new Screens { Id = 155, ScreenCode = 155, ScreenName = "VendorPerformance", IsPrintRequired = false }
+                new Screens { Id = 133, ScreenCode = 133, ScreenName = "HRMaster", IsPrintRequired = false, Navigation = "hr-hrmaster" },
+                new Screens { Id = 134, ScreenCode = 134, ScreenName = "Biometric Excel Set", IsPrintRequired = false, Navigation = "biometric-Excel" },
+                new Screens { Id = 135, ScreenCode = 135, ScreenName = "Salary Head Print Setting", IsPrintRequired = false, Navigation = "print-salaryHeadSettings" },
+
+
+                new Screens { Id = 136, ScreenCode = 136, ScreenName = "Salary", IsPrintRequired = true, Navigation = "salaryList" },
+                new Screens { Id = 137, ScreenCode = 137, ScreenName = "Attendance", IsPrintRequired = false, Navigation = "attendanceList" },
+                new Screens { Id = 138, ScreenCode = 138, ScreenName = "StaffLoan", IsPrintRequired = false, Navigation = "staffLoanList" },
+                new Screens { Id = 139, ScreenCode = 139, ScreenName = "BOM Labour", IsPrintRequired = false, Navigation = "bomLabourList" },
+                new Screens { Id = 140, ScreenCode = 140, ScreenName = "Ratings", IsPrintRequired = false, Navigation = "Ratings" },
+                new Screens { Id = 141, ScreenCode = 141, ScreenName = "Purchase Sales Track", IsPrintRequired = false, Navigation = "Purchase-Sales_Track" },
+                new Screens { Id = 142, ScreenCode = 142, ScreenName = "Estimation", IsPrintRequired = false, Navigation = "estimationList" },
+                new Screens { Id = 143, ScreenCode = 143, ScreenName = "Route Card Analysis", IsPrintRequired = false, Navigation = "RouteCardAnalysis" },
+                new Screens { Id = 144, ScreenCode = 144, ScreenName = "Stock Issue-Request", IsPrintRequired = false, Navigation = "stockIssReqList" },
+                new Screens { Id = 145, ScreenCode = 145, ScreenName = "CreditDebit Summary Report", IsPrintRequired = false, Navigation = "creditdebitSummaryReport" },
+                new Screens { Id = 146, ScreenCode = 146, ScreenName = "TDSummary Report", IsPrintRequired = false, Navigation = "tdsSummaryReport" },
+                new Screens { Id = 147, ScreenCode = 147, ScreenName = "HSNSummary Report", IsPrintRequired = false, Navigation = "hsnCodeSummaryReport" },
+                new Screens { Id = 148, ScreenCode = 148, ScreenName = "PR PO Rating Report", IsPrintRequired = false, Navigation = "prpoRating" },
+                new Screens { Id = 149, ScreenCode = 149, ScreenName = "Candidate", IsPrintRequired = false, Navigation = "candidate" },
+                new Screens { Id = 150, ScreenCode = 150, ScreenName = "Offer Letter", IsPrintRequired = false, Navigation = "offer_Letter" },
+                new Screens { Id = 151, ScreenCode = 151, ScreenName = "Appointment Letter", IsPrintRequired = false, Navigation = "appointment_Letter" },
+                new Screens { Id = 152, ScreenCode = 152, ScreenName = "Joborder Track", IsPrintRequired = false, Navigation = "joborderAnalysis" },
+                new Screens { Id = 153, ScreenCode = 153, ScreenName = "Material_stockLeft", IsPrintRequired = false, Navigation = "Material_stockLeft" },
+                new Screens { Id = 154, ScreenCode = 154, ScreenName = "Qmsdocuments", IsPrintRequired = false, Navigation = "qmsdocuments" },
+                new Screens { Id = 155, ScreenCode = 155, ScreenName = "VendorPerformance", IsPrintRequired = false, Navigation= "VendorPerformance" },
+                new Screens { Id = 156, ScreenCode = 156, ScreenName = "OperatorSummary", IsPrintRequired = false, Navigation= "OperatorSummary" },
+                new Screens { Id = 157, ScreenCode = 157, ScreenName = "BOM PRSCN", IsPrintRequired = false, Navigation = "bomPRScn" },
+                new Screens { Id = 158, ScreenCode = 158, ScreenName = "Summary and Graphs", IsPrintRequired = false, Navigation = "summarygraphs" },
+                new Screens { Id = 159, ScreenCode = 159, ScreenName = "CustomScreenSetting", IsPrintRequired = false, Navigation = "customscreensetting" }
 
             );
+
+               
+                
+               
 
 
             builder.Entity<InspectionSettings>().HasData(
@@ -1724,7 +1742,17 @@ namespace V.SMART.Shared.Data
                         Topic = "Document Number Prefix Requirement",
                         Description = "When enabled, a prefix must be defined for the document number. The system will not allow saving or generating the Debit Note without a valid prefix.",
                         Required = false
-                    }
+                    },
+
+                     new ScreenManagement
+                     {
+                         Id = 39,
+                         ScreenName = "Custom Navigation",
+                         Display = "CustomNavigation",
+                         Topic = "Custom Navigation Requirement",
+                         Description = "When enabled, the system will use the Custom Navigation configuration defined in Custom Screen Settings. When disabled, the system will use the default navigation menu.",
+                         Required = false
+                     }
 
           );
 

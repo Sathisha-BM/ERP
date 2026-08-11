@@ -57,6 +57,11 @@ else
 {
     <div class="container-fluid mt-4">
 
+        
+        <PageHeader TitleText="Sales Track"
+                    TitleIcon="bi bi-receipt-cutoff"
+                    Breadcrumbs="@RatingBreadcrumbs" />
+
         <!-- Header -->
         <div class="card border-0 shadow-lg mb-4">
 
@@ -126,30 +131,7 @@ else
                         <label class="form-label fw-bold text-primary">
                             Type
                         </label>
-@* 
-                        <InputSelect class="form-select shadow-sm"
-                                     @bind-Value="SelectedType">
-
-                            <option value="">Select Type</option>
-                            <option value="Sales">Sales</option>
-                            <option value="Purchase">Purchase</option>
-                            <option value="Labour">Labour</option>
-                            <option value="Subcontract">Subcontract</option>
-
-                        </InputSelect> *@
-
-                      @*   <InputSelect class="form-select shadow-sm"
-                                     Value="SelectedType"
-                                     ValueChanged="OnTypeChanged"
-                                     ValueExpression="() => SelectedType">
-
-                            <option value="">Select Type</option>
-                            <option value="Sales">Sales</option>
-                            <option value="Purchase">Purchase</option>
-                            <option value="Labour">Labour</option>
-                            <option value="Subcontract">Subcontract</option>
-
-                        </InputSelect> *@
+ 
 
                         <InputSelect class="form-select shadow-sm"
                                      Value="@SelectedType"
@@ -165,50 +147,7 @@ else
                         </InputSelect>
                     </div>
 
-                   @*  <!-- Party -->
-                    <div class="col-lg-3 col-md-6">
-                        <label class="form-label fw-bold text-success">
-                            @PartyLabel
-                        </label>
-
-                        <InputSelect class="form-select shadow-sm"
-                                     @bind-Value="SelectedParty">
-                                    
-
-
-                            <option value="">Select Party</option>
-
-                            @foreach (var item in Parties)
-                            {
-                                <option value="@item.Id">@item.Name</option>
-                            }
-
-                        </InputSelect>
-                    </div> *@
-
-
-                   @*  <div class="col-lg-2 col-md-6">
-                       
-                        <label class="form-label fw-bold text-success">
-                            @PartyLabel
-                        </label>
-                        
-                        <InputSelect class="form-select shadow-sm"
-                                     Value="@SelectedParty"
-                                     ValueChanged="@(async (string value) => await OnPartyChanged(value))"
-                                     ValueExpression="() => SelectedParty">
-
-                            <option value="">All Partys</option>
-
-                            @foreach (var item in Parties)
-                            {
-                                <option value="@item.Id">@item.Name</option>
-                            }
-
-                        </InputSelect>
-
-                    </div> *@
-
+                  
                      <div class="col-lg-2 col-md-6">
                         <label class="form-label fw-bold text-success">
                             @PartyLabel
@@ -227,24 +166,7 @@ else
                     </div>
 
 
-                   @*  <div class="col-lg-2 col-md-6">
-                        <label class="form-label fw-bold text-success">
-                            Item
-                        </label>
-
-                        <InputSelect class="form-select shadow-sm"
-                                     @bind-Value="SelectedItem">
-
-
-                            @foreach (var item in Items)
-                            {
-                                <option value="@item.Id">
-                                    @item.Name
-                                </option>
-                            }
-
-                        </InputSelect>
-                    </div> *@
+               
 
                 <div class="col-lg-2 col-md-6">
                     <label class="form-label fw-bold text-success">
@@ -408,12 +330,12 @@ else
                         <!-- Put your existing Rating table here -->
                         @* <table class="table table-hover table-striped table-bordered align-middle"> *@
 
-                        <div class="table-responsive table-scroll">
+                        <div class="table-responsive border rounded" style="max-height:600px; overflow-x:auto; overflow-y:auto;">
 
-                            <table class="table table-bordered table-striped table-hover mb-0 py-2">
+                            <table class="table table-bordered table-sm mb-0 align-middle" style="min-width:1500px; white-space:nowrap;">
 
 
-                             <thead class="table-primary">
+                            <thead class="custom-blue text-center align-middle sticky-top">
                                 <tr>
                                     @if (IsVisible("SlNo"))
                                     {
@@ -427,9 +349,14 @@ else
                                     {
                                         <th>PO No</th>
                                     }
+                                    
                                     @if (IsVisible("PODate"))
                                     {
                                         <th>PO Date</th>
+                                    }
+                                    @if (IsVisible("LineNumber"))
+                                    {
+                                        <th>LineNumber</th>
                                     }
                                     @if (DetailsView && IsVisible("ItemCode"))
                                     {
@@ -445,6 +372,7 @@ else
                                     {
                                         <th>Qty</th>
                                     }
+                                        
                                     @*   @if (DetailsView && IsVisible("WoNo"))
                                     {
                                         <th>WO No</th>
@@ -453,6 +381,7 @@ else
                                     {
                                         <th>Due Date</th>
                                     }
+                                  
                                     @if (IsVisible("DcNo"))
                                     {
                                         <th>DC No</th>
@@ -484,6 +413,18 @@ else
                                     @if (IsVisible("INVQty"))
                                     {
                                         <th>Inv Qty</th>
+                                    }
+                                    @if (IsVisible("DepartmentCode"))
+                                    {
+                                        <th>DepartmentCode</th>
+                                    }
+                                    @if (IsVisible("JobNo"))
+                                    {
+                                        <th>JobNo</th>
+                                    }
+                                    @if (IsVisible("JobDate"))
+                                    {
+                                        <th>JobDate</th>
                                     }
                                     @if (IsVisible("TotalDays"))
                                     {
@@ -535,6 +476,10 @@ else
                                         @if (IsVisible("PODate"))
                                         {
                                             <td>@item.x.PODate?.ToString("dd/MM/yyyy")</td>
+                                        }
+                                        @if (IsVisible("LineNumber"))
+                                        {
+                                          <td>@item.x.LineNumber</td>
                                         }
 
                                         @if (DetailsView && IsVisible("ItemCode"))
@@ -601,6 +546,23 @@ else
                                         {
                                             <td>@item.x.INVQty</td>
                                         }
+
+                                            @if (IsVisible("DepartmentCode"))
+                                            {
+                                                <td>@item.x.DepartmentCode</td>
+                                            }
+
+                                            @if (IsVisible("JobNo"))
+                                            {
+                                                <td>@item.x.JobNo</td>
+                                            }
+
+                                            @if (IsVisible("JobDate"))
+                                            {
+                                                <td>@item.x.JobDate?.ToString("dd/MM/yyyy")</td>
+                                            }
+
+
 
                                         @if (IsVisible("TotalDays"))
                                         {
@@ -694,7 +656,7 @@ else
                                         <tr>
 
                                             <td>@item.PartyName</td>
-                                           
+
                                             <td>@item.Itemcode</td>
 
                                             <td>@item.ItemName</td>
@@ -922,6 +884,8 @@ else
                 new GridColumn { Title = "PO No", Field = "PONo", IsVisible = true },
 
                 new GridColumn { Title = "PO Date", Field = "PODate", IsVisible = true },
+                
+                new GridColumn { Title = "LineNumber", Field = "LineNumber", IsVisible = true },
 
                 new GridColumn { Title = "Item Code", Field = "ItemCode", IsVisible = true },
 
@@ -949,6 +913,12 @@ else
 
                 new GridColumn { Title = "Invoice Qty", Field = "INVQty", IsVisible = true },
 
+                 new GridColumn { Title = "DepartmentCode", Field = "DepartmentCode", IsVisible = true },
+
+                new GridColumn { Title = "JobNo", Field = "JobNo", IsVisible = true },
+
+                new GridColumn { Title = "JobDate", Field = "JobDate", IsVisible = true },
+
                 new GridColumn { Title = "Delay Days", Field = "TotalDays", IsVisible = true },
 
                 new GridColumn { Title = "Rating", Field = "Rating", IsVisible = true },
@@ -971,7 +941,31 @@ else
         }
     }
 
-    
+    // private async Task OnDetailViewChanged(ChangedEventArgs e)
+    // {
+    //     try
+    //     {
+    //         DetailsView = (bool)e.NewValue;
+    //         IsLoading = true;
+
+    //         string partyType = SelectedType;
+
+
+
+    //     RatingVMs = await ratingService.GetRatings(
+    //       DetailsView,
+    //       SelectedType,
+    //       SelectedParty,
+    //       FromDate,
+    //       ToDate);
+
+    //         StateHasChanged();
+    //     }
+    //     finally
+    //     {
+    //         IsLoading = false;
+    //     }
+    // }
 
     
     private ItemVM? SelectedItemVM;
@@ -1195,6 +1189,17 @@ else
 
                 ||
 
+                   (x.DepartmentCode ?? string.Empty)
+                    .Contains(searchText, StringComparison.OrdinalIgnoreCase)
+
+                ||
+
+                (x.JobNo ?? string.Empty)
+                    .Contains(searchText, StringComparison.OrdinalIgnoreCase)
+
+                 ||
+
+
                 (x.WoNo ?? string.Empty)
                     .Contains(searchText, StringComparison.OrdinalIgnoreCase)
 
@@ -1257,6 +1262,7 @@ else
     private async Task OnPartyChanged(PartyVM? value)
     {
         SelectedPartyVM = value;
+
         if (value == null)
         {
             SelectedParty = "";      // or null
@@ -1265,14 +1271,14 @@ else
             Items.Clear();
 
             // Load all parties data
+            
 
-
-            RatingVMs = await ratingService.GetRatings(
-             DetailsView,
-             SelectedType,
-             SelectedParty,
-             FromDate,
-             ToDate);
+           RatingVMs = await ratingService.GetRatings(
+            DetailsView,
+            SelectedType,
+            SelectedParty,
+            FromDate,
+            ToDate);
 
             return;
         }
@@ -1637,7 +1643,10 @@ else
             : 0;
     }
 
-    
+   
+
+
+
     private async Task OnPrintPendingTrack()
     {
         try
@@ -1667,6 +1676,10 @@ else
                 PODate = IsVisible("PODate")
                             ? x.PODate?.ToString("dd/MM/yyyy")
                             : null,
+
+                LineNumber = IsVisible("LineNumber") ? x.LineNumber : null,
+
+
 
                 ItemCode = DetailsView && IsVisible("ItemCode")
                             ? x.ItemCode
@@ -1719,6 +1732,21 @@ else
                 InvoiceQty = IsVisible("INVQty")
                                 ? x.INVQty
                                 : null,
+
+
+                DepartmentCode = IsVisible("DepartmentCode")
+                                ? x.DepartmentCode
+                                : null,
+
+
+                JobNo = IsVisible("JobNo")
+                                ? x.JobNo
+                                : null,
+
+                JobDate = IsVisible("JobDate")
+                                ? x.JobDate?.ToString("dd/MM/yyyy")
+                                : null,
+
 
                 DelayDays = IsVisible("TotalDays")
                                 ? x.TotalDays

@@ -41,6 +41,8 @@ namespace V.SMART.Shared.Mappings.ProductionMappingProfile.ProductionLogMap
 
                 .ForMember(dest => dest.MachineName, opt => opt.MapFrom(src => src.Machine != null ? src.Machine.MachineName : string.Empty))
 
+                .ForMember(dest => dest.MachineIdleTime, opt => opt.MapFrom(src=>src.MachineIdleTime))
+
                 .ForMember(dest => dest.CustomerName, opt => opt.MapFrom(src => src.Customer != null ? src.Customer.CustName : string.Empty))
 
                 .ForMember(dest => dest.ItemOutCode, opt => opt.MapFrom(src => src.ItemOut != null ? src.ItemOut.ItemCode : string.Empty))

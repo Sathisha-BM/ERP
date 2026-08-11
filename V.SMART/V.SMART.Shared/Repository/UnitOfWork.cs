@@ -477,6 +477,8 @@ namespace V.SMART.Shared.Repository
         public IQmsRepository QmsDocuments { get; private set; }
         public IQmsDocumentHeaderRepository QmsDocumentHeaders { get; private set; }
 
+        public ICustomScreenSettingRepository CustomScreenSettings { get; private set; }
+
         // Reports 
         #region Track Reports
 
@@ -794,6 +796,8 @@ namespace V.SMART.Shared.Repository
 
             QmsDocumentHeaders = new QmsDocumentHeaderRepository(_db, loggingService, currentUserService);
             QmsDocuments = new QmsRepository(_db, loggingService, currentUserService);
+
+            CustomScreenSettings = new CustomScreenSettingRepository(_db, loggingService, currentUserService);
 
         }
 

@@ -1186,11 +1186,11 @@ else
 
                         @if ((CanCreate || CanEdit) && PaymentId > 0)
                         {
-                            <div class="col-12 col-md-3">
-                                <button type="button" class="btn btn-info w-100 h-100" @onclick="GenerateAndOpenPdf">
-                                    <i class="bi bi-printer me-1"></i>Print
-                                </button>
-                            </div>
+                            <button type="button" class="action-btn btn-info btn-outline" @onclick="GenerateAndOpenPdf">
+                                    <i class="bi bi-printer me-2"></i>
+                                    Print
+                              </button>
+                            
                         }
                     </div>
 

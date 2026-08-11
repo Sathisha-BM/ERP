@@ -1107,12 +1107,16 @@ else
             screenCode = await QimsService.GetScreenCodeByScreenNameAsync(ScreenName);
             await LoadData();
 
-            isProcessing = false;
+           
         }
         catch (Exception ex) 
         {
 
             await LoggingService.LogDeveloperError(ex, "An error occurred while handling the Income OnInitializedAsync() Method");
+        }
+        finally
+        {
+            isProcessing = false;
         }
     }
 
@@ -1290,151 +1294,7 @@ else
 
     builder.CloseElement();
 };
- // RenderFragment DrawTree(QmsDocumentHeaderVM node, int level) => builder =>
- // {
-
- //     int seq = 0;
-
- //     bool isExpanded = ExpandedHeaders.Contains(node.HeaderId);
- //     int docCount = Documents.Count(d => d.HeaderId == node.HeaderId);
- //     int expiredCount = Documents.Count(d => d.HeaderId == node.HeaderId && IsDocumentExpired(d));
- //     bool isSelected = SelectedHeaderId == node.HeaderId;
-
- //     builder.OpenElement(seq++, "div");
- //     builder.AddAttribute(seq++, "class", "tree-indent");
- //     builder.AddAttribute(seq++, "style", $"margin-left:{level * 10}px;");
-
- //     ================ HEADER ==================
-
- //     builder.OpenElement(seq++, "div");
- //     builder.AddAttribute(seq++, "class", $"tree-item {(isSelected ? "active" : "")}");
- //     builder.AddAttribute(seq++, "onclick",
- //         EventCallback.Factory.Create(this, () => ToggleHeader(node.HeaderId)));
-
- //     Folder Icon
- //     builder.OpenElement(seq++, "i");
- //     builder.AddAttribute(seq++, "class",
- //         isExpanded
- //             ? "bi bi-folder-open folder-icon"
- //             : "bi bi-folder folder-icon");
- //     builder.CloseElement();
-
- //     builder.AddContent(seq++, " ");
- //     builder.AddContent(seq++, node.HeaderName);
-
- //     if (docCount > 0)
- //     {
- //         builder.OpenElement(seq++, "span");
- //         builder.AddAttribute(seq++, "class",
- //             expiredCount > 0
- //                 ? "badge-doc-count danger"
- //                 : "badge-doc-count");
-
- //         builder.AddContent(seq++,
- //             expiredCount > 0
- //                 ? $"{docCount} ({expiredCount} ⚠)"
- //                 : docCount.ToString());
-
- //         builder.CloseElement();
- //     }
-
- //     builder.CloseElement();
-
- //     ================ CHILDREN ==================
-
- //     if (isExpanded)
- //     {
- //         Documents
- //         foreach (var doc in Documents.Where(x => x.HeaderId == node.HeaderId))
- //         {
- //             bool isExpired = IsDocumentExpired(doc);
- //             bool isDocSelected = SelectedDocumentId == doc.DocumentId;
-
- //             builder.OpenElement(seq++, "div");
- //             builder.AddAttribute(seq++, "class",
- //                 isExpired ? "tree-item expired-doc" : "tree-item");
- //             builder.AddAttribute(seq++, "style",
- //                 $"margin-left:{(level + 1) * 10}px;");
-
- //             Document Icon
- //             builder.OpenElement(seq++, "i");
- //             builder.AddAttribute(seq++, "class",
- //                 isExpired
- //                     ? "bi bi-exclamation-triangle-fill expired-icon"
- //                     : "bi bi-file-earmark-text file-icon");
- //             builder.CloseElement();
-
- //             builder.AddContent(seq++, " ");
-
- //             Document Link
- //             builder.OpenElement(seq++, "a");
- //             builder.AddAttribute(seq++, "href", "javascript:void(0)");
- //             builder.AddAttribute(seq++, "class",
- //                 $"text-decoration-none {(isDocSelected ? "fw-bold" : "")}");
- //             builder.AddAttribute(seq++, "onclick",
- //                 EventCallback.Factory.Create(this,
- //                 () => SelectDocument(doc.DocumentId)));
-
- //             builder.AddContent(seq++,
- //                 $"{doc.DocumentName} ({doc.RevisionNo})");
-
- //             builder.CloseElement();
-
- //             Expired Badge
- //             if (isExpired)
- //             {
- //                 builder.OpenElement(seq++, "span");
- //                 builder.AddAttribute(seq++, "class", "expired-badge");
- //                 builder.AddContent(seq++, "Expired");
- //                 builder.CloseElement();
- //             }
-
- //             Download & Preview
- //             if (!string.IsNullOrEmpty(doc.FileName))
- //             {
- //                 builder.AddContent(seq++, " ");
-
- //                 Download
- //                 builder.OpenElement(seq++, "a");
- //                 builder.AddAttribute(seq++, "href",
- //                     $"data:application/octet-stream;base64,{Convert.ToBase64String(doc.FileContent ?? Array.Empty<byte>())}");
- //                 builder.AddAttribute(seq++, "download", doc.FileName);
- //                 builder.AddAttribute(seq++, "class",
- //                     "btn btn-sm btn-outline-primary py-0 px-1 ms-2");
-
- //                 builder.OpenElement(seq++, "i");
- //                 builder.AddAttribute(seq++, "class", "bi bi-download");
- //                 builder.CloseElement();
-
- //                 builder.CloseElement();
-
- //                 Preview
- //                 builder.OpenElement(seq++, "button");
- //                 builder.AddAttribute(seq++, "class",
- //                     "btn btn-sm btn-outline-success py-0 px-1 ms-1");
- //                 builder.AddAttribute(seq++, "onclick",
- //                     EventCallback.Factory.Create(this,
- //                     () => PreviewDocument(doc)));
-
- //                 builder.OpenElement(seq++, "i");
- //                 builder.AddAttribute(seq++, "class", "bi bi-eye");
- //                 builder.CloseElement();
-
- //                 builder.CloseElement();
- //             }
-
- //             builder.CloseElement();
- //         }
-
- //         Child Headers
- //         foreach (var child in Headers.Where(x => x.ParentHeaderId == node.HeaderId))
- //         {
- //             builder.AddContent(seq++, DrawTree(child, level + 1));
- //         }
- //     }
-
- //     builder.CloseElement();
- // };
+ 
 
 
     public void ToggleHeader(int headerId)

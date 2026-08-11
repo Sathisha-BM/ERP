@@ -1191,7 +1191,6 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
 
                     // 🔹 Get last number with locking from repository
                     var NextNumber = await _unitOfWork.LabourSCNs.GetLastSCNNoAsync(entity.Suffix);
-
                     entity.SCNNo = NextNumber;
 
                     entity.CreatedBy = currentUser;

@@ -16,6 +16,7 @@ using System.Data;
 using System.Drawing;
 using System.Drawing.Imaging;
 using System.Linq;
+using System.Net.Http;
 using System.Security.Claims;
 using System.Text;
 using System.Threading.Tasks;
@@ -46,11 +47,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.AdminServic
         private readonly IPathProvider _pathProvider;
         private readonly NavigationManager _navigationManager;
 
-        private readonly IHttpContextAccessor _httpContextAccessor;
+        private readonly IHttpContextAccessor? _httpContextAccessor;
 
         public UserService(IUnitOfWork unitOfWork, ILoggingService loggingService, CurrentUserService currentUserService, 
                             IMapper mapper,ICommonService commonService,IPasswordHasher<User> passwordHasher, IPathProvider pathProvider, 
-                            IJSRuntime JS, NavigationManager navigationManager, IHttpContextAccessor httpContextAccessor)
+                            IJSRuntime JS, NavigationManager navigationManager, IHttpContextAccessor? httpContextAccessor = null)
         {
             _unitOfWork = unitOfWork;
             _loggingService = loggingService;
@@ -60,7 +61,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.AdminServic
             _passwordHasher = passwordHasher;
             _pathProvider = pathProvider;
             _JS = JS;
-            _navigationManager = navigationManager; 
+            _navigationManager = navigationManager;
+
+            if (httpContextAccessor == null)
+                throw new ArgumentNullException(nameof(httpContextAccessor));
             _httpContextAccessor = httpContextAccessor;
             
         }
@@ -790,15 +794,25 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.AdminServic
             }
         }
 
+        //public string GetIpDebugInfo()
+        //{
+        //    var context = _httpContextAccessor.HttpContext;
+
+        //    if (context == null)
+        //        return "No HttpContext";
+
+        //    return $"{context.Connection.RemoteIpAddress}";
+                
+        //}
         public string GetIpDebugInfo()
         {
-            var context = _httpContextAccessor.HttpContext;
+            var context = _httpContextAccessor?.HttpContext;
 
             if (context == null)
                 return "No HttpContext";
 
-            return $"{context.Connection.RemoteIpAddress}";
-                
+            return context.Connection.RemoteIpAddress?.ToString()
+                   ?? "Unknown IP";
         }
     }
 }

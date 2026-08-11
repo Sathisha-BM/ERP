@@ -655,6 +655,22 @@ else
                                                 {
                                                     <th>IGST Rate</th>
                                                 }
+                                                @if (IsDetailView && IsColumnVisible("LabourPrice"))
+                                                {
+                                                    <th>Labour Price</th>
+                                                }
+                                                @if (IsDetailView && IsColumnVisible("AssemblyPrice"))
+                                                {
+                                                    <th>AssemblyPrice </th>
+                                                }
+                                                @if (IsDetailView && IsColumnVisible("LabourTimeMinutes"))
+                                                {
+                                                    <th>LabourTimeMinutes </th>
+                                                }
+                                                @if (IsDetailView && IsColumnVisible("LabourGrandTotal"))
+                                                {
+                                                    <th>LabourGrandTotal </th>
+                                                }
                                                 
                                             </tr>
 
@@ -841,6 +857,22 @@ else
                                                     {
                                                         <td>@item.LineIGSTRate</td>
                                                     }
+                                                    @if (IsDetailView && IsColumnVisible("LabourPrice"))
+                                                    {
+                                                        <td>@item.LabourPrice</td>
+                                                    }
+                                                    @if (IsDetailView && IsColumnVisible("AssemblyPrice"))
+                                                    {
+                                                        <td>@item.AssemblyPrice</td>
+                                                    }
+                                                    @if (IsDetailView && IsColumnVisible("LabourTimeMinutes"))
+                                                    {
+                                                        <td>@item.LabourTimeMinutes</td>
+                                                    }
+                                                    @if (IsDetailView && IsColumnVisible("LabourGrandTotal"))
+                                                    {
+                                                        <td>@item.LabourGrandTotal</td>
+                                                    }
                                                     
                                                 </tr>
                                             }
@@ -1011,6 +1043,22 @@ else
                                                         <td></td>
                                                     }
                                                     @if (IsDetailView && IsColumnVisible("LineIGSTRate"))
+                                                    {
+                                                        <td></td>
+                                                    }
+                                                    @if (IsDetailView && IsColumnVisible("LabourPrice"))
+                                                    {
+                                                        <td></td>
+                                                    }
+                                                    @if (IsDetailView && IsColumnVisible("AssemblyPrice"))
+                                                    {
+                                                        <td></td>
+                                                    }
+                                                    @if (IsDetailView && IsColumnVisible("LabourTimeMinutes"))
+                                                    {
+                                                        <td></td>
+                                                    }
+                                                    @if (IsDetailView && IsColumnVisible("LabourGrandTotal"))
                                                     {
                                                         <td></td>
                                                     }
@@ -1216,6 +1264,11 @@ else
             new() { Title = "LineCGSTRate", Field = "LineCGSTRate", IsVisible = true, IsDetailColumn = true },
             new() { Title = "LineSGSTRate", Field = "LineSGSTRate", IsVisible = true, IsDetailColumn = true },
             new() { Title = "LineIGSTRate", Field = "LineIGSTRate", IsVisible = true, IsDetailColumn = true },
+
+             new() { Title = "LabourPrice ", Field = "LabourPrice", IsVisible = true, IsDetailColumn = true },
+             new() { Title = "AssemblyPrice", Field = "AssemblyPrice", IsVisible = true, IsDetailColumn = true },
+             new() { Title = "LabourTimeMinutes", Field = "LabourTimeMinutes", IsVisible = true, IsDetailColumn = true },
+             new() { Title = "LabourGrandTotal", Field = "LabourGrandTotal", IsVisible = true, IsDetailColumn = true },
 
         };
 
@@ -1694,6 +1747,16 @@ else
                 if (IsDetailView && IsColumnVisible("LineIGSTRate"))
                     row.Add("Line IGST Rate", item.LineIGSTRate);
 
+                if (IsDetailView && IsColumnVisible("LabourPrice"))
+                    row.Add("LabourPrice", item.LabourPrice);
+
+                if (IsDetailView && IsColumnVisible("AssemblyPrice"))
+                    row.Add("AssemblyPrice", item.AssemblyPrice);
+
+                if (IsDetailView && IsColumnVisible("LabourTimeMinutes"))
+                    row.Add("LabourTimeMinutes", item.LabourTimeMinutes);
+                if (IsDetailView && IsColumnVisible("LabourGrandTotal"))
+                    row.Add("LabourGrandTotal", item.LabourGrandTotal);
 
 
                 exportData.Add(row);

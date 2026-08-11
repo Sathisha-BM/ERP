@@ -183,44 +183,7 @@ else
                                     Route Card Summary
                                 </h5>
 
-
-                                @* <div class="summary-controls"> *@
-                                @* <div class="d-flex align-items-center flex-wrap gap-3">
-                                    <ColumnMenu Columns="Columns"
-                                                ScreenName="@ScreenName"
-                                                UserId="@UserName"
-                                                MaxVisible="int.MaxValue"
-                                                OnChanged="HandleColumnChange" />
-
-                                    
-
-                                    <div class="d-flex align-items-center gap-2">
-                                        <button class="btn btn-success"
-                                                @onclick="HandleExportRCSummary">
-                                            <i class="bi bi-printer"></i>
-                                            Print Summary
-                                        </button>
-
-                                        <span>Show</span>
-
-                                        <select class="form-select form-select-sm"
-                                                style="width:70px;"
-                                                @bind="pageSize">
-
-                                            <option value="5">5</option>
-                                            <option value="10">10</option>
-                                            <option value="50">50</option>
-                                            <option value="100">100</option>
-                                            <option value="500">500</option>
-
-                                        </select>
-
-                                        <span>entries</span>
-
-                                    </div>
-
-                                </div> *@
-                                <div class="d-flex align-items-center gap-3 w-100">
+                                <div class="d-flex align-items-center flex-wrap gap-3 w-100">
 
                                     <ColumnMenu Columns="Columns"
                                                 ScreenName="@ScreenName"
@@ -229,7 +192,7 @@ else
                                                 OnChanged="HandleColumnChange" />
 
 
-                                    <div class="d-flex align-items-center gap-2 ms-auto">
+                                    <div class="d-flex align-items-center flex-wrap gap-2 ms-auto">
 
                                         <button class="btn btn-success"
                                                 @onclick="HandleExportRCSummary">

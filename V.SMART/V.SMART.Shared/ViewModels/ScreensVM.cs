@@ -12,7 +12,7 @@ namespace V.SMART.Shared.ViewModels
         public int ScreenCode { get; set; }
         public string ScreenName { get; set; }
         public bool IsPrintRequired { get; set; }
-
+        public string Navigation { get; set; }
         public bool IsLocked { get; set; } // 🔥 ADD THIS
     }
 }

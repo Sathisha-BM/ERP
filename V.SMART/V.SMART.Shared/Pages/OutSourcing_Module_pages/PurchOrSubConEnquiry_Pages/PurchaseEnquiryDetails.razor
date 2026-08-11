@@ -63,8 +63,20 @@ else
                         <div class="card-body small">
                             <table class="table table-sm table-borderless mb-0">
                                 <tbody>
-                                    <tr><td class="text-secondary" style="width: 40%;"><strong>Ref Vendors</strong></td><td>@(!string.IsNullOrEmpty(@refVendorsDisplay) ? refVendorsDisplay : "N/A")</td></tr>
-
+                                   @*  <tr><td class="text-secondary" style="width: 40%;"><strong>Ref Vendors</strong></td><td>@(!string.IsNullOrEmpty(@refVendorsDisplay) ? refVendorsDisplay : "N/A")</td></tr> *@
+                                @* <td class="text-secondary"><strong>Ref Vendors</strong></td> *@
+                                    <tr>
+                                        <td>
+                                            <select class="form-select form-select-sm fs-6" @bind="VendorCode" style=" width: 100%;min-width: 100px;">
+                                                @foreach (var vendor in RefVendors)
+                                                {
+                                                    <option value="@vendor.VendorCode">
+                                                        @vendor.VendorName
+                                                    </option>
+                                                }
+                                            </select>
+                                        </td>
+                                    </tr>
                                     @*   <tr><td class="text-secondary" style="width: 40%;"><strong>Address</strong></td><td>@(!string.IsNullOrEmpty(EnquiryPurchaseVMs?.VendorAddress) ? EnquiryPurchaseVMs.VendorAddress : "N/A")</td></tr>
                                 <tr><td class="text-secondary" style="width: 40%;"><strong>GST No.</strong></td><td>@(!string.IsNullOrEmpty(EnquiryPurchaseVMs?.VendorGSTNO) ? EnquiryPurchaseVMs.VendorGSTNO : "N/A")</td></tr> *@
 
@@ -204,6 +216,7 @@ else
     public List<EnquiryPurchaseVendorAssignVM>? RefVendors;
     public String? refVendorsDisplay;
     private EnquiryPurchaseVM EnquiryPurchaseVMs { get; set; } = new EnquiryPurchaseVM();
+    public int VendorCode { get; set; }
 
     protected override async Task OnInitializedAsync()
     {
@@ -240,6 +253,11 @@ else
                     EnquiryPurchaseVMs = existEnquirySales;
                 }
                 await LoadRefVendors();
+               
+                if (RefVendors != null && RefVendors.Any())
+                {
+                    VendorCode = RefVendors.First().VendorCode;
+                }
             }
         }
         catch (Exception ex)
@@ -257,7 +275,8 @@ else
             isProcessing = true;
             pdfBase64 = null;
 
-            var pdfBytes = await reportService.Generate_Report(EnquiryId, "Enquiry.frx", "EnquiryId", EnquiryPurchaseVMs.Cancel, ScreenName, "Sp_Print_PurchaseEnquiry");
+            //var pdfBytes = await reportService.Generate_Report(EnquiryId, "Enquiry.frx", "EnquiryId", EnquiryPurchaseVMs.Cancel, ScreenName, "Sp_Print_PurchaseEnquiry");
+            var pdfBytes = await reportService.Generate_Report(EnquiryId, VendorCode, "Enquiry.frx", "EnquiryId", "VendCode", EnquiryPurchaseVMs.Cancel, ScreenName, "Sp_Print_PurchaseEnquiry");
 
             if (pdfBytes == null || pdfBytes.Length == 0)
             {

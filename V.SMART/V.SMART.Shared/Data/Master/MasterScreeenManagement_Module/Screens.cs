@@ -15,7 +15,12 @@ namespace V.SMART.Shared.Data.Master.MasterScreeenManagement
         public string ScreenName { get; set; }
         public bool IsPrintRequired { get; set; }
 
+        [Required]
+        public string Navigation { get; set; }
+
         public ICollection<UserRight> UserRights { get; set; }
+
+       
 
     }
 }

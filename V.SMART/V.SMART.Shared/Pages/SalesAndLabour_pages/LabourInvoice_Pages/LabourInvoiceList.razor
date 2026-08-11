@@ -620,13 +620,17 @@ else
         }
         catch (Exception ex)
         {
-            await _js.ToastrError("Error initializing the quotation page.");
+            //await _js.ToastrError("Error Occured in Labour Invoice OnInitializedAsync");
+            await _logs.LogDeveloperError(ex, "Error Occured in Labour Invoice OnInitializedAsync");
         }
         finally
         {
             isProcessing = false;
         }
     }
+
+   
+
 
     private async Task LoadAllLabourInvoiceAsync()
     {

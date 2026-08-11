@@ -1258,6 +1258,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
             using var transaction = await _unitOfWork.BeginTransactionAsync();
             try
             {
+               
+
                 var po = await _unitOfWork.PurchPos
                     .GetQueryable()
                     .Include(e => e.PurchPoSubs)
@@ -1275,6 +1277,13 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                     else if (sub.RefMReqSubId.GetValueOrDefault() > 0)
                         await AdjustMreqBalanceAsync(sub.RefMReqSubId.Value, sub.Qty, 0, "PO Item Deletion");
                 }
+
+
+                var deletedData = GetDeletedPropertyValues(po);
+                changes.AppendLine("Deleted Purchase Order:");
+                changes.AppendLine(deletedData);
+
+              
 
                 var deleted = await _unitOfWork.PurchPos.DeleteAsync(poId);
                 if (!deleted) return false;
@@ -1299,6 +1308,20 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                 await _loggingService.LogDeveloperError(ex, $"Failed to delete PO: {poId}");
                 throw;
             }
+        }
+        private string GetDeletedPropertyValues<T>(T entity)
+        {
+            var sb = new StringBuilder();
+
+            foreach (var prop in typeof(T).GetProperties())
+            {
+                var value = prop.GetValue(entity);
+
+                sb.AppendLine(
+                    $"{prop.Name}: '{value?.ToString() ?? "null"}'");
+            }
+
+            return sb.ToString();
         }
 
         #endregion
@@ -1708,6 +1731,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                         screen: "Puarchase Po Upsert",
                         action: $"Deleted Purchase Po: {oldItem.Item}",
                         additionalInfo: $"po Id: {oldItem.PoId}");
+
+                   
                 }
                 return true;
             }

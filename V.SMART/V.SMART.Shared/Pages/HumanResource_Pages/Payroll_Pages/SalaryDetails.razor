@@ -305,9 +305,10 @@ else
         {
             isProcessing = true;
             pdfBase64 = null;
-            
+
             //var pdfBytes = await reportService.Generate_Report(RowId, "SalarySlip.frx", "RowId", SalaryVMs.SalaryCancel, "Salary", "Sp_Print_Salary");
-            var pdfBytes = await reportService.GenerateSalarySlipReport(RowId, "SalarySlip.frx", "RowId", SalaryVMs.SalaryCancel, "Salary", "Sp_Print_Salary");
+            var pdfBytes = await reportService.GenerateSalarySlipSingleReport(RowId, "SalarySlip.frx", "RowId", SalaryVMs.SalaryCancel, "Salary", "Sp_Print_Salary");
+           
             if (pdfBytes != null && pdfBytes.Length > 0)
             {
                 pdfBase64 = Convert.ToBase64String(pdfBytes);

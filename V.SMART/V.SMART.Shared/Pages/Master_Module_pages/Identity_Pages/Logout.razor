@@ -1,4 +1,10 @@
 ﻿@page "/logout"
+@using Microsoft.Extensions.Configuration
+@using V.SMART.Shared.Services.Database_Backup
+
+@inject IConfiguration Configuration
+
+@inject IDatabaseBackupService _backupService
 
 @inject CurrentUserService currentUserService
 @inject AuthenticationStateProvider AuthStateProvider
@@ -24,10 +30,35 @@
 
 @code {
 
+
+    //10082026----------------------------------------------------------
+    private bool IsDesktop => Configuration["AppEnvironment"] == "Desktop";
+    //-----------------------------------------------------------------------
+
     protected override async Task OnInitializedAsync()
     {
         try
         {
+            // =====================================================
+            // 1. DATABASE BACKUP
+            // =====================================================
+            if (IsDesktop)
+            {
+                try
+                {
+                    var backupResult = await _backupService.BackupAsync();
+
+                    if (!backupResult.Success)
+                    {
+                        await LoggingService.LogDeveloperError(new Exception(backupResult.Message), "Database backup failed during user logout.");
+                    }
+                }
+                catch (Exception backupEx)
+                {
+                    // Backup failure should NOT prevent logout
+                    await LoggingService.LogDeveloperError(backupEx, "Exception occurred during database backup on logout.");
+                }
+            }
 
             ((CustomAuthStateProvider)AuthStateProvider).MarkUserAsLoggedOut();
             await LoggingService.LogUserAction(UserName: await currentUserService.GetUsernameAsync(), Machine: currentUserService.MachineName, IP_Address: currentUserService.IpAddress, screen: "User Logout", action: $"Log Out",

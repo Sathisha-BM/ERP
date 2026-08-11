@@ -1853,6 +1853,90 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                 return false;
             }
         }
+
+        public async Task<string> GetPoNumberAsync(string suffix)
+        {
+            try
+            {
+                var lastQuote = await _unitOfWork.MfgPos
+                    .GetQueryable()
+                    .Where(q => q.Suffix == suffix)
+                    .OrderByDescending(q => q.PONo)
+                    .FirstOrDefaultAsync();
+
+                int nextNumber = 1;
+                if (lastQuote != null)
+                {
+                    var parts = lastQuote.PONo.Split('/');
+                    if (int.TryParse(parts[0], out int lastNumber))
+                        nextNumber = lastNumber + 1;
+                }
+
+                return $"{nextNumber}";
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error generating quotation number for suffix: {suffix}");
+                throw new InvalidOperationException("Failed to generate quotation number.");
+            }
+        }
+
+        public async Task<List<Dictionary<string, object>>> GetPendingQuotationDetailsAsync(DateTime? fromDate, DateTime? toDate)
+        {
+            try
+            {
+                var result = await (from q in _unitOfWork.MfgQuotes.GetQueryable()
+                                    join qs in _unitOfWork.MfgQuoteSubs.GetQueryable()
+                                        on q.QuoteId equals qs.QuoteId
+                                    where !q.QuotationTally && !q.IsCancel && !q.ShortClose && qs.BalQty > 0 && !qs.ItemCancel &&
+                                     (!fromDate.HasValue || q.QuoteDate.Date >= fromDate.Value.Date) &&
+                                     (!toDate.HasValue || q.QuoteDate.Date <= toDate.Value.Date)
+                                    select new
+                                    {
+                                        qs.QuoteSubId,
+                                        q.QuoteNo,
+                                        q.Suffix,
+                                        q.QuoteDate,
+                                        qs.ItemId,
+                                        qs.Item.ItemCode,
+                                        qs.Item.ItemName,
+                                        qs.Item.MeasureUnit,
+                                        qs.Item.HSNCode,
+                                        qs.Qty,
+                                        qs.BalQty,
+                                        qs.UnitPrice,
+                                        CostCenterId = qs.CostId == 0 ? (int?)null : qs.CostId,
+                                        qs.CostCenter.ProjectNo,
+                                        q.Customer,
+                                        q.CustId
+                                    }).ToListAsync();
+
+                return result.Select(r => new Dictionary<string, object>
+                {
+                    ["Selected"] = false,
+                    ["QuoteSubId"] = r.QuoteSubId,
+                    ["QuoteNo"] = $"{r.QuoteNo}{r.Suffix}",
+                    ["QuoteDate"] = r.QuoteDate,
+                    ["ItemId"] = r.ItemId,
+                    ["ItemCode"] = r.ItemCode ?? string.Empty,
+                    ["ItemName"] = r.ItemName ?? string.Empty,
+                    ["UOM"] = r.MeasureUnit ?? string.Empty,
+                    ["HSNCode"] = r.HSNCode ?? string.Empty,
+                    ["Qty"] = r.Qty,
+                    ["BalQty"] = r.BalQty,
+                    ["UnitPrice"] = r.UnitPrice,
+                    ["CostCenterId"] = r.CostCenterId ?? (int?)null,
+                    ["ProjectNo"] = r.ProjectNo ?? string.Empty,
+                    ["Customer"] = r.Customer.CustName ?? string.Empty,
+                    ["CustId"] = r.Customer.CustId,
+                }).ToList();
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error fetching Quotation details");
+                throw new InvalidOperationException("Failed to retrieve Quotation details. Please try again.");
+            }
+        }
     }
 
 }

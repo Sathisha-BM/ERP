@@ -1,7 +1,7 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<Report ScriptLanguage="CSharp" DoublePass="true" ReportInfo.Created="01/12/2026 17:47:30" ReportInfo.Modified="03/24/2026 18:41:59" ReportInfo.CreatorVersion="2026.1.3.0">
+<Report ScriptLanguage="CSharp" DoublePass="true" ReportInfo.Created="01/12/2026 17:47:30" ReportInfo.Modified="07/22/2026 17:55:20" ReportInfo.CreatorVersion="2026.2.3.0">
   <Dictionary>
-    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlqM7gJFg/iaLrqMhRfGy5lGrZVW13oJcVh8BYVSzrCl9GeH+UrZcyalamiu885EJxmWt2EM5tN/CJm8b7u33uDmNvAJAGE43o5/uK7q66FpnGYB1cDjuAQ9ZUtjp18zl4zXben7zTQPRYwT4ufk5iPeeoszNS2Wkvcp4qlqpFNjN2eAbZrA4FOgYqVjG8Quw6e2M+eAR0302MO5S/KjljZhg==">
+    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlqM7gJFg/iaLrqMhRfGy5lGrZVW13oJcVh8BYVSzrCl9GeH+UrZcyalamiu885EJxmWt2EM5tN/CJm8b7u33uDmNvAJAGE43o5/uK7q66FpnGYB1cDjuAQ9ZUtjp18zl4zXben7zTQPRYwT4ufk5iPeeoszNS2Wkvcp4qlqpFNjN2eAbZrA4FOgYqVjG8Quw6eW71TDNcnpPUPTFnezZ8zEA==">
       <ProcedureDataSource Name="Sp_Print_CompanyDetails" DataType="System.Int32" Enabled="true" TableName="Sp_Print_CompanyDetails" SelectCommand="Sp_Print_CompanyDetails">
         <Column Name="CompanyName" DataType="System.String"/>
         <Column Name="IndustryType" DataType="System.String"/>
@@ -103,6 +103,7 @@
     </MsSqlDataConnection>
     <Parameter Name="EnquiryId" DataType="System.String" AsString=""/>
     <Parameter Name="CopyName" DataType="System.String" AsString=""/>
+    <Parameter Name="VendCode" DataType="System.String" AsString=""/>
     <Total Name="TotalQty" Expression="[Sp_Print_PurchaseEnquiry.Qty]" Evaluator="Data1"/>
   </Dictionary>
   <ReportPage Name="Page1" Border.Lines="All" Watermark.Enabled="true" Watermark.Font="Arial, 60pt">
@@ -187,16 +188,16 @@
       <TextObject Name="Text130" Left="450.6" Top="2" Width="78.5" Height="37.9" Border.Lines="Right" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_PurchaseEnquiry.Qty]" Format="Number" Format.UseLocale="true" Format.DecimalDigits="2" HorzAlign="Right" WordWrap="false" Font="Calibri, 11pt" Trimming="EllipsisCharacter"/>
       <TextObject Name="Text131" Left="529.1" Top="2.45" Width="186.5" Height="37.9" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_PurchaseEnquiry.Remark]" Font="Arial, 10pt"/>
     </DataBand>
-    <ReportSummaryBand Name="ReportSummary1" Top="536.9" Width="718.2" Height="113.4" PrintOnBottom="true">
+    <ReportSummaryBand Name="ReportSummary1" Top="555.8" Width="718.2" Height="113.4" PrintOnBottom="true">
       <TextObject Name="Text123" Left="412.65" Top="5.45" Width="303.65" Height="32.45" Anchor="Top, Right" Text="[Sp_Print_CompanyDetails.CompanyName]" Font="Calibri, 12pt, style=Bold" TextFill.Color="Firebrick"/>
       <TextObject Name="Text124" Left="549.55" Top="92.05" Width="146.15" Height="18.9" Text="Authorised Signatory" Font="Calibri, 11.25pt, style=Bold"/>
       <LineObject Name="Line8" Width="718.2"/>
     </ReportSummaryBand>
-    <ColumnFooterBand Name="ColumnFooter1" Top="512.11" Width="718.2" Height="20.79" Border.Lines="Top, Bottom" Fill.Color="WhiteSmoke">
+    <ColumnFooterBand Name="ColumnFooter1" Top="512.11" Width="718.2" Height="39.69" Border.Lines="Top, Bottom" Fill.Color="WhiteSmoke">
       <TextObject Name="Text47" Left="383.1" Top="1.89" Width="56.7" Height="18.9" Text="Total:" Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 11pt, style=Bold"/>
       <TextObject Name="Text65" Left="448.24" Top="1.89" Width="81.27" Height="18.9" Text="[TotalQty]" Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 11pt, style=Bold"/>
     </ColumnFooterBand>
-    <PageFooterBand Name="PageFooter1" Top="654.3" Width="718.2" Height="18.9" Border.Lines="Top">
+    <PageFooterBand Name="PageFooter1" Top="673.2" Width="718.2" Height="18.9" Border.Lines="Top">
       <TextObject Name="Text3" Left="301.25" Width="115.29" Height="17.01" Text="[PageNofM]" HorzAlign="Center" VertAlign="Center" Font="Calibri, 11pt, style=Bold"/>
       <TextObject Name="Text122" Left="585.9" Width="94.5" Height="18.9" Text="[CopyName]" Font="Arial, 10pt"/>
     </PageFooterBand>

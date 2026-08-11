@@ -1,11 +1,15 @@
 ﻿@page "/"
 @using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices
+@using V.SMART.Shared.ViewModels.CustomScreenViewModel
 @inject NavigationManager Nav
 @inject ThemeStateService ThemeStateService
 @inject ILoggingService LoggingService
 @inject IJSRuntime JS
 @inject AuthenticationStateProvider AuthStateProvider
 @inject ICompanyService _companyService
+
+
+@inject ICustomScreenSettingService _CustomScreenService
 
 <PageTitle>V.SMART ERP — Bhargavi Soft-Tech</PageTitle>
 
@@ -526,28 +530,174 @@ else
                     <h3 class="erp-section-heading mb-4">Select a Module</h3>
 
                     <div class="row g-4">
-                    @foreach (var m in _modules)
-                        {
-                            var nav = m.Href;
-                            var title = m.Title;
-                            var desc = m.Desc;
-                            var icon = m.Icon;
-                            var ic = m.Ic;
 
-                            <div class="col-12 col-sm-6 col-xl-3">
-                                <div class="erp-module-card" @onclick='() => Nav.NavigateTo(nav)'>
-                                    <div class="erp-module-icon @ic">
-                                        <i class="@icon"></i>
-                                    </div>
-                                    <div class="erp-module-shine"></div>
-                                    <h5 class="erp-module-title">@title</h5>
-                                    <p class="erp-module-desc">@desc</p>
-                                    <div class="erp-module-arrow">
-                                        <i class="bi bi-arrow-right-short"></i>
+                        @if (NavigationMenus == null || !NavigationMenus.Any())
+                        {
+                            @foreach (var m in _modules)
+                            {
+                                var nav = m.Href;
+                                var title = m.Title;
+                                var desc = m.Desc;
+                                var icon = m.Icon;
+                                var ic = m.Ic;
+
+                                <div class="col-12 col-sm-6 col-xl-3">
+                                    <div class="erp-module-card" @onclick='() => Nav.NavigateTo(nav)'>
+                                        <div class="erp-module-icon @ic">
+                                            <i class="@icon"></i>
+                                        </div>
+                                        <div class="erp-module-shine"></div>
+                                        <h5 class="erp-module-title">@title</h5>
+                                        <p class="erp-module-desc">@desc</p>
+                                        <div class="erp-module-arrow">
+                                            <i class="bi bi-arrow-right-short"></i>
+                                        </div>
                                     </div>
                                 </div>
-                            </div>
+                            }
                         }
+                        else//Setting Dynamic Modules for ERP
+                        {
+                            @if (CurrentCards != null && CurrentCards.Any())
+                            {
+                                <style>
+                                    .erp-module-card {
+                                        background: rgba(255,255,255,.92);
+                                        backdrop-filter: blur(10px);
+                                        border: 1px solid rgba(255,255,255,.5);
+                                        border-radius: 18px;
+                                        padding: 1rem;
+                                        transition: .25s ease;
+                                        box-shadow: 0 8px 24px rgba(15,23,42,.06);
+                                    }
+
+                                        .erp-module-card:hover {
+                                            transform: translateY(-5px);
+                                            box-shadow: 0 18px 40px rgba(15,23,42,.12);
+                                        }
+
+                                        .erp-module-card:hover {
+                                            transform: translateY(-4px);
+                                            box-shadow: 0 12px 28px rgba(0,0,0,.12);
+                                        }
+
+                                    .erp-module-icon {
+                                        width: 52px;
+                                        height: 52px;
+                                        border-radius: 16px;
+                                        display: flex;
+                                        align-items: center;
+                                        justify-content: center;
+                                        font-size: 1.35rem;
+                                        color: #475569;
+                                        border: 1px solid rgba(0,0,0,.06);
+                                        box-shadow: 0 6px 16px rgba(0,0,0,.06);
+                                    }
+
+                                    .erp-module-title {
+                                        font-size: 1rem;
+                                        font-weight: 600;
+                                        margin-bottom: .35rem;
+                                    }
+
+                                    .erp-module-desc {
+                                        font-size: .85rem;
+                                        color: #6b7280;
+                                        margin-bottom: .75rem;
+                                    }
+
+                                    .erp-module-arrow {
+                                        position: absolute;
+                                        right: 18px;
+                                        bottom: 16px;
+                                        font-size: 1.4rem;
+                                        color: #94a3b8;
+                                    }
+
+                                    .erp-module-icon.primary {
+                                        background: linear-gradient(135deg,#EEF4FF,#DCEAFE);
+                                        color: #2563EB;
+                                    }
+
+                                    .erp-module-icon.success {
+                                        background: linear-gradient(135deg,#ECFDF5,#D1FAE5);
+                                        color: #059669;
+                                    }
+
+                                    .erp-module-icon.warning {
+                                        background: linear-gradient(135deg,#FFF7ED,#FDE68A);
+                                        color: #D97706;
+                                    }
+
+                                    .erp-module-icon.danger {
+                                        background: linear-gradient(135deg,#FEF2F2,#FECACA);
+                                        color: #DC2626;
+                                    }
+
+                                    .erp-module-icon.info {
+                                        background: linear-gradient(135deg,#ECFEFF,#CFFAFE);
+                                        color: #0891B2;
+                                    }
+
+                                    .erp-module-icon.secondary {
+                                        background: linear-gradient(135deg,#F3F4F6,#E5E7EB);
+                                        color: #6B7280;
+                                    }
+
+                                    .erp-module-icon.dark {
+                                        background: linear-gradient(135deg,#E5E7EB,#CBD5E1);
+                                        color: #334155;
+                                    }
+                                </style>
+
+                                @foreach (var module in CurrentCards.OrderBy(x => x.CustomId))
+                                {
+                                    <div class="col-6 col-md-4 col-lg-3 col-xl-2">
+
+                                        <div class="erp-module-card"
+                                             @onclick="@(() => CardClick(module))">
+
+                                            <div class="erp-module-icon @GetModuleColor(module.Color)">
+                                                <i class="@GetBootstrapIcon(module.Icon)"></i>
+                                            </div>
+
+                                            <div class="erp-module-shine"></div>
+
+                                            <h5 class="erp-module-title">
+                                                @module.Header
+                                            </h5>
+
+                                            <p class="erp-module-desc">
+                                                @if (module.ScreenId == 0)
+                                                {
+                                                    <span>@module.Children.Count Module(s)</span>
+                                                }
+                                                else
+                                                {
+                                                    <span>Open Screen</span>
+                                                }
+                                            </p>
+
+                                            <div class="erp-module-arrow">
+                                                <i class="bi bi-arrow-right-short"></i>
+                                            </div>
+
+                                        </div>
+
+                                    </div>
+                                }
+
+                            }
+                            else
+                            {
+                                <div class="text-center py-5">
+                                    <i class="bi bi-grid-3x3-gap display-4 text-muted"></i>
+                                    <h5 class="mt-3">No Business Modules Available</h5>
+                                </div>
+                            }
+
+                        }
+
                     </div>
                 </section>
             </Authorized>
@@ -656,6 +806,12 @@ else
 
         window.addEventListener('scroll', onScroll, { passive: true });
         onScroll();
+
+        document.addEventListener(
+               "click",
+               window.vsNavOutsideClickHandler
+           ); 
+
     };
 
     window.erpScrollTo = function (id) {
@@ -675,6 +831,9 @@ else
 
     private string? _companyLogoUrl;
 
+    private List<CustomScreenSettingVM> NavigationMenus = new();
+    private List<CustomScreenSettingVM> CurrentCards = new();
+
     protected override async Task OnInitializedAsync()
     {
         try
@@ -682,6 +841,10 @@ else
             isProcessing = true;
             isDark = ThemeStateService.IsDarkMode;
             ThemeStateService.OnChange += ThemeChanged;
+
+            NavigationMenus = await _CustomScreenService.GetNavigationMenuAsync();
+            CurrentCards = NavigationMenus;
+
             await Task.CompletedTask;
         }
         catch (Exception ex)
@@ -823,4 +986,71 @@ else
         ("/accounts-home",    "Cash Flow",       "Payments, receipts and bank transactions",             "bi bi-cash-stack",          "ic-green"),
         ("/reports-home",     "Reports",         "Business analytics, sales track and DC reports",       "bi bi-bar-chart-fill",      "ic-blue"),
     };
+
+
+
+    //dynamic module description based on header
+    private void OpenModule(int moduleId)
+    {
+        Nav.NavigateTo($"/module/{moduleId}");
+    }
+
+    private string GetBootstrapIcon(string? icon)
+    {
+        return (icon ?? "").ToLower() switch
+        {
+            "menubook" => "bi bi-book",
+            "dashboard" => "bi bi-speedometer2",
+            "warehouse" => "bi bi-box-seam",
+            "inventory" => "bi bi-boxes",
+            "shoppingcart" => "bi bi-cart3",
+            "requestquote" => "bi bi-currency-dollar",
+            "buildcircle" => "bi bi-gear-wide-connected",
+            "groups" => "bi bi-people",
+            "people" => "bi bi-people-fill",
+            "accountbalance" => "bi bi-bank",
+            "settings" => "bi bi-gear",
+            "assessment" => "bi bi-bar-chart",
+            "construction" => "bi bi-tools",
+            "businesscenter" => "bi bi-building",
+            "store" => "bi bi-shop",
+            "localshipping" => "bi bi-truck",
+            "star" => "bi bi-star-fill",
+            "work" => "bi bi-briefcase",
+
+            _ => "bi bi-folder2-open"
+        };
+    }
+    private string GetModuleColor(string? color)
+    {
+        return (color ?? "").ToLower() switch
+        {
+            "primary" => "primary",
+            "success" => "success",
+            "danger" => "danger",
+            "warning" => "warning",
+            "info" => "info",
+            "secondary" => "secondary",
+
+            _ => "primary"
+        };
+    }
+    private string GetModuleDescription(string module)
+    {
+        return $"{module} Module";
+    }
+
+    private void CardClick(CustomScreenSettingVM item)
+    {
+        if (item.ScreenId > 0)
+        {
+            Nav.NavigateTo(item.Navigation);
+            return;
+        }
+
+        if (item.Children.Any())
+        {
+            CurrentCards = item.Children;
+        }
+    }
 }

@@ -1,6 +1,8 @@
 ﻿@page "/salaryList"
 @using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IHumanResourceService.IPayrollService
 @using V.SMART.Shared.Data.HumanResource.Salary
+@using V.SMART.Shared.Services.ReportViewer
+@using V.SMART.Shared.ViewModels.HumanResourceViewModel.SalaryViewModel
 
 @inherits BaseUserRightsComponent
 
@@ -10,7 +12,7 @@
 @inject IJSRuntime _JS
 @inject IColumnPreferenceService PreferenceService
 @inject NavigationManager _navigation
-
+@inject ReportService reportService
 @inject IMfgPoService mfgPoService
 
 <MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="800px" OnClose="CloseModal">
@@ -485,6 +487,32 @@ else
                                 <i class="bi bi-skip-forward-fill"></i>
                             </button>
 
+                            <!-- Month -->
+                            <InputSelect @bind-Value="SalaryVMs.SalMonth" class="form-select" style="width:170px;">
+                                <option value="">-- Select Month --</option>
+
+                                @for (int i = 1; i <= 12; i++)
+                                {
+                                    <option value="@i">
+                                        @System.Globalization.CultureInfo.CurrentCulture.DateTimeFormat.GetMonthName(i)
+                                    </option>
+                                }
+                            </InputSelect>
+
+                            <!-- Year -->
+                            <InputSelect @bind-Value="SalaryVMs.SalYear" class="form-select" style="width:120px;">
+                                <option value="">-- Year --</option>
+
+                                @for (int year = DateTime.Now.Year; year >= DateTime.Now.Year - 5; year--)
+                                {
+                                    <option value="@year">@year</option>
+                                }
+                            </InputSelect>
+
+                            <button class="btn btn-outline-success" @onclick="GenerateAndOpenPdf">
+                                <i class="bi bi-printer"></i> Print
+                            </button>
+
                         </div>
                     </div>
                 }
@@ -511,9 +539,9 @@ else
     private int DeleteRowId = 0;
     private string searchText = string.Empty;
     private string selectedStatus = "";
-
+    string? pdfBase64;
     private List<Salary> SalaryEmp = new();
-
+    private SalaryVM SalaryVMs { get; set; } = new SalaryVM();
     // === Paging & Search ===
     private int totalItems;
     private int currentPage = 1;
@@ -673,6 +701,38 @@ else
 
     #endregion
 
+    private async Task GenerateAndOpenPdf()
+    {
+        try
+        {
+            isProcessing = true;
+            pdfBase64 = null;
+
+            if (!SalaryVMs.SalMonth.HasValue || !SalaryVMs.SalYear.HasValue)
+            {
+                await _JS.ToastrWarning("Please select Salary Month and Salary Year.");
+                return;
+            }
+            //var pdfBytes = await reportService.Generate_Report(RowId, "SalarySlip.frx", "RowId", SalaryVMs.SalaryCancel, "Salary", "Sp_Print_Salary");
+            //var pdfBytes = await reportService.GenerateSalarySlipReport(RowId, "SalarySlip.frx", "RowId", SalaryVMs.SalaryCancel, "Salary", "Sp_Print_Salary");
+            var pdfBytes = await reportService.GenerateSalarySlipMultipleReport(id: 0, salMonth: SalaryVMs.SalMonth.Value, salYear: SalaryVMs.SalYear.Value, fileName: "SalarySlipMultiple.frx", cancel: false,
+                                                          screenName: "Salary", procedureName: "Sp_Print_Salary_Multiple");
+            if (pdfBytes != null && pdfBytes.Length > 0)
+            {
+                pdfBase64 = Convert.ToBase64String(pdfBytes);
+                await _JS.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error in GenerateAndOpenPdf Salary");
+            await _JS.ToastrError("An unexpected error occurred while generating the PDF in Salary.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
 
     #region PAGINATION
 

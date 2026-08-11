@@ -407,6 +407,21 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.AccountsService
                             Balance = e.AdvanceAmountBal
                         }),
 
+                    "SERVICE BILL(IN)" => _unitOfWork.ServiceBills.GetQueryable()
+                    .Where(sb => sb.Balance > 0 && sb.IncomingServics == true)
+                    .Join(
+                        _unitOfWork.Vendors.GetQueryable(),
+                        sb => sb.CustVendorId,
+                        v => v.VendorCode,
+                        (sb, v) => new InvoiceCommonVM
+                        {
+                            VendorCode = v.VendorCode,
+                            VendorName = v.VendorName,
+                            OpenBal = v.OpenBal,
+                            OpenBalPndg = v.OpenBalPndg,
+                            Balance = sb.Balance
+                        }),
+
                     _ => null
                 };
 
@@ -739,6 +754,20 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.AccountsService
                             });
                         break;
 
+                    case "SERVICE BILL(IN)":
+                        query = _unitOfWork.ServiceBills.GetQueryable()
+                            .Where(e => e.Balance > 0 && e.CustVendorId == vendorCode && e.IncomingServics == true)
+                            .OrderByDescending(e => e.ServiceId) // Replace with your PK
+                            .Select(e => new BillsVM
+                            {
+                                Id = e.ServiceId,                // Replace with your PK
+                                PartyCode = e.CustVendorId,
+                                BillNo = e.InvNo,                   // Replace with your bill number field
+                                BillDate = e.InvDate,               // Replace with your date field
+                                Balance = e.Balance
+                            });
+                        break;
+
                     default:
                         return new List<BillsVM>();
                 }
@@ -963,59 +992,79 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.AccountsService
                     // PURCHASE INVOICE
                     // -------------------------------
                     case "PURCHASE":
+                    {
+
+                        var invoices = await _unitOfWork.PurchaseInvoices
+                            .GetQueryable()
+                            .Where(x => allRefIds.Contains(x.InvId))
+                            .ToListAsync();
+
+                        foreach (var inv in invoices)
                         {
+                            oldMap.TryGetValue(inv.InvId, out var oldAdj);
+                            newMap.TryGetValue(inv.InvId, out var newAdj);
 
-                            var invoices = await _unitOfWork.PurchaseInvoices
-                                .GetQueryable()
-                                .Where(x => allRefIds.Contains(x.InvId))
-                                .ToListAsync();
+                            decimal delta = newAdj - oldAdj;
 
-                            foreach (var inv in invoices)
-                            {
-                                oldMap.TryGetValue(inv.InvId, out var oldAdj);
-                                newMap.TryGetValue(inv.InvId, out var newAdj);
+                            inv.Balance -= delta;
 
-                                decimal delta = newAdj - oldAdj;
+                            if (inv.Balance < 0)
+                                inv.Balance = 0;
 
-                                inv.Balance -= delta;
+                            inv.InvTally = inv.Balance == 0;
 
-                                if (inv.Balance < 0)
-                                    inv.Balance = 0;
-
-                                inv.InvTally = inv.Balance == 0;
-
-                                await _unitOfWork.PurchaseInvoices.UpdateAsync(inv);
-                            }
-                            break;
+                            await _unitOfWork.PurchaseInvoices.UpdateAsync(inv);
                         }
+                        break;
+                    }
                     // -------------------------------
                     // SUBCONTRACT INVOICE
                     // -------------------------------
                     case "SUBCONTRACT":
+                    {
+
+                        var invoices = await _unitOfWork.SubConInvs
+                            .GetQueryable()
+                            .Where(x => allRefIds.Contains(x.InvId))
+                            .ToListAsync();
+
+                        foreach (var inv in invoices)
                         {
+                            oldMap.TryGetValue(inv.InvId, out var oldAdj);
+                            newMap.TryGetValue(inv.InvId, out var newAdj);
 
-                            var invoices = await _unitOfWork.SubConInvs
-                                .GetQueryable()
-                                .Where(x => allRefIds.Contains(x.InvId))
-                                .ToListAsync();
+                            decimal delta = newAdj - oldAdj;
 
-                            foreach (var inv in invoices)
-                            {
-                                oldMap.TryGetValue(inv.InvId, out var oldAdj);
-                                newMap.TryGetValue(inv.InvId, out var newAdj);
+                            inv.Balance -= delta;
 
-                                decimal delta = newAdj - oldAdj;
+                            if (inv.Balance < 0)
+                                inv.Balance = 0;
 
-                                inv.Balance -= delta;
-
-                                if (inv.Balance < 0)
-                                    inv.Balance = 0;
-
-                                inv.InvTally = inv.Balance == 0;
-                                await _unitOfWork.SubConInvs.UpdateAsync(inv);
-                            }
-                            break;
+                            inv.InvTally = inv.Balance == 0;
+                            await _unitOfWork.SubConInvs.UpdateAsync(inv);
                         }
+                        break;
+                    }
+                    //Sathish
+                    case "SERVICE BILL(IN)":
+                    {
+                        var bills = await _unitOfWork.ServiceBills
+                            .GetQueryable()
+                            .Where(x => allRefIds.Contains(x.ServiceId))
+                            .ToListAsync();
+                        foreach (var bill in bills)
+                        {
+                            oldMap.TryGetValue(bill.ServiceId, out var oldAdj);
+                            newMap.TryGetValue(bill.ServiceId, out var newAdj);
+                            decimal delta = newAdj - oldAdj;
+                            bill.Balance -= delta;
+                            if (bill.Balance < 0)
+                                bill.Balance = 0;
+                            bill.ServiceTally = bill.Balance == 0;
+                            await _unitOfWork.ServiceBills.UpdateAsync(bill);
+                        }
+                        break;
+                    }
 
                     default:
                         return; // unknown expense type → do nothing safely

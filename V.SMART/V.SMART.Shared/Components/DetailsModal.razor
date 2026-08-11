@@ -111,6 +111,9 @@
 
     [Parameter] public EventCallback<List<Dictionary<string, object>>> OnSelectedItems { get; set; }
 
+    [Parameter] public SelectionValidationType SelectionValidation { get; set; }
+
+
     [Parameter] public RenderFragment? HeaderContent { get; set; }
 
     private List<DictionaryRow> WrappedData { get; set; } = new();
@@ -178,6 +181,9 @@
     // ------------------ Select All logic (Filtered Rows Only) ------------------
     private bool IsAllSelected => FilteredData.Any() && FilteredData.All(r => r.Selected);
 
+    private int? SelectedCustId { get; set; }
+    private int? SelectedVendorId { get; set; }
+
     private void ToggleSelectAll(ChangeEventArgs e)
     {
         bool value = (bool)e.Value;
@@ -227,6 +233,57 @@
             return "background-color:#ff7b7b; font-weight:bold;";
 
         return "";
+    }
+
+    public enum SelectionValidationType
+    {
+        None,
+        Customer,
+        Vendor
+    }
+
+    private int? GetCustId(DictionaryRow row)
+    {
+        if (row.Data.TryGetValue("CustId", out var value) &&
+            value != null)
+        {
+            return Convert.ToInt32(value);
+        }
+
+        return null;
+    }
+    private int? GetVendorCode(DictionaryRow row)
+    {
+        if (row.Data.TryGetValue("VendorCode", out var value) &&
+            value != null)
+        {
+            return Convert.ToInt32(value);
+        }
+
+        return null;
+    }
+
+    private bool IsSelectionDisabled(DictionaryRow row)
+    {
+        if (SelectionValidation == SelectionValidationType.Customer)
+        {
+            int? rowCustId = GetCustId(row);
+
+            return SelectedCustId.HasValue &&
+                   rowCustId != SelectedCustId &&
+                   !row.Selected;
+        }
+
+        if (SelectionValidation == SelectionValidationType.Vendor)
+        {
+            int? rowVendorCode = GetVendorCode(row);
+
+            return SelectedVendorId.HasValue &&
+                   rowVendorCode != SelectedVendorId &&
+                   !row.Selected;
+        }
+
+        return false;
     }
 
     private async Task ExportToExcel()

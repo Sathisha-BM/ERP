@@ -1581,6 +1581,75 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                 throw;
             }
         }
-       
+
+        public async Task<List<Dictionary<string, object>>> GetPendingEnquiryDetailsAsync(DateTime? fromDate, DateTime? toDate)
+        {
+            try
+            {
+                var result = await (from e in _unitOfWork.EnquirySaless.GetQueryable()
+                                    join es in _unitOfWork.EnquirySalesSubs.GetQueryable()
+                                        on e.EnquiryId equals es.EnquiryId
+                                    join et in _unitOfWork.Estimates.GetQueryable()
+                                    on es.EnquirySubId equals et.RefEnqSubId into estimates
+                                    from et in estimates.DefaultIfEmpty()
+                                    where !e.EnquiryTally && !e.Cancel && !e.ShortClose && es.BalQty > 0 && !es.ItemCancel &&
+                                     (!fromDate.HasValue || e.EnquiryDate.Date >= fromDate.Value.Date) &&
+                                     (!toDate.HasValue || e.EnquiryDate.Date <= toDate.Value.Date)
+                                    select new
+                                    {
+                                        es.EnquirySubId,
+                                        e.EnquiryNo,
+                                        e.Suffix,
+                                        e.EnquiryDate,
+                                        es.ItemId,
+                                        es.Item.ItemCode,
+                                        es.Item.ItemName,
+                                        es.Item.HSNCode,
+                                        es.Item.MeasureUnit,
+                                        es.Qty,
+                                        es.BalQty,
+                                        es.UnitPrice,
+                                        CostCenterId = es.CostCenterId == 0 ? (int?)null : es.CostCenterId,
+                                        es.CostCenter.ProjectNo,
+                                        e.Customer,
+                                        e.CustId,
+                                        EstiamateNo = et != null ? et.EstiamateNo : null,
+                                        EstimateDate = et != null ? (DateTime?)et.EstimateDate : null,
+                                        Grand = et != null ? et.Grand : (decimal?)null,
+                                        EstiamateId = et != null ? et.EstiamateId : 0
+
+                                    }).ToListAsync();
+
+                return result.Select(r => new Dictionary<string, object>
+                {
+                    ["Selected"] = false,
+                    ["RefEnqSubId"] = r.EnquirySubId,
+                    ["EnquiryNo"] = $"{r.EnquiryNo}{r.Suffix}",
+                    ["EnquiryDate"] = r.EnquiryDate,
+                    ["ItemId"] = r.ItemId,
+                    ["ItemCode"] = r.ItemCode ?? string.Empty,
+                    ["ItemName"] = r.ItemName ?? string.Empty,
+                    ["UOM"] = r.MeasureUnit ?? string.Empty,
+                    ["HSNCode"] = r.HSNCode ?? string.Empty,
+                    ["Qty"] = r.Qty,
+                    ["BalQty"] = r.BalQty,
+                    ["Rate"] = r.UnitPrice,
+                    ["CostCenterId"] = r.CostCenterId ?? (int?)null,
+                    ["ProjectNo"] = r.ProjectNo ?? string.Empty,
+                    ["Customer"] = r.Customer.CustName ?? string.Empty,
+                    ["CustId"] = r.Customer.CustId,
+                    ["EstimateNo"] = r.EstiamateNo == null ? string.Empty : $"{r.EstiamateNo}{r.Suffix}",
+                    ["EstimateDate"] = r.EstimateDate,
+                    ["EstimateValue"] = r.Grand,
+                    ["EstiamateId"] = r.EstiamateId
+                }).ToList();
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error fetching enquiry details");
+                throw new InvalidOperationException("Failed to retrieve enquiry details. Please try again.");
+            }
+        }
+
     }
 }

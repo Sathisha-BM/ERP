@@ -1,4 +1,5 @@
 ﻿@page "/mfgQuoteList"
+@using static V.SMART.Shared.Components.DetailsModal
 
 @inherits BaseUserRightsComponent
 
@@ -9,6 +10,8 @@
 @inject NavigationManager _navigation
 @inject ExcelExportService ExcelExportService
 @inject IMfgQuotationService mfgQuotationService
+@inject NavigationStateService NavigationState
+@inject ICalculationService _calculationService
 
 <MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="800px" OnClose="CloseModal">
     @if (ActiveModal == "InstantSearch")
@@ -29,6 +32,17 @@
          Reason="@cancelReason"
          OnReasonChanged="(value) => cancelReason = value">
 </BsModal>
+
+<DetailsModal Title="Enquiry Details"
+              Columns="@EnquiryColumns"
+              ColumnFields="@EnquiryFields"
+              HiddenColumns="@EnquiryHiddenColumns"
+              Data="@EnquiryData"
+              IsVisible="@IsEnquiryModalVisible"
+              IsVisibleChanged="@((val) => IsEnquiryModalVisible = val)"
+              SelectionValidation="SelectionValidationType.Customer"
+              OnSelectedItems="OnEnquirySelectedAsync">
+</DetailsModal>
 
 <style>
     .table-responsive {
@@ -148,7 +162,7 @@ else
                                                 break;
 
                                             case "QuoteNo":
-                                               
+
                                                 <TemplateColumn Title="Quote No" Sortable="true" Context="c">
                                                     @if (c.RevisionQuoteNo > 0)
                                                     {
@@ -591,52 +605,122 @@ else
                         </QuickGrid>
                     </div>
 
+                    // <div class="pagination-fixed bg-white shadow-sm py-2 border-top">
+
+                    //     <div class="container-fluid">
+
+                    //         <div class="d-flex align-items-center justify-content-center gap-2 flex-wrap">
+
+                    //             <button class="btn btn-outline-primary btn-sm"
+                    //                     @onclick="FirstPage"
+                    //                     disabled="@(currentPage == 1)">
+                    //                 <i class="bi bi-skip-backward-fill"></i>
+                    //             </button>
+
+                    //             <button class="btn btn-outline-primary btn-sm"
+                    //                     @onclick="PreviousPage"
+                    //                     disabled="@(currentPage == 1)">
+                    //                 <i class="bi bi-arrow-left-circle"></i>
+                    //             </button>
+
+                    //             <span class="fw-semibold small px-1">
+                    //                 Page @currentPage of @totalPages
+                    //             </span>
+
+                    //             <button class="btn btn-outline-primary btn-sm"
+                    //                     @onclick="NextPage"
+                    //                     disabled="@(currentPage >= totalPages)">
+                    //                 <i class="bi bi-arrow-right-circle"></i>
+                    //             </button>
+
+                    //             <button class="btn btn-outline-primary btn-sm"
+                    //                     @onclick="LastPage"
+                    //                     disabled="@(currentPage >= totalPages)">
+                    //                 <i class="bi bi-skip-forward-fill"></i>
+                    //             </button>
+
+                    //             <button class="btn btn-success btn-sm d-flex align-items-center ms-5"
+                    //                     @onclick="HandleExport">
+
+                    //                 <i class="bi bi-download me-1"></i>
+                    //                 Export Quote's
+
+                    //             </button>
+
+                    //         </div>
+
+                    //     </div>
+
+                    // </div>
+
                     <div class="pagination-fixed bg-white shadow-sm py-2 border-top">
+                        <div class="d-flex align-items-center gap-2 justify-content-center flex-wrap">
 
-                        <div class="container-fluid">
+                            <button class="btn btn-outline-primary"
+                                    title="First Page"
+                                    @onclick="FirstPage"
+                                    disabled="@(currentPage == 1)">
+                                <i class="bi bi-skip-backward-fill"></i>
+                            </button>
 
-                            <div class="d-flex align-items-center justify-content-center gap-2 flex-wrap">
+                            <button class="btn btn-outline-primary"
+                                    title="Previous Page"
+                                    @onclick="PreviousPage"
+                                    disabled="@(currentPage == 1)">
+                                <i class="bi bi-arrow-left-circle"></i>
+                            </button>
 
-                                <button class="btn btn-outline-primary btn-sm"
-                                        @onclick="FirstPage"
-                                        disabled="@(currentPage == 1)">
-                                    <i class="bi bi-skip-backward-fill"></i>
-                                </button>
+                            <span class="px-3 fw-semibold">
+                                Page @currentPage of @totalPages
+                            </span>
 
-                                <button class="btn btn-outline-primary btn-sm"
-                                        @onclick="PreviousPage"
-                                        disabled="@(currentPage == 1)">
-                                    <i class="bi bi-arrow-left-circle"></i>
-                                </button>
+                            <button class="btn btn-outline-primary"
+                                    title="Next Page"
+                                    @onclick="NextPage"
+                                    disabled="@(currentPage >= totalPages)">
+                                <i class="bi bi-arrow-right-circle"></i>
+                            </button>
 
-                                <span class="fw-semibold small px-1">
-                                    Page @currentPage of @totalPages
-                                </span>
+                            <button class="btn btn-outline-primary"
+                                    title="Last Page"
+                                    @onclick="LastPage"
+                                    disabled="@(currentPage >= totalPages)">
+                                <i class="bi bi-skip-forward-fill"></i>
+                            </button>
 
-                                <button class="btn btn-outline-primary btn-sm"
-                                        @onclick="NextPage"
-                                        disabled="@(currentPage >= totalPages)">
-                                    <i class="bi bi-arrow-right-circle"></i>
-                                </button>
+                            <button class="btn btn-success btn-sm d-flex align-items-center ms-5"
+                                    @onclick="HandleExport">
+                                             <i class="bi bi-download me-1"></i>
+                                              Export Quote's
+                            </button>
 
-                                <button class="btn btn-outline-primary btn-sm"
-                                        @onclick="LastPage"
-                                        disabled="@(currentPage >= totalPages)">
-                                    <i class="bi bi-skip-forward-fill"></i>
-                                </button>
+                            <!-- From Date -->
+                            <div class="d-flex align-items-center gap-1">
+                                <label class="fw-semibold mb-0">From:</label>
 
-                                <button class="btn btn-success btn-sm d-flex align-items-center ms-5"
-                                        @onclick="HandleExport">
-
-                                    <i class="bi bi-download me-1"></i>
-                                    Export Quote's
-
-                                </button>
-
+                                <input type="date" @bind="EnquiryFromDate"
+                                       @bind:after="OnDateChanged"
+                                       class="form-control form-control-sm" />
                             </div>
 
-                        </div>
+                            <!-- To Date -->
+                            <div class="d-flex align-items-center gap-1">
+                                <label class="fw-semibold mb-0">To:</label>
 
+                                <input type="date" @bind="EnquiryToDate"
+                                       @bind:after="OnDateChanged"
+                                       class="form-control form-control-sm" />
+                            </div>
+
+                            <!-- Pending Details -->
+                            <button type="button"
+                                    class="btn btn-outline-warning btn-sm shadow-sm"
+                                    @onclick="OpenEnquiryPendingDetails">
+                                <i class="bi bi-hourglass-split me-1"></i>
+                                Enquiry Pending Details
+                            </button>
+
+                        </div>
                     </div>
 
                 }
@@ -690,6 +774,21 @@ else
     private bool showCancelReasonBox = false;
     public string? cancelReason { get; set; }
 
+    #region Enquiry Pending Modal
+    private List<string> EnquiryColumns = new() { "Ref EnqSub Id", "Enquiry No", "Enquiry Date", "Item Id", "Item Code", "Item Name", "UOM", "Qty", "Bal Qty.", "Cost-Center Id", "Project No", "Customer", "CustId", "EstimateNo", "EstimateDate", "EstimateValue", "EstiamateId" };
+    private List<string> EnquiryFields = new() { "RefEnqSubId", "EnquiryNo", "EnquiryDate", "ItemId", "ItemCode", "ItemName", "UOM", "Qty", "BalQty", "CostCenterId", "ProjectNo", "Customer", "CustId", "EstimateNo", "EstimateDate", "EstimateValue", "EstiamateId" };
+    private List<string> EnquiryHiddenColumns = new() { "Ref EnqSub Id", "Item Id", "Cost-Center Id", "CustId","EstiamateId" };
+    private bool IsEnquiryModalVisible = false;
+    private List<Dictionary<string, object>>? EnquiryData;
+    private MfgQuoteVM MfgQuoteVM { get; set; } = new();
+    private DateTime EnquiryFromDate { get; set; } = DateTime.Today.Month >= 4
+            ? new DateTime(DateTime.Today.Year, 4, 1)
+            : new DateTime(DateTime.Today.Year - 1, 4, 1);
+
+    private DateTime EnquiryToDate { get; set; } = DateTime.Today;
+    #endregion
+
+    
     // Instant Search filter parameter
     [Parameter, SupplyParameterFromQuery] public string? Filter { get; set; }
     private Dictionary<string, object>? SearchFilters { get; set; } = new();
@@ -742,6 +841,168 @@ else
     #endregion
 
     #region === Data Loading ===
+
+    private async Task OnEnquirySelectedAsync(List<Dictionary<string, object>> selectedItems)
+    {
+        if (MfgQuoteVM.MfgQuoteSubVM == null)
+            MfgQuoteVM.MfgQuoteSubVM = new List<MfgQuoteSubVM>();
+
+
+
+        try
+        {
+            var itemIds = selectedItems
+                .Where(i => i.ContainsKey("ItemId") && i["ItemId"] != null)
+                .Select(i => Convert.ToInt32(i["ItemId"]))
+                .ToList();
+
+            MfgQuoteVM.CustId = selectedItems
+                      .Where(i => i.ContainsKey("CustId") && i["CustId"] != null)
+                      .Select(i => Convert.ToInt32(i["CustId"]))
+                      .FirstOrDefault(id => id > 0);
+
+            var priceDict = await mfgQuotationService.GetBulkLastUnitPricesAsync(itemIds, MfgQuoteVM.CustId);
+
+            foreach (var item in selectedItems)
+            {
+                int itemId = item.ContainsKey("ItemId") && item["ItemId"] != null
+                    ? Convert.ToInt32(item["ItemId"])
+                    : 0;
+
+                int? RefEnqSubId = item.ContainsKey("RefEnqSubId") && item["RefEnqSubId"] != null
+                    ? Convert.ToInt32(item["RefEnqSubId"])
+                    : (int?)null;
+
+                int? RefEnstimateId = item.ContainsKey("EstiamateId") && item["EstiamateId"] != null
+                 ? Convert.ToInt32(item["EstiamateId"])
+                 : (int?)null;
+
+                if (MfgQuoteVM.MfgQuoteSubVM.Any(x => x.ItemId == itemId && x.RefEnqSubId == RefEnqSubId))
+                    continue;
+
+                var subVm = new MfgQuoteSubVM
+                {
+                    RefEnqSubId = RefEnqSubId,
+                    RefEnqNo = item.ContainsKey("EnquiryNo") ? item["EnquiryNo"]?.ToString() : "",
+                    RefEnqDate = item.ContainsKey("EnquiryDate") && item["EnquiryDate"] != null
+                        ? Convert.ToDateTime(item["EnquiryDate"])
+                        : null,
+                    ItemId = itemId,
+                    ItemCode = item.ContainsKey("ItemCode") ? item["ItemCode"]?.ToString() : "",
+                    ItemName = item.ContainsKey("ItemName") ? item["ItemName"]?.ToString() : "",
+                    MeasureUnit = item.ContainsKey("UOM") ? item["UOM"]?.ToString() : "",
+                    HsnCode = item.ContainsKey("HSNCode") ? item["HSNCode"]?.ToString() : "",
+
+                    Qty = item.ContainsKey("BalQty") && item["BalQty"] != null
+                            ? Convert.ToDecimal(item["BalQty"])
+                            : (decimal?)0,
+
+                    BalQty = item.ContainsKey("BalQty") && item["BalQty"] != null
+                            ? Convert.ToDecimal(item["BalQty"])
+                            : (decimal?)0,
+
+                    UnitPrice = priceDict.TryGetValue(itemId, out var price) ? price : 0,
+                    CostId = item.ContainsKey("CostCenterId") && item["CostCenterId"] != null
+                            ? (Convert.ToInt32(item["CostCenterId"]) == 0 ? (int?)null : Convert.ToInt32(item["CostCenterId"]))
+                            : (int?)null,
+                    ProjectNo = item.ContainsKey("ProjectNo") ? item["ProjectNo"]?.ToString() : "",
+
+                    EstimateNo = item.ContainsKey("EstimateNo") ? item["EstimateNo"]?.ToString() : "",
+                    EstimateValue = item.ContainsKey("EstimateValue") && item["EstimateValue"] != null
+                            ? Convert.ToDecimal(item["EstimateValue"])
+                            : (decimal?)0,
+
+                    EstiamateId = RefEnstimateId <= 0 ? null : RefEnstimateId,
+                    IsEditable = true
+                };
+
+                MfgQuoteVM.MfgQuoteSubVM.Add(subVm);
+                await _calculationService.UpdateTotalsAsync(MfgQuoteVM);
+            }
+
+            await ResetSlno();
+
+            StateHasChanged();
+            MfgQuoteVM.Prefix = await mfgQuotationService.GetPrefixFromDb();
+            MfgQuoteVM.Suffix = FinancialYearHelper.GetFinancialYearSuffix(DateTime.Now);
+            MfgQuoteVM.QuoteNo = await mfgQuotationService.GetQuotationNumberAsync(MfgQuoteVM.Suffix);
+
+            NavigationState.Set("MfgQuote", MfgQuoteVM);
+            _navigation.NavigateTo(
+                $"/MfgQuote/create/{MfgQuoteVM.CustId}");
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "OnEnquirySelectedAsync failed.");
+            await _JS.ToastrError("Error processing selected enquiry items.");
+        }
+    }
+
+    private async Task ResetSlno()
+    {
+        try
+        {
+            int counter = 1;
+            foreach (var sub in MfgQuoteVM.MfgQuoteSubVM)
+            {
+                sub.SlNo = counter++;
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "ResetSlno failed.");
+            await _JS.ToastrError("Failed to reset row serial numbers.");
+        }
+    }
+
+    private async Task OpenEnquiryPendingDetails()
+    {
+        try
+        {
+            isProcessing = true;
+            var fromDate = EnquiryFromDate;
+            var toDate = EnquiryToDate;
+            // Get pending enquiry details
+            EnquiryData = await mfgQuotationService.GetPendingEnquiryDetailsAsync(fromDate, toDate);
+            IsEnquiryModalVisible = true;
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(
+                ex,
+                "Error loading Enquiry Pending Details");
+
+            await _JS.ToastrError(
+                "Failed to load enquiry pending details.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task OnDateChanged()
+    {
+        try
+        {
+            if (EnquiryFromDate > EnquiryToDate)
+                return;
+
+            await LoadAllQuotations();
+
+
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(
+                ex,
+                "Error loading Mfg Quotation Pending Details");
+
+            await _JS.ToastrError(
+                "Failed to load Mfg Quotation Pending details.");
+        }
+    }
 
     private async Task LoadAllQuotations()
     {
@@ -1176,7 +1437,8 @@ else
             {
                 await ConfirmDelete_Click(isConfirmed);
 
-            }else if (confirmation == "Export")
+            }
+            else if (confirmation == "Export")
             {
                 await ExportToExcel(isConfirmed);
             }

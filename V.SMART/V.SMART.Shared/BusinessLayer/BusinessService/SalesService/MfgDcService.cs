@@ -1429,6 +1429,64 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
             }
         }
 
+        public async Task<List<Dictionary<string, object>>> GetPendingPoDetailsAsync(DateTime? fromDate, DateTime? toDate)
+        {
+            try
+            {
+                var result = await (from e in _unitOfWork.MfgPos.GetQueryable()
+                                    join es in _unitOfWork.MfgPoSubs.GetQueryable()
+                                        on e.PoId equals es.PoId
+                                    where !e.PoTally && !e.PoCancl && !e.ShortClose && es.BalQty > 0 && !es.ItemCancel &&
+                                     (!fromDate.HasValue || e.PODate.Value.Date >= fromDate.Value.Date) &&
+                                     (!toDate.HasValue || e.PODate.Value.Date <= toDate.Value.Date)
+                                    select new
+                                    {
+                                        es.PoSubId,
+                                        e.PONo,
+                                        e.Suffix,
+                                        e.PODate,
+                                        es.ItemId,
+                                        es.Item.ItemCode,
+                                        es.Item.ItemName,
+                                        es.Item.HSNCode,
+                                        es.Item.MeasureUnit,
+                                        es.Qty,
+                                        es.BalQty,
+                                        es.UnitPrice,
+                                        CostCenterId = es.CostId == 0 ? (int?)null : es.CostId,
+                                        es.CostCenter.ProjectNo,
+                                        e.Customer,
+                                        e.CustId
+
+                                    }).ToListAsync();
+
+                return result.Select(r => new Dictionary<string, object>
+                {
+                    ["Selected"] = false,
+                    ["RefPoSubId"] = r.PoSubId,
+                    ["PoNo"] = $"{r.PONo}{r.Suffix}",
+                    ["PoDate"] = r.PODate,
+                    ["ItemId"] = r.ItemId,
+                    ["ItemCode"] = r.ItemCode ?? string.Empty,
+                    ["ItemName"] = r.ItemName ?? string.Empty,
+                    ["UOM"] = r.MeasureUnit ?? string.Empty,
+                    ["HSNCode"] = r.HSNCode ?? string.Empty,
+                    ["Qty"] = r.Qty,
+                    ["BalQty"] = r.BalQty,
+                    ["Rate"] = r.UnitPrice,
+                    ["CostCenterId"] = r.CostCenterId ?? (int?)null,
+                    ["ProjectNo"] = r.ProjectNo ?? string.Empty,
+                    ["Customer"] = r.Customer.CustName ?? string.Empty,
+                    ["CustId"] = r.Customer.CustId,
+                }).ToList();
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error fetching enquiry details");
+                throw new InvalidOperationException("Failed to retrieve enquiry details. Please try again.");
+            }
+        }
+
         public async Task<Dictionary<int, decimal>> GetBulkLastUnitPricesAsync(List<int> itemIds, int custId)
         {
             var result = new Dictionary<int, decimal>();
@@ -2079,7 +2137,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                     .OrderBy(dc => dc.DcId)
                     .Select(dc => new EWayDocument
                     {
-                        DcId = dc.DcId,
+                        Id = dc.DcId,
                         DocNo = dc.DcNo + dc.Suffix,
                         Suffix = dc.Suffix,
                         DocDate = dc.DcDate,

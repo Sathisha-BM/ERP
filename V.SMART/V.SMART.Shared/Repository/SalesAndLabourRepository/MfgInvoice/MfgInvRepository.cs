@@ -32,12 +32,12 @@ namespace V.SMART.Shared.Repository.SalesAndLabourRepository.MfgInvoice
             // Safely fetch the latest QuoteNo with locking to prevent concurrency issues
             var lastNumberStr = await _db.MfgInv
                 .FromSqlRaw(@"
-            SELECT TOP 1 * 
-            FROM MfgInv WITH (UPDLOCK, ROWLOCK)
-            WHERE Suffix = {0}
-            ORDER BY TRY_CAST(InvNo AS INT) DESC", suffix)
-                .Select(q => q.InvNo)
-                .FirstOrDefaultAsync();
+                SELECT TOP 1 * 
+                FROM MfgInv WITH (UPDLOCK, ROWLOCK)
+                WHERE Suffix = {0}
+                ORDER BY TRY_CAST(InvNo AS INT) DESC", suffix)
+                    .Select(q => q.InvNo)
+                    .FirstOrDefaultAsync();
 
             int nextNumber = 1;
 

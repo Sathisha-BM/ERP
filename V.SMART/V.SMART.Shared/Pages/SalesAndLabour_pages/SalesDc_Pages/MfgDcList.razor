@@ -1,5 +1,6 @@
 ﻿@page "/mfgDcList"
 @using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.SalesDCVM
+@using static V.SMART.Shared.Components.DetailsModal
 
 
 @inherits BaseUserRightsComponent
@@ -10,7 +11,8 @@
 @inject IColumnPreferenceService _preferenceService
 @inject NavigationManager _navigation
 @inject IMfgDcService _mfgDcService
-
+@inject NavigationStateService NavigationState
+@inject ICostingService _CostingService
 
 <BsModal OnModalConfirmation="ConfirmDelete_Click"
          Title="@ModalTitle"
@@ -20,6 +22,17 @@
          Reason="@cancelReason"
          OnReasonChanged="(value) => cancelReason = value">
 </BsModal>
+
+<DetailsModal Title="PO Details"
+              Columns="@PoColumns"
+              ColumnFields="@PoFields"
+              HiddenColumns="@PoHiddenColumns"
+              Data="@PoData"
+              IsVisible="@IsPoModalVisible"
+              IsVisibleChanged="@((val) => IsPoModalVisible = val)"
+              SelectionValidation="SelectionValidationType.Customer"
+              OnSelectedItems="@OnPoSelectedAsync">
+</DetailsModal>
 
 <MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="800px" OnClose="CloseModal">
     @if (ActiveModal == "InstantSearch")
@@ -439,7 +452,7 @@ else
                         </QuickGrid>
 
                     </div>
-
+@* 
                     <div class="pagination-fixed bg-white shadow-sm py-2 border-top">
 
                         <div class="container-fluid">
@@ -473,19 +486,87 @@ else
                                         disabled="@(currentPage >= totalPages)">
                                     <i class="bi bi-skip-forward-fill"></i>
                                 </button>
-                                 @* 
-                                <button class="btn btn-success btn-sm d-flex align-items-center"
+                                 
+                                 <button class="btn btn-success btn-sm d-flex align-items-center"
                                         @onclick="HandleExport">
 
                                     <i class="bi bi-download me-1"></i>
                                     Export Dc's
 
-                                </button> *@
+                                </button> 
 
                             </div>
 
                         </div>
 
+                    </div> *@
+
+                    <div class="pagination-fixed bg-white shadow-sm py-2 border-top">
+                        <div class="d-flex align-items-center gap-2 justify-content-center flex-wrap">
+
+                            <button class="btn btn-outline-primary"
+                                    title="First Page"
+                                    @onclick="FirstPage"
+                                    disabled="@(currentPage == 1)">
+                                <i class="bi bi-skip-backward-fill"></i>
+                            </button>
+
+                            <button class="btn btn-outline-primary"
+                                    title="Previous Page"
+                                    @onclick="PreviousPage"
+                                    disabled="@(currentPage == 1)">
+                                <i class="bi bi-arrow-left-circle"></i>
+                            </button>
+
+                            <span class="px-3 fw-semibold">
+                                Page @currentPage of @totalPages
+                            </span>
+
+                            <button class="btn btn-outline-primary"
+                                    title="Next Page"
+                                    @onclick="NextPage"
+                                    disabled="@(currentPage >= totalPages)">
+                                <i class="bi bi-arrow-right-circle"></i>
+                            </button>
+
+                            <button class="btn btn-outline-primary"
+                                    title="Last Page"
+                                    @onclick="LastPage"
+                                    disabled="@(currentPage >= totalPages)">
+                                <i class="bi bi-skip-forward-fill"></i>
+                            </button>
+
+                            @*  <button class="btn btn-success d-flex align-items-center  text-end" @onclick="HandleExport">
+                               <i class="bi bi-download me-2"></i> Export Po's
+                             </button> *@
+
+                            <!-- From Date -->
+                            <div class="d-flex align-items-center gap-1">
+                                <label class="fw-semibold mb-0">From:</label>
+
+                                <input type="date" @bind="PoFromDate"
+                                       @bind:after="OnDateChanged"
+                                       class="form-control form-control-sm" />
+                            </div>
+
+                            <!-- To Date -->
+                            <div class="d-flex align-items-center gap-1">
+                                <label class="fw-semibold mb-0">To:</label>
+
+                                <input type="date" @bind="PoToDate"
+                                       @bind:after="OnDateChanged"
+                                       class="form-control form-control-sm" />
+                            </div>
+
+                            <!-- Pending Details -->
+                            <button type="button"
+                                    class="btn btn-outline-warning btn-sm shadow-sm"
+                                    @onclick="OpenPoPendingDetails">
+                                <i class="bi bi-hourglass-split me-1"></i>
+                                PO Pending Details
+                            </button>
+
+                        </div>
                     </div>
 
                 }
@@ -509,6 +590,7 @@ else
     private PaginationState pagination = new() { ItemsPerPage = 10 };
     public List<GridColumn> Columns { get; set; } = new();
     private IEnumerable<MfgDcVM> MfgDcVMs = new List<MfgDcVM>();
+    private MfgDcVM MfgDcVM { get; set; } = new();
     private string selectedStatus = string.Empty;
     private int DecimalPlaces { get; set; } = 2;
 
@@ -535,6 +617,27 @@ else
     private int pageSize { get; set; } = 10;
 
     private int totalPages => (int)Math.Ceiling((double)totalItems / pageSize);
+
+    #region Po Modal
+    private bool IsPoModalVisible = false;
+    private bool IsLabourCost { get; set; } = false;
+    private List<Dictionary<string, object>>? PoData;
+    // 🔹 Visible Column Titles
+    private List<string> PoColumns = new() {"PoSubId", "IsOpenPo","Po No", "Suffix", "Po Date","LineId","ItemId","Item Code", "Item Name", "UOM", "HSN Code","Qty",
+      "Bal Qty", "Unit Price","Stock Qty", "Po Due Date","CostCenterId","Project No", "Remark", "Customer", "CustId" };
+
+    // 🔹 Field Names (backend binding)
+    private List<string> PoFields = new() {"PoSubId", "IsOpenPo","PoNo", "Suffix", "PoDate","LineId","ItemId","ItemCode", "ItemName", "UOM", "HSNCode",
+      "Qty", "BalQty", "UnitPrice","StockQty", "PoDuedate","CostCenterId","ProjectNo", "Remark", "Customer", "CustId"  };
+
+    // 🔹 Hidden Columns (IDs and internal refs)
+    private List<string> PoHiddenColumns = new() { "PoSubId", "ItemId", "CostCenterId", "CustId" };
+    private DateTime PoFromDate { get; set; } = DateTime.Today.Month >= 4
+            ? new DateTime(DateTime.Today.Year, 4, 1)
+            : new DateTime(DateTime.Today.Year - 1, 4, 1);
+
+    private DateTime PoToDate { get; set; } = DateTime.Today;
+    #endregion
 
     [Parameter,SupplyParameterFromQuery] public string? Filter { get; set; }
     private Dictionary<string, object>? SearchFilters { get; set; } = new();
@@ -835,6 +938,192 @@ else
         finally
         {
             DeleteDcId = 0;
+        }
+    }
+
+    private async Task OnPoSelectedAsync(List<Dictionary<string, object>> selectedItems)
+    {
+        if (MfgDcVM.MfgDcSubVMs == null)
+            MfgDcVM.MfgDcSubVMs = new List<MfgDcSubVM>();
+
+        try
+        {
+            var itemIds = selectedItems
+                .Where(i => i.ContainsKey("ItemId") && i["ItemId"] != null)
+                .Select(i => Convert.ToInt32(i["ItemId"]))
+                .ToList();
+
+            MfgDcVM.CustId = selectedItems
+                                  .Where(i => i.ContainsKey("CustId") && i["CustId"] != null)
+                                  .Select(i => Convert.ToInt32(i["CustId"]))
+                                  .FirstOrDefault(id => id > 0);
+
+            var priceDict = await _mfgDcService.GetBulkLastUnitPricesAsync(itemIds, MfgDcVM.CustId ?? 0);
+            //var priceDict = await MfgPoService.GetBulkLastUnitPricesAsync(itemIds, custId);
+
+            var LabourCost = await _CostingService.GetBulkLabourCostsAsync(itemIds);
+
+            foreach (var item in selectedItems)
+            {
+                int itemId = item.ContainsKey("ItemId") && item["ItemId"] != null
+                    ? Convert.ToInt32(item["ItemId"])
+                    : 0;
+
+                int? poSubId = item.ContainsKey("PoSubId") && item["PoSubId"] != null
+                    ? Convert.ToInt32(item["PoSubId"])
+                    : (int?)null;
+
+                if (MfgDcVM.MfgDcSubVMs.Any(x => x.ItemId == itemId && x.RefPoSubId == poSubId))
+                    continue;
+
+                var subVm = new MfgDcSubVM
+                {
+                    RefPoSubId = poSubId,
+                    RefPoNo = item.TryGetValue("PoNo", out var poNo) ? poNo?.ToString() : string.Empty,
+
+                    RefPoDate = item.TryGetValue("PoDate", out var poDate) && DateTime.TryParse(poDate?.ToString(), out var parsedPoDate)
+                        ? parsedPoDate
+                        : (DateTime?)null,
+
+                    LineId = item.TryGetValue("LineId", out var lineId) ? lineId?.ToString() : string.Empty,
+                    ItemId = itemId,
+                    ItemCode = item.TryGetValue("ItemCode", out var itemCode) ? itemCode?.ToString() : string.Empty,
+                    ItemName = item.TryGetValue("ItemName", out var itemName) ? itemName?.ToString() : string.Empty,
+                    MeasureUnit = item.TryGetValue("UOM", out var uom) ? uom?.ToString() : string.Empty,
+                    HSNCode = item.TryGetValue("HSNCode", out var hsn) ? hsn?.ToString() : string.Empty,
+
+                    Qty = item.TryGetValue("Qty", out var qtyVal) && decimal.TryParse(qtyVal?.ToString(), out var parsedQty)
+                        ? parsedQty
+                        : 0m,
+
+                    BalQty = item.TryGetValue("BalQty", out var balQtyVal) && decimal.TryParse(balQtyVal?.ToString(), out var parsedBalQty)
+                        ? parsedBalQty
+                        : 0m,
+
+                    PoBalQty = item.TryGetValue("BalQty", out var poBalQtyVal) && decimal.TryParse(poBalQtyVal?.ToString(), out var parsedPoBalQty)
+                        ? parsedPoBalQty
+                        : 0m,
+
+                    UnitPrice = item.TryGetValue("UnitPrice", out var unitPrice) && decimal.TryParse(unitPrice?.ToString(), out var parsedPrice)
+                        ? parsedPrice
+                        : 0m,
+                    LabourCost = LabourCost.TryGetValue(itemId, out var LabourCosts) ? LabourCosts : 0,
+
+                    StockQty = item.TryGetValue("StockQty", out var StockQty) && decimal.TryParse(StockQty?.ToString(), out var parsedStockQty)
+                        ? parsedStockQty
+                        : 0m,
+
+                    PoDueDate = item.TryGetValue("PoDuedate", out var dueDate) && DateTime.TryParse(dueDate?.ToString(), out var parsedDueDate)
+                        ? parsedDueDate
+                        : (DateTime?)null,
+
+                    CostId = item.TryGetValue("CostCenterId", out var costId) && int.TryParse(costId?.ToString(), out var parsedCostId) && parsedCostId != 0
+                        ? parsedCostId
+                        : (int?)null,
+
+                    ProjectNo = item.TryGetValue("ProjectNo", out var projectNo) ? projectNo?.ToString() : string.Empty,
+
+                    RcSubIds = item.ContainsKey("RcSubId") ? item["RcSubId"]?.ToString() : "",
+
+                    TypeOfPo = "General PO",
+
+                    IsEditable = true
+                };
+
+
+                MfgDcVM.MfgDcSubVMs.Add(subVm);
+            }
+
+            int slNo = 1;
+            foreach (var row in MfgDcVM.MfgDcSubVMs)
+            {
+                row.SlNo = slNo++;
+            }
+            if (IsLabourCost)
+            {
+                foreach (var row in MfgDcVM.MfgDcSubVMs)
+                {
+
+                    if (row.UnitPrice < row.LabourCost)
+                    {
+                        _js.ToastrWarning(
+                            $"Unit Price ({row.UnitPrice:0.00}) Is less than Labour Cost ({row.LabourCost:0.00})."
+                        );
+                    }
+                    else if (row.UnitPrice > row.LabourCost)
+                    {
+                        _js.ToastrWarning(
+                        $"Unit Price ({row.UnitPrice:0.00}) Is  Greater than than Labour Cost ({row.LabourCost:0.00})."
+                    );
+
+                    }
+
+                }
+            }
+
+            StateHasChanged();
+            MfgDcVM.Prefix = await _mfgDcService.GetPrefixFromDb();
+            MfgDcVM.Suffix = FinancialYearHelper.GetFinancialYearSuffix(DateTime.Now);
+            MfgDcVM.DcNo = await _mfgDcService.GetDcOutgoingNoAsync(MfgDcVM.Suffix);
+
+            NavigationState.Set("MfgDc", MfgDcVM);
+            _navigation.NavigateTo(
+                $"/MfgDc/create/{MfgDcVM.CustId}");
+
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(ex, "OnPoSelectedAsync failed.");
+            await _js.ToastrError("Error processing selected PoSelected items.");
+        }
+    }
+
+    private async Task OpenPoPendingDetails()
+    {
+        try
+        {
+            isProcessing = true;
+            var fromDate = PoFromDate;
+            var toDate = PoToDate;
+            // Get pending enquiry details
+            PoData = await _mfgDcService.GetPendingPoDetailsAsync(fromDate, toDate);
+            IsPoModalVisible = true;
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(
+                ex,
+                "Error loading Po Pending Details");
+
+            await _js.ToastrError(
+                "Failed to load po pending details.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task OnDateChanged()
+    {
+        try
+        {
+            if (PoFromDate > PoToDate)
+                return;
+
+            await LoadAllDcDetailsAsync();
+
+
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(
+                ex,
+                "Error loading Mfg Po Pending Details");
+
+            await _js.ToastrError(
+                "Failed to load Mfg Po Pending details.");
         }
     }
 

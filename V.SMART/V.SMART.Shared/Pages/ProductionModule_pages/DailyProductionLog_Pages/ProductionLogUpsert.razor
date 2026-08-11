@@ -566,7 +566,7 @@ else
 
                                         <div class="col-sm-3">
                                             <label class="form-label small fw-semibold">M/C Idle Time (Min)</label>
-                                            <input class="form-control form-control-sm bg-light" value="@ProductionLogVMs.MachineIdleTime" disabled />
+                                            <input class="form-control form-control-sm bg-light" value="@ProductionLogVMs.MachineIdleTime"  readonly />
                                         </div>
 
                                         <div class="col-12"><hr class="my-2" /></div>
@@ -1679,7 +1679,7 @@ else
             // ============================
             double cycleMinutes = ProductionLogVMs.CycleTime?.TotalMinutes ?? 0;
             double settingMinutes = ProductionLogVMs.SettingTime?.TotalMinutes ?? 0;
-            decimal qty = ProductionLogVMs.RCQty;
+            decimal qty = ProductionLogVMs.InputQty;
 
             double requiredMinutes = (double)qty * cycleMinutes + settingMinutes;
 

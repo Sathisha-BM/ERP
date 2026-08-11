@@ -91,6 +91,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
         Task<bool> IsPoTransactionsMatchedRowRemoveAsync(int? PoSubId, MfgPoVM mfgPoVMs);
 
         Task<bool> IsDocumentUploaded(int poid);
+        Task<string> GetPoNumberAsync(string suffix);
+        Task<List<Dictionary<string, object>>> GetPendingQuotationDetailsAsync(DateTime? fromDate, DateTime? toDate);
 
     }
 }

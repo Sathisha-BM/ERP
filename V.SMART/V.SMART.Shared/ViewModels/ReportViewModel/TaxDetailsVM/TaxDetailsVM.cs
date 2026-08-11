@@ -73,5 +73,12 @@ namespace V.SMART.Shared.ViewModels.ReportViewModel.TaxDetailsReportViewModel
         public decimal? LineDiscountPercent { get; set; }
         public decimal? LineDiscountAmount { get; set; }
 
+        //==================Lobour Item Deatils=========================
+        public decimal? LabourPrice { get; set; }
+        public decimal? AssemblyPrice { get; set; }
+        public decimal? LabourTimeMinutes { get; set; }
+
+        public decimal? LabourGrandTotal => InvType=="Sales"? (LabourPrice ?? 0) * (Qty ?? 0) : (AssemblyPrice ?? 0) * (Qty ?? 0);
+
     }
 }

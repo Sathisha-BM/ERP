@@ -12,6 +12,8 @@
 @using System.Reflection;
 
 
+
+
 @inherits BaseUserRightsComponent
 @inject ILoggingService LoggingService
 @inject CurrentUserService CurrentUserService
@@ -33,8 +35,8 @@
          ButtonBootstrapStyle="@(confirmation != "Export" ? "btn-danger" : btnColor)"
          ButtonText="@(confirmation != "Export" ? "Delete" : btnText)"
          Title="@(confirmation != "Export"
-                           ? "Are you sure you want to delete this JobOrderTrack?"
-                           : ModalTitle)">
+                                    ? "Are you sure you want to delete this JobOrderTrack?"
+                                    : ModalTitle)">
 </BsModal>
 
 <style>
@@ -52,6 +54,25 @@
         .table-responsive thead.sticky-top th {
             z-index: 100;
         }
+
+    .card {
+        border-radius: 10px;
+        transition: all .3s ease;
+    }
+
+        .card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 .5rem 1rem rgba(0,0,0,.15) !important;
+        }
+
+        .card h5 {
+            font-size: 20px;
+            margin-bottom: 12px;
+        }
+
+        .card h1 {
+            font-size: 44px;
+        }
 </style>
 @if (isProcessing)
 {
@@ -61,16 +82,16 @@ else if (!CanView)
 {
     <RedirectToLogin />
     return;
-} 
+}
 else
 {
 
     <div class="container-fluid px-2 px-md-5 mt-4 ">
         <div class="card shadow-sm border-1">
 
-            <PageHeader TitleText="JobOrderTrack List"
+            <PageHeader TitleText="BOM List"
                         TitleIcon="bi bi-receipt-cutoff"
-                        Breadcrumbs="@JobOrderTrack" />
+                        Breadcrumbs="@BomAnalysis" />
 
 
             <div class="card">
@@ -82,10 +103,10 @@ else
 
                         <div class="d-flex align-items-end gap-3 flex-wrap">
 
-                           
+
 
                             <!-- From Date -->
-                            <div class="col-12 col-md-2" >
+                            <div class="col-12 col-md-2">
                                 <label class="form-label">From Date</label>
                                 <input type="date" class="form-control"
                                        style="font-size:12px; height:30px; padding:2px 6px;"
@@ -97,9 +118,13 @@ else
                                 <label class="form-label">To Date</label>
                                 <input type="date" class="form-control"
                                        style="font-size:12px; height:30px; padding:2px 6px;"
-                                       @bind="Todate"/>
+                                       @bind="Todate" />
+                                @*  @bind-value:event="oninput" /> *@
                             </div>
+
+
                             <div class="col-12 col-md-2">
+                                
                                 <select class="form-select" @bind="BOMType" @bind:after="OnBOMTypeChanged">
                                     <option value="Manufacturing">Manufacturing</option>
                                     <option value="Labour">Labour</option>
@@ -112,10 +137,10 @@ else
                             <!-- View Button -->
 
 
-                          
+
                             <button class="btn btn-outline-info shadow-sm "
-                            @onclick="onView">
-                             View
+                                    @onclick="onView">
+                                View
                             </button>
 
 
@@ -130,21 +155,20 @@ else
                                     Detailed View
                                 </label>
                             </div>
-                          
+
 
                         </div>
 
                     </div>
 
-               
-             
+
+
                     <div class="row g-3 align-items-end">
                         @if (AnalysisData.Any())
                         {
-                          <div class="col-12 mt-3 mb-2">
-                               <div class="card shadow-sm border-1" style="background: linear-gradient(135deg, #f9f9f9, #ffffff); border: 1px solid #e0e6ed;">
+                            <div class="col-12 mt-3 mb-2">
+                                <div class="card shadow-sm border-1" style="background: linear-gradient(135deg, #f9f9f9, #ffffff); border: 1px solid #e0e6ed;">
                                     <div class="card-header bg-primary-subtle text-dark">
-
                                         <div class="row g-3 align-items-center mb-3">
 
                                             <div class="col-12 col-lg-3">
@@ -217,11 +241,6 @@ else
                                                                             @item.SlNo
                                                                         </td>
                                                                         break;
-                                                                    case "CustName":
-                                                                        <td class="text-center" style="width:auto; font-size:12px;">
-                                                                            @item.CustName
-                                                                        </td>
-                                                                        break;
 
                                                                     case "PoNo":
                                                                         <td class="text-center" style="width:auto; font-size:12px;">
@@ -232,7 +251,12 @@ else
                                                                     case "PoDate":
                                                                         <td class="text-center" style="width:auto; font-size:12px;">@item.PODate?.ToString("dd/MM/yyyy")</td>
                                                                         break;
-
+                                                                    case "Duedate":
+                                                                        <td class="text-center" style="width:auto; font-size:12px;">@item.Duedate?.ToString("dd/MM/yyyy")</td>
+                                                                        break;
+                                                                    case "LineId":
+                                                                        <td class="text-center" style="width:auto; font-size:12px;">@item.LineId</td>
+                                                                        break;
                                                                     case "JobNo":
                                                                         <td class="text-center" style="width:auto; font-size:12px;">@item.JobNo</td>
                                                                         break;
@@ -260,6 +284,9 @@ else
                                                                     case "AssemblyIssNo":
                                                                         <td class="text-center" style="width:auto; font-size:12px;">@item.AssemblyIssNo</td>
                                                                         break;
+                                                                    case "AssemblyIssDate":
+                                                                        <td class="text-center" style="width:auto; font-size:12px;">@item.AssemblyIssDate?.ToString("dd/MM/yyyy")</td>
+                                                                        break;
 
                                                                     case "IssQty":
                                                                         <td class="text-center" style="width:auto; font-size:12px;">@item.IssQty</td>
@@ -271,6 +298,9 @@ else
 
                                                                     case "GRNNo":
                                                                         <td class="text-center" style="width:auto; font-size:12px;">@item.GRNNo</td>
+                                                                        break;
+                                                                    case "GRNDate":
+                                                                        <td class="text-center" style="width:auto; font-size:12px;">@item.GRNDate?.ToString("dd/MM/yyyy")</td>
                                                                         break;
 
                                                                     case "ReturnItem":
@@ -288,6 +318,9 @@ else
                                                                     case "AssSCNNo":
                                                                         <td class="text-center" style="width:auto; font-size:12px;">@item.AssSCNNo</td>
                                                                         break;
+                                                                    case "AssSCNDate":
+                                                                        <td class="text-center" style="width:auto; font-size:12px;">@item.AssSCNDate?.ToString("dd/MM/yyyy")</td>
+                                                                        break;
 
                                                                     case "AccQty":
                                                                         <td class="text-center" style="width:auto; font-size:12px;">@item.AccQty</td>
@@ -301,16 +334,25 @@ else
                                                                         <td class="text-center" style="width:auto; font-size:12px;">@item.RejQty</td>
                                                                         break;
 
-                                                                   @*  case "SCNBalQty":
+                                                                    @*  case "SCNBalQty":
                                                                         <td class="text-center" style="width:auto; font-size:12px;">@item.SCNBalQty</td>
                                                                         break; *@
+                                                                    case "DelayDays":
+                                                                        <td class="text-center" style="width:auto; font-size:12px;">@item.DelayDays</td>
+                                                                        break;
 
                                                                     case "DcNo":
                                                                         <td class="text-center" style="width:auto; font-size:12px;">@item.DcNo</td>
                                                                         break;
+                                                                    case "DcDate":
+                                                                        <td class="text-center" style="width:auto; font-size:12px;">@item.DcDate?.ToString("dd/MM/yyyy")</td>
+                                                                        break;
 
                                                                     case "InvNo":
                                                                         <td class="text-center" style="width:auto; font-size:12px;">@item.InvNo</td>
+                                                                        break;
+                                                                    case "InvDate":
+                                                                        <td class="text-center" style="width:auto; font-size:12px;">@item.InvDate?.ToString("dd/MM/yyyy")</td>
                                                                         break;
 
                                                                     case "LabourGrnNo":
@@ -324,9 +366,15 @@ else
                                                                     case "DcOutgoingNo":
                                                                         <td class="text-center" style="width:auto; font-size:12px;">@item.DcOutgoingNo</td>
                                                                         break;
+                                                                    case "LabDCDate":
+                                                                        <td class="text-center" style="width:auto; font-size:12px;">@item.LabDCDate?.ToString("dd/MM/yyyy")</td>
+                                                                        break;
 
                                                                     case "LabInvNo":
                                                                         <td class="text-center" style="width:auto; font-size:12px;">@item.LabInvNo</td>
+                                                                        break;
+                                                                    case "LabInvDate":
+                                                                        <td class="text-center" style="width:auto; font-size:12px;">@item.LabInvDate?.ToString("dd/MM/yyyy")</td>
                                                                         break;
 
                                                                     default:
@@ -339,6 +387,70 @@ else
                                                 </tbody>
                                             </table>
                                         </div>
+                                        @if (IsDetailView)
+                                        {
+                                            <div class="row g-3 align-items-end">
+                                                @* <div class="col-12 col-lg-3">
+                                                <label class="form-label fw-bold">Production Qty</label>
+                                                <input type="text"
+                                                       class="form-control text-end bg-light"
+                                                       value="@TotalProdQty"
+                                                       readonly />
+                                            </div> *@
+                                                <div class="col-lg col-md-6">
+                                                    <div class="card border-primary shadow-sm h-100">
+                                                        <div class="card-body text-center py-3">
+                                                            <h6 class="fw-semibold text-dark">Production Qty</h6>
+                                                            <h3 class="fw-bold text-primary mb-0">
+                                                                @TotalProdQty.ToString("N3")
+                                                            </h3>
+                                                        </div>
+                                                    </div>
+                                                </div>
+
+                                                <div class="col-lg col-md-6">
+                                                    <div class="card border-danger shadow-sm h-100">
+                                                        <div class="card-body text-center py-3">
+                                                            <h6 class="fw-semibold text-dark">Reject Qty</h6>
+                                                            <h3 class="fw-bold text-danger mb-0">
+                                                                @TotalRejQty.ToString("N3")
+                                                            </h3>
+                                                        </div>
+                                                    </div>
+                                                </div>
+
+                                                <div class="col-lg col-md-6">
+                                                    <div class="card border-warning shadow-sm h-100">
+                                                        <div class="card-body text-center py-3">
+                                                            <h6 class="fw-semibold text-dark">Rework Qty</h6>
+                                                            <h3 class="fw-bold text-warning mb-0">
+                                                                @TotalRewQty.ToString("N3")
+                                                            </h3>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div class="col-lg col-md-6">
+                                                    <div class="card border-success shadow-sm h-100">
+                                                        <div class="card-body text-center py-3">
+                                                            <h6 class="fw-semibold text-dark">FPY Qty</h6>
+                                                            <h3 class="fw-bold text-success mb-0">
+                                                                @FPY.ToString("N3")
+                                                            </h3>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div class="col-lg col-md-6">
+                                                    <div class="card border-info shadow-sm h-100">
+                                                        <div class="card-body text-center py-3">
+                                                            <h6 class="fw-semibold text-dark">FPY %</h6>
+                                                            <h3 class="fw-bold text-info mb-0">
+                                                                @FPYinPer.ToString("N2")%
+                                                            </h3>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        }
                                     </div>
                                 </div>
                             </div>
@@ -389,14 +501,23 @@ else
     private string btnColor = string.Empty;
     private bool showCancelReasonBox = false;
     public string? cancelReason { get; set; }
+    public decimal TotalProdQty = 0;
+    public decimal TotalRejQty = 0;
+    public decimal TotalRewQty = 0;
+    public decimal FPY = 0;
+    public decimal FPYinPer = 0;
 
+    private List<PageHeader.BreadcrumbItem> ReportBreadcrumbs = new()
+    {
+        new PageHeader.BreadcrumbItem { Text = "Reports" },
+        new PageHeader.BreadcrumbItem { Text = "AnalysisReport", IsLast = true }
+    };
 
-
-    private List<PageHeader.BreadcrumbItem> JobOrderTrack = new()
+    private List<PageHeader.BreadcrumbItem> BomAnalysis = new()
     {
         new PageHeader.BreadcrumbItem { Text = "Reports"},
-        new PageHeader.BreadcrumbItem { Text = "Track"},
-        new PageHeader.BreadcrumbItem { Text = "Joborder Track", IsLast = true }
+        new PageHeader.BreadcrumbItem { Text = "Analysis"},
+        new PageHeader.BreadcrumbItem { Text = "Joborder Analysis", IsLast = true }
     };
     private string SearchText = "";
 
@@ -448,7 +569,8 @@ else
             }
 
             UserName = await CurrentUserService.GetUsernameAsync();
-            BOMType = "Manufacturing";
+            await LoadColumnPreferences(UserName);
+
 
         }
         catch (Exception ex)
@@ -480,6 +602,10 @@ else
                 string lastJobNo = "";
                 string lastGRN = "";
                 string lastSCN = "";
+                decimal lastdelay = 0;
+                TotalProdQty = 0;
+                TotalRewQty = 0;
+                TotalRejQty = 0;
                 int slNo = 1;
 
 
@@ -497,13 +623,17 @@ else
                         bool sameSCN =
                             lastJobNo == x.JobNo &&
                             lastSCN == x.AssSCNNo;
+                        bool samedelay =
+                    lastJobNo == x.JobNo &&
+                    lastdelay == x.DelayDays;
 
                         var item = new JobOrderAnalysisVM
                         {
                             SlNo = slNo++,
-                            CustName = x.CustName,
                             PoNo = x.PoNo,
                             PODate = x.PODate,
+                            Duedate = x.Duedate,
+                            LineId = x.LineId,
                             JobNo = x.JobNo,
                             JobDate = x.JobDate,
                             JobQty = x.JobQty,
@@ -512,32 +642,50 @@ else
                             Assembly = x.Assembly,
                             Item = x.Item,
                             AssemblyIssNo = x.AssemblyIssNo,
+                            AssemblyIssDate = x.AssemblyIssDate,
                             IssQty = x.IssQty,
                             IssBalQty = x.IssBalQty,
 
                             GRNNo = sameGRN ? "" : x.GRNNo,
+                            GRNDate = sameGRN ? null : x.GRNDate,
                             ReturnItem = sameGRN ? "" : x.ReturnItem,
                             ReturnQty = sameGRN ? 0 : x.ReturnQty,
                             ReturnBalQty = sameGRN ? 0 : x.ReturnBalQty,
 
                             AssSCNNo = sameSCN ? "" : x.AssSCNNo,
+                            AssSCNDate = sameSCN ? null : x.AssSCNDate,
                             AccQty = sameSCN ? 0 : x.AccQty,
                             ReworkQty = sameSCN ? 0 : x.ReworkQty,
                             RejQty = sameSCN ? 0 : x.RejQty,
                             SCNBalQty = sameSCN ? 0 : x.SCNBalQty,
+                            DelayDays = samedelay ? 0 : x.DelayDays,
 
                             LabourGrnNo = sameGRN ? "" : x.LabourGrnNo,
                             LabourScnNo = sameSCN ? "" : x.LabourScnNo,
                             DcOutgoingNo = sameGRN ? "" : x.DcOutgoingNo,
+                            
+                            LabDCDate = sameGRN ? null : x.LabDCDate,
                             LabInvNo = sameGRN ? "" : x.LabInvNo,
+                            LabInvDate = sameGRN ? null : x.LabInvDate,
 
                             DcNo = sameGRN ? "" : x.DcNo,
-                            InvNo = sameGRN ? "" : x.InvNo
+                            DcDate = sameGRN ? null : x.DcDate,
+                            InvNo = sameGRN ? "" : x.InvNo,
+                            InvDate = sameGRN ? null : x.InvDate
+
                         };
 
                         lastJobNo = x.JobNo;
                         lastGRN = x.GRNNo;
                         lastSCN = x.AssSCNNo;
+                        TotalProdQty += sameSCN ? 0 : x.AccQty ?? 0;
+                        TotalRewQty += sameSCN ? 0 : x.ReworkQty ?? 0;
+                        TotalRejQty += sameSCN ? 0 : x.RejQty ?? 0;
+                        FPY = TotalProdQty;
+                        //FPYinPer = (((TotalProdQty + TotalRewQty + TotalRejQty) - (TotalRewQty + TotalRejQty)) / 100);
+
+                        FPYinPer = ((TotalProdQty + TotalRewQty + TotalRejQty) * 100m) /
+              (TotalProdQty + TotalRewQty + TotalRejQty);
 
                         return item;
                     })
@@ -575,6 +723,7 @@ else
             AnalysisData.Clear();
             AnalysisData1.Clear();
             StateHasChanged();
+            BOMType = BOMType ?? "Manufacturing";
             //var data = await AnalysisService.GetAnalysis(type, Fromdate.Value, Todate.Value);
             var data = await AnalysisService.GetAnalysis(BOMType, Fromdate.Value, Todate.Value);
             int SlNo = 1;
@@ -586,38 +735,43 @@ else
                 .GroupBy(x => new
                 {
                     x.PoNo,
-                    x.CustName,
                     x.PODate,
                     x.JobNo,
                     x.JobDate,
                     x.Assembly
                 })
                 .Select(g => new JobOrderAnalysisVM
-                    {
-                        SlNo = SlNo++,
-                        CustName = g.Key.CustName,
-                        PoNo = g.Key.PoNo,
-                        PODate = g.Key.PODate,
-                        JobNo = g.Key.JobNo,
-                        JobDate = g.Key.JobDate,
-                        Assembly = g.Key.Assembly,
-                        AssemblyIssNo = string.Join(",", g.Select(x => x.AssemblyIssNo).Distinct()),
-                        GRNNo = string.Join(",", g.Select(x => x.GRNNo).Distinct()),
-                        AssSCNNo = string.Join(",", g.Select(x => x.AssSCNNo).Distinct()),
-                        DcNo = g.FirstOrDefault().DcNo,
-                        InvNo = g.FirstOrDefault().InvNo,
-                        LabourGrnNo = g.FirstOrDefault().LabourGrnNo,
-                        LabourScnNo = g.FirstOrDefault().LabourScnNo,
-                        DcOutgoingNo = g.FirstOrDefault().DcOutgoingNo,
-                        LabInvNo = g.FirstOrDefault().LabInvNo
-                    })
+                {
+                    SlNo = SlNo++,
+                    PoNo = g.Key.PoNo,
+                    PODate = g.Key.PODate,
+                    JobNo = g.Key.JobNo,
+                    JobDate = g.Key.JobDate,
+                    Assembly = g.Key.Assembly,
+                    AssemblyIssNo = string.Join(",", g.Select(x => x.AssemblyIssNo).Distinct()),
+                    AssemblyIssDate = g.Select(x => x.AssemblyIssDate).FirstOrDefault(),
+                    GRNNo = string.Join(",", g.Select(x => x.GRNNo).Distinct()),
+                    GRNDate = g.Select(x => x.GRNDate).FirstOrDefault(),
+                    AssSCNNo = string.Join(",", g.Select(x => x.AssSCNNo).Distinct()),
+                    AssSCNDate = g.Select(x => x.AssSCNDate).FirstOrDefault(),
+                    DcNo = g.FirstOrDefault().DcNo,
+                    DcDate = g.FirstOrDefault().DcDate,
+                    InvNo = g.FirstOrDefault().InvNo,
+                    InvDate = g.FirstOrDefault().InvDate,
+                    LabourGrnNo = g.FirstOrDefault().LabourGrnNo,
+                    LabourScnNo = g.FirstOrDefault().LabourScnNo,
+                    DcOutgoingNo = g.FirstOrDefault().DcOutgoingNo,
+                    LabDCDate = g.FirstOrDefault().LabDCDate,
+                    LabInvNo = g.FirstOrDefault().LabInvNo,
+                    LabInvDate = g.FirstOrDefault().LabInvDate
+                })
                 .ToList();
 
             //}
 
 
 
-            //InitializeColumns(Hidden);
+            
             InitializeColumns(BOMType);
             SetColumnVisibility(hide: true);
             await LoadColumnPreferences(UserName);
@@ -633,24 +787,25 @@ else
             isProcessing = false;
         }
     }
-    private  async void SetColumnVisibility(bool hide)
+    private async void SetColumnVisibility(bool hide)
     {
         foreach (var col in Columns)
         {
             if (col.Field == "JobQty" ||
                 col.Field == "JobBalQty" ||
                 col.Field == "Item" ||
-                col.Field == "ReturnItem"||
+                col.Field == "ReturnItem" ||
                 col.Field == "IssQty" ||
                 col.Field == "IssBalQty" ||
                 col.Field == "ReturnQty" ||
                 col.Field == "ReturnBalQty" ||
                 col.Field == "AccQty" ||
                 col.Field == "ReworkQty" ||
-                col.Field == "RejQty"||
-                col.Field == "SCNBalQty"||
-                col.Field == "Fromdate"||
-                col.Field == "Todate")
+                col.Field == "RejQty" ||
+                col.Field == "SCNBalQty" ||
+                col.Field == "Duedate" ||
+                col.Field == "DelayDays" ||
+                col.Field == "LineId")
             {
                 col.IsVisible = !hide;
             }
@@ -660,18 +815,19 @@ else
             Columns.RemoveAll(c =>
             c.Field == "JobQty" ||
             c.Field == "JobBalQty" ||
-            c.Field == "Item"||
-            c.Field == "ReturnItem"||
+            c.Field == "Item" ||
+            c.Field == "ReturnItem" ||
             c.Field == "IssQty" ||
             c.Field == "IssBalQty" ||
             c.Field == "ReturnQty" ||
             c.Field == "ReturnBalQty" ||
             c.Field == "AccQty" ||
             c.Field == "ReworkQty" ||
-            c.Field == "RejQty"||
-            c.Field == "SCNBalQty"||
-            c.Field == "Fromdate"||
-            c.Field == "Todate");
+            c.Field == "RejQty" ||
+            c.Field == "SCNBalQty" ||
+            c.Field == "Duedate" ||
+            c.Field == "DelayDays" ||
+            c.Field == "LineId");
         }
 
     }
@@ -685,9 +841,10 @@ else
             Columns = new List<GridColumn>
                 {
                     new() { Title = "SlNo", Field = "SlNo",Width="110px", IsVisible = true },
-                     new() { Title = "CustName", Field = "CustName",Width="110px", IsVisible = true },
                     new() { Title = "PoNo", Field = "PoNo",Width="110px", IsVisible = true },
                     new() { Title = "PODate", Field = "PoDate",Width="110px", IsVisible = true },
+                    new() { Title = "Duedate", Field = "Duedate",Width="110px", IsVisible = true },
+                    new() { Title = "LineId", Field = "LineId",Width="110px", IsVisible = true },
                     new() { Title = "JobNo", Field = "JobNo", Width="110px",IsVisible = true },
                     new() { Title = "JobDate", Field = "JobDate",Width="110px", IsVisible = true },
                     new() { Title = "JobQty", Field = "JobQty", Width="110px",IsVisible = true },
@@ -695,17 +852,22 @@ else
                     new() { Title = "Assembly ", Field = "Assembly",Width="110px", IsVisible = true },
                     new() { Title = "Item", Field = "Item",Width="110px", IsVisible = true},
                     new() { Title = "IssueNo ", Field = "AssemblyIssNo", Width="110px",IsVisible = true },
+                    new() { Title = "IssueDate ", Field = "AssemblyIssDate", Width="110px",IsVisible = true },
                     new() { Title = "IssueQty", Field = "IssQty",Width="110px", IsVisible = true },
                     new() { Title = "IssueBalQty", Field = "IssBalQty",Width="110px", IsVisible = true },
                     new() { Title = "GRNNo", Field = "GRNNo", Width="110px",IsVisible = true },
+                    new() { Title = "GRNDate", Field = "GRNDate", Width="110px",IsVisible = true },
                     new() { Title = "ReturnItem", Field = "ReturnItem",Width="110px", IsVisible = true },
                     new() { Title = "ReturnQty", Field = "ReturnQty",Width="110px",IsVisible = true },
                     new() { Title = "ReturnBalQty", Field = "ReturnBalQty",Width="110px", IsVisible = true },
                     new() { Title = "SCNNo", Field = "AssSCNNo", Width="110px",IsVisible = true },
+                    new() { Title = "SCNDate", Field = "AssSCNDate", Width="110px",IsVisible = true },
                     new() { Title = "AccQty", Field = "AccQty", Width="110px",IsVisible = true },
                     new() { Title = "ReworkQty", Field = "ReworkQty", Width="110px",IsVisible = true },
                     new() { Title = "RejQty", Field = "RejQty", Width="110px",IsVisible = true },
+                    new() { Title = "RejQty", Field = "RejQty", Width="110px",IsVisible = true },
                     //new() { Title = "SCNBalQty", Field = "SCNBalQty", Width="110px",IsVisible = true },
+                    new() { Title = "DelayDays", Field = "DelayDays", Width="110px",IsVisible = true },
                 };
 
             if (Hidden == "Labour")
@@ -715,7 +877,9 @@ else
                     new GridColumn { Title = "LabourGrnNo", Field = "LabourGrnNo",Width="110px", IsVisible = true },
                     new GridColumn { Title = "LabourScnNo", Field = "LabourScnNo", Width="110px",IsVisible = true },
                     new GridColumn { Title = "LabDCNo", Field = "DcOutgoingNo",Width="110px", IsVisible = true },
+                    new GridColumn { Title = "LabDCDate", Field = "LabDCDate",Width="110px", IsVisible = true },
                     new GridColumn { Title = "LabInvNo", Field = "LabInvNo",Width="110px", IsVisible = true },
+                    new GridColumn { Title = "LabInvDate", Field = "LabInvDate",Width="110px", IsVisible = true },
 
                 });
             }
@@ -724,7 +888,9 @@ else
                 Columns.AddRange(new[]
                    {
                         new GridColumn { Title = "DcNo", Field = "DcNo", Width="110px",IsVisible = true },
+                        new GridColumn { Title = "DcDate", Field = "DcDate", Width="110px",IsVisible = true },
                         new GridColumn { Title = "InvNo", Field = "InvNo",Width="110px", IsVisible = true },
+                        new GridColumn { Title = "InvDate", Field = "InvDate",Width="110px", IsVisible = true },
 
 
                     });
@@ -905,7 +1071,7 @@ else
         }
         catch (Exception ex)
         {
-            
+
             await LoggingService.LogDeveloperError(ex,
                 "Error in Job Order_Track");
             await _JS.ToastrError("Error while exporting Job Order_Trackk!");

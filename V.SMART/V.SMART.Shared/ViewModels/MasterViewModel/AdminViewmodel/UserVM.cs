@@ -40,6 +40,9 @@ namespace V.SMART.Shared.ViewModels.MasterViewModel.AdminViewmodel
         [StringLength(150)]
         public string? EmailId { get; set; }
 
+        public bool IsDefaultMail { get; set; } = false;
+
+
         [StringLength(250)]
         public string? EmailAppPassword { get; set; }
 

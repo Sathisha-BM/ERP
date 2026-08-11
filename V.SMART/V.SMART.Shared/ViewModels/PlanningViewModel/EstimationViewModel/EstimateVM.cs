@@ -151,6 +151,8 @@ namespace V.SMART.Shared.ViewModels.PlanningViewModel.EstimationViewModel
         public int? RefEnqSubId { get; set; }
         //public int? EnquiryQty { get; set; }
 
+        public string Formula { get; set; } = "";
+
 
         // public virtual ICollection<EstimateSub> EstimateSub { get; set; } = new List<EstimateSub>();
 

@@ -289,6 +289,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                     else
                     {
                         entity.LabInvNo = await _commonService.GenerateInvoiceAutoRunningNoAsync("LABINV", entity.Suffix);
+                       
                     }
 
                     //-------------------------------------------------------------------------------------------------

@@ -24,7 +24,7 @@
 
 @inject NavigationManager _navigationManager
 @inject IJSRuntime _js
-
+@inject NavigationStateService AppState
 @inject IEinvoiceDatabaseService _einvoiceService
 @inject ICostingService _CostingService
 @inject ReportService reportService
@@ -2006,7 +2006,23 @@ else
                 
             }
 
-            
+            var savedQuote = AppState.Get<MfgInvVM>("MfgInv");
+
+            if (savedQuote != null)
+            {
+                MfgInvVMs = savedQuote;
+
+                AppState.Clear("MfgInv");
+
+                CustId=MfgInvVMs.CustId ?? 0;
+
+               if( MfgInvVMs.DcCumInv)
+               {
+                stores = (await mfgInvService.GetAllActiveStoresAsync()).ToList();
+                await SetStores();
+                PoPendingCount = await mfgInvService.GetPendingPoCountAsync(MfgInvVMs.CustId.Value);
+               }
+            }
 
         }
         catch (Exception ex)

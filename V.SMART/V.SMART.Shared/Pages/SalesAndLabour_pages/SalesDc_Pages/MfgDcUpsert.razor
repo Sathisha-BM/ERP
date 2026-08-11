@@ -18,9 +18,10 @@
 @inject ILoggingService _logs
 @inject IPurchaseSCNService _scnService
 @inject ICostingService _CostingService
-
+@inject NavigationStateService AppState
 @inject NavigationManager _navigationManager
 @inject IJSRuntime _js
+
 
 
 <BsModal OnModalConfirmation="HandleModalConfirmation"
@@ -1325,6 +1326,14 @@ else
             else if (CustId > 0)
             {
                 await InitializeNewDc(CustId);
+            }
+            var savedDc = AppState.Get<MfgDcVM>("MfgDc");
+
+            if (savedDc != null)
+            {
+                MfgDcVMs = savedDc;
+
+                AppState.Clear("MfgDc");
             }
             MfgDcVMs.ModeofTrasnport = 1;
             MfgDcVMs.SubSuppType = 1;

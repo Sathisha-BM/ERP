@@ -16,6 +16,8 @@ namespace V.SMART.Shared.ViewModels.ReportViewModel.RatingsVM
 
         public string? PONo { get; set; } = string.Empty;
 
+        public int? LineNumber { get; set; }
+
         public DateTime? PODate { get; set; }
 
         public DateTime? DCDate { get; set; }
@@ -23,6 +25,17 @@ namespace V.SMART.Shared.ViewModels.ReportViewModel.RatingsVM
         public DateTime? InvDate { get; set; }
 
         public DateTime? PoDueDate { get; set; }
+
+        public DateTime? JobDate { get; set; }
+
+
+
+
+        public string? JobNo { get; set; } = string.Empty;
+
+        public string? DepartmentCode { get; set; } = string.Empty;
+
+     
 
         public long? TotalDays { get; set; }
 
