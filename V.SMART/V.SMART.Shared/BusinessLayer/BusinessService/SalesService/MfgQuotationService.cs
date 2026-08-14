@@ -1651,5 +1651,20 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
             }
         }
 
+        public async Task<bool> BatchNoOption()
+        {
+            try
+            {
+                return await _unitOfWork.ScreenManagements.GetQueryable()
+                    .Where(x => x.Display == "Batch Number" && x.ScreenName == "Labour GRN")
+                    .Select(x => x.Required)
+                    .FirstOrDefaultAsync();
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Error in EinvoiceCancelOption()");
+                return false;
+            }
+        }
     }
 }

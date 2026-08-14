@@ -43,6 +43,8 @@ namespace V.SMART.Shared.ViewModels.CashFlowViewModel.ServiceBillViewModel
 
         public string? MainRemark { get; set; }
 
+        public bool? Correspondencestatus { get; set; } = false;
+
 
         // -------------------- Ref Details --------------------
         public string? DcNo { get; set; }

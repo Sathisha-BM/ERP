@@ -575,23 +575,85 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
             }
         }
 
+        //public async Task<MaterialReqVM?> GetMreqByMreqIdAsync(int mreqId)
+        //{
+        //    try
+        //    {
+        //        var entity = await _unitOfWork.MaterialReqs.GetQueryable()
+        //            .Include(q => q.MaterialReqSubs)
+        //                .ThenInclude(s => s.Item)
+        //                    .ThenInclude(i => i.Category)
+        //            .Include(q => q.MaterialReqSubs)
+        //                .ThenInclude(s => s.Vendor)
+        //            .Include(q => q.MaterialReqSubs)
+        //                .ThenInclude(s => s.CostCenter)
+        //            .Include(q => q.MaterialReqSubs)
+        //                .ThenInclude(s => s.MfgPoSub)
+        //                    .ThenInclude(p => p.MfgPo)
+        //            .Include(q => q.MaterialReqSubs)
+        //                .ThenInclude(s => s.Customer)
+        //            .FirstOrDefaultAsync(q => q.MreqId == mreqId);
+
+        //        if (entity == null)
+        //            return null;
+
+        //        var existingMreq = _mapper.Map<MaterialReqVM>(entity);
+
+        //        var itemIds = existingMreq.MaterialReqSubVMs
+        //            .Where(s => s.ItemId.HasValue)
+        //            .Select(s => s.ItemId!.Value)
+        //            .Distinct()
+        //            .ToList();
+
+        //        if (itemIds.Count == 0)
+        //            return existingMreq;
+
+        //        var stockDict = await _stockManagerService.GetStockForItemsAsync(
+        //            itemIds,
+        //            existingMreq.StoreId.GetValueOrDefault());
+
+        //        foreach (var sub in existingMreq.MaterialReqSubVMs)
+        //        {
+        //            if (sub.ItemId.HasValue && stockDict.TryGetValue(sub.ItemId.Value, out var qty))
+        //                sub.StockQty = qty;
+        //            else
+        //                sub.StockQty = 0m;
+        //        }
+
+        //        return existingMreq;
+        //    }
+        //    catch (Exception ex)
+        //    {
+        //        await _logs.LogDeveloperError(ex, $"GetMreqByMreqIdAsync({mreqId})");
+        //        return null;
+        //    }
+        //}
+
         public async Task<MaterialReqVM?> GetMreqByMreqIdAsync(int mreqId)
         {
             try
             {
-                var entity = await _unitOfWork.MaterialReqs.GetQueryable()
+                var entity = await _unitOfWork.MaterialReqs
+                    .GetQueryable()
+                    .AsNoTracking()
+                    .AsSplitQuery()
                     .Include(q => q.MaterialReqSubs)
                         .ThenInclude(s => s.Item)
                             .ThenInclude(i => i.Category)
+
                     .Include(q => q.MaterialReqSubs)
                         .ThenInclude(s => s.Vendor)
+
                     .Include(q => q.MaterialReqSubs)
                         .ThenInclude(s => s.CostCenter)
+
                     .Include(q => q.MaterialReqSubs)
                         .ThenInclude(s => s.MfgPoSub)
                             .ThenInclude(p => p.MfgPo)
+
                     .Include(q => q.MaterialReqSubs)
                         .ThenInclude(s => s.Customer)
+
                     .FirstOrDefaultAsync(q => q.MreqId == mreqId);
 
                 if (entity == null)
@@ -600,31 +662,41 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
                 var existingMreq = _mapper.Map<MaterialReqVM>(entity);
 
                 var itemIds = existingMreq.MaterialReqSubVMs
-                    .Where(s => s.ItemId.HasValue)
-                    .Select(s => s.ItemId!.Value)
+                    .Where(x => x.ItemId.HasValue)
+                    .Select(x => x.ItemId!.Value)
                     .Distinct()
                     .ToList();
 
                 if (itemIds.Count == 0)
-                    return existingMreq;
+                {
+                    foreach (var sub in existingMreq.MaterialReqSubVMs)
+                        sub.StockQty = 0m;
 
-                var stockDict = await _stockManagerService.GetStockForItemsAsync(
-                    itemIds,
-                    existingMreq.StoreId.GetValueOrDefault());
+                    return existingMreq;
+                }
+
+                var storeId = existingMreq.StoreId.GetValueOrDefault();
+
+                var stockDict = await _stockManagerService
+                    .GetStockForItemsAsync(itemIds, storeId);
 
                 foreach (var sub in existingMreq.MaterialReqSubVMs)
                 {
-                    if (sub.ItemId.HasValue && stockDict.TryGetValue(sub.ItemId.Value, out var qty))
-                        sub.StockQty = qty;
-                    else
-                        sub.StockQty = 0m;
+                    sub.StockQty =
+                        sub.ItemId.HasValue &&
+                        stockDict.TryGetValue(sub.ItemId.Value, out var qty)
+                            ? qty
+                            : 0m;
                 }
 
                 return existingMreq;
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex, $"GetMreqByMreqIdAsync({mreqId})");
+                await _logs.LogDeveloperError(
+                    ex,
+                    $"GetMreqByMreqIdAsync({mreqId})");
+
                 return null;
             }
         }

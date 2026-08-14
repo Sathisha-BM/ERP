@@ -1,5 +1,6 @@
 ﻿@page "/Pending_Bills"
 @using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService
+@using V.SMART.Shared.Services.ReportViewer
 @using V.SMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel.LabourTrackViewModel
 
 @inherits BaseUserRightsComponent
@@ -11,7 +12,7 @@
 @inject NavigationManager _navigation
 @inject IPendingBillsService pendingBillsService
 @inject IExcelTemplateService excelTemplateService
-
+@inject ReportService reportService
 <style>
    
     :root {
@@ -540,6 +541,14 @@ else
 
             </div>
 
+                <div style="width:100%; display:flex; justify-content:flex-end;" class="mt-2">
+                    <button class="custom-print-btn"
+                            @onclick="GenerateAndOpenPdf">
+                        <i class="bi bi-download me-2"></i>
+                        Generate Report
+                    </button>
+                </div>
+
         </div>
 
         </div>
@@ -895,6 +904,42 @@ else
         {
             await LoggingService.LogDeveloperError(ex, $"CloseModal failed for type: {ActiveModal}");
             await _JS.ToastrError("Failed to close modal. Please try again.");
+        }
+    }
+
+
+    private async Task GenerateAndOpenPdf()
+    {
+        try
+        {
+            isProcessing = true;
+            string pdfBase64 = null;
+
+            var pdfBytes = await reportService.Generate_Pending_Bills_Report(SelectedBillType, FromDate, ToDate, "PendingBills.frx", "SP_BillPending");
+
+            if (pdfBytes == null || pdfBytes.Length == 0)
+            {
+                await _JS.ToastrError("PDF generation failed.");
+                return;
+            }
+
+            pdfBase64 = Convert.ToBase64String(pdfBytes);
+
+            await _JS.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
+        }
+        catch (InvalidOperationException ex)
+        {
+            await _JS.ToastrError(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error in GenerateAndOpenPdf Pending Bills");
+
+            await _JS.ToastrError("An unexpected error occurred while generating the Pending Bills PDF.");
+        }
+        finally
+        {
+            isProcessing = false;
         }
     }
 }

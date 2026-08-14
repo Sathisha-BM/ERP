@@ -20,7 +20,9 @@ namespace V.SMART.Shared.Mappings.OutsourcingMapping.PurchaseGRNMapping
             .ForMember(dest => dest.ItemCode, opt => opt.MapFrom(src => src.Item != null ? src.Item.ItemCode : string.Empty))
             .ForMember(dest => dest.ItemName, opt => opt.MapFrom(src => src.Item != null ? src.Item.ItemName : string.Empty))
             .ForMember(dest => dest.Specification, opt => opt.MapFrom(src => src.Item != null ? src.Item.Specification : string.Empty))
-            .ForMember(dest => dest.MeasureUnit, opt => opt.MapFrom(src => src.Item != null ? src.Item.MeasureUnit : string.Empty))
+            //.ForMember(dest => dest.MeasureUnit, opt => opt.MapFrom(src => src.Item != null ? src.Item.MeasureUnit : string.Empty))
+             .ForMember(dest => dest.MeasureUnit, opt => opt.MapFrom(src => src.Item != null ? (src.Item.UnitConvert > 0 ?
+                src.Item.PurchaseUnit ?? string.Empty : src.Item.MeasureUnit ?? string.Empty) : string.Empty))
             .ForMember(dest => dest.HSNCode, opt => opt.MapFrom(src => src.Item != null ? src.Item.HSNCode : string.Empty))
             .ForMember(dest => dest.Weight, opt => opt.MapFrom(src => src.Item != null ? src.Item.Weight : (decimal?)null))
 

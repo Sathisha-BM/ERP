@@ -176,6 +176,12 @@ namespace V.SMART.Shared.Data.SalesAndLabour_Module.SalesQuotation
         public string? LastApproved { get; set; }
         public DateTime? ApprovedDate { get; set; }
 
+        [StringLength(100)]
+        public string? ItemUnits { get; set; }
+
+        [StringLength(300)]
+        public string? Regards { get; set; }
+
         public string? ApprovedBy { get; set; }
         public DateTime? ApprovalDate { get; set; }
 

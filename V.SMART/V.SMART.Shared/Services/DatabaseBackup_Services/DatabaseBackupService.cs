@@ -130,7 +130,7 @@ namespace V.SMART.Shared.Services.Database_Backup
                 await command.ExecuteNonQueryAsync(cancellationToken);
 
             }
-            catch (Exception ex)
+            catch (Exception ex) 
             {
 
                 throw;

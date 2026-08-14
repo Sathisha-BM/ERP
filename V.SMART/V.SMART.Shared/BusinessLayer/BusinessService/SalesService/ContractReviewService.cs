@@ -315,19 +315,19 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
         {
             try
             {
-                var contractReviewMaster = await _unitOfWork.ContractReviewMasters
-                    .GetQueryable()
-                    .FirstOrDefaultAsync(s => s.SlNo == reviewId);
+                //var contractReviewMaster = await _unitOfWork.ContractReviewMasters
+                //    .GetQueryable()
+                //    .FirstOrDefaultAsync(s => s.SlNo == reviewId);
 
-                if (contractReviewMaster == null)
-                    return (false, "Contract Review Master not found or already removed.");
+                //if (contractReviewMaster == null)
+                //    return (false, "Contract Review Master not found or already removed.");
 
-                var usedIn = await _fkChecker.GetUsageTableAsync<ContractReviewMaster>(reviewId);
+                //var usedIn = await _fkChecker.GetUsageTableAsync<ContractReviewMaster>(reviewId);
 
-                if (usedIn != null)
-                    return (false, $"Cannot delete Contract Review Master '{contractReviewMaster.Description}' because it is used in {usedIn} Screen.");
+                //if (usedIn != null)
+                //    return (false, $"Cannot delete Contract Review Master '{contractReviewMaster.Description}' because it is used in {usedIn} Screen.");
 
-                return (true, $"Contract Review Master '{contractReviewMaster.SlNo}' can be safely deleted.");
+                return (true, $"Contract Review  '{reviewId}' can be safely deleted.");
             }
             catch (Exception ex)
             {

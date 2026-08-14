@@ -15,6 +15,7 @@
 @inject IJSRuntime _JS
 @inject IColumnPreferenceService PreferenceService
 @inject NavigationManager _navigation
+@inject ICommonService commonService
 
 <MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="1200px" OnClose="CloseModal">
 
@@ -171,6 +172,22 @@ else
                                                 break;
                                            case "Amount":
                                                 <PropertyColumn Title="Amount" Property="@(c => c.Amount)" />
+                                                break;
+                                            case "Correspondencestatus":
+                                                <TemplateColumn Title="Status" Context="x">
+                                                    @if (x.Correspondencestatus == true)
+                                                    {
+                                                        <span class="badge bg-success rounded-pill px-3">
+                                                            <i class="bi bi-check-circle me-1"></i> Completed
+                                                        </span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="badge bg-warning text-dark rounded-pill px-3">
+                                                            <i class="bi bi-hourglass-split me-1"></i> Pending
+                                                        </span>
+                                                    }
+                                                </TemplateColumn>
                                                 break;
                                          
                                             case "CreatedBy":
@@ -359,6 +376,7 @@ else
                 new() { Title = "PaymentMode", Field = "PaymentMode", IsVisible = false },
                 new() { Title = "PaymentTypeName", Field = "PaymentTypeName", IsVisible = false },
                 new() { Title = "Amount", Field = "Amount", IsVisible = false },
+                new() { Title = "Correspondence Status", Field = "Correspondencestatus", IsVisible = false },
                 new() { Title = "Created By", Field = "CreatedBy", IsVisible = false },
                 new() { Title = "Created Date", Field = "CreatedDate", IsVisible = false },
                 new() { Title = "Modified By", Field = "ModifiedBy", IsVisible = false },
@@ -502,6 +520,15 @@ else
 
             ReceiptsVMs = result.ReceiptsVMs;
             totalItems = result.TotalCount;
+
+            var statuses = await commonService.GetStatusesAsync(documentIds: ReceiptsVMs.Select(x => x.ReceiptId).ToList(), screenName: ScreenName);
+            foreach (var item in ReceiptsVMs)
+            {
+                if (statuses.TryGetValue(item.ReceiptId, out var status))
+                    item.Correspondencestatus = status;
+                else
+                    item.Correspondencestatus = status;
+            }
         }
         catch (Exception ex)
         {

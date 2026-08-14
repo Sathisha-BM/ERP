@@ -97,6 +97,8 @@ namespace V.SMART.Shared.ViewModels.MfgAndlabourViewModel.LabourGRN_VM
 
         public string? BatchNo { get; set; }
 
+        public DateTime? RefInvDate { get; set; } = null;
+
         // ---------------- Calculated Totals ----------------
 
         public decimal TotalDnQty =>

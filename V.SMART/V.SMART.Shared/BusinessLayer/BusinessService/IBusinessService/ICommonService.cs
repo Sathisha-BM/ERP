@@ -265,5 +265,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService
         Task<List<CandidateVM>> GetAllActiveCadidatesAsync();
 
         #endregion
+
+        Task<Dictionary<int, bool>> GetStatusesAsync(List<int> documentIds, string screenName);
     }
 }

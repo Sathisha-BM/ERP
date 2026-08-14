@@ -1186,7 +1186,7 @@ else
                 subitem.ItemCode = item.ItemCode;
                 subitem.ItemName = item.ItemName;
                 subitem.CategoryName = item.CategoryName;
-                subitem.UOM = item.MeasureUnit;
+                subitem.UOM =item.UnitConvert>0?item.PurchaseUnit: item.MeasureUnit;
 
                 if ( subitem.ItemId.HasValue)
                 {

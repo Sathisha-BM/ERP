@@ -33,7 +33,7 @@ namespace V.SMART
 
         protected override Window CreateWindow(
             IActivationState? activationState)
-        
+
         {
             var window = new Window(new MainPage())
             {

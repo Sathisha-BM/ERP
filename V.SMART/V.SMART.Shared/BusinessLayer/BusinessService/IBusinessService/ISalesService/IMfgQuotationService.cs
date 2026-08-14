@@ -85,6 +85,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
         Task<DataTable> GetMfgLabQuotePendingList(string status);//Shankar
 
         Task<List<Dictionary<string, object>>> GetPendingEnquiryDetailsAsync(DateTime? fromDate, DateTime? toDate);
+
+        Task<bool> BatchNoOption();
     }
 
 }

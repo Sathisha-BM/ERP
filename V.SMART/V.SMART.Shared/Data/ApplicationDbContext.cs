@@ -12,6 +12,7 @@ using V.SMART.Shared.Data.GeneralSettingsMaster;
 using V.SMART.Shared.Data.HumanResource.AppointmentLetter;
 using V.SMART.Shared.Data.HumanResource.Attendance;
 using V.SMART.Shared.Data.HumanResource.OfferLetter;
+using V.SMART.Shared.Data.HumanResource.ProcessEmployeeAssign;
 using V.SMART.Shared.Data.HumanResource.Salary;
 using V.SMART.Shared.Data.HumanResource.StaffLoan;
 using V.SMART.Shared.Data.Inspection.FinalInspection;
@@ -95,6 +96,7 @@ using V.SMART.Shared.ViewModels.ReportViewModel.AnalysisViewModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.CreditNoteListViewModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.DebitNoteListViewModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.GRNPendingVM;
+using V.SMART.Shared.ViewModels.ReportViewModel.IssueSummaryVM;
 using V.SMART.Shared.ViewModels.ReportViewModel.JobOrderStatusVM;
 using V.SMART.Shared.ViewModels.ReportViewModel.LabourStatusVM;
 using V.SMART.Shared.ViewModels.ReportViewModel.MaterialStockLeftVM;
@@ -428,6 +430,10 @@ namespace V.SMART.Shared.Data
         public DbSet<QmsDocumentHeader> QmsDocumentHeader { get; set; }
 
         public DbSet<CustomScreenSetting> CustomScreenSetting { get; set; }
+
+        public DbSet<ProcessEmployeeAssign> ProcessEmployeeAssigns { get; set; }
+
+        public DbSet<ProductionAttendancelog> ProductionAttendancelog { get; set; }
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
@@ -1142,6 +1148,30 @@ namespace V.SMART.Shared.Data
                 entity.HasNoKey();
                 entity.ToView(null);
             });
+
+            builder.Entity<ProcessEmployeeAssign>()
+                .HasOne(x => x.Process)
+                .WithMany()
+                .HasForeignKey(x => x.ProcessId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            builder.Entity<ProductionAttendancelog>()
+                .HasOne(s => s.Process)
+                .WithMany()
+                .HasForeignKey(s => s.ProcessId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            builder.Entity<ProductionAttendancelog>()
+                .HasOne(s => s.Staff)
+                .WithMany()
+                .HasForeignKey(s => s.StaffId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            builder.Entity<StoreAddVM>(entity =>
+            {
+                entity.HasNoKey();
+                entity.ToView(null);
+            });
             // Avoid cascade
 
             // --- Global Restrict for all FKs unless explicitly set ---
@@ -1355,8 +1385,11 @@ namespace V.SMART.Shared.Data
                 new Screens { Id = 156, ScreenCode = 156, ScreenName = "OperatorSummary", IsPrintRequired = false, Navigation= "OperatorSummary" },
                 new Screens { Id = 157, ScreenCode = 157, ScreenName = "BOM PRSCN", IsPrintRequired = false, Navigation = "bomPRScn" },
                 new Screens { Id = 158, ScreenCode = 158, ScreenName = "Summary and Graphs", IsPrintRequired = false, Navigation = "summarygraphs" },
-                new Screens { Id = 159, ScreenCode = 159, ScreenName = "CustomScreenSetting", IsPrintRequired = false, Navigation = "customscreensetting" }
+                new Screens { Id = 159, ScreenCode = 159, ScreenName = "CustomScreenSetting", IsPrintRequired = false, Navigation = "customscreensetting" },
 
+                new Screens { Id = 160, ScreenCode = 160, ScreenName = "ProcessEmployeeAssign", IsPrintRequired = false, Navigation = "processemployeeassignlist" },
+                new Screens { Id = 161, ScreenCode = 161, ScreenName = "ProductionAttendancelog", IsPrintRequired = false , Navigation = "productionattendanceloglist" },
+                new Screens { Id = 162, ScreenCode = 162, ScreenName = "Store Add Summary", IsPrintRequired = false, Navigation = "StoreAddReport" }
             );
 
                

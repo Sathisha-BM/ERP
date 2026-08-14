@@ -36,8 +36,14 @@ namespace V.SMART.Shared.Mappings.OutsourcingMapping.PurchOrSubComEnquiryMapping
                     opt => opt.MapFrom(src => src.Item != null ? src.Item.ItemName : null))
                 .ForMember(dest => dest.HsnCode,
                     opt => opt.MapFrom(src => src.Item != null ? src.Item.HSNCode : null))
-                .ForMember(dest => dest.UOM,
-                    opt => opt.MapFrom(src => src.Item != null ? src.Item.MeasureUnit : null))
+
+                 //.ForMember(dest => dest.UOM,
+                 //    opt => opt.MapFrom(src => src.Item != null ? src.Item.MeasureUnit : null))
+
+                 .ForMember(dest => dest.UOM, opt => opt.MapFrom(src => src.Item != null ? (src.Item.UnitConvert > 0 ?
+                 src.Item.PurchaseUnit ?? string.Empty : src.Item.MeasureUnit ?? string.Empty) : string.Empty))
+
+
                 .ForMember(dest => dest.ProjectNo,
                     opt => opt.MapFrom(src => src.CostCenter != null ? src.CostCenter.CostCenterName : null))
                 .ForMember(dest => dest.SelectedItem, opt => opt.Ignore())

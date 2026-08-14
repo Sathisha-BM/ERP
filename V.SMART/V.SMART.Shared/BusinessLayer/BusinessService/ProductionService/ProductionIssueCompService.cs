@@ -2689,7 +2689,40 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                 .Select(x => x.GRNNo + x.Suffix)
                 .FirstOrDefaultAsync() ?? string.Empty;
         }
+        public async Task<(int? ProcessId, string? ProcessName)> GetPreviousProcessAsync(int rcSubId)
+        {
+            var current = await _unitOfWork.RouteCardSubs
+                .GetQueryable()
+                .Where(x => x.RCSubId == rcSubId)
+                .Select(x => new
+                {
+                    x.RCId,
+                    x.SeqNo
+                })
+                .FirstOrDefaultAsync();
 
+            if (current == null)
+                return (null, null);
+
+            var previous = await _unitOfWork.RouteCardSubs
+                .GetQueryable()
+                .Where(x =>
+                    x.RCId == current.RCId &&
+                    x.SeqNo < current.SeqNo &&
+                    !x.IsProcessSkip)
+                .OrderByDescending(x => x.SeqNo)
+                .Select(x => new
+                {
+                    x.ProcessId,
+                    ProcessName = x.Process.ProcessName
+                })
+                .FirstOrDefaultAsync();
+
+            if (previous == null)
+                return (null, null);
+
+            return (previous.ProcessId, previous.ProcessName);
+        }
 
 
     }

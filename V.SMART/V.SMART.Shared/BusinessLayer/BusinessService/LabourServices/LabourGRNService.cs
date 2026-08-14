@@ -1918,6 +1918,36 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
             }
         }
 
+        public async Task<DateTime?> GetInvNo(int grnId)
+        {
+            try
+            {
+                var invNo = await (
+                    from inv in _unitOfWork.LabInvs.GetQueryable()
+
+                    join invSub in _unitOfWork.LabInvSubs.GetQueryable()
+                        on inv.LabInvId equals invSub.LabInvId
+
+                    join dcOut in _unitOfWork.LabourDcOutgoingSubs.GetQueryable()
+                        on invSub.RefDcSubId equals dcOut.DcSubId
+
+                    join grnSub in _unitOfWork.LabourGRNSubs.GetQueryable()
+                        on dcOut.RefGRNSubId equals grnSub.GRNSubId
+
+                    where grnSub.GRNId == grnId
+
+                    select inv.LabInvDate
+                ).FirstOrDefaultAsync();
+
+                return invNo;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Error in GetInvNo()");
+                return null;
+            }
+        }
+
     }
 
 }

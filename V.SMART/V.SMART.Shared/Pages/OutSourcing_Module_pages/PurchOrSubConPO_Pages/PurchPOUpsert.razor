@@ -21,6 +21,8 @@
 @inject ReportService reportService
 @inject IUserAuthorityRepository userAuthority
 
+@inject NavigationStateService AppState
+
 <BsModal OnModalConfirmation="@HandleModalConfirmation"
     ButtonBootstrapStyle="@btnColor"
     ButtonText="@btnText"
@@ -2163,8 +2165,17 @@ else
                         row.SlNo = slNo++;
                     }
                 }
+
                 PoSelection.Clear();
             }
+             var savedQuote = AppState.Get<PurchPoVM>("PurchPo");
+
+                if (savedQuote != null)
+                {
+                    PurchPoVMs = savedQuote;
+
+                    AppState.Clear("PurchPo");
+                }
 
         }
         catch (Exception ex)
@@ -2735,7 +2746,7 @@ else
                 subitem.ItemCode = item.ItemCode;
                 subitem.ItemName = item.ItemName;
                 subitem.HSNCode = item.HSNCode;
-                subitem.MeasureUnit = item.MeasureUnit;
+                subitem.MeasureUnit =item.UnitConvert>0?item.PurchaseUnit: item.MeasureUnit;
                 subitem.ROL = item.ROL;
                 subitem.DueDate = DateTime.Now.AddDays(item.DeliveryDays ??0);
                 subitem.CategoryCode = item.CategoryCode;

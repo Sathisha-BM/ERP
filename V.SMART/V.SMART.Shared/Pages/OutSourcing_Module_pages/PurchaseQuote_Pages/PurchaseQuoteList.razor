@@ -1,6 +1,7 @@
 ﻿@page "/purchaseQuoteList"
 @using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPurchaseService
 @using V.SMART.Shared.ViewModels.PurchAndSubConViewModel.Purch_QuotationVM
+@using static V.SMART.Shared.Components.DetailsModal
 
 @inherits BaseUserRightsComponent
 
@@ -11,6 +12,9 @@
 @inject NavigationManager _navigation
 @inject ExcelExportService ExcelExportService
 @inject IPurchaseQuoteService purchaseQuoteService
+
+@inject NavigationStateService NavigationState
+@inject ICalculationService _calculationService
 
 <MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="800px" OnClose="CloseModal">
     @if (ActiveModal == "InstantSearch")
@@ -32,6 +36,18 @@
          Reason="@cancelReason"
          OnReasonChanged="(value) => cancelReason = value">
 </BsModal>
+@*  12082026 *@
+<DetailsModal Title="Enquiry Details"
+              Columns="@EnquiryColumns"
+              ColumnFields="@EnquiryFields"
+              HiddenColumns="@EnquiryHiddenColumns"
+              Data="@EnquiryData"
+              IsVisible="@IsEnquiryModalVisible"
+              IsVisibleChanged="@((val) => IsEnquiryModalVisible = val)"
+              SelectionValidation="SelectionValidationType.Vendor"
+              OnSelectedItems="OnEnquirySelectedAsync">
+</DetailsModal>
+
 
 <style>
     .table-responsive {
@@ -353,7 +369,7 @@ else
                         </QuickGrid>
                     </div>
 
-                    <div class="pagination-fixed bg-white shadow-sm py-2 border-top">
+                    @* <div class="pagination-fixed bg-white shadow-sm py-2 border-top">
 
                         <div class="container-fluid">
 
@@ -399,6 +415,71 @@ else
 
                         </div>
 
+                    </div> *@
+                    <div class="pagination-fixed bg-white shadow-sm py-2 border-top">
+                        <div class="container-fluid">
+                            <div class="d-flex align-items-center gap-2 justify-content-center flex-wrap">
+
+                                <button class="btn btn-outline-primary"
+                                        title="First Page"
+                                        @onclick="FirstPage"
+                                        disabled="@(currentPage == 1)">
+                                    <i class="bi bi-skip-backward-fill"></i>
+                                </button>
+
+                                <button class="btn btn-outline-primary"
+                                        title="Previous Page"
+                                        @onclick="PreviousPage"
+                                        disabled="@(currentPage == 1)">
+                                    <i class="bi bi-arrow-left-circle"></i>
+                                </button>
+
+                                <span class="px-3 fw-semibold">
+                                    Page @currentPage of @totalPages
+                                </span>
+
+                                <button class="btn btn-outline-primary"
+                                        title="Next Page"
+                                        @onclick="NextPage"
+                                        disabled="@(currentPage >= totalPages)">
+                                    <i class="bi bi-arrow-right-circle"></i>
+                                </button>
+
+                                <button class="btn btn-outline-primary"
+                                        title="Last Page"
+                                        @onclick="LastPage"
+                                        disabled="@(currentPage >= totalPages)">
+                                    <i class="bi bi-skip-forward-fill"></i>
+                                </button>
+
+                                <!-- From Date -->
+                                <div class="d-flex align-items-center gap-1">
+                                    <label class="fw-semibold mb-0">From:</label>
+
+                                    <input type="date" @bind="EnquiryFromDate"
+                                           @bind:after="OnDateChanged"
+                                           class="form-control form-control-sm" />
+                                </div>
+
+                                <!-- To Date -->
+                                <div class="d-flex align-items-center gap-1">
+                                    <label class="fw-semibold mb-0">To:</label>
+
+                                    <input type="date" @bind="EnquiryToDate"
+                                           @bind:after="OnDateChanged"
+                                           class="form-control form-control-sm" />
+                                </div>
+
+                                <!-- Pending Details -->
+                                <button type="button"
+                                        class="btn btn-outline-warning btn-sm shadow-sm"
+                                        @onclick="OpenEnquiryPendingDetails">
+                                    <i class="bi bi-hourglass-split me-1"></i>
+                                    Enquiry Pending Details
+                                </button>
+
+                            </div>
+                        </div>
                     </div>
 
                 }
@@ -459,6 +540,22 @@ else
         new PageHeader.BreadcrumbItem { Text = "Quotation-Inward", IsLast = true }
     };
 
+
+    //-------12082026-----------------------------
+    private List<string> EnquiryColumns = new() { "Ref EnqSub Id", "Enquiry No", "Enquiry Date", "Item Id", "Item Code", "Item Name", "UOM", "Qty", "Bal Qty.", "Cost-Center Id", "Project No", "Vendor", "VendorCode", "VendorAssignId" };
+    private List<string> EnquiryFields = new() { "RefEnqSubId", "EnquiryNo", "EnquiryDate", "ItemId", "ItemCode", "ItemName", "UOM", "Qty", "BalQty", "CostCenterId", "ProjectNo", "Vendor", "VendorCode", "VendorAssignId" };
+    private List<string> EnquiryHiddenColumns = new() { "Ref EnqSub Id", "Item Id", "Cost-Center Id", "VendorCode", "VendorAssignId" };
+    private bool IsEnquiryModalVisible = false;
+    private PurchaseQuoteVM PurchaseQuoteVM { get; set; } = new();
+    private List<Dictionary<string, object>>? EnquiryData;
+    private DateTime EnquiryFromDate { get; set; } = DateTime.Today.Month >= 4
+            ? new DateTime(DateTime.Today.Year, 4, 1)
+            : new DateTime(DateTime.Today.Year - 1, 4, 1);
+
+    private DateTime EnquiryToDate { get; set; } =
+        DateTime.Today;
+
+    //---------------------------------------
     #endregion
 
     #region === initilization ===
@@ -1024,6 +1121,161 @@ else
         finally
         {
             isProcessing = false;
+        }
+    }
+
+    //12082026-----------
+    private async Task OnDateChanged()
+    {
+        try
+        {
+            if (EnquiryFromDate > EnquiryToDate)
+                return;
+
+            await LoadAllQuote();
+
+
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(
+                ex,
+                "Error loading Mfg Quotation Pending Details");
+
+            await _JS.ToastrError(
+                "Failed to load Mfg Quotation Pending details.");
+        }
+    }
+
+    private async Task OpenEnquiryPendingDetails()
+    {
+        try
+        {
+            isProcessing = true;
+            var fromDate = EnquiryFromDate;
+            var toDate = EnquiryToDate;
+            // Get pending enquiry details
+            EnquiryData = await purchaseQuoteService.GetPendingEnquiryDetailsAsync(fromDate, toDate);
+            IsEnquiryModalVisible = true;
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(
+                ex,
+                "Error loading Enquiry Pending Details");
+
+            await _JS.ToastrError(
+                "Failed to load enquiry pending details.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task OnEnquirySelectedAsync(List<Dictionary<string, object>> selectedItems)
+    {
+
+        if (PurchaseQuoteVM.PurchaseQuoteSubVM == null)
+            PurchaseQuoteVM.PurchaseQuoteSubVM = new List<PurchaseQuoteSubVM>();
+
+
+        try
+        {
+            var itemIds = selectedItems
+                .Where(i => i.ContainsKey("ItemId") && i["ItemId"] != null)
+                .Select(i => Convert.ToInt32(i["ItemId"]))
+                .ToList();
+
+            PurchaseQuoteVM.VendorCode = selectedItems
+                      .Where(i => i.ContainsKey("VendorCode") && i["VendorCode"] != null)
+                      .Select(i => Convert.ToInt32(i["VendorCode"]))
+                      .FirstOrDefault(id => id > 0);
+
+            var priceDict = await purchaseQuoteService.GetBulkLastUnitPricesAsync(itemIds, PurchaseQuoteVM.VendorCode);
+
+            foreach (var item in selectedItems)
+            {
+                int itemId = item.ContainsKey("ItemId") && item["ItemId"] != null
+                    ? Convert.ToInt32(item["ItemId"])
+                    : 0;
+                int VendorAssignId = item.ContainsKey("VendorAssignId") && item["VendorAssignId"] != null
+               ? Convert.ToInt32(item["VendorAssignId"])
+               : 0;
+
+
+                int? RefEnqSubId = item.ContainsKey("RefEnqSubId") && item["RefEnqSubId"] != null
+                    ? Convert.ToInt32(item["RefEnqSubId"])
+                    : (int?)null;
+
+                if (PurchaseQuoteVM.PurchaseQuoteSubVM.Any(x => x.ItemId == itemId && x.RefEnqVendorAssignId == RefEnqSubId))
+                    continue;
+
+                var subVm = new PurchaseQuoteSubVM
+                {
+                    RefEnqVendorAssignId = VendorAssignId,
+                    RefEnqNo = item.ContainsKey("EnquiryNo") ? item["EnquiryNo"]?.ToString() : "",
+                    RefEnqDate = item.ContainsKey("EnquiryDate") && item["EnquiryDate"] != null
+                        ? Convert.ToDateTime(item["EnquiryDate"])
+                        : null,
+                    ItemId = itemId,
+                    ItemCode = item.ContainsKey("ItemCode") ? item["ItemCode"]?.ToString() : "",
+                    ItemName = item.ContainsKey("ItemName") ? item["ItemName"]?.ToString() : "",
+                    MeasureUnit = item.ContainsKey("UOM") ? item["UOM"]?.ToString() : "",
+                    HsnCode = item.ContainsKey("HSNCode") ? item["HSNCode"]?.ToString() : "",
+
+                    Qty = item.ContainsKey("BalQty") && item["BalQty"] != null
+                            ? Convert.ToDecimal(item["BalQty"])
+                            : (decimal?)0,
+
+                    BalQty = item.ContainsKey("BalQty") && item["BalQty"] != null
+                            ? Convert.ToDecimal(item["BalQty"])
+                            : (decimal?)0,
+
+                    UnitPrice = priceDict.TryGetValue(itemId, out var price) ? price : 0,
+                    CostId = item.ContainsKey("CostCenterId") && item["CostCenterId"] != null
+                            ? (Convert.ToInt32(item["CostCenterId"]) == 0 ? (int?)null : Convert.ToInt32(item["CostCenterId"]))
+                            : (int?)null,
+                    ProjectNo = item.ContainsKey("ProjectNo") ? item["ProjectNo"]?.ToString() : "",
+                    IsEditable = true
+                };
+
+                PurchaseQuoteVM.PurchaseQuoteSubVM.Add(subVm);
+                await _calculationService.UpdateTotalsAsync(PurchaseQuoteVM);
+            }
+
+            await ResetSlno();
+
+            StateHasChanged();
+            //PurchaseQuoteVM.oo = await purchaseQuoteService.GetPrefixFromDb();
+            PurchaseQuoteVM.Suffix = FinancialYearHelper.GetFinancialYearSuffix(DateTime.Now);
+            // PurchaseQuoteVM.QuoteNo = await purchaseQuoteService.GetQuotationNumberAsync(PurchaseQuoteVM.Suffix);
+
+            NavigationState.Set("PurchaseQuote", PurchaseQuoteVM);
+            _navigation.NavigateTo(
+                $"/PurchaseQuote/create/{PurchaseQuoteVM.VendorCode}");
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "OnEnquirySelectedAsync failed.");
+            await _JS.ToastrError("Error processing selected enquiry items.");
+        }
+    }
+    private async Task ResetSlno()
+    {
+        try
+        {
+            int counter = 1;
+            foreach (var sub in PurchaseQuoteVM.PurchaseQuoteSubVM)
+            {
+                sub.SlNo = counter++;
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "ResetSlno failed.");
+            await _JS.ToastrError("Failed to reset row serial numbers.");
         }
     }
 

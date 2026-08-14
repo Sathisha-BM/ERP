@@ -16,6 +16,8 @@
 @using V.SMART.Shared.Repository.IRepository.IMasterRepository.IAccountsRepository
 @using System.ComponentModel.DataAnnotations
 @using Microsoft.VisualBasic
+@using MudBlazor
+
 
 @inherits BaseUserRightsComponent
 
@@ -26,11 +28,20 @@
 @inject NavigationManager _navigationManager
 @inject IJSRuntime _js
 @inject IExcelTemplateService _excelTemplateService
+@inject IItemService itemService
+@inject ICommonService CommonService
+@inject ExcelExportService ExcelExportService
 
-<BsModal OnModalConfirmation="confirmUpsert_Click"
+@* <BsModal OnModalConfirmation="confirmUpsert_Click"
          ButtonBootstrapStyle="btn-success"
          ButtonText="Save"
          Title="Are you sure you want to save this Masterupload?">
+</BsModal>
+ *@
+<BsModal OnModalConfirmation="HandleModalConfirmation"
+         ButtonBootstrapStyle="@btnColor"
+         ButtonText="@btnText"
+         Title="@ModalTitle">
 </BsModal>
 
 <style>
@@ -102,6 +113,72 @@ else
                                        checked="@(uploadType == "Staff")" />
                                 <label class="form-check-label text-info"><i class="bi bi-person me-1"></i>Staff</label>
                             </div>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="radio" name="uploadType" value="ItemAssign"
+                                       @onchange="@(() => OnUploadTypeChanged("ItemAssign"))"
+                                       checked="@(uploadType == "ItemAssign")" />
+                                <label class="form-check-label" style="color: purple;">
+                                    <i class="bi bi-clipboard-check"></i> ItemAssign
+                                </label>
+                            </div>
+                            @if (uploadType == "ItemAssign")
+                            {
+                                <div class="row g-3 align-items-center">
+
+                                    <!-- Category -->
+                                    <div class="col-md-auto">
+                                        <InputSelect class="form-control form-control-sm"
+                                                     @bind-Value="_selectedCategory"
+                                                     @bind-Value:after="OnCategoryChanged"
+                                                     style="width: 140px;">
+                                            <option value="0">-- Select Category --</option>
+                                            <option value="1">Customer</option>
+                                            <option value="2">Vendor</option>
+                                        </InputSelect>
+                                    </div>
+
+                                    <!-- Customer / Vendor -->
+                                    <div class="col-md-auto ms-3">
+
+                                        @if (_selectedCategory == 1)
+                                        {
+
+                                            <MudAutocomplete T="CustomerVM"
+                                                             @bind-Value="SelectedCustomerVM"
+                                                             @bind-Value:after="OnCustomerChanged"
+                                                             ToStringFunc="@(customer => customer?.CustName ?? string.Empty)"
+                                                             SearchFunc="SearchCustomers"
+                                                             Dense="true"
+                                                             Clearable="true"
+                                                             Placeholder="Search Customer"
+                                                             Title="Search Atleast 3 Letters in Customer"
+                                                             Class="w-100 autocomplete-sm"
+                                                             MaxItems="50" />
+
+
+
+
+                                        }
+                                        else if (_selectedCategory == 2)
+                                        {
+
+                                            <MudAutocomplete T="VendorVM"
+                                                             @bind-Value="SelectedVendorVM"
+                                                             @bind-Value:after="@OnVendorChanged"
+                                                             ToStringFunc="@(vendor => vendor?.VendorName ?? string.Empty)"
+                                                             SearchFunc="SearchVendor"
+                                                             Dense="true"
+                                                             Clearable="true"
+                                                             Placeholder="Search Vendor"
+                                                             Title="Search Atleast 3 Letters in Vendor"
+                                                             Class="w-100 autocomplete-sm"
+                                                             MaxItems="50" />
+                                        }
+
+                                    </div>
+
+                                </div>
+                            }
                         </div>
                     </div>
 
@@ -250,6 +327,14 @@ else
                                             <th style="width: 180px; font-size: 13px;">BloodGroup</th>
                                         </tr>
                                         break;
+                                    case "ItemAssign":
+                                        <tr>
+                                            <th style="width: 200px; font-size: 13px;">ItemCode</th>
+                                            <th style="width: 250px; font-size: 13px;">ItemName</th>
+                                            <th style="width: 150px; font-size: 13px;">Price</th>
+
+                                        </tr>
+                                        break;
                                 }
                             </thead>
 
@@ -336,16 +421,28 @@ else
                         <li>Only Excel files (<code>.xlsm</code>, <code>.xlsx</code>) are allowed.</li>
                         <li>Do not change the column headers in the template.</li>
                         <li>Fill in required data and save the file locally.</li>
-                        <li>First, select the <strong>Upload Type</strong>, (Customer / Item / Vendor).</li>
+                        <li>First, select the <strong>Upload Type</strong>, (Customer / Item / Vendor / Staff /Item Assign).</li>
                         <li>Choose the appropriate <strong>Excel file</strong> based on the selected <strong>Upload Type</strong> (Customer / Item / Vendor).</li>
                         <li>Ensure all mandatory fields are filled. Rows with missing lookup values (e.g., Currency, Category) will be skipped.</li>
                         <li>Check the preview and errors (if any) before final save.</li>
                     </ul>
                 </div>
+                @if (!Isdelete)
+                {
+                    <button class="btn btn-sm btn-success px-3 py-1 mt-3" @onclick="@(() => HandleUpsert())" disabled="@(processedRows.Any(r => r.Errors?.Any() == true))">
+                        <i class="bi bi-floppy2-fill me-1"></i> Save ( @excelData.Count record@(excelData.Count == 1 ? "" : "s") )
+                    </button>
+                }
+                else
+                {
+                    <button class="btn btn-sm btn-danger px-3 py-1 mt-3" @onclick="@(() => HandleDelete())" disabled="@(processedRows.Any(r => r.Errors?.Any() == true))">
+                        <i class="bi bi-trash-fill me-1"></i> Delete ( @excelData.Count record@(excelData.Count == 1 ? "" : "s") )
+                    </button>
 
-                <button class="btn btn-sm btn-primary px-3 py-1 mt-3" @onclick="@(() => HandleUpsert())" disabled="@(processedRows.Any(r => r.Errors?.Any() == true))">
-                    <i class="bi bi-floppy2-fill me-1"></i> Save ( @excelData.Count record@(excelData.Count == 1 ? "" : "s") )
-                </button>
+                    <button class="btn btn-sm btn-primary px-3 py-1 mt-3 ms-2" @onclick="@(() => HandlePrint())" disabled="@(processedRows.Any(r => r.Errors?.Any() == true))">
+                        <i class="bi bi-printer-fill me-1"></i> Print ( @excelData.Count record@(excelData.Count == 1 ? "" : "s") )
+                    </button>
+                }
 
             </div>
 
@@ -378,6 +475,7 @@ else
     private IBrowserFile uploadedFile;
 
 
+
     //Drawing Image Upload files
     //Sathish
     Dictionary<string, byte[]> itemImagesMap = new Dictionary<string, byte[]>();
@@ -390,7 +488,21 @@ else
         new PageHeader.BreadcrumbItem { Text = "General" },
         new PageHeader.BreadcrumbItem { Text = "Master Upload", IsLast = true }
     };
+    //--------------------------
+    private int SelectedCustId = 0;
+    private CustomerVM? SelectedCustomerVM { get; set; }
+    private List<CustomerVM> Customers = new();
+    private List<VendorVM> Vendors = new();
+    private VendorVM? SelectedVendorVM { get; set; }
+    private int _selectedCategory;
+    private bool Isdelete = false;
 
+    private string ModalTitle = string.Empty;
+    private string btnText = string.Empty;
+    private string btnColor = string.Empty;
+    private string confirmation = string.Empty;
+
+    //------------------
     private string Clean(string value)
     {
         return value?.ToLower()
@@ -469,8 +581,9 @@ else
         { "Remarks", "Remark" },
         { "Make", "Make" }
     };
+
     private Dictionary<string, string> StaffPropertyHeaderMap = new() //sbm
-     {
+    {
         { "StaffRefId", "EmployeeID" },
         { "StaffName", "StaffName" },
         { "Gender", "Gender" },
@@ -487,7 +600,16 @@ else
         { "Status", "Status" },
         { "Gmail", "Email" },
         { "BloodGroup", "BloodGroup" },
-      };
+    };
+    private Dictionary<string, string> ItemAssignHeaderMap = new() //sbm
+    {
+        { "ItemCode", "ItemCode" },
+        { "ItemName", "ItemName" },
+        { "Price", "Price" },
+
+
+    };
+
 
     private async Task OnSelectedSheetChanged(ChangeEventArgs e)
     {
@@ -568,6 +690,10 @@ else
     {
         try
         {
+            ModalTitle = "Are you sure you want to save this Masterupload?";
+            btnColor = "btn-success";
+            btnText = "Save";
+            confirmation = "Save";
             await _js.InvokeVoidAsync("ShowConfirmationModal");
 
         }
@@ -645,12 +771,19 @@ else
                         _navigationManager.NavigateTo("/vendor");
                         break;
 
-                    case "Staff": 
+                    case "Staff": //sbm
                         await _unitOfWork.SaveAsync();
                         await _loggingService.LogUserAction(UserName: await _userService.GetUsernameAsync(), Machine: _userService.MachineName, IP_Address: _userService.IpAddress, screen: "Master Upload", action: $"Staff Master Uploaded",
                         additionalInfo: $"Staff Master Uploaded");
                         await _js.ToastrSuccess("Staff records saved successfully");
                         _navigationManager.NavigateTo("/Staff");
+                        break;
+                    case "ItemAssign": //sbm
+                        await _unitOfWork.SaveAsync();
+                        await _loggingService.LogUserAction(UserName: await _userService.GetUsernameAsync(), Machine: _userService.MachineName, IP_Address: _userService.IpAddress, screen: "Master Upload", action: $"Staff Master Uploaded",
+                        additionalInfo: $"Item Assign  Uploaded");
+                        await _js.ToastrSuccess("Item Assign  records saved successfully");
+
                         break;
                 }
 
@@ -712,7 +845,16 @@ else
                         await OnSelectedSheetChanged(new ChangeEventArgs { Value = SelectedSheet });
                     }
                     break;
+
                 case "Staff": //sbm
+                    if (uploadType == SelectedSheet)
+                    {
+                        SelectedSheet = "";
+                        await ProcessExcelUploadAsync(uploadedFile);
+                        await OnSelectedSheetChanged(new ChangeEventArgs { Value = SelectedSheet });
+                    }
+                    break;
+                case "ItemAssign": //sbm
                     if (uploadType == SelectedSheet)
                     {
                         SelectedSheet = "";
@@ -769,17 +911,13 @@ else
                     .ToList();
 
                 // Auto-select sheet based on uploadType if none selected
+
                 if (string.IsNullOrEmpty(SelectedSheet))
                 {
-                    SelectedSheet = uploadType?.ToLower() switch
-                    {
-                        "customer" => SheetNames.FirstOrDefault(s => s.ToLower().Contains("customer")),
-                        "item" => SheetNames.FirstOrDefault(s => s.ToLower().Contains("item")),
-                        "vendor" => SheetNames.FirstOrDefault(s => s.ToLower().Contains("vendor")),
-                        _ => null
-                    };
-                }
+                    SelectedSheet = SheetNames.FirstOrDefault(s =>
+                        s.Equals("Sheet1", StringComparison.OrdinalIgnoreCase));
 
+                }
                 if (string.IsNullOrEmpty(SelectedSheet))
                 {
                     await _js.ToastrError("No matching sheet found for selected upload type.");
@@ -815,7 +953,10 @@ else
                                     .Where(h => !normalizedHeaders.Contains(Clean(h.Value)))
                                     .Select(h => h.Value)
                                     .ToList(),
-
+                    "ItemAssign" => ItemAssignHeaderMap                                      //sbm
+                   .Where(h => !normalizedHeaders.Contains(Clean(h.Value)))
+                   .Select(h => h.Value)
+                   .ToList(),
                     _ => new List<string>()
                 };
 
@@ -828,6 +969,7 @@ else
 
                 excelData.Clear();
                 processedRows.Clear();
+                Isdelete = false;
 
                 for (int i = 1; i < table.Rows.Count; i++)
                 {
@@ -1280,79 +1422,306 @@ else
                                 await _unitOfWork.Vendors.CreateAsync(vendor);
                                 break;
                             case "Staff":
+
+                                DateTime? dob = null;
+
+                                if (DateTime.TryParse(GetValue("Date Of Birth", data, columnIndex), out DateTime parsedDob))
                                 {
-                                    DateTime? dob = null;
+                                    dob = parsedDob;
+                                }
 
-                                    if (DateTime.TryParse(GetValue("Date Of Birth", data, columnIndex), out DateTime parsedDob))
-                                    {
-                                        dob = parsedDob;
-                                    }
+                                DateTime? doj = null;
 
-                                    DateTime? doj = null;
+                                if (DateTime.TryParse(GetValue("DOJ", data, columnIndex), out DateTime parsedDoj))
+                                {
+                                    doj = parsedDoj;
+                                }
+                                var staff = new Staff
+                                {
+                                    StaffRefId = GetValue("EmployeeID", data, columnIndex).Trim(),
+                                    StaffName = GetValue("StaffName", data, columnIndex),
+                                    Gender = GetValue("Gender", data, columnIndex),
+                                    DOB = parsedDob,
+                                    Designation = GetValue("Designation", data, columnIndex),
+                                    Department = GetValue("Department", data, columnIndex),
+                                    DOJ = parsedDoj,
+                                    PhoneNo = GetValue("PhoneNo", data, columnIndex),
+                                    PresentAddr = GetValue("PresentAddr", data, columnIndex),
+                                    RelationType = GetValue("RelationType", data, columnIndex),
+                                    FatherHusbName = GetValue("RelationName", data, columnIndex),
+                                    City = GetValue("City", data, columnIndex),
+                                    Reporting = GetValue("Reporting To", data, columnIndex),
+                                    Status = GetValue("Status", data, columnIndex),
+                                    Gmail = GetValue("Email", data, columnIndex),
+                                    BloodGroup = GetValue("BloodGroup", data, columnIndex),
+                                    CreatedDate = DateTime.Now,
+                                    CreatedBy = createdBy
+                                };
+                                var validationContextStaff = new ValidationContext(staff);
+                                var resultsStaff = new List<ValidationResult>();
 
-                                    if (DateTime.TryParse(GetValue("DOJ", data, columnIndex), out DateTime parsedDoj))
+                                if (!Validator.TryValidateObject(staff, validationContextStaff, resultsStaff, true))
+                                {
+                                    foreach (var error in resultsStaff)
                                     {
-                                        doj = parsedDoj;
-                                    }
-                                    var staff = new Staff
-                                    {
-                                        StaffRefId = GetValue("EmployeeID", data, columnIndex).Trim(),
-                                        StaffName = GetValue("StaffName", data, columnIndex),
-                                        Gender = GetValue("Gender", data, columnIndex),
-                                        DOB = parsedDob,
-                                        Designation = GetValue("Designation", data, columnIndex),
-                                        Department = GetValue("Department", data, columnIndex),
-                                        DOJ = parsedDoj,
-                                        PhoneNo = GetValue("PhoneNo", data, columnIndex),
-                                        PresentAddr = GetValue("PresentAddr", data, columnIndex),
-                                        RelationType = GetValue("RelationType", data, columnIndex),
-                                        FatherHusbName = GetValue("RelationName", data, columnIndex),
-                                        City = GetValue("City", data, columnIndex),
-                                        Reporting = GetValue("Reporting To", data, columnIndex),
-                                        Status = GetValue("Status", data, columnIndex),
-                                        Gmail = GetValue("Email", data, columnIndex),
-                                        BloodGroup = GetValue("BloodGroup", data, columnIndex),
-                                        CreatedDate = DateTime.Now,
-                                        CreatedBy = createdBy
-                                    };
-                                    var validationContextStaff = new ValidationContext(staff);
-                                    var resultsStaff = new List<ValidationResult>();
+                                        var member = error.MemberNames.FirstOrDefault();
 
-                                    if (!Validator.TryValidateObject(staff, validationContextStaff, resultsStaff, true))
-                                    {
-                                        foreach (var error in resultsStaff)
+                                        if (member != null && StaffPropertyHeaderMap.ContainsKey(member))
                                         {
-                                            var member = error.MemberNames.FirstOrDefault();
-
-                                            if (member != null && StaffPropertyHeaderMap.ContainsKey(member))
-                                            {
-                                                var header = StaffPropertyHeaderMap[member];
-                                                row.Errors.Add($"{header}|{error.ErrorMessage}");
-                                            }
-                                            else
-                                            {
-                                                row.Errors.Add(error.ErrorMessage);
-                                            }
+                                            var header = StaffPropertyHeaderMap[member];
+                                            row.Errors.Add($"{header}|{error.ErrorMessage}");
+                                        }
+                                        else
+                                        {
+                                            row.Errors.Add(error.ErrorMessage);
                                         }
                                     }
+                                }
 
-                                    processedRows.Add(row);
+                                processedRows.Add(row);
 
-                                    if (row.Errors.Any())
-                                        continue;
+                                if (row.Errors.Any())
+                                    continue;
 
 
 
-                                    isDuplicate = await _unitOfWork.Staffs.ExistsByNameAsync("StaffName", GetValue("StaffName", data, columnIndex).Trim(), "StaffId", null);
+                                isDuplicate = await _unitOfWork.Staffs.ExistsByNameAsync("StaffName", GetValue("StaffName", data, columnIndex).Trim(), "StaffId", null);
+                                if (isDuplicate)
+                                {
+                                    continue;
+                                }
+
+                                await _unitOfWork.Staffs.CreateAsync(staff);
+
+                                break;
+                            //------------SBM---------
+                            case "ItemAssign":
+                                var ItemCode = GetValue("ItemCode", data, columnIndex);
+                                var itemResults = await CommonService.GetItemIdsByItemCodesAsync(new List<string> { ItemCode });
+
+                                var itemId = itemResults
+                                    .FirstOrDefault()
+                                    .Value;
+
+                                if (_selectedCategory == 1)
+                                {
+
+                                    var itemSubs = await _unitOfWork.ItemSubs
+                                             .GetQueryable()
+                                             .FirstOrDefaultAsync(x =>
+                                                 x.ItemId == itemId &&
+                                                 x.CustomerId == SelectedCustomerVM.CustId &&
+                                                 x.ClassId == 1);
+                                    isDuplicate = itemSubs != null;
                                     if (isDuplicate)
                                     {
-                                        continue;
+
+
+
+                                        itemSubs.Rate =
+                                          decimal.TryParse(
+                                              GetValue("Price", data, columnIndex),
+                                              out decimal price)
+                                              ? price
+                                              : 1;
+
+                                        itemSubs.ModifiedBy = createdBy;
+                                        itemSubs.ModifiedDate = DateTime.Now;
+
+                                        var validationContextItemSub = new ValidationContext(itemSubs);
+                                        var resultsItemSub = new List<ValidationResult>();
+                                        if (!Validator.TryValidateObject(itemSubs, validationContextItemSub, resultsItemSub, true))
+                                        {
+                                            foreach (var error in resultsItemSub)
+                                            {
+                                                var member = error.MemberNames.FirstOrDefault();
+
+                                                if (member != null && ItemAssignHeaderMap.ContainsKey(member))
+                                                {
+                                                    var header = ItemAssignHeaderMap[member];
+                                                    row.Errors.Add($"{header}|{error.ErrorMessage}");
+                                                }
+                                                else
+                                                {
+                                                    row.Errors.Add(error.ErrorMessage);
+                                                }
+                                            }
+                                        }
+                                        else if (ItemCode == "")
+                                        {
+                                            row.Errors.Add($"{"ItemCode"}|{"ItemCode Field is Required"}");
+                                        }
+                                        else if (itemId == 0)
+                                        {
+                                            row.Errors.Add($"{"ItemCode"}|{"ItemCode  is Not  Vaild"}");
+                                        }
+
+
+                                        processedRows.Add(row);
+
+                                        if (row.Errors.Any())
+                                            continue;
+
+
+                                    }
+                                    else
+                                    {
+                                        var ItemSub = new ItemSub
+                                        {
+                                            ItemId = itemId,
+                                            CustomerId = SelectedCustomerVM.CustId,
+                                            Rate = decimal.TryParse(GetValue("Price", data, columnIndex), out decimal Price) ? Price : 1,
+                                            ClassId = _selectedCategory,
+                                            CreatedBy = createdBy,
+                                            CreatedDate = DateTime.Now
+                                        };
+                                        var validationContextItemSub = new ValidationContext(ItemSub);
+                                        var resultsItemSub = new List<ValidationResult>();
+                                        if (!Validator.TryValidateObject(ItemSub, validationContextItemSub, resultsItemSub, true))
+                                        {
+                                            foreach (var error in resultsItemSub)
+                                            {
+                                                var member = error.MemberNames.FirstOrDefault();
+
+                                                if (member != null && ItemAssignHeaderMap.ContainsKey(member))
+                                                {
+                                                    var header = ItemAssignHeaderMap[member];
+                                                    row.Errors.Add($"{header}|{error.ErrorMessage}");
+                                                }
+                                                else
+                                                {
+                                                    row.Errors.Add(error.ErrorMessage);
+                                                }
+                                            }
+                                        }
+                                        else if (ItemCode == "")
+                                        {
+                                            row.Errors.Add($"{"ItemCode"}|{"ItemCode Field is Required"}");
+                                        }
+                                        else if (itemId == 0)
+                                        {
+                                            row.Errors.Add($"{"ItemCode"}|{"ItemCode  is Not  Vaild"}");
+                                        }
+
+                                        processedRows.Add(row);
+
+                                        if (row.Errors.Any())
+                                            continue;
+
+                                        await _unitOfWork.ItemSubs.CreateAsync(ItemSub);
                                     }
 
-                                    await _unitOfWork.Staffs.CreateAsync(staff);
+                                }
+                                else if (_selectedCategory == 2)
+                                {
+
+                                    var itemSubs = await _unitOfWork.ItemSubs
+                                             .GetQueryable()
+                                             .FirstOrDefaultAsync(x =>
+                                                 x.ItemId == itemId &&
+                                                 x.VendorId == SelectedVendorVM.VendorCode &&
+                                                 x.ClassId == 2);
+                                    isDuplicate = itemSubs != null;
+
+                                    if (isDuplicate)
+                                    {
+                                        itemSubs.Rate =
+                                          decimal.TryParse(
+                                              GetValue("Price", data, columnIndex),
+                                              out decimal price)
+                                              ? price
+                                              : 1;
+
+                                        itemSubs.ModifiedBy = createdBy;
+                                        itemSubs.ModifiedDate = DateTime.Now;
+
+                                        var validationContextItemSub = new ValidationContext(itemSubs);
+                                        var resultsItemSub = new List<ValidationResult>();
+                                        if (!Validator.TryValidateObject(itemSubs, validationContextItemSub, resultsItemSub, true))
+                                        {
+                                            foreach (var error in resultsItemSub)
+                                            {
+                                                var member = error.MemberNames.FirstOrDefault();
+
+                                                if (member != null && ItemAssignHeaderMap.ContainsKey(member))
+                                                {
+                                                    var header = ItemAssignHeaderMap[member];
+                                                    row.Errors.Add($"{header}|{error.ErrorMessage}");
+                                                }
+                                                else
+                                                {
+                                                    row.Errors.Add(error.ErrorMessage);
+                                                }
+                                            }
+                                        }
+                                        else if (ItemCode == "")
+                                        {
+                                            row.Errors.Add($"{"ItemCode"}|{"ItemCode Field is Required"}");
+                                        }
+                                        else if (itemId == 0)
+                                        {
+                                            row.Errors.Add($"{"ItemCode"}|{"ItemCode  is Not  Vaild"}");
+                                        }
+
+
+                                        processedRows.Add(row);
+
+                                        if (row.Errors.Any())
+                                            continue;
+                                    }
+                                    else
+                                    {
+                                        var ItemSub = new ItemSub
+                                        {
+                                            ItemId = itemId,
+                                            VendorId = SelectedVendorVM.VendorCode,
+                                            Rate = decimal.TryParse(GetValue("Price", data, columnIndex), out decimal Price) ? Price : 1,
+                                            ClassId = _selectedCategory,
+                                            CreatedBy = createdBy,
+                                            CreatedDate = DateTime.Now
+                                        };
+                                        var validationContextItemSub = new ValidationContext(ItemSub);
+                                        var resultsItemSub = new List<ValidationResult>();
+                                        if (!Validator.TryValidateObject(ItemSub, validationContextItemSub, resultsItemSub, true))
+                                        {
+                                            foreach (var error in resultsItemSub)
+                                            {
+                                                var member = error.MemberNames.FirstOrDefault();
+
+                                                if (member != null && ItemAssignHeaderMap.ContainsKey(member))
+                                                {
+                                                    var header = ItemAssignHeaderMap[member];
+                                                    row.Errors.Add($"{header}|{error.ErrorMessage}");
+                                                }
+                                                else
+                                                {
+                                                    row.Errors.Add(error.ErrorMessage);
+                                                }
+                                            }
+                                        }
+                                        else if (ItemCode == "")
+                                        {
+                                            row.Errors.Add($"{"ItemCode"}|{"ItemCode Field is Required"}");
+                                        }
+                                        else if (itemId == 0)
+                                        {
+                                            row.Errors.Add($"{"ItemCode"}|{"ItemCode  is Not  Vaild"}");
+                                        }
+
+                                        processedRows.Add(row);
+
+                                        if (row.Errors.Any())
+                                            continue;
+
+                                        await _unitOfWork.ItemSubs.CreateAsync(ItemSub);
+                                    }
 
                                 }
+
+
                                 break;
+                                //------------SBM---------
+
                         }
                         rowIndex++;
                     }
@@ -1372,6 +1741,361 @@ else
             await _loggingService.LogDeveloperError(ex, "Error in MasterUpload on ProcessExcelUploadAsync method");
         }
     }
+    //------------------------------SBM-------------------------------------------------
+    private async Task<IEnumerable<CustomerVM>> SearchCustomers(string value, CancellationToken token)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return Customers;
+
+        var result = Customers.Where(c =>
+            c.CustName.Contains(value, StringComparison.OrdinalIgnoreCase) ||
+            (c.GSTNo != null &&
+             c.GSTNo.Contains(value, StringComparison.OrdinalIgnoreCase)));
+
+        return result;
+    }
+    private async Task<IEnumerable<VendorVM>> SearchVendor(string value, CancellationToken token)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return Vendors;
+
+        var result = Vendors.Where(c =>
+            c.VendorName.Contains(value, StringComparison.OrdinalIgnoreCase) ||
+            (c.GSTNo != null &&
+             c.GSTNo.Contains(value, StringComparison.OrdinalIgnoreCase)));
+
+        return result;
+    }
+    private async Task OnCategoryChanged()
+    {
+        try
+        {
+            if (_selectedCategory == 1)
+            {
+                Customers = await CommonService.GetAllActiveCustomersAsync();
+            }
+            else if (_selectedCategory == 2)
+            {
+                Vendors = await CommonService.GetAllActiveVendorsAsync();
+            }
+        }
+        catch (Exception ex)
+        {
+            await _loggingService.LogDeveloperError(ex, $"SearchVendors failed for value:");
+            await _js.ToastrError("Failed to search Customers. Please try again.");
+
+        }
+    }
+    private async Task OnCustomerChanged()
+    {
+        try
+        {
+            excelData.Clear();
+            processedRows.Clear();
+            if (SelectedCustomerVM == null)
+                return;
+
+            var res = await (
+                from s in _unitOfWork.ItemSubs.GetQueryable()
+                join i in _unitOfWork.ItemRepositories.GetQueryable()
+                    on s.ItemId equals i.ItemId
+                where s.CustomerId == SelectedCustomerVM.CustId
+                      && s.ClassId == 1
+                select new
+                {
+                    i.ItemCode,
+                    i.ItemName,
+                    Price = s.Rate
+                }
+            ).ToListAsync();
+            excelData = res.Select(x => new List<string>
+            {
+                x.ItemCode ?? "",
+                x.ItemName ?? "",
+                x.Price.ToString()
+            }).ToList();
+            processedRows = res.Select((x, index) => new ExcelRowData
+            {
+                RowIndex = index,
+                Data = new Dictionary<string, string>
+                {
+                    [Clean("ItemCode")] = x.ItemCode ?? "",
+                    [Clean("ItemName")] = x.ItemName ?? "",
+                    [Clean("Price")] = x.Price.ToString()
+                },
+                Errors = new List<string>()
+            }).ToList();
+            headers = new List<string>
+            {
+                "ItemCode",
+                "ItemName",
+                "Price"
+            };
+            Isdelete = true;
+            StateHasChanged();
+
+        }
+        catch (Exception ex)
+        {
+            await _loggingService.LogDeveloperError(ex, $"SearchVendors failed for value:");
+            await _js.ToastrError("Failed to search Customers. Please try again.");
+
+        }
+
+    }
+    private async Task OnVendorChanged()
+    {
+        try
+        {
+            excelData.Clear();
+            processedRows.Clear();
+            if (SelectedVendorVM == null)
+                return;
+
+            var res = await (
+                from s in _unitOfWork.ItemSubs.GetQueryable()
+                join i in _unitOfWork.ItemRepositories.GetQueryable()
+                    on s.ItemId equals i.ItemId
+                where s.VendorId == SelectedVendorVM.VendorCode
+                      && s.ClassId == 2
+                select new
+                {
+                    i.ItemCode,
+                    i.ItemName,
+                    Price = s.Rate
+                }
+            ).ToListAsync();
+            excelData = res.Select(x => new List<string>
+            {
+                x.ItemCode ?? "",
+                x.ItemName ?? "",
+                x.Price.ToString()
+            }).ToList();
+            processedRows = res.Select((x, index) => new ExcelRowData
+            {
+                RowIndex = index,
+                Data = new Dictionary<string, string>
+                {
+                    [Clean("ItemCode")] = x.ItemCode ?? "",
+                    [Clean("ItemName")] = x.ItemName ?? "",
+                    [Clean("Price")] = x.Price.ToString()
+                },
+                Errors = new List<string>()
+            }).ToList();
+            headers = new List<string>
+            {
+                "ItemCode",
+                "ItemName",
+                "Price"
+            };
+            Isdelete = true;
+            StateHasChanged();
+
+
+
+        }
+        catch (Exception ex)
+        {
+            await _loggingService.LogDeveloperError(ex, $"SearchVendors failed for value:");
+            await _js.ToastrError("Failed to search Customers. Please try again.");
+
+        }
+    }
+    private async Task HandleDelete()
+    {
+        try
+        {
+            ModalTitle = "Are you sure you want to Delete this Item Assign?";
+            btnColor = "btn-danger";
+            btnText = "Delete";
+            confirmation = "Delete";
+            await _js.InvokeVoidAsync("ShowConfirmationModal");
+
+        }
+        catch (Exception ex)
+        {
+
+            await _loggingService.LogDeveloperError(ex, "Error in MasterUpload HandleUpsert event changed");
+        }
+    }
+    private async Task HandlePrint()
+    {
+        try
+        {
+            ModalTitle = "Are you sure you want to Print this Item Assign?";
+            btnColor = "btn-info";
+            btnText = "Print";
+            confirmation = "Print";
+            await _js.InvokeVoidAsync("ShowConfirmationModal");
+
+        }
+        catch (Exception ex)
+        {
+
+            await _loggingService.LogDeveloperError(ex, "Error in MasterUpload HandleUpsert event changed");
+        }
+    }
+    private async Task HandleModalConfirmation(bool isConfirmed)
+    {
+        try
+        {
+            await _js.InvokeVoidAsync("HideConfirmationModal");
+
+            if (!isConfirmed)
+                return;
+
+            switch (confirmation)
+            {
+
+                case "Save":
+                    await confirmUpsert_Click(isConfirmed);
+                    break;
+
+                case "Delete":
+                    await confirmDelete_Click(isConfirmed);
+                    break;
+                case "Print":
+                    await confirmPrint_Click(isConfirmed);
+                    break;
+                default:
+                    await _js.ToastrWarning("Unknown confirmation action.");
+                    break;
+            }
+        }
+        catch (Exception ex)
+        {
+            await _loggingService.LogDeveloperError(ex, $"HandleModalConfirmation failed for action: {confirmation}");
+            await _js.ToastrError("An error occurred while processing your action. Please try again.");
+        }
+    }
+    private async Task confirmPrint_Click(bool isConfirmed)
+    {
+        try
+        {
+            isProcessing = true;
+            await _js.InvokeVoidAsync("HideConfirmationModal");
+            if (!isConfirmed) return;
+
+
+            List<Dictionary<string, object>> exportData = new();
+            if (processedRows != null
+                   && processedRows.Any())
+            {
+                exportData = GetExportData(
+                processedRows.ToList());
+            }
+            if (!exportData.Any())
+                return;
+
+            var bytes = await ExcelExportService.ExportPendingListToExcel(exportData, "Item_Assign", "Item Assign Print");
+
+            var base64 = Convert.ToBase64String(bytes);
+
+            await _js.DownloadExcelAsync(base64, "Item_Assign.xlsx");
+        }
+        catch (Exception ex)
+        {
+
+            throw;
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+    private List<Dictionary<string, object>> GetExportData(
+      List<ExcelRowData> data)
+    {
+        return data.Select(row =>
+        {
+            var dict = new Dictionary<string, object>();
+            if (_selectedCategory == 1)
+            {
+                dict["Customer"] = SelectedCustomerVM?.CustName ?? "";
+            }
+            else if (_selectedCategory == 2)
+            {
+                dict["Vendor"] = SelectedVendorVM?.VendorName ?? "";
+            }
+
+            foreach (var header in headers)
+            {
+                var key = Clean(header);
+
+                if (row.Data.ContainsKey(key))
+                {
+                    dict[header] = row.Data[key];
+                }
+                else
+                {
+                    dict[header] = "";
+                }
+            }
+
+            return dict;
+        }).ToList();
+    }
+    private async Task confirmDelete_Click(bool isConfirmed)  //SBM
+    {
+        try
+        {
+            isProcessing = true;
+            await _js.InvokeVoidAsync("HideConfirmationModal");
+            if (!isConfirmed)
+                return;
+
+            List<ItemSub>? res = null;
+
+            if (_selectedCategory == 1)
+            {
+                if (SelectedCustomerVM == null)
+                    return;
+
+                res = await _unitOfWork.ItemSubs.GetQueryable()
+                    .Where(x =>
+                        x.CustomerId == SelectedCustomerVM.CustId &&
+                        x.ClassId == 1)
+                    .ToListAsync();
+            }
+            else if (_selectedCategory == 2)
+            {
+                if (SelectedVendorVM == null)
+                    return;
+
+                res = await _unitOfWork.ItemSubs.GetQueryable()
+                    .Where(x =>
+                        x.VendorId == SelectedVendorVM.VendorCode &&
+                        x.ClassId == 2)
+                    .ToListAsync();
+            }
+
+            if (res == null || !res.Any())
+                return;
+            if (res != null && res.Any())
+            {
+                foreach (var itemSub in res)
+                {
+                    await _unitOfWork.ItemSubs.DeleteAsync(itemSub);
+                }
+
+            }
+            await _unitOfWork.SaveAsync();
+            StateHasChanged();
+            await _js.ToastrSuccess("Item Assign deleted successfully.");
+        }
+        catch (Exception ex)
+        {
+            await _loggingService.LogDeveloperError(ex, $"confirmDelete_Click failed for action");
+            await _js.ToastrError("An error occurred while processing your action. Please try again.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+
+
+    }
+
 
 
 }

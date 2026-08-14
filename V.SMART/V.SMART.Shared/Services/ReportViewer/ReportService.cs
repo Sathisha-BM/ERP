@@ -523,14 +523,7 @@ namespace V.SMART.Shared.Services.ReportViewer
             }
         }
          // For Purchase enquiry Screen
-        public async Task<byte[]> Generate_Report(
-           int id,
-           int VendCode,
-           string fileName,
-           string parameterId, string parameterVCode,
-           bool cancel,
-           string screenName,
-           string procedureName)
+        public async Task<byte[]> Generate_Report(int id,int VendCode, string fileName, string parameterId, string parameterVCode, bool cancel, string screenName,string procedureName)
         {
             try
             {
@@ -664,7 +657,101 @@ namespace V.SMART.Shared.Services.ReportViewer
             }
         }
 
+        public async Task<byte[]> Generate_Pending_Bills_Report(string billType, DateTime fromDate, DateTime toDate, string fileName, string procedureName)
+        {
+            try
+            {
+                var tenant = _tenantProvider.GetCurrentTenant();
 
+                if (tenant == null || string.IsNullOrWhiteSpace(tenant.ConnectionString))
+                    throw new InvalidOperationException(
+                        "Tenant connection is not configured.");
+
+                string tenantFolder = tenant.Hostname ?? "default";
+
+                string frxFile = Path.Combine(
+                    _reportFolder,
+                    tenantFolder,
+                    fileName);
+
+                if (!File.Exists(frxFile))
+                {
+                    frxFile = Path.Combine(
+                        _reportFolder,
+                        "default",
+                        fileName);
+
+                    if (!File.Exists(frxFile))
+                        throw new InvalidOperationException(
+                            $"Report template '{fileName}' does not exist.");
+                }
+
+                RegisteredObjects.AddConnection(typeof(MsSqlDataConnection));
+
+                using Report report = new();
+
+                report.Load(frxFile);
+
+                if (report.Dictionary.Connections.Count == 0)
+                    throw new InvalidOperationException(
+                        "Database connection is missing in report template.");
+
+                report.Dictionary.Connections[0].ConnectionString =
+                    tenant.ConnectionString;
+
+                // Company Details
+                if (report.GetDataSource("Sp_Print_CompanyDetails")
+                    is TableDataSource dsCompany)
+                {
+                    dsCompany.SelectCommand = "Sp_Print_CompanyDetails";
+                    dsCompany.Parameters.Clear();
+                }
+
+                // Pending Bills Datasource
+                if (report.GetDataSource(procedureName)
+                    is not TableDataSource dsPendingBills)
+                {
+                    throw new InvalidOperationException(
+                        $"Stored procedure '{procedureName}' is not mapped in report.");
+                }
+
+                dsPendingBills.SelectCommand = procedureName;
+
+                // Stored Procedure Parameters
+                foreach (CommandParameter p in dsPendingBills.Parameters)
+                {
+                    if (p.Name == "@BillType")
+                    {
+                        p.Value = string.IsNullOrWhiteSpace(billType)
+                            ? DBNull.Value
+                            : billType;
+                    }
+                    else if (p.Name == "@FromDate")
+                    {
+                        p.Value = fromDate.Date;
+                    }
+                    else if (p.Name == "@ToDate")
+                    {
+                        p.Value = toDate.Date;
+                    }
+                }
+
+                report.Dictionary.UpdateRelations();
+
+                using var ms = new MemoryStream();
+
+                report.Prepare();
+
+                report.Export(new PDFSimpleExport(), ms);
+
+                return ms.ToArray();
+            }
+            catch (Exception ex)
+            {
+                await _logger.LogDeveloperError(ex, "Error in ReportService.Generate_Pending_Bills_Report()");
+                throw;
+            }
+        }
     }
 
 }

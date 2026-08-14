@@ -2579,6 +2579,7 @@ else
                         ? price
                         : 0;
 
+                   var Procecss = await productionIssueCompService.GetPreviousProcessAsync(rcSubId.Value);
 
                     ProductionIssueCompVMs.ProductionIssueCompSubVMs.Add(
                         new ProductionIssueCompSubVM
@@ -2599,12 +2600,14 @@ else
                             Qty = issueQty,
                             BalQty = issueQty,
                             QtyPerUnit = qtyPerUnit,
+                            ProcessId = Procecss.ProcessId,
+                            ProcessName = Procecss.ProcessName,
 
-                            ProcessId = item.GetValueOrDefault("ProcessId") != null
-                                ? Convert.ToInt32(item["ProcessId"])
-                                : (int?)null,
+                            // ProcessId = item.GetValueOrDefault("ProcessId") != null
+                            //     ? Convert.ToInt32(item["ProcessId"])
+                            //     : (int?)null,
 
-                            ProcessName = item.GetValueOrDefault("ProcessName")?.ToString() ?? "",
+                            // ProcessName = item.GetValueOrDefault("ProcessName")?.ToString() ?? "",
 
                             MachineId = item.GetValueOrDefault("MachineId") != null
                                 ? Convert.ToInt32(item["MachineId"])

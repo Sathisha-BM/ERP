@@ -712,9 +712,16 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                 await _unitOfWork.MfgDcSubs.UpdateAsync(DcSub);
                 await _unitOfWork.SaveAsync();
 
+                //var totalBalQty = await _unitOfWork.MfgDcSubs
+                //    .GetQueryable()
+                //    .Where(e => e.DcId == DcSub.DcId && !e.ItemCancel && (e.Remark!="NV" || e.Remark != "nv"))
+                //    .SumAsync(e => e.BalQty);
                 var totalBalQty = await _unitOfWork.MfgDcSubs
                     .GetQueryable()
-                    .Where(e => e.DcId == DcSub.DcId && !e.ItemCancel)
+                    .Where(e =>
+                        e.DcId == DcSub.DcId &&
+                        !e.ItemCancel &&
+                        (e.Remark == null || e.Remark.ToUpper() != "NV"))
                     .SumAsync(e => e.BalQty);
 
                 var dc = await _unitOfWork.MfgDcs.GetAsync(DcSub.DcId);
@@ -2045,7 +2052,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                                     join es in _unitOfWork.MfgDcSubs.GetQueryable()
                                         on e.DcId equals es.DcId
                                     // where e.CustId == custId && !e.DcTally && !e.DcCancel && es.BalQty > 0 && !es.ItemCancel && es.Remark.ToUpper() != "NV"
-                                    where !e.DcTally && !e.DcCancel && !e.DcShortClose && es.BalQty > 0 && !es.ItemCancel &&
+                                    where !e.DcTally && !e.DcCancel && !e.DcShortClose && es.BalQty > 0 && !es.ItemCancel &&  es.Remark.ToUpper() != "NV" &&
                              (!fromDate.HasValue || e.DcDate.Date >= fromDate.Value.Date) &&
                              (!toDate.HasValue || e.DcDate.Date <= toDate.Value.Date)
                                     select new

@@ -92,6 +92,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProduct
         Task<CustomerVM> GetCustomersByBatchNo(string Batchno);
 
         Task<string> GetGRNNo(string batchNo);
+        Task<(int? ProcessId, string? ProcessName)> GetPreviousProcessAsync(int rcSubId);
 
     }
 }

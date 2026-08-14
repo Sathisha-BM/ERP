@@ -21,6 +21,7 @@
 @inject IPurchaseSCNService _scnService
 @inject ReportService reportService
 @inject IUserAuthorityRepository userAuthority
+@inject NavigationStateService AppState
 
 <BsModal OnModalConfirmation="@HandleModalConfirmation"
          ButtonBootstrapStyle="@btnColor"
@@ -965,6 +966,14 @@ else
             {
                 await InitializeNewGRN(VendorCode);
             }
+            var savedQuote = AppState.Get<PurchaseSCNVM>("PurchaseSCN");
+
+            if (savedQuote != null)
+            {
+                PurchaseSCNVMs = savedQuote;
+
+                AppState.Clear("PurchaseSCN");
+            }
         }
         catch (Exception ex)
         {
@@ -1212,7 +1221,7 @@ else
                 subitem.ItemCode = item.ItemCode;
                 subitem.ItemName = item.ItemName;
                 subitem.HSNCode = item.HSNCode;
-                subitem.MeasureUnit = item.MeasureUnit;
+                subitem.MeasureUnit = item.UnitConvert > 0 ? item.PurchaseUnit : item.MeasureUnit;
                 subitem.Specification = item.Specification;
                 subitem.Category = item.CategoryName;
 

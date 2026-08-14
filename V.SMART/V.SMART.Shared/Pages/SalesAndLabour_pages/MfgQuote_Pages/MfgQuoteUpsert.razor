@@ -313,6 +313,25 @@ else
                                                 </div>
                                             </div>
                                         }
+
+                                    }
+                                    @if (IsRequired)
+                                    {
+                                        <!-- Shradha  Customization -->
+                                        <div class="mb-2 row">
+                                            <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                                <small>Item Units</small>
+                                            </label>
+                                            <div class="col-12 col-sm-9">
+                                                <select class="form-select form-select-sm rounded-3 w-100" @bind="@MfgQuoteVM.ItemUnits">
+                                                    <option value="">Select Item Units</option>
+                                                    <option value="Sq mtr">Sq mtr</option>
+                                                    <option value="Sq Inch">Sq Inch</option>
+                                                    <option value="KG">KG</option>
+
+                                                </select>
+                                            </div>
+                                        </div>
                                     }
                                 </div>
                             </div>
@@ -500,6 +519,22 @@ else
                                             <ValidationMessage For="@(() => MfgQuoteVM.MainRemark)" />
                                         </div>
                                     </div>
+
+                                    @if (IsRequired)
+                                    {
+                                        <!-- Sathish Sharadha -->
+                                        <div class="mb-2 row">
+                                            <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                                <small>Regards</small>
+                                            </label>
+                                            <div class="col-12 col-sm-9">
+                                                <textarea class="form-control form-control-sm rounded-3 w-100"
+                                                          rows="1"
+                                                          @bind="MfgQuoteVM.Regards"></textarea>
+                                                <ValidationMessage For="@(() => MfgQuoteVM.Regards)" />
+                                            </div>
+                                        </div>
+                                    }
 
                                     <!-- Cancel Remarks -->
                                     @if(MfgQuoteVM.IsCancel)
@@ -1601,6 +1636,8 @@ else
 
     private bool IsLabourCost { get; set; } = false;
 
+    private bool IsRequired { get; set; } = false;
+
     private string? pdfBase64;
     public bool Autharization = false;
 
@@ -1628,7 +1665,7 @@ else
             TermsList = await mfgQuotationService.GetTermsAsync();
             DecimalPlaces = await mfgQuotationService.GetDecimalPlacesAsync();
             IsLabourCost = await _CostingService.IsLabourChargesDisplayEnabledAsync();
-
+            IsRequired = await mfgQuotationService.BatchNoOption();
             if (QuoteId.HasValue)
             {
                 await LoadExistingQuote(QuoteId.Value);

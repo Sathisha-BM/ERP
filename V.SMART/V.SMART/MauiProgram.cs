@@ -27,6 +27,7 @@ using V.SMART.Shared.BusinessLayer.BusinessService.HumanResourceService;
 using V.SMART.Shared.BusinessLayer.BusinessService.HumanResourceService.AttendanceService;
 using V.SMART.Shared.BusinessLayer.BusinessService.HumanResourceService.EmployeeLoanService;
 using V.SMART.Shared.BusinessLayer.BusinessService.HumanResourceService.PayrollService;
+using V.SMART.Shared.BusinessLayer.BusinessService.HumanResourceService.ProcessEmployeeAssignService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IAccountsService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ICashFlowService;
@@ -36,7 +37,9 @@ using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IHumanResour
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IHumanResourceService.IAttendanceService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IHumanResourceService.IEmployeeLoanService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IHumanResourceService.IPayrollService;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IHumanResourceService.IProcessEmployeeAssignService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInspectionService;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInternetStatus_Service;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInventoryService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourServices;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILeadservice;
@@ -60,11 +63,13 @@ using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcing
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.ISubContractSCNService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPlanningService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProductionService;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProductionService.IProductionAttendancelogService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPurchaseService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IQimsIsoService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.IAccountReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.IAnalysisReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.IGSTITC;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.IIssueSummaryService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.IPOTrack_Service;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.IProductionSummaryService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITaxDetailsReportService;
@@ -74,6 +79,7 @@ using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesServic
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISettingsService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IStockAddIss_Position;
 using V.SMART.Shared.BusinessLayer.BusinessService.InspectionService;
+using V.SMART.Shared.BusinessLayer.BusinessService.InternetStatus_Service;
 using V.SMART.Shared.BusinessLayer.BusinessService.InventoryService;
 using V.SMART.Shared.BusinessLayer.BusinessService.InventoryService.StockAddIss_Position;
 using V.SMART.Shared.BusinessLayer.BusinessService.LabourServices;
@@ -97,12 +103,14 @@ using V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubContrac
 using V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubContractSCNService;
 using V.SMART.Shared.BusinessLayer.BusinessService.PlanningService;
 using V.SMART.Shared.BusinessLayer.BusinessService.ProductionService;
+using V.SMART.Shared.BusinessLayer.BusinessService.ProductionService.ProductionAttendanceService.cs;
 using V.SMART.Shared.BusinessLayer.BusinessService.PurchaseService;
 using V.SMART.Shared.BusinessLayer.BusinessService.QimsIsoService;
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.AccountReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.AnalysisReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.AnalysisService;
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.GSTITC;
+using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.IssueSummaryService;
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.POTrack_Service;
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.ProductionSummaryService;
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.TaxDeatilsReportService;
@@ -596,6 +604,7 @@ namespace V.SMART
             builder.Services.AddScoped<IItemModificationReportServices, ItemModificationReportServices>();
             builder.Services.AddScoped<IRejectionService, RejectionService>();
             builder.Services.AddScoped<IRatingService, GetRatingsService>();
+            builder.Services.AddScoped<IStoreAddService, StoreAddService>();
 
 
 
@@ -630,6 +639,9 @@ namespace V.SMART
             builder.Services.AddMudServices();
             builder.Services.AddScoped<EmailService>();
 
+            builder.Services.AddScoped<IProcessEmployeeAssignService, ProcessEmployeeAssignService>();
+
+            builder.Services.AddScoped<IProductionAttendancelogService, ProductionAttendancelogService>();
 
             //CustomScreenSetting Service
             builder.Services.AddScoped<ICustomScreenSettingService, CustomScreenSettingService>();
@@ -643,8 +655,12 @@ namespace V.SMART
             builder.Configuration.AddJsonFile("appsettings.json", optional: false, reloadOnChange: true);
 
             builder.Services.Configure<DatabaseBackupOptions>(builder.Configuration.GetSection("DatabaseBackup"));
-            builder.Services.AddSingleton<IDatabaseBackupService, DatabaseBackupService>();
+            builder.Services.AddScoped<IDatabaseBackupService, DatabaseBackupService>();
             //----------------------------------------------------------------------------
+            //13082026
+            builder.Services.AddScoped<IInternetStatusService, InternetStatusService>();
+
+
             // =========================
             // Blazor / UI
             // =========================

@@ -25,6 +25,7 @@ using V.SMART.Shared.Data.Production.ProductionSCNAssembly;
 using V.SMART.Shared.Repository.IRepository;
 using V.SMART.Shared.Services;
 using V.SMART.Shared.ViewModels;
+using V.SMART.Shared.ViewModels.OutSourcingViewModel.SubContractViewModel;
 using V.SMART.Shared.ViewModels.PlanningViewModel.RouteCardViewModel;
 using V.SMART.Shared.ViewModels.ProductionViewModel.ProductionLogViewModel;
 using V.SMART.Shared.ViewModels.ProductionViewModel.ProductionSCNAssyViewModel;
@@ -2288,6 +2289,5 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
             }
         }
        
-
     }
 }

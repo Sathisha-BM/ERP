@@ -2486,6 +2486,8 @@ else
                     // 🔥 TAKE MIN(QTY, STOCK)
                     decimal issueQty = Math.Min(qtyOut, stockQty1);
 
+                     var Procecss = await subConDcOutService.GetPreviousProcessAsync(rcSubId.Value);
+
                     SubConDcOutVMs.SubConDcOutSubVMs.Add(
                         new SubConDcOutSubVM
                         {
@@ -2505,12 +2507,14 @@ else
                             // ✅ FIXED HERE
                             Qty = issueQty,
                             BalQty = issueQty,
+                            ProcessId=Procecss.ProcessId,
+                            ProcessName=Procecss.ProcessName,
 
-                            ProcessId = item.GetValueOrDefault("ProcessId") != null
-                                ? Convert.ToInt32(item["ProcessId"])
-                                : (int?)null,
+                            // ProcessId = item.GetValueOrDefault("ProcessId") != null
+                            //     ? Convert.ToInt32(item["ProcessId"])
+                            //     : (int?)null,
 
-                            ProcessName = item.GetValueOrDefault("ProcessName")?.ToString() ?? "",
+                            // ProcessName = item.GetValueOrDefault("ProcessName")?.ToString() ?? "",
 
                             MachineId = item.GetValueOrDefault("MachineId") != null
                                 ? Convert.ToInt32(item["MachineId"])

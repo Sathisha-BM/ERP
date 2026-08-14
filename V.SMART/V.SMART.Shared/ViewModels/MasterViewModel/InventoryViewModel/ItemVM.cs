@@ -209,6 +209,13 @@ namespace V.SMART.Shared.ViewModels
 
         public string Status { get; set; }
 
+        public string? FinDia { get; set; }
+        public string? FinLen { get; set; }
+        public string? FinSqrLen { get; set; }
+        public string? FinSqrWid { get; set; }
+        public string? FinSqrThk { get; set; }
+        public string? CutSize { get; set; }
+
         /// </summary>
 
 

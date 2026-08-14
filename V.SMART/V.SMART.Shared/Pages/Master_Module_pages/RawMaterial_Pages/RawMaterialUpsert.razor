@@ -202,16 +202,18 @@ else
         {
             isProcessing = true;
 
-            bool isDuplicate = await rmService.IsDuplicateRawMaterialAsync(RawmaterialVMs.RMName);
-
-            if (isDuplicate)
-            {
-                await _js.ToastrError("Raw-Material name already exists.");
-                return;
-            }
-
             bool isNew = RawmaterialVMs.RMId == 0;
 
+            if (isNew)
+            {
+                bool isDuplicate = await rmService.IsDuplicateRawMaterialAsync(RawmaterialVMs.RMName);
+
+                if (isDuplicate)
+                {
+                    await _js.ToastrError("Raw-Material name already exists.");
+                    return;
+                }
+            }
             await rmService.UpsertRMAsync(RawmaterialVMs);
 
             await _js.ToastrSuccess(isNew ? "Raw-Material created successfully" : "Raw-Material updated successfully");

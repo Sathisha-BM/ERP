@@ -384,7 +384,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService
                         IsLabourItem = i.IsLabourItem,
                         AssemblyPrice = i.AssemblyPrice,
                         ROL = i.ROL,
-                        DeliveryDays = i.DeliveryDays
+                        DeliveryDays = i.DeliveryDays,
+                        UnitConvert = i.UnitConvert,
+                        PurchaseUnit=i.PurchaseUnit
                     })
                     .AsNoTracking()
                     .ToListAsync();
@@ -2593,5 +2595,34 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService
                 return new List<CandidateVM>();
             }
         }
+
+        #region Common method for getting correspondence active screen names
+        public async Task<Dictionary<int, bool>> GetStatusesAsync(List<int> documentIds, string screenName)
+        {
+            try
+            {
+                return await _unitOfWork.Correspondances
+                    .GetQueryable()
+                    .Where(x =>
+                        x.ReferenceId.HasValue &&
+                        documentIds.Contains(x.ReferenceId.Value) &&
+                        x.DocumentType == "Correspondence" && x.ReferenceType == screenName)
+                    .GroupBy(x => x.ReferenceId.Value)
+                    .Select(g => new
+                    {
+                        DocumentId = g.Key,
+                        HasCorrespondence = g.Any()
+                    })
+                    .ToDictionaryAsync(
+                        x => x.DocumentId,
+                        x => x.HasCorrespondence);
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, "Error in GetStatusesAsync()");
+                return new Dictionary<int, bool>();
+            }
+        }
+        #endregion
     }
 }

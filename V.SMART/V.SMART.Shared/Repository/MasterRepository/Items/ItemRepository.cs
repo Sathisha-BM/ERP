@@ -102,6 +102,8 @@ namespace V.SMART.Shared.Repository.MasterRepository.ItemsRepository
                     ItemCode = i.ItemCode,
                     ItemName = i.ItemName,
                     MeasureUnit = i.MeasureUnit,
+                    PurchaseUnit = i.PurchaseUnit,
+                    UnitConvert  = i.UnitConvert,
                     HSNCode = i.HSNCode,
                     Rate = i.Rate,
                     SACCode = i.SACCode,

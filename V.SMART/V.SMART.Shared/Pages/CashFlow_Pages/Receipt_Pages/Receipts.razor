@@ -724,6 +724,15 @@ else
                 <EditForm Model="ReceiptsVMs" OnValidSubmit="UpsertReceipts">
                     <DataAnnotationsValidator />
                     <ValidationSummary />
+                    <div class="row g-3 mb-2 align-items-center">
+                        <!-- Correspondence Status -->
+                        @if (ReceiptsVMs.ReceiptId > 0 && !string.IsNullOrWhiteSpace(ReceiptsVMs.ReceiptNo))
+                        {
+                            <CorrespondenceStatus ReferenceType="@ScreenName"
+                                                  ReferenceId="@ReceiptsVMs.ReceiptId"
+                                                  ReferenceTypeName="@ReceiptsVMs.ReceiptNo" />
+                        }
+                    </div>
                     <!-- Header -->
                     <div class="adjustment-header">
                         <div class="d-flex align-items-center justify-content-between">

@@ -11,6 +11,7 @@
 @inject IColumnPreferenceService _preferenceService;
 @inject NavigationManager _navigation
 @inject IServiceBillsService serviceBillsService
+@inject ICommonService commonService
 
 <MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="800px" OnClose="CloseModal">
     @if (ActiveModal == "InstantSearch")
@@ -215,6 +216,23 @@ else
 
                                             case "DiscountAmount":
                                                 <PropertyColumn Title="Discount Amount" Property="@(c => Math.Round(c.DiscountAmount, DecimalPlaces))" />
+                                                break;
+
+                                            case "Correspondencestatus":
+                                                <TemplateColumn Title="Status" Context="x">
+                                                    @if (x.Correspondencestatus == true)
+                                                    {
+                                                        <span class="badge bg-success rounded-pill px-3">
+                                                            <i class="bi bi-check-circle me-1"></i> Completed
+                                                        </span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="badge bg-warning text-dark rounded-pill px-3">
+                                                            <i class="bi bi-hourglass-split me-1"></i> Pending
+                                                        </span>
+                                                    }
+                                                </TemplateColumn>
                                                 break;
 
                                             case "TotalBasicAmount":
@@ -510,6 +528,26 @@ else
 
             ServiceBillsVMs = result.serviceBillsVMs;
             totalItems = result.TotalCount;
+
+            var statuses = await commonService.GetStatusesAsync(documentIds: ServiceBillsVMs.Select(x => x.ServiceId).ToList(), screenName: ScreenName);
+            foreach (var item in ServiceBillsVMs)
+            {
+                if (item.IncomingServics)
+                {
+                    var customer = await commonService.GetVendorByVenerCodeAsync(item.CustVendorId ?? 0);
+                    item.CustVendorName = customer?.VendorName;
+                }
+                else
+                {
+                    var customer = await commonService.GetCustomerByIdAsync(item.CustVendorId ?? 0);
+                    item.CustVendorName = customer?.CustName;
+                }
+
+                if (statuses.TryGetValue(item.ServiceId, out var status))
+                    item.Correspondencestatus = status;
+                else
+                    item.Correspondencestatus = status;
+            }
         }
         catch (Exception ex)
         {
@@ -544,6 +582,7 @@ else
                 new() { Title = "No of Items", Field = "NoOfItems", IsVisible = false },
                   // Sathish
                 new() { Title = "Bill Status", Field = "Status", IsVisible = false },
+                new() { Title = "Correspondence Status", Field = "Correspondencestatus", IsVisible = false },
                 new() { Title = "Main Remarks", Field = "MainRemarks", IsVisible = false },
                 new() { Title = "Payment Terms", Field = "PayTerms", IsVisible = false },
                 new() { Title = "Created By", Field = "CreatedBy", IsVisible = false },

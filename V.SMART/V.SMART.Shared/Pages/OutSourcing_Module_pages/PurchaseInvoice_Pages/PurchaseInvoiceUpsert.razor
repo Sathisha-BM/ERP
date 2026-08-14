@@ -18,6 +18,8 @@
 @inject NavigationManager _navigation
 @inject IPurchaseInvoiceService _invService
 @inject ReportService reportService
+@inject NavigationStateService AppState
+
 
 @inject ICalculationService _calculationService
 
@@ -1424,6 +1426,14 @@ else
             else if (VendorCode > 0)
             {
                 await InitializeNewGRN(VendorCode);
+            }
+            var savedQuote = AppState.Get<PurchaseInvoiceVM>("PurchaseInvoice");
+
+            if (savedQuote != null)
+            {
+                PurchaseInvoiceVMs = savedQuote;
+
+                AppState.Clear("PurchaseInvoice");
             }
         }
         catch (Exception ex)

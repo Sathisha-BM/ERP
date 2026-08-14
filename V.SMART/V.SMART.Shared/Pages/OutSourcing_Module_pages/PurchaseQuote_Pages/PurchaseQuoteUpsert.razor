@@ -14,6 +14,8 @@
 
 @inject NavigationManager _navigationManager
 @inject IJSRuntime _JS
+@inject NavigationStateService AppState
+
 
 <BsModal OnModalConfirmation="@HandleModalConfirmation"
          ButtonBootstrapStyle="@btnColor"
@@ -1403,6 +1405,16 @@ else
             {
                 await InitializeNewQuote(VendorCode);
             }
+            //-------12082026-------------
+             var savedQuote = AppState.Get<PurchaseQuoteVM>("PurchaseQuote");
+
+             if (savedQuote != null)
+             {
+                 PurchaseQuoteVM = savedQuote;
+
+                 AppState.Clear("PurchaseQuote");
+             }
+             //-----------------------------
         }
         catch (Exception ex)
         {
@@ -1730,7 +1742,7 @@ else
                 subitem.ItemCode = item.ItemCode;
                 subitem.ItemName = item.ItemName;
                 subitem.HsnCode = item.HSNCode;
-                subitem.MeasureUnit = item.MeasureUnit;
+                subitem.MeasureUnit =item.UnitConvert>0?item.PurchaseUnit: item.MeasureUnit;
 
                 if (PurchaseQuoteVM?.VendorCode != null && subitem.ItemId.HasValue)
                 {

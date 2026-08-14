@@ -73,6 +73,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<List<RejectionMasterVM>> GetAllRejectionReasonAsync();
 
         Task<bool> IsDocumentUploaded(int invId);
+        Task<List<Dictionary<string, object>>> GetPendingGRNDetailsAsync(DateTime? fromDate, DateTime? toDate, int Storeid);
 
     }
 }

@@ -6,6 +6,7 @@
 @inject AuthenticationStateProvider AuthenticationStateProvider
  
 
+@inject IMfgQuotationService MfgQuotationService
 @inject IJSRuntime JS
 @inject UserSession session
 @inject ICustomScreenSettingService _CustomScreenService
@@ -421,6 +422,12 @@
                                         <MudNavLink Href="salaryList">Salary</MudNavLink>
                                         <MudNavLink Href="staffLoanList">StaffLoan</MudNavLink>
 
+                                        @if (IsRequired)
+                                        {
+                                            <MudNavLink Href="processemployeeassignlist">Process Assignment</MudNavLink>
+                                            <MudNavLink Href="productionattendanceloglist">Production Attendance</MudNavLink>
+                                        }
+
                                     </MudNavGroup>
 
                                     <MudNavGroup Title="Cash Flow / Accounts" Icon="@Icons.Material.Filled.AccountBalanceWallet" Expanded="false">
@@ -440,6 +447,7 @@
                                     <MudNavGroup Title="Reports" Icon="@Icons.Material.Filled.Assessment" Expanded="false">
                                         <MudNavGroup Title="Issue Summary" Icon="@Icons.Material.Filled.Summarize" Expanded="false">
                                             <MudNavLink Href="ToolCribReport">Tool Crib Issue Summary</MudNavLink>
+                                            <MudNavLink Href="StoreAddReport">Store Add Summary</MudNavLink>
                                         </MudNavGroup>
 
                                         <MudNavGroup Title="Accounts" Icon="@Icons.Material.Filled.PendingActions" Expanded="false">
@@ -546,6 +554,7 @@
 
     private List<CustomScreenSettingVM> NavigationMenus = new();
     private bool isCustomNavigationRequired = false;
+    private bool IsRequired { get; set; } = false;
 
     private CustomAuthStateProvider? CustomAuth =>
         AuthenticationStateProvider as CustomAuthStateProvider;
@@ -797,6 +806,12 @@
             new("Salary",                         "salaryList"),
             new("Staff Loan",                     "staffLoanList"),
 
+            new("Process Assignment",             "processemployeeassignlist"),
+            new("Production Attendance",          "productionattendanceloglist"),
+
+
+             
+
         }),
 
         // ═══════════════════════════════════════
@@ -818,6 +833,9 @@
         {
             //Issue Summary
              new("ToolCrib Issue Summary",       "ToolCribReport"),
+             new("Store Add Summary",       "StoreAddReport"),
+
+             
 
             // Accounts
             new("Confirmation Of Accounts",       "confirmationaccounts"),
@@ -895,10 +913,10 @@
     }
    
 
-    private void CloseFlyout()
-    {
-        _activeFlyout = null;
-    }
+    // private void CloseFlyout()
+    // {
+    //     _activeFlyout = null;
+    // }
 
     private void Navigate(string href)
     {
@@ -912,16 +930,135 @@
         NavigationManager.NavigateTo(href);
     }
 
-    //CustomSetting
+    //-----------12082026--------------------
 
+    private readonly SemaphoreSlim _navigationLock = new(1, 1);
+
+    private bool _navigationLoaded;
+
+    private DotNetObjectReference<NavMenu>? _dotNetHelper;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+
+        await _navigationLock.WaitAsync();
+
+        try
+        {
+            if (_navigationLoaded)
+                return;
+
+
+            IsRequired = await MfgQuotationService.BatchNoOption();
+            NavigationMenus =await _CustomScreenService.GetNavigationMenuAsync();
+
+            _navigationLoaded = true;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine(
+                $"Navigation loading failed: {ex}");
+
+            return;
+        }
+        finally
+        {
+            _navigationLock.Release();
+        }
+
+
+        try
+        {
+            await InvokeAsync(StateHasChanged);
+
+            _dotNetHelper = DotNetObjectReference.Create(this);
+
+            await JS.InvokeVoidAsync(
+                "registerNavOutsideClick",
+                _dotNetHelper);
+
+            await JS.InvokeVoidAsync(
+                "registerScrollHandler",
+                _dotNetHelper);
+        }
+        catch (JSDisconnectedException)
+        {
+            // Blazor circuit disconnected
+        }
+        catch (InvalidOperationException)
+        {
+            // JS interop unavailable
+        }
+        catch (JSException ex)
+        {
+            Console.WriteLine($"Navigation JavaScript initialization failed: {ex.Message}");
+        }
+    }
+
+    [JSInvokable]
+    public async Task CloseFlyout()
+    {
+        if (_activeFlyout == null)
+            return;
+
+        _activeFlyout = null;
+
+        await InvokeAsync(StateHasChanged);
+    }
+
+    [JSInvokable]
+    public async Task OnScroll()
+    {
+        if (_activeFlyout == null)
+            return;
+
+        _activeFlyout = null;
+
+        await InvokeAsync(StateHasChanged);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync(
+                "unregisterNavOutsideClick");
+        }
+        catch
+        {
+            // Ignore - circuit/JS may already be unavailable
+        }
+
+        try
+        {
+            await JS.InvokeVoidAsync(
+                "unregisterScrollHandler");
+        }
+        catch
+        {
+            // Ignore - circuit/JS may already be unavailable
+        }
+
+        _dotNetHelper?.Dispose();
+        _dotNetHelper = null;
+    }
+    //---------------------------------------
+
+
+
+
+    //CustomSetting
 
     protected override async Task OnInitializedAsync()
     {
         try
         {
             //isCustomNavigationRequired = await _CustomScreenService.IsCustomNavigationRequiredAsync();
+            // IsRequired = await MfgQuotationService.BatchNoOption();
+            // NavigationMenus = await _CustomScreenService.GetNavigationMenuAsync();
 
-            NavigationMenus = await _CustomScreenService.GetNavigationMenuAsync();
 
         }
         catch (Exception ex)

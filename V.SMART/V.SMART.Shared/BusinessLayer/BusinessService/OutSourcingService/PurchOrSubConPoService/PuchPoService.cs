@@ -1279,7 +1279,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                 }
 
 
-                var deletedData = GetDeletedPropertyValues(po);
+                var deletedData =await GetDeletedPurchaseOrderValues(po);
                 changes.AppendLine("Deleted Purchase Order:");
                 changes.AppendLine(deletedData);
 
@@ -1309,16 +1309,56 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                 throw;
             }
         }
-        private string GetDeletedPropertyValues<T>(T entity)
+        private async Task<string> GetDeletedPurchaseOrderValues(PurchPo entity)
         {
             var sb = new StringBuilder();
 
-            foreach (var prop in typeof(T).GetProperties())
+            // =========================
+            // PURCHASE ORDER
+            // =========================
+            sb.AppendLine("========== PURCHASE ORDER ==========");
+
+            foreach (var prop in typeof(PurchPo).GetProperties())
             {
+                // Skip navigation property
+                if (prop.Name == nameof(PurchPo.PurchPoSubs))
+                    continue;
+
                 var value = prop.GetValue(entity);
 
                 sb.AppendLine(
                     $"{prop.Name}: '{value?.ToString() ?? "null"}'");
+            }
+
+            // =========================
+            // PURCHASE ORDER SUB ITEMS
+            // =========================
+            sb.AppendLine();
+            sb.AppendLine("========== PURCHASE ORDER ITEMS ==========");
+
+            if (entity.PurchPoSubs != null && entity.PurchPoSubs.Any())
+            {
+                int itemNo = 1;
+
+                foreach (var sub in entity.PurchPoSubs)
+                {
+                    sb.AppendLine();
+                    sb.AppendLine($"----- Item {itemNo} -----");
+
+                    foreach (var prop in sub.GetType().GetProperties())
+                    {
+                        var value = prop.GetValue(sub);
+
+                        sb.AppendLine(
+                            $"{prop.Name}: '{value?.ToString() ?? "null"}'");
+                    }
+
+                    itemNo++;
+                }
+            }
+            else
+            {
+                sb.AppendLine("No Purchase Order Items.");
             }
 
             return sb.ToString();
@@ -1354,6 +1394,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                                         es.Item.ItemCode,
                                         es.Item.ItemName,
                                         es.Item.MeasureUnit,
+                                        es.Item.PurchaseUnit,
+                                        es.Item.UnitConvert,
                                         es.Item.HSNCode,
                                         es.PurchQty,
                                         es.BalQty,
@@ -1371,7 +1413,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                     ["ItemId"] = r.ItemId,
                     ["ItemCode"] = r.ItemCode ?? string.Empty,
                     ["ItemName"] = r.ItemName ?? string.Empty,
-                    ["UOM"] = r.MeasureUnit,
+                    ["UOM"] = r.UnitConvert > 0 ? r.PurchaseUnit ?? string.Empty : r.MeasureUnit ?? string.Empty,
                     ["HSNCODE"] = r.HSNCode,
                     ["Qty"] = r.PurchQty,
                     ["BalQty"] = r.BalQty,
@@ -1406,6 +1448,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                                         qs.Item.ItemCode,
                                         qs.Item.ItemName,
                                         qs.Item.MeasureUnit,
+                                        qs.Item.PurchaseUnit,
+                                        qs.Item.UnitConvert,
                                         qs.Item.HSNCode,
                                         qs.Qty,
                                         qs.BalQty,
@@ -1423,7 +1467,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                     ["ItemId"] = r.ItemId,
                     ["ItemCode"] = r.ItemCode ?? string.Empty,
                     ["ItemName"] = r.ItemName ?? string.Empty,
-                    ["UOM"] = r.MeasureUnit ?? string.Empty,
+                    ["UOM"] = r.UnitConvert > 0 ? r.PurchaseUnit ?? string.Empty : r.MeasureUnit ?? string.Empty,
                     ["HSNCODE"] = r.HSNCode ?? string.Empty,
                     ["Qty"] = r.Qty,
                     ["BalQty"] = r.BalQty,
@@ -2716,6 +2760,68 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                     $"Error fetching PO details for Rcsubid: {rcSubId}");
 
                 return null;
+            }
+        }
+
+        public async Task<List<Dictionary<string, object>>> GetPendingQuoteDetailsAsync(DateTime? fromDate, DateTime? toDate)
+        {
+            try
+            {
+                var result = await (from q in _unitOfWork.PurchaseQuotes.GetQueryable()
+                                    join qs in _unitOfWork.PurchaseQuotesSubs.GetQueryable()
+                                        on q.QuoteId equals qs.QuoteId
+                                    where !q.QuotationTally && !q.IsCancel && qs.BalQty > 0 && !qs.ItemShortClose && !qs.ItemCancel &&
+                                    (!fromDate.HasValue || q.QuoteDate.Date >= fromDate.Value.Date) &&
+                                     (!toDate.HasValue || q.QuoteDate.Date <= toDate.Value.Date)
+                                    select new
+                                    {
+                                        qs.QuoteSubId,
+                                        q.QuoteNo,
+                                        q.Suffix,
+                                        q.QuoteDate,
+                                        qs.ItemId,
+                                        qs.Item.ItemCode,
+                                        qs.Item.ItemName,
+                                        qs.Item.MeasureUnit,
+                                        qs.Item.PurchaseUnit,
+                                        qs.Item.UnitConvert,
+                                        qs.Item.HSNCode,
+                                        qs.Qty,
+                                        qs.BalQty,
+                                        qs.UnitPrice,
+                                        CostCenterId = qs.CostId == 0 ? (int?)null : qs.CostId,
+                                        qs.CostCenter.ProjectNo,
+                                        q.Vendor,
+                                        q.VendorCode
+
+
+
+                                    }).ToListAsync();
+
+                return result.Select(r => new Dictionary<string, object>
+                {
+                    ["Selected"] = false,
+                    ["QuoteSubId"] = r.QuoteSubId,
+                    ["QuoteNo"] = $"{r.QuoteNo}{r.Suffix}",
+                    ["QuoteDate"] = r.QuoteDate,
+                    ["ItemId"] = r.ItemId,
+                    ["ItemCode"] = r.ItemCode ?? string.Empty,
+                    ["ItemName"] = r.ItemName ?? string.Empty,
+                    ["UOM"] = r.UnitConvert > 0? r.PurchaseUnit ?? string.Empty : r.MeasureUnit ?? string.Empty,
+                    ["HSNCODE"] = r.HSNCode ?? string.Empty,
+                    ["Qty"] = r.Qty,
+                    ["BalQty"] = r.BalQty,
+                    ["UnitPrice"] = r.UnitPrice,
+                    ["CostCenterId"] = r.CostCenterId ?? (int?)null,
+                    ["ProjectNo"] = r.ProjectNo ?? string.Empty,
+                    ["Vendor"] = r.Vendor.VendorName ?? string.Empty,
+                    ["VendorCode"] = r.Vendor.VendorCode,
+                }).ToList();
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, $"Error fetching Quotation details");
+                throw new InvalidOperationException("Failed to retrieve Quotation details. Please try again.");
             }
         }
     }

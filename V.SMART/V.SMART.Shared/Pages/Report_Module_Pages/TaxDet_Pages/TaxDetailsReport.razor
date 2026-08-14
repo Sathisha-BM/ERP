@@ -24,8 +24,10 @@
 </BsModal>
 
 <MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="1200px" OnClose="CloseModal">
-    <CorrespondenceListByReference refType="Labour-Invoice" refId="@(AttachItemSelected.InvId ?? 0)"
-                                   refName="@invoiceNo" docType="Correspondence" isModelVisible="true" />
+    <CorrespondenceListByReference refType="@GetCorrespondenceRefType(AttachItemSelected?.InvType)" refId="@(AttachItemSelected.InvId ?? 0)"
+                                   refName="@invoiceNo" 
+                                   docType="Correspondence" 
+                                   isModelVisible="true" />
 </MasterModal>
 
 @if (isProcessing)
@@ -353,7 +355,7 @@ else
                         </span>
                     </div>
                 }
-                else if (FilteredTaxDetailsData != null && FilteredTaxDetailsData.Any())
+                else if (FilteredData != null && FilteredData.Any())
                 {
                     <div class="col-12 mt-3 mb-2">
 
@@ -709,25 +711,26 @@ else
                                                                 ? "background:linear-gradient(135deg,#EF4444,#5c73b9);"
                                                                 : "background:linear-gradient(135deg,#6B7280,#9CA3AF);")">
 
-                                                @item.InvType
+                                                            @item.InvType
 
                                                             </span>
                                                         </td>
                                                                                 }
                                                     @if (IsColumnVisible("InvNo"))
                                                     {
+                                                        @* Sathish *@
                                                         <td>
                                                             @item.InvNo
                                                             <!-- Attachment Icon -->
-                                                            @if (attachmentCounts.TryGetValue(item.InvId ?? 0, out var count) && count > 0 && item.InvType=="LABOUR")
+                                                            @if (attachmentCounts.TryGetValue(item.InvId ?? 0, out var count) && count > 0)
                                                             {
                                                                 <button class="btn btn-link p-0 ms-1"
                                                                         title="@($"This Invoice has {count} attachment(s). Click to view.")"
-                                                                        @onclick="() => OpenAttachmentButton(item.InvNo, count)">
+                                                                        @onclick="() => OpenAttachmentButton(item)">
                                                                     <i class="bi bi-paperclip" style="font-size:15px;"></i>
                                                                 </button>
                                                             }
-                                                            </td>
+                                                        </td>
                                                     }
                                                     @if (IsColumnVisible("InvDate"))
                                                     {
@@ -1953,7 +1956,10 @@ else
                 {
                     if (item.InvId != null)
                     {
-                        attachmentCounts[item.InvId??0] = await taxDetailsService.GetCorrespondenceAttachmentsCountAsync(item.InvId??0, "Labour-Invoice");
+                        var itemType = GetCorrespondenceRefType(item.InvType);
+
+                        attachmentCounts[item.InvId ?? 0] =
+                            await taxDetailsService.GetCorrespondenceAttachmentsCountAsync(item.InvId ?? 0,itemType);
                     }
                 }
             }
@@ -1989,9 +1995,7 @@ else
         if (TaxDetailsList == null)
             return;
 
-        FilteredData = IsDetailView
-            ? TaxDetailsList.ToList()
-            : TaxDetailsList
+        FilteredData = IsDetailView ? TaxDetailsList.ToList() : TaxDetailsList
                 .GroupBy(x => new
                 {
                     InvNo = x.InvNo?.Trim(),
@@ -2014,35 +2018,34 @@ else
         await InvokeAsync(StateHasChanged);
     }
 
-    private async Task OpenAttachmentButton(string InvNo, int count)
+    private async Task OpenAttachmentButton(TaxDetailsVM item)
     {
         try
         {
-            if (String.IsNullOrEmpty(InvNo))
+            if (item == null || string.IsNullOrWhiteSpace(item.InvNo))
             {
                 await _js.ToastrWarning("Please select Invoice");
                 return;
             }
 
-            if (count == 0)
+            if (!attachmentCounts.TryGetValue(item.InvId ?? 0, out var count) || count == 0)
             {
                 await _js.ToastrWarning("No attachments found.");
                 return;
             }
 
-            AttachItemSelected = TaxDetailsList.FirstOrDefault(i => i.InvNo == InvNo);
+            AttachItemSelected = item;
 
-            if (AttachItemSelected == null)
+            MasterModalTitle = $"Attachments - {item.InvNo}";
+
+            invoiceNo = item.InvNo;
+
+            var slashIndex = invoiceNo.LastIndexOf('/');
+
+            if (slashIndex > 0)
             {
-                await _js.ToastrError("Invoice not found.");
-                return;
+                invoiceNo = invoiceNo[..slashIndex];
             }
-
-            MasterModalTitle = $"Attachments - {AttachItemSelected.InvNo}";
-
-            invoiceNo = AttachItemSelected.InvNo;
-
-            invoiceNo = invoiceNo.Split('/')[0];
 
             isModalVisible = true;
 
@@ -2054,6 +2057,8 @@ else
             await _js.ToastrError("Error while opening attachments.");
         }
     }
+
+
     private async Task CloseModal()
     {
         try
@@ -2066,6 +2071,22 @@ else
             await _logs.LogDeveloperError(ex, $"CloseModal failed for type: {ActiveModal}");
             await _js.ToastrError("Failed to close modal. Please try again.");
         }
+    }
+
+
+    private string GetCorrespondenceRefType(string? type)
+    {
+        return type?.Trim().ToUpper() switch
+        {
+            "SALES" => "Sales Invoice",
+            "PURCHASE" => "Purchase Invoice",
+            "EXPORT" => "Export Invoice",
+            "SUBCONTRACT" => "Sub-Contract Invoice",
+            "LABOUR" => "Labour-Invoice",
+            "SERVICE BILL IN" => "ServiceBill-In",
+            "SERVICE BILL OUT" => "ServiceBill-Out",
+            _ => string.Empty
+        };
     }
 
 }

@@ -665,7 +665,7 @@ else
                                     class="btn btn-outline-warning btn-sm shadow-sm"
                                     @onclick="OpenQuotationPendingDetails">
                                 <i class="bi bi-hourglass-split me-1"></i>
-                                Dc Pending Details
+                                Quotation Pending Details
                             </button>
 
                         </div>
@@ -803,227 +803,7 @@ else
 
     #endregion
 
-    #region === Data Loading ===
-
-    private async Task OnQuoteSelectedAsync(List<Dictionary<string, object>> selectedItems)
-    {
-        if (MfgPoVM.MfgPOSubVMs == null)
-            MfgPoVM.MfgPOSubVMs = new List<MfgPoSubVM>();
-
-        try
-        {
-            var itemIds = selectedItems
-                .Where(i => i.ContainsKey("ItemId") && i["ItemId"] != null)
-                .Select(i => Convert.ToInt32(i["ItemId"]))
-                .ToList();
-
-            MfgPoVM.CustId = selectedItems
-                      .Where(i => i.ContainsKey("CustId") && i["CustId"] != null)
-                      .Select(i => Convert.ToInt32(i["CustId"]))
-                      .FirstOrDefault(id => id > 0);
-
-            var priceDict = await mfgPoService.GetBulkLastUnitPricesAsync(itemIds, MfgPoVM.CustId);
-
-            //SNS
-            var LabourCost = await _CostingService.GetBulkLabourCostsAsync(itemIds);
-
-            foreach (var item in selectedItems)
-            {
-                int itemId = item.ContainsKey("ItemId") && item["ItemId"] != null
-                    ? Convert.ToInt32(item["ItemId"])
-                    : 0;
-
-                int? quoteSubId = item.ContainsKey("QuoteSubId") && item["QuoteSubId"] != null
-                    ? Convert.ToInt32(item["QuoteSubId"])
-                    : (int?)null;
-
-                if (MfgPoVM.MfgPOSubVMs.Any(x => x.ItemId == itemId && x.RefQuoteSubId == quoteSubId))
-                    continue;
-
-                decimal balQty = 0m;
-                if (item.ContainsKey("BalQty") && item["BalQty"] != null)
-                    decimal.TryParse(item["BalQty"].ToString(), out balQty);
-
-                var subVm = new MfgPoSubVM
-                {
-                    RefQuoteSubId = quoteSubId,
-                    RefQuoteNo = item.ContainsKey("QuoteNo") ? item["QuoteNo"]?.ToString() : "",
-
-                    RefQuoteDate = item.ContainsKey("QuoteDate") && item["QuoteDate"] != null
-                        ? Convert.ToDateTime(item["QuoteDate"])
-                        : (DateTime?)null,
-
-                    ItemId = itemId,
-                    ItemCode = item.ContainsKey("ItemCode") ? item["ItemCode"]?.ToString() : "",
-                    ItemName = item.ContainsKey("ItemName") ? item["ItemName"]?.ToString() : "",
-                    MeasureUnit = item.ContainsKey("UOM") ? item["UOM"]?.ToString() : "",
-                    HSNCode = item.ContainsKey("HSNCode") ? item["HSNCode"]?.ToString() : "",
-
-                    Qty = balQty,
-                    BalQty = balQty,
-                    IndentBalQty = balQty,
-                    WOBalQty = balQty,
-                    PerformaBalQty = balQty,
-                    RouteCardBalQty = balQty,
-                    ProdCompBalQty = balQty,
-
-                    UnitPrice = item.ContainsKey("UnitPrice") && item["UnitPrice"] != null
-                        ? Convert.ToDecimal(item["UnitPrice"])
-                        : 0m,
-                    LabourCost = LabourCost.TryGetValue(itemId, out var price) ? price : 0,
-
-                    CostId = item.ContainsKey("CostCenterId") && item["CostCenterId"] != null
-                        ? (Convert.ToInt32(item["CostCenterId"]) == 0 ? (int?)null : Convert.ToInt32(item["CostCenterId"]))
-                        : (int?)null,
-
-                    ProjectNo = item.ContainsKey("ProjectNo") ? item["ProjectNo"]?.ToString() : "",
-
-                    IsEditable = true
-                };
-
-                subVm.WoNO = await mfgPoService.GenerateNextWoNoAsync(
-                    MfgPoVM.MfgPOSubVMs
-                        .TakeWhile(x => !(x.ItemId == itemId && x.RefQuoteSubId == quoteSubId)));
-
-                MfgPoVM.MfgPOSubVMs.Add(subVm);
-
-                await _calculationService.UpdateTotalsAsync(MfgPoVM);
-            }
-
-            await ResetSlno();
-            StateHasChanged();
-            //MfgPoVM.Prefix = await mfgPoService.GetPrefixFromDb();
-            MfgPoVM.Suffix = FinancialYearHelper.GetFinancialYearSuffix(DateTime.Now);
-            MfgPoVM.PONo = await mfgPoService.GetPoNumberAsync(MfgPoVM.Suffix);
-            //SNS
-            if (IsLabourCost)
-            {
-                foreach (var subVm in MfgPoVM.MfgPOSubVMs)
-                {
-                    if (subVm.UnitPrice < subVm.LabourCost)
-                    {
-                        _JS.ToastrWarning($"Unit Price ({subVm.UnitPrice:0.00}) Is less than Labour Cost ({subVm.LabourCost:0.00}).");
-                    }
-                    else if (subVm.UnitPrice > subVm.LabourCost)
-                    {
-                        _JS.ToastrWarning($"Unit Price ({subVm.UnitPrice:0.00}) Is  Greater than than Labour Cost ({subVm.LabourCost:0.00}).");
-
-                    }
-
-
-                }
-            }
-            NavigationState.Set("MfgPo", MfgPoVM);
-            _navigation.NavigateTo(
-                $"/MfgPO/create/{MfgPoVM.CustId}");
-        }
-        catch (Exception ex)
-        {
-            await LoggingService.LogDeveloperError(ex, "OnQuoteSelectedAsync failed.");
-            await _JS.ToastrError("Error processing selected quote items.");
-        }
-    }
-
-    private async Task ResetSlno()
-    {
-        try
-        {
-            int counter = 1;
-            foreach (var sub in MfgPoVM.MfgPOSubVMs)
-            {
-                sub.SlNo = counter++;
-            }
-        }
-        catch (Exception ex)
-        {
-            await LoggingService.LogDeveloperError(ex, "ResetSlno failed.");
-            await _JS.ToastrError("Failed to reset row serial numbers.");
-        }
-    }
-
-    private async Task OnDateChanged()
-    {
-        try
-        {
-            if (QuoteFromDate > QuoteToDate)
-                return;
-
-            await LoadAllPos();
-
-
-            await InvokeAsync(StateHasChanged);
-        }
-        catch (Exception ex)
-        {
-            await LoggingService.LogDeveloperError(
-                ex,
-                "Error loading Mfg Quotation Pending Details");
-
-            await _JS.ToastrError(
-                "Failed to load Mfg Quotation Pending details.");
-        }
-    }
-
-    private async Task OpenQuotationPendingDetails()
-    {
-        try
-        {
-            isProcessing = true;
-            var fromDate = QuoteFromDate;
-            var toDate = QuoteToDate;
-            // Get pending enquiry details
-            QuoteData = await mfgPoService.GetPendingQuotationDetailsAsync(fromDate, toDate);
-            IsQuoteModalVisible = true;
-        }
-        catch (Exception ex)
-        {
-            await LoggingService.LogDeveloperError(
-                ex,
-                "Error loading Quotation Pending Details");
-
-            await _JS.ToastrError(
-                "Failed to load quotation pending details.");
-        }
-        finally
-        {
-            isProcessing = false;
-        }
-    }
-
-    private async Task LoadAllPos()
-    {
-        try
-        {
-            var result = await mfgPoService.SearchWithDynamicFilterAsync(
-                pageNumber: currentPage,
-                pageSize: pageSize,
-                filters: SearchFilters
-            );
-
-            MfgPoVMs = result.mfgPoVMs;
-            totalItems = result.TotalCount;
-            foreach (var item in MfgPoVMs)
-            {
-                UploadStatus[item.PoId] = await mfgPoService.IsDocumentUploaded(item.PoId);
-            }
-
-        }
-        catch (Exception ex)
-        {
-            await LoggingService.LogDeveloperError(ex, "Error loading data in Sales Order List");
-            await _JS.ToastrError("Failed to load Sales Quotation List.");
-        }
-    }
-
-    private void AddNewQuote()
-    {
-        _navigation.NavigateTo("/Customer/Select?ReturnUrl=MfgQuote/create/{id}");
-    }
-
-    #endregion
-
-
-
+   
     #region ===  Columns ===
 
     public async Task InitializeColumns(bool Hidden)
@@ -1552,6 +1332,221 @@ else
             isProcessing = false;
         }
     }
+    #region === Data Loading ===
+
+    private async Task OnQuoteSelectedAsync(List<Dictionary<string, object>> selectedItems)
+    {
+        if (MfgPoVM.MfgPOSubVMs == null)
+            MfgPoVM.MfgPOSubVMs = new List<MfgPoSubVM>();
+
+        try
+        {
+            var itemIds = selectedItems
+                .Where(i => i.ContainsKey("ItemId") && i["ItemId"] != null)
+                .Select(i => Convert.ToInt32(i["ItemId"]))
+                .ToList();
+
+            MfgPoVM.CustId = selectedItems
+                      .Where(i => i.ContainsKey("CustId") && i["CustId"] != null)
+                      .Select(i => Convert.ToInt32(i["CustId"]))
+                      .FirstOrDefault(id => id > 0);
+
+            var priceDict = await mfgPoService.GetBulkLastUnitPricesAsync(itemIds, MfgPoVM.CustId);
+
+            //SNS
+            var LabourCost = await _CostingService.GetBulkLabourCostsAsync(itemIds);
+
+            foreach (var item in selectedItems)
+            {
+                int itemId = item.ContainsKey("ItemId") && item["ItemId"] != null
+                    ? Convert.ToInt32(item["ItemId"])
+                    : 0;
+
+                int? quoteSubId = item.ContainsKey("QuoteSubId") && item["QuoteSubId"] != null
+                    ? Convert.ToInt32(item["QuoteSubId"])
+                    : (int?)null;
+
+                if (MfgPoVM.MfgPOSubVMs.Any(x => x.ItemId == itemId && x.RefQuoteSubId == quoteSubId))
+                    continue;
+
+                decimal balQty = 0m;
+                if (item.ContainsKey("BalQty") && item["BalQty"] != null)
+                    decimal.TryParse(item["BalQty"].ToString(), out balQty);
+
+                var subVm = new MfgPoSubVM
+                {
+                    RefQuoteSubId = quoteSubId,
+                    RefQuoteNo = item.ContainsKey("QuoteNo") ? item["QuoteNo"]?.ToString() : "",
+
+                    RefQuoteDate = item.ContainsKey("QuoteDate") && item["QuoteDate"] != null
+                        ? Convert.ToDateTime(item["QuoteDate"])
+                        : (DateTime?)null,
+
+                    ItemId = itemId,
+                    ItemCode = item.ContainsKey("ItemCode") ? item["ItemCode"]?.ToString() : "",
+                    ItemName = item.ContainsKey("ItemName") ? item["ItemName"]?.ToString() : "",
+                    MeasureUnit = item.ContainsKey("UOM") ? item["UOM"]?.ToString() : "",
+                    HSNCode = item.ContainsKey("HSNCode") ? item["HSNCode"]?.ToString() : "",
+
+                    Qty = balQty,
+                    BalQty = balQty,
+                    IndentBalQty = balQty,
+                    WOBalQty = balQty,
+                    PerformaBalQty = balQty,
+                    RouteCardBalQty = balQty,
+                    ProdCompBalQty = balQty,
+
+                    UnitPrice = item.ContainsKey("UnitPrice") && item["UnitPrice"] != null
+                        ? Convert.ToDecimal(item["UnitPrice"])
+                        : 0m,
+                    LabourCost = LabourCost.TryGetValue(itemId, out var price) ? price : 0,
+
+                    CostId = item.ContainsKey("CostCenterId") && item["CostCenterId"] != null
+                        ? (Convert.ToInt32(item["CostCenterId"]) == 0 ? (int?)null : Convert.ToInt32(item["CostCenterId"]))
+                        : (int?)null,
+
+                    ProjectNo = item.ContainsKey("ProjectNo") ? item["ProjectNo"]?.ToString() : "",
+
+                    IsEditable = true
+                };
+
+                subVm.WoNO = await mfgPoService.GenerateNextWoNoAsync(
+                    MfgPoVM.MfgPOSubVMs
+                        .TakeWhile(x => !(x.ItemId == itemId && x.RefQuoteSubId == quoteSubId)));
+
+                MfgPoVM.MfgPOSubVMs.Add(subVm);
+
+                await _calculationService.UpdateTotalsAsync(MfgPoVM);
+            }
+
+            await ResetSlno();
+            StateHasChanged();
+            //MfgPoVM.Prefix = await mfgPoService.GetPrefixFromDb();
+            MfgPoVM.Suffix = FinancialYearHelper.GetFinancialYearSuffix(DateTime.Now);
+            MfgPoVM.PONo = await mfgPoService.GetPoNumberAsync(MfgPoVM.Suffix);
+            //SNS
+            if (IsLabourCost)
+            {
+                foreach (var subVm in MfgPoVM.MfgPOSubVMs)
+                {
+                    if (subVm.UnitPrice < subVm.LabourCost)
+                    {
+                        _JS.ToastrWarning($"Unit Price ({subVm.UnitPrice:0.00}) Is less than Labour Cost ({subVm.LabourCost:0.00}).");
+                    }
+                    else if (subVm.UnitPrice > subVm.LabourCost)
+                    {
+                        _JS.ToastrWarning($"Unit Price ({subVm.UnitPrice:0.00}) Is  Greater than than Labour Cost ({subVm.LabourCost:0.00}).");
+
+                    }
 
 
+                }
+            }
+            NavigationState.Set("MfgPo", MfgPoVM);
+            _navigation.NavigateTo($"/MfgPO/create/{MfgPoVM.CustId}");
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "OnQuoteSelectedAsync failed.");
+            await _JS.ToastrError("Error processing selected quote items.");
+        }
+    }
+
+    private async Task ResetSlno()
+    {
+        try
+        {
+            int counter = 1;
+            foreach (var sub in MfgPoVM.MfgPOSubVMs)
+            {
+                sub.SlNo = counter++;
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "ResetSlno failed.");
+            await _JS.ToastrError("Failed to reset row serial numbers.");
+        }
+    }
+
+    private async Task OnDateChanged()
+    {
+        try
+        {
+            if (QuoteFromDate > QuoteToDate)
+                return;
+
+            await LoadAllPos();
+
+
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(
+                ex,
+                "Error loading Mfg Quotation Pending Details");
+
+            await _JS.ToastrError(
+                "Failed to load Mfg Quotation Pending details.");
+        }
+    }
+
+    private async Task OpenQuotationPendingDetails()
+    {
+        try
+        {
+            isProcessing = true;
+            var fromDate = QuoteFromDate;
+            var toDate = QuoteToDate;
+            // Get pending enquiry details
+            QuoteData = await mfgPoService.GetPendingQuotationDetailsAsync(fromDate, toDate);
+            IsQuoteModalVisible = true;
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(
+                ex,
+                "Error loading Quotation Pending Details");
+
+            await _JS.ToastrError(
+                "Failed to load quotation pending details.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task LoadAllPos()
+    {
+        try
+        {
+            var result = await mfgPoService.SearchWithDynamicFilterAsync(
+                pageNumber: currentPage,
+                pageSize: pageSize,
+                filters: SearchFilters
+            );
+
+            MfgPoVMs = result.mfgPoVMs;
+            totalItems = result.TotalCount;
+            foreach (var item in MfgPoVMs)
+            {
+                UploadStatus[item.PoId] = await mfgPoService.IsDocumentUploaded(item.PoId);
+            }
+
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error loading data in Sales Order List");
+            await _JS.ToastrError("Failed to load Sales Quotation List.");
+        }
+    }
+
+    private void AddNewQuote()
+    {
+        _navigation.NavigateTo("/Customer/Select?ReturnUrl=MfgQuote/create/{id}");
+    }
+
+    #endregion
 }

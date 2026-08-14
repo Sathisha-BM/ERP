@@ -103,5 +103,6 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<bool> IsDocumentUploaded(int Dcid);
 
         Task<List<SubContractDcPendingVM>> GetSubContractDcoutPendingList(string status);
+        Task<(int? ProcessId, string? ProcessName)> GetPreviousProcessAsync(int rcSubId);
     }
 }

@@ -100,5 +100,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<int?> GetRcdetailsByCompIdRcsubidAsync(int itemId, int processId, int rcid);
         Task<decimal?> GetRcBalQtyyCompIdRcsubidAsync(int rcSubId);
         Task<string?> GetPoNoAndSuffixByRcSubAsync(int rcSubId);
+
+        Task<List<Dictionary<string, object>>> GetPendingQuoteDetailsAsync(DateTime? fromDate, DateTime? toDate);
     }
 }

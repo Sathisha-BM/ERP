@@ -6,6 +6,7 @@ using V.SMART.Shared.Services;
 using V.SMART.Shared.ViewModels.ProductionViewModel.ProductionLogViewModel;
 using V.SMART.Shared.ViewModels.ProductionViewModel.ProuctionCompViewModel;
 using Microsoft.EntityFrameworkCore;
+using V.SMART.Shared.ViewModels.OutSourcingViewModel.SubContractViewModel;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
 {
@@ -115,6 +116,77 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
             catch (Exception ex)
             {
                 await _logs.LogDeveloperError(ex,$"Failed to load Production SCN Component Logs for RCSubId : {rcSubId}");
+                throw;
+            }
+        }
+
+        public async Task<List<SubConDcOutVM>> GetSubConDcOutVMLogsAsync(int rcSubId)
+        {
+            try
+            {
+                var issueLogs = await _unitOfWork.SubConDCOuts
+                    .GetQueryable()
+                    .Include(x => x.Vendor)
+                    .Include(x => x.SubConDcOutSubs
+                        .Where(s => s.RcSubId == rcSubId && s.TransType == "Out"))
+                        .ThenInclude(s => s.Machine)
+                    .Include(x => x.SubConDcOutSubs
+                        .Where(s => s.RcSubId == rcSubId && s.TransType == "Out"))
+                        .ThenInclude(s => s.Process)
+                    .AsNoTracking()
+                    .ToListAsync();
+
+                return _mapper.Map<List<SubConDcOutVM>>(issueLogs);
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Failed to load SubConDcOutVM Issue Component Logs for RCSubId : {rcSubId}");
+                throw;
+            }
+        }
+
+        public async Task<List<SubConGRNVM>> GetSubConGRNVMLogsAsync(int rcSubId)
+        {
+            try
+            {
+                var returnLogs = await _unitOfWork.SubConGRNs
+                    .GetQueryable()
+                    .Include(x => x.vendor)
+                    .Include(x => x.SubConGRNSubs
+                        .Where(s => s.RefRcSubId == rcSubId))
+                        .ThenInclude(s => s.Machine)
+                    .Include(x => x.SubConGRNSubs
+                        .Where(s => s.RefRcSubId == rcSubId))
+                        .ThenInclude(s => s.Process)
+                    .AsNoTracking()
+                    .ToListAsync();
+
+                return _mapper.Map<List<SubConGRNVM>>(returnLogs);
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Failed to load SubConGRNVM Return Component Logs for RCSubId : {rcSubId}");
+                throw;
+            }
+        }
+
+        public async Task<List<SubConSCNVM>> GetSubConSCNVMLogsAsync(int rcSubId)
+        {
+            try
+            {
+                var returnLogs = await _unitOfWork.SubConSCNs
+                    .GetQueryable()
+                    .Include(x => x.vendor)
+                    .Include(x => x.SubConSCNSubs
+                        .Where(s => s.RcSubId == rcSubId))
+                    .AsNoTracking()
+                    .ToListAsync();
+
+                return _mapper.Map<List<SubConSCNVM>>(returnLogs);
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Failed to load SubConSCNVM SCN Component Logs for RCSubId : {rcSubId}");
                 throw;
             }
         }

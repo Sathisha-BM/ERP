@@ -177,6 +177,10 @@ namespace V.SMART.Shared.ViewModels.MfgAndlabourViewModel.QuotationVM
         public string? LastApproved { get; set; }
         public DateTime? ApprovedDate { get; set; }
 
+        public string? ItemUnits { get; set; }
+
+        public string? Regards { get; set; }
+
         public string? ApprovedBy { get; set; }
         public DateTime? ApprovalDate { get; set; }
 

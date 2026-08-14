@@ -722,6 +722,16 @@ else
                 <EditForm Model="PaymentsVMs" OnValidSubmit="UpsertPayments">
                     <DataAnnotationsValidator />
                     <ValidationSummary />
+
+                <div class="row g-3 mb-2 align-items-center">
+                    <!-- Correspondence Status -->
+                    @if (PaymentsVMs.PaymentId > 0 && !string.IsNullOrWhiteSpace(PaymentsVMs.PaymentNo))
+                    {
+                        <CorrespondenceStatus ReferenceType="@ScreenName"
+                                                ReferenceId="@PaymentsVMs.PaymentId"
+                                                ReferenceTypeName="@PaymentsVMs.PaymentNo" />
+                    }
+                </div>
                 <!-- Header -->
                 <div class="adjustment-header">
                     <div class="d-flex align-items-center justify-content-between">

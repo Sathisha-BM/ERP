@@ -1,6 +1,7 @@
 ﻿@page "/purchaseInvoiceList"
 @using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IPurchase_Invoice_Service
 @using V.SMART.Shared.ViewModels.OutSourcingViewModel.PurchaseInvoiceVM
+@using static V.SMART.Shared.Components.DetailsModal
 
 @inherits BaseUserRightsComponent
 
@@ -11,6 +12,8 @@
 @inject NavigationManager _navigation
 @inject ExcelExportService ExcelExportService
 @inject IPurchaseInvoiceService purchaseInvService
+@inject ICalculationService _calculationService
+@inject NavigationStateService NavigationState
 
 <MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="800px" OnClose="CloseModal">
     @if (ActiveModal == "InstantSearch")
@@ -32,6 +35,17 @@
          Reason="@cancelReason"
          OnReasonChanged="(value) => cancelReason = value">
 </BsModal>
+
+<DetailsModal Title="SCN Details"
+              Columns="@SCNColumns"
+              ColumnFields="@SCNFields"
+              HiddenColumns="@SCNHiddenColumns"
+              Data="@SCNData"
+              IsVisible="@IsSCNModalVisible"
+              IsVisibleChanged="@((val) => IsSCNModalVisible = val)"
+              SelectionValidation="SelectionValidationType.Vendor"
+              OnSelectedItems="OnSCNSelectedAsync">
+</DetailsModal>
 
 <style>
     .table-responsive {
@@ -416,6 +430,54 @@ else
                         </QuickGrid>
                     </div>
 
+                  @*   <div class="pagination-fixed bg-white shadow-sm py-2 border-top">
+
+                        <div class="container-fluid">
+
+                            <div class="d-flex align-items-center justify-content-center gap-2 flex-wrap">
+
+                                <button class="btn btn-outline-primary btn-sm"
+                                        @onclick="FirstPage"
+                                        disabled="@(currentPage == 1)">
+                                    <i class="bi bi-skip-backward-fill"></i>
+                                </button>
+
+                                <button class="btn btn-outline-primary btn-sm"
+                                        @onclick="PreviousPage"
+                                        disabled="@(currentPage == 1)">
+                                    <i class="bi bi-arrow-left-circle"></i>
+                                </button>
+
+                                <span class="fw-semibold small px-1">
+                                    Page @currentPage of @totalPages
+                                </span>
+
+                                <button class="btn btn-outline-primary btn-sm"
+                                        @onclick="NextPage"
+                                        disabled="@(currentPage >= totalPages)">
+                                    <i class="bi bi-arrow-right-circle"></i>
+                                </button>
+
+                                <button class="btn btn-outline-primary btn-sm"
+                                        @onclick="LastPage"
+                                        disabled="@(currentPage >= totalPages)">
+                                    <i class="bi bi-skip-forward-fill"></i>
+                                </button>
+
+                                <button class="btn btn-success btn-sm d-flex align-items-center ms-5"
+                                        @onclick="HandleExport">
+
+                                    <i class="bi bi-download me-1"></i>
+                                    Export Invoice's
+
+                                </button>
+
+                            </div>
+
+                        </div>
+
+                    </div> *@
+
                     <div class="pagination-fixed bg-white shadow-sm py-2 border-top">
 
                         <div class="container-fluid">
@@ -456,6 +518,31 @@ else
                                     <i class="bi bi-download me-1"></i>
                                     Export Invoice's
 
+                                </button>
+
+                                <!-- From Date -->
+                                <div class="d-flex align-items-center gap-1">
+                                    <label class="fw-semibold mb-0">From:</label>
+                                    <input type="date" @bind="SCNFromDate"
+                                           @bind:after="OnDateChanged"
+                                           class="form-control form-control-sm" />
+                                </div>
+
+                                <!-- To Date -->
+                                <div class="d-flex align-items-center gap-1">
+                                    <label class="fw-semibold mb-0">To:</label>
+
+                                    <input type="date" @bind="SCNToDate"
+                                           @bind:after="OnDateChanged"
+                                           class="form-control form-control-sm" />
+                                </div>
+
+                                <!-- Pending Details -->
+                                <button type="button"
+                                        class="btn btn-outline-warning btn-sm shadow-sm"
+                                        @onclick="OpenScnPendingDetails">
+                                    <i class="bi bi-hourglass-split me-1"></i>
+                                    Purchase SCN Pending Details
                                 </button>
 
                             </div>
@@ -528,7 +615,40 @@ else
         new PageHeader.BreadcrumbItem { Text = "Purchase" },
         new PageHeader.BreadcrumbItem { Text = "Invoice", IsLast = true }
     };
+    private DateTime SCNFromDate { get; set; } = DateTime.Today.Month >= 4
+   ? new DateTime(DateTime.Today.Year, 4, 1)
+   : new DateTime(DateTime.Today.Year - 1, 4, 1);
 
+    private DateTime SCNToDate { get; set; } =
+        DateTime.Today;
+
+    private bool IsSCNModalVisible = false;
+    private List<Dictionary<string, object>>? SCNData;
+
+    // 🔹 Visible Column Titles
+    private List<string> SCNColumns = new()
+    {
+       "Vendor","VendorCode", "PoSubId","SCNSubId","SCN No", "SCN Date","ItemId",
+        "Item Code", "Item Name","Specification", "UOM", "HSN Code","Category Name",
+        "Qty","Bal Qty", "Reject Qty", "Rew Qty","CostCenterId",
+        "Project No", "Remark","Unit Price","Disc. Percent","Disc Amount","CGST","SGST","IGST"
+    };
+
+    // 🔹 Field Names (backend binding)
+    private List<string> SCNFields = new()
+    {
+        "Vendor","VendorCode","PoSubId","SCNSubId","SCNNo", "SCNDate","ItemId",
+        "ItemCode", "ItemName","Specification", "UOM", "HSNCode","CategoryName",
+        "Qty","BalQty","RejectQty","RewQty" ,"CostCenterId",
+        "ProjectNo", "Remark", "PoUnitPrice","PoLineDiscountPercent","PoLineDiscountAmount","PoLineCGSTRate","PoLineSGSTRate","PoLineIGSTRate"
+    };
+
+    // 🔹 Hidden Columns (IDs and internal refs)
+    private List<string> SCNHiddenColumns = new()
+    {
+        "VendorCode","PoSubId","SCNSubId","ItemId", "CostCenterId"
+    };
+    private PurchaseInvoiceVM PurchaseInvoiceVM { get; set; } = new();
     #endregion
 
     #region === initilization ===
@@ -1121,7 +1241,209 @@ else
             isProcessing = false;
         }
     }
+    private async Task OnDateChanged()
+    {
+        try
+        {
+            if (SCNFromDate > SCNToDate)
+                return;
 
+            await LoadAllInvoices();
+
+
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(
+                ex,
+                "Error loading Mfg Quotation Pending Details");
+
+            await _JS.ToastrError(
+                "Failed to load Mfg Quotation Pending details.");
+        }
+    }
+
+    private async Task OpenScnPendingDetails()
+    {
+        try
+        {
+            isProcessing = true;
+            var fromDate = SCNFromDate;
+            var toDate = SCNToDate;
+            // Get pending enquiry details
+
+            SCNData = await purchaseInvService.GetPendingSCNDetailsAsync(fromDate, toDate);
+            IsSCNModalVisible = true;
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(
+                ex,
+                "Error loading Enquiry Pending Details");
+
+            await _JS.ToastrError(
+                "Failed to load enquiry pending details.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+    private async Task OnSCNSelectedAsync(List<Dictionary<string, object>> selectedItems)
+    {
+        if (PurchaseInvoiceVM.PurchaseInvoiceSubVMs == null)
+            PurchaseInvoiceVM.PurchaseInvoiceSubVMs = new List<PurchaseInvoiceSubVM>();
+
+        try
+        {
+            PurchaseInvoiceVM.Suffix = FinancialYearHelper.GetFinancialYearSuffix(DateTime.Now);
+            PurchaseInvoiceVM.VendorCode = selectedItems
+                     .Where(i => i.ContainsKey("VendorCode") && i["VendorCode"] != null)
+                     .Select(i => Convert.ToInt32(i["VendorCode"]))
+                     .FirstOrDefault(id => id > 0);
+            foreach (var item in selectedItems)
+            {
+                int itemId = item.TryGetValue("ItemId", out var itemObj) && int.TryParse(itemObj?.ToString(), out var id) ? id : 0;
+                int? scnSubId = item.TryGetValue("SCNSubId", out var scnObj) && int.TryParse(scnObj?.ToString(), out var sid) ? sid : (int?)null;
+                int? poSubId = item.TryGetValue("PoSubId", out var poSubObj) && int.TryParse(poSubObj?.ToString(), out var psId) ? psId : (int?)null;
+
+                if (itemId == 0 || PurchaseInvoiceVM.PurchaseInvoiceSubVMs.Any(x => x.ItemId == itemId && x.RefSCNSubId == scnSubId))
+                    continue;
+
+                decimal balQty = TryDecimal(item, "BalQty");
+                decimal rejectQty = TryDecimal(item, "RejectQty");
+                decimal reworkQty = TryDecimal(item, "RewQty");
+
+                decimal poUnitPrice = TryDecimal(item, "PoUnitPrice");
+                decimal poDiscPercent = TryDecimal(item, "PoLineDiscountPercent");
+                decimal poDiscAmount = TryDecimal(item, "PoLineDiscountAmount");
+
+                decimal poCgstRate = TryDecimal(item, "PoLineCGSTRate");
+                decimal poSgstRate = TryDecimal(item, "PoLineSGSTRate");
+                decimal poIgstRate = TryDecimal(item, "PoLineIGSTRate");
+
+                // RECALCULATE DISCOUNT AMOUNT BASED ON CURRENT QTY
+                var gross = balQty * poUnitPrice;
+                var recalculatedDiscount = (gross * poDiscPercent) / 100m;
+
+                var sub = new PurchaseInvoiceSubVM
+                {
+                    RefPoSubId = poSubId,
+                    RefSCNSubId = scnSubId,
+                    RefSCNNo = GetString(item, "SCNNo"),
+                    RefSCNDate = GetDate(item, "SCNDate"),
+
+                    ItemId = itemId,
+                    ItemCode = GetString(item, "ItemCode"),
+                    ItemName = GetString(item, "ItemName"),
+                    Specification = GetString(item, "Specification"),
+                    MeasureUnit = GetString(item, "UOM"),
+                    HSNCode = GetString(item, "HSNCode"),
+                    Category = GetString(item, "Category"),
+
+                    Qty = PurchaseInvoiceVM.IsAcptRejRewQtyRequired ? balQty + rejectQty + reworkQty : balQty,
+                    BalQty = PurchaseInvoiceVM.IsAcptRejRewQtyRequired ? balQty + rejectQty + reworkQty : balQty,
+                    DbBalQty = PurchaseInvoiceVM.IsAcptRejRewQtyRequired ? balQty + rejectQty + reworkQty : balQty,
+                    UnitPrice = poUnitPrice,
+
+                    LineDiscountPercent = poDiscPercent,
+                    LineDiscountAmount = recalculatedDiscount,
+
+                    LineCGSTRate = CommonConstants.GetGST(poCgstRate),
+                    LineSGSTRate = CommonConstants.GetGST(poSgstRate),
+                    LineIGSTRate = CommonConstants.GetIGST(poIgstRate),
+
+                    CostId = TryInt(item, "CostCenterId"),
+                    ProjectNo = GetString(item, "ProjectNo"),
+
+                    IsEditable = true
+                };
+                PurchaseInvoiceVM.PurchaseInvoiceSubVMs.Add(sub);
+            }
+
+            await ResetSlno();
+
+            if (await purchaseInvService.IsInvoiceExistsForVendorAsync(PurchaseInvoiceVM.VendorCode.Value))
+            {
+                await purchaseInvService.LoadPreviousInvoiceHeaderAsync(PurchaseInvoiceVM);
+            }
+            else
+            {
+                var poSubIds = PurchaseInvoiceVM.PurchaseInvoiceSubVMs
+                                .Where(x => x.RefPoSubId.HasValue)
+                                .Select(x => x.RefPoSubId.Value)
+                                .Distinct()
+                                .ToList();
+
+                if (poSubIds.Any())
+                {
+                    var poIds = await purchaseInvService.GetPOIdsByPOSubIdsAsync(poSubIds);
+
+                    if (poIds.Distinct().Count() == 1)
+                    {
+                        await purchaseInvService.LoadPOHeaderToInvoiceAsync(PurchaseInvoiceVM, poIds.First());
+                    }
+                }
+            }
+
+            await _calculationService.UpdateTotalsAsync(PurchaseInvoiceVM);
+            StateHasChanged();
+
+            NavigationState.Set("PurchaseInvoice", PurchaseInvoiceVM);
+            _navigation.NavigateTo(
+                $"/purchaseInvoice/create/{PurchaseInvoiceVM.VendorCode}");
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "OnSCNSelectedAsync failed.");
+            await _JS.ToastrError("Error processing SCN selected items.");
+        }
+    }
+    private decimal TryDecimal(Dictionary<string, object> dict, string key)
+    {
+        return dict.TryGetValue(key, out var value) &&
+               decimal.TryParse(value?.ToString(), out var result)
+               ? result
+               : 0m;
+    }
+
+    private int? TryInt(Dictionary<string, object> dict, string key)
+    {
+        return dict.TryGetValue(key, out var value) &&
+               int.TryParse(value?.ToString(), out var result)
+               ? result
+               : (int?)null;
+    }
+
+    private string GetString(Dictionary<string, object> dict, string key)
+    {
+        return dict.TryGetValue(key, out var value) ? value?.ToString() ?? "" : "";
+    }
+
+    private DateTime? GetDate(Dictionary<string, object> dict, string key)
+    {
+        return dict.TryGetValue(key, out var value) &&
+               DateTime.TryParse(value?.ToString(), out var dt)
+               ? dt
+               : (DateTime?)null;
+    }
+    private async Task ResetSlno()
+    {
+        try
+        {
+            int counter = 1;
+            foreach (var sub in PurchaseInvoiceVM.PurchaseInvoiceSubVMs)
+            {
+                sub.SlNo = counter++;
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "ResetSlno failed.");
+            await _JS.ToastrError("Failed to reset row serial numbers.");
+        }
+    }
 
 }
 

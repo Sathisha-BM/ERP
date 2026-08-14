@@ -1834,6 +1834,103 @@ namespace V.SMART.Shared.Migrations
                     b.ToTable("OfferLetterSub");
                 });
 
+            modelBuilder.Entity("V.SMART.Shared.Data.HumanResource.ProcessEmployeeAssign.ProcessEmployeeAssign", b =>
+                {
+                    b.Property<int>("AssignmentId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("AssignmentId"));
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime?>("ModifiedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("ProcessId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("StaffId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("WeekNo")
+                        .HasColumnType("int");
+
+                    b.Property<DateOnly>("fromDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly>("toDate")
+                        .HasColumnType("date");
+
+                    b.HasKey("AssignmentId");
+
+                    b.HasIndex("ProcessId");
+
+                    b.HasIndex("StaffId");
+
+                    b.ToTable("ProcessEmployeeAssigns");
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.Data.HumanResource.ProcessEmployeeAssign.ProductionAttendancelog", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("CreatedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("InTime")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Ldetail")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("ModifiedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("OtDetail")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("OutTime")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("ProcessId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("StaffId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("WeekNo")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProcessId");
+
+                    b.HasIndex("StaffId");
+
+                    b.ToTable("ProductionAttendancelog");
+                });
+
             modelBuilder.Entity("V.SMART.Shared.Data.HumanResource.Salary.Salary", b =>
                 {
                     b.Property<int>("RowId")
@@ -7168,6 +7265,9 @@ namespace V.SMART.Shared.Migrations
                     b.Property<DateTime?>("CreatedDate")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("CutSize")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<decimal>("CycleTime")
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)");
@@ -7182,6 +7282,21 @@ namespace V.SMART.Shared.Migrations
                     b.Property<string>("DrawingNo")
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("FinDia")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("FinLen")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("FinSqrLen")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("FinSqrThk")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("FinSqrWid")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("HSNCode")
                         .IsRequired()
@@ -10457,6 +10572,22 @@ namespace V.SMART.Shared.Migrations
                             Navigation = "customscreensetting",
                             ScreenCode = 159,
                             ScreenName = "CustomScreenSetting"
+                        },
+                        new
+                        {
+                            Id = 160,
+                            IsPrintRequired = false,
+                            Navigation = "processemployeeassignlist",
+                            ScreenCode = 160,
+                            ScreenName = "ProcessEmployeeAssign"
+                        },
+                        new
+                        {
+                            Id = 161,
+                            IsPrintRequired = false,
+                            Navigation = "productionattendanceloglist",
+                            ScreenCode = 161,
+                            ScreenName = "ProductionAttendancelog"
                         });
                 });
 
@@ -20064,6 +20195,10 @@ namespace V.SMART.Shared.Migrations
                     b.Property<bool>("IsSameAsShipping")
                         .HasColumnType("bit");
 
+                    b.Property<string>("ItemUnits")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<string>("KindOfAttention")
                         .HasColumnType("nvarchar(max)");
 
@@ -20135,6 +20270,10 @@ namespace V.SMART.Shared.Migrations
 
                     b.Property<int?>("RefRevisionQuoteId")
                         .HasColumnType("int");
+
+                    b.Property<string>("Regards")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
 
                     b.Property<string>("RejectReason")
                         .HasMaxLength(250)
@@ -26058,6 +26197,44 @@ namespace V.SMART.Shared.Migrations
                         .IsRequired();
 
                     b.Navigation("OfferLetter");
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.Data.HumanResource.ProcessEmployeeAssign.ProcessEmployeeAssign", b =>
+                {
+                    b.HasOne("V.SMART.Shared.Data.Master.Inventory.Process", "Process")
+                        .WithMany()
+                        .HasForeignKey("ProcessId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("V.SMART.Shared.Data.Master.HumanResourceMaster_Module.V.SMART.Shared.Data.Master.HumanResourceMaster_Module.Staff", "Staff")
+                        .WithMany()
+                        .HasForeignKey("StaffId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Process");
+
+                    b.Navigation("Staff");
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.Data.HumanResource.ProcessEmployeeAssign.ProductionAttendancelog", b =>
+                {
+                    b.HasOne("V.SMART.Shared.Data.Master.Inventory.Process", "Process")
+                        .WithMany()
+                        .HasForeignKey("ProcessId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("V.SMART.Shared.Data.Master.HumanResourceMaster_Module.V.SMART.Shared.Data.Master.HumanResourceMaster_Module.Staff", "Staff")
+                        .WithMany()
+                        .HasForeignKey("StaffId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Process");
+
+                    b.Navigation("Staff");
                 });
 
             modelBuilder.Entity("V.SMART.Shared.Data.Inspection.FinalInspection.FinalInspection", b =>

@@ -47,6 +47,8 @@ namespace V.SMART.Shared.ViewModels.AccountsViewModel
 
         public DateTime? ModifiedDate { get; set; }
 
+        public bool? Correspondencestatus { get; set; } = false;
+
         public virtual List<ReceiptsSubVM?> ReceiptsSubVMs { get; set; } = new List<ReceiptsSubVM>();
        
     }

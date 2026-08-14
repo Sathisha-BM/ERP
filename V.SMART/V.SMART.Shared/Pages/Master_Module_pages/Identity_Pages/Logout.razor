@@ -2,10 +2,10 @@
 @using Microsoft.Extensions.Configuration
 @using V.SMART.Shared.Services.Database_Backup
 
-@inject IConfiguration Configuration
+ @inject IConfiguration Configuration
 
 @inject IDatabaseBackupService _backupService
-
+ 
 @inject CurrentUserService currentUserService
 @inject AuthenticationStateProvider AuthStateProvider
 @inject NavigationManager _nav
@@ -31,9 +31,9 @@
 @code {
 
 
-    //10082026----------------------------------------------------------
+    // //10082026----------------------------------------------------------
     private bool IsDesktop => Configuration["AppEnvironment"] == "Desktop";
-    //-----------------------------------------------------------------------
+    // //-----------------------------------------------------------------------
 
     protected override async Task OnInitializedAsync()
     {

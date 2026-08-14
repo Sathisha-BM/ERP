@@ -546,6 +546,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                                         ps.Item.ItemCode,
                                         ps.Item.ItemName,
                                         ps.Item.MeasureUnit,
+                                        ps.Item.PurchaseUnit,
+                                        ps.Item.UnitConvert,
                                         ps.Item.HSNCode,
                                         CategoryName = ps.Item.Category != null ? ps.Item.Category.CategoryName : string.Empty,
 
@@ -591,7 +593,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                     ["ItemId"] = r.ItemId,
                     ["ItemCode"] = r.ItemCode ?? string.Empty,
                     ["ItemName"] = r.ItemName ?? string.Empty,
-                    ["UOM"] = r.MeasureUnit ?? string.Empty,
+                    ["UOM"] = r.UnitConvert > 0 ? r.PurchaseUnit ?? string.Empty : r.MeasureUnit ?? string.Empty,
                     ["HSNCode"] = r.HSNCode ?? string.Empty,
                     ["CategoryName"] = r.CategoryName ?? string.Empty,
 
@@ -1700,7 +1702,126 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
             }
 
         }
+        public async Task<List<Dictionary<string, object>>> GetPendingPurchPoDetailsAsync(DateTime? fromDate, DateTime? toDate)
+        {
+            try
+            {
+                var poQuery = _unitOfWork.PurchPoSubs.GetQueryable();
 
+                var result = await (from p in _unitOfWork.PurchPos.GetQueryable()
+                                    join ps in poQuery on p.PoId equals ps.PoId
+                                    where !p.PoTally
+                                          && !p.PoCancl
+                                          && !p.PoShortClose
+                                          && !ps.ItemCancel
+                                          && p.Authorized
+                                          && p.PurchORSubCon == true
+                                          && ((!p.IsOpenPO && ps.BalQty > 0) || (p.IsOpenPO)) &&
+                                        (!fromDate.HasValue || p.PODate.Date >= fromDate.Value.Date) &&
+                                      (!toDate.HasValue || p.PODate.Date <= toDate.Value.Date)
+
+                                    select new
+                                    {
+                                        p.Vendor,
+                                        p.VendorCode,
+                                        ps.PoSubId,
+                                        p.PoId,
+                                        p.IsOpenPO,
+                                        p.PONo,
+                                        p.Suffix,
+                                        p.PODate,
+
+                                        ps.ItemId,
+                                        ps.Item.ItemCode,
+                                        ps.Item.ItemName,
+                                        ps.Item.MeasureUnit,
+                                        ps.Item.PurchaseUnit,
+                                        ps.Item.UnitConvert,
+                                        ps.Item.HSNCode,
+                                        CategoryName = ps.Item.Category != null ? ps.Item.Category.CategoryName : string.Empty,
+
+                                        ps.Qty,
+                                        ps.BalQty,
+                                        ps.UnitPrice,
+                                        ps.DueDate,
+
+                                        CostCenterId = ps.CostId == 0 ? (int?)null : ps.CostId,
+                                        ProjectNo = ps.CostCenter != null ? ps.CostCenter.ProjectNo : string.Empty,
+
+                                        p.MainRemark,
+
+                                        p.DiscountPercent,
+                                        p.DiscountAmount,
+                                        p.PackingPercent,
+                                        p.PackingCharges,
+                                        p.InsurancePercent,
+                                        p.InsuranceCharges,
+                                        p.FreightCharges,
+                                        p.TodayVal,
+                                        p.TotalGrossAmount,
+                                        p.TotalBasicAmount,
+
+                                        ps.LineGross,
+                                        ps.LineDiscountPercent,
+                                        ps.LineDiscountAmount,
+                                        ps.LineBasicAmount,
+
+                                        TotalQty = poQuery.Where(x => x.PoId == p.PoId).Sum(x => x.Qty)
+                                    }).ToListAsync();
+
+                return result.Select(r => new Dictionary<string, object>
+                {
+                    ["Selected"] = false,
+                    ["Vendor"] = r.Vendor.VendorName ?? string.Empty,
+                    ["VendorCode"] = r.Vendor.VendorCode,
+                    ["PoSubId"] = r.PoSubId,
+                    ["PoId"] = r.PoId,
+                    ["IsOpenPo"] = r.IsOpenPO ? "Yes" : "No",
+                    ["PoNo"] = $"{r.PONo}{r.Suffix}",
+                    ["PoDate"] = r.PODate,
+
+                    ["ItemId"] = r.ItemId,
+                    ["ItemCode"] = r.ItemCode ?? string.Empty,
+                    ["ItemName"] = r.ItemName ?? string.Empty,
+                    ["UOM"] = r.UnitConvert > 0? r.PurchaseUnit ?? string.Empty: r.MeasureUnit ?? string.Empty,
+                    ["HSNCode"] = r.HSNCode ?? string.Empty,
+                    ["CategoryName"] = r.CategoryName ?? string.Empty,
+
+                    ["Qty"] = r.BalQty,
+                    ["BalQty"] = r.BalQty,
+                    ["UnitPrice"] = r.UnitPrice,
+                    ["PoDuedate"] = r.DueDate,
+
+                    ["CostCenterId"] = r.CostCenterId,
+                    ["ProjectNo"] = r.ProjectNo ?? string.Empty,
+                    ["Remark"] = r.MainRemark ?? string.Empty,
+
+                    ["MainDiscPercent"] = r.DiscountPercent,
+                    ["MainDiscAmt"] = r.DiscountAmount,
+                    ["PackingPercent"] = r.PackingPercent,
+                    ["PackingAmt"] = r.PackingCharges,
+                    ["InsurancePercent"] = r.InsurancePercent,
+                    ["InsuranceAmt"] = r.InsuranceCharges,
+                    ["FreightAmt"] = r.FreightCharges,
+                    ["TodayVal"] = r.TodayVal,
+
+                    ["TotalGrossAmt"] = r.TotalGrossAmount,
+                    ["TotalBasicAmt"] = r.TotalBasicAmount,
+
+                    ["LineGross"] = r.LineGross,
+                    ["SubDiscPercent"] = r.LineDiscountPercent,
+                    ["SubDiscAmt"] = r.LineDiscountAmount,
+                    ["LineBasicAmt"] = r.LineBasicAmount,
+
+                    ["TotalQty"] = r.TotalQty
+                }).ToList();
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error fetching PO details");
+                throw new InvalidOperationException("Failed to retrieve PO details. Please try again.");
+            }
+        }
 
         //public async Task<(List<PurchaseGRNVM> Grns, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters)
         //{

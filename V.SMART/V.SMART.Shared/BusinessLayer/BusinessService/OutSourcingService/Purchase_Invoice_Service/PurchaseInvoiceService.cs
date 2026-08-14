@@ -223,6 +223,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                         ps.Item.ItemName,
                         ps.Item.Specification,
                         ps.Item.MeasureUnit,
+                        ps.Item.PurchaseUnit,
+                        ps.Item.UnitConvert,
                         ps.Item.HSNCode,
                         CategoryName = ps.Item.Category.CategoryName,
 
@@ -276,7 +278,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                     ["ItemCode"] = r.ItemCode ?? "",
                     ["ItemName"] = r.ItemName ?? "",
                     ["Specification"] = r.Specification ?? "",
-                    ["UOM"] = r.MeasureUnit ?? "",
+                    ["UOM"] = r.UnitConvert > 0  ? r.PurchaseUnit ?? string.Empty : r.MeasureUnit ?? string.Empty,
                     ["HSNCode"] = r.HSNCode ?? "",
                     ["CategoryName"] = r.CategoryName ?? "",
 
@@ -1623,6 +1625,126 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
             {
                 await _logs.LogDeveloperError(ex, "Error in IsDocumentUploaded()");
                 return false;
+            }
+        }
+        public async Task<List<Dictionary<string, object>>> GetPendingSCNDetailsAsync(DateTime? fromDate, DateTime? toDate)
+        {
+            try
+            {
+                var query = _unitOfWork.PurchaseSCNSubs
+                    .GetQueryable()
+                    .Where(ps =>
+                       (!fromDate.HasValue || ps.PurchaseSCN.SCNDate.Date >= fromDate.Value.Date) &&
+                          (!toDate.HasValue || ps.PurchaseSCN.SCNDate.Date <= toDate.Value.Date) &&
+                        !ps.PurchaseSCN.SCNTally &&
+                        ps.PurchaseSCN.Authorized &&
+                        !ps.PurchaseSCN.SCNCancel &&
+                        !ps.ItemCancel &&
+                        ps.BalQty > 0
+                    )
+                    .Select(ps => new
+                    {
+                        ps.PurchaseSCN.Vendor.VendorName,
+                        ps.PurchaseSCN.VendorCode,
+                        ps.RefPoSubId,
+                        ps.SCNSubId,
+
+                        ps.PurchaseSCN.SCNNo,
+                        ps.PurchaseSCN.Suffix,
+                        ps.PurchaseSCN.SCNDate,
+                        ps.PurchaseSCN.MainRemarks,
+
+                        ps.ItemId,
+                        ps.Item.ItemCode,
+                        ps.Item.ItemName,
+                        ps.Item.Specification,
+                        ps.Item.MeasureUnit,
+                        ps.Item.PurchaseUnit,
+                        ps.Item.UnitConvert,
+
+                        ps.Item.HSNCode,
+                        CategoryName = ps.Item.Category.CategoryName,
+
+                        ps.AcceptQty,
+                        ps.BalQty,
+                        ps.RejectQty,
+                        ps.ReworkQty,
+
+                        CostCenterId = ps.CostId == 0 ? (int?)null : ps.CostId,
+                        ProjectNo = ps.CostCenter != null ? ps.CostCenter.ProjectNo : null,
+
+                        PoUnitPrice = ps.RefPoSubId > 0 && ps.PurchPoSub != null
+                                    ? ps.PurchPoSub.UnitPrice
+                                    : ps.UnitPrice,
+
+                        PoLineDiscountPercent = ps.RefPoSubId > 0 && ps.PurchPoSub != null
+                                                ? ps.PurchPoSub.LineDiscountPercent
+                                                : 0m,
+
+                        PoLineDiscountAmount = ps.RefPoSubId > 0 && ps.PurchPoSub != null
+                                                ? ps.PurchPoSub.LineDiscountAmount
+                                                : 0m,
+
+                        PoLineCGSTRate = ps.RefPoSubId > 0 && ps.PurchPoSub != null
+                                        ? ps.PurchPoSub.LineCGSTRate
+                                        : 0m,
+
+                        PoLineSGSTRate = ps.RefPoSubId > 0 && ps.PurchPoSub != null
+                                        ? ps.PurchPoSub.LineSGSTRate
+                                        : 0m,
+
+                        PoLineIGSTRate = ps.RefPoSubId > 0 && ps.PurchPoSub != null
+                                        ? ps.PurchPoSub.LineIGSTRate
+                                        : 0m
+                    });
+
+                var result = await query.ToListAsync();
+
+                return result.Select(r => new Dictionary<string, object>
+                {
+                    ["Selected"] = false,
+
+                    ["Vendor"] = r.VendorName,
+                    ["VendorCode"] = r.VendorCode,
+                    ["PoSubId"] = r.RefPoSubId,
+                    ["SCNSubId"] = r.SCNSubId,
+
+                    ["SCNNo"] = $"{r.SCNNo}{r.Suffix}",
+                    ["SCNDate"] = r.SCNDate,
+
+                    ["ItemId"] = r.ItemId,
+                    ["ItemCode"] = r.ItemCode ?? "",
+                    ["ItemName"] = r.ItemName ?? "",
+                    ["Specification"] = r.Specification ?? "",
+                    ["UOM"] = r.UnitConvert > 0 ? r.PurchaseUnit ?? string.Empty: r.MeasureUnit ?? string.Empty,
+                    ["HSNCode"] = r.HSNCode ?? "",
+                    ["CategoryName"] = r.CategoryName ?? "",
+
+                    ["Qty"] = r.AcceptQty + r.RejectQty + r.ReworkQty,
+
+
+                    ["BalQty"] = r.BalQty,
+
+                    ["RejectQty"] = r.RejectQty,
+                    ["RewQty"] = r.ReworkQty,
+
+                    ["CostCenterId"] = r.CostCenterId,
+                    ["ProjectNo"] = r.ProjectNo ?? "",
+                    ["Remark"] = r.MainRemarks ?? "",
+
+                    // PO Line Values
+                    ["PoUnitPrice"] = r.PoUnitPrice,
+                    ["PoLineDiscountPercent"] = r.PoLineDiscountPercent,
+                    ["PoLineDiscountAmount"] = r.PoLineDiscountAmount,
+                    ["PoLineCGSTRate"] = r.PoLineCGSTRate,
+                    ["PoLineSGSTRate"] = r.PoLineSGSTRate,
+                    ["PoLineIGSTRate"] = r.PoLineIGSTRate
+                }).ToList();
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error fetching SCN details for VendorCode");
+                throw new InvalidOperationException("Failed to retrieve SCN details. Please try again.");
             }
         }
     }

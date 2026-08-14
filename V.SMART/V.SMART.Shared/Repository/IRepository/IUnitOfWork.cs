@@ -10,6 +10,7 @@ using V.SMART.Shared.Repository.IRepository.IHumanResourceRepository.IAttendance
 using V.SMART.Shared.Repository.IRepository.IHumanResourceRepository.IEmployeeRepository;
 using V.SMART.Shared.Repository.IRepository.IHumanResourceRepository.IOfferLetterRepository;
 using V.SMART.Shared.Repository.IRepository.IHumanResourceRepository.IPayrollRepository;
+using V.SMART.Shared.Repository.IRepository.IHumanResourceRepository.IProcessEmployeeAssignRepository;
 using V.SMART.Shared.Repository.IRepository.IInspectionRepository.IFinalInspection;
 using V.SMART.Shared.Repository.IRepository.IInspectionRepository.IIncomingInspectionRepository;
 using V.SMART.Shared.Repository.IRepository.IInspectionRepository.IMasterInspection;
@@ -53,6 +54,7 @@ using V.SMART.Shared.Repository.IRepository.IPlanningRepository;
 using V.SMART.Shared.Repository.IRepository.IPlanningRepository.IEstimatationRepository;
 using V.SMART.Shared.Repository.IRepository.IPlanningRepository.IJobOrderRepo;
 using V.SMART.Shared.Repository.IRepository.IPlanningRepository.IRouteCardRepo;
+using V.SMART.Shared.Repository.IRepository.IProductionRepository.IProductionAttendanceRepo;
 using V.SMART.Shared.Repository.IRepository.IProductionRepository.IProductionCompRepo;
 using V.SMART.Shared.Repository.IRepository.IProductionRepository.IProductionIssueWOAssyRepo;
 using V.SMART.Shared.Repository.IRepository.IProductionRepository.IProductionLogRepo;
@@ -385,5 +387,9 @@ namespace V.SMART.Shared.Repository.IRepository
         IQmsDocumentHeaderRepository QmsDocumentHeaders { get; }
 
         ICustomScreenSettingRepository CustomScreenSettings { get; }
+
+        IProcessEmployeeAssignRepository ProcessEmployeeAssigns { get; }
+
+        IProductionAttendancelogRepository ProductionAttendancelogs { get; }
     }
 }

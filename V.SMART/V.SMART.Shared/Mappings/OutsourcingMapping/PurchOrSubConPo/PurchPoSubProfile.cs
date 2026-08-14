@@ -24,7 +24,10 @@ namespace V.SMART.Shared.Mappings.OutsourcingMapping.PurchOrSubConPo
                 .ForMember(dest => dest.ItemCode, opt => opt.MapFrom(src => src.Item != null ? src.Item.ItemCode : string.Empty))
                 .ForMember(dest => dest.ItemName, opt => opt.MapFrom(src => src.Item != null ? src.Item.ItemName : string.Empty))
                 .ForMember(dest => dest.HSNCode, opt => opt.MapFrom(src => src.Item != null ? src.Item.HSNCode : string.Empty))
-                .ForMember(dest => dest.MeasureUnit, opt => opt.MapFrom(src => src.Item != null ? src.Item.MeasureUnit : string.Empty))
+                // .ForMember(dest => dest.MeasureUnit, opt => opt.MapFrom(src => src.Item != null ? src.Item.MeasureUnit : string.Empty))
+                .ForMember(dest => dest.MeasureUnit, opt => opt.MapFrom(src => src.Item != null ? (src.Item.UnitConvert > 0 ?
+                 src.Item.PurchaseUnit ?? string.Empty : src.Item.MeasureUnit ?? string.Empty) : string.Empty))
+
                 .ForMember(dest => dest.ProjectNo, opt => opt.MapFrom(src => src.CostCenter != null ? src.CostCenter.ProjectNo : string.Empty))
                 .ForMember(dest => dest.ProcessName, opt => opt.MapFrom(src => src.Process != null ? src.Process.ProcessName : string.Empty))
                 .ForMember(dest => dest.RefRcNo, opt => opt.MapFrom(src => src.RouteCardS != null ? src.RouteCardS.RCNo + src.RouteCardS.Suffix : string.Empty))

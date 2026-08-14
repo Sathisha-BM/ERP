@@ -802,6 +802,95 @@ else
                                                                 <ValidationMessage For="@(() => Items.Height)" />
                                                             </div>
                                                         }
+                                                        <!-- FINISHDIA -->
+                                                        @if (Items.Shape == "Round")
+                                                        {
+                                                            <div class="col-md-6 col-12">
+                                                                <div class="input-group">
+                                                                    <div class="form-floating">
+                                                                        <InputText @bind-Value="Items.FinDia"
+                                                                                   class="form-control rounded-3"
+                                                                                   id="FinDia"
+                                                                                   placeholder="Finish Dia" />
+                                                                        <label for="FinDia">Finish Dia</label>
+                                                                        <ValidationMessage For="@(() => Items.FinDia)" />
+                                                                    </div>
+                                                                    <span class="input-group-text">mm</span>
+                                                                </div>
+                                                            </div>
+                                                        }
+
+                                                        <!-- FINISHLENGTH -->
+                                                        @if (Items.Shape == "Round")
+                                                        {
+                                                            <div class="col-md-6 col-12">
+                                                                <div class="input-group">
+                                                                    <div class="form-floating">
+                                                                        <InputText @bind-Value="Items.FinLen"
+                                                                                   class="form-control rounded-3"
+                                                                                   id="FinLen"
+                                                                                   placeholder="Finish Length" />
+                                                                        <label for="FinLen">Finish Length</label>
+                                                                        <ValidationMessage For="@(() => Items.FinLen)" />
+                                                                    </div>
+                                                                    <span class="input-group-text">mm</span>
+                                                                </div>
+                                                            </div>
+                                                        }
+
+                                                        <!-- FINISHSQRLENGTH-->
+                                                        @if (new[] { "Rectangle Plate", "Square Plate" }.Contains(Items.Shape))
+                                                        {
+                                                            <div class="col-md-6 col-12">
+                                                                <div class="input-group">
+                                                                    <div class="form-floating">
+                                                                        <InputText @bind-Value="Items.FinSqrLen"
+                                                                                   class="form-control rounded-3"
+                                                                                   id="FinSqrLen"
+                                                                                   placeholder="Finish SQR Length" />
+                                                                        <label for="FinDia">Finish SQR Length</label>
+                                                                        <ValidationMessage For="@(() => Items.FinSqrLen)" />
+                                                                    </div>
+                                                                    <span class="input-group-text">mm</span>
+                                                                </div>
+                                                            </div>
+                                                        }
+
+                                                        <!-- FINISHSQRWIDTH-->
+                                                        @if (new[] { "Rectangle Plate", "Square Plate" }.Contains(Items.Shape))
+                                                        {
+                                                            <div class="col-md-6 col-12">
+                                                                <div class="input-group">
+                                                                    <div class="form-floating">
+                                                                        <InputText @bind-Value="Items.FinSqrWid"
+                                                                                   class="form-control rounded-3"
+                                                                                   id="FinSqrWid"
+                                                                                   placeholder="Finish SQR Width" />
+                                                                        <label for="FinDia">Finish SQR Width</label>
+                                                                        <ValidationMessage For="@(() => Items.FinSqrWid)" />
+                                                                    </div>
+                                                                    <span class="input-group-text">mm</span>
+                                                                </div>
+                                                            </div>
+                                                        }
+
+                                                        <!-- FINISHSQRTHICKNESS-->
+                                                        @if (new[] { "Rectangle Plate", "Square Plate" }.Contains(Items.Shape))
+                                                        {
+                                                            <div class="col-md-6 col-12">
+                                                                <div class="input-group">
+                                                                    <div class="form-floating">
+                                                                        <InputText @bind-Value="Items.FinSqrThk"
+                                                                                   class="form-control rounded-3"
+                                                                                   id="FinSqrThk"
+                                                                                   placeholder="Finish SQR Thickness" />
+                                                                        <label for="FinDia">Finish SQR Thickness</label>
+                                                                        <ValidationMessage For="@(() => Items.FinSqrThk)" />
+                                                                    </div>
+                                                                    <span class="input-group-text">mm</span>
+                                                                </div>
+                                                            </div>
+                                                        }
 
                                                        @*  <!-- CALCULATE BUTTON -->
                                                         <div class="col-12">
@@ -842,7 +931,93 @@ else
 
                                                             </div>
                                                         </div>
+
+
                                                     }
+                                                    <div class="col-md-6 col-12">
+                                                        <div class="input-group">
+                                                            <div class="form-floating">
+                                                                <InputText @bind-Value="Items.CutSize"
+                                                                           class="form-control rounded-3"
+                                                                           id="CutSize"
+                                                                           placeholder="Cut Size" />
+                                                                <label for="CutSize">CutSize</label>
+                                                                <ValidationMessage For="@(() => Items.CutSize)" />
+                                                            </div>
+                                                            <span class="input-group-text">mm</span>
+                                                        </div>
+                                                    </div>
+
+
+                                                    <!-- Labour Cost Details -->
+
+                                                    <div class="col-md-6 col-12">
+                                                        <div class="accordion mb-3" id="labourcostdetails">
+                                                            <div class="accordion-item border-0 shadow-sm rounded-3">
+                                                                <h2 class="accordion-header" id="headingLabourCost">
+                                                                    <button class="accordion-button collapsed fw-semibold text-primary"
+                                                                            type="button"
+                                                                            data-bs-toggle="collapse"
+                                                                            data-bs-target="#collapseLabourCost"
+                                                                            aria-expanded="false"
+                                                                            aria-controls="collapseLabourCost" style="background-color:#EAF3FF;">
+                                                                        <i class="bi bi-percent me-1"></i> Labour Cost Details
+                                                                    </button>
+                                                                </h2>
+                                                                <div id="collapseLabourCost"
+                                                                     class="accordion-collapse collapse"
+                                                                     aria-labelledby="headingLabourCost"
+                                                                     data-bs-parent="#labourcostdetails">
+                                                                    <div class="accordion-body">
+
+                                                                        <div class="row g-3">
+
+                                                                            <!-- Labour Price -->
+                                                                            <div class="col-12">
+                                                                                <div class="form-floating">
+                                                                                    <InputNumber class="form-control"
+                                                                                                 step="0.001"
+                                                                                                 @bind-Value="Items.LabourPrice"
+                                                                                                 placeholder="Labour Price" readonly />
+                                                                                    <label>Labour Price</label>
+                                                                                    <ValidationMessage For="@(() => Items.LabourPrice)" />
+                                                                                </div>
+                                                                            </div>
+
+                                                                            <!-- AssemblyPrice -->
+                                                                            <div class="col-12">
+                                                                                <div class="form-floating">
+                                                                                    <InputNumber class="form-control"
+                                                                                                 step="0.001"
+                                                                                                 @bind-Value="Items.AssemblyPrice"
+                                                                                                 placeholder="Assembly Price" readonly />
+                                                                                    <label>Assembly Price</label>
+                                                                                    <ValidationMessage For="@(() => Items.AssemblyPrice)" />
+                                                                                </div>
+                                                                            </div>
+
+                                                                            <!-- LabourTimeMinutes -->
+                                                                            <div class="col-12">
+                                                                                <div class="form-floating">
+                                                                                    <InputNumber class="form-control"
+                                                                                                 step="0.001"
+                                                                                                 @bind-Value="Items.LabourTimeMinutes"
+                                                                                                 placeholder="LabourTimeMinutes" readonly />
+                                                                                    <label>LabourTimeMinutes</label>
+                                                                                    <ValidationMessage For="@(() => Items.LabourTimeMinutes)" />
+                                                                                </div>
+                                                                            </div>
+
+
+                                                                        </div>
+
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+
+
 
                                                 </div>
 

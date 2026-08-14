@@ -249,6 +249,139 @@ else
             </div>
         </div>
 
+        <!-- =========================
+        CARD 2 : Subcontract PROCESS
+        ========================= -->
+        <div class="card shadow-sm border-0">
+
+            <!-- Card Header -->
+            <div class="card-header"
+                 style="background:#3cb371; color:white; font-weight:600;">
+                SubContract Process Logs
+            </div>
+
+            <!-- Card Body -->
+            <div class="card-body bg-light">
+
+                <div class="table-responsive" style="overflow-x:auto;">
+                    <table class="table table-bordered table-sm align-middle text-center mb-0"
+                           style="table-layout:fixed; min-width:800px;">
+
+                        <thead class="custom-blue">
+                            <tr>
+                                <th class="d-none">Issue Id</th>
+                                <th>DcNo No</th>
+                                <th>DcDate Date</th>
+                                <th>Issued Qty</th>
+                                <th>Supplier</th>
+                                <th>Process</th>
+                            </tr>
+                        </thead>
+
+                        <tbody class="custom-size">
+                            @foreach (var issue in SubConDcOutVMs)
+                            {
+                                @foreach (var sub in issue.SubConDcOutSubVMs)
+                                {
+                                    <tr>
+                                        <td class="d-none">@issue.DcId</td>
+                                        <td>@($"{issue.DcNo}{issue.Suffix}")</td>
+                                        <td>@issue.DcDate.ToString("dd/MM/yyyy")</td>
+                                        <td class="fw-bold">@sub.Qty</td>
+                                        <td>@issue.VendorName</td>
+
+                                        <td>@sub.ProcessName</td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+                <hr />
+
+                <div class="table-responsive" style="overflow-x:auto;">
+                    <table class="table table-bordered table-sm align-middle text-center mb-0"
+                           style="table-layout:fixed; min-width:800px;">
+
+                        <thead class="custom-blue">
+                            <tr>
+                                <th class="d-none">Return Id</th>
+                                <th>GRN No</th>
+                                <th>GRN Date</th>
+                                <th>Qty</th>
+                                <th>Supplier</th>
+                                <th>Machine</th>
+                                <th>Process</th>
+                            </tr>
+                        </thead>
+
+                        <tbody class="custom-size">
+
+                            @foreach (var returnvVM in SubConGRNVMs)
+                            {
+                                @foreach (var sub in returnvVM.SubConGRNSubVMs)
+                                {
+                                    <tr>
+                                        <td class="d-none">@returnvVM.GRNId</td>
+                                        <td>@($"{returnvVM.GRNNo}{returnvVM.Suffix}")</td>
+                                        <td>@returnvVM.GRNDate.ToString("dd/MM/yyyy")</td>
+                                        <td class="fw-bold">@sub.Qty</td>
+                                        <td>@returnvVM.VendorName</td>
+                                        <td>@sub.MachineName</td>
+                                        <td>@sub.ProcessName</td>
+                                    </tr>
+                                }
+                            }
+
+                        </tbody>
+                    </table>
+                </div>
+
+                <hr />
+
+                <div class="table-responsive" style="overflow-x:auto;">
+                    <table class="table table-bordered table-sm align-middle text-center mb-0"
+                           style="table-layout:fixed; min-width:800px;">
+
+                        <thead class="custom-blue">
+                            <tr>
+                                <th class="d-none">SCN Id</th>
+                                <th>SCN No</th>
+                                <th>SCN Date</th>
+                                <th>Acc. Qty</th>
+                                <th>Rej. Qty</th>
+                                <th>Rej. Reason</th>
+                                <th>Rew. Qty</th>
+                                <th>Rew. Reason</th>
+                            </tr>
+                        </thead>
+
+                        <tbody class="custom-size">
+                            @foreach (var scnVM in SubConSCNVMs)
+                            {
+                                @foreach (var sub in scnVM.SubConSCNSubVMs)
+                                {
+                                    <tr>
+                                        <td class="d-none">@scnVM.SCNId</td>
+                                        <td>@($"{scnVM.SCNNo}{scnVM.Suffix}")</td>
+                                        <td>@scnVM.SCNDate.ToString("dd/MM/yyyy")</td>
+                                        <td class="fw-bold">@sub.AccQty</td>
+                                        <td class="fw-bold">@sub.RejQty</td>
+                                        <td class="fw-bold">@sub.RejReason</td>
+                                        <td class="fw-bold">@sub.RewQty</td>
+                                        <td class="fw-bold">@sub.RewReason</td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+
+            </div>
+        </div>
+
     </div>
 }
 
@@ -269,6 +402,10 @@ else
     private List<ProductionIssueCompVM> ComponentIssueLogs = new();
     private List<ProductionReturnCompVM> ComponentReturnLogs = new();
     private List<ProductionSCNCompVM> ComponentSCNLogs = new();
+
+    private List<SubConDcOutVM> SubConDcOutVMs = new();
+    private List<SubConGRNVM> SubConGRNVMs = new();
+    private List<SubConSCNVM> SubConSCNVMs = new();
 
     #region Initialization
 
@@ -311,8 +448,10 @@ else
             ComponentIssueLogs = await processLogService.GetProductionIssueLogsAsync(RcSubId);
             ComponentReturnLogs = await processLogService.GetProductionReturnLogsAsync(RcSubId);
             ComponentSCNLogs = await processLogService.GetProductionSCNLogsAsync(RcSubId);
+            SubConDcOutVMs = await processLogService.GetSubConDcOutVMLogsAsync(RcSubId);
+            SubConGRNVMs = await processLogService.GetSubConGRNVMLogsAsync(RcSubId);
+            SubConSCNVMs = await processLogService.GetSubConSCNVMLogsAsync(RcSubId);
 
-            //SubcontractLogs = await ProcessLogService.GetSubcontractLogsAsync(RcSubId);
         }
         catch (Exception ex)
         {

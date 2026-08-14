@@ -488,6 +488,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                             ItemName = gs.Item != null ? gs.Item.ItemName : "",
                             Specification = gs.Item != null ? gs.Item.Specification : "",
                             UOM = gs.Item != null ? gs.Item.MeasureUnit : "",
+                            PurchaseUnit = gs.Item != null ? gs.Item.PurchaseUnit : "",
                             HSN = gs.Item != null ? gs.Item.HSNCode : "",
                             CategoryName = gs.Item != null && gs.Item.Category != null ? gs.Item.Category.CategoryName : "",
 
@@ -540,7 +541,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                         ["ItemCode"] = r.ItemCode,
                         ["ItemName"] = r.ItemName,
                         ["Specification"] = r.Specification,
-                        ["UOM"] = r.UOM,
+                        ["UOM"] = r.UnitConvert > 0 ? r.PurchaseUnit ?? string.Empty: r.UOM ?? string.Empty,
                         ["HSNCode"] = r.HSN,
                         ["Category"] = r.CategoryName,
 
@@ -1934,6 +1935,130 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
             {
                 await _logs.LogDeveloperError(ex, "Error in IsDocumentUploaded()");
                 return false;
+           
+            }
+        }
+        public async Task<List<Dictionary<string, object>>> GetPendingGRNDetailsAsync(DateTime? fromDate, DateTime? toDate, int Storeid)
+        {
+            try
+            {
+                var grnData = await _unitOfWork.PurchaseGRNs.GetQueryable()
+                    .Where(g =>
+                         (!fromDate.HasValue || g.GRNDate.Date >= fromDate.Value.Date) &&
+                          (!toDate.HasValue || g.GRNDate.Date <= toDate.Value.Date) &&
+                        !g.ShortClose &&
+                        !g.GRNTally &&
+                        !g.GRNCancel)
+                    .SelectMany(g => g.PurchaseGRNSubs
+                        .Where(gs => !gs.ItemCancel && (gs.BalQty > 0 || gs.ExtraBalQty > 0))
+                        .Select(gs => new
+                        {
+                            g.Vendor,
+                            g.VendorCode,
+                            gs.GRNSubId,
+                            gs.RefPoSubId,
+                            g.GRNNo,
+                            g.Suffix,
+                            g.GRNDate,
+
+                            gs.ItemId,
+                            ItemCode = gs.Item != null ? gs.Item.ItemCode : "",
+                            ItemName = gs.Item != null ? gs.Item.ItemName : "",
+                            Specification = gs.Item != null ? gs.Item.Specification : "",
+                            UOM = gs.Item != null ? gs.Item.MeasureUnit : "",
+                            PurchaseUnit = gs.Item != null ? gs.Item.PurchaseUnit : "",
+                           
+                            HSN = gs.Item != null ? gs.Item.HSNCode : "",
+                            CategoryName = gs.Item != null && gs.Item.Category != null ? gs.Item.Category.CategoryName : "",
+
+                            UnitConvert = gs.Item != null ? gs.Item.UnitConvert : 0,
+                            AltRate = gs.Item != null ? gs.Item.AltRate : 0,
+
+                            gs.Qty,
+                            gs.BalQty,
+                            gs.UnitPrice,
+
+                            g.RefDcNo,
+                            g.RefDcDate,
+
+                            g.RefInvNo,
+                            g.RefInvDate,
+
+                            CostCenterId = gs.CostId == 0 ? (int?)null : gs.CostId,
+                            ProjectNo = gs.CostCenter != null ? gs.CostCenter.ProjectNo : "",
+
+                            Remarks = g.MainRemarks ?? "",
+
+                            gs.ExtraQty,
+                            gs.ExtraBalQty,
+
+                            gs.BatchNo,
+                            gs.HeatNo,
+
+                            StoreName = g.Store != null ? g.Store.StoreName : ""
+                        }))
+                    .AsNoTracking()
+                    .ToListAsync();
+
+                var itemIds = grnData.Select(x => x.ItemId).Distinct().ToList();
+                var stockDict = await _stockManager.GetStockForItemsAsync(itemIds, Storeid);
+
+                var result = grnData.Select(r =>
+                {
+                    stockDict.TryGetValue(r.ItemId, out decimal stockQty);
+
+                    return new Dictionary<string, object>
+                    {
+                        ["Selected"] = false,
+                        ["Vendor"] = r.Vendor.VendorName ?? string.Empty,
+                        ["VendorCode"] = r.Vendor.VendorCode,
+                        ["PoSubId"] = r.RefPoSubId,
+                        ["GRNSubId"] = r.GRNSubId,
+                        ["GRNNo"] = $"{r.GRNNo}{r.Suffix}",
+                        ["GRNDate"] = r.GRNDate,
+
+                        ["ItemId"] = r.ItemId,
+                        ["ItemCode"] = r.ItemCode,
+                        ["ItemName"] = r.ItemName,
+                        ["Specification"] = r.Specification,
+
+                        ["UOM"] = r.UnitConvert > 0 ? r.PurchaseUnit ?? string.Empty : r.UOM ?? string.Empty,
+
+                        ["HSNCode"] = r.HSN,
+                        ["Category"] = r.CategoryName,
+
+                        ["Qty"] = r.Qty + r.ExtraQty,
+                        ["BalQty"] = r.BalQty + r.ExtraBalQty,
+                        ["UnitPrice"] = r.UnitPrice,
+
+                        ["UnitConvert"] = r.UnitConvert,
+                        ["AltRate"] = r.AltRate,
+
+                        ["StockQty"] = stockQty,
+
+                        ["RefDcNo"] = r.RefDcNo ?? "",
+                        ["RefDcDate"] = r.RefDcDate,
+
+                        ["RefInvNo"] = r.RefInvNo ?? "",
+                        ["RefInvDate"] = r.RefInvDate,
+
+                        ["CostId"] = r.CostCenterId,
+                        ["ProjectNo"] = r.ProjectNo,
+
+                        ["MainRemarks"] = r.Remarks,
+                        ["StoreName"] = r.StoreName,
+
+                        ["BatchNo"] = r.BatchNo ?? "",
+                        ["HeatNo"] = r.HeatNo ?? ""
+                    };
+                }).ToList();
+
+                return result;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error fetching GRN details ");
+                throw new InvalidOperationException("Failed to retrieve GRN details. Please try again.");
             }
         }
 

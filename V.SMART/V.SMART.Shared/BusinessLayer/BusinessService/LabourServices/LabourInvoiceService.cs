@@ -1394,7 +1394,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                     changes.AppendLine("Parent Changes:\n" + parentChanges);
 
                 entity.TDSAmount = LabInvVM.TDSAmount;
-                entity.Balance = (entity.GrandTotal) - LabInvVM.TDSAmount;
+                entity.Balance = (entity.Balance) - LabInvVM.TDSAmount;
 
                 if (entity.Balance < 0)
                     entity.Balance = 0;

@@ -704,6 +704,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PurchaseService
                         ItemCode = x.es.Item.ItemCode,
                         ItemName = x.es.Item.ItemName,
                         MeasureUnit = x.es.Item.MeasureUnit,
+                        PurchaseUnit = x.es.Item.PurchaseUnit,
+                        UnitConvert = x.es.Item.UnitConvert,
                         x.es.Qty,
                         x.BalQty,
                         x.es.UnitPrice,
@@ -723,7 +725,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PurchaseService
                     ["ItemId"] = r.ItemId,
                     ["ItemCode"] = r.ItemCode ?? string.Empty,
                     ["ItemName"] = r.ItemName ?? string.Empty,
-                    ["UOM"] = r.MeasureUnit ?? string.Empty,
+                    ["UOM"] = r.UnitConvert > 0 ? r.PurchaseUnit ?? string.Empty : r.MeasureUnit ?? string.Empty,
                     ["Qty"] = r.Qty,
                     ["BalQty"] = r.BalQty,
                     ["Rate"] = r.UnitPrice,
@@ -1324,6 +1326,89 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PurchaseService
             catch (Exception ex)
             {
 
+                throw;
+            }
+        }
+
+        public async Task<List<Dictionary<string, object>>> GetPendingEnquiryDetailsAsync(DateTime? fromDate, DateTime? toDate)
+        {
+            try
+            {
+               
+                var result = await _unitOfWork.EnquiryPurchaseVendorAssigns
+                      .GetQueryable()
+                      .Include(evs => evs.EnquiryPurchaseSub)
+                          .ThenInclude(es => es.Item)
+                      .Include(evs => evs.EnquiryPurchaseSub)
+                          .ThenInclude(es => es.CostCenter)
+                      .Include(evs => evs.Enquiry)
+                      .Include(evs => evs.Vendor)
+                      .Where(evs =>
+                          !evs.Enquiry.EnquiryTally &&
+                          !evs.Enquiry.Cancel &&
+                          !evs.Enquiry.EnquiryShortClose &&
+                          evs.ItemStatus == 1 &&
+                          evs.BalQty > 0 &&
+                          (!fromDate.HasValue ||
+                              evs.Enquiry.EnquiryDate.Date >= fromDate.Value.Date) &&
+                          (!toDate.HasValue ||
+                              evs.Enquiry.EnquiryDate.Date <= toDate.Value.Date)
+                      )
+                      .Select(evs => new
+                      {
+                          evs.EnqPurchVendorId,
+
+                          EnquirySubId = evs.EnquirySubId,
+
+                          EnquiryNo = evs.Enquiry.EnquiryNo,
+                          Suffix = evs.Enquiry.Suffix,
+                          EnquiryDate = evs.Enquiry.EnquiryDate,
+
+                          ItemId = evs.EnquiryPurchaseSub.ItemId,
+                          ItemCode = evs.EnquiryPurchaseSub.Item.ItemCode,
+                          ItemName = evs.EnquiryPurchaseSub.Item.ItemName,
+                          HSNCode = evs.EnquiryPurchaseSub.Item.HSNCode,
+                          MeasureUnit = evs.EnquiryPurchaseSub.Item.MeasureUnit,
+                          PurchaseUnit = evs.EnquiryPurchaseSub.Item.PurchaseUnit,
+                          UnitConvert = evs.EnquiryPurchaseSub.Item.UnitConvert,
+
+                          Qty = evs.EnquiryPurchaseSub.Qty,
+                          BalQty = evs.BalQty,
+                          UnitPrice = evs.EnquiryPurchaseSub.UnitPrice,
+
+                          CostCenterId = evs.EnquiryPurchaseSub.CostCenterId == 0
+                              ? (int?)null
+                              : evs.EnquiryPurchaseSub.CostCenterId,
+
+                          ProjectNo = evs.EnquiryPurchaseSub.CostCenter.ProjectNo,
+
+                          Vendor = evs.Vendor,
+                          VendorCode = evs.VendorCode
+                      }).ToListAsync();
+
+                return result.Select(r => new Dictionary<string, object>
+                {
+                    ["Selected"] = false,
+                    ["RefEnqSubId"] = r.EnquirySubId,
+                    ["EnquiryNo"] = $"{r.EnquiryNo}{r.Suffix}",
+                    ["EnquiryDate"] = r.EnquiryDate,
+                    ["ItemId"] = r.ItemId,
+                    ["ItemCode"] = r.ItemCode ?? string.Empty,
+                    ["ItemName"] = r.ItemName ?? string.Empty,
+                    ["UOM"] = r.UnitConvert > 0 ? r.PurchaseUnit ?? string.Empty : r.MeasureUnit ?? string.Empty,
+                    ["HSNCode"] = r.HSNCode ?? string.Empty,
+                    ["Qty"] = r.Qty,
+                    ["BalQty"] = r.BalQty,
+                    ["Rate"] = r.UnitPrice,
+                    ["CostCenterId"] = r.CostCenterId,
+                    ["ProjectNo"] = r.ProjectNo ?? string.Empty,
+                    ["Vendor"] = r.Vendor.VendorName ?? string.Empty,
+                    ["VendorCode"] = r.Vendor.VendorCode,
+                    ["VendorAssignId"] = r.EnqPurchVendorId
+                }).ToList();
+            }
+            catch
+            {
                 throw;
             }
         }

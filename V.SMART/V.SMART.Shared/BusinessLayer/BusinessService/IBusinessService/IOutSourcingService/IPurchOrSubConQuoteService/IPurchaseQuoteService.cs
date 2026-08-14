@@ -75,5 +75,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPurchas
 
 
         Task<List<PurchaseQuotationPendingList>> GetPurchSubQuotePendingList(string status);//Shankar
+
+        Task<List<Dictionary<string, object>>> GetPendingEnquiryDetailsAsync(DateTime? fromDate, DateTime? toDate);
     }
 }

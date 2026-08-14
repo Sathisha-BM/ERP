@@ -94,5 +94,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourS
         Task<bool> BatchNoOption();
 
         Task<bool> IsDocumentUploaded(int grnId);
+
+        Task<DateTime?> GetInvNo(int grnId);
     }
 }

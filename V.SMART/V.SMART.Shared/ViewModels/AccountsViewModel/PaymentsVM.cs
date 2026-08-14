@@ -31,6 +31,9 @@ namespace V.SMART.Shared.ViewModels.AccountsViewModel
 
         public string? TransactionType { get; set; }
         public decimal Amount { get; set; }
+
+        public bool? Correspondencestatus { get; set; } = false;
+
         // 🔹 Audit Fields
         [MaxLength(100)]
         public string? CreatedBy { get; set; }
