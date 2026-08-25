@@ -1,12 +1,5 @@
-﻿
-
-using ApexCharts;
+﻿using ApexCharts;
 using Blazored.LocalStorage;
-
-using IQSMART.Shared.BusinessLayer.BusinessService.MasterService.AccountsService;
-using IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.DebitNote_Service;
-using IQSMART.Shared.BusinessLayer.BusinessService.ReportService.TaxDeatilsReportService;
-using IQSMART.Shared.BusinessLayer.BusinessService.ReportService.TrackReportService;
 
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -16,7 +9,6 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using MudBlazor.Services;
 using V.SMART.Services;
-
 using V.SMART.Shared.Authentication;
 using V.SMART.Shared.BusinessLayer.BusinessService;
 using V.SMART.Shared.BusinessLayer.BusinessService.AccountsService;
@@ -69,7 +61,9 @@ using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IQimsIsoServ
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.IAccountReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.IAnalysisReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.IGSTITC;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.IIncomingInspectionService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.IIssueSummaryService;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.IMatIssueNoteSumService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.IPOTrack_Service;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.IProductionSummaryService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITaxDetailsReportService;
@@ -91,6 +85,7 @@ using V.SMART.Shared.BusinessLayer.BusinessService.MasterService.AdminService;
 using V.SMART.Shared.BusinessLayer.BusinessService.MasterService.GeneralService;
 using V.SMART.Shared.BusinessLayer.BusinessService.MasterService.HRMasterService;
 using V.SMART.Shared.BusinessLayer.BusinessService.MasterService.InventoryService;
+using V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.DebitNote_Service;
 using V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.MaterialRequisitionService;
 using V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purchase_Invoice_Service;
 using V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchaseGRN_Service;
@@ -110,7 +105,9 @@ using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.AccountReportSe
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.AnalysisReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.AnalysisService;
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.GSTITC;
+using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.IncomingInspectionService;
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.IssueSummaryService;
+using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.MatIssueNoteSumService;
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.POTrack_Service;
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.ProductionSummaryService;
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.TaxDeatilsReportService;
@@ -189,6 +186,7 @@ using V.SMART.Shared.Services.ReportViewer;
 using V.SMART.Shared.Shared;
 using V.SMART.Shared.ViewModels;
 using V.SMART.Shared.ViewModels.OutSourcingViewModel.PurchPoVM;
+using V.SMART.Shared.ViewModels.ReportViewModel.InspectionViewModel;
 using V.SMARTV.Shared.BusinessLayer.BusinessService.IBusinessService.IAccountsService;
 
 namespace V.SMART
@@ -638,10 +636,14 @@ namespace V.SMART
             builder.Services.AddScoped<IOperatorSummaryService, OperatorSummaryService>();
             builder.Services.AddMudServices();
             builder.Services.AddScoped<EmailService>();
+            builder.Services.AddScoped<IProductionWorkOrderIssueAssemblyComponentService, ProductionWorkOrderIssueAssemblyComponentService>();
 
             builder.Services.AddScoped<IProcessEmployeeAssignService, ProcessEmployeeAssignService>();
 
             builder.Services.AddScoped<IProductionAttendancelogService, ProductionAttendancelogService>();
+            builder.Services.AddScoped<IMaterialIssueNoteSummaryService, MaterialIssNoteSumReportService>();
+            builder.Services.AddScoped<IIncomInspectionService, IncomInspectionService>();
+            builder.Services.AddScoped<InspectionReportState>();
 
             //CustomScreenSetting Service
             builder.Services.AddScoped<ICustomScreenSettingService, CustomScreenSettingService>();

@@ -331,14 +331,23 @@ else
 
 
 
-                            <div class="col-12 col-md-3 col-lg-3 ms-auto text-end">
+                            <div class="col-lg-8 col-md-7 col-12">
+                                <div class="d-flex justify-content-lg-end justify-content-center gap-2">
 
-                                <button class="btn btn-primary"
-                                        @onclick="ToggleChart">
-                                    <i class="bi bi-bar-chart-fill me-2"></i>
-                                    @(ShowChart ? "Hide Chart" : "Show Chart")
-                                </button>
+                                    <button type="button"
+                                            class="btn btn-light text-primary fw-semibold me-2 shadow-sm"
+                                            @onclick="OpenCalculationModal">
+                                        <i class="bi bi-calculator me-1"></i>
+                                        Calculation
+                                    </button>
 
+                                    <button class="btn btn-primary"
+                                            @onclick="ToggleChart">
+                                        <i class="bi bi-bar-chart-fill me-2"></i>
+                                        @(ShowChart ? "Hide Chart" : "Show Chart")
+                                    </button>
+
+                                </div>
                             </div>
 
 
@@ -744,7 +753,584 @@ else
                                 </div>
 
                             }
+                            @if (ShowCalculationModal)
+                            {
+                                <div class="modal fade show d-block"
+                                     tabindex="-1"
+                                     style="background-color: rgba(0,0,0,0.5);">
 
+                                    <div class="modal-dialog modal-lg modal-dialog-centered">
+
+                                        <div class="modal-content shadow-lg border-0">
+
+                                            <!-- Modal Header -->
+                                            <div class="modal-header bg-primary text-white">
+
+                                                <h5 class="modal-title fw-bold">
+                                                    <i class="bi bi-speedometer2 me-2"></i>
+                                                    Vendor Performance Rating Methodology
+                                                </h5>
+
+                                                <button type="button"
+                                                        class="btn-close btn-close-white"
+                                                        @onclick="CloseCalculationModal">
+                                                </button>
+
+                                            </div>
+
+
+                                            <!-- Modal Body -->
+                                            <div class="modal-body">
+
+                                                <!-- Information -->
+                                                <div class="alert alert-primary d-flex align-items-start">
+
+                                                    <i class="bi bi-info-circle-fill me-2 mt-1"></i>
+
+                                                    <div>
+                                                        <strong>Vendor Performance Evaluation</strong>
+                                                        <div class="small mt-1">
+                                                            Vendor performance is evaluated based on
+                                                            <strong>Delivery Performance</strong> and
+                                                            <strong>Quality Performance</strong>.
+                                                        </div>
+                                                    </div>
+
+                                                </div>
+
+
+                                                <!-- Rating Methodology -->
+                                                <div class="table-responsive">
+
+                                                    <table class="table table-bordered table-hover align-middle mb-0">
+
+                                                        <thead class="table-light">
+
+                                                            <tr>
+                                                                <th style="width: 22%;">
+                                                                    <i class="bi bi-list-check me-1"></i>
+                                                                    Rating Criteria
+                                                                </th>
+
+                                                                <th style="width: 58%;">
+                                                                    <i class="bi bi-calculator me-1"></i>
+                                                                    Evaluation Method
+                                                                </th>
+
+                                                                <th class="text-center" style="width: 20%;">
+                                                                    Maximum Score
+                                                                </th>
+                                                            </tr>
+
+                                                        </thead>
+
+
+                                                        <tbody>
+
+                                                            <!-- Delivery Rating -->
+                                                            <tr>
+
+                                                                <td>
+                                                                    <i class="bi bi-truck me-2 text-primary"></i>
+                                                                    <strong>Delivery Performance</strong>
+                                                                </td>
+
+                                                                <td>
+
+                                                                    <div>
+                                                                        Rating is determined based on the
+                                                                        difference between the
+                                                                        <strong>Due Date</strong> and
+                                                                        <strong>Delivery Date</strong>.
+                                                                    </div>
+
+                                                                    <div class="mt-3">
+
+                                                                        <div class="row g-2">
+
+                                                                            <div class="col-md-6">
+                                                                                <span class="badge bg-success w-100 py-2">
+                                                                                    0–2 Days : 100 Points
+                                                                                </span>
+                                                                            </div>
+
+                                                                            <div class="col-md-6">
+                                                                                <span class="badge bg-success w-100 py-2">
+                                                                                    3–6 Days : 90 Points
+                                                                                </span>
+                                                                            </div>
+
+                                                                            <div class="col-md-6">
+                                                                                <span class="badge bg-warning text-dark w-100 py-2">
+                                                                                    7–10 Days : 75 Points
+                                                                                </span>
+                                                                            </div>
+
+                                                                            <div class="col-md-6">
+                                                                                <span class="badge bg-warning text-dark w-100 py-2">
+                                                                                    11–14 Days : 50 Points
+                                                                                </span>
+                                                                            </div>
+
+                                                                            <div class="col-md-6">
+                                                                                <span class="badge bg-danger w-100 py-2">
+                                                                                    Above 14 Days : 0 Points
+                                                                                </span>
+                                                                            </div>
+
+                                                                        </div>
+
+                                                                    </div>
+
+                                                                </td>
+
+                                                                <td class="text-center">
+
+                                                                    <span class="badge bg-success fs-6 px-3 py-2">
+                                                                        100
+                                                                    </span>
+
+                                                                </td>
+
+                                                            </tr>
+
+
+                                                            <!-- Quality Rating -->
+                                                            <tr>
+
+                                                                <td>
+
+                                                                    <i class="bi bi-box-seam me-2 text-primary"></i>
+                                                                    <strong>Quality Performance</strong>
+
+                                                                </td>
+
+                                                                <td>
+
+                                                                    <div>
+                                                                        Quality performance is evaluated
+                                                                        based on the
+                                                                        <strong>Received Quantity</strong>,
+                                                                        <strong>Rejected Quantity</strong>
+                                                                        and
+                                                                        <strong>Reworked Quantity</strong>.
+                                                                    </div>
+
+                                                                    <div class="alert alert-light border mt-3 mb-0">
+
+                                                                        <div class="text-center">
+
+                                                                            <strong class="text-primary">
+                                                                                Quality Rating
+                                                                            </strong>
+
+                                                                            <div class="fs-6 mt-2">
+
+                                                                                (Received Quantity −
+                                                                                Reject Quantity −
+                                                                                Rework Quantity)
+                                                                                ÷ Received Quantity
+                                                                                × 100
+
+                                                                            </div>
+
+                                                                        </div>
+
+                                                                    </div>
+
+                                                                </td>
+
+                                                                <td class="text-center">
+
+                                                                    <span class="badge bg-success fs-6 px-3 py-2">
+                                                                        100
+                                                                    </span>
+
+                                                                </td>
+
+                                                            </tr>
+
+
+                                                            <!-- Vendor Rating -->
+                                                            <tr>
+
+                                                                <td>
+
+                                                                    <i class="bi bi-award-fill me-2 text-primary"></i>
+                                                                    <strong>Overall Vendor Rating</strong>
+
+                                                                </td>
+
+                                                                <td>
+
+                                                                    <div>
+                                                                        The overall vendor rating is calculated
+                                                                        using the average of
+                                                                        <strong>Delivery Performance</strong>
+                                                                        and
+                                                                        <strong>Quality Performance</strong>.
+                                                                    </div>
+
+                                                                    <div class="alert alert-light border mt-3 mb-0">
+
+                                                                        <div class="text-center">
+
+                                                                            <strong class="text-primary">
+                                                                                Vendor Rating
+                                                                            </strong>
+
+                                                                            <div class="fs-6 mt-2">
+
+                                                                                (Delivery Rating +
+                                                                                Quality Rating)
+                                                                                ÷ 2
+
+                                                                            </div>
+
+                                                                        </div>
+
+                                                                    </div>
+
+                                                                </td>
+
+                                                                <td class="text-center">
+
+                                                                    <span class="badge bg-success fs-6 px-3 py-2">
+                                                                        100
+                                                                    </span>
+
+                                                                </td>
+
+                                                            </tr>
+
+
+                                                            <!-- Overall Period Rating -->
+                                                            <tr>
+
+                                                                <td>
+
+                                                                    <i class="bi bi-star-fill me-2 text-warning"></i>
+                                                                    <strong>Period Performance Rating</strong>
+
+                                                                </td>
+
+                                                                <td>
+
+                                                                    The period performance rating represents
+                                                                    the average of all applicable
+                                                                    <strong>Vendor Ratings</strong>
+                                                                    within the selected evaluation period.
+
+                                                                </td>
+
+                                                                <td class="text-center">
+
+                                                                    <span class="badge bg-primary fs-6 px-3 py-2">
+                                                                        Average
+                                                                    </span>
+
+                                                                </td>
+
+                                                            </tr>
+
+                                                        </tbody>
+
+                                                    </table>
+
+                                                </div>
+
+
+                                                <!-- Delivery Rating Scale -->
+                                                <div class="card border-0 bg-light mt-4">
+
+                                                    <div class="card-body">
+
+                                                        <h6 class="fw-bold mb-3">
+
+                                                            <i class="bi bi-bar-chart-fill me-2 text-primary"></i>
+                                                            Delivery Performance Rating Scale
+
+                                                        </h6>
+
+
+                                                        <div class="row g-2">
+
+                                                            <div class="col-md">
+
+                                                                <div class="border rounded p-3 text-center bg-white">
+
+                                                                    <div class="fs-4 fw-bold text-success">
+                                                                        100
+                                                                    </div>
+
+                                                                    <small class="text-muted">
+                                                                        0–2 Days
+                                                                    </small>
+
+                                                                </div>
+
+                                                            </div>
+
+
+                                                            <div class="col-md">
+
+                                                                <div class="border rounded p-3 text-center bg-white">
+
+                                                                    <div class="fs-4 fw-bold text-success">
+                                                                        90
+                                                                    </div>
+
+                                                                    <small class="text-muted">
+                                                                        3–6 Days
+                                                                    </small>
+
+                                                                </div>
+
+                                                            </div>
+
+
+                                                            <div class="col-md">
+
+                                                                <div class="border rounded p-3 text-center bg-white">
+
+                                                                    <div class="fs-4 fw-bold text-warning">
+                                                                        75
+                                                                    </div>
+
+                                                                    <small class="text-muted">
+                                                                        7–10 Days
+                                                                    </small>
+
+                                                                </div>
+
+                                                            </div>
+
+
+                                                            <div class="col-md">
+
+                                                                <div class="border rounded p-3 text-center bg-white">
+
+                                                                    <div class="fs-4 fw-bold text-warning">
+                                                                        50
+                                                                    </div>
+
+                                                                    <small class="text-muted">
+                                                                        11–14 Days
+                                                                    </small>
+
+                                                                </div>
+
+                                                            </div>
+
+
+                                                            <div class="col-md">
+
+                                                                <div class="border rounded p-3 text-center bg-white">
+
+                                                                    <div class="fs-4 fw-bold text-danger">
+                                                                        0
+                                                                    </div>
+
+                                                                    <small class="text-muted">
+                                                                        Above 14 Days
+                                                                    </small>
+
+                                                                </div>
+
+                                                            </div>
+
+                                                        </div>
+
+                                                    </div>
+
+                                                </div>
+
+
+                                                <!-- Rating Interpretation -->
+                                                <div class="card border-0 bg-light mt-3">
+
+                                                    <div class="card-body">
+
+                                                        <h6 class="fw-bold mb-3">
+
+                                                            <i class="bi bi-info-circle-fill me-2 text-primary"></i>
+                                                            Rating Interpretation
+
+                                                        </h6>
+
+
+                                                        <div class="row g-2">
+
+                                                            <div class="col-md">
+
+                                                                <div class="border rounded p-3 text-center bg-white">
+
+                                                                    <div class="fw-bold fs-5 text-success">
+                                                                        100
+                                                                    </div>
+
+                                                                    <small>
+                                                                        Excellent
+                                                                    </small>
+
+                                                                </div>
+
+                                                            </div>
+
+
+                                                            <div class="col-md">
+
+                                                                <div class="border rounded p-3 text-center bg-white">
+
+                                                                    <div class="fw-bold fs-5 text-success">
+                                                                        90
+                                                                    </div>
+
+                                                                    <small>
+                                                                        Very Good
+                                                                    </small>
+
+                                                                </div>
+
+                                                            </div>
+
+
+                                                            <div class="col-md">
+
+                                                                <div class="border rounded p-3 text-center bg-white">
+
+                                                                    <div class="fw-bold fs-5 text-warning">
+                                                                        75
+                                                                    </div>
+
+                                                                    <small>
+                                                                        Good
+                                                                    </small>
+
+                                                                </div>
+
+                                                            </div>
+
+
+                                                            <div class="col-md">
+
+                                                                <div class="border rounded p-3 text-center bg-white">
+
+                                                                    <div class="fw-bold fs-5 text-warning">
+                                                                        50
+                                                                    </div>
+
+                                                                    <small>
+                                                                        Average
+                                                                    </small>
+
+                                                                </div>
+
+                                                            </div>
+
+
+                                                            <div class="col-md">
+
+                                                                <div class="border rounded p-3 text-center bg-white">
+
+                                                                    <div class="fw-bold fs-5 text-danger">
+                                                                        0
+                                                                    </div>
+
+                                                                    <small>
+                                                                        Poor
+                                                                    </small>
+
+                                                                </div>
+
+                                                            </div>
+
+                                                        </div>
+
+                                                    </div>
+
+                                                </div>
+
+
+                                                <!-- Final Calculation -->
+                                                <div class="alert alert-light border mt-4 mb-0">
+
+                                                    <h6 class="fw-bold">
+
+                                                        <i class="bi bi-calculator-fill me-2 text-primary"></i>
+                                                        Final Rating Calculation
+
+                                                    </h6>
+
+
+                                                    <div class="text-center mt-3">
+
+                                                        <div class="mb-2 text-muted">
+                                                            Overall Vendor Rating
+                                                        </div>
+
+                                                        <div class="fs-5 fw-bold">
+
+                                                            <span class="badge bg-primary px-3 py-2">
+                                                                Delivery Rating
+                                                            </span>
+
+                                                            <span class="mx-2">+</span>
+
+                                                            <span class="badge bg-primary px-3 py-2">
+                                                                Quality Rating
+                                                            </span>
+
+                                                            <span class="mx-2">÷</span>
+
+                                                            <span class="badge bg-dark px-3 py-2">
+                                                                2
+                                                            </span>
+
+                                                        </div>
+
+                                                    </div>
+
+                                                </div>
+
+
+                                                <!-- Methodology Note -->
+                                                <div class="alert alert-secondary mt-3 mb-0">
+
+                                                    <i class="bi bi-shield-check me-2"></i>
+
+                                                    <strong>Evaluation Note:</strong>
+
+                                                    Vendor performance is evaluated using the defined
+                                                    delivery and quality parameters for the selected
+                                                    evaluation period. The maximum achievable vendor
+                                                    performance score is <strong>100 points</strong>.
+
+                                                </div>
+
+                                            </div>
+
+
+                                            <!-- Modal Footer -->
+                                            <div class="modal-footer">
+
+                                                <button type="button"
+                                                        class="btn btn-danger px-4"
+                                                        @onclick="CloseCalculationModal">
+
+                                                    <i class="bi bi-x-circle me-1"></i>
+                                                    Close
+
+                                                </button>
+
+                                            </div>
+
+                                        </div>
+
+                                    </div>
+
+                                </div>
+                            }
                         }
 
                     </div>
@@ -796,7 +1382,7 @@ else
 
     private string searchText;
 
-
+    private bool ShowCalculationModal = false;
 
     private bool ShowRatings = false;
 
@@ -806,17 +1392,10 @@ else
 
     private List<PageHeader.BreadcrumbItem> VendorPerformanceBreadcrumbs = new()
     {
-        new() { Text = "Reports" },
-        new() { Text = "Ratings" },
+        new() { Text = "Reports",Url="reports-home" },
+        new() { Text = "Ratings",Url="reports-home" },
         new() { Text = "Vendor Performance", IsLast = true }
     };
-
-    // private void OnFinancialYearChanged(ChangeEventArgs e)
-    // {
-    //     SelectedFinancialYear = Convert.ToInt32(e.Value);
-    //     SetFinancialYearDates();
-    // }
-
 
 
     private async Task OnFinancialYearChanged(ChangeEventArgs e)
@@ -866,11 +1445,6 @@ else
         }
     }
 
-    // private void SetFinancialYearDates()
-    // {
-    //     FromDate = new DateTime(SelectedFinancialYear, 4, 1);
-    //     ToDate = new DateTime(SelectedFinancialYear + 1, 3, 31);
-    // }
 
     private void SetFinancialYearDates()
     {
@@ -895,79 +1469,6 @@ else
         ? $"{DateTime.Today.Year}-{(DateTime.Today.Year + 1).ToString().Substring(2)}"
         : $"{DateTime.Today.Year - 1}-{DateTime.Today.Year.ToString().Substring(2)}";
 
-    // protected override async Task OnInitializedAsync()
-    // {
-    //     try
-    //     {
-    //         isProcessing = true;
-
-    //         await LoadRightsAsync();
-
-    //         if (!CanView)
-    //         {
-    //             _navigation.NavigateTo("/access-denied");
-    //             return;
-    //         }
-
-    //         UserName = await CurrentUserService.GetUsernameAsync();
-
-
-    //         // // Load last 5 financial years
-    //         // for (int year = 2022; year <= 2026; year++)
-    //         // {
-    //         //     FinancialYears.Add(new FinancialYearVM
-    //         //     {
-    //         //         Year = year,
-    //         //         DisplayText = $"{year}-{(year + 1).ToString().Substring(2)}"
-    //         //     });
-    //         // }
-
-
-    //         var financialYears = _unitOfWork.PurchPos.GetQueryable()
-    //         .Select(x => x.PODate)
-    //         .AsEnumerable()
-    //         .Select(d => d.Month >= 4
-    //             ? $"{d.Year}-{(d.Year + 1).ToString().Substring(2)}"
-    //             : $"{d.Year - 1}-{d.Year.ToString().Substring(2)}")
-    //         .Distinct()
-    //         .OrderByDescending(x => x)
-    //         .ToList();
-
-    //         string selectedFinancialYear = financialYears.FirstOrDefault();
-
-    //         if (!string.IsNullOrEmpty(selectedFinancialYear))
-    //         {
-    //             int startYear = int.Parse(selectedFinancialYear.Split('-')[0]);
-
-    //             DateTime fromDate = new DateTime(startYear, 4, 1);
-    //             DateTime toDate = new DateTime(startYear + 1, 3, 31);
-
-    //             Console.WriteLine($"{fromDate} - {toDate}");
-    //         }
-
-    //         // Default FY 2026-27
-    //         // SelectedFinancialYear = 2026;
-
-    //         SetFinancialYearDates();
-
-
-
-    //         // Load Vendors (Purchase + Supplier GRN)
-    //         // await LoadVendorsAsync();
-
-    //         // Columns = await PreferenceService.GetColumnsAsync(ScreenName);
-    //     }
-    //     catch (Exception ex)
-    //     {
-    //         await LoggingService.LogDeveloperError(
-    //             ex,
-    //             "Error occurred while loading Vendor Performance Report");
-    //     }
-    //     finally
-    //     {
-    //         isProcessing = false;
-    //     }
-    // }
 
     protected override async Task OnInitializedAsync()
     {
@@ -1113,112 +1614,6 @@ else
     }
 
 
-    // private IEnumerable<VendorRatingVM> FilteredRatings
-    // {
-    //     get
-    //     {
-    //         if (string.IsNullOrWhiteSpace(searchText) || searchText.Length < 3)
-    //             return VendorRatingVMs;
-
-    //         return VendorRatingVMs.Where(x =>
-
-    //             (x.VendorCode?.ToString() ?? string.Empty)
-    //             .Contains(searchText, StringComparison.OrdinalIgnoreCase)
-
-    //             ||
-
-    //             (x.VendorName ?? string.Empty)
-    //                 .Contains(searchText, StringComparison.OrdinalIgnoreCase)
-
-
-    //         );
-    //     }
-    // }
-
-    // public async Task InitializeColumns(bool hidden)
-    // {
-    //     try
-    //     {
-    //         Columns = new List<GridColumn>();
-
-    //         Columns.AddRange(new[]
-    //         {
-    //         new GridColumn { Title = "Sl No", Field = "SlNo", IsVisible = true },
-
-    //         new GridColumn { Title = "Vendor Code", Field = "VendorCode", IsVisible = true },
-
-    //         new GridColumn { Title = "Vendor Name", Field = "VendorName", IsVisible = true },
-
-    //         new GridColumn { Title = "Apr", Field = "Apr", IsVisible = true },
-
-    //         new GridColumn { Title = "May", Field = "May", IsVisible = true },
-
-    //         new GridColumn { Title = "Jun", Field = "Jun", IsVisible = true },
-
-    //         new GridColumn { Title = "Jul", Field = "Jul", IsVisible = true },
-
-    //         new GridColumn { Title = "Aug", Field = "Aug", IsVisible = true },
-
-    //         new GridColumn { Title = "Sep", Field = "Sep", IsVisible = true },
-
-    //         new GridColumn { Title = "Oct", Field = "Oct", IsVisible = true },
-
-    //         new GridColumn { Title = "Nov", Field = "Nov", IsVisible = true },
-
-    //         new GridColumn { Title = "Dec", Field = "Dec", IsVisible = true },
-
-    //         new GridColumn { Title = "Jan", Field = "Jan", IsVisible = true },
-
-    //         new GridColumn { Title = "Feb", Field = "Feb", IsVisible = true },
-
-    //         new GridColumn { Title = "Mar", Field = "Mar", IsVisible = true },
-
-    //         new GridColumn { Title = "Overall Rating", Field = "OverallRating", IsVisible = true }
-    //     });
-    //     }
-    //     catch (Exception ex)
-    //     {
-    //         await LoggingService.LogDeveloperError(ex, "Error initializing columns");
-    //     }
-    // }
-
-
-
-    // private async Task HandleColumnChange(List<GridColumn> updated)
-    // {
-    //     try
-    //     {
-
-    //         Columns = updated;
-    //         StateHasChanged();
-    //     }
-    //     catch (Exception ex)
-    //     {
-    //         await LoggingService.LogDeveloperError(ex, "An error occurred while handling the SalesEnquiryList HandleColumnChange() Method");
-    //     }
-    // }
-
-
-
-    // private async Task OnTypeChanged(string value)
-    // {
-    //     SelectedType = value;
-    //     SelectedPartyVM = null;
-    //     Parties.Clear();
-
-    //     // Your logic here
-    //     await LoadVendorsAsync();
-
-    //     VendorRatingVMs = await venderratingService.GetRatings(
-    //            SelectedType,
-    //            SelectedParty,
-    //            FromDate,
-    //            ToDate);
-    //     ShowRatings = VendorRatingVMs.Any();
-
-    //     StateHasChanged();
-    // }
-
     private async Task OnTypeChanged(string value)
     {
         SelectedType = value;
@@ -1293,44 +1688,6 @@ else
     }
 
 
-    // private async Task OnPartyChanged(PartyVM? value)
-    // {
-    //     try
-    //     {
-    //         isProcessing = true;
-
-    //         SelectedPartyVM = value;
-    //         SelectedParty = value?.PartyCode.ToString();
-
-    //         if (value == null)
-    //         {
-    //             VendorRatingVMs.Clear();
-    //             ShowRatings = false;
-    //             return;
-    //         }
-
-    //         VendorRatingVMs = await venderratingService.GetRatings(
-    //             SelectedType,
-    //             SelectedParty,
-    //             FromDate,
-    //             ToDate);
-
-    //         ShowRatings = VendorRatingVMs.Any();
-
-    //        StateHasChanged();
-    //     }
-    //     catch (Exception ex)
-    //     {
-    //         await LoggingService.LogDeveloperError(
-    //             ex,
-    //             "Error loading Vendor Ratings");
-    //     }
-    //     finally
-    //     {
-    //         isProcessing = false;
-
-    //     }
-    // }
 
     private async Task OnPartyChanged(int value)
     {
@@ -1382,57 +1739,6 @@ else
         }
     }
 
-    // private async Task OnPartyChanged(PartyVM? value)
-    // {
-    //     try
-    //     {
-    //         isProcessing = true;
-
-    //         // Update selected vendor
-    //         SelectedPartyVM = value;
-
-    //         // When × is clicked
-    //         if (value == null)
-    //         {
-    //             SelectedParty = null;
-
-    //             // Optional: load all vendors again
-    //             VendorRatingVMs = await venderratingService.GetRatings(
-    //                 SelectedType,
-    //                 null,
-    //                 FromDate,
-    //                 ToDate);
-
-    //             ShowRatings = VendorRatingVMs?.Any() == true;
-
-    //             return;
-    //         }
-
-    //         // Vendor selected
-    //         SelectedParty = value.PartyCode.ToString();
-
-    //         VendorRatingVMs = await venderratingService.GetRatings(
-    //             SelectedType,
-    //             SelectedParty,
-    //             FromDate,
-    //             ToDate);
-
-    //         ShowRatings = VendorRatingVMs?.Any() == true;
-    //     }
-    //     catch (Exception ex)
-    //     {
-    //         VendorRatingVMs = new List<VendorRatingVM>();
-    //         ShowRatings = false;
-
-    //         await LoggingService.LogDeveloperError(
-    //             ex,
-    //             "Error loading Vendor Ratings");
-    //     }
-    //     finally
-    //     {
-    //         isProcessing = false;
-    //     }
-    // }
 
     private async Task OnPrintPendingTrack()
     {
@@ -1626,29 +1932,7 @@ else
     }
     };
 
-    // private ApexChartOptions<VendorRatingVM> ChartOptions1 = new()
-    // {
-    //     Chart = new Chart
-    //     {
-    //         Type = ApexCharts.ChartType.Radar,
-    //         Height = 1000
-    //     },
 
-    //     Stroke = new Stroke
-    //     {
-    //         Width = 10
-    //     },
-
-    //     Markers = new Markers
-    //     {
-    //         Size = 10
-    //     },
-
-    //     DataLabels = new DataLabels
-    //     {
-    //         Enabled = true
-    //     }
-    // };
 
     private ApexChartOptions<VendorRatingVM> ChartOptions = new()
     {
@@ -1717,53 +2001,7 @@ else
     }
     };
 
-    // private ApexChartOptions<VendorRatingVM> ChartOptions = new()
-    // {
-    //     Chart = new Chart
-    //     {
-    //         Toolbar = new Toolbar
-    //         {
-    //             Show = true
-    //         }
-    //     },
 
-    //     PlotOptions = new PlotOptions
-    //     {
-    //         Bar = new PlotOptionsBar
-    //         {
-    //             Horizontal = false,
-    //             ColumnWidth = "20%",
-    //             BorderRadius = 5
-    //         }
-    //     },
-
-    //     DataLabels = new DataLabels
-    //     {
-    //         Enabled = true,
-    //         Formatter = "function(val){ return val.toFixed(2) + '%'; }"
-    //     },
-
-    //     Yaxis = new List<YAxis>
-    // {
-    //     new()
-    //     {
-    //         Min = 0,
-    //         Max = 100,
-    //         Title = new AxisTitle
-    //         {
-    //             Text = "Rating (%)"
-    //         }
-    //     }
-    // },
-
-    //     Xaxis = new XAxis
-    //     {
-    //         Title = new AxisTitle
-    //         {
-    //             Text = "Vendor"
-    //         }
-    //     }
-    // };
 
     public enum ChartType
     {
@@ -1788,49 +2026,7 @@ else
         SelectedChart = chart;
     }
 
-    // private ApexChartOptions<VendorRatingVM> PieOptions = new()
-    // {
-    //     Chart = new Chart
-    //     {
-    //         Toolbar = new Toolbar
-    //         {
-    //             Show = true
-    //         }
-    //     },
 
-    //     Legend = new Legend
-    //     {
-    //         Show = true,
-    //         Position = LegendPosition.Bottom
-    //     },
-
-    //     DataLabels = new DataLabels
-    //     {
-    //         Enabled = true
-    //     }
-    // };
-
-    // private ApexChartOptions<VendorRatingVM> DonutOptions = new()
-    // {
-    //     Chart = new Chart
-    //     {
-    //         Toolbar = new Toolbar
-    //         {
-    //             Show = true
-    //         }
-    //     },
-
-    //     Legend = new Legend
-    //     {
-    //         Show = true,
-    //         Position = LegendPosition.Bottom
-    //     },
-
-    //     DataLabels = new DataLabels
-    //     {
-    //         Enabled = true
-    //     }
-    // };
 
 
 
@@ -1848,33 +2044,7 @@ else
     "Radial Bar"
 };
 
-    // private Task<IEnumerable<string>> SearchChartTypes(string value, CancellationToken token)
-    // {
-    //     IEnumerable<string> result;
 
-    //     if (string.IsNullOrWhiteSpace(value))
-    //     {
-    //         result = ChartTypes;
-    //     }
-    //     else
-    //     {
-    //         result = ChartTypes.Where(x =>
-    //             x.Contains(value, StringComparison.OrdinalIgnoreCase));
-    //     }
-
-    //     return Task.FromResult(result);
-    // }
-
-    // private Task OnChartChanged(string value)
-    // {
-    //     if (Enum.TryParse<ChartType>(value, out var chart))
-    //     {
-    //         SelectedChart = chart;
-    //     }
-
-    //     StateHasChanged();
-    //     return Task.CompletedTask;
-    // }
     private List<GaugeVM> GaugeData => new()
 {
     new GaugeVM
@@ -1891,29 +2061,6 @@ else
     {
         _disposed = true;
     }
-
-    // private ApexChartOptions<GaugeVM> GaugeOptions = new()
-    // {
-    //     Chart = new Chart
-    //     {
-    //         Height = 350,
-    //         Type = ApexCharts.ChartType.RadialBar
-    //     },
-
-    //     PlotOptions = new PlotOptions
-    //     {
-    //         RadialBar = new PlotOptionsRadialBar
-    //         {
-    //             StartAngle = -135,
-    //             EndAngle = 135
-    //         }
-    //     },
-
-    //     Labels = new List<string>
-    // {
-    //     "Overall Rating"
-    // }
-    // };
 
 
     private ApexChartOptions<VendorRatingVM> PieOptions = new()
@@ -2044,5 +2191,13 @@ else
         }
     };
 
+    private void OpenCalculationModal()
+    {
+        ShowCalculationModal = true;
+    }
 
+    private void CloseCalculationModal()
+    {
+        ShowCalculationModal = false;
+    }
 }

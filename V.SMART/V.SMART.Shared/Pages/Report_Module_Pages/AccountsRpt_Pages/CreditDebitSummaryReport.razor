@@ -880,8 +880,8 @@ else
     private bool IsDetailView { get; set; }
     private List<PageHeader.BreadcrumbItem> CreditDebitSummaryBreadcrumbs { get; set; } = new()
     {
-        new PageHeader.BreadcrumbItem { Text = "Reports" },
-        new PageHeader.BreadcrumbItem { Text = "Accounts" },
+        new PageHeader.BreadcrumbItem { Text = "Reports",Url="reports-home" },
+        new PageHeader.BreadcrumbItem { Text = "Accounts",Url="reports-home" },
         new PageHeader.BreadcrumbItem { Text = "CreditDebitSummary", IsLast = true }
     };
     private List<Customer> Customers = new();

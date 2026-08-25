@@ -419,7 +419,8 @@ else
 
     private List<PageHeader.BreadcrumbItem> OfferLetterbreadcrumbs = new()
     {
-        new PageHeader.BreadcrumbItem { Text = "Human Resource" },
+        new() { Text = "Master",Url="master-home"},
+        new() { Text = "Human Resource Master",Url="hr-master"},
         new PageHeader.BreadcrumbItem { Text = "Appointment Letter", IsLast = true }
 
     };

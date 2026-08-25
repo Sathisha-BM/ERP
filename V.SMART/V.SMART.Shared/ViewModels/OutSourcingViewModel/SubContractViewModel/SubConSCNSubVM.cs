@@ -89,5 +89,10 @@ namespace V.SMART.Shared.ViewModels.OutSourcingViewModel.SubContractViewModel
         public bool IsEditable { get; set; } = true;
 
         public decimal? QtyReceived { get; set; }
+
+        //SAthish
+        public bool IsQcRequired { get; set; } = false;
+
+        public int? Inspectid { get; set; }
     }
 }

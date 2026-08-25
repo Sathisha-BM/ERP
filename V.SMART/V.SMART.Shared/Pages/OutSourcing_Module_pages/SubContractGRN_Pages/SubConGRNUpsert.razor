@@ -18,6 +18,7 @@
 @inject ReportService reportService
 @inject ILoggingService logs
 @inject IJSRuntime _js
+@inject NavigationStateService AppState
 
 @inject NavigationManager _navigationManager
 
@@ -961,8 +962,8 @@ else
 
     private List<PageHeader.BreadcrumbItem> returnGRNBreadcrumbs = new()
     {
-        new PageHeader.BreadcrumbItem { Text = "OutSourcing" },
-        new PageHeader.BreadcrumbItem { Text = "SubContract" },
+        new PageHeader.BreadcrumbItem { Text = "OutSourcing",Url="purchase-home" },
+        new PageHeader.BreadcrumbItem { Text = "SubContract",Url="purchase-home" },
         new PageHeader.BreadcrumbItem { Text = "Goods Recive Note", IsLast = true }
     };
 
@@ -1163,6 +1164,14 @@ else
             else
             {
                 await InitializeNewSubconGRN();
+            }
+             var savedQuote = AppState.Get<SubConGRNVM>("SubConGRN");
+
+            if (savedQuote != null)
+            {
+                SubConGRNVMs = savedQuote;
+
+                AppState.Clear("SubConGRN");
             }
         }
         catch (Exception ex)

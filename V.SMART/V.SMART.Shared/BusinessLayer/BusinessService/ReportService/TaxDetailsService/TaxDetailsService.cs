@@ -16,7 +16,7 @@ using V.SMART.Shared.ViewModels;
 using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.TaxDetailsReportViewModel;
 
-namespace IQSMART.Shared.BusinessLayer.BusinessService.ReportService.TaxDeatilsReportService
+namespace V.SMART.Shared.BusinessLayer.BusinessService.ReportService.TaxDeatilsReportService
 {
     public class TaxDetailsService : ITaxDetailsService
     {

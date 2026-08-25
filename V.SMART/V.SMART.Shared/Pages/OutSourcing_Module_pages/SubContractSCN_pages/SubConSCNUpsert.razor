@@ -18,6 +18,8 @@
 
 @inject IUserAuthorityRepository userAuthority
 @inject ReportService reportService
+@inject NavigationStateService AppState
+@inject ICommonService commonService
 
 <BsModal OnModalConfirmation="HandleModalConfirmation"
     Title="@ModalTitle"
@@ -718,8 +720,8 @@ else
 
     private List<PageHeader.BreadcrumbItem> scnBreadcrumbs = new()
     {
-        new PageHeader.BreadcrumbItem { Text = "OutSourcing" },
-        new PageHeader.BreadcrumbItem { Text = "SubContract" },
+        new PageHeader.BreadcrumbItem { Text = "OutSourcing",Url="purchase-home" },
+        new PageHeader.BreadcrumbItem { Text = "SubContract",Url="purchase-home" },
         new PageHeader.BreadcrumbItem { Text = "Store Credit Note (SCN)", IsLast = true }
     };
 
@@ -767,6 +769,14 @@ else
             {
                 await InitializeNewProdScn();
             }
+              var savedQuote = AppState.Get<SubConSCNVM>("SubConSCN");
+
+             if (savedQuote != null)
+             {
+                 SubConSCNVMs = savedQuote;
+
+                 AppState.Clear("SubConSCN");
+             }
         }
         catch (Exception ex)
         {
@@ -1944,6 +1954,12 @@ else
                 return false;
             }
 
+                //Sathish
+                if(line.IsQcRequired)
+                {
+                await _js.ToastrWarning($"Inspection is mandatory for this process");
+                return false;
+                }
 
 
             // Qty vs PO / Already Transacted validation
@@ -2205,9 +2221,27 @@ else
             }
 
             int slNo = 1;
+
+            //Sathish
+             var routeCardSubIds = SubConSCNVMs.SubConSCNSubVMs.Where(x => x.RcSubId.HasValue).Select(x => x.RcSubId!.Value).Distinct().ToList();
+             var routecardqcstatus= await commonService.GetQcRequiredStatusesAsync(routeCardSubIds);
+
             foreach (var row in SubConSCNVMs.SubConSCNSubVMs)
             {
                 row.SlNo = slNo++;
+
+                    row.Inspectid = await commonService.GetinspectidbyrefId(row.RefGRNSubId ?? 0, "SubContract");
+                    row.IsQcRequired = routecardqcstatus.ContainsKey(row.RcSubId ?? 0) && routecardqcstatus[row.RcSubId ?? 0] && (row.Inspectid == null || row.Inspectid == 0);
+                    var inspection= await commonService.GetInspectionById(row.Inspectid ?? 0);
+
+                    if (inspection != null)
+                    {
+                        row.InsNO = inspection?.InspectNo ?? row.InsNO + inspection.Suffix;
+                        row.AccQty = inspection?.AcceptQty ?? row.AccQty;
+                        row.RejQty = inspection?.RejQty ?? row.RejQty;
+                        row.RewQty = inspection?.ReWorkQty ?? row.RewQty;
+                    }
+
             }
 
             StateHasChanged();

@@ -292,8 +292,8 @@ else
     private bool IsLoading;
     private List<PageHeader.BreadcrumbItem> OperatorSummaryBreadcrumbs { get; set; } = new()
     {
-        new PageHeader.BreadcrumbItem { Text = "Reports" },
-        new PageHeader.BreadcrumbItem { Text = "Production" },
+        new PageHeader.BreadcrumbItem { Text = "Reports",Url="reports-home" },
+        new PageHeader.BreadcrumbItem { Text = "Production",Url="reports-home" },
         new PageHeader.BreadcrumbItem { Text = "Operator_Summary Report", IsLast = true }
     };
     private string ModalTitle = string.Empty;

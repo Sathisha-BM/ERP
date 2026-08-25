@@ -12,6 +12,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.LabourDc_VM;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInspectionService
 {
@@ -28,11 +29,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInspect
 
         Task<List<CostCenterVM>> GetAllCostCenterDetails();
 
-         Task<IEnumerable<MfgDcVM>> GetAllDcDetailsAsync();
+        Task<IEnumerable<MfgDcVM>> GetAllDcDetailsAsync();
 
-         Task<List<ItemVM>> GetAllComponentsAsync();
+        Task<List<ItemVM>> GetAllComponentsAsync();
 
-         Task<List<Staff>> GetAllStaffAsync();
+        Task<List<Staff>> GetAllStaffAsync();
 
         Task<List<InspectionRowVM>> GetInspectionRowVMsAsync(int ItemId);
 
@@ -48,12 +49,14 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInspect
 
         Task<bool> DeleteInspectionByIdAsync(int inspectionId);
 
-        Task<bool> CheckDuplicateRandom(string inspNo,String Screen, string suffix);
+        Task<bool> CheckDuplicateRandom(string inspNo, String Screen, string suffix);
 
 
         Task<(List<FinalInspectionVM> FinalInspectionVMs, int TotalCount)>
          SearchFinalInspectionAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters);
 
         Task<FinalInspectionVM> ClearInspection(FinalInspectionVM FinalInspectionVM);
+
+        Task<IEnumerable<LabourDcOutgoingVM>> GetAlLabDcDetailsAsync();
     }
 }

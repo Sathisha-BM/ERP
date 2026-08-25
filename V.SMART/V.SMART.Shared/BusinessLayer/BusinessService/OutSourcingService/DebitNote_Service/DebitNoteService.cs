@@ -21,7 +21,7 @@ using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
 using V.SMART.Shared.ViewModels.OutSourcingViewModel.DebitNote_VM;
 using V.SMART.Shared.ViewModels.ReportViewModel.DebitNoteListViewModel;
 
-namespace IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.DebitNote_Service
+namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.DebitNote_Service
 {
     public class DebitNoteService: IDebitNoteService
     {

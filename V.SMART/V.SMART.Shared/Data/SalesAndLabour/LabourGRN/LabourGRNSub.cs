@@ -10,6 +10,7 @@ using System.ComponentModel.DataAnnotations.Schema;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.Data.Inspection.IncomingInspection;
 
 namespace V.SMART.Shared.Data.SalesAndLabour.LabourGRN
 {
@@ -83,6 +84,8 @@ namespace V.SMART.Shared.Data.SalesAndLabour.LabourGRN
 
         [Required]
         public string TransType { get; set; } = "In";
+
+        
 
     }
 }

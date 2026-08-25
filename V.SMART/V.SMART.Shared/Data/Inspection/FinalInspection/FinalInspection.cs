@@ -10,6 +10,7 @@ using System.ComponentModel.DataAnnotations.Schema;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.Data.SalesAndLabour.LabourDC;
 
 namespace V.SMART.Shared.Data.Inspection.FinalInspection
 {
@@ -192,6 +193,12 @@ namespace V.SMART.Shared.Data.Inspection.FinalInspection
 
         [Display(Name = "Modified Date")]
         public DateTime? ModifiedDate { get; set; }
+
+
+        public int? RefLabDcSubID { get; set; }
+        [ForeignKey(nameof(RefLabDcSubID))]
+        public virtual LabourDcOutgoingSub? LabDcSub { get; set; }
+
 
     }
 }

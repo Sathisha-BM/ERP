@@ -18,7 +18,7 @@ using V.SMART.Shared.Repository.IRepository;
 using V.SMART.Shared.Services;
 using V.SMART.Shared.ViewModels.ReportViewModel.Ratings;
 
-namespace IQSMART.Shared.BusinessLayer.BusinessService.ReportService.RatingService
+namespace V.SMART.Shared.BusinessLayer.BusinessService.ReportService.RatingService
 {
 	public class PrPoRatingService : IPrPoRatingService
 	{

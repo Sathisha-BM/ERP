@@ -127,5 +127,6 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<List<SubContractGRNPendingVM>> GetSubContractGrnPendingList(string status);//Shankar;
 
         Task<bool> IsDocumentUploaded(int invId);
+        Task<List<Dictionary<string, object>>> GetDCDetailsByVendorId(DateTime? fromDate = null, DateTime? toDate = null);
     }
 }

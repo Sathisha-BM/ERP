@@ -392,7 +392,7 @@ else
                                         </label>
 
                                         <div class="col-12 col-sm-9">
-                                            <input type="text"
+                                           @*  <input type="text"
                                                    list="personList"
                                                    class="form-control form-control-sm rounded-3"
                                                    placeholder="Select or enter Person"
@@ -403,7 +403,18 @@ else
                                                 {
                                                     <option value="@user"></option>
                                                 }
-                                            </datalist>
+                                            </datalist> *@
+                                            <MudAutocomplete T="Staff"
+                                                             Label="Issued To Whom"
+                                                             Variant="Variant.Outlined"
+                                                             Dense="true"
+                                                             Clearable="true"
+                                                             ResetValueOnEmptyText="true"
+                                                             SearchFunc="SearchStaff"
+                                                             ToStringFunc="@(x => x?.StaffName ?? string.Empty)"
+                                                             @bind-Value="SelectedStaff"
+                                                             MaxItems="50" />
+
 
                                             <ValidationMessage For="@(() => MINVMs.ToWhom)" />
                                         </div>
@@ -822,7 +833,8 @@ else
 
     private List<PageHeader.BreadcrumbItem> MINFormBreadcrumbs = new()
     {
-        new() { Text = "Inventory(Stock)" },
+       
+        new() { Text = "Inventory(Stock)",Url="inventory-home"},
         new() { Text = "Material Issue Note(Reduction)", IsLast = true }
     };
 
@@ -836,6 +848,28 @@ else
 
     private bool IsStockRequestModalVisible = false;
     private List<Dictionary<string, object>>? StockReqData;
+
+    private List<Staff> StaffList = new();
+    private Staff? _selectedStaff;
+    public Staff? SelectedStaff
+    {
+        get => _selectedStaff;
+        set
+        {
+            _selectedStaff = value;
+
+            if (value != null)
+            {
+                MINVMs.ToWhom = value.StaffName;
+                // TCIVMs.IssuedToStaffId = value.StaffId; // Recommended
+            }
+            else
+            {
+                MINVMs.ToWhom = string.Empty;
+                // TCIVMs.IssuedToStaffId = 0;
+            }
+        }
+    }
 
     private List<string> RequestColumns = new() { "RequestSubId", "Request No", "Request Date", "Item Id", "Item Code", "Item Name", "UOM", "Qty", "Bal Qty.", "Cost-Center Id", "Project No" };
     private List<string> RequestFields = new() { "RequestSubId", "RequestNo", "RequestDate", "ItemId", "ItemCode", "ItemName", "UOM", "ReqQty", "ReqBalQty", "CostCenterId", "ProjectNo" };
@@ -863,6 +897,7 @@ else
             CostCenterVMs = await _minService.GetAllCostCenterDetails();
             UserList = await _minService.GetAllExistingUserNamesinMINAsync();
 
+            StaffList = await _minService.GetAllStaffAsync();
 
             if (MINId.HasValue)
             {
@@ -895,6 +930,7 @@ else
                 await _js.ToastrWarning("Material Issue Note not found.");
                 return;
             }
+            SelectedStaff = StaffList.FirstOrDefault(x => x.StaffName == MINVMs.ToWhom);
 
             if (!MINVMs.StoreIssId.HasValue)
             {
@@ -2168,5 +2204,17 @@ else
             await _logs.LogDeveloperError(ex, "Error in GenerateAndOpenPdf Material Issue Note");
             await _js.ToastrError("An unexpected error occurred while generating the PDF in Material Issue Note.");
         }
+    }
+
+    private Task<IEnumerable<Staff>> SearchStaff(string value, CancellationToken token)
+    {
+        IEnumerable<Staff> result = StaffList;
+
+        if (!string.IsNullOrWhiteSpace(value))
+        {
+            result = StaffList.Where(x => x.StaffName.Contains(value, StringComparison.OrdinalIgnoreCase));
+        }
+
+        return Task.FromResult(result);
     }
 }

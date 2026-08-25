@@ -16,6 +16,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.ViewModels.OutSourcingViewModel.SubContractViewModel;
+using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.LabourGRN_VM;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInspectionService
 {
@@ -74,5 +76,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInspect
         Task<List<PurchaseGRNVM>> GetAllPurchaseGRNsAsync();
 
         Task<List<IncomingInspectionVM>> UpdateStatus(List<IncomingInspectionVM> incomingInspectionVMs);
+
+        Task<List<SubConGRNVM>> GetAllSubcontractGRNsAsync();
+
+        Task<List<LabourGRNVM>> GetAllLabourGRNsAsync();
     }
 }

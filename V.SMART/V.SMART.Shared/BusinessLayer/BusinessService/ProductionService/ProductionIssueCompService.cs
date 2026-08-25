@@ -11,6 +11,7 @@ using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProductionS
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService;
 using V.SMART.Shared.Data.Master.Company_Module;
 using V.SMART.Shared.Data.Master.General_Module;
+using V.SMART.Shared.Data.Master.HumanResourceMaster_Module.V.SMART.Shared.Data.Master.HumanResourceMaster_Module;
 using V.SMART.Shared.Data.Master.Inventory;
 using V.SMART.Shared.Data.Planning.ComponentRouteCard;
 using V.SMART.Shared.Data.Production.ProductionComponent;
@@ -111,7 +112,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
             var result = await _commonService.GetAllIssueStoresAsync();
             return result.ToList();
         }
-
+        public async Task<List<Staff>> GetAllStaffAsync()
+          => await _commonService.GetAllStaffAsync();
         //Machines
         public Task<List<Machine>> GetAllActiveMachinesAsync()
             => _commonService.GetAllMachineAsync();

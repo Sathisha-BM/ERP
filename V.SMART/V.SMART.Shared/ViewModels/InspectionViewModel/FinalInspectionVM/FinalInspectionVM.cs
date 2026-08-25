@@ -98,6 +98,8 @@ namespace V.SMART.Shared.ViewModels.InspectionViewModel.FinalInspectionVM
         //MfgDcSubId
         public int? RefMfgDcSubID { get; set; }
 
+        public int? RefLabDcSubID { get; set; }
+
         // Cost Center
         [Display(Name = "Cost Center")]
         [StringLength(250, ErrorMessage = "Cost Center cannot exceed 250 characters")]

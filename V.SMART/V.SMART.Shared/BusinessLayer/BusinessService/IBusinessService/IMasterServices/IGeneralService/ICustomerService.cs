@@ -16,5 +16,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterS
         Task<bool> DeleteCustomerByCustIdAsync(int custId);
 
         Task<List<CustomerVM>> GetCustomerListAsync(string topic, DateTime fromDate, DateTime toDate);
+
+        Task<bool> TransactionExist(int custId);
     }
 }

@@ -611,8 +611,8 @@ else
 
     private List<PageHeader.BreadcrumbItem> GrnBreadcrumbs = new()
     {
-        new PageHeader.BreadcrumbItem { Text = "Outsourcing" },
-        new PageHeader.BreadcrumbItem { Text = "Purchase" },
+        new PageHeader.BreadcrumbItem { Text = "Outsourcing",Url="purchase-home" },
+        new PageHeader.BreadcrumbItem { Text = "Purchase",Url="purchase-home" },
         new PageHeader.BreadcrumbItem { Text = "Invoice", IsLast = true }
     };
     private DateTime SCNFromDate { get; set; } = DateTime.Today.Month >= 4

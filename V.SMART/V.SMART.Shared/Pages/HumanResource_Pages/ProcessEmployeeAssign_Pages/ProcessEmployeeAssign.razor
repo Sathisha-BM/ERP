@@ -220,13 +220,38 @@ else
         public bool IsSelected { get; set; }
     }
 
-    private IEnumerable<EmployeeVM> FilteredData =>
-        string.IsNullOrWhiteSpace(SearchTerm)
-            ? StaffList
-            : StaffList.Where(r =>
+    private IEnumerable<EmployeeVM> FilteredData
+    {
+        get
+        {
+            if (string.IsNullOrWhiteSpace(SearchTerm))
+                return StaffList;
+
+            return StaffList.Where(r =>
                 (!string.IsNullOrEmpty(r.StaffName) &&
                  r.StaffName.Contains(SearchTerm, StringComparison.OrdinalIgnoreCase))
+
+                ||
+
+                (!string.IsNullOrEmpty(r.StaffRefId) &&
+                 r.StaffRefId.Contains(SearchTerm, StringComparison.OrdinalIgnoreCase))
+
+                ||
+
+                (!string.IsNullOrEmpty(r.Department) &&
+                 r.Department.Contains(SearchTerm, StringComparison.OrdinalIgnoreCase))
+
+                ||
+
+                (!string.IsNullOrEmpty(r.Designation) &&
+                 r.Designation.Contains(SearchTerm, StringComparison.OrdinalIgnoreCase))
+
+                ||
+
+                r.StaffID.ToString().Contains(SearchTerm, StringComparison.OrdinalIgnoreCase)
             );
+        }
+    }
 
     private async Task<IEnumerable<Process>> SearchProcess(string value, CancellationToken token)
     {

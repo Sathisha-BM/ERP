@@ -630,7 +630,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.AccountsService
                     case "SALES":
                         query = _unitOfWork.MfgInvs.GetQueryable()
                             .Include(e => e.Customer)
-                            .Where(e => e.Balance > 0 && e.CustId == CustId)
+                            .Where(e => e.Balance > 0 && e.CustId == CustId && e.IsCancel == false && e.PoShortClose == false)
                             .OrderByDescending(e => e.InvId)
                             .Select(e => new BillsVM
                             {
@@ -645,7 +645,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.AccountsService
                     case "LABOUR WORK":
                         query = _unitOfWork.LabInvs.GetQueryable()
                             .Include(e => e.Customer)
-                            .Where(e => e.Balance > 0 && e.CustId == CustId)
+                            .Where(e => e.Balance > 0 && e.CustId == CustId && e.InvCancel == false && e.ShortClose == false)
                             .OrderByDescending(e => e.LabInvId)
                             .Select(e => new BillsVM
                             {
@@ -661,7 +661,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.AccountsService
 
                         var salesQuery = _unitOfWork.MfgInvs.GetQueryable()
                             .Include(e => e.Customer)
-                            .Where(e => e.Balance > 0 && e.CustId == CustId)
+                            .Where(e => e.Balance > 0 && e.CustId == CustId && e.IsCancel == false && e.PoShortClose == false)
                             .Select(e => new BillsVM
                             {
                                 Id = e.InvId,
@@ -674,7 +674,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.AccountsService
 
                         var labourQuery = _unitOfWork.LabInvs.GetQueryable()
                             .Include(e => e.Customer)
-                            .Where(e => e.Balance > 0 && e.CustId == CustId)
+                            .Where(e => e.Balance > 0 && e.CustId == CustId && e.InvCancel == false && e.ShortClose == false)
                             .Select(e => new BillsVM
                             {
                                 Id = e.LabInvId,
@@ -710,7 +710,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.AccountsService
                         break;
                     case "SERVICE BILL(OUT)":
                         query = _unitOfWork.ServiceBills.GetQueryable()
-                            .Where(e => e.Balance > 0 && e.CustVendorId == CustId && e.IncomingServics == false)
+                            .Where(e => e.Balance > 0 && e.CustVendorId == CustId && e.IncomingServics == false && e.IsCancel == false && e.ShortClose == false)
                             .OrderByDescending(e => e.ServiceId)   // Replace with your primary key
                             .Select(e => new BillsVM
                             {

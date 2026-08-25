@@ -397,8 +397,9 @@ else
 
     private List<PageHeader.BreadcrumbItem> StockPositionInernalBreadcrumbs { get; set; } = new()
     {
-    new PageHeader.BreadcrumbItem { Text = "Inventory" },
-    new PageHeader.BreadcrumbItem { Text = "Stock Position(Internal & External)", IsLast = true }
+      
+        new PageHeader.BreadcrumbItem { Text = "Inventory",Url="inventory-home"},
+        new PageHeader.BreadcrumbItem { Text = "Stock Position(Internal & External)", IsLast = true }
     };
 
     protected override async Task OnInitializedAsync()

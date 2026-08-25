@@ -33,6 +33,10 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.ViewModels.OutSourcingViewModel.SubContractViewModel;
+using V.SMART.Shared.Data.OutSourcing.SubContractGRN;
+using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.LabourGRN_VM;
+using V.SMART.Shared.Data.SalesAndLabour.LabourGRN;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.InspectionService
 {
@@ -211,7 +215,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InspectionService
 
                 var refEntity = await _unitOfWork.IncomingInspectionRefs
                     .GetQueryable()
-                    .FirstOrDefaultAsync(x => x.ItemID == inspectVM.ItemId && x.ProcessId==inspectVM.ProcessId);
+                    .FirstOrDefaultAsync(x => x.ItemID == inspectVM.ItemId && x.ProcessId == inspectVM.ProcessId);
 
                 if (refEntity == null)
                 {
@@ -220,7 +224,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InspectionService
                         ItemID = inspectVM.ItemId ?? 0,
                         InsRefData = inspectVM.InspectionData,
                         TotRows = (short)inspectVM.TotRows,
-                        ProcessId= inspectVM.ProcessId??0
+                        ProcessId = inspectVM.ProcessId ?? 0
                     };
 
                     await _unitOfWork.IncomingInspectionRefs.CreateAsync(refEntity);
@@ -247,49 +251,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InspectionService
                     if (production != null)
                     {
                         production.InspectId = entity.Id;
-                        production.AccQty = entity.AcceptQty ?? 0;
-                        production.RejQty = entity.RejQty ?? 0;
-                        production.RewQty = entity.ReWorkQty ?? 0;
                     }
                     await _unitOfWork.SaveAsync();
                 }
-
-                //Updating the Inspection No. in Purchase
-                else if (entity.DcType == "Purchase")
-                {
-                    var purchase = await _unitOfWork.PurchaseGRNSubs.GetQueryable()
-                                 .FirstOrDefaultAsync(p => p.GRNSubId == entity.RefPurchaseGRNSubId);
-                    if (purchase != null)
-                    {
-                        purchase.InspectId = entity.Id;
-                    }
-                    await _unitOfWork.SaveAsync();
-                }
-
-                //Updating the Inspection No. in Production Assy
-                else if (entity.DcType == "Production_Assy") 
-                {
-                    var production = await _unitOfWork.ProductionReturnAssySubs.GetQueryable()
-                                 .FirstOrDefaultAsync(p => p.ReturnSubId == entity.RefProductionAssyGRNSubId);
-                    if (production != null)
-                    {
-                        production.InspectId = entity.Id;
-                    }
-                    await _unitOfWork.SaveAsync();
-                }
-
-                //Updating the Inspection No. in Production Component
-                else if (entity.DcType == "Production_Comp")
-                {
-                    var production = await _unitOfWork.ProductionReturnCompSubs.GetQueryable()
-                                 .FirstOrDefaultAsync(p => p.ReturnSubId == entity.RefProductionCompGRNSubId);
-                    if (production != null)
-                    {
-                        production.InspectId = entity.Id;
-                    }
-                    await _unitOfWork.SaveAsync();
-                }
-
                 return _mapper.Map<IncomingInspectionVM>(savedEntity);
             }
             catch (Exception ex)
@@ -368,6 +332,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InspectionService
         #endregion
 
         #region Validate the SCN is generated or not 
+        //full method copy
         public async Task<bool> ValidateSCNgenerated(IncomingInspectionVM data)
         {
             try
@@ -433,6 +398,38 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InspectionService
 
                         return scnGenerated; // true if any record matches
                     }
+
+
+                    else if (data.DcType == "SubContract")
+                    {
+                        // Grn <= GrnSub <= Scnsub
+
+                        return await _unitOfWork.SubConSCNSubs.GetQueryable()
+                               .AnyAsync(scn =>
+                                   _unitOfWork.SubConGRNSubs.GetQueryable()
+                                       .Where(sub => sub.GRNSubId == scn.RefGRNSubId && sub.ItemId == data.ItemId)
+                                       .Join(_unitOfWork.SubConGRNs.GetQueryable(),
+                                             sub => sub.GRNId,
+                                             grn => grn.GRNId,
+                                             (sub, grn) => grn)
+                                       .Any(grn => grn.GRNNo == data.Grnno)
+                               );
+                    }
+
+                    else if (data.DcType == "Labour")
+                    {
+                        // Grn <= GrnSub <= Scnsub
+                        return await _unitOfWork.LabourSCNSubs.GetQueryable()
+                               .AnyAsync(scn =>
+                                   _unitOfWork.LabourGRNSubs.GetQueryable()
+                                       .Where(sub => sub.GRNSubId == scn.RefGRNSubId && sub.ItemId == data.ItemId)
+                                       .Join(_unitOfWork.LabourGRNs.GetQueryable(),
+                                             sub => sub.GRNId,
+                                             grn => grn.GRNId,
+                                             (sub, grn) => grn)
+                                       .Any(grn => grn.GRNNo == data.Grnno)
+                               );
+                    }
                 }
                 return false;
             }
@@ -450,9 +447,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InspectionService
         {
             try
             {
-                var inspectionEntity = await _unitOfWork.IncomingInspections
-                    .GetQueryable()
-                    .FirstOrDefaultAsync(x => x.Id == inspectionId);
+                var inspectionEntity = await _unitOfWork.IncomingInspections.GetQueryable().FirstOrDefaultAsync(x => x.Id == inspectionId);
                 if (inspectionEntity == null)
                 {
                     return false; // Not found
@@ -467,42 +462,6 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InspectionService
                     if (production != null)
                     {
                         production.InspectId = null;
-                    }
-                    await _unitOfWork.SaveAsync();
-                }
-
-                //Updating the Inspection No in Production Log
-                else if (inspectionEntity.DcType == "Purchase")
-                {
-                    var purchasegrnsub = await _unitOfWork.PurchaseGRNSubs.GetQueryable()
-                        .FirstOrDefaultAsync(p => p.GRNSubId == inspectionEntity.RefPurchaseGRNSubId);
-                    if (purchasegrnsub != null)
-                    {
-                        purchasegrnsub.InspectId = null;
-                    }
-                    await _unitOfWork.SaveAsync();
-                }
-
-                //Updating the Inspection No in Production Assembly
-                else if (inspectionEntity.DcType == "Production_Assy")
-                {
-                    var productionAssysub = await _unitOfWork.ProductionReturnAssySubs.GetQueryable()
-                        .FirstOrDefaultAsync(p => p.ReturnSubId == inspectionEntity.RefProductionAssyGRNSubId);
-                    if (productionAssysub != null)
-                    {
-                        productionAssysub.InspectId = null;
-                    }
-                    await _unitOfWork.SaveAsync();
-                }
-
-                //Updating the Inspection No in Production Component
-                else if (inspectionEntity.DcType == "Production_Comp")
-                {
-                    var productionCompsub = await _unitOfWork.ProductionReturnCompSubs.GetQueryable()
-                        .FirstOrDefaultAsync(p => p.ReturnSubId == inspectionEntity.RefProductionCompGRNSubId);
-                    if (productionCompsub != null)
-                    {
-                        productionCompsub.InspectId = null;
                     }
                     await _unitOfWork.SaveAsync();
                 }
@@ -573,10 +532,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InspectionService
                 var productionLogEntities = await _unitOfWork.ProductionLogs
                                             .GetQueryable()
                                             .Where(x => x.AccQty <= 0
-                                                    && x.RejQty <= 0 && x.ReturnQty <= 0 && x.InspectId==null)
+                                                    && x.RejQty <= 0 && x.ReturnQty <= 0 && x.InspectId == null)
                                             .Include(x => x.Process)
                                             .Include(x => x.ItemIn)
-                                            .OrderByDescending(x=>x.LogId)
+                                            .OrderByDescending(x => x.LogId)
                                             .ToListAsync();
 
                 var productionLogVMs = _mapper.Map<List<ProductionLogVM>>(productionLogEntities);
@@ -595,28 +554,53 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InspectionService
         {
             try
             {
-                var productionCompEntities = await _unitOfWork.ProductionReturnComps.GetQueryable()
-                   .Where(dc => dc.ProductionReturnCompSubs.Any(sub => sub.InspectId == null))
-                   .Select(dc => new ProductionReturnComp
-                   {
-                       ReturnId = dc.ReturnId,
-                       ReturnNo = dc.ReturnNo,
-                       ReturnDate = dc.ReturnDate,
-                       // 🔥 ONLY subs without inspection
-                       ProductionReturnCompSubs = dc.ProductionReturnCompSubs
-                           .Where(sub => sub.InspectId == null)
-                           .Select(sub => new ProductionReturnCompSub
-                           {
-                               ReturnSubId = sub.ReturnSubId,
-                               ReturnId = sub.ReturnId,
-                               Item = sub.Item,
-                               ItemId = sub.ItemId,
-                               Qty = sub.Qty,
-                               InspectId = sub.InspectId
-                           }).ToList()
-                   })
-                   .ToListAsync();
-                var productionCompVMs = _mapper.Map<List<ProductionReturnCompVM>>(productionCompEntities);
+                var productionCompEntities = await _unitOfWork.ProductionReturnComps
+                    .GetQueryable()
+
+                    // Get GRNs having at least one sub
+                    // which is NOT inspected
+                    .Where(dc => dc.ProductionReturnCompSubs.Any(sub =>
+                        !_unitOfWork.IncomingInspections
+                            .GetQueryable()
+                            .Any(ins =>
+                                ins.RefProductionCompGRNSubId == sub.ReturnSubId
+                            )
+                    ))
+
+                    .Select(dc => new ProductionReturnComp
+                    {
+                        ReturnId = dc.ReturnId,
+                        ReturnNo = dc.ReturnNo + dc.Suffix,
+                        ReturnDate = dc.ReturnDate,
+
+                        // Sathish
+                        Customer = dc.Customer,
+                        CustId = dc.CustId,
+
+                        // ONLY subs which are NOT inspected
+                        ProductionReturnCompSubs = dc.ProductionReturnCompSubs
+                            .Where(sub =>
+                                !_unitOfWork.IncomingInspections
+                                    .GetQueryable()
+                                    .Any(ins =>
+                                        ins.RefProductionCompGRNSubId == sub.ReturnSubId
+                                    )
+                            )
+                            .Select(sub => new ProductionReturnCompSub
+                            {
+                                ReturnSubId = sub.ReturnSubId,
+                                ReturnId = sub.ReturnId,
+                                Item = sub.Item,
+                                ItemId = sub.ItemId,
+                                Qty = sub.Qty
+                            })
+                            .ToList()
+                    })
+                    .ToListAsync();
+
+                var productionCompVMs =
+                    _mapper.Map<List<ProductionReturnCompVM>>(productionCompEntities);
+
                 return productionCompVMs;
             }
             catch (Exception ex)
@@ -632,28 +616,49 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InspectionService
         {
             try
             {
-              var productionAssyEntities = await _unitOfWork.ProductionReturnAssys.GetQueryable()
-              .Where(dc => dc.ProductionReturnAssySubs.Any(sub => sub.InspectId == null))
-              .Select(dc => new ProductionReturnAssy
-              {
-                  ReturnId = dc.ReturnId,
-                  ReturnNo = dc.ReturnNo,
-                  ReturnDate = dc.ReturnDate,
-                  // 🔥 ONLY subs without inspection
-                  ProductionReturnAssySubs = dc.ProductionReturnAssySubs
-                      .Where(sub => sub.InspectId == null)
-                      .Select(sub => new ProductionReturnAssySub
-                      {
-                          ReturnSubId = sub.ReturnSubId,
-                          ReturnId = sub.ReturnId,
-                          Item = sub.Item,
-                          ItemId = sub.ItemId,
-                          QtyReturned = sub.QtyReturned,
-                          InspectId = sub.InspectId
-                      }).ToList()
-              })
-              .ToListAsync();
-                var productionAssyVMs = _mapper.Map<List<ProductionReturnAssyVM>>(productionAssyEntities);
+                var productionAssyEntities = await _unitOfWork.ProductionReturnAssys
+                    .GetQueryable()
+
+                    // Get Return GRNs having at least one sub
+                    // which is NOT inspected
+                    .Where(dc => dc.ProductionReturnAssySubs.Any(sub =>
+                        !_unitOfWork.IncomingInspections
+                            .GetQueryable()
+                            .Any(ins =>
+                                ins.RefProductionCompGRNSubId == sub.ReturnSubId
+                            )
+                    ))
+
+                    .Select(dc => new ProductionReturnAssy
+                    {
+                        ReturnId = dc.ReturnId,
+                        ReturnNo = dc.ReturnNo + dc.Suffix,
+                        ReturnDate = dc.ReturnDate,
+
+                        // ONLY subs which are NOT inspected
+                        ProductionReturnAssySubs = dc.ProductionReturnAssySubs
+                            .Where(sub =>
+                                !_unitOfWork.IncomingInspections
+                                    .GetQueryable()
+                                    .Any(ins =>
+                                        ins.RefProductionCompGRNSubId == sub.ReturnSubId
+                                    )
+                            )
+                            .Select(sub => new ProductionReturnAssySub
+                            {
+                                ReturnSubId = sub.ReturnSubId,
+                                ReturnId = sub.ReturnId,
+                                Item = sub.Item,
+                                ItemId = sub.ItemId,
+                                QtyReturned = sub.QtyReturned
+                            })
+                            .ToList()
+                    })
+                    .ToListAsync();
+
+                var productionAssyVMs =
+                    _mapper.Map<List<ProductionReturnAssyVM>>(productionAssyEntities);
+
                 return productionAssyVMs;
             }
             catch (Exception ex)
@@ -669,34 +674,51 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InspectionService
         {
             try
             {
-               var PurchaseGRN = await _unitOfWork.PurchaseGRNs.GetQueryable()
-                             .Where(dc => dc.PurchaseGRNSubs.Any(sub => sub.InspectId == null))
-                             .Select(dc => new PurchaseGRN
-                             {
-                                 GRNId = dc.GRNId,
-                                 GRNNo = dc.GRNNo,
-                                 Vendor = dc.Vendor,
-                                 GRNDate = dc.GRNDate,
-                                 VendorCode = dc.VendorCode,
-                                 RefDcNo = dc.RefDcNo,
-                                 // 🔥 ONLY subs without inspection
-                                 PurchaseGRNSubs = dc.PurchaseGRNSubs
-                                     .Where(sub => sub.InspectId == null)
-                                     .Select(sub => new PurchaseGRNSub
-                                     {
-                                         GRNSubId = sub.GRNSubId,
-                                         GRNId = sub.GRNId,
-                                         Item = sub.Item,
-                                         ItemId = sub.ItemId,
-                                         RefPoSubId = sub.RefPoSubId,
-                                         PurchPoSub=sub.PurchPoSub,
-                                         Qty = sub.Qty,
-                                         InspectId = sub.InspectId
-                                     }).ToList()
-                             })
-                             .ToListAsync();
+                var PurchaseGRN = await _unitOfWork.PurchaseGRNs
+                    .GetQueryable()
 
-                  return _mapper.Map<List<PurchaseGRNVM>>(PurchaseGRN);
+                    // Only Purchase GRNs having at least one
+                    // PurchaseGRNSub which is NOT inspected
+                    .Where(grn => grn.PurchaseGRNSubs.Any(sub =>
+                        !_unitOfWork.IncomingInspections
+                            .GetQueryable()
+                            .Any(ins =>
+                                ins.RefPurchaseGRNSubId == sub.GRNSubId
+                            )
+                    ))
+
+                    .Select(grn => new PurchaseGRN
+                    {
+                        GRNId = grn.GRNId,
+                        GRNNo = grn.GRNNo + grn.Suffix,
+                        Vendor = grn.Vendor,
+                        GRNDate = grn.GRNDate,
+                        VendorCode = grn.VendorCode,
+                        RefDcNo = grn.RefDcNo,
+
+                        // ONLY subs which are NOT inspected
+                        PurchaseGRNSubs = grn.PurchaseGRNSubs
+                            .Where(sub =>
+                                !_unitOfWork.IncomingInspections
+                                    .GetQueryable()
+                                    .Any(ins =>
+                                        ins.RefPurchaseGRNSubId == sub.GRNSubId
+                                    )
+                            )
+                            .Select(sub => new PurchaseGRNSub
+                            {
+                                GRNSubId = sub.GRNSubId,
+                                GRNId = sub.GRNId,
+                                Item = sub.Item,
+                                ItemId = sub.ItemId,
+                                RefPoSubId = sub.RefPoSubId,
+                                PurchPoSub = sub.PurchPoSub,
+                                Qty = sub.Qty
+                            })
+                            .ToList()
+                    }).ToListAsync();
+
+                return _mapper.Map<List<PurchaseGRNVM>>(PurchaseGRN);
             }
             catch (Exception ex)
             {
@@ -833,6 +855,121 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InspectionService
             }
         }
         #endregion
-    }
 
+        public async Task<List<SubConGRNVM>> GetAllSubcontractGRNsAsync()
+        {
+            try
+            {
+                var SubConGRN = await _unitOfWork.SubConGRNs
+                    .GetQueryable()
+
+                    // Get GRNs having at least one "In" sub
+                    // which does NOT have an Incoming Inspection
+                    .Where(dc => dc.SubConGRNSubs.Any(sub =>
+                        sub.TransType == "In" &&
+                        !_unitOfWork.IncomingInspections
+                            .GetQueryable()
+                            .Any(ins =>
+                                ins.RefSubconGRNSubId == sub.GRNSubId
+                            )
+                    ))
+
+                    .Select(dc => new SubConGRN
+                    {
+                        GRNId = dc.GRNId,
+                        GRNNo = dc.GRNNo + dc.Suffix,
+                        vendor = dc.vendor,
+                        GRNDate = dc.GRNDate,
+                        VendorCode = dc.VendorCode,
+                        PartyDC = dc.PartyDC,
+
+                        // ONLY "In" subs which are NOT inspected
+                        SubConGRNSubs = dc.SubConGRNSubs
+                            .Where(sub =>
+                                sub.TransType == "In" &&
+                                !_unitOfWork.IncomingInspections
+                                    .GetQueryable()
+                                    .Any(ins =>
+                                        ins.RefSubconGRNSubId == sub.GRNSubId
+                                    )
+                            )
+                            .Select(sub => new SubConGRNSub
+                            {
+                                GRNSubId = sub.GRNSubId,
+                                GRNId = sub.GRNId,
+                                Item = sub.Item,
+                                ItemId = sub.ItemId ?? 0,
+                                RefPoSubId = sub.RefPoSubId,
+                                PurchPoSub = sub.PurchPoSub,
+                                Qty = sub.Qty ?? 0,
+                                Process = sub.Process,
+                                ProcessId = sub.ProcessId
+
+                            })
+                            .ToList()
+                    })
+                    .ToListAsync();
+
+                return _mapper.Map<List<SubConGRNVM>>(SubConGRN);
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Error in GetAllSubConGRNsAsync: ");
+                return new List<SubConGRNVM>();
+            }
+        }
+
+
+        public async Task<List<LabourGRNVM>> GetAllLabourGRNsAsync()
+        {
+            try
+            {
+                var LabourGRNdata = await _unitOfWork.LabourGRNs
+                                    .GetQueryable()
+                                    .Where(grn => grn.LabourGRNSubs
+                                        .Any(sub =>
+                                            sub.TransType == "In" &&
+                                            !_unitOfWork.IncomingInspections
+                                                .GetQueryable()
+                                                .Any(ins => ins.RefLabGRNSubId == sub.GRNSubId)
+                                        ))
+                                    .Select(grn => new LabourGRN
+                                    {
+                                        GRNId = grn.GRNId,
+                                        GRNNo = grn.GRNNo + grn.Suffix,
+                                        Customer = grn.Customer,
+                                        GRNDate = grn.GRNDate,
+                                        CustId = grn.CustId,
+                                        RefDcNo = grn.RefDcNo,
+
+                                        LabourGRNSubs = grn.LabourGRNSubs
+                                            .Where(sub =>
+                                                sub.TransType == "In" &&
+                                                !_unitOfWork.IncomingInspections
+                                                    .GetQueryable()
+                                                    .Any(ins => ins.RefLabGRNSubId == sub.GRNSubId)
+                                            )
+                                            .Select(sub => new LabourGRNSub
+                                            {
+                                                GRNSubId = sub.GRNSubId,
+                                                GRNId = sub.GRNId,
+                                                Item = sub.Item,
+                                                ItemId = sub.ItemId ?? 0,
+                                                RefPoSubId = sub.RefPoSubId,
+                                                MfgPoSub = sub.MfgPoSub,
+                                                Qty = sub.Qty
+                                            })
+                                            .ToList()
+                                    })
+                                    .ToListAsync();
+
+                return _mapper.Map<List<LabourGRNVM>>(LabourGRNdata);
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Error in GetAllLabourGRNsAsync: ");
+                return new List<LabourGRNVM>();
+            }
+        }
     }
+}

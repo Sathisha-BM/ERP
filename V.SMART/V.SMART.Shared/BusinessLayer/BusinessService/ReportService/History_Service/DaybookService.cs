@@ -5,7 +5,7 @@ using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportServi
 using V.SMART.Shared.ViewModels.ReportViewModel.HistoryVM;
 using V.SMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel;
 
-namespace IQSMART.Shared.BusinessLayer.BusinessService.ReportService.TrackReportService
+namespace V.SMART.Shared.BusinessLayer.BusinessService.ReportService.TrackReportService
 {
     public class DaybookService : IDaybookService
     {

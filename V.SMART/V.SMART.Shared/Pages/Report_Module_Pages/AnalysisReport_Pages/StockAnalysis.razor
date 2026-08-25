@@ -264,8 +264,8 @@ else
 
     private List<PageHeader.BreadcrumbItem> StockAnalysisBreadcrumbs { get; set; } = new()
     {
-        new PageHeader.BreadcrumbItem { Text = "Inventory" },
-         new PageHeader.BreadcrumbItem { Text = "Analysis Reports" },
+        new PageHeader.BreadcrumbItem { Text = "Inventory",Url="reports-home" },
+         new PageHeader.BreadcrumbItem { Text = "Analysis Reports",Url="reports-home" },
         new PageHeader.BreadcrumbItem { Text = "Stock Analysis", IsLast = true }
     };
 

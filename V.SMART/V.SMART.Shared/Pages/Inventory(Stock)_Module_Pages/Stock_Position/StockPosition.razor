@@ -555,7 +555,8 @@ else
     protected override string ScreenName => "Stock Position";
     private readonly List<PageHeader.BreadcrumbItem> _breadcrumbs = new()
     {
-        new PageHeader.BreadcrumbItem { Text = "Inventory" },
+       
+        new PageHeader.BreadcrumbItem { Text = "Inventory",Url="inventory-home"},
         new PageHeader.BreadcrumbItem { Text = "Stock Position", IsLast = true }
     };
 

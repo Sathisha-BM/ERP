@@ -2988,7 +2988,111 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
 
             return (previous.ProcessId, previous.ProcessName);
         }
+        public async Task<List<Dictionary<string, object>>> GetPendingPODetailsAsync(DateTime? fromDate, DateTime? toDate, int? storeId)
+        {
+            try
+            {
+                // 1️⃣ Fetch PO data
+                var poData = await (
+                    from p in _unitOfWork.PurchPos.GetQueryable()
+                    join ps in _unitOfWork.PurchPoSubs.GetQueryable()
+                        on p.PoId equals ps.PoId
+                    join i in _unitOfWork.ItemRepositories.GetQueryable()
+                                 on ps.ItemId equals i.ItemId
 
+                    where (!fromDate.HasValue || p.PODate.Date >= fromDate.Value.Date) &&
+                          (!toDate.HasValue || p.PODate.Date <= toDate.Value.Date)
+                          && !p.PoTally
+                          && !p.PoCancl
+                          && !ps.ItemCancel
+                          && ps.BalQty > 0 && ps.RCId == null
+                    select new
+                    {
+                        p.Vendor,
+                        p.VendorCode,
+                        ps.PoSubId,
+                        p.PoId,
+                        p.IsOpenPO,
+                        p.PONo,
+                        p.Suffix,
+                        p.PODate,
+
+                        ps.ItemId,
+                        ps.Item.ItemCode,
+                        ps.Item.ItemName,
+                        ps.Item.MeasureUnit,
+                        i.Category.CategoryCode,
+                        i.Category.CategoryName,
+                        ps.BalQty,
+                        ps.UnitPrice,
+                        ps.DueDate,
+
+                        CostCenterId = ps.CostId == 0 ? (int?)null : ps.CostId,
+                        ProjectNo = ps.CostCenter != null ? ps.CostCenter.ProjectNo : null,
+                        p.MainRemark
+                    }
+                ).ToListAsync();
+
+                if (!poData.Any())
+                    return new List<Dictionary<string, object>>();
+
+                // 2️⃣ Fetch stock for all PO items (single call)
+                var itemIds = poData
+                    .Select(x => x.ItemId)
+                    .Distinct()
+                    .ToList();
+
+                var stockMap = await _stockManagerService.GetStockForItemsAsync(itemIds, storeId);
+
+                // 3️⃣ Merge PO + Stock
+                var result = poData.Select(r =>
+                {
+                    stockMap.TryGetValue(r.ItemId, out var stockQty);
+
+                    return new Dictionary<string, object>
+                    {
+                        ["Selected"] = false,
+                        ["Vendor"] = r.Vendor.VendorName ?? string.Empty,
+                        ["VendorCode"] = r.Vendor.VendorCode,
+                        ["PoSubId"] = r.PoSubId,
+                        ["PoId"] = r.PoId,
+                        ["IsOpenPo"] = r.IsOpenPO ? "Yes" : "No",
+                        ["TransType"] = "In",
+
+                        ["PoNo"] = $"{r.PONo}{r.Suffix}",
+                        ["PoDate"] = r.PODate,
+
+                        ["ItemId"] = r.ItemId,
+                        ["ItemCode"] = r.ItemCode ?? string.Empty,
+                        ["ItemName"] = r.ItemName ?? string.Empty,
+                        ["UOM"] = r.MeasureUnit ?? string.Empty,
+                        ["CategoryCode"] = r.CategoryCode,
+                        ["CategoryName"] = r.CategoryName ?? string.Empty,
+                        ["Qty"] = r.BalQty,
+                        ["BalQty"] = r.BalQty,
+                        ["UnitPrice"] = r.UnitPrice,
+                        ["PoDuedate"] = r.DueDate,
+
+                        ["StockQty"] = stockQty, // 🔥 HERE
+                        ["CostCenterId"] = r.CostCenterId,
+                        ["ProjectNo"] = r.ProjectNo ?? string.Empty,
+                        ["Remark"] = r.MainRemark ?? string.Empty
+                    };
+                }).ToList();
+
+                return result;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(
+                    ex,
+                    $"Error fetching PO details for VendorCode: StoreId: {storeId}"
+                );
+
+                throw new InvalidOperationException(
+                    "Failed to retrieve PO details. Please try again.", ex);
+            }
+        }
 
     }
 }

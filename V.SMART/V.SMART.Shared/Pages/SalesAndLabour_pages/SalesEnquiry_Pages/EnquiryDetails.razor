@@ -2,6 +2,8 @@
 @using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesService
 @using V.SMART.Shared.Data.SalesAndLabour.SalesEnquiry
 @using V.SMART.Shared.Services.ReportViewer
+@using V.SMART.Shared.ViewModels.EmailserviceVM
+@using V.SMART.Shared.ViewModels.Mail
 @using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.SalesEnquiryVM
 
 @inherits BaseUserRightsComponent
@@ -9,6 +11,8 @@
 @inject IJSRuntime _js
 @inject ILoggingService _logs
 @inject NavigationManager _navigationManager
+@inject EmailService EmailService
+@inject ReportService reportService
 
 @if (isProcessing)
 {
@@ -151,6 +155,7 @@ else
                 <i class="bi bi-printer"></i> Print
             </button>
 
+           
         </div>
     </div>
     }
@@ -169,6 +174,10 @@ else
 
     private EnquirySalesVM EnquirySalesVM { get; set; } = new EnquirySalesVM();
 
+    private CustomerVM CustomerVMs { get; set; } = new CustomerVM();
+
+    public EmailSettings emailSettings { get; set; } = new();
+
     protected override async Task OnInitializedAsync()
     {
 
@@ -185,6 +194,8 @@ else
             }
 
             await GetDetails();
+
+            emailSettings = await EmailService.GetCurrentUserEmailSettingsAsync();
 
             isProcessing = false;
         }
@@ -206,9 +217,12 @@ else
             if (EnquiryId > 0)
             {
                 var existEnquirySales = await enquiryService.GetEnquiryDetailsByEnqIdAsync(EnquiryId);
+
+
                 if (existEnquirySales != null)
                 {
                     EnquirySalesVM = existEnquirySales;
+                    CustomerVMs = await enquiryService.GetCustomerByIdAsync(EnquirySalesVM.CustId);
                 }
             }
         }
@@ -238,5 +252,8 @@ else
             await _js.ToastrError("An unexpected error occurred while generating the PDF in SalesEnquiry.");
         }
     }
+
+
+    
 
 }

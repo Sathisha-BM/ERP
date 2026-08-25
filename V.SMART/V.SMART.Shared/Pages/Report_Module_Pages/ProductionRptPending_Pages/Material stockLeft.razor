@@ -201,24 +201,6 @@ else
 
                         <div class="row g-4 align-items-start">
 
-                            @*  <!-- Date Range -->
-                            <div class="col-lg-3">
-
-                                <label class="form-label fw-bold text-primary">
-                                    Date Range
-                                </label>
-
-                                <label class="small text-muted">From</label>
-
-                                <InputDate class="form-control shadow-sm mb-3"
-                                           @bind-Value="FromDate" />
-
-                                <label class="small text-muted">To</label>
-
-                                <InputDate class="form-control shadow-sm"
-                                           @bind-Value="ToDate" />
-
-                            </div> *@
 
 
                             <div class="col-lg-3">
@@ -247,83 +229,7 @@ else
 
                             </div>
 
-                            @*  <!-- Option Type -->
-                            <div class="col-lg-4">
-
-                                <label class="form-label fw-bold text-primary">
-                                    Select Option
-                                </label>
-
-                                <div class="border rounded-3 p-3 bg-light shadow-sm">
-
-                                    <div class="form-check mb-2">
-                                        <input class="form-check-input"
-                                               type="radio"
-                                               name="materialType"
-                                               value="SubContract"
-                                               @onchange="OnTypeChanged"
-                                               checked="@(SelectedType == "SubContract")" />
-
-                                        <label class="form-check-label">
-                                            SubContract
-                                        </label>
-                                    </div>
-
-                                    <div class="form-check mb-2">
-                                        <input class="form-check-input"
-                                               type="radio"
-                                               name="materialType"
-                                               value="Labour"
-                                               @onchange="OnTypeChanged"
-                                               checked="@(SelectedType == "Labour")" />
-
-                                        <label class="form-check-label">
-                                            Labour
-                                        </label>
-                                    </div>
-
-                                    <div class="form-check mb-2">
-                                        <input class="form-check-input"
-                                               type="radio"
-                                               name="materialType"
-                                               value="ProductionComponent"
-                                               @onchange="OnTypeChanged"
-                                               checked="@(SelectedType == "ProductionComponent")" />
-
-                                        <label class="form-check-label">
-                                            Production Component
-                                        </label>
-                                    </div>
-
-                                    <div class="form-check mb-2">
-                                        <input class="form-check-input"
-                                               type="radio"
-                                               name="materialType"
-                                               value="ProductionAssy"
-                                               @onchange="OnTypeChanged"
-                                               checked="@(SelectedType == "ProductionAssy")" />
-
-                                        <label class="form-check-label">
-                                            Production Assembly
-                                        </label>
-                                    </div>
-
-                                    <div class="form-check">
-                                        <input class="form-check-input"
-                                               type="radio"
-                                               name="materialType"
-                                               value="ProductionLog"
-                                               @onchange="OnTypeChanged"
-                                               checked="@(SelectedType == "ProductionLog")" />
-
-                                        <label class="form-check-label">
-                                            Production Log
-                                        </label>
-                                    </div>
-
-                                </div>
-
-                            </div> *@
+                           
 
                             <div class="col-lg-4">
 
@@ -388,50 +294,7 @@ else
 
                             </div>
 
-                            @*  <div class="col-lg-5">
-
-                                <label class="form-label fw-bold text-primary">
-                                    Party
-                                </label>
-
-                                <InputSelect class="form-select shadow-sm"
-                                             @bind-Value="SelectedParty"
-                                             @bind-Value:after="OnPartyChanged">
-
-                                    <option value="">-- Select Party --</option>
-
-                                    @foreach (var party in Parties)
-                                    {
-                                        <option value="@party.Id">@party.Name</option>
-                                    }
-
-                                </InputSelect>
-
-                            </div> *@
-
-
-                            @* <div class="col-lg-5">
-
-                                <label class="form-label fw-bold text-primary">
-                                    <i class="bi bi-people-fill me-2"></i>
-                                    @PartyLabel
-                                </label>
-
-                                <InputSelect class="form-select shadow-sm w-75"
-                                             @bind-Value="SelectedParty"
-                                             @bind-Value:after="OnPartyChanged">
-
-                                    <option value="">All</option>
-
-                                    @foreach (var item in Parties)
-                                    {
-                                        <option value="@item.Id">@item.Name</option>
-                                    }
-
-                                </InputSelect>
-
-                            </div> *@
-
+                        
                             <div class="col-lg-5">
 
                                 <label class="form-label fw-bold text-primary">
@@ -777,7 +640,7 @@ else
 
     private List<PageHeader.BreadcrumbItem> materialstockleftBreadcrumbs = new()
     {
-        new PageHeader.BreadcrumbItem { Text = "Reports" },
+        new PageHeader.BreadcrumbItem { Text = "Reports",Url="reports-home" },
         new PageHeader.BreadcrumbItem { Text = "Material Stock Left With Supplier / Shop Floor  Report", IsLast = true }
     };
 
@@ -807,134 +670,7 @@ else
         OriginalList = FilteredList.ToList();
     }
 
-    // private async Task LoadParty()
-    // {
-    //     Parties.Clear();
 
-    //     switch (SelectedType)
-    //     {
-    //         case "SubContract":
-    //             {
-    //                 var data = await _unitOfWork.SubConDCOuts.GetAllAsync();
-
-    //                 if (data == null)
-    //                 {
-    //                     Parties = new List<PartyVM>();
-    //                     return;
-    //                 }
-
-    //                 Parties = data
-    //                 .Where(x => !x.DcTally &&
-    //                             x.SubConDcOutSubs.Any(s => s.BalQty > 0))
-    //                 .Select(x => new PartyVM
-    //                 {
-    //                     Id = x.VendorCode.Value,
-    //                     Name = x.Vendor.VendorName
-    //                 })
-    //                 .DistinctBy(x => x.Id)
-    //                 .OrderBy(x => x.Name)
-    //                 .ToList();
-    //                 break;
-    //             }
-
-    //         case "Labour":
-    //             {
-    //                 var data = await _unitOfWork.LabourGRNs.GetAllAsync();
-
-    //                 if (data == null)
-    //                 {
-    //                     Parties = new List<PartyVM>();
-    //                     break;
-    //                 }
-
-    //                 Parties = data
-    //                     .Where(x =>
-    //                         !x.DcTally &&
-    //                         x.LabourGRNSubs != null &&
-    //                         x.LabourGRNSubs.Any(s => s.BalQty > 0) &&
-    //                         x.Customer != null)
-    //                     .Select(x => new PartyVM
-    //                     {
-    //                         Id = x.CustId,
-    //                         Name = x.Customer.CustName
-    //                     })
-    //                     .DistinctBy(x => x.Id)
-    //                     .OrderBy(x => x.Name)
-    //                     .ToList();
-
-    //                 break;
-    //             }
-
-    //         case "ProductionComponent":
-    //             {
-    //                 var data = await _unitOfWork.ProductionIssueComps.GetAllAsync();
-
-    //                 if (data == null)
-    //                 {
-    //                     Parties = new List<PartyVM>();
-    //                     return;
-    //                 }
-
-    //                 Parties = data
-    //                     .Where(x => x.ProductionIssueCompSubs.Any(s => s.BalQty > 0))
-    //                     .Select(x => new PartyVM
-    //                     {
-    //                         Id = x.IssueId,
-    //                         Name = x.IssueNo
-    //                     })
-    //                     .DistinctBy(x => x.Id)
-    //                     .OrderBy(x => x.Name)
-    //                     .ToList();
-    //                 break;
-    //             }
-
-    //         case "ProductionAssy":
-    //             {
-    //                 var data = await _unitOfWork.ProductionIssueAssys.GetAllAsync();
-
-    //                 if (data == null)
-    //                 {
-    //                     Parties = new List<PartyVM>();
-    //                     return;
-    //                 }
-
-    //                 Parties = data
-    //                     .Where(x => x.ProductionIssueAssySubs.Any(s => s.BalQty > 0))
-    //                     .Select(x => new PartyVM
-    //                     {
-    //                         Id = x.IssueId,
-    //                         Name = x.IssueNo
-    //                     })
-    //                     .DistinctBy(x => x.Id)
-    //                     .OrderBy(x => x.Name)
-    //                     .ToList();
-    //                 break;
-    //             }
-
-    //         case "ProductionLog":
-    //             {
-    //                 var data = await _unitOfWork.RouteCards.GetAllAsync();
-
-    //                 if (data == null)
-    //                 {
-    //                     Parties = new List<PartyVM>();
-    //                     return;
-    //                 }
-
-    //                 Parties = data
-    //                     .Where(x => x.RouteCardSubs.Any(s => s.BalQty > 0))
-    //                     .Select(x => new PartyVM
-    //                     {
-    //                         Id = x.CustId.Value,
-    //                         Name = x.Customer.CustName
-    //                     })
-    //                     .DistinctBy(x => x.Id)
-    //                     .OrderBy(x => x.Name)
-    //                     .ToList();
-    //                 break;
-    //             }
-    //     }
-    // }
 
     private async Task LoadParty()
     {
@@ -1006,7 +742,7 @@ else
 
        switch (SelectedType)
         {
-            case "Subcontract":
+            case "SubContract":
             case "Labour":
                 if (long.TryParse(SelectedParty, out long partyId))
                 {
@@ -1046,31 +782,7 @@ else
                 break;
         }
 
-       //  string? party = string.IsNullOrWhiteSpace(SelectedParty)
-       // ? null
-       // : SelectedParty;
-
-       //  FilteredList = await MaterialStockLeftService.GetPartyPendingAsync(
-       //      SelectedType,
-       //      party,
-       //      FromDate,
-       //      ToDate);
-
-
-       //  var productionLogs = await _unitOfWork.ProductionLogs.GetAllAsync();
-
-       //  foreach (var item in FilteredList)
-       //  {
-       //      var log = productionLogs
-       //          .FirstOrDefault(x => x.RCId == item.RCId);   // or use RCSubId if available
-
-       //      if (log != null)
-       //      {
-       //          item.LogNo = $"{log.LogNo}{log.Suffix}";
-       //          item.LogDate = log.LogDate.ToString("dd/MM/yyyy");
-
-       //      }
-       //  }
+    
 
 
          StateHasChanged();

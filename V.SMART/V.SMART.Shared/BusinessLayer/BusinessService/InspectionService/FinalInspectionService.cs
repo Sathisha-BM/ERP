@@ -25,6 +25,10 @@ using System.Drawing;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.QuotationVM;
+using V.SMART.Shared.Data.SalesAndLabour.LabourGRN;
+using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.LabourDc_VM;
+using V.SMART.Shared.Data.SalesAndLabour.LabourDC;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.InspectionService
 {
@@ -113,17 +117,17 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InspectionService
                     .Select(dc => new MfgDc
                     {
                         DcId = dc.DcId,
-                        DcNo = dc.DcNo,
+                        DcNo = dc.DcNo + dc.Suffix,
                         Customer = dc.Customer,
                         DcDate = dc.DcDate,
-                        CustId=dc.CustId,
+                        CustId = dc.CustId,
                         // 🔥 ONLY subs without inspection
                         MfgDcSubs = dc.MfgDcSubs
                             .Where(sub => sub.InspectId == null)
                             .Select(sub => new MfgDcSub
                             {
                                 DcSubId = sub.DcSubId,
-                                DcId=sub.DcId,
+                                DcId = sub.DcId,
                                 Item = sub.Item,
                                 ItemId = sub.ItemId,
                                 RefPoNo = sub.RefPoNo,
@@ -153,11 +157,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InspectionService
                 var latestInspection = "";
                 if (Screen == "Random")
                 {
-                     latestInspection = await _unitOfWork.FinalInspections.GetQueryable()
-                                                            .OrderByDescending(i => i.Id)
-                                                            .Where(i=>i.IsRandom==true)
-                                                            .Select(i => i.InspectNo)
-                                                            .FirstOrDefaultAsync();
+                    latestInspection = await _unitOfWork.FinalInspections.GetQueryable()
+                                                           .OrderByDescending(i => i.Id)
+                                                           .Where(i => i.IsRandom == true)
+                                                           .Select(i => i.InspectNo)
+                                                           .FirstOrDefaultAsync();
                 }
                 else
                 {
@@ -169,11 +173,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InspectionService
                 }
                 if (latestInspection != null)
                 {
-                    var serialNo = int.Parse(latestInspection);  
+                    var serialNo = int.Parse(latestInspection);
                     serialNo++;
                     return serialNo.ToString();
                 }
-                else 
+                else
                 {
                     return "1";
                 }
@@ -194,7 +198,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InspectionService
                 throw new ArgumentNullException(nameof(inspectVM));
 
             //It is Required When the same DcNo and same ItemId
-            var DcSubId= inspectVM.RefMfgDcSubID;
+            var DcSubId = inspectVM.RefMfgDcSubID;
             var now = DateTime.Now;
             var currentUser = await _currentUserService.GetUsernameAsync();
 
@@ -264,10 +268,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InspectionService
                         mfgdcSub.InspectId = savedEntity.Id;
                         await _unitOfWork.SaveAsync();
                     }
-                }
 
+                }
                 return _mapper.Map<FinalInspectionVM>(savedEntity);
             }
+
             catch (Exception ex)
             {
                 await _logs.LogDeveloperError(ex, "Failed to save inspection");
@@ -308,45 +313,52 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InspectionService
         {
             try
             {
+                // STEP 1: Get Inspection
                 var inspectionEntity = await _unitOfWork.FinalInspections
-                  .GetQueryable()
-                  .FirstOrDefaultAsync(x => x.Id == inspectionId);
+                    .GetQueryable()
+                    .FirstOrDefaultAsync(x => x.Id == inspectionId);
 
                 if (inspectionEntity == null)
                     return false;
 
-                // STEP 1: Find all child records referencing this inspection
-                var dcSubs = await _unitOfWork.MfgDcSubs
-                    .GetQueryable()
-                    .Where(p => p.InspectId == inspectionId)
-                    .ToListAsync();
-
-                // STEP 2: Remove the FK reference (unlink)
-                foreach (var sub in dcSubs)
+                // STEP 2: Remove FK reference from child records
+                if (inspectionEntity.DcType == "Manufacturing")
                 {
-                    sub.InspectId = null;
-                }
+                    var dcSubs = await _unitOfWork.MfgDcSubs
+                        .GetQueryable()
+                        .Where(x => x.InspectId == inspectionId)
+                        .ToListAsync();
 
-                // Save FK updates FIRST
+                    foreach (var sub in dcSubs)
+                    {
+                        sub.InspectId = null;
+                    }
+                }
+                // STEP 3: Save FK changes first
                 await _unitOfWork.SaveAsync();
 
-                // STEP 3: Now delete the inspection safely
-                await _unitOfWork.FinalInspections.DeleteAsync(inspectionEntity);
+                // STEP 4: Delete Inspection
+                await _unitOfWork.FinalInspections
+                    .DeleteAsync(inspectionEntity);
+
+                // STEP 5: Save deletion
                 await _unitOfWork.SaveAsync();
 
                 return true;
-
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex, $"Error in DeleteInspectionByIdAsync for ID : {inspectionId} in Final Inspection");
+                await _logs.LogDeveloperError(
+                    ex,
+                    $"Error in DeleteInspectionByIdAsync for ID: {inspectionId} in Final Inspection");
+
                 return false;
             }
         }
         #endregion
 
         #region To Check Duplicate Inspection
-        public async Task<bool> CheckDuplicateRandom(string inspNo,string screen,string suffix)
+        public async Task<bool> CheckDuplicateRandom(string inspNo, string screen, string suffix)
         {
             try
             {
@@ -362,7 +374,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InspectionService
                 if (screen.Equals("Individual", StringComparison.OrdinalIgnoreCase))
                 {
                     query = query.Where(i =>
-                        i.InspectNo.Trim() == inspNo && i.Suffix== suffix &&
+                        i.InspectNo.Trim() == inspNo && i.Suffix == suffix &&
                         i.IsRandom == false);
                 }
                 else
@@ -458,7 +470,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InspectionService
                             return query.Where(x => (string.IsNullOrEmpty(part1) || x.InspectNo.StartsWith(part1)) &&
                                 (string.IsNullOrEmpty(part2) || (x.Suffix != null && x.Suffix.Contains(part2)))
                             );
-                        
+
 
                         case "Customer":
                             return query.Where(x =>
@@ -558,6 +570,56 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InspectionService
             }
         }
         #endregion
+
+        // Sathish
+        public async Task<IEnumerable<LabourDcOutgoingVM>> GetAlLabDcDetailsAsync()
+        {
+            try
+            {
+                var entities = await _unitOfWork.LabourDcOutgoings
+                    .GetQueryable()
+
+                    // Get DCs having at least one sub which is NOT inspected
+                    .Where(dc => dc.LabourDcOutgoingSubs.Any(sub =>
+                        !_unitOfWork.FinalInspections
+                            .GetQueryable()
+                            .Any(ins => ins.RefLabDcSubID == sub.DcSubId)
+                    ))
+
+                    .Select(dc => new LabourDcOutgoing
+                    {
+                        DcId = dc.DcId,
+                        DcNo = dc.DcNo + dc.Suffix,
+                        Customer = dc.Customer,
+                        DcDate = dc.DcDate,
+                        CustId = dc.CustId,
+
+                        // ONLY subs which are NOT inspected
+                        LabourDcOutgoingSubs = dc.LabourDcOutgoingSubs
+                            .Where(sub =>
+                                !_unitOfWork.FinalInspections
+                                    .GetQueryable()
+                                    .Any(ins => ins.RefLabDcSubID == sub.DcSubId)
+                            )
+                            .Select(sub => new LabourDcOutgoingSub
+                            {
+                                DcSubId = sub.DcSubId,
+                                DcId = sub.DcId,
+                                Item = sub.Item,
+                                ItemId = sub.ItemId,
+                                Qty = sub.Qty
+                            }).ToList()
+                    })
+                    .ToListAsync();
+
+                return _mapper.Map<IEnumerable<LabourDcOutgoingVM>>(entities);
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "GetAllDcDetailsAsync");
+                return Enumerable.Empty<LabourDcOutgoingVM>();
+            }
+        }
 
     }
 }

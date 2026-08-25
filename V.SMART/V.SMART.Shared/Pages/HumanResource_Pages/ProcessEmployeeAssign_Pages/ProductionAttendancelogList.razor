@@ -278,8 +278,7 @@ else
 
     private List<PageHeader.BreadcrumbItem> ProcessBreadcrumbs = new()
     {
-       new() { Text = "Human-Resource" },
-
+       new() { Text = "Human-Resource", },
        new() { Text = "Production Attendance List" , IsLast = true},
     };
     #endregion
@@ -596,7 +595,10 @@ else
 
             isProcessing = true;
 
-            bool result = await AttendanceService.DeleteAsync(DeleteAttendanceId);
+            //Sathish
+            var weekno = AttendanceList.FirstOrDefault(a => a.Id == DeleteAttendanceId)?.WeekNo ?? 0;
+            var processid = AttendanceList.FirstOrDefault(a => a.Id == DeleteAttendanceId)?.ProcessId ?? 0;
+            bool result = await AttendanceService.DeleteAsync(weekno, processid);
 
             if (result)
             {

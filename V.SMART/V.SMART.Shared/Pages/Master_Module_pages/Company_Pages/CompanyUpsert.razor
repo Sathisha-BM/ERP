@@ -917,10 +917,11 @@ else
     private string btnColour = string.Empty;
 
     private List<PageHeader.BreadcrumbItem> companyBreadcrumbs = new()
-  {
-    new PageHeader.BreadcrumbItem { Text = "Master" },
-    new PageHeader.BreadcrumbItem { Text = "My Company Details", IsLast = true }
-  };
+    {
+        new PageHeader.BreadcrumbItem { Text = "Master",Url="master-home"},
+        new PageHeader.BreadcrumbItem { Text = "Settings",Url="settings-master" },
+        new PageHeader.BreadcrumbItem { Text = "My Company Details", IsLast = true }
+    };
 
     protected override async Task OnInitializedAsync()
     {

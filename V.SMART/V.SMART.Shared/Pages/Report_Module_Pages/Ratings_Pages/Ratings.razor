@@ -97,6 +97,13 @@ else
 
                             <div class="col-md-4 text-md-end mt-3 mt-md-0">
 
+                                <button type="button"
+                                        class="btn btn-light text-primary fw-semibold me-2 shadow-sm"
+                                        @onclick="OpenCalculationModal">
+                                    <i class="bi bi-calculator me-1"></i>
+                                    Calculation
+                                </button>
+
                                 <span class="badge bg-light text-primary fs-6 px-3 py-2 shadow-sm">
                                     <i class="bi bi-calendar-event me-1"></i>
                                     @DateTime.Today.ToString("dd MMM yyyy")
@@ -661,8 +668,607 @@ else
                             </table>
                         </div>
                     }
+                    @if (ShowCalculationModal)
+                    {
+                        <div class="modal fade show d-block"
+                             tabindex="-1"
+                             style="background-color: rgba(0,0,0,0.5);">
+
+                            <div class="modal-dialog modal-lg modal-dialog-centered">
+
+                                <div class="modal-content shadow-lg border-0">
+
+                                    <!-- Modal Header -->
+                                    <div class="modal-header bg-primary text-white">
+
+                                        <h5 class="modal-title fw-bold">
+                                            <i class="bi bi-speedometer2 me-2"></i>
+                                            Performance Rating Methodology
+                                        </h5>
+
+                                        <button type="button"
+                                                class="btn-close btn-close-white"
+                                                @onclick="CloseCalculationModal">
+                                        </button>
+
+                                    </div>
 
 
+                                    <!-- Modal Body -->
+                                    <div class="modal-body">
+
+                                        <!-- Information -->
+                                        <div class="alert alert-primary d-flex align-items-start">
+
+                                            <i class="bi bi-info-circle-fill me-2 mt-1"></i>
+
+                                            <div>
+                                                <strong>Performance Evaluation</strong>
+
+                                                <div class="small mt-1">
+                                                    Performance ratings are calculated based on
+                                                    the applicable delivery, quality, sales and
+                                                    transaction-related performance parameters.
+                                                </div>
+                                            </div>
+
+                                        </div>
+
+
+                                        <!-- Rating Methodology -->
+                                        <div class="table-responsive">
+
+                                            <table class="table table-bordered table-hover align-middle mb-0">
+
+                                                <thead class="table-light">
+
+                                                    <tr>
+
+                                                        <th style="width: 22%;">
+                                                            <i class="bi bi-list-check me-1"></i>
+                                                            Rating Criteria
+                                                        </th>
+
+                                                        <th style="width: 58%;">
+                                                            <i class="bi bi-calculator me-1"></i>
+                                                            Evaluation Method
+                                                        </th>
+
+                                                        <th class="text-center" style="width: 20%;">
+                                                            Maximum Score
+                                                        </th>
+
+                                                    </tr>
+
+                                                </thead>
+
+
+                                                <tbody>
+
+                                                    <!-- Due Date -->
+                                                    <tr>
+
+                                                        <td>
+                                                            <i class="bi bi-calendar-event me-2 text-primary"></i>
+                                                            <strong>Due Date Compliance</strong>
+                                                        </td>
+
+                                                        <td>
+
+                                                            <div>
+                                                                Evaluated based on the difference
+                                                                between the
+                                                                <strong>Due Date</strong> and
+                                                                <strong>Invoice Date</strong>.
+                                                            </div>
+
+                                                            <div class="small text-muted mt-2">
+
+                                                                <i class="bi bi-info-circle me-1"></i>
+
+                                                                If the Invoice Date is unavailable,
+                                                                the <strong>DC Date</strong> is
+                                                                considered for evaluation.
+
+                                                            </div>
+
+                                                        </td>
+
+                                                        <td class="text-center">
+
+                                                            <span class="badge bg-success fs-6 px-3 py-2">
+                                                                100
+                                                            </span>
+
+                                                        </td>
+
+                                                    </tr>
+
+
+                                                    <!-- Performance Rating -->
+                                                    <tr>
+
+                                                        <td>
+
+                                                            <i class="bi bi-speedometer2 me-2 text-primary"></i>
+                                                            <strong>Performance Rating</strong>
+
+                                                        </td>
+
+                                                        <td>
+
+                                                            <div class="mb-3">
+
+                                                                Based on the difference between
+                                                                <strong>Invoice Date</strong>
+                                                                and
+                                                                <strong>DC Date</strong>.
+
+                                                            </div>
+
+
+                                                            <div class="row g-2">
+
+                                                                <div class="col-md-6">
+
+                                                                    <span class="badge bg-success w-100 py-2">
+                                                                        0–2 Days : 100 Points
+                                                                    </span>
+
+                                                                </div>
+
+                                                                <div class="col-md-6">
+
+                                                                    <span class="badge bg-success w-100 py-2">
+                                                                        3–6 Days : 90 Points
+                                                                    </span>
+
+                                                                </div>
+
+                                                                <div class="col-md-6">
+
+                                                                    <span class="badge bg-warning text-dark w-100 py-2">
+                                                                        7–10 Days : 75 Points
+                                                                    </span>
+
+                                                                </div>
+
+                                                                <div class="col-md-6">
+
+                                                                    <span class="badge bg-warning text-dark w-100 py-2">
+                                                                        11–14 Days : 50 Points
+                                                                    </span>
+
+                                                                </div>
+
+                                                                <div class="col-md-6">
+
+                                                                    <span class="badge bg-danger w-100 py-2">
+                                                                        Above 14 Days : 0 Points
+                                                                    </span>
+
+                                                                </div>
+
+                                                            </div>
+
+                                                        </td>
+
+                                                        <td class="text-center">
+
+                                                            <span class="badge bg-success fs-6 px-3 py-2">
+                                                                100
+                                                            </span>
+
+                                                        </td>
+
+                                                    </tr>
+
+
+                                                    <!-- Delivery Rating -->
+                                                    <tr>
+
+                                                        <td>
+
+                                                            <i class="bi bi-truck me-2 text-primary"></i>
+                                                            <strong>Delivery Rating</strong>
+
+                                                        </td>
+
+                                                        <td>
+
+                                                            <div class="mb-3">
+
+                                                                Based on the difference between
+                                                                <strong>PO Due Date</strong>
+                                                                and
+                                                                <strong>DC Date</strong>.
+
+                                                            </div>
+
+
+                                                            <div class="row g-2">
+
+                                                                <div class="col-md-6">
+
+                                                                    <span class="badge bg-success w-100 py-2">
+                                                                        0–2 Days : 100 Points
+                                                                    </span>
+
+                                                                </div>
+
+                                                                <div class="col-md-6">
+
+                                                                    <span class="badge bg-success w-100 py-2">
+                                                                        3–6 Days : 90 Points
+                                                                    </span>
+
+                                                                </div>
+
+                                                                <div class="col-md-6">
+
+                                                                    <span class="badge bg-warning text-dark w-100 py-2">
+                                                                        7–10 Days : 75 Points
+                                                                    </span>
+
+                                                                </div>
+
+                                                                <div class="col-md-6">
+
+                                                                    <span class="badge bg-warning text-dark w-100 py-2">
+                                                                        11–14 Days : 50 Points
+                                                                    </span>
+
+                                                                </div>
+
+                                                                <div class="col-md-6">
+
+                                                                    <span class="badge bg-danger w-100 py-2">
+                                                                        Above 14 Days : 0 Points
+                                                                    </span>
+
+                                                                </div>
+
+                                                            </div>
+
+                                                        </td>
+
+                                                        <td class="text-center">
+
+                                                            <span class="badge bg-success fs-6 px-3 py-2">
+                                                                100
+                                                            </span>
+
+                                                        </td>
+
+                                                    </tr>
+
+
+                                                    <!-- Quality Rating -->
+                                                    <tr>
+
+                                                        <td>
+
+                                                            <i class="bi bi-box-seam me-2 text-primary"></i>
+                                                            <strong>Quality Rating</strong>
+
+                                                        </td>
+
+                                                        <td>
+
+                                                            <div>
+
+                                                                Quality performance is evaluated
+                                                                based on the
+                                                                <strong>Received Quantity</strong>,
+                                                                <strong>Rejected Quantity</strong>
+                                                                and
+                                                                <strong>Reworked Quantity</strong>.
+
+                                                            </div>
+
+
+                                                            <div class="alert alert-light border mt-3 mb-0">
+
+                                                                <div class="text-center">
+
+                                                                    <strong class="text-primary">
+                                                                        Quality Rating
+                                                                    </strong>
+
+                                                                    <div class="fs-6 mt-2">
+
+                                                                        (Received Qty − Reject Qty − Rework Qty)
+                                                                        ÷ Received Qty × 100
+
+                                                                    </div>
+
+                                                                </div>
+
+                                                            </div>
+
+                                                        </td>
+
+                                                        <td class="text-center">
+
+                                                            <span class="badge bg-success fs-6 px-3 py-2">
+                                                                100
+                                                            </span>
+
+                                                        </td>
+
+                                                    </tr>
+
+
+                                                    <!-- Sales Rating -->
+                                                    <tr>
+
+                                                        <td>
+
+                                                            <i class="bi bi-graph-up-arrow me-2 text-primary"></i>
+                                                            <strong>Sales Performance</strong>
+
+                                                        </td>
+
+                                                        <td>
+
+                                                            Based on the difference between
+                                                            <strong>PO Date</strong>
+                                                            and
+                                                            <strong>Invoice Date</strong>.
+
+                                                        </td>
+
+                                                        <td class="text-center">
+
+                                                            <span class="badge bg-success fs-6 px-3 py-2">
+                                                                100
+                                                            </span>
+
+                                                        </td>
+
+                                                    </tr>
+
+
+                                                    <!-- Vendor Rating -->
+                                                    <tr>
+
+                                                        <td>
+
+                                                            <i class="bi bi-award-fill me-2 text-primary"></i>
+                                                            <strong>Vendor Rating</strong>
+
+                                                        </td>
+
+                                                        <td>
+
+                                                            <div>
+
+                                                                Vendor Rating is calculated as the
+                                                                average of
+                                                                <strong>Delivery Rating</strong>
+                                                                and
+                                                                <strong>Quality Rating</strong>.
+
+                                                            </div>
+
+
+                                                            <div class="alert alert-light border mt-3 mb-0">
+
+                                                                <div class="text-center">
+
+                                                                    <strong class="text-primary">
+                                                                        Vendor Rating
+                                                                    </strong>
+
+                                                                    <div class="fs-6 mt-2">
+
+                                                                        (Delivery Rating +
+                                                                        Quality Rating) ÷ 2
+
+                                                                    </div>
+
+                                                                </div>
+
+                                                            </div>
+
+                                                        </td>
+
+                                                        <td class="text-center">
+
+                                                            <span class="badge bg-success fs-6 px-3 py-2">
+                                                                100
+                                                            </span>
+
+                                                        </td>
+
+                                                    </tr>
+
+
+                                                    <!-- Overall Rating -->
+                                                    <tr>
+
+                                                        <td>
+
+                                                            <i class="bi bi-star-fill me-2 text-warning"></i>
+                                                            <strong>Overall Performance Rating</strong>
+
+                                                        </td>
+
+                                                        <td>
+
+                                                            The overall rating represents the
+                                                            average of all applicable performance
+                                                            ratings for the selected evaluation
+                                                            period.
+
+                                                        </td>
+
+                                                        <td class="text-center">
+
+                                                            <span class="badge bg-primary fs-6 px-3 py-2">
+                                                                Average
+                                                            </span>
+
+                                                        </td>
+
+                                                    </tr>
+
+                                                </tbody>
+
+                                            </table>
+
+                                        </div>
+
+
+                                        <!-- Performance Rating Scale -->
+                                        <div class="card border-0 bg-light mt-4">
+
+                                            <div class="card-body">
+
+                                                <h6 class="fw-bold mb-3">
+
+                                                    <i class="bi bi-bar-chart-fill me-2 text-primary"></i>
+                                                    Performance Rating Scale
+
+                                                </h6>
+
+
+                                                <div class="row g-2">
+
+                                                    <!-- 100 -->
+                                                    <div class="col-md">
+
+                                                        <div class="border rounded p-3 text-center bg-white">
+
+                                                            <div class="fs-4 fw-bold text-success">
+                                                                100
+                                                            </div>
+
+                                                            <small class="text-muted">
+                                                                Excellent
+                                                            </small>
+
+                                                        </div>
+
+                                                    </div>
+
+
+                                                    <!-- 90 -->
+                                                    <div class="col-md">
+
+                                                        <div class="border rounded p-3 text-center bg-white">
+
+                                                            <div class="fs-4 fw-bold text-success">
+                                                                90
+                                                            </div>
+
+                                                            <small class="text-muted">
+                                                                Very Good
+                                                            </small>
+
+                                                        </div>
+
+                                                    </div>
+
+
+                                                    <!-- 75 -->
+                                                    <div class="col-md">
+
+                                                        <div class="border rounded p-3 text-center bg-white">
+
+                                                            <div class="fs-4 fw-bold text-warning">
+                                                                75
+                                                            </div>
+
+                                                            <small class="text-muted">
+                                                                Good
+                                                            </small>
+
+                                                        </div>
+
+                                                    </div>
+
+
+                                                    <!-- 50 -->
+                                                    <div class="col-md">
+
+                                                        <div class="border rounded p-3 text-center bg-white">
+
+                                                            <div class="fs-4 fw-bold text-warning">
+                                                                50
+                                                            </div>
+
+                                                            <small class="text-muted">
+                                                                Average
+                                                            </small>
+
+                                                        </div>
+
+                                                    </div>
+
+
+                                                    <!-- 0 -->
+                                                    <div class="col-md">
+
+                                                        <div class="border rounded p-3 text-center bg-white">
+
+                                                            <div class="fs-4 fw-bold text-danger">
+                                                                0
+                                                            </div>
+
+                                                            <small class="text-muted">
+                                                                Poor
+                                                            </small>
+
+                                                        </div>
+
+                                                    </div>
+
+                                                </div>
+
+                                            </div>
+
+                                        </div>
+
+
+                                        <!-- Methodology Note -->
+                                        <div class="alert alert-secondary mt-3 mb-0">
+
+                                            <i class="bi bi-shield-check me-2"></i>
+
+                                            <strong>Evaluation Note:</strong>
+
+                                            Performance is evaluated using the defined business
+                                            rules and applicable transaction dates for the
+                                            selected evaluation period. The maximum rating
+                                            achievable for an individual criterion is
+                                            <strong>100 points</strong>.
+
+                                        </div>
+
+                                    </div>
+
+
+                                    <!-- Modal Footer -->
+                                    <div class="modal-footer">
+
+                                        <button type="button"
+                                                class="btn btn-danger px-4"
+                                                @onclick="CloseCalculationModal">
+
+                                            <i class="bi bi-x-circle me-1"></i>
+                                            Close
+
+                                        </button>
+
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+                    }
 
                     @* Sathish *@
                     @if (ShowDelayGraph)
@@ -880,6 +1486,8 @@ else
     private bool isProcessing = false;
 
 
+    private bool ShowCalculationModal = false;
+
     private decimal OverallFPYPercentage;
 
     private bool ShowRatings = false;
@@ -951,8 +1559,8 @@ else
 
     private List<PageHeader.BreadcrumbItem> RatingBreadcrumbs = new()
     {
-        new() { Text = "Reports" },
-        new() { Text = "Ratings" },
+        new() { Text = "Reports",Url="reports-home" },
+        new() { Text = "Ratings",Url="reports-home" },
         new() { Text = "Rating", IsLast = true }
     };
 
@@ -1040,31 +1648,6 @@ else
         }
     }
 
-    // private async Task OnDetailViewChanged(ChangedEventArgs e)
-    // {
-    //     try
-    //     {
-    //         DetailsView = (bool)e.NewValue;
-    //         IsLoading = true;
-
-    //         string partyType = SelectedType;
-
-
-
-    //     RatingVMs = await ratingService.GetRatings(
-    //       DetailsView,
-    //       SelectedType,
-    //       SelectedParty,
-    //       FromDate,
-    //       ToDate);
-
-    //         StateHasChanged();
-    //     }
-    //     finally
-    //     {
-    //         IsLoading = false;
-    //     }
-    // }
 
 
     private ItemVM? SelectedItemVM;
@@ -1737,308 +2320,7 @@ else
             : 0;
     }
 
-    // private async Task OnPrintPendingTrack()
-    // {
-    //     try
-    //     {
-    //         if (FilteredRatings == null || !FilteredRatings.Any())
-    //         {
-    //             await _JS.InvokeVoidAsync(
-    //                 "alert",
-    //                 "No data found to export.");
-    //             return;
-    //         }
-
-    //         string[] headers;
-    //         IEnumerable<object> exportData;
-
-    //         #region Sales
-
-    //         if (SelectedType == "Sales")
-    //         {
-    //             headers = new[]
-    //             {
-    //             "Sl No",
-    //             "Customer Name",
-    //             "Pono",
-    //             "Podate",
-    //             "itemcode",
-    //             "itemname",
-    //             "Qty",
-    //             "wono",
-    //             "Duedate",
-    //             "dcno",
-    //             "dcdate",
-    //             "dcqty",
-    //             "rej Qty",
-    //             "R/W Qty",
-    //             "Invno",
-    //             "InvDate",
-    //             "InvQty",
-    //             "Delaydays",
-    //             "Perfarmence Rating",
-    //             "Delivery Rating",
-    //             "Quality Rating",
-    //             "sales Rating",
-    //             "Vendor Rating"
-
-    //         };
-
-
-    //             exportData = FilteredRatings
-    //                        .Select((x, i) => new
-    //             {
-
-    //                 SlNo = i + 1,
-    //                 x.CustName,
-    //                 x.PONo,
-    //                 x.PODate,
-    //                 x.ItemCode,
-    //                 x.ItemName,
-    //                 x.Qty,
-    //                 x.WoNo,
-    //                 x.PoDueDate,
-    //                 x.DCDate,
-    //                 x.DcQty,
-    //                 x.RejectQty,
-    //                 x.ReworkQty,
-    //                 x.InvNo,
-    //                 x.InvDate,
-    //                 x.INVQty,
-    //                 x.TotalDays,
-    //                 x.Rating,
-    //                 x.DeliveryRating,
-    //                 x.QualityRating,
-    //                 x.SalesRating,
-    //                 x.VendorRating
-    //             }).Cast<object>().ToList();
-    //         }
-
-
-    //         else if (SelectedType == "Labour")
-    //         {
-    //             headers = new[]
-    //             {
-    //             "Sl No",
-    //             "Customer Name",
-    //             "Pono",
-    //             "Podate",
-    //             "itemcode",
-    //             "itemname",
-    //             "Qty",
-    //             "wono",
-    //             "Duedate",
-    //             "dcno",
-    //             "dcdate",
-    //             "dcqty",
-    //             "rej Qty",
-    //             "R/W Qty",
-    //             "Invno",
-    //             "InvDate",
-    //             "InvQty",
-    //             "Delaydays",
-    //             "Perfarmence Rating",
-    //             "Delivery Rating",
-    //             "Quality Rating",
-    //             "sales Rating",
-    //             "Vendor Rating"
-
-    //         };
-
-
-    //             exportData = FilteredRatings
-    //                        .Select((x, i) => new
-    //                        {
-
-    //                            SlNo = i + 1,
-    //                            x.CustName,
-    //                            x.PONo,
-    //                            x.PODate,
-    //                            x.ItemCode,
-    //                            x.ItemName,
-    //                            x.Qty,
-    //                            x.WoNo,
-    //                            x.PoDueDate,
-    //                            x.DcNo,
-    //                            x.DCDate,
-    //                            x.DcQty,
-    //                            x.RejectQty,
-    //                            x.ReworkQty,
-    //                            x.InvNo,
-    //                            x.InvDate,
-    //                            x.INVQty,
-    //                            x.TotalDays,
-    //                            x.Rating,
-    //                            x.DeliveryRating,
-    //                            x.QualityRating,
-    //                            x.SalesRating,
-    //                            x.VendorRating
-    //                        }).Cast<object>().ToList();
-    //         }
-
-
-    //         else if (SelectedType == "Purchase")
-    //         {
-    //             headers = new[]
-    //             {
-    //             "Sl No",
-    //             "Customer Name",
-    //             "Pono",
-    //             "Podate",
-    //             "itemcode",
-    //             "itemname",
-    //             "Qty",
-    //             "wono",
-    //             "Duedate",
-    //             "dcno",
-    //             "dcdate",
-    //             "dcqty",
-    //             "rej Qty",
-    //             "R/W Qty",
-    //             "Invno",
-    //             "InvDate",
-    //             "InvQty",
-    //             "Delaydays",
-    //             "Perfarmence Rating",
-    //             "Delivery Rating",
-    //             "Quality Rating",
-    //             "sales Rating",
-    //             "Vendor Rating"
-
-    //         };
-
-
-    //             exportData = FilteredRatings
-    //                        .Select((x, i) => new
-    //                        {
-
-    //                            SlNo = i + 1,
-    //                            x.CustName,
-    //                            x.PONo,
-    //                            x.PODate,
-    //                            x.ItemCode,
-    //                            x.ItemName,
-    //                            x.Qty,
-    //                            x.WoNo,
-    //                            x.PoDueDate,
-    //                            x.DcNo,
-    //                            x.DCDate,
-    //                            x.DcQty,
-    //                            x.RejectQty,
-    //                            x.ReworkQty,
-    //                            x.InvNo,
-    //                            x.InvDate,
-    //                            x.INVQty,
-    //                            x.TotalDays,
-    //                            x.Rating,
-    //                            x.DeliveryRating,
-    //                            x.QualityRating,
-    //                            x.SalesRating,
-    //                            x.VendorRating
-    //                        }).Cast<object>().ToList();
-    //         }
-    //         else if (SelectedType == "Subcontract")
-    //         {
-    //             headers = new[]
-    //             {
-    //             "Sl No",
-    //             "Customer Name",
-    //             "Pono",
-    //             "Podate",
-    //             "itemcode",
-    //             "itemname",
-    //             "Qty",
-    //             "wono",
-    //             "Duedate",
-    //             "dcno",
-    //             "dcdate",
-    //             "dcqty",
-    //             "rej Qty",
-    //             "R/W Qty",
-    //             "Invno",
-    //             "InvDate",
-    //             "InvQty",
-    //             "Delaydays",
-    //             "Perfarmence Rating",
-    //             "Delivery Rating",
-    //             "Quality Rating",
-    //             "sales Rating",
-    //             "Vendor Rating"
-
-    //         };
-
-
-    //             exportData = FilteredRatings
-    //                        .Select((x, i) => new
-    //                        {
-
-    //                            SlNo = i + 1,
-    //                            x.CustName,
-    //                            x.PONo,
-    //                            x.PODate,
-    //                            x.ItemCode,
-    //                            x.ItemName,
-    //                            x.Qty,
-    //                            x.WoNo,
-    //                            x.PoDueDate,
-    //                            x.DcNo,
-    //                            x.DCDate,
-    //                            x.DcQty,
-    //                            x.RejectQty,
-    //                            x.ReworkQty,
-    //                            x.InvNo,
-    //                            x.InvDate,
-    //                            x.INVQty,
-    //                            x.TotalDays,
-    //                            x.Rating,
-    //                            x.DeliveryRating,
-    //                            x.QualityRating,
-    //                            x.SalesRating,
-    //                            x.VendorRating
-    //                        }).Cast<object>().ToList();
-    //         }
-
-    //         #endregion
-
-    //         #region Production Component Issue
-
-
-
-    //         #endregion
-
-    //         else
-    //         {
-    //             return;
-    //         }
-
-    //         var fileBytes =
-    //             await excelTemplateService.CreateTemplateAsync(
-    //                 sheetName: "Rating Report",
-    //                 headers: headers,
-    //                 sampleData: exportData);
-
-    //         var base64 = Convert.ToBase64String(fileBytes);
-
-    //         string fileName = SelectedType;
-
-    //         fileName = fileName.Replace(" ", "_");
-
-    //         await _JS.InvokeVoidAsync(
-    //             "downloadExcelFile",
-    //             base64,
-    //             $"Rating_{fileName}.xlsx");
-
-
-    //         // await _JS.InvokeVoidAsync(
-    //         //     "downloadExcelFile",
-    //         //     base64,
-    //         //     $"ProductionPending_{SelectedType}.xlsx");
-    //     }
-    //     catch (Exception ex)
-    //     {
-    //         Console.WriteLine(ex.Message);
-    //     }
-    // }
+   
 
 
 
@@ -2350,5 +2632,15 @@ else
                 .OrderBy(x => int.Parse(x.Label.Split('-')[0]))
                 .ToList();
         }
+    }
+
+    private void OpenCalculationModal()
+    {
+        ShowCalculationModal = true;
+    }
+
+    private void CloseCalculationModal()
+    {
+        ShowCalculationModal = false;
     }
 }

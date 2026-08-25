@@ -820,7 +820,7 @@ else
     private string? pdfBase64 { get; set; } = string.Empty;
     private List<PageHeader.BreadcrumbItem> EnquirySalesBreadcrumbs = new()
     {
-        new PageHeader.BreadcrumbItem { Text = "Sales" },
+        new PageHeader.BreadcrumbItem { Text = "Sales",Url="sales-home" },
         new PageHeader.BreadcrumbItem { Text = "Enquiry-Inward", IsLast = true }
     };
 

@@ -939,8 +939,8 @@ else
 
     private List<PageHeader.BreadcrumbItem> RCAnalysisBreadcrumbs { get; set; } = new()
         {
-        new PageHeader.BreadcrumbItem { Text = "Reports" },
-        new PageHeader.BreadcrumbItem { Text = "Analysis Reports" },
+        new PageHeader.BreadcrumbItem { Text = "Reports",Url="reports-home" },
+        new PageHeader.BreadcrumbItem { Text = "Analysis Reports",Url="reports-home" },
         new PageHeader.BreadcrumbItem { Text = "Route Card Analysis", IsLast = true }
         };
     #endregion

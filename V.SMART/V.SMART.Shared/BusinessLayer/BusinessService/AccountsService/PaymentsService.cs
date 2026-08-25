@@ -712,7 +712,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.AccountsService
                     case "PURCHASE":
                         query = _unitOfWork.PurchaseInvoices.GetQueryable()
                             .Include(e => e.Vendor)
-                            .Where(e => e.Balance > 0 && e.VendorCode == vendorCode)
+                            .Where(e => e.Balance > 0 && e.VendorCode == vendorCode && e.InvCancel == false && e.ShortClose == false)
                             .OrderByDescending(e => e.InvId)
                             .Select(e => new BillsVM
                             {
@@ -756,7 +756,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.AccountsService
 
                     case "SERVICE BILL(IN)":
                         query = _unitOfWork.ServiceBills.GetQueryable()
-                            .Where(e => e.Balance > 0 && e.CustVendorId == vendorCode && e.IncomingServics == true)
+                            .Where(e => e.Balance > 0 && e.CustVendorId == vendorCode && e.IncomingServics == true && e.IncomingServics == true && e.IsCancel == false && e.ShortClose == false)
                             .OrderByDescending(e => e.ServiceId) // Replace with your PK
                             .Select(e => new BillsVM
                             {

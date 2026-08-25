@@ -155,48 +155,64 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.HumanResourceService.Proc
 
         public async Task<(List<ProcessEmployeeAssignVM> processes, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters)
         {
-            var query = _unitOfWork.ProcessEmployeeAssigns.GetQueryable().Include(x => x.Process).Include(x => x.Staff).AsQueryable();
-
-            var result = await query
-                        .GroupBy(x => new
-                        {
-                            x.WeekNo,
-                            x.fromDate,
-                            x.toDate,
-                            x.ProcessId,
-                            x.Process.ProcessName
-                        })
-                        .Select(g => new ProcessEmployeeAssignVM
-                        {
-                            AssignmentId = g.Min(x => x.AssignmentId), // or First()
-                            WeekNo = g.Key.WeekNo,
-                            fromDate = g.Key.fromDate,
-                            toDate = g.Key.toDate,
-                            ProcessId = g.Key.ProcessId,
-                            ProcessName = g.Key.ProcessName
-                        })
-                        .ToListAsync();
-
-            if (filters != null)
+            try
             {
-                foreach (var f in filters)
+                // Base query
+                var query = _unitOfWork.ProcessEmployeeAssigns
+                    .GetQueryable()
+                    .Include(x => x.Process)
+                    .Include(x => x.Staff)
+                    .AsQueryable();
+
+                // Apply filters BEFORE GroupBy
+                if (filters != null)
                 {
-                    query = DynamicWhereBuilder.ApplyFilter(query, f.Key, f.Value);
+                    foreach (var f in filters)
+                    {
+                        query = DynamicWhereBuilder.ApplyFilter(
+                            query,
+                            f.Key,
+                            f.Value);
+                    }
                 }
+
+                // Group the records
+                var groupedQuery = query
+                    .GroupBy(x => new
+                    {
+                        x.WeekNo,
+                        x.fromDate,
+                        x.toDate,
+                        x.ProcessId,
+                        x.Process.ProcessName
+                    })
+                    .Select(g => new ProcessEmployeeAssignVM
+                    {
+                        AssignmentId = g.Min(x => x.AssignmentId),
+                        WeekNo = g.Key.WeekNo,
+                        fromDate = g.Key.fromDate,
+                        toDate = g.Key.toDate,
+                        ProcessId = g.Key.ProcessId,
+                        ProcessName = g.Key.ProcessName
+                    });
+
+                // Count AFTER grouping
+                var total = await groupedQuery.CountAsync();
+
+                // Apply ordering + pagination BEFORE ToListAsync
+                var list = await groupedQuery
+                    .OrderByDescending(x => x.AssignmentId)
+                    .Skip((pageNumber - 1) * pageSize)
+                    .Take(pageSize)
+                    .ToListAsync();
+
+                return (list, total);
             }
-
-            var total = await query.CountAsync();
-
-            var entities = await query
-                .OrderByDescending(x => x.AssignmentId)
-                .Skip((pageNumber - 1) * pageSize)
-                .Take(pageSize)
-                .ToListAsync();
-
-
-
-            return (result, total);
-
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Error occurred while searching process employee assignments with dynamic filters");
+                return (new List<ProcessEmployeeAssignVM>(), 0);
+            }
         }
 
 

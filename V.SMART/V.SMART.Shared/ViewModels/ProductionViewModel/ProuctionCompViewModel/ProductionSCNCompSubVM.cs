@@ -92,6 +92,10 @@ namespace V.SMART.Shared.ViewModels.ProductionViewModel.ProuctionCompViewModel
 
         public decimal? SCNBalQty { get; set; }
 
+        public bool IsQcRequired { get; set; } = false;
+
+        public int? Inspectid { get; set; }
+
         // ---------------------------------------------------------
         // 📌 CONDITIONAL OBJECT-LEVEL VALIDATION
         // ---------------------------------------------------------

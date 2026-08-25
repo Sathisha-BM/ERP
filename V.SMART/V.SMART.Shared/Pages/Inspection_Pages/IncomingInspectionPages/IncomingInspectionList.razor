@@ -85,8 +85,8 @@ else
                     <div class="col-12 col-lg-2">
                         <select class="form-select form-select-sm shadow-sm" @onchange="FilterRows">
                             <option value="">-- SCN Status --</option>
-                                <option value="Completed">SCN Completed</option>
-                                <option value="Pending">SCN Pending</option>
+                            <option value="Completed">SCN Completed</option>
+                            <option value="Pending">SCN Pending</option>
                         </select>
                     </div>
 
@@ -168,9 +168,11 @@ else
 
                                             // Inspection Date
                                             case "Date":
-                                                <PropertyColumn Title="Date"
-                                                                Property="@(c => c.InspectDate.Value.ToString("dd/MM/yyyy"))"
-                                                                Sortable="true" />
+                                                <TemplateColumn Title="Date">
+                                                    <ChildContent Context="c">
+                                                        @(c.InspectDate?.ToString("dd/MM/yyyy") ?? "")
+                                                    </ChildContent>
+                                                </TemplateColumn>
                                                 break;
 
                                             //DcNo
@@ -182,9 +184,11 @@ else
 
                                             //DcDate
                                             case "DcDate":
-                                                <PropertyColumn Title="Dc Date"
-                                                                Property="@(c => c.DcDate.Value.ToString("dd/MM/yyyy"))"
-                                                                Sortable="true" />
+                                                <TemplateColumn Title="Dc Date">
+                                                    <ChildContent Context="c">
+                                                        @(c.DcDate?.ToString("dd/MM/yyyy") ?? "")
+                                                    </ChildContent>
+                                                </TemplateColumn>
                                                 break;
 
                                             //Customer
@@ -334,7 +338,8 @@ else
 
     private List<PageHeader.BreadcrumbItem> ScreenBreadcrumbs = new()
     {
-        new PageHeader.BreadcrumbItem { Text = "Inspection" },
+       
+        new PageHeader.BreadcrumbItem { Text = "Inspection",Url="qc-home" },
         new PageHeader.BreadcrumbItem { Text = "Incoming Inspection", IsLast = true }
     };
 
@@ -354,7 +359,7 @@ else
         try
         {
             Columns = new List<GridColumn>
-            { 
+            {
                 new() { Title = "Screen", Field="Screen", IsVisible= false },
                 new() { Title = "Inspection Type", Field="InspectionType", IsVisible= false },
                 new() { Title = "Inspection Number", Field = "Inspection", IsVisible = true },

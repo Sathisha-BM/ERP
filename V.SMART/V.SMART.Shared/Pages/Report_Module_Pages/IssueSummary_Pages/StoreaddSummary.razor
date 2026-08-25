@@ -35,7 +35,7 @@ else
 {
     <div class="container-fluid px-2 px-md-5 mt-4">
         <div class="card shadow-sm border-1" style="z-index:3;">
-            <PageHeader TitleText="Purchase Sales Track Report "
+            <PageHeader TitleText="Store Add Report "
                         TitleIcon="bi bi-receipt-cutoff"
                         Breadcrumbs="@PurchaseSalesTrackReport" />
             <div class="card-body  bg-light">
@@ -281,11 +281,11 @@ else
     private string SelectedItemCode = string.Empty;
 
     private List<PageHeader.BreadcrumbItem> PurchaseSalesTrackReport = new()
-        {
-            new PageHeader.BreadcrumbItem { Text = "Reports" },
-            new PageHeader.BreadcrumbItem { Text = "Summary Reports" },
-            new PageHeader.BreadcrumbItem { Text = "Store Add Summary Report", IsLast = true }
-        };
+    {
+        new PageHeader.BreadcrumbItem { Text = "Reports",Url="reports-home" },
+        new PageHeader.BreadcrumbItem { Text = "Summary Reports",Url="reports-home" },
+        new PageHeader.BreadcrumbItem { Text = "Store Add Summary Report", IsLast = true }
+    };
 
 
 

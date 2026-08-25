@@ -414,9 +414,19 @@ else
                                             <small>Issued To Whom </small>
                                         </label>
                                         <div class="col-12 col-sm-9">
-                                            <input type="text" class="form-control form-control-sm rounded-3 w-100"
+                                            @* <input type="text" class="form-control form-control-sm rounded-3 w-100"
                                                    placeholder="Issue to whom."
-                                                   @bind="ProductionIssueCompVMs.IssueToWhom" />
+                                                   @bind="ProductionIssueCompVMs.IssueToWhom" /> *@
+                                            <MudAutocomplete T="Staff"
+                                                             Label="Issued To Whom"
+                                                             Variant="Variant.Outlined"
+                                                             Dense="true"
+                                                             Clearable="true"
+                                                             ResetValueOnEmptyText="true"
+                                                             SearchFunc="SearchStaff"
+                                                             ToStringFunc="@(x => x?.StaffName ?? string.Empty)"
+                                                             @bind-Value="SelectedStaff"
+                                                             MaxItems="50" />
                                             <ValidationMessage For="@(() => ProductionIssueCompVMs.IssueToWhom)" />
                                         </div>
                                     </div>
@@ -1002,6 +1012,28 @@ else
 
     private string QrLoginText { get; set; } = "";
 
+    private List<Staff> StaffList = new();
+    private Staff? _selectedStaff;
+    public Staff? SelectedStaff
+    {
+        get => _selectedStaff;
+        set
+        {
+            _selectedStaff = value;
+
+            if (value != null)
+            {
+                ProductionIssueCompVMs.IssueToWhom = value.StaffName;
+                // TCIVMs.IssuedToStaffId = value.StaffId; // Recommended
+            }
+            else
+            {
+                ProductionIssueCompVMs.IssueToWhom = string.Empty;
+                // TCIVMs.IssuedToStaffId = 0;
+            }
+        }
+    }
+
     #region PO-Model
 
     private List<string> PoColumns = new()
@@ -1078,8 +1110,8 @@ else
 
     private List<PageHeader.BreadcrumbItem> MaterialBreadcrumbs = new()
     {
-        new PageHeader.BreadcrumbItem { Text = "Production" },
-        new PageHeader.BreadcrumbItem { Text = "Component" },
+        new PageHeader.BreadcrumbItem { Text = "Production",Url="production-home" },
+        new PageHeader.BreadcrumbItem { Text = "Component",Url="production-home" },
         new PageHeader.BreadcrumbItem { Text = "Material Issue", IsLast = true }
     };
 
@@ -1120,6 +1152,8 @@ else
             stores = await productionIssueCompService.GetAllActiveStoresAsync();
             IsLabourGRNLink=await productionIssueCompService.GetIsLabourGrnLinkAsync();
 
+            StaffList = await productionIssueCompService.GetAllStaffAsync();
+
             if (IssueId.HasValue)
             {
                 await LoadExistingProductionIssue(IssueId.Value);
@@ -1154,6 +1188,8 @@ else
                 await _JS.ToastrWarning("Production Issue Component not found.");
                 return;
             }
+
+            SelectedStaff = StaffList.FirstOrDefault(x => x.StaffName == ProductionIssueCompVMs.IssueToWhom);
 
             foreach (var prodSub in ProductionIssueCompVMs.ProductionIssueCompSubVMs.Where(q => q.ItemId > 0))
             {
@@ -2731,7 +2767,7 @@ else
                             x.TransType == "Out" &&
                             x.SlNo == inRow.SlNo + 1);
 
-                    if (outRow != null)
+                    if (outRow != null && (inRow.RefGRNSubId == null && inRow.RefGRNSubId<=0))
                     {
                         // Keep Out row synchronized with In row
                         outRow.ItemId = inRow.ItemId;
@@ -3962,6 +3998,18 @@ else
             await _JS.ToastrError("Error processing QR code.");
         }
 
+    }
+
+    private Task<IEnumerable<Staff>> SearchStaff(string value, CancellationToken token)
+    {
+        IEnumerable<Staff> result = StaffList;
+
+        if (!string.IsNullOrWhiteSpace(value))
+        {
+            result = StaffList.Where(x => x.StaffName.Contains(value, StringComparison.OrdinalIgnoreCase));
+        }
+
+        return Task.FromResult(result);
     }
 
 }

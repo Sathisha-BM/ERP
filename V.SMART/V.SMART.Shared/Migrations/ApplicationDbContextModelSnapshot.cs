@@ -2387,6 +2387,9 @@ namespace V.SMART.Shared.Migrations
                     b.Property<string>("RefLabDcID")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<int?>("RefLabDcSubID")
+                        .HasColumnType("int");
+
                     b.Property<int?>("RefMfgDcSubID")
                         .HasColumnType("int");
 
@@ -2412,6 +2415,8 @@ namespace V.SMART.Shared.Migrations
                     b.HasIndex("CustId");
 
                     b.HasIndex("ItemId");
+
+                    b.HasIndex("RefLabDcSubID");
 
                     b.HasIndex("RefMfgDcSubID");
 
@@ -2540,6 +2545,9 @@ namespace V.SMART.Shared.Migrations
                     b.Property<decimal?>("ReWorkQty")
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<int?>("RefLabGRNSubId")
+                        .HasColumnType("int");
+
                     b.Property<int?>("RefProductionAssyGRNSubId")
                         .HasColumnType("int");
 
@@ -2547,6 +2555,9 @@ namespace V.SMART.Shared.Migrations
                         .HasColumnType("int");
 
                     b.Property<int?>("RefPurchaseGRNSubId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("RefSubconGRNSubId")
                         .HasColumnType("int");
 
                     b.Property<decimal?>("RejQty")
@@ -2578,11 +2589,15 @@ namespace V.SMART.Shared.Migrations
 
                     b.HasIndex("ProductionLogId");
 
+                    b.HasIndex("RefLabGRNSubId");
+
                     b.HasIndex("RefProductionAssyGRNSubId");
 
                     b.HasIndex("RefProductionCompGRNSubId");
 
                     b.HasIndex("RefPurchaseGRNSubId");
+
+                    b.HasIndex("RefSubconGRNSubId");
 
                     b.ToTable("IncomingInspections");
                 });
@@ -10588,6 +10603,38 @@ namespace V.SMART.Shared.Migrations
                             Navigation = "productionattendanceloglist",
                             ScreenCode = 161,
                             ScreenName = "ProductionAttendancelog"
+                        },
+                        new
+                        {
+                            Id = 162,
+                            IsPrintRequired = false,
+                            Navigation = "StoreAddReport",
+                            ScreenCode = 162,
+                            ScreenName = "Store Add Summary"
+                        },
+                        new
+                        {
+                            Id = 163,
+                            IsPrintRequired = false,
+                            Navigation = "ProductionWorkOrderIssueAssemblyComponent",
+                            ScreenCode = 163,
+                            ScreenName = "Production WorkOrder Issue"
+                        },
+                        new
+                        {
+                            Id = 164,
+                            IsPrintRequired = false,
+                            Navigation = "matIssueNoteSummaryReport",
+                            ScreenCode = 164,
+                            ScreenName = "MaterialIssueNote Report"
+                        },
+                        new
+                        {
+                            Id = 165,
+                            IsPrintRequired = false,
+                            Navigation = "incomingInspectionReport",
+                            ScreenCode = 165,
+                            ScreenName = "Inspection Report"
                         });
                 });
 
@@ -21829,6 +21876,119 @@ namespace V.SMART.Shared.Migrations
                     b.ToView(null, (string)null);
                 });
 
+            modelBuilder.Entity("V.SMART.Shared.ViewModels.ReportViewModel.InspectionViewModel.InspectionVM", b =>
+                {
+                    b.Property<decimal?>("AcceptQty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("CreatedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CustName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DCDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DCNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("GRNNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("InspectId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("InspectionDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("InspectionNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ItemCode")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ItemName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal?>("Qty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("ReWorkQty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("RejectQty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int?>("SlNo")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Suffix")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.ToTable((string)null);
+
+                    b.ToView(null, (string)null);
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.ViewModels.ReportViewModel.IssueSummaryVM.StoreAddVM", b =>
+                {
+                    b.Property<string>("AssemblyName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ItemCode")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ItemName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ItemWiseRemark")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal?>("Qty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("ReqQty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int?>("SlNo")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("StoreAddDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("StoreAddNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("StoreName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("SubAssemblyName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("SubAssemblyName2")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("SubAssemblyName3")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Type")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal?>("UnitPrice")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("UtlQty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.ToTable((string)null);
+
+                    b.ToView(null, (string)null);
+                });
+
             modelBuilder.Entity("V.SMART.Shared.ViewModels.ReportViewModel.JobOrderStatusVM.JobOrderStatusListVM", b =>
                 {
                     b.Property<string>("Assembly")
@@ -23898,6 +24058,151 @@ namespace V.SMART.Shared.Migrations
                     b.ToView(null, (string)null);
                 });
 
+            modelBuilder.Entity("V.SMART.Shared.ViewModels.ReportViewModel.ProductionWorkOrder.ProductionWorkOrderVM", b =>
+                {
+                    b.Property<string>("AddStore")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("AssyId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("AssyItemCode")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("AssyItemName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("BalQty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("BatchNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("CreatedDate")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("CustId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("CustName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("FROMSTORE")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("IssueDate")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("IssueNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("IssueToWhom")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ItemCode")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("ItemId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ItemName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("JobBalQty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("JobDate")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("JobNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("JobOrderQty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("JobType")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("MachineName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal?>("NoOfItems")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("PODate")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("PONo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ProcessName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("Qty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("RCDATE")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("RcSubId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("RefGrnNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("RefIssNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("RefIssueNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("RefPoNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("RefPoSubId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("RefRcNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("RejQty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("ReqQty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("ReturnBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ReturnDate")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ReturnNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("SCNNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("SlNo")
+                        .HasColumnType("int");
+
+                    b.Property<string>("TOSTORE")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("TransType")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("UtilQty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.ToTable((string)null);
+
+                    b.ToView(null, (string)null);
+                });
+
             modelBuilder.Entity("V.SMART.Shared.ViewModels.ReportViewModel.PurchaseGRNStatusViewModel.PurchaseGRNStatusVM", b =>
                 {
                     b.Property<decimal>("BalQty")
@@ -24487,6 +24792,73 @@ namespace V.SMART.Shared.Migrations
 
                     b.Property<decimal>("UnitPrice")
                         .HasColumnType("decimal(18,2)");
+
+                    b.ToTable((string)null);
+
+                    b.ToView(null, (string)null);
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.ViewModels.ReportViewModel.SummaryViewModel.MaterialIssueReportVM", b =>
+                {
+                    b.Property<decimal?>("Amount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("AssemblyName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("CreatedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("IssueDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("IssueNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal?>("IssueQty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("ItemCode")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ItemName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("MainRemark")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("NoOfItems")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("Rate")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("SlNo")
+                        .HasColumnType("int");
+
+                    b.Property<string>("StoreName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("SubAssemblyName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("SubAssemblyName2")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("SubAssemblyName3")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Suffix")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ToWhom")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Type")
+                        .HasColumnType("nvarchar(max)");
 
                     b.ToTable((string)null);
 
@@ -26251,6 +26623,11 @@ namespace V.SMART.Shared.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("V.SMART.Shared.Data.SalesAndLabour.LabourDC.LabourDcOutgoingSub", "LabDcSub")
+                        .WithMany()
+                        .HasForeignKey("RefLabDcSubID")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("V.SMART.Shared.Data.SalesAndLabour.SalesDC.MfgDcSub", "MfgDcSub")
                         .WithMany()
                         .HasForeignKey("RefMfgDcSubID")
@@ -26259,6 +26636,8 @@ namespace V.SMART.Shared.Migrations
                     b.Navigation("Customer");
 
                     b.Navigation("Item");
+
+                    b.Navigation("LabDcSub");
 
                     b.Navigation("MfgDcSub");
                 });
@@ -26292,6 +26671,11 @@ namespace V.SMART.Shared.Migrations
                         .HasForeignKey("ProductionLogId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("V.SMART.Shared.Data.SalesAndLabour.LabourGRN.LabourGRNSub", "LabourGRNSub")
+                        .WithMany()
+                        .HasForeignKey("RefLabGRNSubId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("V.SMART.Shared.Data.Production.ProductionReturnGrnAssy.ProductionReturnAssySub", "ProductionReturnSub")
                         .WithMany()
                         .HasForeignKey("RefProductionAssyGRNSubId")
@@ -26307,7 +26691,14 @@ namespace V.SMART.Shared.Migrations
                         .HasForeignKey("RefPurchaseGRNSubId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("V.SMART.Shared.Data.OutSourcing.SubContractGRN.SubConGRNSub", "SubConGRNSub")
+                        .WithMany()
+                        .HasForeignKey("RefSubconGRNSubId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("Item");
+
+                    b.Navigation("LabourGRNSub");
 
                     b.Navigation("ProductionLog");
 
@@ -26316,6 +26707,8 @@ namespace V.SMART.Shared.Migrations
                     b.Navigation("ProductionReturnSub");
 
                     b.Navigation("PurchaseGRNSub");
+
+                    b.Navigation("SubConGRNSub");
 
                     b.Navigation("process");
                 });

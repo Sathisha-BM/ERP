@@ -21,6 +21,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using V.SMART.Shared.ViewModels.MasterViewModel.HumanResourceViewModel;
+using V.SMART.Shared.ViewModels.InspectionViewModel.IncomingInspectionVM;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService
 {
@@ -267,5 +268,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService
         #endregion
 
         Task<Dictionary<int, bool>> GetStatusesAsync(List<int> documentIds, string screenName);
+
+        Task<Dictionary<int, bool>> GetQcRequiredStatusesAsync(List<int> documentIds);
+
+        Task<IncomingInspectionVM?> GetInspectionById(int inspectId);
+
+        Task<int?> GetinspectidbyrefId(int refid, string type);
     }
 }

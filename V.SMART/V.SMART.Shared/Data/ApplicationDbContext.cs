@@ -96,6 +96,7 @@ using V.SMART.Shared.ViewModels.ReportViewModel.AnalysisViewModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.CreditNoteListViewModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.DebitNoteListViewModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.GRNPendingVM;
+using V.SMART.Shared.ViewModels.ReportViewModel.InspectionViewModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.IssueSummaryVM;
 using V.SMART.Shared.ViewModels.ReportViewModel.JobOrderStatusVM;
 using V.SMART.Shared.ViewModels.ReportViewModel.LabourStatusVM;
@@ -107,12 +108,14 @@ using V.SMART.Shared.ViewModels.ReportViewModel.POTrackVM;
 using V.SMART.Shared.ViewModels.ReportViewModel.ProdAssStatusVM;
 using V.SMART.Shared.ViewModels.ReportViewModel.ProdCompStatusVM;
 using V.SMART.Shared.ViewModels.ReportViewModel.ProductionSummaryVM;
+using V.SMART.Shared.ViewModels.ReportViewModel.ProductionWorkOrder;
 using V.SMART.Shared.ViewModels.ReportViewModel.PurchaseGRNStatusViewModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.PurchaseSCNStatusViewModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.PurchaseStatusVM;
 using V.SMART.Shared.ViewModels.ReportViewModel.Ratings;
 using V.SMART.Shared.ViewModels.ReportViewModel.RatingsVM;
 using V.SMART.Shared.ViewModels.ReportViewModel.SalesStatusVM;
+using V.SMART.Shared.ViewModels.ReportViewModel.SummaryViewModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.TaxDetailsReportViewModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.ToolCribIssueStatusViewModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.ToolCribReturnStatusViewModel;
@@ -1172,6 +1175,22 @@ namespace V.SMART.Shared.Data
                 entity.HasNoKey();
                 entity.ToView(null);
             });
+            builder.Entity<ProductionWorkOrderVM>(entity =>
+            {
+                entity.HasNoKey();
+                entity.ToView(null);
+            });
+            builder.Entity<MaterialIssueReportVM>(entity =>
+            {
+                entity.HasNoKey();
+                entity.ToView(null);
+            });
+
+            builder.Entity<InspectionVM>(entity =>
+            {
+                entity.HasNoKey();
+                entity.ToView(null);
+            });
             // Avoid cascade
 
             // --- Global Restrict for all FKs unless explicitly set ---
@@ -1389,7 +1408,12 @@ namespace V.SMART.Shared.Data
 
                 new Screens { Id = 160, ScreenCode = 160, ScreenName = "ProcessEmployeeAssign", IsPrintRequired = false, Navigation = "processemployeeassignlist" },
                 new Screens { Id = 161, ScreenCode = 161, ScreenName = "ProductionAttendancelog", IsPrintRequired = false , Navigation = "productionattendanceloglist" },
-                new Screens { Id = 162, ScreenCode = 162, ScreenName = "Store Add Summary", IsPrintRequired = false, Navigation = "StoreAddReport" }
+                new Screens { Id = 162, ScreenCode = 162, ScreenName = "Store Add Summary", IsPrintRequired = false, Navigation = "StoreAddReport" },
+                new Screens { Id = 163, ScreenCode = 163, ScreenName = "Production WorkOrder Issue", IsPrintRequired = false, Navigation = "ProductionWorkOrderIssueAssemblyComponent" },
+                new Screens { Id = 164, ScreenCode = 164, ScreenName = "MaterialIssueNote Report", IsPrintRequired = false, Navigation = "matIssueNoteSummaryReport" },
+                new Screens { Id = 165, ScreenCode = 165, ScreenName = "Inspection Report", IsPrintRequired = false, Navigation = "incomingInspectionReport" }
+
+
             );
 
                

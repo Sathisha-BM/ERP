@@ -18,7 +18,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProduct
 
         Task<List<ProductionAttendancelogVM>> GetByIdAsync(int id);
 
-        Task<bool> DeleteAsync(int id);
+        Task<bool> DeleteAsync(int weekNo, int processId);
 
         Task<(List<ProductionAttendancelogVM> Attendance, int TotalCount)> SearchAttendanceAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters);
 

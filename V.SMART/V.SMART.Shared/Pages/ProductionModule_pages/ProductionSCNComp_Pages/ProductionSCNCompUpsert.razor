@@ -14,6 +14,7 @@
 @inject ReportService reportService
 @inject NavigationManager _navigationManager
 @inject IJSRuntime _js
+@inject ICommonService commonService
 
 
 <BsModal OnModalConfirmation="HandleModalConfirmation"
@@ -629,8 +630,8 @@ else
 
     private List<PageHeader.BreadcrumbItem> scnBreadcrumbs = new()
     {
-        new PageHeader.BreadcrumbItem { Text = "Production" },
-        new PageHeader.BreadcrumbItem { Text = "Component" },
+        new PageHeader.BreadcrumbItem { Text = "Production",Url="production-home" },
+        new PageHeader.BreadcrumbItem { Text = "Component",Url="production-home" },
         new PageHeader.BreadcrumbItem { Text = "Store Credit Note (SCN)", IsLast = true }
     };
 
@@ -1590,6 +1591,13 @@ else
                 }
             }
 
+            //Sathish
+            if (line.IsQcRequired)
+            {
+                await _js.ToastrWarning($"Inspection is mandatory for this process");
+                return false;
+            }
+
             return true;
         }
         catch (Exception ex)
@@ -1729,10 +1737,29 @@ else
                 ProductionSCNCompVMs.ProductionSCNCompSubVMs.Add(subVm);
             }
 
-            int slNo = 1;
+            
+
+             //Sathish
+             var routeCardSubIds = ProductionSCNCompVMs.ProductionSCNCompSubVMs.Where(x => x.RcSubId.HasValue).Select(x => x.RcSubId!.Value).Distinct().ToList();
+             var routecardqcstatus = await commonService.GetQcRequiredStatusesAsync(routeCardSubIds);
+
+             int slNo = 1;
+
             foreach (var row in ProductionSCNCompVMs.ProductionSCNCompSubVMs)
             {
                 row.SlNo = slNo++;
+
+                row.Inspectid = await commonService.GetinspectidbyrefId(row.RefReturnSubId ?? 0, "Production_Comp");
+                row.IsQcRequired = routecardqcstatus.ContainsKey(row.RcSubId ?? 0) && routecardqcstatus[row.RcSubId ?? 0] && (row.Inspectid == null || row.Inspectid == 0);
+                var inspection = await commonService.GetInspectionById(row.Inspectid ?? 0);
+
+                if (inspection != null)
+                {
+                    row.InsNo = inspection?.InspectNo ?? row.InsNo + inspection.Suffix;
+                    row.AccQty = inspection?.AcceptQty ?? row.AccQty;
+                    row.RejQty = inspection?.RejQty ?? row.RejQty;
+                    row.RewQty = inspection?.ReWorkQty ?? row.RewQty;
+                }
             }
 
             StateHasChanged();

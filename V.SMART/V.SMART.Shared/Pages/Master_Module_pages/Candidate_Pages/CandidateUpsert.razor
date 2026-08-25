@@ -314,8 +314,8 @@ else
 
     private List<PageHeader.BreadcrumbItem> CandidateFormBreadcrumbs = new()
     {
-        new PageHeader.BreadcrumbItem { Text = "Master" },
-        new PageHeader.BreadcrumbItem { Text = "General" },
+        new() { Text = "Master",Url="master-home"},
+        new() { Text = "Human Resource Master",Url="hr-master"},
         new PageHeader.BreadcrumbItem { Text = "Candidate", IsLast = true }
 
     };

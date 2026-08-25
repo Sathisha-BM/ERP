@@ -1,7 +1,7 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<Report ScriptLanguage="CSharp" ReportInfo.Created="04/25/2026 11:24:36" ReportInfo.Modified="08/10/2026 10:32:34" ReportInfo.CreatorVersion="2026.1.4.0">
+<Report ScriptLanguage="CSharp" ReportInfo.Created="04/25/2026 11:24:36" ReportInfo.Modified="08/21/2026 10:37:32" ReportInfo.CreatorVersion="2026.1.4.0">
   <Dictionary>
-    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlq2C5rfBekhIxQouaddX4EjwAuvpzuVmLRp+80E8RE0yTkKI0fWgP2Pm+sp6F6gh3UFbtHHaCtxsB6PV9V34e+z3pwr/z2la/Hjq6RAaCWvajZu14f1xPzg9l8S5aErK5JyuGwCeHhTT9QNf12nghKIU+FRx3O5V/0mIifRVJMDIoIfJZXrZcmYslagYhBO6cJ50Cg4cdVdWEHlCq0dlrqyg==">
+    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlq2C5rfBekhIxQouaddX4EjwAuvpzuVmLRp+80E8RE0yTkKI0fWgP2Pm+sp6F6gh3UFbtHHaCtxsB6PV9V34e+z3pwr/z2la/Hjq6RAaCWvajZu14f1xPzg9l8S5aErK5JyuGwCeHhTT9QNf12nghKIU+FRx3O5V/0mIifRVJMDIoIfJZXrZcmYslagYhBO6cJ2o8YcxByj0iQ3XxS6AbzBg==">
       <ProcedureDataSource Name="Sp_Print_CompanyDetails" DataType="System.Int32" Enabled="true" TableName="Sp_Print_CompanyDetails" SelectCommand="Sp_Print_CompanyDetails">
         <Column Name="CompanyName" DataType="System.String"/>
         <Column Name="RegisteredAddress" DataType="System.String"/>
@@ -108,7 +108,7 @@
       <TextObject Name="Text111" Left="349.65" Top="9.45" Width="245.7" Height="47.25" Text="ROUTE CARD" Font="Arial, 24pt, style=Bold"/>
       <TextObject Name="Text73" Left="245.7" Top="66.15" Width="146.5" Height="18.9" Text="Customer Name : " VertAlign="Bottom" Font="Arial, 11pt, style=Bold"/>
       <TextObject Name="Text74" Left="373.1" Top="67.15" Width="317.5" Height="39.9" Text="[Sp_Print_ProductionIssueComp.CustName]" Font="Arial, 11pt"/>
-      <BarcodeObject Name="Barcode1" Left="695.85" Width="134.9" Height="154.25" Border.Lines="Left" AutoSize="false" Expression="[Sp_Print_ProductionIssueComp.IssueNo]" ShowText="false" Barcode="QR Code" Barcode.ErrorCorrection="L" Barcode.Encoding="UTF8" Barcode.QuietZone="true" Barcode.ShowMarker="true"/>
+      <BarcodeObject Name="Barcode1" Left="695.85" Width="134.9" Height="154.25" Border.Lines="Left" AutoSize="false" Expression="[Sp_Print_ProductionIssueComp.BatchNo]" ShowText="false" Barcode="QR Code" Barcode.ErrorCorrection="L" Barcode.Encoding="UTF8" Barcode.QuietZone="true" Barcode.ShowMarker="true"/>
       <LineObject Name="Line14" Top="132.75" Width="696"/>
       <TextObject Name="Text112" Top="113.4" Width="245.7" Height="18.9" Text="Stage-2: Wiring / Jigging" VertAlign="Bottom" Font="Arial, 10pt"/>
       <TextObject Name="Text113" Top="134.75" Width="245.7" Height="18.9" Text="Stage-3: Plating" VertAlign="Bottom" Font="Arial, 10pt"/>
@@ -123,7 +123,7 @@
       <TextObject Name="Text167" Left="333.2" Top="135.3" Width="139.5" Height="18.9" Text="[Sp_Print_ProductionIssueComp.AcceptQty]" VertAlign="Bottom" Font="Arial, 9pt"/>
       <TextObject Name="Text168" Left="564" Top="132.3" Width="125.5" Height="18.9" Text="[Sp_Print_ProductionIssueComp.RejectedQty]" VertAlign="Bottom" Font="Arial, 9pt"/>
     </PageHeaderBand>
-    <ColumnHeaderBand Name="ColumnHeader1" Top="158.25" Width="1084.86" Height="39.9">
+    <ColumnHeaderBand Name="ColumnHeader1" Top="159.58" Width="1084.86" Height="39.9">
       <TextObject Name="Text12" Top="-0.55" Width="38.5" Height="38.9" Border.Lines="Right, Bottom" Text="Sl No." VertAlign="Center" Font="Arial, 8pt, style=Bold"/>
       <TextObject Name="Text13" Left="39.7" Width="71.5" Height="38.9" Border.Lines="Right, Bottom" Text="Date" HorzAlign="Center" VertAlign="Center" Font="Arial, 8pt, style=Bold"/>
       <TextObject Name="Text14" Left="110.7" Width="52.5" Height="38.9" Border.Lines="Right, Bottom" Text="Vat No" HorzAlign="Center" VertAlign="Center" Font="Arial, 8pt, style=Bold"/>
@@ -141,7 +141,7 @@
       <TextObject Name="Text132" Left="945" Width="59.5" Height="38.9" Border.Lines="Right, Bottom" Text="Amper / Hr" HorzAlign="Center" VertAlign="Center" Font="Arial, 8pt, style=Bold"/>
       <TextObject Name="Text133" Left="1004.15" Width="80.5" Height="38.9" Border.Lines="Bottom" Text="Operator Sign" HorzAlign="Center" VertAlign="Center" Font="Arial, 8pt, style=Bold"/>
     </ColumnHeaderBand>
-    <DataBand Name="Data1" Top="202.15" Width="1084.86" Height="24.9" CanGrow="true" CanBreak="true" DataSource="Sp_Print_ProductionIssueComp" KeepTogether="true" KeepDetail="true">
+    <DataBand Name="Data1" Top="204.82" Width="1084.86" Height="24.9" CanGrow="true" CanBreak="true" DataSource="Sp_Print_ProductionIssueComp" KeepTogether="true" KeepDetail="true">
       <TextObject Name="Text31" Top="-1" Width="38.5" Height="25.9" Border.Lines="Right, Bottom" CanGrow="true" GrowToBottom="true" Text="[Row#]" HorzAlign="Center" VertAlign="Bottom" Font="Arial, 8pt"/>
       <TextObject Name="Text106" Left="312.2" Width="62.5" Height="24.9" Border.Lines="Right, Bottom" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_ProductionIssueComp.DCQty]" Format="Number" Format.UseLocale="true" Format.DecimalDigits="0" HorzAlign="Center" VertAlign="Bottom" Font="Arial, 8pt"/>
       <TextObject Name="Text33" Left="163.25" Width="148.5" Height="24.9" Border.Lines="Right, Bottom" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_ProductionIssueComp.ItemCode]" VertAlign="Bottom" Font="Arial, 8pt"/>
@@ -159,7 +159,7 @@
       <TextObject Name="Text164" Left="945" Width="59.5" Height="24.9" Border.Lines="Right, Bottom" VertAlign="Bottom" Font="Arial, 11pt, style=Bold"/>
       <TextObject Name="Text165" Left="1004.15" Width="80.5" Height="24.9" Border.Lines="Bottom" VertAlign="Bottom" Font="Arial, 11pt, style=Bold"/>
     </DataBand>
-    <ReportSummaryBand Name="ReportSummary1" Top="231.05" Width="1084.86" Height="113.5" Border.Lines="Top" PrintOnBottom="true" KeepWithData="true">
+    <ReportSummaryBand Name="ReportSummary1" Top="235.05" Width="1084.86" Height="113.5" Border.Lines="Top" PrintOnBottom="true" KeepWithData="true">
       <LineObject Name="Line10" Top="21.8" Width="1085.4"/>
       <TextObject Name="Text87" Width="244.3" Height="20.9" Border.Lines="Right" Text="Stage-4: Air Drying" VertAlign="Center" Font="Arial, 10pt"/>
       <TextObject Name="Text136" Top="21.8" Width="244.5" Height="54.9" Border.Lines="Right" Text="Stage-5 Final Inspection	&#13;&#10;		&#13;&#10;" VertAlign="Bottom" Font="Arial, 10pt"/>
@@ -180,7 +180,7 @@
       <TextObject Name="Text151" Left="555" Top="85.05" Width="95.5" Height="18.9" Text="Checked By : " Font="Arial, 10pt, style=Bold"/>
       <TextObject Name="Text152" Left="812.7" Top="86.05" Width="95.5" Height="18.9" Text="Verified By : " Font="Arial, 10pt, style=Bold"/>
     </ReportSummaryBand>
-    <PageFooterBand Name="PageFooter1" Top="348.55" Width="1084.86" Height="18.9" Border.Lines="Top">
+    <PageFooterBand Name="PageFooter1" Top="353.88" Width="1084.86" Height="18.9" Border.Lines="Top">
       <TextObject Name="Text62" Left="529.95" Width="151.2" Height="18.9" Text="[PageNofM]" HorzAlign="Center" VertAlign="Center" Font="Arial, 10pt, style=Bold"/>
     </PageFooterBand>
   </ReportPage>

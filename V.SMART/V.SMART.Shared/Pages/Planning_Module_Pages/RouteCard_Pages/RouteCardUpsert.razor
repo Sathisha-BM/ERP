@@ -19,6 +19,7 @@
 @inject NavigationManager _navigationManager
 @inject IJSRuntime _js
 
+
 <BsModal OnModalConfirmation="HandleModalConfirmation"
          Title="@ModalTitle"
          ButtonBootstrapStyle="@btnColor"
@@ -1119,7 +1120,7 @@ else
 
     private List<PageHeader.BreadcrumbItem> RCFormBreadcrumbs = new()
     {
-        new() { Text = "Planning" },
+        new() { Text = "Planning",Url="planning-home" },
         new() { Text = "Route Card", IsLast = true }
     };
 
@@ -3580,7 +3581,7 @@ else
             StateHasChanged();
         }
     }
-  private async Task OnRcextraQtyChanged(ChangeEventArgs e, RouteCardVM vm)
+    private async Task OnRcextraQtyChanged(ChangeEventArgs e, RouteCardVM vm)
     {
         try
         {
@@ -3620,10 +3621,14 @@ else
             StateHasChanged();
         }
     }
-      private bool IsPOQtyDisabled(RouteCardVM vm)
-      {
-          return vm.RouteCardSubVMs?
-              .Any(x => x.TotalQty != x.BalQty)
-              ?? false;
-      }
+    private bool IsPOQtyDisabled(RouteCardVM vm)
+    {
+        return vm.RouteCardSubVMs?
+            .Any(x => x.TotalQty != x.BalQty)
+            ?? false;
+    }
+
+
+
+
 }

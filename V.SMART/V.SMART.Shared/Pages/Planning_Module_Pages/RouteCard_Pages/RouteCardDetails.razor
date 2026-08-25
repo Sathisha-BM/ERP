@@ -12,6 +12,63 @@
 @inject IJSRuntime _js
 @inject ILoggingService LoggingService
 
+
+<style>
+    /* SweetAlert2 Close X button */
+    .swal2-close {
+        color: #dc3545 !important; /* Danger red */
+        font-size: 32px !important;
+        font-weight: bold !important;
+        transition: all 0.2s ease;
+    }
+
+        /* Hover */
+        .swal2-close:hover {
+            color: #b02a37 !important; /* Darker danger red */
+            background: transparent !important;
+        }
+
+        /* Remove focus outline */
+        .swal2-close:focus {
+            box-shadow: none !important;
+            outline: none !important;
+        }
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<script>
+    window.showUpdateConfirm = async function () {
+
+        const result = await Swal.fire({
+            title: 'Do you want to print the Normal Route Card?',
+            text: 'Click Yes for Normal Route Card or No for Empty Route Card.',
+            icon: 'question',
+
+            showCloseButton: true,
+            showCancelButton: true,
+
+            confirmButtonText: 'Yes',
+            cancelButtonText: 'No',
+
+            allowOutsideClick: false
+        });
+
+        // Yes button
+        if (result.isConfirmed) {
+            return "YES";
+        }
+
+        // X button
+        if (result.dismiss === Swal.DismissReason.close) {
+            return "CLOSE";
+        }
+
+        // No button
+        return "NO";
+    };
+</script>
+
 @if (isProcessing)
 {
     <ProcessingOverlay Visible="@isProcessing" Message="Please wait..." />
@@ -247,7 +304,7 @@ else
                     <i class="bi bi-pencil-square"></i> Modify
                 </a>
 
-                <button class="btn btn-outline-success" @onclick="GenerateAndOpenPdf">
+                <button class="btn btn-outline-success" @onclick="ConfirmSelection">
                     <i class="bi bi-printer"></i> Print
                 </button>
 
@@ -310,44 +367,150 @@ else
         }
     }
 
-    private async Task GenerateAndOpenPdf()
+    // private async Task GenerateAndOpenPdf()
+    // {
+    //     try
+    //     {
+    //         isProcessing = true;
+    //         pdfBase64 = null;
+
+    //         bool Cancel = false;
+
+    //         if (RouteCardVMs.RcStatus == 3)
+    //         {
+    //             Cancel = true;
+    //         }
+
+    //         var pdfBytes = await reportService.Generate_Report(RcId, "RouteCard.frx", "RcId", Cancel, ScreenName, "Sp_Print_RouteCard");
+
+    //         if (pdfBytes == null || pdfBytes.Length == 0)
+    //         {
+    //             await _js.ToastrError("PDF generation failed.");
+    //             return;
+    //         }
+
+    //         pdfBase64 = Convert.ToBase64String(pdfBytes);
+    //         await _js.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
+
+    //     }
+    //     catch (InvalidOperationException ex)
+    //     {
+    //         await _js.ToastrError(ex.Message);
+    //     }
+    //     catch (Exception ex)
+    //     {
+    //         await _logs.LogDeveloperError(ex, "Error in GenerateAndOpenPdf Route Card");
+    //         await _js.ToastrError("An unexpected error occurred while generating the PDF in Route Card");
+    //     }
+    //     finally
+    //     {
+    //         isProcessing = false;
+    //     }
+    // }
+
+
+
+    private async Task ConfirmSelection()
     {
         try
         {
+            // YES / NO / CLOSE
+            string result = await _js.InvokeAsync<string>(
+                "showUpdateConfirm"
+            );
+
+            // X button clicked
+            if (result == "CLOSE")
+            {
+                _navigationManager.NavigateTo("/routeCardList");
+                return;
+            }
+
             isProcessing = true;
             pdfBase64 = null;
 
-            bool Cancel = false;
+            await InvokeAsync(StateHasChanged);
 
-            if (RouteCardVMs.RcStatus == 3)
+            byte[]? pdfBytes;
+
+            // YES = Normal Route Card
+            if (result == "YES")
             {
-                Cancel = true;
+                pdfBytes = await reportService.Generate_Report(
+                    RcId,
+                    "RouteCard.frx",
+                    "RCId",
+                    RouteCardVMs.IsCancel,
+                    ScreenName,
+                    "Sp_Print_RouteCard"
+                );
+            }
+            // NO = Empty Route Card
+            else
+            {
+                pdfBytes = await reportService.Generate_Report(
+                    RcId,
+                    "EmptyRouteCard.frx",
+                    "RCId",
+                    RouteCardVMs.IsCancel,
+                    ScreenName,
+                    "Sp_Print_EmptyRouteCard"
+                );
             }
 
-            var pdfBytes = await reportService.Generate_Report(RcId, "RouteCard.frx", "RcId", Cancel, ScreenName, "Sp_Print_RouteCard");
-
+            // Check PDF
             if (pdfBytes == null || pdfBytes.Length == 0)
             {
                 await _js.ToastrError("PDF generation failed.");
                 return;
             }
 
+            // Convert PDF to Base64
             pdfBase64 = Convert.ToBase64String(pdfBytes);
-            await _js.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
 
+            // Open PDF
+            await _js.InvokeVoidAsync(
+                "openPdfFromBase64",
+                pdfBase64
+            );
+
+            // Success message
+            if (result == "YES")
+            {
+                await _js.ToastrSuccess(
+                    "Normal Route Card generated successfully."
+                );
+            }
+            else
+            {
+                await _js.ToastrSuccess(
+                    "Empty Route Card generated successfully."
+                );
+            }
         }
         catch (InvalidOperationException ex)
         {
             await _js.ToastrError(ex.Message);
         }
+        catch (TaskCanceledException)
+        {
+            // Ignore if JavaScript operation is cancelled
+        }
         catch (Exception ex)
         {
-            await _logs.LogDeveloperError(ex, "Error in GenerateAndOpenPdf Route Card");
-            await _js.ToastrError("An unexpected error occurred while generating the PDF in Route Card");
+            await _logs.LogDeveloperError(
+                ex,
+                $"Error while printing Route Card. RcId: {RcId}"
+            );
+
+            await _js.ToastrError(
+                "Failed to generate Route Card."
+            );
         }
         finally
         {
             isProcessing = false;
+            await InvokeAsync(StateHasChanged);
         }
     }
 

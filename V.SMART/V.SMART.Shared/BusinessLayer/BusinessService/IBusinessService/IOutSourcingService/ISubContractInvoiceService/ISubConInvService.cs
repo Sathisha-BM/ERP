@@ -109,5 +109,6 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<bool> IsDocumentUploaded(int Dcid);
 
         Task<List<SubConInvoicePendingVM>> GetSubContractInvoicePendingList(string status);
+        Task<List<Dictionary<string, object>>> GetSCNDetailsAsync(DateTime? fromDate = null, DateTime? toDate = null);
     }
 }

@@ -135,7 +135,10 @@ namespace V.SMART.Shared.ViewModels.InspectionViewModel.IncomingInspectionVM
         public int? RefPurchaseGRNSubId {  get; set; }
         public int? RefProductionAssyGRNId { get; set; }
 
+        public int? RefSubconGRNSubId { get; set; }
         public int? RefProductionCompGRNSubId { get; set; }
+
+        public int? RefLabGRNSubId { get; set; }
 
         //Accessing Purpose
         public int? Commongrnid {  get; set; }

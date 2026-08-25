@@ -221,26 +221,29 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService.Product
             }
         }
 
-        public async Task<bool> DeleteAsync(int id)
+        public async Task<bool> DeleteAsync(int weekNo, int processId)
         {
             try
             {
-                var entity = await _unitOfWork.ProductionAttendancelogs
+                var entities = await _unitOfWork.ProductionAttendancelogs
                     .GetQueryable()
-                    .FirstOrDefaultAsync(x => x.Id == id);
+                    .Where(x => x.WeekNo == weekNo &&
+                                x.ProcessId == processId)
+                    .ToListAsync();
 
-                if (entity == null)
+                if (!entities.Any())
                     return false;
 
-                await _unitOfWork.ProductionAttendancelogs.DeleteAsync(entity);
-
+                foreach (var item in entities)
+                {
+                    await _unitOfWork.ProductionAttendancelogs.DeleteAsync(item);
+                }
                 await _unitOfWork.SaveAsync();
-
                 return true;
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex, $"Error deleting Production Attendance. Id : {id}");
+                await _logs.LogDeveloperError(ex, $"Error occurred while deleting process employee assignments for WeekNo: {weekNo}, ProcessId: {processId}");
                 return false;
             }
         }

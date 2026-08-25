@@ -1,0 +1,2616 @@
+﻿@page "/ProductionWorkOrderIssueAssemblyComponent"
+
+@using MudBlazor
+@using System.Text
+@using System.Net
+@using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.TrackReportService
+@using V.SMART.Shared.ViewModels.AccountsViewModel
+@using V.SMART.Shared.ViewModels.ReportViewModel.PoPendingModel
+@using V.SMART.Shared.ViewModels.ReportViewModel.ProductionWorkOrder
+
+@inherits BaseUserRightsComponent
+@inject IJSRuntime JS
+@inject ILoggingService LoggingService
+@inject CurrentUserService CurrentUserService
+@inject IJSRuntime _JS
+@inject IProductionWorkOrderIssueAssemblyComponentService ProductionWorkOrderIssueAssemblyComponentService
+@inject IColumnPreferenceService PreferenceService
+@inject NavigationManager _navigation
+@inject IExcelTemplateService excelTemplateService
+
+
+
+
+<style>
+    .trans-in {
+        background: #198754;
+        color: white;
+        padding: 4px 14px;
+        border-radius: 20px;
+        font-weight: 600;
+        display: inline-block;
+        min-width: 60px;
+        text-align: center;
+    }
+
+    .trans-out {
+        background: #dc3545;
+        color: white;
+        padding: 4px 14px;
+        border-radius: 20px;
+        font-weight: 600;
+        display: inline-block;
+        min-width: 60px;
+        text-align: center;
+    }
+
+    .column-menu-up .dropdown-menu {
+        top: auto !important;
+        bottom: 100% !important;
+        transform: none !important;
+        margin-bottom: 4px !important;
+    }
+
+    .production-page {
+        min-height: 100vh;
+        background: linear-gradient( 135deg, #f4f7fb 0%, #eef3f8 100% );
+    }
+
+    .main-card {
+        background: white;
+        border-radius: 22px;
+        overflow: hidden;
+        box-shadow: 0 12px 45px rgba(15, 32, 39, .10);
+    }
+
+    /* HERO */
+
+    .production-banner {
+        margin: 20px;
+        padding: 30px;
+        border-radius: 20px;
+        color: white;
+        background: linear-gradient( 120deg, #0f2027, #203a43, #2c5364 );
+        position: relative;
+        overflow: hidden;
+    }
+
+        .production-banner::after {
+            content: "";
+            position: absolute;
+            width: 260px;
+            height: 260px;
+            right: -90px;
+            top: -130px;
+            border-radius: 50%;
+            background: rgba(255,255,255,.08);
+        }
+
+    .banner-icon {
+        width: 72px;
+        height: 72px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 20px;
+        font-size: 32px;
+        margin-right: 20px;
+        background: rgba(255,255,255,.15);
+        border: 1px solid rgba(255,255,255,.18);
+    }
+
+    .banner-badge {
+        display: inline-block;
+        padding: 5px 12px;
+        margin-bottom: 10px;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 1px;
+        border-radius: 50px;
+        background: rgba(255,255,255,.13);
+    }
+
+    .date-card {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        padding: 17px;
+        border-radius: 15px;
+        background: rgba(255,255,255,.13);
+        border: 1px solid rgba(255,255,255,.15);
+    }
+
+    .date-icon {
+        width: 48px;
+        height: 48px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 12px;
+        font-size: 21px;
+        background: rgba(255,255,255,.16);
+    }
+
+    /* FILTER */
+
+    .filter-card {
+        margin: 20px;
+        border-radius: 20px;
+        background: white;
+        border: 1px solid #e8edf3;
+        box-shadow: 0 8px 28px rgba(0,0,0,.05);
+    }
+
+    .filter-card-header {
+        padding: 20px 25px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 1px solid #edf0f4;
+    }
+
+        .filter-card-header h5 {
+            margin: 0;
+            color: #183b4e;
+            font-weight: 700;
+        }
+
+        .filter-card-header span {
+            font-size: 13px;
+            color: #7a8793;
+        }
+
+    .filter-status {
+        color: #198754;
+        font-weight: 600;
+        font-size: 13px;
+    }
+
+    .status-dot {
+        width: 8px;
+        height: 8px;
+        display: inline-block;
+        border-radius: 50%;
+        background: #20c997;
+        margin-right: 6px;
+    }
+
+    .filter-card-body {
+        padding: 25px;
+    }
+
+    .filter-label {
+        display: block;
+        margin-bottom: 8px;
+        font-weight: 700;
+        font-size: 13px;
+        color: #34495e;
+    }
+
+    .production-input {
+        height: 46px;
+        border-radius: 11px;
+        border: 1px solid #dce3ea;
+    }
+
+        .production-input:focus {
+            border-color: #2c5364;
+            box-shadow: 0 0 0 .18rem rgba(44,83,100,.12);
+        }
+
+    /* RADIO */
+
+    .production-radio-group {
+        display: flex;
+        gap: 12px;
+    }
+
+    .production-radio {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 13px;
+        cursor: pointer;
+        border-radius: 12px;
+        border: 1px solid #dce3ea;
+        transition: all .25s ease;
+        background: #f9fbfc;
+    }
+
+        .production-radio:hover {
+            transform: translateY(-2px);
+            border-color: #2c5364;
+            box-shadow: 0 7px 16px rgba(44,83,100,.10);
+        }
+
+        .production-radio strong {
+            display: block;
+            font-size: 13px;
+            color: #263746;
+        }
+
+        .production-radio small {
+            display: block;
+            font-size: 11px;
+            color: #84919c;
+        }
+
+    .radio-icon {
+        width: 38px;
+        height: 38px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 10px;
+        color: white;
+    }
+
+    .component {
+        background: linear-gradient( 135deg, #007bff, #00a8ff );
+    }
+
+    .assembly {
+        background: linear-gradient( 135deg, #f59e0b, #ef4444 );
+    }
+
+    /* BUTTON */
+
+    .load-button {
+        height: 46px;
+        border: 0;
+        color: white;
+        font-weight: 700;
+        border-radius: 11px;
+        background: linear-gradient( 135deg, #0f2027, #2c5364 );
+        transition: all .25s ease;
+    }
+
+        .load-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(15,32,39,.25);
+        }
+
+    /* LIST */
+
+    .list-card {
+        margin: 20px;
+        border-radius: 20px;
+        overflow: hidden;
+        border: 1px solid #e7edf2;
+    }
+
+    .list-toolbar {
+        padding: 20px 25px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 20px;
+        background: linear-gradient( 90deg, #f8fafc, #ffffff );
+        border-bottom: 1px solid #e8edf2;
+    }
+
+    .list-title {
+        display: flex;
+        align-items: center;
+        gap: 13px;
+    }
+
+    .list-title-icon {
+        width: 47px;
+        height: 47px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 13px;
+        color: white;
+        background: linear-gradient( 135deg, #0f766e, #14b8a6 );
+    }
+
+    .list-title h5 {
+        margin: 0;
+        font-weight: 700;
+        color: #263746;
+    }
+
+    .list-title span {
+        font-size: 12px;
+        color: #84919c;
+    }
+
+    .toolbar-actions {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+    .search-box {
+        position: relative;
+        width: 245px;
+    }
+
+        .search-box i {
+            position: absolute;
+            left: 13px;
+            top: 13px;
+            color: #84919c;
+        }
+
+        .search-box input {
+            padding-left: 38px;
+            height: 43px;
+            border-radius: 11px;
+        }
+
+    .detail-toggle {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+        .detail-toggle input {
+            display: none;
+        }
+
+    .toggle-slider {
+        width: 39px;
+        height: 21px;
+        position: relative;
+        border-radius: 20px;
+        background: #cbd5df;
+        transition: .25s;
+    }
+
+        .toggle-slider::before {
+            content: "";
+            position: absolute;
+            width: 15px;
+            height: 15px;
+            left: 3px;
+            top: 3px;
+            border-radius: 50%;
+            background: white;
+            transition: .25s;
+        }
+
+    .detail-toggle input:checked + .toggle-slider {
+        background: #198754;
+    }
+
+        .detail-toggle input:checked + .toggle-slider::before {
+            transform: translateX(18px);
+        }
+
+    .export-button {
+        height: 43px;
+        padding: 0 17px;
+        border: 0;
+        border-radius: 10px;
+        color: white;
+        font-weight: 700;
+        background: linear-gradient( 135deg, #198754, #20c997 );
+    }
+
+    .production-table-container {
+        min-height: 300px;
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 70px 20px;
+    }
+
+    .empty-icon {
+        width: 75px;
+        height: 75px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: auto auto 18px;
+        border-radius: 22px;
+        font-size: 32px;
+        color: #2c5364;
+        background: #edf4f7;
+    }
+
+    .empty-state h5 {
+        font-weight: 700;
+        color: #34495e;
+    }
+
+    .empty-state p {
+        color: #87939e;
+    }
+
+    .production-table thead {
+        background: #203a43;
+        color: white;
+    }
+
+    .production-table th {
+        padding: 14px;
+    }
+
+    .pending-badge {
+        padding: 5px 11px;
+        border-radius: 50px;
+        color: #b45309;
+        background: #fff3cd;
+        font-size: 11px;
+        font-weight: 700;
+    }
+
+    @@media(max-width: 992px) {
+
+        .production-radio-group {
+            flex-direction: column;
+        }
+
+        .toolbar-actions {
+            width: 100%;
+        }
+
+        .search-box {
+            width: 100%;
+        }
+    }
+
+    @@media(max-width: 576px) {
+
+        .production-banner {
+            padding: 22px;
+        }
+
+        .banner-icon {
+            width: 55px;
+            height: 55px;
+            font-size: 24px;
+        }
+
+        .filter-card-header {
+            align-items: flex-start;
+            gap: 10px;
+            flex-direction: column;
+        }
+
+
+    }
+
+</style>
+@if (isProcessing)
+{
+    <ProcessingOverlay Visible="@isProcessing"
+                       Message="Loading production work order details..." />
+}
+else if (!CanView)
+{
+    <RedirectToLogin />
+}
+else
+{
+
+    <div class="container-fluid px-2 px-md-4 mt-4">
+
+
+            <!-- PAGE HEADER -->
+            <PageHeader TitleText="Production Work Order Issue"
+                        TitleIcon="bi bi-gear-wide-connected"
+                        Breadcrumbs="@ProductionBreadcrumbs" />
+
+             <div class="card shadow-lg border-0">
+
+                <!-- Top Banner -->
+                <div class="card-body">
+
+                <div class="rounded-3 p-4 text-white"
+                     style="background: @(DateTime.Today == new DateTime(2026, 8, 15)
+                              ? "linear-gradient(120deg, #FF9933 0%, #d97720 35%, #ffffff 50%, #3a8f3a 70%, #138808 100%);"
+                              : "linear-gradient(120deg, #0b3c5d, #1d70a2, #328cc1);");">
+                    
+
+                        <div class="row align-items-center">
+
+                            <div class="col-lg-8">
+
+
+
+                                <h2 class="fw-bold mb-2"
+                                    style="font-family: Georgia, serif;">
+                                   <i class="bi bi-gear-wide-connected me-2"></i>
+                                    Production WorkOrder Issue
+                                </h2>
+                                          
+                                <p class="mb-0">
+                                        Assembly / Component.
+                                </p>
+
+                            </div>
+
+                            <div class="col-lg-4 text-end">
+
+                                <small>
+                                    <i class="bi bi-calendar-event me-1"></i>
+                                    @DateTime.Now.ToString("dd MMM yyyy")
+                                </small>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+               @*  <!-- FILTER SECTION -->
+                <div class="filter-card"> *@
+
+            
+               <!-- Filter -->
+                 <div class="card-body bg-light border-top">
+
+                       <div class="row align-items-center gy-3">
+
+                    <!-- FROM DATE -->
+                    <div class="col-12 col-md-6 col-xl-2">
+
+                        <label class="form-label fw-bold text-dark">
+                            <i class="bi bi-calendar2-week-fill text-primary me-2"></i>
+                            From Date
+                        </label>
+
+                        <input type="date"
+                               class="form-control production-input"
+                               @bind="FromDate" />
+
+                    </div>
+
+                    <!-- TO DATE -->
+                    <div class="col-12 col-md-6 col-xl-2">
+
+                        <label class="form-label fw-bold text-dark">
+                            <i class="bi bi-calendar2-week-fill text-primary me-2"></i>
+                            To Date
+                        </label>
+
+                        <input type="date"
+                               class="form-control production-input @(ToDate < FromDate ? "is-invalid" : "")"
+                               @bind="ToDate"
+                               @bind:after="ValidateDateRange" />
+
+                    @if (ToDate < FromDate)
+                        {
+                            <div class="text-danger fw-bold mt-1">
+                                <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                                To Date cannot be less than From Date.
+                            </div>
+                        }
+
+                    </div>
+
+                            <!-- ISSUE TYPE -->
+                            <div class="col-12 col-xl-4">
+
+                                <label class="form-label fw-bold text-primary">
+
+                                    <i class="bi bi-diagram-3-fill me-1"></i>
+
+                                    Production Issue Type
+
+                                </label>
+
+                                <InputRadioGroup TValue="string"
+                                                    Value="@SelectedType"
+                                                    ValueChanged="@OnPartyTypeChanged"
+                                                    ValueExpression="() => SelectedType">
+
+                                    <div class="production-radio-group">
+
+                                        <label class="production-radio">
+
+                                            <InputRadio Value="@("Production Component")" />
+
+                                            <span class="radio-icon component">
+
+                                                <i class="bi bi-cpu"></i>
+
+                                            </span>
+
+                                            <span>
+
+                                                <strong>
+                                                    Component Issue
+                                                </strong>
+
+                                                <small>
+                                                    Production components
+                                                </small>
+
+                                            </span>
+
+                                        </label>
+
+                                        <label class="production-radio">
+
+                                            <InputRadio Value="@("Production Assembly")" />
+
+                                            <span class="radio-icon assembly">
+
+                                                <i class="bi bi-gear-fill"></i>
+
+                                            </span>
+
+                                            <span>
+
+                                                <strong>
+                                                    Assembly Issue
+                                                </strong>
+
+                                                <small>
+                                                    Assembly materials
+                                                </small>
+
+                                            </span>
+
+                                        </label>
+
+                                    </div>
+
+                                </InputRadioGroup>
+
+                            </div>
+
+                            <div class="col-12 col-xl-4">
+
+                                <label class="form-label fw-bold text-success mb-2">
+                                    <i class="bi bi-person-badge-fill me-2"></i>
+                                    Select Customer
+                                </label>
+
+                        <MudAutocomplete T="int?"
+                                         Label="Select Party"
+                                         Value="@SelectedPartyCode"
+                                         ValueChanged="@OnPartyChanged"
+                                         SearchFunc="@SearchCustomers"
+                                         ToStringFunc="@(s => Parties.FirstOrDefault(x => x.PartyCode == s)?.PartyName ?? "")"
+                                         Variant="Variant.Outlined"
+                                         Dense="true"
+                                         Margin="Margin.Dense"
+                                         OpenIcon="@Icons.Material.Filled.ArrowDropDown"
+                                         CloseIcon="@Icons.Material.Filled.ArrowDropUp"
+                                         ShowProgressIndicator="true"
+                                         MinCharacters="0"
+                                         OpenOnFocus="true"
+                                         ResetValueOnEmptyText="true"
+                                         CoerceText="true"
+                                         CoerceValue="false"
+                                         Placeholder="Select Party"
+                                         Clearable="true"
+                                         Style="width:100%;" />
+                            </div>
+                        </div>
+
+                </div>
+
+
+            <div class="container-fluid">
+            <!-- HEADER CARD -->
+                <div class="card border-0 shadow-sm rounded-3 mb-3 bg-primary bg-opacity-10">
+
+                <div class="card-body p-3">
+
+                    <div class="row g-2 align-items-center">
+
+                        <!-- TITLE -->
+                        <div class="col-12 col-xl-4">
+
+                            <div class="d-flex align-items-center">
+
+                                <div class="bg-primary text-white rounded-3
+                                        d-flex align-items-center justify-content-center
+                                        flex-shrink-0 me-2"
+                                     style="width:45px;height:45px;">
+
+                                    <i class="bi bi-clipboard-data fs-5"></i>
+
+                                </div>
+
+                                <div>
+                                    <h5 class="mb-0 fw-bold">
+                                        Production WorkOrder Issue List
+                                    </h5>
+
+                                    <small class="text-muted">
+                                            Track and manage production work order issues
+                                    </small>
+                                </div>
+
+                            </div>
+
+                        </div>
+
+
+                        <!-- TOOLBAR -->
+                        <div class="col-12 col-xl-8">
+
+                            <div class="d-flex flex-wrap flex-xl-nowrap
+                                    justify-content-xl-end
+                                    align-items-center gap-2">
+                        @if (ShowDetailsView)
+                            {
+                                <!-- SEARCH -->
+                                <div class="input-group"
+                                style="min-width:200px; max-width:300px;">
+
+                                    <span class="input-group-text bg-white">
+                                        <i class="bi bi-search"></i>
+                                    </span>
+
+                                    <input type="text"
+                                    class="form-control"
+                                    placeholder="Search Here..."
+                                    @bind="searchText"
+                                    @bind:event="oninput" />
+
+                                </div>
+
+                                <!-- COLUMN MENU -->
+                                <div class="flex-shrink-0 column-menu-up">
+                                    <ColumnMenu Columns="Columns"
+                                    ScreenName="@ScreenName"
+                                    UserId="@UserName"
+                                    MaxVisible="int.MaxValue"
+                                    OnChanged="HandleColumnChange" />
+                                </div>
+
+
+                                <!-- DETAIL VIEW -->
+                                <div class="form-check form-switch
+                                d-flex align-items-center
+                                flex-shrink-0 mb-0">
+
+                                    <input class="form-check-input"
+                                    type="checkbox"
+                                    checked="@DetailsView"
+                                    @onchange="OnDetailViewChanged" />
+
+                                    <label class="form-check-label ms-2 text-nowrap">
+                                        Detail View
+                                    </label>
+
+                                </div>
+
+
+
+                                <!-- EXPORT -->
+                                <button type="button"
+                                class="btn btn-success
+                                    d-flex align-items-center
+                                    text-nowrap flex-shrink-0"
+                                @onclick="OnPrintPendingTrack">
+
+                                    <i class="bi bi-file-earmark-excel-fill me-1"></i>
+                                    Export Excel
+
+                                </button>
+                            }
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+                
+
+                    <div class="table-responsive">
+
+                        @if (FilteredRatings.Any())
+                        {
+                            <div class="table-responsive border rounded" style="max-height:600px; overflow-x:auto; overflow-y:auto;">
+
+                                <table class="table table-bordered table-sm mb-0 align-middle" style="min-width:1500px; white-space:nowrap;">
+
+                                    <thead class="custom-blue text-center align-middle sticky-top">
+                                        
+                                        <tr>
+
+                                        @if (SelectedType == "Production Component")
+                                        {
+                                            @if (IsVisible("SlNo"))
+                                            {
+                                                <th>Sl No</th>
+                                            }
+                                            @if (IsVisible("IssueNo"))
+                                            {
+                                                <th>Issue No</th>
+                                            }
+                                            @if (IsVisible("IssueDate"))
+                                            {
+                                                <th>Issue Date</th>
+                                            }
+                                            @if (IsVisible("IssueToWhom"))
+                                            {
+                                                <th>IssueToWhom</th>
+                                            }
+
+                                            @if (IsVisible("CreatedBy"))
+                                            {
+                                                <th>CreatedBy</th>
+                                            }
+                                            @if (IsVisible("CreatedDate"))
+                                            {
+                                                <th>CreatedDate</th>
+                                            }
+
+                                            @if (DetailsView)
+                                            {
+                                                @if (IsVisible("ItemCode"))
+                                                {
+                                                    <th>Item Code</th>
+                                                }
+                                                @if (IsVisible("ItemName"))
+                                                {
+                                                    <th>Item Name</th>
+                                                }
+                                                @if (IsVisible("CustName"))
+                                                {
+                                                    <th>Ref CustName</th>
+                                                }
+                                                @if (IsVisible("PONo"))
+                                                {
+                                                    <th>Ref PO No</th>
+                                                }
+                                                @if (IsVisible("PODate"))
+                                                {
+                                                    <th>Ref PO Date</th>
+                                                }
+                                                @if (IsVisible("Qty"))
+                                                {
+                                                    <th>Issue Qty</th>
+                                                }
+                                                @if (IsVisible("BalQty"))
+                                                {
+                                                    <th>Bal Qty</th>
+                                                }
+                                                @if (IsVisible("TransType"))
+                                                {
+                                                    <th>Trans Type</th>
+                                                }
+                                                @if (IsVisible("RefRcNo"))
+                                                {
+                                                    <th>RefRcNo</th>
+                                                }
+                                                @if (IsVisible("RCDATE"))
+                                                {
+                                                    <th>RCDATE</th>
+                                                }
+                                                @if (IsVisible("ProcessName"))
+                                                {
+                                                    <th>ProcessName</th>
+                                                }
+                                                @if (IsVisible("MachineName"))
+                                                {
+                                                    <th>MachineName</th>
+                                                }
+                                                @if (IsVisible("NoOfItems"))
+                                                {
+                                                    <th>NoOfItems</th>
+                                                }
+                                              
+
+
+                                            }
+                                        }
+                                        else if (SelectedType == "Production Assembly")
+                                        {
+                                            @if (IsVisible("SlNo"))
+                                            {
+                                                <th>Sl No</th>
+                                            }
+                                            @if (IsVisible("IssueNo"))
+                                            {
+                                                <th>Issue No</th>
+                                            }
+                                            @if (IsVisible("IssueDate"))
+                                            {
+                                                <th>Issue Date</th>
+                                            }
+                                            @if (IsVisible("IssueToWhom"))
+                                            {
+                                                <th>IssueToWhom</th>
+                                            }
+                                            @if (IsVisible("CreatedBy"))
+                                            {
+                                                <th>CreatedBy</th>
+                                            }
+                                            @if (IsVisible("CreatedDate"))
+                                            {
+                                                <th>CreatedDate</th>
+                                            }
+
+                                            @if (DetailsView)
+                                            {
+                                                @if (IsVisible("CustName"))
+                                                {
+                                                    <th>Ref Customer</th>
+                                                }
+                                                @if (IsVisible("AssyItemCode"))
+                                                {
+                                                    <th>Assembly Item Code</th>
+                                                }
+                                                @if (IsVisible("AssyItemName"))
+                                                {
+                                                    <th>Assembly Item Name</th>
+                                                }
+                                                @if (IsVisible("ItemCode"))
+                                                {
+                                                    <th>Item Code</th>
+                                                }
+                                                @if (IsVisible("ItemName"))
+                                                {
+                                                    <th>Item Name</th>
+                                                }
+                                                @if (IsVisible("Qty"))
+                                                {
+                                                    <th>Issue Qty</th>
+                                                }
+                                                @if (IsVisible("BalQty"))
+                                                {
+                                                    <th>Bal Qty</th>
+                                                }
+                                                @if (IsVisible("JobNo"))
+                                                {
+                                                    <th>Ref Job No</th>
+                                                }
+                                                @if (IsVisible("PONo"))
+                                                {
+                                                    <th>Ref PONo</th>
+                                                }
+                                                @if (IsVisible("PODate"))
+                                                {
+                                                    <th>Ref PODate</th>
+                                                }
+                                               
+                                                @if (IsVisible("NoOfItems"))
+                                                {
+                                                    <th>NoOfItems</th>
+                                                }
+                                               
+
+                                                    
+                                            }
+                                        }
+
+                                    </tr>
+
+                                    </thead>
+                                 
+
+                                  <tbody>
+
+                                    @foreach (var item in FilteredRatings.Select((x, i) => new { x, i }))
+                                    {
+                                        <tr>
+
+                                            @if (SelectedType == "Production Component")
+                                            {
+                                                @if (IsVisible("SlNo"))
+                                                {
+                                                    <td>@(item.i + 1)</td>
+                                                }
+                                                @if (IsVisible("IssueNo"))
+                                                {
+                                                    <td>@item.x.IssueNo</td>
+                                                }
+                                                @if (IsVisible("IssueDate"))
+                                                {
+                                                    <td>@item.x.IssueDate</td>
+                                                }
+                                                @if (IsVisible("IssueToWhom"))
+                                                {
+                                                    <td>@item.x.IssueToWhom</td>
+                                                }
+                                                @if (IsVisible("CreatedBy"))
+                                                {
+                                                    <td>@item.x.CreatedBy</td>
+                                                }
+                                                @if (IsVisible("CreatedDate"))
+                                                {
+                                                    <td>@item.x.CreatedDate</td>
+                                                }
+
+                                                @if (DetailsView)
+                                                {
+                                                    @if (IsVisible("ItemCode"))
+                                                    {
+                                                        <td>@item.x.ItemCode</td>
+                                                    }
+                                                    @if (IsVisible("ItemName"))
+                                                    {
+                                                        <td>@item.x.ItemName</td>
+                                                    }
+                                                    @if (IsVisible("CustName"))
+                                                    {
+                                                        <td>@item.x.CustName</td>
+                                                    }
+                                                    @if (IsVisible("PONo"))
+                                                    {
+                                                        <td>@item.x.PONo</td>
+                                                    }
+                                                    @if (IsVisible("PODate"))
+                                                    {
+                                                        <td>@item.x.PODate</td>
+                                                    }
+                                                    @if (IsVisible("Qty"))
+                                                    {
+                                                        <td>@item.x.Qty</td>
+                                                    }
+                                                    @if (IsVisible("BalQty"))
+                                                    {
+                                                        <td>@item.x.BalQty</td>
+                                                    }
+                                                    @if (IsVisible("TransType"))
+                                                    {
+                                                        <td>
+                                                            <span class="@(item.x.TransType == "In" ? "trans-in" : "trans-out")">
+                                                                @item.x.TransType
+                                                            </span>
+                                                        </td>
+                                                    }
+                                                    @if (IsVisible("RefRcNo"))
+                                                    {
+                                                        <td>@item.x.RefRcNo</td>
+                                                    }
+                                                    @if (IsVisible("RCDATE"))
+                                                    {
+                                                        <td>@item.x.RCDATE</td>
+                                                    }
+                                                    @if (IsVisible("ProcessName"))
+                                                    {
+                                                        <td>@item.x.ProcessName</td>
+                                                    }
+                                                    @if (IsVisible("MachineName"))
+                                                    {
+                                                        <td>@item.x.MachineName</td>
+                                                    }
+                                                    @if (IsVisible("NoOfItems"))
+                                                    {
+                                                        <td>@item.x.NoOfItems</td>
+                                                    }
+                                                   
+
+                                                }
+                                            }
+                                            else if (SelectedType == "Production Assembly")
+                                            {
+                                                @if (IsVisible("SlNo"))
+                                                {
+                                                    <td>@(item.i + 1)</td>
+                                                }
+                                                @if (IsVisible("IssueNo"))
+                                                {
+                                                    <td>@item.x.IssueNo</td>
+                                                }
+                                                @if (IsVisible("IssueDate"))
+                                                {
+                                                    <td>@item.x.IssueDate</td>
+                                                }
+                                                @if (IsVisible("IssueToWhom"))
+                                                {
+                                                    <td>@item.x.IssueToWhom</td>
+                                                }
+                                                @if (IsVisible("CreatedBy"))
+                                                {
+                                                    <td>@item.x.CreatedBy</td>
+                                                }
+                                                @if (IsVisible("CreatedDate"))
+                                                {
+                                                    <td>@item.x.CreatedDate</td>
+                                                }
+
+                                                @if (DetailsView)
+                                                {
+                                                    @if (IsVisible("CustName"))
+                                                    {
+                                                        <td>@item.x.CustName</td>
+                                                    }
+                                                    @if (IsVisible("AssyItemCode"))
+                                                    {
+                                                        <td>@item.x.AssyItemCode</td>
+                                                    }
+                                                    @if (IsVisible("AssyItemName"))
+                                                    {
+                                                        <td>@item.x.AssyItemName</td>
+                                                    }
+                                                    @if (IsVisible("ItemCode"))
+                                                    {
+                                                        <td>@item.x.ItemCode</td>
+                                                    }
+                                                    @if (IsVisible("ItemName"))
+                                                    {
+                                                        <td>@item.x.ItemName</td>
+                                                    }
+                                                    @if (IsVisible("Qty"))
+                                                    {
+                                                        <td>@item.x.Qty</td>
+                                                    }
+                                                    @if (IsVisible("BalQty"))
+                                                    {
+                                                        <td>@item.x.BalQty</td>
+                                                    }
+                                                    @if (IsVisible("JobNo"))
+                                                    {
+                                                        <td>@item.x.JobNo</td>
+                                                    }
+                                                    @if (IsVisible("PONo"))
+                                                    {
+                                                        <td>@item.x.PONo</td>
+                                                    }
+                                                    @if (IsVisible("PODate"))
+                                                    {
+                                                        <td>@item.x.PODate</td>
+                                                    }
+                                                  
+                                                    @if (IsVisible("NoOfItems"))
+                                                    {
+                                                        <td>@item.x.NoOfItems</td>
+                                                    }
+                                                   
+                                                }
+                                            }
+
+                                        </tr>
+                                    }
+
+                                </tbody>
+
+                                </table>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="text-center p-4">
+                                <h5 class="text-muted mb-0">No Records Found</h5>
+                            </div>
+                        }
+
+                    </div>
+
+                
+
+                </div>
+
+
+            </div>
+    </div>
+
+
+}
+
+
+@code {
+
+
+    protected override string ScreenName => "Production WorkOrder Issue";
+
+
+    private List<ProductionWorkOrderVM> ProductionWorkOrderIssueList = new();
+
+    private string SelectedComponentType
+        = "Production Component Issue";
+
+    private string SelectedAssemblyType
+        = "Production Assembly Issue";
+
+    private string SelectedType
+        = "Production Component";
+
+    private bool IsLoading;
+
+    private bool isProcessing;
+
+    private bool IsVisible(string field)
+    {
+        return Columns?.FirstOrDefault(x => x.Field == field)?.IsVisible ?? true;
+    }
+
+    private int? SelectedPartyCode = null;
+
+    private int? SelectedParty;
+
+    private bool ShowDetailsView = false;
+
+    private bool ShowRatings = false;
+
+    private bool CanView = true;
+
+    public List<GridColumn> Columns
+    { get; set; } = new();
+
+    public DateTime? FromDate
+    { get; set; }
+
+    public DateTime? ToDate
+    { get; set; }
+
+    public bool DetailsView
+    { get; set; }
+
+    private string? UserName;
+
+    private List<PartyVM> Parties = new();
+
+    private string searchText
+        = string.Empty;
+
+    private List<PageHeader.BreadcrumbItem>
+        ProductionBreadcrumbs = new()
+    {
+    new PageHeader.BreadcrumbItem
+    {
+        Text = "Reports",Url="reports-home"
+    },
+
+    new PageHeader.BreadcrumbItem
+    {
+        Text = "Production",Url="reports-home"
+    },
+
+    new PageHeader.BreadcrumbItem
+    {
+        Text = "Production WorkOrderIssue Assembly/Component",
+        IsLast = true
+    }
+    };
+
+
+    private void ValidateDateRange()
+    {
+        if (ToDate < FromDate)
+        {
+            // Keep ToDate from being less than FromDate
+            ToDate = FromDate;
+        }
+    }
+   
+    private async Task InitializeColumns()
+    {
+        try
+        {
+            Columns = new List<GridColumn>();
+
+            // =====================================================
+            // PRODUCTION COMPONENT - NORMAL VIEW
+            // Only 3 columns
+            // =====================================================
+            if (SelectedType == "Production Component" && !DetailsView)
+            {
+                Columns.AddRange(new List<GridColumn>
+            {
+                new GridColumn
+                {
+                    Title = "Sl No",
+                    Field = "SlNo",
+                    IsVisible = true
+                },
+                new GridColumn
+                {
+                    Title = "Issue No",
+                    Field = "IssueNo",
+                    IsVisible = true
+                },
+                new GridColumn
+                {
+                    Title = "Issue Date",
+                    Field = "IssueDate",
+                    IsVisible = true
+                },
+                new GridColumn
+                {
+                    Title = "Issue To Whom",
+                    Field = "IssueToWhom",
+                    IsVisible = true
+                },
+                  new GridColumn
+                {
+                    Title = "Created By",
+                    Field = "CreatedBy",
+                    IsVisible = true
+                },
+                new GridColumn
+                {
+                    Title = "Created Date",
+                    Field = "CreatedDate",
+                    IsVisible = true
+                }
+            });
+
+                return;
+            }
+
+            if (SelectedType == "Production Assembly" && !DetailsView)
+            {
+                Columns.AddRange(new List<GridColumn>
+            {
+                new GridColumn
+                {
+                    Title = "Sl No",
+                    Field = "SlNo",
+                    IsVisible = true
+                },
+                new GridColumn
+                {
+                    Title = "Issue No",
+                    Field = "IssueNo",
+                    IsVisible = true
+                },
+                new GridColumn
+                {
+                    Title = "Issue Date",
+                    Field = "IssueDate",
+                    IsVisible = true
+                },
+                new GridColumn
+                {
+                    Title = "Issue To Whom",
+                    Field = "IssueToWhom",
+                    IsVisible = true
+                },
+                  new GridColumn
+                {
+                    Title = "Created By",
+                    Field = "CreatedBy",
+                    IsVisible = true
+                },
+                new GridColumn
+                {
+                    Title = "Created Date",
+                    Field = "CreatedDate",
+                    IsVisible = true
+                }
+            });
+
+                return;
+            }
+
+            // =====================================================
+            // PRODUCTION COMPONENT - DETAILS VIEW
+            // All columns
+            // =====================================================
+            if (SelectedType == "Production Component" && DetailsView)
+            {
+                Columns.AddRange(new List<GridColumn>
+            {
+                new GridColumn
+                {
+                    Title = "Sl No",
+                    Field = "SlNo",
+                    IsVisible = true
+                },
+                new GridColumn
+                {
+                    Title = "Issue No",
+                    Field = "IssueNo",
+                    IsVisible = true
+                },
+                new GridColumn
+                {
+                    Title = "Issue Date",
+                    Field = "IssueDate",
+                    IsVisible = true
+                },
+                  new GridColumn
+                {
+                    Title = "Issue To Whom",
+                    Field = "IssueToWhom",
+                    IsVisible = true
+                },
+                    new GridColumn
+                {
+                    Title = "Created By",
+                    Field = "CreatedBy",
+                    IsVisible = true
+                },
+                new GridColumn
+                {
+                    Title = "Created Date",
+                    Field = "CreatedDate",
+                    IsVisible = true
+                },
+                new GridColumn
+                {
+                    Title = "Item Code",
+                    Field = "ItemCode",
+                    IsVisible = true
+                },
+                new GridColumn
+                {
+                    Title = "Item Name",
+                    Field = "ItemName",
+                    IsVisible = true
+                },
+                new GridColumn
+                {
+                    Title = "Ref PO No",
+                    Field = "PONo",
+                    IsVisible = true
+                },
+                new GridColumn
+                {
+                    Title = "Ref CustName",
+                    Field = "CustName",
+                    IsVisible = true
+                },
+                new GridColumn
+                {
+                    Title = "Ref PO Date",
+                    Field = "PODate",
+                    IsVisible = true
+                },
+                new GridColumn
+                {
+                    Title = "Issue Qty",
+                    Field = "Qty",
+                    IsVisible = true
+                },
+                new GridColumn
+                {
+                    Title = "Bal Qty",
+                    Field = "BalQty",
+                    IsVisible = true
+                },
+                new GridColumn
+                {
+                    Title = "Trans Type",
+                    Field = "TransType",
+                    IsVisible = true
+                },
+                new GridColumn
+                {
+                    Title = "Ref RC No",
+                    Field = "RefRcNo",
+                    IsVisible = true
+                },
+                new GridColumn
+                {
+                    Title = "RC Date",
+                    Field = "RCDATE",
+                    IsVisible = true
+                },
+                new GridColumn
+                {
+                    Title = "Process Name",
+                    Field = "ProcessName",
+                    IsVisible = true
+                },
+                new GridColumn
+                {
+                    Title = "Machine Name",
+                    Field = "MachineName",
+                    IsVisible = true
+                },
+              
+                new GridColumn
+                {
+                    Title = "No Of Items",
+                    Field = "NoOfItems",
+                    IsVisible = true
+                }
+            
+            });
+
+                return;
+            }
+
+            // =====================================================
+            // PRODUCTION ASSEMBLY
+            // Normal + Details View
+            // All Assembly columns
+            // =====================================================
+            if (SelectedType == "Production Assembly" && DetailsView)
+            {
+                Columns.AddRange(new List<GridColumn>
+            {
+                new GridColumn
+                {
+                    Title = "Sl No",
+                    Field = "SlNo",
+                    IsVisible = true
+                },
+                new GridColumn
+                {
+                    Title = "Issue No",
+                    Field = "IssueNo",
+                    IsVisible = true
+                },
+                new GridColumn
+                {
+                    Title = "Issue Date",
+                    Field = "IssueDate",
+                    IsVisible = true
+                },
+                      new GridColumn
+                {
+                    Title = "Created By",
+                    Field = "CreatedBy",
+                    IsVisible = true
+                },
+                  new GridColumn
+                {
+                    Title = "Issue To Whom",
+                    Field = "IssueToWhom",
+                    IsVisible = true
+                },
+                new GridColumn
+                {
+                    Title = "Created Date",
+                    Field = "CreatedDate",
+                    IsVisible = true
+                },
+                new GridColumn
+                {
+                    Title = "Ref Customer",
+                    Field = "CustName",
+                    IsVisible = true
+                },
+                new GridColumn
+                {
+                    Title = "Assembly Item Code",
+                    Field = "AssyItemCode",
+                    IsVisible = true
+                },
+                new GridColumn
+                {
+                    Title = "Assembly Item Name",
+                    Field = "AssyItemName",
+                    IsVisible = true
+                },
+                new GridColumn
+                {
+                    Title = "Item Code",
+                    Field = "ItemCode",
+                    IsVisible = true
+                },
+                new GridColumn
+                {
+                    Title = "Item Name",
+                    Field = "ItemName",
+                    IsVisible = true
+                },
+                new GridColumn
+                {
+                    Title = "Issue Qty",
+                    Field = "Qty",
+                    IsVisible = true
+                },
+                new GridColumn
+                {
+                    Title = "Bal Qty",
+                    Field = "BalQty",
+                    IsVisible = true
+                },
+                new GridColumn
+                {
+                    Title = "Ref Job No",
+                    Field = "JobNo",
+                    IsVisible = true
+                },
+                new GridColumn
+                {
+                    Title = "Ref PO No",
+                    Field = "PONo",
+                    IsVisible = true
+                },
+                new GridColumn
+                {
+                    Title = "Ref PO Date",
+                    Field = "PODate",
+                    IsVisible = true
+                },
+              
+                new GridColumn
+                {
+                    Title = "No Of Items",
+                    Field = "NoOfItems",
+                    IsVisible = true
+                }
+          
+            });
+
+                return;
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(
+                ex,
+                "Error in InitializeColumns()");
+        }
+    }
+
+
+
+
+    private IEnumerable<ProductionWorkOrderVM> FilteredRatings
+    {
+        get
+        {
+            if (string.IsNullOrWhiteSpace(searchText) || searchText.Length < 3)
+                return ProductionWorkOrderIssueList;
+
+            return ProductionWorkOrderIssueList.Where(x =>
+                (x.CustName ?? string.Empty)
+                    .Contains(searchText, StringComparison.OrdinalIgnoreCase)
+
+                || (x.ItemCode ?? string.Empty)
+                    .Contains(searchText, StringComparison.OrdinalIgnoreCase)
+
+                || (x.ItemName ?? string.Empty)
+                    .Contains(searchText, StringComparison.OrdinalIgnoreCase)
+
+                || (x.IssueNo ?? string.Empty)
+                    .Contains(searchText, StringComparison.OrdinalIgnoreCase)
+
+                || (x.PONo ?? string.Empty)
+                    .Contains(searchText, StringComparison.OrdinalIgnoreCase)
+                   
+                || (x.IssueToWhom ?? string.Empty)
+                    .Contains(searchText, StringComparison.OrdinalIgnoreCase)
+
+                 || (x.RefRcNo ?? string.Empty)
+                    .Contains(searchText, StringComparison.OrdinalIgnoreCase)
+
+                 || (x.MachineName ?? string.Empty)
+                    .Contains(searchText, StringComparison.OrdinalIgnoreCase)
+
+                 || (x.ProcessName ?? string.Empty)
+                    .Contains(searchText, StringComparison.OrdinalIgnoreCase)
+
+                  || (x.RefGrnNo ?? string.Empty)
+                    .Contains(searchText, StringComparison.OrdinalIgnoreCase)
+
+
+                  || (x.RefIssueNo ?? string.Empty)
+                    .Contains(searchText, StringComparison.OrdinalIgnoreCase)
+
+
+                  || (x.JobNo ?? string.Empty)
+                    .Contains(searchText, StringComparison.OrdinalIgnoreCase)
+
+
+            );
+        }
+    }
+
+
+
+
+    private async Task<IEnumerable<int?>> SearchCustomers(
+    string value,
+    CancellationToken cancellationToken)
+    {
+        if (Parties == null || !Parties.Any())
+            return Enumerable.Empty<int?>();
+
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return Parties.Select(x => (int?)x.PartyCode);
+        }
+
+        return Parties
+            .Where(x => x.PartyName.Contains(
+                value,
+                StringComparison.OrdinalIgnoreCase))
+            .Select(x => (int?)x.PartyCode);
+    }
+
+
+
+    protected override async Task  OnInitializedAsync()
+    {
+        try
+        {
+            isProcessing = true;
+
+            await LoadRightsAsync();
+
+            if (!CanView)
+            {
+                _navigation.NavigateTo(
+                    "/access-denied"
+                );
+
+                return;
+            }
+
+            UserName =
+                await CurrentUserService
+                    .GetUsernameAsync();
+
+            ToDate =
+                DateTime.Today;
+
+            FromDate =
+                DateTime.Today
+                    .AddMonths(-1);
+
+            SelectedType = "Production Component";
+            await LoadVendorsAsync();
+
+        }
+        catch (Exception ex)
+        {
+            await LoggingService
+                .LogDeveloperError(
+                    ex,
+                    "Error while loading Production Work Order Issue screen."
+                );
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+
+    // private async Task
+    //     OnPartyTypeChanged(string value)
+    // {
+    //     SelectedType = value;
+
+    //     DetailsView = false;
+
+
+    // }
+
+    private async Task OnPartyTypeChanged(string value)
+    {
+        SelectedType = value;
+        ProductionWorkOrderIssueList.Clear();
+        DetailsView = false;
+        ShowDetailsView = false;
+        // Reset selected party
+        //SelectedPartyCode = 0;
+        // Clear existing list
+        Parties.Clear();
+        // Reset party selection - DO NOT select All Parties
+        SelectedPartyCode = null;
+        SelectedParty = null;
+
+        
+        ShowRatings = false;
+        // Load all vendors for the selected type
+        // Recreate columns for selected type
+        await InitializeColumns();
+        await LoadVendorsAsync();
+
+    }
+
+    private async Task LoadVendorsAsync()
+    {
+        var customers = await ProductionWorkOrderIssueAssemblyComponentService
+            .GetAllCustomerAsync(
+                SelectedType,
+                FromDate!.Value,
+                ToDate!.Value);
+
+        Parties = customers
+            .Where(x => x.CustId > 0)
+            .DistinctBy(x => x.CustId)
+            .Select(x => new PartyVM
+            {
+                PartyCode = x.CustId,
+                PartyName = x.CustName
+            })
+            .OrderBy(x => x.PartyName)
+            .ToList();
+
+
+        // Add All Parties only as an option
+        Parties.Insert(0, new PartyVM
+        {
+            PartyCode = 0,
+            PartyName = "All Parties"
+        });
+
+        // Do not force any party selection
+        // SelectedPartyCode = 0;
+    }
+
+    
+
+
+    private async Task OnPartyChanged(int? partyCode)
+    {
+        try
+        {
+            isProcessing = true;
+            DetailsView = false;
+
+            SelectedPartyCode = partyCode;
+
+            ShowDetailsView = partyCode.HasValue;
+
+            // No party selected
+            if (SelectedPartyCode == null)
+            {
+                SelectedParty = null;
+                ProductionWorkOrderIssueList = new List<ProductionWorkOrderVM>();
+                ShowRatings = false;
+
+                return;
+            }
+
+            // All Parties selected
+            if (SelectedPartyCode == 0)
+            {
+                SelectedParty = null;
+
+                ProductionWorkOrderIssueList =
+                    await ProductionWorkOrderIssueAssemblyComponentService
+                        .GetProductionWorkOrderIssueAsync(
+                            DetailsView,
+                            SelectedType,
+                            SelectedParty,
+                            FromDate,
+                            ToDate);
+
+                ShowRatings = ProductionWorkOrderIssueList?.Any() == true;
+
+                return;
+            }
+
+            // Specific party selected
+            SelectedParty = SelectedPartyCode;
+
+            ProductionWorkOrderIssueList =
+                await ProductionWorkOrderIssueAssemblyComponentService
+                    .GetProductionWorkOrderIssueAsync(
+                        DetailsView,
+                        SelectedType,
+                        SelectedParty,
+                        FromDate,
+                        ToDate);
+
+            ShowRatings = ProductionWorkOrderIssueList?.Any() == true;
+        }
+        catch (Exception ex)
+        {
+            ProductionWorkOrderIssueList = new List<ProductionWorkOrderVM>();
+            ShowRatings = false;
+
+            await LoggingService.LogDeveloperError(
+                ex,
+                "Error loading Production WorkOrder Issue");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+  
+
+    private async Task HandleColumnChange(List<GridColumn> updated)
+    {
+        try
+        {
+
+            Columns = updated;
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "An error occurred while handling the SalesEnquiryList HandleColumnChange() Method");
+        }
+    }
+
+    private async Task OnDetailViewChanged(ChangeEventArgs e)
+    {
+        
+        try
+        {
+            IsLoading = true;
+
+            DetailsView = Convert.ToBoolean(e.Value);
+
+            // Apply SelectedParty only in Detail View
+            string? party = DetailsView
+            ? SelectedParty?.ToString()
+            : null;
+
+            ProductionWorkOrderIssueList =
+               await ProductionWorkOrderIssueAssemblyComponentService
+                   .GetProductionWorkOrderIssueAsync(
+                       DetailsView,
+                       SelectedType,
+                       SelectedParty,
+                       FromDate,
+                       ToDate);
+
+            await InvokeAsync(StateHasChanged);
+
+            await InitializeColumns();
+
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+
+    }  
+
+    private void OnSearchChanged(ChangeEventArgs args)
+    {
+        searchText = args.Value?.ToString() ?? string.Empty;
+
+        StateHasChanged();
+    }
+
+    
+    private async Task OnPrintPendingTrack()
+    {
+        try
+        {
+            var data = FilteredRatings?.ToList();
+
+            // ============================================================
+            // VALIDATE DATA
+            // ============================================================
+
+            if (data == null || !data.Any())
+            {
+                await _JS.InvokeVoidAsync(
+                    "alert",
+                    "No data found to export.");
+
+                return;
+            }
+
+            // ============================================================
+            // VALIDATE PRODUCTION TYPE
+            // ============================================================
+
+            if (SelectedType != "Production Component" &&
+                SelectedType != "Production Assembly")
+            {
+                await _JS.InvokeVoidAsync(
+                    "alert",
+                    "Invalid production type.");
+
+                return;
+            }
+
+            // ============================================================
+            // PRODUCTION COMPONENT
+            // ============================================================
+
+            if (SelectedType == "Production Component")
+            {
+                // --------------------------------------------------------
+                // HEADERS
+                // --------------------------------------------------------
+
+                var headers = new List<string>();
+
+                if (IsVisible("SlNo"))
+                    headers.Add("Sl No");
+
+                if (IsVisible("IssueNo"))
+                    headers.Add("Issue No");
+
+                if (IsVisible("IssueDate"))
+                    headers.Add("Issue Date");
+
+                if (IsVisible("IssueToWhom"))
+                    headers.Add("Issue To Whom");
+
+                if (IsVisible("CreatedBy"))
+                    headers.Add("Created By");
+
+                if (IsVisible("CreatedDate"))
+                    headers.Add("Created Date");
+
+                if (DetailsView)
+                {
+                    if (IsVisible("ItemCode"))
+                        headers.Add("Item Code");
+
+                    if (IsVisible("ItemName"))
+                        headers.Add("Item Name");
+
+                    @if (IsVisible("CustName"))
+                    {
+                        headers.Add("Ref CustName");
+                        
+                    }
+                    if (IsVisible("PONo"))
+                        headers.Add("Ref PO No");
+
+                    if (IsVisible("PODate"))
+                        headers.Add("Ref PO Date");
+
+                    if (IsVisible("Qty"))
+                        headers.Add("Issue Qty");
+
+                    if (IsVisible("BalQty"))
+                        headers.Add("Bal Qty");
+
+                    if (IsVisible("TransType"))
+                        headers.Add("Trans Type");
+
+                    if (IsVisible("RefRcNo"))
+                        headers.Add("RefRcNo");
+
+                    if (IsVisible("RCDATE"))
+                        headers.Add("RCDATE");
+
+                    if (IsVisible("ProcessName"))
+                        headers.Add("Process Name");
+
+                    if (IsVisible("MachineName"))
+                        headers.Add("Machine Name");
+
+                    if (IsVisible("NoOfItems"))
+                        headers.Add("No Of Items");
+
+                
+                }
+
+                // --------------------------------------------------------
+                // CHECK HEADERS
+                // --------------------------------------------------------
+
+                if (headers.Count == 0)
+                {
+                    await _JS.InvokeVoidAsync(
+                        "alert",
+                        "No visible columns found.");
+
+                    return;
+                }
+
+                // --------------------------------------------------------
+                // CREATE EXPORT DATA
+                // --------------------------------------------------------
+
+                var exportRows = new List<Dictionary<string, object?>>();
+
+                foreach (var x in data)
+                {
+                    var row = new Dictionary<string, object?>();
+
+                    if (IsVisible("SlNo"))
+                        row["SlNo"] = exportRows.Count + 1;
+
+                    if (IsVisible("IssueNo"))
+                        row["IssueNo"] = x.IssueNo;
+
+                    if (IsVisible("IssueDate"))
+                        row["IssueDate"] = x.IssueDate;
+
+                    if (IsVisible("IssueToWhom"))
+                        row["IssueToWhom"] = x.IssueToWhom;
+
+                    if (IsVisible("CreatedBy"))
+                        row["CreatedBy"] = x.CreatedBy;
+
+                    if (IsVisible("CreatedDate"))
+                        row["CreatedDate"] = x.CreatedDate;
+
+                    if (DetailsView)
+                    {
+                        if (IsVisible("ItemCode"))
+                            row["ItemCode"] = x.ItemCode;
+
+                        if (IsVisible("ItemName"))
+                            row["ItemName"] = x.ItemName;
+
+                        if (IsVisible("CustName"))
+                            row["CustName"] = x.CustName;
+
+                        if (IsVisible("PONo"))
+                            row["PONo"] = x.PONo;
+
+                        if (IsVisible("PODate"))
+                            row["PODate"] = x.PODate;
+
+                        if (IsVisible("Qty"))
+                            row["Qty"] = x.Qty;
+
+                        if (IsVisible("BalQty"))
+                            row["BalQty"] = x.BalQty;
+
+                        if (IsVisible("TransType"))
+                        {
+                            row["TransType"] = x.TransType == "InCode"
+                                ? $"<span class=\"text-success fw-bold\">{x.TransType}</span>"
+                                : x.TransType == "OutCode"
+                                    ? $"<span class=\"text-danger fw-bold\">{x.TransType}</span>"
+                                    : x.TransType;
+                        }
+
+                        if (IsVisible("RefRcNo"))
+                            row["RefRcNo"] = x.RefRcNo;
+
+                        if (IsVisible("RCDATE"))
+                            row["RCDATE"] = x.RCDATE;
+
+                        if (IsVisible("ProcessName"))
+                            row["ProcessName"] = x.ProcessName;
+
+                        if (IsVisible("MachineName"))
+                            row["MachineName"] = x.MachineName;
+
+
+                        if (IsVisible("NoOfItems"))
+                            row["NoOfItems"] = x.NoOfItems;
+
+                      
+                    }
+
+                    exportRows.Add(row);
+                }
+
+                // --------------------------------------------------------
+                // CREATE OBJECTS WITH ONLY VISIBLE PROPERTIES
+                // --------------------------------------------------------
+
+                var exportData = CreateExportObjects(
+                    exportRows,
+                    headers.Count);
+
+                // --------------------------------------------------------
+                // CREATE EXCEL
+                // --------------------------------------------------------
+
+                var fileBytes =
+                    await excelTemplateService.CreateTemplateAsync(
+                        sheetName: "Production Component",
+                        headers: headers.ToArray(),
+                        sampleData: exportData);
+
+                // --------------------------------------------------------
+                // DOWNLOAD
+                // --------------------------------------------------------
+
+                await _JS.InvokeVoidAsync(
+                    "downloadExcelFile",
+                    Convert.ToBase64String(fileBytes),
+                    "Production_Workorder_Component Issue.xlsx");
+
+                return;
+            }
+
+            // ============================================================
+            // PRODUCTION ASSEMBLY
+            // ============================================================
+
+            if (SelectedType == "Production Assembly")
+            {
+                // --------------------------------------------------------
+                // HEADERS
+                // --------------------------------------------------------
+
+                var headers = new List<string>();
+
+                if (IsVisible("SlNo"))
+                    headers.Add("Sl No");
+
+                if (IsVisible("IssueNo"))
+                    headers.Add("Issue No");
+
+                if (IsVisible("IssueDate"))
+                    headers.Add("Issue Date");
+
+                if (IsVisible("IssueToWhom"))
+                    headers.Add("Issue To Whom");
+
+                if (IsVisible("CreatedBy"))
+                    headers.Add("Created By");
+
+                if (IsVisible("CreatedDate"))
+                    headers.Add("Created Date");
+
+                if (DetailsView)
+                {
+                    if (IsVisible("CustName"))
+                        headers.Add("Ref Customer");
+
+                    if (IsVisible("AssyItemCode"))
+                        headers.Add("Assembly Item Code");
+
+                    if (IsVisible("AssyItemName"))
+                        headers.Add("Assembly Item Name");
+
+                    if (IsVisible("ItemCode"))
+                        headers.Add("Item Code");
+
+                    if (IsVisible("ItemName"))
+                        headers.Add("Item Name");
+
+                    if (IsVisible("Qty"))
+                        headers.Add("Issue Qty");
+
+                    if (IsVisible("BalQty"))
+                        headers.Add("Bal Qty");
+
+                    if (IsVisible("JobNo"))
+                        headers.Add("Ref Job No");
+
+                    if (IsVisible("PONo"))
+                        headers.Add("Ref PO No");
+
+                    if (IsVisible("PODate"))
+                        headers.Add("Ref PO Date");
+
+                    if (IsVisible("IssueToWhom"))
+                        headers.Add("Issue To Whom");
+
+                    if (IsVisible("NoOfItems"))
+                        headers.Add("No Of Items");
+
+                    if (IsVisible("CreatedBy"))
+                        headers.Add("Created By");
+
+                    if (IsVisible("CreatedDate"))
+                        headers.Add("Created Date");
+                }
+
+                // --------------------------------------------------------
+                // CHECK HEADERS
+                // --------------------------------------------------------
+
+                if (headers.Count == 0)
+                {
+                    await _JS.InvokeVoidAsync(
+                        "alert",
+                        "No visible columns found.");
+
+                    return;
+                }
+
+                // --------------------------------------------------------
+                // CREATE EXPORT DATA
+                // --------------------------------------------------------
+
+                var exportRows = new List<Dictionary<string, object?>>();
+
+                foreach (var x in data)
+                {
+                    var row = new Dictionary<string, object?>();
+
+                    if (IsVisible("SlNo"))
+                        row["SlNo"] = exportRows.Count + 1;
+
+                    if (IsVisible("IssueNo"))
+                        row["IssueNo"] = x.IssueNo;
+
+                    if (IsVisible("IssueDate"))
+                        row["IssueDate"] = x.IssueDate;
+
+                    if (IsVisible("IssueToWhom"))
+                        row["IssueToWhom"] = x.IssueToWhom;
+
+                    if (IsVisible("CreatedBy"))
+                        row["CreatedBy"] = x.CreatedBy;
+
+                    if (IsVisible("CreatedDate"))
+                        row["CreatedDate"] = x.CreatedDate;
+
+                    if (DetailsView)
+                    {
+                        if (IsVisible("CustName"))
+                            row["CustName"] = x.CustName;
+
+                        if (IsVisible("AssyItemCode"))
+                            row["AssyItemCode"] = x.AssyItemCode;
+
+                        if (IsVisible("AssyItemName"))
+                            row["AssyItemName"] = x.AssyItemName;
+
+                        if (IsVisible("ItemCode"))
+                            row["ItemCode"] = x.ItemCode;
+
+                        if (IsVisible("ItemName"))
+                            row["ItemName"] = x.ItemName;
+
+                        if (IsVisible("Qty"))
+                            row["Qty"] = x.Qty;
+
+                        if (IsVisible("BalQty"))
+                            row["BalQty"] = x.BalQty;
+
+                        if (IsVisible("JobNo"))
+                            row["JobNo"] = x.JobNo;
+
+                        if (IsVisible("PONo"))
+                            row["PONo"] = x.PONo;
+
+                        if (IsVisible("PODate"))
+                            row["PODate"] = x.PODate;
+
+                        if (IsVisible("IssueToWhom"))
+                            row["IssueToWhom"] = x.IssueToWhom;
+
+                        if (IsVisible("NoOfItems"))
+                            row["NoOfItems"] = x.NoOfItems;
+
+                        if (IsVisible("CreatedBy"))
+                            row["CreatedBy"] = x.CreatedBy;
+
+                        if (IsVisible("CreatedDate"))
+                            row["CreatedDate"] = x.CreatedDate;
+                    }
+
+                    exportRows.Add(row);
+                }
+
+                // --------------------------------------------------------
+                // CREATE OBJECTS WITH ONLY VISIBLE PROPERTIES
+                // --------------------------------------------------------
+
+                var exportData = CreateExportObjects(
+                    exportRows,
+                    headers.Count);
+
+                // --------------------------------------------------------
+                // CREATE EXCEL
+                // --------------------------------------------------------
+
+                var fileBytes =
+                    await excelTemplateService.CreateTemplateAsync(
+                        sheetName: "Production Assembly",
+                        headers: headers.ToArray(),
+                        sampleData: exportData);
+
+                // --------------------------------------------------------
+                // DOWNLOAD
+                // --------------------------------------------------------
+
+                await _JS.InvokeVoidAsync(
+                    "downloadExcelFile",
+                    Convert.ToBase64String(fileBytes),
+                    "Production_Workorder_Assembly Issue.xlsx");
+
+                return;
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(
+                ex,
+                "Error in OnPrintPendingTrack()");
+        }
+    }
+
+    private List<object> CreateExportObjects(
+    List<Dictionary<string, object?>> rows,
+    int totalColumns)
+    {
+        var result = new List<object>();
+
+        if (rows == null || rows.Count == 0)
+            return result;
+
+        // Get property names from first row
+        var propertyNames = rows[0].Keys.ToList();
+
+        // Create dynamic runtime type
+        var assemblyName =
+            new System.Reflection.AssemblyName(
+                "DynamicExcelExportAssembly");
+
+        var assemblyBuilder =
+            System.Reflection.Emit.AssemblyBuilder.DefineDynamicAssembly(
+                assemblyName,
+                System.Reflection.Emit.AssemblyBuilderAccess.Run);
+
+        var moduleBuilder =
+            assemblyBuilder.DefineDynamicModule(
+                "DynamicExcelExportModule");
+
+        var typeBuilder =
+            moduleBuilder.DefineType(
+                "DynamicExportRow_" + Guid.NewGuid().ToString("N"),
+                System.Reflection.TypeAttributes.Public |
+                System.Reflection.TypeAttributes.Class);
+
+        // ------------------------------------------------------------
+        // CREATE ONLY REQUIRED PROPERTIES
+        // ------------------------------------------------------------
+
+        foreach (var propertyName in propertyNames)
+        {
+            // Find actual value from first row
+            object? sampleValue = null;
+
+            foreach (var row in rows)
+            {
+                if (row.TryGetValue(propertyName, out var value) &&
+                    value != null)
+                {
+                    sampleValue = value;
+                    break;
+                }
+            }
+
+            Type propertyType;
+
+            if (sampleValue != null)
+            {
+                propertyType = sampleValue.GetType();
+
+                // Nullable handling is not needed for most values,
+                // because Excel can accept the underlying value.
+                if (propertyType.IsValueType)
+                {
+                    propertyType = Nullable.GetUnderlyingType(propertyType)
+                        ?? propertyType;
+                }
+            }
+            else
+            {
+                propertyType = typeof(string);
+            }
+
+            // --------------------------------------------------------
+            // PROPERTY
+            // --------------------------------------------------------
+
+            var fieldBuilder =
+                typeBuilder.DefineField(
+                    "_" + propertyName,
+                    propertyType,
+                    System.Reflection.FieldAttributes.Private);
+
+            var propertyBuilder =
+                typeBuilder.DefineProperty(
+                    propertyName,
+                    System.Reflection.PropertyAttributes.None,
+                    propertyType,
+                    null);
+
+            // --------------------------------------------------------
+            // GETTER
+            // --------------------------------------------------------
+
+            var getterBuilder =
+                typeBuilder.DefineMethod(
+                    "get_" + propertyName,
+                    System.Reflection.MethodAttributes.Public |
+                    System.Reflection.MethodAttributes.SpecialName |
+                    System.Reflection.MethodAttributes.HideBySig,
+                    propertyType,
+                    Type.EmptyTypes);
+
+            var getterIL =
+                getterBuilder.GetILGenerator();
+
+            getterIL.Emit(
+                System.Reflection.Emit.OpCodes.Ldarg_0);
+
+            getterIL.Emit(
+                System.Reflection.Emit.OpCodes.Ldfld,
+                fieldBuilder);
+
+            getterIL.Emit(
+                System.Reflection.Emit.OpCodes.Ret);
+
+            // --------------------------------------------------------
+            // SETTER
+            // --------------------------------------------------------
+
+            var setterBuilder =
+                typeBuilder.DefineMethod(
+                    "set_" + propertyName,
+                    System.Reflection.MethodAttributes.Public |
+                    System.Reflection.MethodAttributes.SpecialName |
+                    System.Reflection.MethodAttributes.HideBySig,
+                    null,
+                    new[] { propertyType });
+
+            var setterIL =
+                setterBuilder.GetILGenerator();
+
+            setterIL.Emit(
+                System.Reflection.Emit.OpCodes.Ldarg_0);
+
+            setterIL.Emit(
+                System.Reflection.Emit.OpCodes.Ldarg_1);
+
+            setterIL.Emit(
+                System.Reflection.Emit.OpCodes.Stfld,
+                fieldBuilder);
+
+            setterIL.Emit(
+                System.Reflection.Emit.OpCodes.Ret);
+
+            propertyBuilder.SetGetMethod(getterBuilder);
+            propertyBuilder.SetSetMethod(setterBuilder);
+        }
+
+        // ------------------------------------------------------------
+        // CREATE TYPE
+        // ------------------------------------------------------------
+
+        var dynamicType =
+            typeBuilder.CreateType();
+
+        if (dynamicType == null)
+            return result;
+
+        // ------------------------------------------------------------
+        // CREATE OBJECT FOR EACH ROW
+        // ------------------------------------------------------------
+
+        foreach (var row in rows)
+        {
+            var obj =
+                Activator.CreateInstance(dynamicType);
+
+            if (obj == null)
+                continue;
+
+            foreach (var propertyName in propertyNames)
+            {
+                var property =
+                    dynamicType.GetProperty(propertyName);
+
+                if (property == null)
+                    continue;
+
+                row.TryGetValue(
+                    propertyName,
+                    out var value);
+
+                if (value == null)
+                {
+                    continue;
+                }
+
+                try
+                {
+                    var targetType =
+                        property.PropertyType;
+
+                    if (value.GetType() != targetType)
+                    {
+                        if (Nullable.GetUnderlyingType(targetType) != null)
+                        {
+                            targetType =
+                                Nullable.GetUnderlyingType(targetType)!;
+                        }
+
+                        value =
+                            Convert.ChangeType(
+                                value,
+                                targetType);
+                    }
+
+                    property.SetValue(
+                        obj,
+                        value);
+                }
+                catch
+                {
+                    // If conversion fails, keep default value
+                }
+            }
+
+            result.Add(obj);
+        }
+
+        return result;
+    }
+}

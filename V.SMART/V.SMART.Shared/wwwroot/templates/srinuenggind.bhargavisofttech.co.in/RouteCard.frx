@@ -1,7 +1,7 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<Report ScriptLanguage="CSharp" ReportInfo.Created="01/12/2026 17:47:30" ReportInfo.Modified="08/07/2026 11:10:59" ReportInfo.CreatorVersion="2026.2.0.0">
+<Report ScriptLanguage="CSharp" ReportInfo.Created="01/12/2026 17:47:30" ReportInfo.Modified="08/11/2026 16:57:45" ReportInfo.CreatorVersion="2026.2.0.0">
   <Dictionary>
-    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlqM7gJFg/iaLrqMhRfGy5lGjEIPeALEFg52RYKBTjJtT10Mrc9Q3rpVFcwOkmfxvPlYxCWNMgDJFPFWrVeZrdrjsuUSlBL/yi8OObaNIRJ3jb9WiwXRHFZILNXpkU6pYVygO109EqEQDoVx2X6Q05eynLNZV2UN4ka2QksjYWNQsahw/m4qDcPni9e7JhvcHovlW7rF8NIWd0xrOkH9z0+6LZWDgeKzi7KygupKLSo7fI=">
+    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlqM7gJFg/iaLrqMhRfGy5lGjEIPeALEFg52RYKBTjJtT10Mrc9Q3rpVFcwOkmfxvPlYxCWNMgDJFPFWrVeZrdrjsuUSlBL/yi8OObaNIRJ3jb9WiwXRHFZILNXpkU6pYVygO109EqEQDoVx2X6Q05eynLNZV2UN4ka2QksjYWNQsahw/m4qDcPni9e7JhvcHovlW7rF8NIWd0xrOkH9z0+6KtbGOFFjG4+847oMHCVv70=">
       <ProcedureDataSource Name="Sp_Print_CompanyDetails" DataType="System.Int32" Enabled="true" TableName="Sp_Print_CompanyDetails" SelectCommand="Sp_Print_CompanyDetails">
         <Column Name="CompanyName" DataType="System.String"/>
         <Column Name="RegisteredAddress" DataType="System.String"/>
@@ -124,7 +124,7 @@
       <TextObject Name="Text152" Left="223.71" Top="127.78" Width="65.51" Height="28.78" Text="Customer Name" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>
       <TextObject Name="txtOANo" Left="293.24" Top="127.37" Width="178.73" Height="31.06" CanGrow="true" Text="[Sp_Print_RouteCard.CustName]" Padding="0, 0, 0, 0" Font="Calibri, 10pt"/>
       <TextObject Name="Text153" Left="475.29" Top="126.6" Width="58.98" Height="31.82" CanGrow="true" Text="Order Qty" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>
-      <TextObject Name="Text154" Left="537.45" Top="127.39" Width="37.8" Height="30.3" CanGrow="true" Text="[Sp_Print_RouteCard.POQty]" HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt"/>
+      <TextObject Name="Text154" Left="536.31" Top="127.39" Width="39.32" Height="30.3" CanGrow="true" Text="[Sp_Print_RouteCard.POQty]" Format="Number" Format.UseLocale="true" Format.DecimalDigits="0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt"/>
       <TextObject Name="Text155" Left="578.22" Top="127.39" Width="61.1" Height="31.06" Text="ISSUE DATE" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>
       <TextObject Name="Text156" Left="643.36" Top="127.37" Width="74.03" Height="31" HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>
       <TextObject Name="Text157" Left="0.75" Top="161.77" Width="70.18" Height="26.5" Text="Part Name" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>
@@ -132,9 +132,9 @@
       <TextObject Name="Text111" Left="223.01" Top="160.26" Width="64.62" Height="28.78" Text="Raw Material" Padding="0, 0, 0, 0" Font="Calibri, 10pt, style=Bold"/>
       <TextObject Name="Text113" Left="292.56" Top="161.8" Width="179.02" Height="28.78" Text="[Sp_Print_RouteCard.RawMaterialName]" Font="Calibri, 10pt"/>
       <TextObject Name="Text159" Left="473.93" Top="161.82" Width="60.3" Height="28.02" Text="Total Qty In KGS" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>
-      <TextObject Name="Text160" Left="536.67" Top="161.38" Width="37.8" Height="28.74" Text="[Sp_Print_RouteCard.RMReqQty]" VertAlign="Center" Font="Calibri, 10pt"/>
+      <TextObject Name="Text160" Left="535.53" Top="161" Width="40.08" Height="28.74" Text="[Sp_Print_RouteCard.RMReqQty]" Format="Number" Format.UseLocale="true" Format.DecimalDigits="2" VertAlign="Center" Font="Calibri, 10pt"/>
       <TextObject Name="Text161" Left="576.75" Top="162.19" Width="62.78" Height="28.02" Text="DELIVERY DATE" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>
-      <TextObject Name="Text162" Left="643.34" Top="162.53" Width="74.08" Height="27.19" Text="[Sp_Print_RouteCard.DueDate]" VertAlign="Center" Font="Calibri, 10pt"/>
+      <TextObject Name="Text162" Left="641.44" Top="162.53" Width="77.12" Height="27.19" Text="[Sp_Print_RouteCard.DueDate]" Format="Date" Format.Format="d" VertAlign="Center" Font="Calibri, 10pt"/>
       <LineObject Name="Line24" Left="0.71" Top="190.53" Width="717.45"/>
       <LineObject Name="Line25" Left="-0.01" Top="203.38" Width="717.44"/>
       <TextObject Name="Text163" Left="270.62" Top="192.09" Width="94.5" Height="10.58" Text="ROUND" HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>
@@ -158,13 +158,13 @@
       <LineObject Name="Line34" Left="549.12" Top="203.31" Height="32.56"/>
       <LineObject Name="Line35" Left="598.14" Top="203.29" Height="32.57"/>
       <LineObject Name="Line36" Left="666.33" Top="203.31" Height="32.56"/>
-      <TextObject Name="Text173" Left="551.42" Top="204.47" Width="43.81" Height="28.74" Text="[Sp_Print_RouteCard.RMWeight]" VertAlign="Center" Font="Calibri, 10pt"/>
+      <TextObject Name="Text173" Left="551.42" Top="204.47" Width="43.81" Height="28.74" Text="[Sp_Print_RouteCard.RMWeight]" Format="Number" Format.UseLocale="true" Format.DecimalDigits="2" VertAlign="Center" Font="Calibri, 10pt"/>
       <TextObject Name="Text174" Left="599.89" Top="205.64" Width="63.47" Height="28.02" Text="CUT SIZE IN MM" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>
       <LineObject Name="Line37" Left="0.02" Top="235.86" Width="717.43"/>
       <LineObject Name="Line38" Left="0.03" Top="249.5" Width="717.56"/>
       <TextObject Name="Text175" Left="270.73" Top="237.01" Width="92.98" Height="12.08" Text="SQUARE" HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>
       <TextObject Name="Text176" Left="1.5" Top="250.97" Width="70.18" Height="18.9" Text="Finish SQ L" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>
-      <TextObject Name="Text177" Left="1.53" Top="274.41" Width="70.18" Height="18.9" Text="RM SQ L" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>
+      <TextObject Name="Text177" Left="0.02" Top="274.41" Width="70.18" Height="18.9" Text="RM SQ L" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>
       <LineObject Name="Line39" Left="74.83" Top="249.5" Height="46.85"/>
       <LineObject Name="Line40" Left="126.99" Top="249.49" Height="46.88"/>
       <LineObject Name="Line41" Left="206.54" Top="249.43" Height="46.85"/>
@@ -211,19 +211,19 @@
       <TextObject Name="Text197" Left="531.46" Top="-0.39" Width="79.3" Height="33.34" Border.Lines="Right" Fill.Color="White" Text="Operator Sign" HorzAlign="Center" VertAlign="Center" Font="Calibri, 11pt, style=Bold"/>
       <TextObject Name="Text198" Left="611.56" Width="106.66" Height="32.58" Border.Lines="Right" Fill.Color="White" Text="Remarks" HorzAlign="Center" VertAlign="Center" Font="Calibri, 11pt, style=Bold"/>
     </ColumnHeaderBand>
-    <DataBand Name="Data1" Top="345.43" Width="718.2" Height="24.06" Border.Lines="Bottom" CanGrow="true" CanShrink="true" DataSource="Sp_Print_RouteCard" KeepTogether="true" KeepDetail="true">
+    <DataBand Name="Data1" Top="345.43" Width="718.2" Height="19.12" Border.Lines="Bottom" CanGrow="true" CanShrink="true" DataSource="Sp_Print_RouteCard" KeepTogether="true" KeepDetail="true">
       <LineObject Name="Line6" Width="718.2"/>
-      <TextObject Name="Text116" Top="0.66" Width="28.22" Height="23.36" Border.Lines="Right" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_RouteCard.SlNo]" HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt"/>
-      <TextObject Name="Text117" Left="29.04" Top="0.28" Width="93.88" Height="23.74" Border.Lines="Right" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_RouteCard.ProcessName]" Font="Calibri, 10pt"/>
-      <TextObject Name="Text204" Left="123.22" Top="0.28" Width="93.75" Height="23.78" Border.Lines="Right" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_RouteCard.MachineName]" Font="Calibri, 10pt"/>
-      <TextObject Name="Text205" Left="611.59" Top="0.28" Width="106.62" Height="23.78" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_RouteCard.MainRemarks]" Font="Calibri, 10pt"/>
-      <TextObject Name="Text206" Left="313.74" Top="0.28" Width="57.45" Height="23.77" Border.Lines="Right" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_RouteCard.AccQty]" Format="Number" Format.UseLocale="true" Format.DecimalDigits="2" HorzAlign="Right" VertAlign="Center" WordWrap="false" Font="Calibri, 10pt" Trimming="EllipsisCharacter"/>
-      <TextObject Name="Text207" Left="371.92" Top="0.25" Width="63.34" Height="23.46" Border.Lines="Right" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_RouteCard.RejQty]" Format="Number" Format.UseLocale="true" Format.DecimalDigits="2" HorzAlign="Right" VertAlign="Center" WordWrap="false" Font="Calibri, 10pt" Trimming="EllipsisCharacter"/>
-      <TextObject Name="Text209" Left="531.48" Top="0.27" Width="79.36" Height="23.78" Border.Lines="Right" CanGrow="true" GrowToBottom="true" Font="Calibri, 10pt"/>
-      <TextObject Name="Text210" Left="217.78" Top="0.26" Width="95.26" Height="23.46" Border.Lines="Right" CanGrow="true" GrowToBottom="true" Font="Calibri, 10pt"/>
-      <TextObject Name="Text211" Left="436.21" Top="0.26" Width="94.51" Height="23.46" Border.Lines="Right" CanGrow="true" GrowToBottom="true" Font="Calibri, 10pt"/>
+      <TextObject Name="Text116" Top="0.66" Width="28.22" Height="18.42" Border.Lines="Right" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_RouteCard.SlNo]" HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt"/>
+      <TextObject Name="Text117" Left="29.04" Top="0.28" Width="93.88" Height="18.8" Border.Lines="Right" CanGrow="true" GrowToBottom="true" CanBreak="false" Text="[Sp_Print_RouteCard.ProcessName]" Font="Calibri, 10pt"/>
+      <TextObject Name="Text204" Left="123.22" Top="0.28" Width="93.75" Height="18.84" Border.Lines="Right" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_RouteCard.MachineName]" Font="Calibri, 10pt"/>
+      <TextObject Name="Text205" Left="611.59" Top="0.28" Width="106.62" Height="18.84" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_RouteCard.MainRemarks]" Font="Calibri, 10pt"/>
+      <TextObject Name="Text206" Left="313.74" Top="0.28" Width="57.45" Height="18.83" Border.Lines="Right" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_RouteCard.AccQty]" Format="Number" Format.UseLocale="true" Format.DecimalDigits="2" HorzAlign="Right" VertAlign="Center" WordWrap="false" Font="Calibri, 10pt" Trimming="EllipsisCharacter"/>
+      <TextObject Name="Text207" Left="371.92" Top="0.25" Width="63.34" Height="18.52" Border.Lines="Right" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_RouteCard.RejQty]" Format="Number" Format.UseLocale="true" Format.DecimalDigits="2" HorzAlign="Right" VertAlign="Center" WordWrap="false" Font="Calibri, 10pt" Trimming="EllipsisCharacter"/>
+      <TextObject Name="Text209" Left="531.48" Top="0.27" Width="79.36" Height="18.84" Border.Lines="Right" CanGrow="true" GrowToBottom="true" Font="Calibri, 10pt"/>
+      <TextObject Name="Text210" Left="217.78" Top="0.26" Width="95.26" Height="18.52" Border.Lines="Right" CanGrow="true" GrowToBottom="true" Font="Calibri, 10pt"/>
+      <TextObject Name="Text211" Left="436.21" Top="0.26" Width="94.51" Height="18.52" Border.Lines="Right" CanGrow="true" GrowToBottom="true" Font="Calibri, 10pt"/>
     </DataBand>
-    <ReportSummaryBand Name="ReportSummary1" Top="372.16" Width="718.2" Height="56.76" Border.Lines="Top, Bottom" PrintOnBottom="true">
+    <ReportSummaryBand Name="ReportSummary1" Top="367.22" Width="718.2" Height="56.76" Border.Lines="Top, Bottom" PrintOnBottom="true">
       <TextObject Name="Text199" Left="0.75" Top="3" Width="214.37" Height="20.42" Fill.Color="White" Text="Production Issued By" HorzAlign="Center" VertAlign="Center" Font="Calibri, 11pt, style=Bold"/>
       <LineObject Name="Line50" Left="217.36" Top="0.76" Height="56"/>
       <LineObject Name="Line51" Left="371.7" Top="0.72" Height="55.97"/>
@@ -234,6 +234,6 @@
       <LineObject Name="Line53" Left="0.04" Top="26.43" Width="717.65"/>
       <TextObject Name="Text203" Left="0.78" Top="30.26" Width="214.84" Height="24.98" Fill.Color="White" Text="Head Production &amp; Planning" HorzAlign="Center" VertAlign="Center" Font="Calibri, 11pt, style=Bold"/>
     </ReportSummaryBand>
-    <PageFooterBand Name="PageFooter1" Top="431.59" Width="718.2" Height="18.9" Border.Lines="Top"/>
+    <PageFooterBand Name="PageFooter1" Top="426.65" Width="718.2" Height="18.9" Border.Lines="Top"/>
   </ReportPage>
 </Report>

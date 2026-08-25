@@ -21,6 +21,7 @@
 
 @inject ISubConDcOutService subConDcOutService
 @inject IStockManagerService _stockManagerService
+@inject NavigationStateService AppState
 
 <BsModal OnModalConfirmation="@HandleModalConfirmation"
          ButtonBootstrapStyle="@btnColor"
@@ -1286,8 +1287,8 @@ else
 
     private List<PageHeader.BreadcrumbItem> DuSubContractDcOutgoing = new()
     {
-        new PageHeader.BreadcrumbItem { Text = "OutSourcing" },
-        new PageHeader.BreadcrumbItem { Text = "Sub Contract" },
+        new PageHeader.BreadcrumbItem { Text = "OutSourcing",Url="purchase-home" },
+        new PageHeader.BreadcrumbItem { Text = "Sub Contract" ,Url="purchase-home"},
         new PageHeader.BreadcrumbItem { Text = "Delivery Challan", IsLast = true }
     };
 
@@ -1333,6 +1334,14 @@ else
                 await InitializeNewSubConDc();
                 SubConDcOutVMs.IsOutItemSameAsInItem = await subConDcOutService.GetIsSameItemasInAsync();
             }
+              var savedQuote = AppState.Get<SubConDcOutVM>("SubConDcOut");
+
+             if (savedQuote != null)
+             {
+                 SubConDcOutVMs = savedQuote;
+
+                 AppState.Clear("SubConDcOut");
+             }
         }
         catch (Exception ex)
         {

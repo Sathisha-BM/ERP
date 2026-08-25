@@ -1809,6 +1809,85 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                 return false;
             }
         }
+        public async Task<List<Dictionary<string, object>>> GetPendingGRNDetailsAsync(DateTime? fromDate = null, DateTime? toDate = null)
+        {
+            try
+            {
+                var data = await (from e in _unitOfWork.SubConGRNs.GetQueryable()
+                                  join es in _unitOfWork.SubConGRNSubs.GetQueryable()
+                                      on e.GRNId equals es.GRNId
+                                  where !e.GRNTally
+                                        && es.BalQty > 0
+                                        && !e.Rejection && !e.Cancel && !e.ShortClose
+                                        && !e.Return && (!fromDate.HasValue || e.GRNDate.Date >= fromDate.Value.Date) &&
+                           (!toDate.HasValue || e.GRNDate.Date <= toDate.Value.Date) && es.TransType == "In"
+
+                                  select new
+                                  {
+                                      e.vendor,
+                                      e.VendorCode,
+                                      es.GRNSubId,
+                                      e.GRNNo,
+                                      e.Suffix,
+                                      e.GRNDate,
+
+                                      es.RefRcSubId,
+                                      RCNo = es.RouteCardSubs.RouteCard != null ? es.RouteCardSubs.RouteCard.RCNo : "",
+                                      RCDate = es.RouteCardSubs.RouteCard != null ? es.RouteCardSubs.RouteCard.RCDate : (DateTime?)null,
+
+                                      es.RefPoSubId,
+                                      PONo = es.PurchPoSub.PurchPo != null ? es.PurchPoSub.PurchPo.PONo : "",
+                                      PODate = es.PurchPoSub.PurchPo != null ? es.PurchPoSub.PurchPo.PODate : (DateTime?)null,
+
+                                      es.ItemId,
+                                      ItemCode = es.Item != null ? es.Item.ItemCode : "",
+                                      ItemName = es.Item != null ? es.Item.ItemName : "",
+                                      UOM = es.Item != null ? es.Item.MeasureUnit : "",
+
+                                      es.Qty,
+                                      es.UnitPrice,
+                                      es.BalQty,
+
+                                      CostCenterId = es.CostId == 0 ? null : (int?)es.CostId,
+                                      ProjectNo = es.CostCenter != null ? es.CostCenter.ProjectNo : ""
+                                  }).ToListAsync();
+
+                return data.Select(r => new Dictionary<string, object>
+                {
+                    ["Selected"] = false,
+                    ["Vendor"] = r.vendor.VendorName,
+                    ["VendorCode"] = r.VendorCode,
+                    ["RefReturnSubId"] = r.GRNSubId,
+                    ["ReturnNo"] = $"{r.GRNNo}{r.Suffix}",
+                    ["ReturnDate"] = r.GRNDate,
+
+                    ["RCSubId"] = r.RefRcSubId,
+                    ["RCNo"] = r.RCNo,
+                    ["RCDt"] = r.RCDate,
+
+                    ["POSubId"] = r.RefPoSubId,
+                    ["PONo"] = r.PONo,
+                    ["PODt"] = r.PODate,
+
+                    ["ItemId"] = r.ItemId,
+                    ["ItemCode"] = r.ItemCode,
+                    ["ItemName"] = r.ItemName,
+                    ["UOM"] = r.UOM,
+
+                    ["Qty"] = r.Qty,
+                    ["BalQty"] = r.BalQty,
+                    ["UnitPrice"] = r.UnitPrice,
+
+                    ["CostCenterId"] = r.CostCenterId ?? (int?)null,
+                    ["ProjectNo"] = r.ProjectNo
+                }).ToList();
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error fetching Production Component Return details");
+                throw new InvalidOperationException("Failed to retrieve Production return details. Please try again.", ex);
+            }
+        }
 
     }
 }

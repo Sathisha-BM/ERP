@@ -1282,6 +1282,76 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                 throw;
             }
         }
+        public async Task<List<Dictionary<string, object>>> GetSCNDetailsAsync(DateTime? fromDate = null, DateTime? toDate = null)
+        {
+            try
+            {
+                var result = await (from p in _unitOfWork.SubConSCNs.GetQueryable()
+                                    join ps in _unitOfWork.SubConSCNSubs.GetQueryable()
+                                        on p.SCNId equals ps.SCNId
+                                    where (!fromDate.HasValue || p.SCNDate.Date >= fromDate.Value.Date) &&
+                           (!toDate.HasValue || p.SCNDate.Date <= toDate.Value.Date)
+                                          && !p.SCNTally
+                                          && !p.SCNCancel && !p.ShortClose &&
+                                            ps.BalQty > 0
+                                    select new
+                                    {
+                                        p.vendor,
+                                        p.VendorCode,
+                                        ps.SCNSubId,
+                                        p.SCNNo,
+                                        p.Suffix,
+                                        p.SCNDate,
+                                        ps.ItemId,
+                                        ps.Item.ItemCode,
+                                        ps.Item.ItemName,
+                                        ps.Item.Specification,
+                                        ps.Item.MeasureUnit,
+                                        ps.Item.HSNCode,
+                                        ps.Item.Category.CategoryName,
+                                        ps.BalQty,
+                                        ps.UnitPrice,
+                                        ps.RejQty,
+                                        ps.RewQty,
+                                        CostCenterId = ps.CostId == 0 ? (int?)null : ps.CostId,
+                                        ps.CostCenter.ProjectNo,
+                                        p.MainRemarks
+                                    }).ToListAsync();
 
+                return result.Select(r => new Dictionary<string, object>
+                {
+                    ["Selected"] = false,
+                    ["Vendor"] = r.vendor.VendorName,
+                    ["VendorCode"] = r.VendorCode,
+                    ["SCNSubId"] = r.SCNSubId,
+
+                    ["SCNNo"] = r.SCNNo,
+                    ["Suffix"] = r.Suffix,
+                    ["SCNDate"] = r.SCNDate,
+
+                    ["ItemId"] = r.ItemId,
+                    ["ItemCode"] = r.ItemCode ?? string.Empty,
+                    ["ItemName"] = r.ItemName ?? string.Empty,
+                    ["Specification"] = r.Specification ?? string.Empty,
+                    ["UOM"] = r.MeasureUnit ?? string.Empty,
+                    ["HSNCode"] = r.HSNCode ?? string.Empty,
+                    ["Category"] = r.CategoryName ?? string.Empty,
+                    ["Qty"] = r.BalQty,
+                    ["BalQty"] = r.BalQty,
+                    ["UnitPrice"] = r.UnitPrice,
+
+                    ["RejectQty"] = r.RejQty,
+                    ["RewQty"] = r.RewQty,
+                    ["CostCenterId"] = r.CostCenterId,
+                    ["ProjectNo"] = r.ProjectNo ?? string.Empty,
+                    ["Remark"] = r.MainRemarks ?? string.Empty,
+                }).ToList();
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error fetching SCN details for VendorCode");
+                throw new InvalidOperationException("Failed to retrieve SCN details. Please try again.");
+            }
+        }
     }
 }

@@ -1023,7 +1023,7 @@ else
 
     private List<PageHeader.BreadcrumbItem> LabourSCNBreadcrumbs = new()
     {
-        new PageHeader.BreadcrumbItem { Text = "Labour" },
+        new PageHeader.BreadcrumbItem { Text = "Labour",Url="sales-home" },
         new PageHeader.BreadcrumbItem { Text = "Store Credit Note", IsLast = true }
     };
 
@@ -1234,6 +1234,16 @@ else
             AddStores = (await _scnService.GetAllAddStoresAsync()).ToList();
            // IssStores = (await _scnService.GetAllIssueStoresAsync()).ToList();
 
+           var MapStoreForGRN = await _scnService.GetMappedStoreForFormAsync("LabourDCInForm");
+            if (MapStoreForGRN.StoreId > 0)
+            {
+                IssStores.Add(new Store
+                {
+                    StoreId = MapStoreForGRN.StoreId,
+                    StoreName = MapStoreForGRN.StoreName
+                });
+            }
+            
 
             LabourSCNVMs.KindofAttention = contactPersons.Count == 1 ? contactPersons.First().ContactPersonName : string.Empty;
 

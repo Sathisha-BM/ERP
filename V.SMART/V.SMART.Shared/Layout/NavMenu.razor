@@ -175,7 +175,7 @@
                 {
 
                     //CustomSetting07082026
-                    @if (NavigationMenus != null && NavigationMenus.Any() && isCustomNavigationRequired)
+                    @if (NavigationMenus != null && NavigationMenus.Any())
                     {
                         <MudNavMenu Class="vs-nav-menu">
 
@@ -448,6 +448,7 @@
                                         <MudNavGroup Title="Issue Summary" Icon="@Icons.Material.Filled.Summarize" Expanded="false">
                                             <MudNavLink Href="ToolCribReport">Tool Crib Issue Summary</MudNavLink>
                                             <MudNavLink Href="StoreAddReport">Store Add Summary</MudNavLink>
+                                            <MudNavLink Href="matIssueNoteSummaryReport">Material Issue Note Summary</MudNavLink>
                                         </MudNavGroup>
 
                                         <MudNavGroup Title="Accounts" Icon="@Icons.Material.Filled.PendingActions" Expanded="false">
@@ -496,6 +497,11 @@
 
                                         <MudNavGroup Title="Production" Icon="@Icons.Material.Filled.ProductionQuantityLimits" Expanded="false">
                                             <MudNavLink Href="OperatorSummary">Production Operator Summary</MudNavLink>
+                                            <MudNavLink Href="ProductionWorkOrderIssueAssemblyComponent">Production WorkOrder Issue</MudNavLink>
+                                        </MudNavGroup>
+
+                                        <MudNavGroup Title="Inspection" Icon="@Icons.Material.Filled.FactCheck" Expanded="false">
+                                            <MudNavLink Href="incomingInspectionReport">Incoming Inspection Report</MudNavLink> 
                                         </MudNavGroup>
 
                                         <MudNavGroup Title="History" Icon="@Icons.Material.Filled.ManageHistory" Expanded="false">
@@ -834,6 +840,9 @@
             //Issue Summary
              new("ToolCrib Issue Summary",       "ToolCribReport"),
              new("Store Add Summary",       "StoreAddReport"),
+             new("Material Issue Note Summary",       "matIssueNoteSummaryReport"),
+
+              
 
              
 
@@ -884,8 +893,14 @@
 
             //Production
             new("Production Operator Summary",  "OperatorSummary"),
+            new("Production WorkOrder Issue",  "ProductionWorkOrderIssueAssemblyComponent"),
 
-           
+
+
+            //Inspection
+            new("Incoming Inspection Report",  "incomingInspectionReport"),
+            
+
 
             //History
             new("Day Book",                       "Daybook"),

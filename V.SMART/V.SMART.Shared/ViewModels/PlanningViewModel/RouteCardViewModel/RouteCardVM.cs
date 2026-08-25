@@ -68,7 +68,7 @@ namespace V.SMART.Shared.ViewModels.PlanningViewModel.RouteCardViewModel
         public string? CompItemCode { get; set; }
         public List<ItemVM> CompItemVMs { get; set; } = new();
         public ItemVM? SelectedComponent { get; set; }
-
+        public bool IsCancel { get; set; } = false;
 
         public int? AssyId { get; set; }
         public string? AssyCode { get; set; }

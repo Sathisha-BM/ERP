@@ -138,6 +138,19 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.GeneralServ
             }
         }
 
+        public async Task<bool> TransactionExist(int custId)
+        {
+            var usedIn = await _fkChecker.GetUsageTableAsync<Customer>(custId);
+
+            if (usedIn != null)
+            {
+                return true;
+            }
+            else
+            {
+                return false;
+            }
+        }
 
         public async Task<(bool CanDelete, string Message)> CanDeleteCustomerAsync(int custId)
         {

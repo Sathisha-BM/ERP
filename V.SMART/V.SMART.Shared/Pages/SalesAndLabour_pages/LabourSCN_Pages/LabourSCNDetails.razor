@@ -339,17 +339,30 @@ else
 
     private async Task GenerateTagsprint()
     {
-        isProcessing = true;
-        pdfBase64 = null;
-
-        var pdfBytes = await reportService.Generate_Report(SCNId, "LabGRNPrintingStickerLabel.frx", "GRNId", LabourSCNVMs.SCNCancel, "Tags", "Sp_Print_GRNDetailsLabelPrint");
-
-        if (pdfBytes != null && pdfBytes.Length > 0)
+        try
         {
-            pdfBase64 = Convert.ToBase64String(pdfBytes);
-            await _JS.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
+            isProcessing = true;
+            pdfBase64 = null;
+
+            var pdfBytes = await reportService.Generate_Report(SCNId, "LabGRNPrintingStickerLabel.frx", "GRNId", LabourSCNVMs.SCNCancel, "Tags", "Sp_Print_GRNDetailsLabelPrint");
+
+            if (pdfBytes != null && pdfBytes.Length > 0)
+            {
+                pdfBase64 = Convert.ToBase64String(pdfBytes);
+                await _JS.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error in GenerateTagsprint Labour GRN");
+            await _JS.ToastrError("An unexpected error occurred while generating the Tags print.");
+        }
+        finally
+        {
+            isProcessing = false;
         }
     }
+
     private async Task GenerateInspectionprint()
     {
         try
@@ -376,3 +389,4 @@ else
         }
     }
 }
+

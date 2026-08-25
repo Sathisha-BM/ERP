@@ -19,6 +19,7 @@
 @inject NavigationManager _navigation
 @inject ReportService reportService
 @inject ISubConInvService subConInvService
+@inject NavigationStateService AppState
 
 @inject ICalculationService _calculationService
 
@@ -1331,7 +1332,7 @@ else
 
     private List<PageHeader.BreadcrumbItem> PurchaseInvoiceBreadcrumbs = new()
     {
-        new PageHeader.BreadcrumbItem { Text = "OutSourcing" },
+        new PageHeader.BreadcrumbItem { Text = "OutSourcing",Url="purchase-home"},
         new PageHeader.BreadcrumbItem { Text = "SubContractInvoice", IsLast = true }
     };
     private int DecimalPlaces { get; set; } = 2;
@@ -1366,6 +1367,14 @@ else
             {
                 await InitializeNewGRN(VendorCode);
             }
+              var savedQuote = AppState.Get<SubConInvVM>("SubConInv");
+
+                 if (savedQuote != null)
+                 {
+                     SubConInvVMs = savedQuote;
+
+                     AppState.Clear("SubConInv");
+                 }
         }
         catch (Exception ex)
         {

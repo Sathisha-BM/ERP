@@ -148,7 +148,7 @@ else
                                     <select id="BusiType"
                                             class="form-select"
                                             value="@Customer.BusiType"
-                                            @onchange="OnBusinessTypeChanged">
+                                            @onchange="OnBusinessTypeChanged" disabled="@CheckTransExist">
                                         <option value="">Select Business Type</option>
                                         @foreach (var business in BusinessTypes)
                                         {
@@ -712,10 +712,12 @@ else
 
     private string username;
 
+    private bool CheckTransExist { get; set; } = false;
+
     private List<PageHeader.BreadcrumbItem> customerFormBreadcrumbs = new()
     {
-        new PageHeader.BreadcrumbItem { Text = "Master" },
-        new PageHeader.BreadcrumbItem { Text = "General" },
+        new PageHeader.BreadcrumbItem { Text = "Master",Url="master-home"},
+        new PageHeader.BreadcrumbItem { Text = "General",Url="general-master"},
         new PageHeader.BreadcrumbItem { Text = "Customer", IsLast = true }
     };
 
@@ -824,7 +826,10 @@ else
             {
                 await LoadCustomerTypesForBusinessType(Customer.BusiType);
             }
-
+            if (CustId.GetValueOrDefault() > 0)
+            {
+                CheckTransExist= await customerService.TransactionExist(CustId.GetValueOrDefault());
+            }
             isProcessing = false;
         }
         catch (Exception ex)

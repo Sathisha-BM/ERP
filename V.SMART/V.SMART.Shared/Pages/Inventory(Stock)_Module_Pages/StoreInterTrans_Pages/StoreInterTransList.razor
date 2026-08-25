@@ -323,7 +323,8 @@ else
 
     private List<PageHeader.BreadcrumbItem> ISTBreadcrumbs { get; set; } = new()
     {
-        new PageHeader.BreadcrumbItem { Text = "Inventory(Stock)" },
+        
+        new PageHeader.BreadcrumbItem { Text = "Inventory(Stock)",Url="inventory-home"},
         new PageHeader.BreadcrumbItem { Text = "Inter Store Transfer", IsLast = true }
 
     };

@@ -3,12 +3,6 @@ using AutoMapper;
 using Blazored.LocalStorage;
 using DocumentFormat.OpenXml.Office2016.Drawing.ChartDrawing;
 
-using IQSMART.Shared.BusinessLayer.BusinessService.MasterService.AccountsService;
-using IQSMART.Shared.BusinessLayer.BusinessService.OutSourcingService.DebitNote_Service;
-using IQSMART.Shared.BusinessLayer.BusinessService.ReportService.RatingService;
-using IQSMART.Shared.BusinessLayer.BusinessService.ReportService.TaxDeatilsReportService;
-using IQSMART.Shared.BusinessLayer.BusinessService.ReportService.TrackReportService;
-
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
@@ -67,7 +61,9 @@ using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IQimsIsoServ
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.IAccountReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.IAnalysisReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.IGSTITC;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.IIncomingInspectionService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.IIssueSummaryService;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.IMatIssueNoteSumService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.IPOTrack_Service;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.IProductionSummaryService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.IRatingService;
@@ -90,6 +86,7 @@ using V.SMART.Shared.BusinessLayer.BusinessService.MasterService.AdminService;
 using V.SMART.Shared.BusinessLayer.BusinessService.MasterService.GeneralService;
 using V.SMART.Shared.BusinessLayer.BusinessService.MasterService.HRMasterService;
 using V.SMART.Shared.BusinessLayer.BusinessService.MasterService.InventoryService;
+using V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.DebitNote_Service;
 using V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.MaterialRequisitionService;
 using V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purchase_Invoice_Service;
 using V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchaseGRN_Service;
@@ -109,9 +106,12 @@ using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.AccountReportSe
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.AnalysisReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.AnalysisService;
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.GSTITC;
+using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.IncomingInspectionService;
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.IssueSummaryService;
+using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.MatIssueNoteSumService;
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.POTrack_Service;
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.ProductionSummaryService;
+using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.RatingService;
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.TaxDeatilsReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.TrackReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.SalesService;
@@ -186,6 +186,7 @@ using V.SMART.Shared.Services.ReportViewer;
 using V.SMART.Shared.Shared;
 using V.SMART.Shared.ViewModels;
 using V.SMART.Shared.ViewModels.OutSourcingViewModel.PurchPoVM;
+using V.SMART.Shared.ViewModels.ReportViewModel.InspectionViewModel;
 using V.SMART.Web.Components;
 using V.SMART.Web.Services;
 using V.SMARTV.Shared.BusinessLayer.BusinessService.IBusinessService.IAccountsService;
@@ -632,10 +633,15 @@ builder.Services.AddScoped<IQimsService, QimsService>();
 
 //Production Service
 builder.Services.AddScoped<IOperatorSummaryService, OperatorSummaryService>();
+builder.Services.AddScoped<IProductionWorkOrderIssueAssemblyComponentService, ProductionWorkOrderIssueAssemblyComponentService>();
+builder.Services.AddScoped<IMaterialIssueNoteSummaryService, MaterialIssNoteSumReportService>();
+builder.Services.AddScoped<IIncomInspectionService, IncomInspectionService>();
+builder.Services.AddScoped<InspectionReportState>();
 
 builder.Services.AddScoped<IProcessEmployeeAssignService, ProcessEmployeeAssignService>();
 
 builder.Services.AddScoped<IProductionAttendancelogService, ProductionAttendancelogService>();
+
 
 
 //CustomScreenSetting Service

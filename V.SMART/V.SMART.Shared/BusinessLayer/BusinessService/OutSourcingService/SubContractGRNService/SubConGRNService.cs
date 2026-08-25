@@ -5627,5 +5627,103 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                 return false;
             }
         }
+
+        public async Task<List<Dictionary<string, object>>> GetDCDetailsByVendorId(DateTime? fromDate = null, DateTime? toDate = null)
+        {
+            try
+            {
+                var subQuery = _unitOfWork.SubConDCOutSubs.GetQueryable();
+
+                var dcData = await (
+                    from p in _unitOfWork.SubConDCOuts.GetQueryable()
+
+                    join ps in subQuery
+                        on p.DcId equals ps.DcId
+
+                    join i in _unitOfWork.ItemRepositories.GetQueryable()
+                        on ps.ItemId equals i.ItemId
+
+                    where ps.TransType == "In"
+                          && ps.BalQty > 0
+                          && (!fromDate.HasValue || p.DcDate.Date >= fromDate.Value.Date) &&
+                          (!toDate.HasValue || p.DcDate.Date <= toDate.Value.Date) && ps.RcSubId == null
+
+                          // Optimized EXISTS
+                          && subQuery.Any(dsOut =>
+                                dsOut.DcId == ps.DcId
+                                && dsOut.TransType == "Out"
+                                && dsOut.BalQty > 0
+                          )
+
+                    select new
+                    {
+                        p.Vendor,
+                        p.VendorCode,
+                        ps.DcSubId,
+                        p.DcId,
+                        p.DcNo,
+                        p.Suffix,
+                        p.DcDate,
+                        ps.ItemId,
+                        i.ItemCode,
+                        i.ItemName,
+                        i.MeasureUnit,
+
+                        i.CategoryCode,
+                        CategoryName = i.Category.CategoryName,
+
+                        ps.BalQty,
+                        ps.UnitPrice,
+
+                        CostCenterId = ps.CostId == 0 ? (int?)null : ps.CostId,
+                        ProjectNo = ps.CostCenter != null ? ps.CostCenter.ProjectNo : null,
+
+                        MainRemarks = p.MainRemarks
+                    }
+                ).ToListAsync();
+
+                if (!dcData.Any())
+                    return new List<Dictionary<string, object>>();
+
+                var result1 = dcData.Select(r => new Dictionary<string, object>
+                {
+                    ["Selected"] = false,
+
+                    ["Vendor"] = r.Vendor.VendorName,
+                    ["VendorCode"] = r.VendorCode,
+                    ["DcSubId"] = r.DcSubId,
+                    ["DcId"] = r.DcId,
+                    ["DcNo"] = $"{r.DcNo}{r.Suffix}",
+                    ["DcDate"] = r.DcDate.ToString("dd/MM/yyyy"),
+
+                    ["TransType"] = "In",
+
+                    ["ItemId"] = r.ItemId,
+                    ["ItemCode"] = r.ItemCode ?? string.Empty,
+                    ["ItemName"] = r.ItemName ?? string.Empty,
+                    ["MeasureUnit"] = r.MeasureUnit ?? string.Empty,
+
+                    ["CategoryCode"] = r.CategoryCode,
+                    ["CategoryName"] = r.CategoryName ?? string.Empty,
+
+                    ["Qty"] = r.BalQty,
+                    ["BalQty"] = r.BalQty,
+
+                    ["UnitPrice"] = r.UnitPrice,
+
+                    ["CostCenterId"] = r.CostCenterId,
+                    ["ProjectNo"] = r.ProjectNo ?? string.Empty,
+
+                    ["Remark"] = r.MainRemarks ?? string.Empty
+                }).ToList();
+
+                return result1;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error fetching DC details ");
+                throw new InvalidOperationException("Failed to retrieve DC details.", ex);
+            }
+        }
     }
 }

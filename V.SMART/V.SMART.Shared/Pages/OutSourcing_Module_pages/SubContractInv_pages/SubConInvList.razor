@@ -6,6 +6,7 @@
 @using V.SMART.Shared.ViewModels.OutSourcingViewModel.PurchaseInvoiceVM
 @using System.Text.Json
 @using V.SMART.Shared.ViewModels.OutSourcingViewModel.SubContractViewModel
+@using static V.SMART.Shared.Components.DetailsModal
 
 @inherits BaseUserRightsComponent
 @inject ILoggingService LoggingService
@@ -15,6 +16,8 @@
 @inject NavigationManager _navigation
 @inject ExcelExportService ExcelExportService
 @inject ISubConInvService _invService
+@inject NavigationStateService NavigationState
+@inject ICalculationService _calculationService
 
 <style>
     .pagination-fixed {
@@ -60,6 +63,18 @@
          Reason="@cancelReason"
          OnReasonChanged="(value) => cancelReason = value">
 </BsModal>
+
+<DetailsModal Title="Store Credit Note(SCN) Details"
+              Columns="@SCNColumns"
+              ColumnFields="@SCNFields"
+              HiddenColumns="@SCNHiddenColumns"
+              Data="@SCNData"
+              IsVisible="@IsSCNModalVisible"
+              IsVisibleChanged="@((val) => IsSCNModalVisible = val)"
+              SelectionValidation="SelectionValidationType.Vendor"
+              OnSelectedItems="OnSCNSelectedAsync">
+</DetailsModal>
+
 
 
 @if (isProcessing)
@@ -320,7 +335,7 @@ else
 
                         <div class="container-fluid">
 
-                            <div class="d-flex align-items-center justify-content-center gap-2 flex-wrap">
+                         @*    <div class="d-flex align-items-center justify-content-center gap-2 flex-wrap">
 
                                 <button class="btn btn-outline-primary btn-sm"
                                         @onclick="FirstPage"
@@ -358,8 +373,54 @@ else
 
                                 </button>
 
-                            </div>
+                            </div> *@
+                            <div class="d-flex align-items-center gap-2 justify-content-center gap-2 flex-wrap">
 
+                                <button class="btn btn-outline-primary" title="First Page" @onclick="FirstPage" disabled="@(currentPage == 1)">
+                                    <i class="bi bi-skip-backward-fill"></i>
+                                </button>
+
+                                <button class="btn btn-outline-primary" title="Previous Page" @onclick="PreviousPage" disabled="@(currentPage == 1)">
+                                    <i class="bi bi-arrow-left-circle"></i>
+                                </button>
+
+                                <span class="px-3 fw-semibold">
+                                    Page @currentPage of @totalPages
+                                </span>
+
+                                <button class="btn btn-outline-primary" title="Next Page" @onclick="NextPage" disabled="@(currentPage >= totalPages)">
+                                    <i class="bi bi-arrow-right-circle"></i>
+                                </button>
+
+                                <button class="btn btn-outline-primary" title="Last Page" @onclick="LastPage" disabled="@(currentPage >= totalPages)">
+                                    <i class="bi bi-skip-forward-fill"></i>
+                                </button>
+                                <!-- From Date -->
+                                <div class="d-flex align-items-center gap-1">
+                                    <label class="fw-semibold mb-0">From:</label>
+                                    <input type="date" @bind="FromDate"
+                                           @bind:after="OnDateChanged"
+                                           class="form-control form-control-sm" />
+                                </div>
+
+                                <!-- To Date -->
+                                <div class="d-flex align-items-center gap-1">
+                                    <label class="fw-semibold mb-0">To:</label>
+
+                                    <input type="date" @bind="ToDate"
+                                           @bind:after="OnDateChanged"
+                                           class="form-control form-control-sm" />
+                                </div>
+
+                                <!-- Pending Details -->
+                                <button type="button"
+                                        class="btn btn-outline-warning btn-sm shadow-sm"
+                                        @onclick="OpenScnPendingDetails">
+                                    <i class="bi bi-hourglass-split me-1"></i>
+                                    Purchase SCN Pending Details
+                                </button>
+
+                            </div>
                         </div>
 
                     </div>
@@ -414,6 +475,48 @@ else
 
     [Parameter] public EventCallback<Dictionary<string, string?>> OnSearchGRN { get; set; }
 
+    private VendorVM? SelectedVendor;
+    private List<VendorContact> contactPersons = new();
+    private List<VendorInDirect> consineeAddress = new();
+    private int scnPendingCount = 0;
+    private SubConInvVM SubConInvVMs { get; set; } = new();
+
+    private DateTime FromDate { get; set; } = DateTime.Today.Month >= 4
+       ? new DateTime(DateTime.Today.Year, 4, 1)
+       : new DateTime(DateTime.Today.Year - 1, 4, 1);
+
+    private DateTime ToDate { get; set; } =
+        DateTime.Today;
+
+
+    private bool IsSCNModalVisible = false;
+    private List<Dictionary<string, object>>? SCNData;
+
+    // 🔹 Visible Column Titles
+    private List<string> SCNColumns = new()
+ {
+     "Vendor","VendorCode","SCNSubId","SCN No", "Suffix", "SCN Date","ItemId",
+     "Item Code", "Item Name", "UOM", "HSN Code",
+     "Qty", "Bal Qty", "Unit Price", "SCN Due Date","CostCenterId",
+     "Project No", "Remark"
+ };
+
+    // 🔹 Field Names (backend binding)
+    private List<string> SCNFields = new()
+ {
+      "Vendor","VendorCode","SCNSubId","SCNNo", "Suffix", "SCNDate","ItemId",
+     "ItemCode", "ItemName", "UOM", "HSNCode",
+     "Qty", "BalQty", "UnitPrice", "SCNDuedate","CostCenterId",
+     "ProjectNo", "Remark"
+ };
+
+    // 🔹 Hidden Columns (IDs and internal refs)
+    private List<string> SCNHiddenColumns = new()
+ {
+      "VendorCode","SCNSubId","ItemId", "CostCenterId"
+ };
+
+
 
     private void AddNewPurchaseInvoice()
     {
@@ -422,7 +525,7 @@ else
 
     private List<PageHeader.BreadcrumbItem> PurchaseInvoiceBreadcrumbs = new()
     {
-        new PageHeader.BreadcrumbItem { Text = "SubContract" },
+        new PageHeader.BreadcrumbItem { Text = "SubContract",Url="purchase-home" },
         new PageHeader.BreadcrumbItem { Text = "SubContractInvoice", IsLast = true }
     };
 
@@ -830,5 +933,242 @@ else
         {
             isProcessing = false;
         }
+    }
+
+    private async Task OnDateChanged()
+    {
+        try
+        {
+            if (FromDate > ToDate)
+                return;
+
+            await LoadAllPurchaseInvoiceDetailsAsync();
+
+
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(
+                ex,
+                "Error loading Mfg Quotation Pending Details");
+
+            await _JS.ToastrError(
+                "Failed to load Mfg Quotation Pending details.");
+        }
+    }
+
+    private async Task OpenScnPendingDetails()
+    {
+        try
+        {
+            isProcessing = true;
+            var fromDate = FromDate;
+            var toDate = ToDate;
+            SCNData = await _invService.GetSCNDetailsAsync(fromDate, toDate);
+            IsSCNModalVisible = true;
+        }
+        catch (Exception ex)
+        {
+
+            await LoggingService.LogDeveloperError(ex, "Error loading SCN Pending Details");
+            await _JS.ToastrError("Error loading SCN Pending Details");
+
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+
+
+    }
+    private async Task OnSCNSelectedAsync(List<Dictionary<string, object>> selectedItems)
+    {
+        if (SubConInvVMs.SubConInvSubVMs == null)
+            SubConInvVMs.SubConInvSubVMs = new List<SubConInvSubVM>();
+
+        SubConInvVMs.VendorCode = selectedItems
+               .Where(i => i.ContainsKey("VendorCode") && i["VendorCode"] != null)
+               .Select(i => Convert.ToInt32(i["VendorCode"]))
+               .FirstOrDefault(id => id > 0);
+        int vendorcode = SubConInvVMs.VendorCode.Value;
+        var vendor = await _invService.GetVendorByIdAsync(vendorcode);
+        if (vendor != null)
+            await ApplyVendorSelectionAsync(vendor);
+
+        SubConInvVMs.Suffix = FinancialYearHelper.GetFinancialYearSuffix(DateTime.Now);
+
+        try
+        {
+            var itemIds = selectedItems
+                .Where(i => i.ContainsKey("ItemId") && i["ItemId"] != null)
+                .Select(i => Convert.ToInt32(i["ItemId"]))
+                .ToList();
+
+            //var priceDict = await MfgPoService.GetBulkLastUnitPricesAsync(itemIds, custId);
+            decimal qtyrecd = 0, rejqty = 0, rewqty = 0;
+            foreach (var item in selectedItems)
+            {
+                qtyrecd = 0; rejqty = 0; rewqty = 0;
+
+                int itemId = item.ContainsKey("ItemId") && item["ItemId"] != null
+                    ? Convert.ToInt32(item["ItemId"])
+                    : 0;
+
+                int? SCNSubId = item.ContainsKey("SCNSubId") && item["SCNSubId"] != null
+                    ? Convert.ToInt32(item["SCNSubId"])
+                    : (int?)null;
+
+
+                if (item.TryGetValue("BalQty", out var balQtyObj))
+                    decimal.TryParse(balQtyObj?.ToString(), out qtyrecd);
+
+                if (item.TryGetValue("RejectQty", out var RejQtyObj))
+                    decimal.TryParse(RejQtyObj?.ToString(), out rejqty);
+
+                if (item.TryGetValue("RewQty", out var RewQtyObj))
+                    decimal.TryParse(RewQtyObj?.ToString(), out rewqty);
+
+                if (SubConInvVMs.SubConInvSubVMs.Any(x => x.ItemId == itemId && x.RefSCNSubId == SCNSubId))
+                    continue;
+
+                var subVm = new SubConInvSubVM
+                {
+                    RefSCNSubId = SCNSubId,
+                    RefSCNNo = item.TryGetValue("SCNNo", out var SCNNo) ? SCNNo?.ToString() : string.Empty,
+
+                    RefSCNDate = item.TryGetValue("SCNDate", out var SCNDate) && DateTime.TryParse(SCNDate?.ToString(), out var parsedPoDate)
+                        ? parsedPoDate
+                        : (DateTime?)null,
+
+                    ItemId = itemId,
+                    ItemCode = item.TryGetValue("ItemCode", out var itemCode) ? itemCode?.ToString() : string.Empty,
+                    ItemName = item.TryGetValue("ItemName", out var itemName) ? itemName?.ToString() : string.Empty,
+                    Specification = item.TryGetValue("Specification", out var Specification) ? Specification?.ToString() : string.Empty,
+                    MeasureUnit = item.TryGetValue("UOM", out var uom) ? uom?.ToString() : string.Empty,
+                    HsnCode = item.TryGetValue("HSNCode", out var hsn) ? hsn?.ToString() : string.Empty,
+                    CategoryName = item.TryGetValue("Category", out var Category) ? Category?.ToString() : string.Empty,
+
+                    BalQty = (qtyrecd),
+                    Qty = qtyrecd,
+                    DbBalQty = qtyrecd,
+                    RejectQty = SubConInvVMs.IsAcptRejRewQtyRequired ? rejqty : 0,
+                    ReworkQty = SubConInvVMs.IsAcptRejRewQtyRequired ? rewqty : 0,
+                    UnitPrice = item.TryGetValue("UnitPrice", out var unitPrice) && decimal.TryParse(unitPrice?.ToString(), out var parsedPrice)
+                        ? parsedPrice
+                        : 0m,
+
+                    CostId = item.TryGetValue("CostCenterId", out var costId) && int.TryParse(costId?.ToString(), out var parsedCostId) && parsedCostId != 0
+                        ? parsedCostId
+                        : (int?)null,
+
+                    ProjectNo = item.TryGetValue("ProjectNo", out var projectNo) ? projectNo?.ToString() : string.Empty,
+
+                    IsEditable = true
+                };
+
+
+                SubConInvVMs.SubConInvSubVMs.Add(subVm);
+            }
+
+            int slNo = 1;
+            foreach (var row in SubConInvVMs.SubConInvSubVMs)
+            {
+                row.SlNo = slNo++;
+            }
+            StateHasChanged();
+            NavigationState.Set("SubConInv", SubConInvVMs);
+            _navigation.NavigateTo(
+                $"/DcSubConIncomingInvoice/create/{SubConInvVMs.VendorCode}");
+
+
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "OnPoSelectedAsync failed.");
+            await _JS.ToastrError("Error processing selected GRNSelected items.");
+        }
+    }
+    private async Task ApplyVendorSelectionAsync(VendorVM? vendor)
+    {
+        try
+        {
+            SelectedVendor = vendor;
+            SubConInvVMs.VendorCode = vendor?.VendorCode ?? 0;
+            SubConInvVMs.VendorName = vendor?.VendorName;
+            SubConInvVMs.VendorAddress = vendor?.VendorAddress;
+            SubConInvVMs.VendorGSTNo = vendor?.GSTNo;
+            SubConInvVMs.VendorContactNo = vendor?.ContactNo;
+            SubConInvVMs.IsAcptRejRewQtyRequired = vendor?.IsAllowAccRejRew ?? false;
+
+            if (vendor == null)
+            {
+                contactPersons.Clear();
+                consineeAddress.Clear();
+                return;
+            }
+            contactPersons = await _invService.GetContactPersonsVendorAsync(vendor.VendorCode);
+            consineeAddress = await _invService.GetConsigneeAddressesAsync(vendor.VendorCode);
+
+            SubConInvVMs.KindOfAttention = contactPersons.Count == 1 ? contactPersons.First().ContactPerson : string.Empty;
+
+            // Tax logic
+            if (!vendor.TaxValidate)
+            {
+                var lastInv = await _invService.GetLastInvAsync(vendor.VendorCode);
+
+                if (lastInv != null)
+                {
+                    SubConInvVMs.CGstRate = lastInv.CGstRate;
+                    SubConInvVMs.SGstRate = lastInv.SGstRate;
+                    SubConInvVMs.IGstRate = lastInv.IGstRate;
+                }
+                else
+                {
+                    if (string.Equals(vendor.BusiType, "Local", StringComparison.OrdinalIgnoreCase) && vendor.TaxValidate == false)
+                    {
+                        SubConInvVMs.CGstRate = CommonConstants.GetGST(9.000m);
+                        SubConInvVMs.SGstRate = CommonConstants.GetGST(9.000m);
+                        SubConInvVMs.IGstRate = CommonConstants.GetIGST(0.000m);
+                    }
+                    else if (string.Equals(vendor.BusiType, "InterState", StringComparison.OrdinalIgnoreCase) && vendor.TaxValidate == false)
+                    {
+                        SubConInvVMs.CGstRate = CommonConstants.GetGST(0.000m);
+                        SubConInvVMs.SGstRate = CommonConstants.GetGST(0.000m);
+                        SubConInvVMs.IGstRate = CommonConstants.GetIGST(18.000m);
+                    }
+                }
+
+            }
+
+            // Currency
+            SubConInvVMs.CurrId = (vendor.CurrId.HasValue && vendor.CurrId > 0) ? vendor.CurrId.Value : 1;
+            await ApplyCurrencyChange(SubConInvVMs.CurrId);
+
+            //Pending PoDetails
+            scnPendingCount = await _invService.GetPendingSCNCountAsync(vendor.VendorCode);
+
+            // Update totals
+            await _calculationService.UpdateTotalsAsync(SubConInvVMs);
+
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"ApplyVendorSelectionAsync failed for VendorCode: {vendor?.VendorCode}");
+            await _JS.ToastrError("Failed to apply vendor selection. Please try again.");
+        }
+    }
+    private async Task ApplyCurrencyChange(int currencyId)
+    {
+        var selectedCurrency = await _invService.GetCurrencyByIdAsync(currencyId);
+        if (selectedCurrency == null) return;
+
+        SubConInvVMs.CurrName = selectedCurrency.CurrName;
+        SubConInvVMs.Symbol = selectedCurrency.Symbol;
+        SubConInvVMs.CurrId = selectedCurrency.CurrId;
+
+        if (currencyId > 1)
+            SubConInvVMs.TodayVal = await _invService.GetLatestCurrencyValueAsync(currencyId) ?? 0m;
     }
 }

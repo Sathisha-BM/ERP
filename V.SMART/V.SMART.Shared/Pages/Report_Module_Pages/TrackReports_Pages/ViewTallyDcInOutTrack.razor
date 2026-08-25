@@ -692,9 +692,10 @@ else
 
     private List<PageHeader.BreadcrumbItem> ViewDcInOutBreadcrumbs = new()
     {
-        new PageHeader.BreadcrumbItem { Text = "Reports" },
-        new PageHeader.BreadcrumbItem { Text = "Track Reports" },
-        new PageHeader.BreadcrumbItem { Text = "View DC In_Out Tally", IsLast = true }
+        new PageHeader.BreadcrumbItem { Text = "Reports",Url="reports-home" },
+        new PageHeader.BreadcrumbItem { Text = "Track Reports",Url="reports-home" },
+        new PageHeader.BreadcrumbItem { Text = "View DC In_Out Tally", IsLast = true },
+        
     };
     #endregion
 

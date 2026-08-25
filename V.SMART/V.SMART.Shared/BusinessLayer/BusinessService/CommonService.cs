@@ -42,6 +42,7 @@ using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
 using static MudBlazor.Icons;
 using V.SMART.Shared.Services;
 using V.SMART.Shared.ViewModels.MasterViewModel.HumanResourceViewModel;
+using V.SMART.Shared.ViewModels.InspectionViewModel.IncomingInspectionVM;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService
 {
@@ -2623,6 +2624,98 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService
                 return new Dictionary<int, bool>();
             }
         }
+        #endregion
+
+        #region Common method for getting QC required status 
+        public async Task<Dictionary<int, bool>> GetQcRequiredStatusesAsync(List<int> documentIds)
+        {
+            try
+            {
+                return await _unitOfWork.RouteCardSubs.GetQueryable().Where(x => documentIds.Contains(x.RCSubId))
+                    .GroupBy(x => x.RCSubId)
+                    .Select(g => new
+                    {
+                        DocumentId = g.Key,
+                        IsQcRequired = g.Any(x => x.IsInspection)
+                    })
+                    .ToDictionaryAsync(
+                        x => x.DocumentId,
+                        x => x.IsQcRequired);
+
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, "Error in GetQcRequiredStatusesAsync()");
+                return new Dictionary<int, bool>();
+            }
+        }
+
+        public async Task<IncomingInspectionVM?> GetInspectionById(int inspectId)
+        {
+            try
+            {
+                var inspection = await _unitOfWork.IncomingInspections
+                    .GetQueryable()
+                    .Where(x => x.Id == inspectId)
+                    .Include(x => x.Item)
+                    .FirstOrDefaultAsync();
+
+                if (inspection == null)
+                    return null;
+
+                return new IncomingInspectionVM
+                {
+                    Id = inspection.Id,
+                    InspectNo = inspection.InspectNo,
+                    InspectDate = inspection.InspectDate,
+                    ItemId = inspection.ItemId,
+                    ItemName = inspection.Item?.ItemName,
+                    Qty = inspection.Qty,
+                    AcceptQty = inspection.AcceptQty,
+                    RejQty = inspection.RejQty,
+                    Remarks = inspection.Remarks,
+
+                    // Add other properties as required
+                };
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, "Error in GetQcRequiredStatusesAsync()");
+                return new IncomingInspectionVM();
+            }
+        }
+
+
+        public async Task<int?> GetinspectidbyrefId(int refid, string type)
+        {
+            try
+            {
+                int inpectid = 0;
+                if (type == "SubContract")
+                {
+                    inpectid = await _unitOfWork.IncomingInspections
+                                 .GetQueryable()
+                                 .Where(x => x.RefSubconGRNSubId == refid)
+                                 .Select(x => x.Id)
+                                 .FirstOrDefaultAsync();
+                }
+                else if (type == "Production_Comp")
+                {
+                    inpectid = await _unitOfWork.IncomingInspections
+                                 .GetQueryable()
+                                 .Where(x => x.RefProductionCompGRNSubId == refid)
+                                 .Select(x => x.Id)
+                                 .FirstOrDefaultAsync();
+                }
+                return inpectid;
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, "Error in GetinspectidbyrefId()");
+                return null;
+            }
+        }
+
         #endregion
     }
 }

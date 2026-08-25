@@ -8,6 +8,7 @@
 @using V.SMART.Shared.ViewModels.InspectionViewModel.MasterInspectionVM
 @using V.SMART.Shared.ViewModels.MasterViewModel.AccountsViewModel
 @using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel
+@using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.LabourDc_VM
 @using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.SalesDCVM
 @using Microsoft.AspNetCore.Components.Forms
 
@@ -48,7 +49,7 @@ else
                     <div class="btn-group shadow-sm rounded-pill">
                         <button type="button"
                                 class="btn px-4 py-2 rounded-start-pill
-                                            @(Mode == InspectionMode.Random ? "btn-primary" : "btn-outline-primary")"
+                                                    @(Mode == InspectionMode.Random ? "btn-primary" : "btn-outline-primary")"
                                 @onclick="RandomInspectionClick">
                             <i class="bi bi-shuffle me-1"></i>
                             Random Inspection
@@ -56,7 +57,7 @@ else
 
                         <button type="button"
                                 class="btn px-4 py-2 rounded-end-pill
-                                            @(Mode == InspectionMode.Individual ? "btn-primary" : "btn-outline-primary")"
+                                                    @(Mode == InspectionMode.Individual ? "btn-primary" : "btn-outline-primary")"
                                 @onclick="IndividualInspectionClick">
                             <i class="bi bi-person-check me-1"></i>
                             Individual Inspection
@@ -103,15 +104,31 @@ else
                                             {
                                                 @if (!IsEditingMode)
                                                 {
-                                                    <!-- SELECT EXISTING DC -->
-                                                    <select class="form-select"
-                                                            value="@FinalInspectionVM.DcId" @onchange="OnTextOrSelectChange">
-                                                        <option value="">-- Select DC No --</option>
-                                                        @foreach (var detail in DcNoList)
-                                                        {
-                                                            <option value="@detail.DcId">@detail.DcNo</option>
-                                                        }
-                                                    </select>
+                                                    @if (FinalInspectionVM.DcType == "Manufacturing")
+                                                    {
+                                                        <!-- SELECT EXISTING DC -->
+                                                        <select class="form-select"
+                                                                value="@FinalInspectionVM.DcId" @onchange="OnTextOrSelectChange">
+                                                            <option value="">-- Select DC No --</option>
+                                                            @foreach (var detail in DcNoList)
+                                                            {
+                                                                <option value="@detail.DcId">@detail.DcNo</option>
+                                                            }
+                                                        </select>
+                                                    }
+                                                    else
+                                                    {
+                                                        <!-- SELECT EXISTING DC -->
+                                                        <select class="form-select"
+                                                                value="@FinalInspectionVM.DcId" @onchange="OnLabTextOrSelectChange">
+                                                            <option value="">-- Select DC No --</option>
+                                                            @foreach (var detail in LabDcNoList)
+                                                            {
+                                                                <option value="@detail.DcId">@detail.DcNo</option>
+                                                            }
+                                                        </select>
+                                                    }
+
                                                 }
                                                 else
                                                 {
@@ -207,15 +224,30 @@ else
                                         }
                                         @if (!IsnotDc && !IsEditingMode)
                                         {
-                                            <select class="form-select form-select-sm rounded-3 w-100"
-                                                    value=@FinalInspectionVM.RefMfgDcSubID @onchange="OnItemCodeChanged">
-                                                <option value="">--Select Item Code--</option>
+                                            @if (FinalInspectionVM.DcType == "Manufacturing")
+                                            {
+                                                <select class="form-select form-select-sm rounded-3 w-100"
+                                                        value=@FinalInspectionVM.RefMfgDcSubID @onchange="OnItemCodeChanged">
+                                                    <option value="">--Select Item Code--</option>
 
-                                                @foreach (var item in dcSubVMList)
-                                                {
-                                                    <option value="@item.DcSubId">@item.ItemCode</option>
-                                                }
-                                            </select>
+                                                    @foreach (var item in dcSubVMList)
+                                                    {
+                                                        <option value="@item.DcSubId">@item.ItemCode</option>
+                                                    }
+                                                </select>
+                                            }
+                                            else
+                                            {
+                                                <select class="form-select form-select-sm rounded-3 w-100"
+                                                        value=@FinalInspectionVM.RefLabDcSubID @onchange="OnItemCodeChanged">
+                                                    <option value="">--Select Item Code--</option>
+
+                                                    @foreach (var item in LabdcSubVMList)
+                                                    {
+                                                        <option value="@item.DcSubId">@item.ItemCode</option>
+                                                    }
+                                                </select>
+                                            }
                                         }
                                     </div>
                                 </div>
@@ -519,120 +551,120 @@ else
                                                             <input type="text"
                                                                    inputmode="decimal"
                                                                    class="form-control form-control-sm text-center
-                                                                                                    @(row.Comp1 != null
-                                                                                                                                                           ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp1)
-                                                                                                                                                               ? "text-danger"
-                                                                                                                                                               : "text-success")
-                                                                                                                                                           : "")"
-                                                                                                                                                                @bind="row.Comp1" />
-                                                                                                                                                     </td>
+                                                                                          @(row.Comp1 != null
+                                                                                                                                                                                                  ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp1)
+                                                                                                                                                                                                      ? "text-danger"
+                                                                                                                                                                                                      : "text-success")
+                                                                                                                                                                                                  : "")"
+                                                                                                                                                                                                       @bind="row.Comp1" />
+                                                                                                                                                                                            </td>
 
                                                         <td class="bg-warning-subtle">
                                                             <input type="text"
                                                                    inputmode="decimal"
                                                                    class="form-control form-control-sm text-center
-                                                                                                    @(row.Comp2 != null
-                                                                                                                                                           ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp2)
-                                                                                                                                                               ? "text-danger"
-                                                                                                                                                               : "text-success")
-                                                                                                                                                           : "")"
-                                                                                                                                                                @bind="row.Comp2" />
-                                                                                                                                                     </td>
+                                                                                                                            @(row.Comp2 != null
+                                                                                                                                                                                                  ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp2)
+                                                                                                                                                                                                      ? "text-danger"
+                                                                                                                                                                                                      : "text-success")
+                                                                                                                                                                                                  : "")"
+                                                                                                                                                                                                       @bind="row.Comp2" />
+                                                                                                                                                                                            </td>
 
                                                         <td class="bg-warning-subtle">
                                                             <input type="text"
                                                                    inputmode="decimal"
                                                                    class="form-control form-control-sm text-center
-                                                                                                   @(row.Comp3 != null
-                                                                                                                                                       ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp3)
-                                                                                                                                                           ? "text-danger"
-                                                                                                                                                           : "text-success")
-                                                                                                                                                       : "")"
-                                                                                                                                                            @bind="row.Comp3" />
-                                                                                                                                                 </td>
+                                                                                                                           @(row.Comp3 != null
+                                                                                                                                                                                                  ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp3)
+                                                                                                                                                                                                      ? "text-danger"
+                                                                                                                                                                                                      : "text-success")
+                                                                                                                                                                                                  : "")"
+                                                                                                                                                                                                       @bind="row.Comp3" />
+                                                                                                                                                                                            </td>
 
                                                         <td class="bg-warning-subtle">
                                                             <input type="text"
                                                                    inputmode="decimal"
                                                                    class="form-control form-control-sm text-center
-                                                                                                    @(row.Comp4 != null
-                                                                                                                                                           ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp4)
-                                                                                                                                                               ? "text-danger"
-                                                                                                                                                               : "text-success")
-                                                                                                                                                           : "")"
-                                                                                                                                                                @bind="row.Comp4" />
-                                                                                                                                                     </td>
+                                                                                                                            @(row.Comp4 != null
+                                                                                                                                                                                                  ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp4)
+                                                                                                                                                                                                      ? "text-danger"
+                                                                                                                                                                                                      : "text-success")
+                                                                                                                                                                                                  : "")"
+                                                                                                                                                                                                       @bind="row.Comp4" />
+                                                                                                                                                                                            </td>
 
 
                                                         <td class="bg-warning-subtle">
                                                             <input type="text"
                                                                    inputmode="decimal"
                                                                    class="form-control form-control-sm text-center
-                                                                                                    @(row.Comp5 != null
-                                                                                                                                                           ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp5)
-                                                                                                                                                               ? "text-danger"
-                                                                                                                                                               : "text-success")
-                                                                                                                                                           : "")"
-                                                                                                                                                                @bind="row.Comp5" />
-                                                                                                                                                     </td>
+                                                                                                                            @(row.Comp5 != null
+                                                                                                                                                                                                  ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp5)
+                                                                                                                                                                                                      ? "text-danger"
+                                                                                                                                                                                                      : "text-success")
+                                                                                                                                                                                                  : "")"
+                                                                                                                                                                                                       @bind="row.Comp5" />
+                                                                                                                                                                                            </td>
 
                                                         <td class="bg-warning-subtle">
                                                             <input type="text"
                                                                    inputmode="decimal"
                                                                    class="form-control form-control-sm text-center
-                                                                                                                    @(row.Comp6 != null
-                                                                                                                                                                           ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp6)
-                                                                                                                                                                               ? "text-danger"
-                                                                                                                                                                               : "text-success")
-                                                                                                                                                                           : "")"
-                                                                                                                                                                                @bind="row.Comp6" />
-                                                                                                                                                                     </td>
+                                                                                                                                            @(row.Comp6 != null
+                                                                                                                                                                                                                                                                                                                 ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp6)
+                                                                                                                                                                                                                                                                                                                     ? "text-danger"
+                                                                                                                                                                                                                                                                                                                     : "text-success")
+                                                                                                                                                                                                                                                                                                                 : "")"
+                                                                                                                                                                                                                                                                                                                      @bind="row.Comp6" />
+                                                                                                                                                                                                                                                                                                           </td>
 
                                                         <td class="bg-warning-subtle">
                                                             <input type="text"
                                                                    inputmode="decimal"
                                                                    class="form-control form-control-sm text-center
-                                                                                                                @(row.Comp7 != null
-                                                                                                                                                                       ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp7)
-                                                                                                                                                                           ? "text-danger"
-                                                                                                                                                                           : "text-success")
-                                                                                                                                                                       : "")"
-                                                                                                                                                                            @bind="row.Comp7" />
-                                                                                                                                                                 </td>
+                                                                                                                                        @(row.Comp7 != null
+                                                                                                                                                                                                                                                                                                             ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp7)
+                                                                                                                                                                                                                                                                                                                 ? "text-danger"
+                                                                                                                                                                                                                                                                                                                 : "text-success")
+                                                                                                                                                                                                                                                                                                             : "")"
+                                                                                                                                                                                                                                                                                                                  @bind="row.Comp7" />
+                                                                                                                                                                                                                                                                                                       </td>
 
                                                         <td class="bg-warning-subtle">
                                                             <input type="text"
                                                                    inputmode="decimal"
                                                                    class="form-control form-control-sm text-center
-                                                                                                    @(row.Comp8 != null
-                                                                                                                                                           ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp8)
-                                                                                                                                                               ? "text-danger"
-                                                                                                                                                               : "text-success")
-                                                                                                                                                           : "")"
-                                                                                                                                                                @bind="row.Comp8" />
-                                                                                                                                                     </td>
+                                                                                                                            @(row.Comp8 != null
+                                                                                                                                                                                                                                                                                                 ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp8)
+                                                                                                                                                                                                                                                                                                     ? "text-danger"
+                                                                                                                                                                                                                                                                                                     : "text-success")
+                                                                                                                                                                                                                                                                                                 : "")"
+                                                                                                                                                                                                                                                                                                      @bind="row.Comp8" />
+                                                                                                                                                                                                                                                                                           </td>
 
                                                         <td class="bg-warning-subtle">
                                                             <input type="text"
                                                                    inputmode="decimal"
                                                                    class="form-control form-control-sm text-center
-                                                                                                    @(row.Comp9 != null
-                                                                                                                                                           ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp9)
-                                                                                                                                                               ? "text-danger"
-                                                                                                                                                               : "text-success")
-                                                                                                                                                           : "")"
-                                                                                                                                                                @bind="row.Comp9" />
-                                                                                                                                                     </td>
+                                                                                                                            @(row.Comp9 != null
+                                                                                                                                                                                                                                                                                                 ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp9)
+                                                                                                                                                                                                                                                                                                     ? "text-danger"
+                                                                                                                                                                                                                                                                                                     : "text-success")
+                                                                                                                                                                                                                                                                                                 : "")"
+                                                                                                                                                                                                                                                                                                      @bind="row.Comp9" />
+                                                                                                                                                                                                                                                                                           </td>
 
                                                         <td class="bg-warning-subtle">
                                                             <input type="text"
                                                                    inputmode="decimal"
                                                                    class="form-control form-control-sm text-center
-                                                                                                    @(row.Comp10 != null
-                                                                                                                                                           ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp10)
-                                                                                                                                                               ? "text-danger"
-                                                                                                                                                               : "text-success")
-                                                                                                                                                           : "")"
+                                                                                                                            @(row.Comp10 != null
+                                                                                                                                                                                                                                                                                                 ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp10)
+                                                                                                                                                                                                                                                                                                     ? "text-danger"
+                                                                                                                                                                                                                                                                                                     : "text-success")
+                                                                                                                                                                                                                                                                                                 : "")"
                                                        @bind="row.Comp10" />
                                             </td>
                                             @if (noofsamples == 15)
@@ -642,59 +674,59 @@ else
                                                                 <input type="text"
                                                                        inputmode="decimal"
                                                                        class="form-control form-control-sm text-center
-                                                                                                                                        @(row.Comp11 != null
-                                                                                                                                                                                               ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp11)
-                                                                                                                                                                                                   ? "text-danger"
-                                                                                                                                                                                                   : "text-success")
-                                                                                                                                                                                               : "")"
-                                                                                                                                                                                                    @bind="row.Comp11" />
-                                                                                                                                                                                         </td>
+                                                                                                                                                                        @(row.Comp11 != null
+                                                                                                                                                                                                                                                                                                                                             ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp11)
+                                                                                                                                                                                                                                                                                                                                                 ? "text-danger"
+                                                                                                                                                                                                                                                                                                                                                 : "text-success")
+                                                                                                                                                                                                                                                                                                                                             : "")"
+                                                                                                                                                                                                                                                                                                                                                  @bind="row.Comp11" />
+                                                                                                                                                                                                                                                                                                                                       </td>
 
                                                             <td class="bg-warning-subtle">
                                                                 <input type="text"
                                                                        inputmode="decimal"
                                                                        class="form-control form-control-sm text-center
-                                                                                                                @(row.Comp12 != null
-                                                                                                                                                                       ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp12)
-                                                                                                                                                                           ? "text-danger"
-                                                                                                                                                                           : "text-success")
-                                                                                                                                                                       : "")"
-                                                                                                                                                                            @bind="row.Comp12" />
-                                                                                                                                                                 </td>
+                                                                                                                                                @(row.Comp12 != null
+                                                                                                                                                                                                                                                                                                                     ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp12)
+                                                                                                                                                                                                                                                                                                                         ? "text-danger"
+                                                                                                                                                                                                                                                                                                                         : "text-success")
+                                                                                                                                                                                                                                                                                                                     : "")"
+                                                                                                                                                                                                                                                                                                                          @bind="row.Comp12" />
+                                                                                                                                                                                                                                                                                                               </td>
 
                                                             <td class="bg-warning-subtle">
                                                                 <input type="text"
                                                                        inputmode="decimal"
                                                                        class="form-control form-control-sm text-center
-                                                                                                                @(row.Comp13 != null
-                                                                                                                                                                       ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp13)
-                                                                                                                                                                           ? "text-danger"
-                                                                                                                                                                           : "text-success")
-                                                                                                                                                                       : "")"
-                                                                                                                                                                            @bind="row.Comp13" />
-                                                                                                                                                                 </td>
+                                                                                                                                                @(row.Comp13 != null
+                                                                                                                                                                                                                                                                                                                     ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp13)
+                                                                                                                                                                                                                                                                                                                         ? "text-danger"
+                                                                                                                                                                                                                                                                                                                         : "text-success")
+                                                                                                                                                                                                                                                                                                                     : "")"
+                                                                                                                                                                                                                                                                                                                          @bind="row.Comp13" />
+                                                                                                                                                                                                                                                                                                               </td>
 
                                                             <td class="bg-warning-subtle">
                                                                 <input type="text"
                                                                        inputmode="decimal"
                                                                        class="form-control form-control-sm text-center
-                                                                                                                @(row.Comp14 != null
-                                                                                                                                                                       ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp14)
-                                                                                                                                                                           ? "text-danger"
-                                                                                                                                                                           : "text-success")
-                                                                                                                                                                       : "")"
-                                                                                                                                                                            @bind="row.Comp14" />
-                                                                                                                                                                 </td>
+                                                                                                                                                @(row.Comp14 != null
+                                                                                                                                                                                                                                                                                                                     ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp14)
+                                                                                                                                                                                                                                                                                                                         ? "text-danger"
+                                                                                                                                                                                                                                                                                                                         : "text-success")
+                                                                                                                                                                                                                                                                                                                     : "")"
+                                                                                                                                                                                                                                                                                                                          @bind="row.Comp14" />
+                                                                                                                                                                                                                                                                                                               </td>
 
                                                             <td class="bg-warning-subtle">
                                                                 <input type="text"
                                                                        inputmode="decimal"
                                                                        class="form-control form-control-sm text-center
-                                                                                                                @(row.Comp15 != null
-                                                                                                                                                                       ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp15)
-                                                                                                                                                                           ? "text-danger"
-                                                                                                                                                                           : "text-success")
-                                                                                                                                                                       : "")"
+                                                                                                        @(row.Comp15 != null
+                                                                                                                                                                                                                      ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp15)
+                                                                                                                                                                                                                          ? "text-danger"
+                                                                                                                                                                                                                          : "text-success")
+                                                                                                                                                                                                                      : "")"
                                                        @bind="row.Comp15" />
                                             </td>
                                                                                         }
@@ -840,6 +872,7 @@ else
     #region Variables and Properties
     // User Rights
     protected override string ScreenName => "FinalInspection";
+
     [Parameter]
     public int InspectId { get; set; }
     private FinalInspectionVM FinalInspectionVM = new();
@@ -860,8 +893,14 @@ else
     private List<DefectInfo> AllDefectInfoList = new();
     private List<CostCenterVM> AllcostCenterVMs = new();
     private List<ItemVM> AllItems = new();
+
     private IEnumerable<MfgDcVM> DcNoList = Enumerable.Empty<MfgDcVM>();
     private List<MfgDcSubVM> dcSubVMList = new();
+
+    //Sathish
+    private IEnumerable<LabourDcOutgoingVM> LabDcNoList = Enumerable.Empty<LabourDcOutgoingVM>();
+    private List<LabourDcOutgoingSubVM> LabdcSubVMList = new();
+
     private List<CustomerVM> AllCustomers = new();
     private List<Staff> AllStaff = new();
 
@@ -873,7 +912,8 @@ else
 
     private List<PageHeader.BreadcrumbItem> ScreenBreadcrumbs = new()
     {
-        new PageHeader.BreadcrumbItem { Text = "Inspection" },
+ 
+        new PageHeader.BreadcrumbItem { Text = "Inspection",Url="qc-home" },
         new PageHeader.BreadcrumbItem { Text = "Final Inspection", IsLast = true }
     };
 
@@ -1026,20 +1066,43 @@ else
                 }
                 else
                 {
-                    var selectedItem = dcSubVMList.FirstOrDefault(x => x.DcSubId == DcSubId);
-                    if (selectedItem != null)
+                    if (FinalInspectionVM.DcType == "Manufacturing")
                     {
-                        FinalInspectionVM.RefMfgDcSubID = selectedItem.DcSubId;
-                        FinalInspectionVM.ItemId = selectedItem.ItemId;
-                        FinalInspectionVM.ItemCode = selectedItem.ItemCode;
-                        FinalInspectionVM.ItemName = selectedItem.ItemName;
-                        FinalInspectionVM.ItemUOM = selectedItem.MeasureUnit;
-                        FinalInspectionVM.PONo = selectedItem.RefPoNo;
-                        FinalInspectionVM.Qty = selectedItem.Qty;
-                        dcQty = selectedItem.Qty;
-                        @if (Mode == InspectionMode.Individual)
+                        var selectedItem = dcSubVMList.FirstOrDefault(x => x.DcSubId == DcSubId);
+                        if (selectedItem != null)
                         {
-                            await GenerateSheets(selectedItem.Qty);
+                            FinalInspectionVM.RefMfgDcSubID = selectedItem.DcSubId;
+                            FinalInspectionVM.ItemId = selectedItem.ItemId;
+                            FinalInspectionVM.ItemCode = selectedItem.ItemCode;
+                            FinalInspectionVM.ItemName = selectedItem.ItemName;
+                            FinalInspectionVM.ItemUOM = selectedItem.MeasureUnit;
+                            FinalInspectionVM.PONo = selectedItem.RefPoNo;
+                            FinalInspectionVM.Qty = selectedItem.Qty;
+                            dcQty = selectedItem.Qty;
+                            @if (Mode == InspectionMode.Individual)
+                            {
+                                await GenerateSheets(selectedItem.Qty);
+                            }
+                        }
+                    }
+                    else
+                    {
+
+                        var selectedItem = LabdcSubVMList.FirstOrDefault(x => x.DcSubId == DcSubId);
+                        if (selectedItem != null)
+                        {
+                            FinalInspectionVM.RefMfgDcSubID = selectedItem.DcSubId;
+                            FinalInspectionVM.ItemId = selectedItem.ItemId;
+                            FinalInspectionVM.ItemCode = selectedItem.ItemCode;
+                            FinalInspectionVM.ItemName = selectedItem.ItemName;
+                            FinalInspectionVM.ItemUOM = selectedItem.MeasureUnit;
+                            FinalInspectionVM.PONo = selectedItem.RefPoNo;
+                            FinalInspectionVM.Qty = selectedItem.Qty;
+                            dcQty = selectedItem.Qty;
+                            @if (Mode == InspectionMode.Individual)
+                            {
+                                await GenerateSheets(selectedItem.Qty);
+                            }
                         }
                     }
                 }
@@ -1077,7 +1140,7 @@ else
             }
             else
             {
-                //Mode = InspectionMode.Individual;
+                LabDcNoList = (await FinalInspectionService.GetAlLabDcDetailsAsync()).ToList();
             }
             isProcessing = false;
             StateHasChanged();
@@ -1131,6 +1194,7 @@ else
                 if (selecteddc.MfgDcSubVMs.Count == 1)
                 {
                     FinalInspectionVM.RefMfgDcSubID = selecteddc.MfgDcSubVMs[0].DcSubId;
+                    FinalInspectionVM.RefLabDcSubID = null;
                     FinalInspectionVM.ItemCode = selecteddc.MfgDcSubVMs[0].ItemCode;
                     FinalInspectionVM.ItemName = selecteddc.MfgDcSubVMs[0].ItemName;
                     FinalInspectionVM.ItemId = selecteddc.MfgDcSubVMs[0].ItemId;
@@ -1142,7 +1206,6 @@ else
                         await GenerateSheets(FinalInspectionVM.Qty);
                     }
                     InspectionData = await FinalInspectionService.GetInspectionRowVMsAsync(FinalInspectionVM.ItemId ?? 0);
-
                 }
                 else if (selecteddc.MfgDcSubVMs.Count > 1)
                 {
@@ -1765,5 +1828,61 @@ else
         FinalInspectionVM.PONo = String.Empty;
     }
     #endregion
+
+    private async Task OnLabTextOrSelectChange(ChangeEventArgs e)
+    {
+        try
+        {
+            InspectionData = new List<InspectionRowVM>();
+            SheetList = new List<SheetVM>();
+            FinalInspectionVM = await FinalInspectionService.ClearInspection(FinalInspectionVM);
+            var DcId = Convert.ToInt32(e.Value);
+            FinalInspectionVM.DcId = DcId;
+            //It will filter the items which Inspectons are not happened
+            var selecteddc = LabDcNoList.FirstOrDefault(dc => dc.DcId == DcId);
+
+            FinalInspectionVM.DCNo = selecteddc.DcNo;
+            if (selecteddc != null)
+            {
+                // Update only the required fields → Do NOT replace object
+                FinalInspectionVM.CustId = selecteddc.CustId;
+                FinalInspectionVM.DcDate = selecteddc.DcDate;
+                FinalInspectionVM.CustomerName = selecteddc.CustName;
+                LabdcSubVMList = selecteddc.LabourDcOutgoingSubVMs;
+                if (selecteddc.LabourDcOutgoingSubVMs.Count == 1)
+                {
+                    FinalInspectionVM.RefMfgDcSubID = null;
+                    FinalInspectionVM.RefLabDcSubID = selecteddc.LabourDcOutgoingSubVMs[0].DcSubId;
+                    FinalInspectionVM.ItemCode = selecteddc.LabourDcOutgoingSubVMs[0].ItemCode;
+                    FinalInspectionVM.ItemName = selecteddc.LabourDcOutgoingSubVMs[0].ItemName;
+                    FinalInspectionVM.ItemId = selecteddc.LabourDcOutgoingSubVMs[0].ItemId;
+                    FinalInspectionVM.PONo = selecteddc.LabourDcOutgoingSubVMs[0].RefPoNo;
+                    FinalInspectionVM.Qty = selecteddc.LabourDcOutgoingSubVMs[0].Qty;
+                    FinalInspectionVM.ItemUOM = AllItems.Where(item => item.ItemId == FinalInspectionVM.ItemId).Select(item => item.MeasureUnit).FirstOrDefault();
+                    if (Mode == InspectionMode.Individual)
+                    {
+                        await GenerateSheets(FinalInspectionVM.Qty);
+                    }
+                    InspectionData = await FinalInspectionService.GetInspectionRowVMsAsync(FinalInspectionVM.ItemId ?? 0);
+
+                }
+                else if (selecteddc.LabourDcOutgoingSubVMs.Count > 1)
+                {
+                    IsnotDc = false;
+                }
+                else
+                {
+                    IsEditingMode = false;
+                }
+            }
+
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "An error occurred while handling the OnTextOrSelectChange() event for Final Inspection");
+            await _js.ToastrError("An error occurred while selecting the DC No.");
+        }
+    }
 
 }

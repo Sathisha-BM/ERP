@@ -160,11 +160,11 @@ else
     private DefectInfo DefectInfos { get; set; } = new();
 
     private List<PageHeader.BreadcrumbItem> DefectInfosBreadcrumbs = new()
-{
-    new PageHeader.BreadcrumbItem { Text = "Master" },
-    new PageHeader.BreadcrumbItem { Text = "Inventory" },
-    new PageHeader.BreadcrumbItem { Text = "Defect Info", IsLast = true }
-};
+    {
+   
+        new PageHeader.BreadcrumbItem { Text = "Inspection",Url="qc-home" },
+        new PageHeader.BreadcrumbItem { Text = "Defect Info", IsLast = true }
+    };
 
     private string DefectTitle =>
         (DefectId == null || DefectId == 0) ? "Create Defect" : "Update Defect";

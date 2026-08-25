@@ -94,8 +94,8 @@ else
 
     private List<PageHeader.BreadcrumbItem> ContractReviewMasterBreadcrumbs = new()
     {
-        new PageHeader.BreadcrumbItem { Text = "Master" },
-        new PageHeader.BreadcrumbItem { Text = "Inventory Master" },
+        new PageHeader.BreadcrumbItem { Text = "Master",Url="master-home" },
+        new PageHeader.BreadcrumbItem { Text = "General Master",Url="general-master" },
         new PageHeader.BreadcrumbItem { Text = "Contract Review Master", IsLast = true }
     };
     private string ProcessTitle => (SlNo == 0 || SlNo == null ? "Create" : "Update") + "Contract Review";

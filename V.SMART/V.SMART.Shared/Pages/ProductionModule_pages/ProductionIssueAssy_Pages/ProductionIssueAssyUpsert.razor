@@ -293,8 +293,18 @@ else
                                          else
                                          {
                                             <div class="col-12 col-sm-9">
-                                                <input type="text" class="form-control form-control-sm rounded-3 w-100"
-                                                       @bind="ProductionIssueAssyVMs.IssueToWhom" />
+                                                @* <input type="text" class="form-control form-control-sm rounded-3 w-100"
+                                                       @bind="ProductionIssueAssyVMs.IssueToWhom" /> *@
+                                                    <MudAutocomplete T="Staff"
+                                                                     Label="Issued To Whom"
+                                                                     Variant="Variant.Outlined"
+                                                                     Dense="true"
+                                                                     Clearable="true"
+                                                                     ResetValueOnEmptyText="true"
+                                                                     SearchFunc="SearchStaff"
+                                                                     ToStringFunc="@(x => x?.StaffName ?? string.Empty)"
+                                                                     @bind-Value="SelectedStaff"
+                                                                     MaxItems="50" />
                                                 <ValidationMessage For="@(() => ProductionIssueAssyVMs.IssueToWhom)" />
                                             </div>
                                          }
@@ -588,8 +598,8 @@ else
 
     private List<PageHeader.BreadcrumbItem> materialIssueBreadcrumbs = new()
     {
-        new PageHeader.BreadcrumbItem { Text = "Production" },
-        new PageHeader.BreadcrumbItem { Text = "Assembly" },
+        new PageHeader.BreadcrumbItem { Text = "Production",Url="production-home" },
+        new PageHeader.BreadcrumbItem { Text = "Assembly",Url="production-home" },
         new PageHeader.BreadcrumbItem { Text = "Material Issue", IsLast = true }
     };
 
@@ -615,6 +625,28 @@ else
     #endregion
     private bool IsMonthwiseNumber { get; set; } = false;
 
+    private List<Staff> StaffList = new();
+    private Staff? _selectedStaff;
+    public Staff? SelectedStaff
+    {
+        get => _selectedStaff;
+        set
+        {
+            _selectedStaff = value;
+
+            if (value != null)
+            {
+                ProductionIssueAssyVMs.IssueToWhom = value.StaffName;
+                // TCIVMs.IssuedToStaffId = value.StaffId; // Recommended
+            }
+            else
+            {
+                ProductionIssueAssyVMs.IssueToWhom = string.Empty;
+                // TCIVMs.IssuedToStaffId = 0;
+            }
+        }
+    }
+
     #region Initialization
 
     protected override async Task OnInitializedAsync()
@@ -635,7 +667,7 @@ else
 
             jobOrderPendingCount = await prodIssueAssyService.GetPendingJobOrdersCountAsync();
             IsMonthwiseNumber = await prodIssueAssyService.IsMonthwiseNumberGenerationEnabledAsync();
-
+            StaffList = await prodIssueAssyService.GetAllStaffAsync();
             if (IssueId.HasValue)
             {
                 await LoadExistingProductionIssue(IssueId.Value);
@@ -666,6 +698,7 @@ else
                 await _js.ToastrWarning("Production Issue Assembly not found.");
                 return;
             }
+            SelectedStaff = StaffList.FirstOrDefault(x => x.StaffName == ProductionIssueAssyVMs.IssueToWhom);
 
             foreach (var prodSub in ProductionIssueAssyVMs.ProductionIssueAssySubVMs.Where(q => q.ItemId > 0))
             {
@@ -1769,5 +1802,15 @@ else
             isProcessing = false;
         }
     }
+    private Task<IEnumerable<Staff>> SearchStaff(string value, CancellationToken token)
+    {
+        IEnumerable<Staff> result = StaffList;
 
+        if (!string.IsNullOrWhiteSpace(value))
+        {
+            result = StaffList.Where(x => x.StaffName.Contains(value, StringComparison.OrdinalIgnoreCase));
+        }
+
+        return Task.FromResult(result);
+    }
 }

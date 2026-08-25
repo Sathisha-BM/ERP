@@ -516,8 +516,8 @@ else
     private bool IsDetailView { get; set; }
     private List<PageHeader.BreadcrumbItem> Ratings { get; set; } = new()
     {
-        new PageHeader.BreadcrumbItem { Text = "Reports" },
-        new PageHeader.BreadcrumbItem { Text = "Ratings" },
+        new PageHeader.BreadcrumbItem { Text = "Reports",Url="reports-home" },
+        new PageHeader.BreadcrumbItem { Text = "Ratings" ,Url="reports-home"},
         new PageHeader.BreadcrumbItem { Text = "PR PO Rating", IsLast = true }
     };
     private List<Vendor> Vendors = new();

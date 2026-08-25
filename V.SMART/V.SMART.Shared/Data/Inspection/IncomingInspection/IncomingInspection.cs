@@ -14,6 +14,8 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using Item = V.SMART.Shared.Data.Master.Inventory.Item;
+using V.SMART.Shared.Data.OutSourcing.SubContractGRN;
+using V.SMART.Shared.Data.SalesAndLabour.LabourGRN;
 
 
 namespace V.SMART.Shared.Data.Inspection.IncomingInspection
@@ -58,6 +60,15 @@ namespace V.SMART.Shared.Data.Inspection.IncomingInspection
         public int? RefProductionCompGRNSubId { get; set; }
         [ForeignKey(nameof(RefProductionCompGRNSubId))]
         public ProductionReturnCompSub? ProductionReturnCompSub { get; set; } = null!;
+
+        public int? RefSubconGRNSubId { get; set; }
+        [ForeignKey(nameof(RefSubconGRNSubId))]
+        public SubConGRNSub? SubConGRNSub { get; set; } = null!;
+
+        //Labour Grn    
+        public int? RefLabGRNSubId { get; set; }
+        [ForeignKey(nameof(RefLabGRNSubId))]
+        public LabourGRNSub? LabourGRNSub { get; set; } = null!;
 
 
         [MaxLength(50)]

@@ -22,7 +22,7 @@ using V.SMART.Shared.Services;
 using V.SMART.Shared.ViewModels;
 
 
-namespace IQSMART.Shared.BusinessLayer.BusinessService.MasterService.AccountsService
+namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.AccountsService
 {
     public class BankService : IBankService
     {

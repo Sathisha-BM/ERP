@@ -1,5 +1,6 @@
 ﻿using V.SMART.Shared.Data.Master.Company_Module;
 using V.SMART.Shared.Data.Master.General_Module;
+using V.SMART.Shared.Data.Master.HumanResourceMaster_Module.V.SMART.Shared.Data.Master.HumanResourceMaster_Module;
 using V.SMART.Shared.Data.Master.Inventory;
 using V.SMART.Shared.Data.Production.ProductionComponent;
 using V.SMART.Shared.ViewModels;
@@ -38,7 +39,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProduct
 
         Task<List<Machine>> GetAllActiveMachinesAsync();
 
-
+        Task<List<Staff>> GetAllStaffAsync();
         /////////////
 
         Task<decimal> GetMfgPoProdCompBalQtyFromPoSubId(int poSubId);

@@ -28,6 +28,7 @@ using System.Text;
 using System.Threading.Tasks;
 using V.SMART.Shared.ViewModels.MasterViewModel.HumanResourceViewModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.ProdAssStatusVM;
+using V.SMART.Shared.Data.Master.HumanResourceMaster_Module.V.SMART.Shared.Data.Master.HumanResourceMaster_Module;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
 {
@@ -130,6 +131,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
             var result = await _commonService.GetAllIssueStoresAsync();
             return result.ToList();
         }
+
+        public async Task<List<Staff>> GetAllStaffAsync()
+         => await _commonService.GetAllStaffAsync();
 
         public async Task<(int StoreId, string StoreName)> GetMappedStoreForFormAsync(string formName)
             => await _commonService.GetMappedStoreForFormAsync(formName);

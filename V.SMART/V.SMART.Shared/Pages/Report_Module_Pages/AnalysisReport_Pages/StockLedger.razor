@@ -298,8 +298,8 @@ else
 
     private List<PageHeader.BreadcrumbItem> StockLedgerBreadcrumbs { get; set; } = new()
     {
-        new PageHeader.BreadcrumbItem { Text = "Reports" },
-        new PageHeader.BreadcrumbItem { Text = "Analysis Reports" },
+        new PageHeader.BreadcrumbItem { Text = "Reports",Url="reports-home" },
+        new PageHeader.BreadcrumbItem { Text = "Analysis Reports",Url="reports-home" },
         new PageHeader.BreadcrumbItem { Text = "Stock Ledger", IsLast = true }
     };
 

@@ -104,5 +104,6 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
 
         Task<List<SubContractDcPendingVM>> GetSubContractDcoutPendingList(string status);
         Task<(int? ProcessId, string? ProcessName)> GetPreviousProcessAsync(int rcSubId);
+        Task<List<Dictionary<string, object>>> GetPendingPODetailsAsync(DateTime? fromDate, DateTime? toDate, int? storeId);
     }
 }

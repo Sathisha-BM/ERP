@@ -1,4 +1,4 @@
-﻿@page "/FinalInspection"
+﻿ @page "/FinalInspection"
 
 @using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInspectionService
 @using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMaintenanceService
@@ -323,7 +323,8 @@ else
 
     private List<PageHeader.BreadcrumbItem> ScreenBreadcrumbs = new()
     {
-        new PageHeader.BreadcrumbItem { Text = "Inspection" },
+    
+        new PageHeader.BreadcrumbItem { Text = "Inspection",Url="qc-home" },
         new PageHeader.BreadcrumbItem { Text = "Final Inspection", IsLast = true }
     };
 
