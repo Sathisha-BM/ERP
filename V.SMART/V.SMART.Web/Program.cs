@@ -637,7 +637,7 @@ builder.Services.AddScoped<IProductionWorkOrderIssueAssemblyComponentService, Pr
 builder.Services.AddScoped<IMaterialIssueNoteSummaryService, MaterialIssNoteSumReportService>();
 builder.Services.AddScoped<IIncomInspectionService, IncomInspectionService>();
 builder.Services.AddScoped<InspectionReportState>();
-
+builder.Services.AddScoped<IProductionReportService, ProductionReportService>();
 builder.Services.AddScoped<IProcessEmployeeAssignService, ProcessEmployeeAssignService>();
 
 builder.Services.AddScoped<IProductionAttendancelogService, ProductionAttendancelogService>();

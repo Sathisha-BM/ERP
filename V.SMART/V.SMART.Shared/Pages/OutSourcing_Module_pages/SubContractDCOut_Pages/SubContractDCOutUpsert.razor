@@ -675,6 +675,7 @@ else
                                                     <th style="width:90px;">Stock Qty</th>
 
                                                     <th style="width:120px;">Batch No</th>
+                                                    <th style="width:130px;"> Due Date</th>
                                                     <th style="width:120px;">Heat No</th>
 
                                                     @if(SubConDcOutVMs.SubConDcOutSubVMs.Any(x => x.RefPoSubId > 0))
@@ -690,7 +691,7 @@ else
                                                     }
 
                                                     <th style="width:200px;">Remarks</th>
-
+                                                    <th style="width:200px;">Weightkgs</th>
                                                     <th style="width:120px;">Cost Center</th>
 
                                                     @if (!SubConDcOutVMs.Cancel && (DcId.GetValueOrDefault() > 0))
@@ -862,6 +863,28 @@ else
                                                             <td>
                                                                 @if (subitem.IsEditable)
                                                                 {
+                                                                    <InputDate TValue="DateTime?"
+                                                                                @bind-Value="subitem.DueDate"
+                                                                                class="form-control form-control-sm" />
+
+                                                                    <ValidationMessage For="@(() => subitem.DueDate)" />
+                                                                }
+                                                                else
+                                                                {
+                                                                    @if (subitem.DueDate.HasValue && subitem.DueDate.Value != DateTime.MinValue)
+                                                                    {
+                                                                        @subitem.DueDate.Value.ToString("dd/MM/yyyy")
+                                                                    }
+                                                                    else
+                                                                    {
+                                                                        <span class="text-muted">-</span>
+                                                                    }
+                                                                }
+                                                            </td>
+
+                                                            <td>
+                                                                @if (subitem.IsEditable)
+                                                                {
                                                                     <InputText @bind-Value="subitem.HeatNo"
                                                                                class="form-control form-control-sm"
                                                                                placeholder="HeatNo" />
@@ -912,6 +935,27 @@ else
                                                                     @subitem.Remark
                                                                 }
                                                             </td>
+
+                                                             <td>
+    
+                                                                 @if (subitem.IsEditable)
+                                                                 {
+                                                                     <input type="number"
+                                                                            class="form-control form-control-sm"
+                                                                            placeholder="weightkgs"
+                                                                            title="Enter weightkgs"
+                                                                            step="any"
+                                                                            @bind="subitem.Weightkgs"
+                                                                            @bind:event="oninput"
+                                                                            @onchange="@(e => OnQtyChange(e, subitem))" />
+                                                                     <ValidationMessage For="@(() => subitem.Weightkgs)" />
+                                                                 }
+                                                                 else
+                                                                 {
+                                                                     @subitem.Weightkgs
+                                                                 }
+
+                                                             </td>
 
                                                             <td>@subitem.ProjectNo</td>
 
@@ -1226,13 +1270,13 @@ else
     private List<string> PoColumns = new()
     {
         "PoSubId","PoId", "IsOpenPo","Trans Type","Po No", "Po Date","ItemId",
-        "Item Code", "Item Name", "UOM", "Qty", "Bal Qty", "Unit Price","Stock Qty", "Po Due Date","CostCenterId","Project No", "Remark"
+        "Item Code", "Item Name", "UOM", "Qty", "Bal Qty", "Unit Price","Stock Qty", "Po Due Date","CostCenterId","Project No", "Remark","DueDate"
     };
 
     private List<string> PoFields = new()
     {
         "PoSubId","PoId", "IsOpenPo", "TransType", "PoNo", "PoDate","ItemId",
-        "ItemCode", "ItemName", "UOM", "Qty", "BalQty", "UnitPrice", "StockQty", "PoDuedate","CostCenterId", "ProjectNo", "Remark"
+        "ItemCode", "ItemName", "UOM", "Qty", "BalQty", "UnitPrice", "StockQty", "PoDuedate","CostCenterId", "ProjectNo", "Remark","DueDate"
     };
 
     private List<string> PoHiddenColumns = new()

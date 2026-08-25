@@ -147,6 +147,13 @@ namespace V.SMART.Shared.ViewModels.MfgAndlabourViewModel.PerformaInvoiceVM
         public string? ModifiedBy { get; set; }
         public DateTime? ModifiedDate { get; set; }
 
+
+        public decimal? BoxSize { get; set; }
+
+        public decimal? NetWt { get; set; }
+
+        public decimal? GrossWt { get; set; }
+
         // Sub-items
         public List<PerformaInvSubVM> PerformaInvSubVMs { get; set; } = new();
 

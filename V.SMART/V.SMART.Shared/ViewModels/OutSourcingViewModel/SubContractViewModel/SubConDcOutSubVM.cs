@@ -105,6 +105,9 @@ namespace V.SMART.Shared.ViewModels.OutSourcingViewModel.SubContractViewModel
         public bool IsEditable { get; set; } = false;
         public bool IsSelected { get; set; }
 
+        public DateTime? DueDate { get; set; } = DateTime.Now;
+
+        public decimal? Weightkgs { get; set; }
     }
 
 

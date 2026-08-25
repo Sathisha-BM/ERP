@@ -429,6 +429,81 @@ else
                                         </div>
                                     </div>
 
+                                    <div class="accordion mb-3" id="LcAccordion">
+                                            <div class="accordion-item border-0 shadow-sm rounded-3">
+
+                                                <h2 class="accordion-header" id="headingLc">
+                                                    <button class="accordion-button collapsed fw-semibold text-primary"
+                                                            type="button"
+                                                            data-bs-toggle="collapse"
+                                                            data-bs-target="#collapseLc"
+                                                            aria-expanded="false"
+                                                            aria-controls="collapseLc">
+                                                        Size Details
+                                                    </button>
+                                                </h2>
+
+                                                <div id="collapseLc"
+                                                     class="accordion-collapse collapse"
+                                                     aria-labelledby="headingLc"
+                                                     data-bs-parent="#LcAccordion">
+
+                                                   <div class="accordion-body">
+
+                                                        <!-- Box Size -->
+                                                        <div class="mb-2 row">
+                                                            <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                                                <small>Box Size</small>
+                                                            </label>
+
+                                                            <div class="col-12 col-sm-9">
+                                                                <InputNumber TValue="decimal?"
+                                                                             class="form-control form-control-sm rounded-3"
+                                                                             placeholder="Enter Box Size"
+                                                                             @bind-Value="PerformaInvVMs.BoxSize" />
+
+                                                                <ValidationMessage For="@(() => PerformaInvVMs.BoxSize)" />
+                                                            </div>
+                                                        </div>
+
+                                                        <!-- Net Weight -->
+                                                        <div class="mb-2 row">
+                                                            <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                                                <small>Net Wt</small>
+                                                            </label>
+
+                                                            <div class="col-12 col-sm-9">
+                                                                <InputNumber TValue="decimal?"
+                                                                             class="form-control form-control-sm rounded-3"
+                                                                             placeholder="Enter Net Weight"
+                                                                             @bind-Value="PerformaInvVMs.NetWt" />
+
+                                                                <ValidationMessage For="@(() => PerformaInvVMs.NetWt)" />
+                                                            </div>
+                                                        </div>
+
+                                                        <!-- Gross Weight -->
+                                                        <div class="mb-2 row">
+                                                            <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                                                <small>Gross Wt</small>
+                                                            </label>
+
+                                                            <div class="col-12 col-sm-9">
+                                                                <InputNumber TValue="decimal?"
+                                                                             class="form-control form-control-sm rounded-3"
+                                                                             placeholder="Enter Gross Weight"
+                                                                             @bind-Value="PerformaInvVMs.GrossWt" />
+
+                                                                <ValidationMessage For="@(() => PerformaInvVMs.GrossWt)" />
+                                                            </div>
+                                                        </div>
+
+                                                    </div>
+                                                </div>
+                                            </div> 
+                                        </div>
+
+
                                 </div>
                             </div>
                         </div>

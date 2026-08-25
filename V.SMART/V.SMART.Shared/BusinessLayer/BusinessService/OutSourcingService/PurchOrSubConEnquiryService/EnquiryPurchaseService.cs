@@ -1108,10 +1108,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
         {
             try
             {
-                var enquirySubIds = await _unitOfWork.EnquiryPurchaseSubs
+                var enquirySubIds = await _unitOfWork.EnquiryPurchaseVendorAssigns
                     .GetQueryable()
                     .Where(s => s.EnquiryId == enquiryId)
-                    .Select(s => s.EnquirySubId)
+                    .Select(s => s.EnqPurchVendorId)
                     .ToListAsync();
 
                 if (!enquirySubIds.Any())

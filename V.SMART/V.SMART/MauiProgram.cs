@@ -637,7 +637,7 @@ namespace V.SMART
             builder.Services.AddMudServices();
             builder.Services.AddScoped<EmailService>();
             builder.Services.AddScoped<IProductionWorkOrderIssueAssemblyComponentService, ProductionWorkOrderIssueAssemblyComponentService>();
-
+            builder.Services.AddScoped<IProductionReportService, ProductionReportService>();
             builder.Services.AddScoped<IProcessEmployeeAssignService, ProcessEmployeeAssignService>();
 
             builder.Services.AddScoped<IProductionAttendancelogService, ProductionAttendancelogService>();

@@ -498,6 +498,7 @@
                                         <MudNavGroup Title="Production" Icon="@Icons.Material.Filled.ProductionQuantityLimits" Expanded="false">
                                             <MudNavLink Href="OperatorSummary">Production Operator Summary</MudNavLink>
                                             <MudNavLink Href="ProductionWorkOrderIssueAssemblyComponent">Production WorkOrder Issue</MudNavLink>
+                                            <MudNavLink Href="ProductionReport">Daily Production Summary</MudNavLink>
                                         </MudNavGroup>
 
                                         <MudNavGroup Title="Inspection" Icon="@Icons.Material.Filled.FactCheck" Expanded="false">
@@ -893,9 +894,10 @@
 
             //Production
             new("Production Operator Summary",  "OperatorSummary"),
-            new("Production WorkOrder Issue",  "ProductionWorkOrderIssueAssemblyComponent"),
+            new("Production WorkOrder Issue",   "ProductionWorkOrderIssueAssemblyComponent"),
+            new("Daily Production Summary",         "ProductionReport"),
 
-
+            
 
             //Inspection
             new("Incoming Inspection Report",  "incomingInspectionReport"),

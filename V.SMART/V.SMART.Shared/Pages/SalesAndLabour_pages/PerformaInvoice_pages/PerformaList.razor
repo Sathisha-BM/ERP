@@ -337,6 +337,17 @@ else
                                                 <PropertyColumn Title="Grand Total" Property="@(c => c.GrandTotal.ToString($"N{DecimalPlaces}"))" />
                                                 break;
 
+                                            case "BoxSize":
+                                                <PropertyColumn Title="Box Size" Property="@(c => c.BoxSize)"/>
+                                                break;
+
+                                            case "NetWt":
+                                                <PropertyColumn Title="Gross Weight" Property="@(c => c.NetWt)" />
+                                                break;
+
+                                            case "GrossWt":
+                                                <PropertyColumn Title="Box Size" Property="@(c => c.GrossWt)" />
+                                                break;
 
                                             case "CreatedBy":
                                                 <PropertyColumn Title="Created By" Property="@(c => c.CreatedBy)" />
@@ -643,6 +654,10 @@ else
                 new() { Title = "Cancel Date", Field = "CancelDate", IsVisible = false },
                 new() { Title = "Cancel By", Field = "CancelBy", IsVisible = false },
 
+                new() { Title = "Box Size", Field = "BoxSize", IsVisible = false },
+                new() { Title = "Net Weight", Field = "NetWt", IsVisible = false },
+                new() { Title = "Gross Weight", Field = "GrossWt", IsVisible = false }
+
             };
 
             if (!Hidden)
@@ -683,6 +698,9 @@ else
                     // 🔹 Bank
                     new GridColumn { Title = "Bank", Field = "BankName", IsVisible = false },
 
+                    new GridColumn { Title = "Box Size", Field = "BoxSize", IsVisible = false },
+                    new GridColumn { Title = "Net Weight", Field = "NetWt", IsVisible = false },
+                    new GridColumn { Title = "Gross Weight", Field = "GrossWt", IsVisible = false },
                     // 🔹 Audit
                     new GridColumn { Title = "Created By", Field = "CreatedBy", IsVisible = false },
                     new GridColumn { Title = "Created Date", Field = "CreatedDate", IsVisible = false },

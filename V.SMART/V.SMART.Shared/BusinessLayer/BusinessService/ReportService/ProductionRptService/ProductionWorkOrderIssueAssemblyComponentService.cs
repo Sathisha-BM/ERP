@@ -52,42 +52,34 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ReportService.TrackReport
             try
             {
                 List<Customer> customers;
-
+               
                 if (selectedType == "Production Component")
                 {
                     customers = await _unitOfWork.ProductionIssueComps.GetQueryable()
-                        .Where(x => x.IssueDate.Date >= fromDate.Date &&
-                                    x.IssueDate.Date <= toDate.Date)
-                        .Select(x => x.Customer)
-                        .Distinct()
-                        .OrderBy(x => x.CustName)
-                        .ToListAsync();
+                     .Where(x => x.IssueDate.Date >= fromDate.Date &&
+                                 x.IssueDate.Date <= toDate.Date &&
+                                 !string.IsNullOrEmpty(x.IssueToWhom))
+                     .Select(x => new Customer
+                     {
+                         CustName = x.IssueToWhom
+                     })
+                     .Distinct()
+                     .OrderBy(x => x.CustName)
+                     .ToListAsync();
                 }
                 else if (selectedType == "Production Assembly")
                 {
-                    customers = await
-                    (
-                        from issue in _unitOfWork.ProductionIssueAssys.GetQueryable()
-
-                        join issueSub in _unitOfWork.ProductionIssueAssySubs.GetQueryable()
-                            on issue.IssueId equals issueSub.IssueId
-
-                        join jobSub in _unitOfWork.JobOrderSubs.GetQueryable()
-                            on issueSub.RefJobOrderSubId equals jobSub.JobSubId
-
-                        join job in _unitOfWork.JobOrders.GetQueryable()
-                            on jobSub.JobId equals job.JobId
-
-                        join customer in _unitOfWork.Customers.GetQueryable()
-                            on job.CustId equals customer.CustId
-
-                        where issue.IssueDate >= fromDate.Date
-                           && issue.IssueDate <= toDate.Date
-
-                        select customer
-                    )
+                    customers = await _unitOfWork.ProductionIssueAssys.GetQueryable()
+                    .Where(x => x.IssueDate >= fromDate.Date
+                                && x.IssueDate <= toDate.Date
+                                && !string.IsNullOrEmpty(x.IssueToWhom))
+                    .Select(x => x.IssueToWhom)
                     .Distinct()
-                    .OrderBy(x => x.CustName)
+                    .OrderBy(x => x)
+                    .Select(x => new Customer
+                    {
+                        CustName = x
+                    })
                     .ToListAsync();
                 }
                 else
@@ -96,6 +88,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ReportService.TrackReport
                 }
 
                 return _mapper.Map<List<CustomerVM>>(customers);
+
             }
             catch (Exception ex)
             {
@@ -104,27 +97,40 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ReportService.TrackReport
             }
         }
 
-        public async Task<List<ProductionWorkOrderVM>> GetProductionWorkOrderIssueAsync(
-        bool detailsView,
-        string selectedType,
-        int? SelectedParty,
-        DateTime? fromDate,
-        DateTime? toDate)
+        public async Task<List<ProductionWorkOrderVM>> GetProductionWorkOrderIssueAsync(bool? detailsView, string? selectedType, string? selectedParty, DateTime? fromDate, DateTime? toDate)
         {
             try
             {
                 var parameters = new[]
                 {
-                new SqlParameter("@DetailsView", detailsView),
-                new SqlParameter("@SelectedType", (object?)selectedType ?? DBNull.Value),
-                new SqlParameter( "@SelectedParty", (object?)SelectedParty ?? DBNull.Value),
-                new SqlParameter("@FromDate", fromDate),
-                new SqlParameter("@ToDate", toDate)
-        };
+                     new SqlParameter(
+                         "@DetailsView",
+                         detailsView.HasValue
+                             ? (object)detailsView.Value
+                             : DBNull.Value),
 
-                var result = await _report.ExecuteAsync<ProductionWorkOrderVM>(
-                    "sp_GetProductionWorkOrderIssueReport",
-                    parameters);
+                     new SqlParameter(
+                         "@PartyType",
+                         (object?)selectedType ?? DBNull.Value),
+
+                     new SqlParameter(
+                         "@SelectedParty",
+                         (object?)selectedParty ?? DBNull.Value),
+
+                     new SqlParameter(
+                         "@FromDate",
+                         fromDate.HasValue
+                             ? (object)fromDate.Value
+                             : DBNull.Value),
+
+                     new SqlParameter(
+                         "@ToDate",
+                         toDate.HasValue
+                             ? (object)toDate.Value
+                             : DBNull.Value)
+                };
+
+                var result = await _report.ExecuteAsync<ProductionWorkOrderVM>("sp_GetProductionWorkOrderIssueReport",parameters);
 
                 return result ?? new List<ProductionWorkOrderVM>();
             }
@@ -137,5 +143,5 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ReportService.TrackReport
                 return new List<ProductionWorkOrderVM>();
             }
         }
-    }  
+    }
 }

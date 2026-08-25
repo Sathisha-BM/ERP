@@ -10635,6 +10635,14 @@ namespace V.SMART.Shared.Migrations
                             Navigation = "incomingInspectionReport",
                             ScreenCode = 165,
                             ScreenName = "Inspection Report"
+                        },
+                        new
+                        {
+                            Id = 166,
+                            IsPrintRequired = false,
+                            Navigation = "ProductionReport",
+                            ScreenCode = 166,
+                            ScreenName = "Daily Log Summary"
                         });
                 });
 
@@ -12889,6 +12897,9 @@ namespace V.SMART.Shared.Migrations
                     b.Property<int>("DcId")
                         .HasColumnType("int");
 
+                    b.Property<DateTime>("DueDate")
+                        .HasColumnType("datetime2");
+
                     b.Property<int?>("GroupId")
                         .HasColumnType("int");
 
@@ -12944,6 +12955,9 @@ namespace V.SMART.Shared.Migrations
                     b.Property<decimal>("UnitPrice")
                         .HasPrecision(18, 4)
                         .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal?>("Weightkgs")
+                        .HasColumnType("decimal(18,2)");
 
                     b.HasKey("DcSubId");
 
@@ -18227,6 +18241,9 @@ namespace V.SMART.Shared.Migrations
                     b.Property<int?>("BankId")
                         .HasColumnType("int");
 
+                    b.Property<decimal?>("BoxSize")
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<decimal>("CGstRate")
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)");
@@ -18274,6 +18291,9 @@ namespace V.SMART.Shared.Migrations
                         .HasColumnType("decimal(18,4)");
 
                     b.Property<decimal>("GrandTotal")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("GrossWt")
                         .HasColumnType("decimal(18,2)");
 
                     b.Property<decimal>("IGstRate")
@@ -18327,6 +18347,9 @@ namespace V.SMART.Shared.Migrations
 
                     b.Property<DateTime?>("ModifiedDate")
                         .HasColumnType("datetime2");
+
+                    b.Property<decimal?>("NetWt")
+                        .HasColumnType("decimal(18,2)");
 
                     b.Property<int>("NoOfItems")
                         .HasColumnType("int");
@@ -23607,6 +23630,128 @@ namespace V.SMART.Shared.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<decimal>("UnitPrice")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.ToTable((string)null);
+
+                    b.ToView(null, (string)null);
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.ViewModels.ReportViewModel.ProdAssStatusVM.ProductionReportVM", b =>
+                {
+                    b.Property<decimal>("AcceptedQty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("BalQty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Customer")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("EntryType")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("ExpectedTargetQty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<TimeSpan>("FromTime")
+                        .HasColumnType("time");
+
+                    b.Property<string>("GRNNo")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("IssuedQty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("ItemCode")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("LogDetail")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Machine")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("MachineIdleTime")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("MfgOrLab")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Operator")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("OperatorEfficiency")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("PODate")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("POLineNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("PONo")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Process")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("ProduceableQty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime>("ProductionDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ProductionNo")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("RejectedQty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("ReworkQty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("RouteCardNo")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("SCNNo")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Shift")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("SlNo")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("TargetQty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<TimeSpan>("ToTime")
+                        .HasColumnType("time");
+
+                    b.Property<string>("TransType")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("WorkedHours")
                         .HasColumnType("decimal(18,2)");
 
                     b.ToTable((string)null);

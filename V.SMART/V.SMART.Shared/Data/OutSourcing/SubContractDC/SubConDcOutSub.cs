@@ -98,6 +98,10 @@ namespace V.SMART.Shared.Data.OutSourcing.SubContractDC
         public string? HeatNo { get; set; }
 
         public int? GroupId { get; set; }
+
+        public DateTime? DueDate { get; set; } = DateTime.Now;
+
+        public decimal? Weightkgs { get; set; }
     }
 
 }

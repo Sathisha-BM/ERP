@@ -1,5 +1,6 @@
 ﻿@page "/ProductionWorkOrderIssueAssemblyComponent"
 
+@using ApexCharts
 @using MudBlazor
 @using System.Text
 @using System.Net
@@ -7,9 +8,10 @@
 @using V.SMART.Shared.ViewModels.AccountsViewModel
 @using V.SMART.Shared.ViewModels.ReportViewModel.PoPendingModel
 @using V.SMART.Shared.ViewModels.ReportViewModel.ProductionWorkOrder
+@using VSmartGridColumn = V.SMART.Shared.ViewModels.GridColumn
 
 @inherits BaseUserRightsComponent
-@inject IJSRuntime JS
+
 @inject ILoggingService LoggingService
 @inject CurrentUserService CurrentUserService
 @inject IJSRuntime _JS
@@ -487,59 +489,64 @@
 </style>
 @if (isProcessing)
 {
-    <ProcessingOverlay Visible="@isProcessing"
-                       Message="Loading production work order details..." />
+        <ProcessingOverlay Visible="@isProcessing"
+                           Message="Loading production work order details..." />
 }
 else if (!CanView)
 {
-    <RedirectToLogin />
+        <RedirectToLogin />
 }
 else
 {
 
-    <div class="container-fluid px-2 px-md-4 mt-4">
+        <div class="container-fluid px-2 px-md-4 mt-4">
 
 
-            <!-- PAGE HEADER -->
-            <PageHeader TitleText="Production Work Order Issue"
-                        TitleIcon="bi bi-gear-wide-connected"
-                        Breadcrumbs="@ProductionBreadcrumbs" />
+                <!-- PAGE HEADER -->
+                <PageHeader TitleText="Production Work Order Issue"
+                            TitleIcon="bi bi-gear-wide-connected"
+                            Breadcrumbs="@ProductionBreadcrumbs" />
 
-             <div class="card shadow-lg border-0">
+                 <div class="card shadow-lg border-0">
 
-                <!-- Top Banner -->
-                <div class="card-body">
+                    <!-- Top Banner -->
+                    <div class="card-body">
 
-                <div class="rounded-3 p-4 text-white"
-                     style="background: @(DateTime.Today == new DateTime(2026, 8, 15)
-                              ? "linear-gradient(120deg, #FF9933 0%, #d97720 35%, #ffffff 50%, #3a8f3a 70%, #138808 100%);"
-                              : "linear-gradient(120deg, #0b3c5d, #1d70a2, #328cc1);");">
+                    <div class="rounded-3 p-4 text-white"
+                         style="background: @(DateTime.Today == new DateTime(2026, 8, 15)
+                                                       ? "linear-gradient(120deg, #FF9933 0%, #d97720 35%, #ffffff 50%, #3a8f3a 70%, #138808 100%);"
+                                                       : "linear-gradient(120deg, #0b3c5d, #1d70a2, #328cc1);");">
                     
 
                         <div class="row align-items-center">
 
-                            <div class="col-lg-8">
+                                <div class="col-lg-8">
 
 
 
-                                <h2 class="fw-bold mb-2"
-                                    style="font-family: Georgia, serif;">
-                                   <i class="bi bi-gear-wide-connected me-2"></i>
-                                    Production WorkOrder Issue
-                                </h2>
+                                    <h2 class="fw-bold mb-2"
+                                        style="font-family: Georgia, serif;">
+                                       <i class="bi bi-gear-wide-connected me-2"></i>
+                                        Production WorkOrder Issue
+                                    </h2>
                                           
-                                <p class="mb-0">
-                                        Assembly / Component.
-                                </p>
+                                    <p class="mb-0">
+                                            Assembly / Component.
+                                    </p>
 
-                            </div>
+                                </div>
 
-                            <div class="col-lg-4 text-end">
+                                <div class="col-lg-4 text-end">
 
-                                <small>
-                                    <i class="bi bi-calendar-event me-1"></i>
-                                    @DateTime.Now.ToString("dd MMM yyyy")
-                                </small>
+
+                      
+
+                                    <small>
+                                        <i class="bi bi-calendar-event me-1"></i>
+                                        @DateTime.Now.ToString("dd MMM yyyy")
+                                    </small>
+
+                                </div>
 
                             </div>
 
@@ -547,260 +554,273 @@ else
 
                     </div>
 
-                </div>
-
-               @*  <!-- FILTER SECTION -->
+                   @*  <!-- FILTER SECTION -->
                 <div class="filter-card"> *@
 
             
-               <!-- Filter -->
-                 <div class="card-body bg-light border-top">
+                   <!-- Filter -->
+                     <div class="card-body bg-light border-top">
 
-                       <div class="row align-items-center gy-3">
+                           <div class="row align-items-center gy-3">
 
-                    <!-- FROM DATE -->
-                    <div class="col-12 col-md-6 col-xl-2">
+                        <!-- FROM DATE -->
+                        <div class="col-12 col-md-6 col-xl-2">
 
-                        <label class="form-label fw-bold text-dark">
-                            <i class="bi bi-calendar2-week-fill text-primary me-2"></i>
-                            From Date
-                        </label>
+                            <label class="form-label fw-bold text-dark">
+                                <i class="bi bi-calendar2-week-fill text-primary me-2"></i>
+                                From Date
+                            </label>
 
-                        <input type="date"
-                               class="form-control production-input"
-                               @bind="FromDate" />
+                            <input type="date"
+                                   class="form-control production-input"
+                                   @bind="FromDate" />
 
-                    </div>
+                        </div>
 
-                    <!-- TO DATE -->
-                    <div class="col-12 col-md-6 col-xl-2">
+                        <!-- TO DATE -->
+                        <div class="col-12 col-md-6 col-xl-2">
 
-                        <label class="form-label fw-bold text-dark">
-                            <i class="bi bi-calendar2-week-fill text-primary me-2"></i>
-                            To Date
-                        </label>
+                            <label class="form-label fw-bold text-dark">
+                                <i class="bi bi-calendar2-week-fill text-primary me-2"></i>
+                                To Date
+                            </label>
 
-                        <input type="date"
-                               class="form-control production-input @(ToDate < FromDate ? "is-invalid" : "")"
-                               @bind="ToDate"
-                               @bind:after="ValidateDateRange" />
+                            <input type="date"
+                                   class="form-control production-input @(ToDate < FromDate ? "is-invalid" : "")"
+                                   @bind="ToDate"
+                                   @bind:after="ValidateDateRange" />
 
                     @if (ToDate < FromDate)
-                        {
-                            <div class="text-danger fw-bold mt-1">
-                                <i class="bi bi-exclamation-triangle-fill me-1"></i>
-                                To Date cannot be less than From Date.
+                            {
+                                    <div class="text-danger fw-bold mt-1">
+                                        <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                                        To Date cannot be less than From Date.
+                                    </div>
+                            }
+
+                        </div>
+
+                                <!-- ISSUE TYPE -->
+                                <div class="col-12 col-xl-4">
+
+                                    <label class="form-label fw-bold text-primary">
+
+                                        <i class="bi bi-diagram-3-fill me-1"></i>
+
+                                        Production Issue Type
+
+                                    </label>
+
+                                    <InputRadioGroup TValue="string"
+                                                        Value="@SelectedType"
+                                                        ValueChanged="@OnPartyTypeChanged"
+                                                        ValueExpression="() => SelectedType">
+
+                                        <div class="production-radio-group">
+
+                                            <label class="production-radio">
+
+                                                <InputRadio Value="@("Production Component")" />
+
+                                                <span class="radio-icon component">
+
+                                                    <i class="bi bi-cpu"></i>
+
+                                                </span>
+
+                                                <span>
+
+                                                    <strong>
+                                                        Component Issue
+                                                    </strong>
+
+                                                    <small>
+                                                        Production components
+                                                    </small>
+
+                                                </span>
+
+                                            </label>
+
+                                            <label class="production-radio">
+
+                                                <InputRadio Value="@("Production Assembly")" />
+
+                                                <span class="radio-icon assembly">
+
+                                                    <i class="bi bi-gear-fill"></i>
+
+                                                </span>
+
+                                                <span>
+
+                                                    <strong>
+                                                        Assembly Issue
+                                                    </strong>
+
+                                                    <small>
+                                                        Assembly materials
+                                                    </small>
+
+                                                </span>
+
+                                            </label>
+
+                                        </div>
+
+                                    </InputRadioGroup>
+
+                                </div>
+
+                                <div class="col-12 col-xl-4">
+
+                                    <label class="form-label fw-bold text-success mb-2">
+                                        <i class="bi bi-person-badge-fill me-2"></i>
+                                         IssueToWhom
+                                    </label>
+
+                            <MudAutocomplete T="string"
+                                             Label="Select Party"
+                                             Value="@SelectedParty"
+                                             ValueChanged="@OnPartyChanged"
+                                             SearchFunc="@SearchCustomers"
+                                             ToStringFunc="@(s => s ?? "")"
+                                             Variant="Variant.Outlined"
+                                             Dense="true"
+                                             Margin="Margin.Dense"
+                                             OpenIcon="@Icons.Material.Filled.ArrowDropDown"
+                                             CloseIcon="@Icons.Material.Filled.ArrowDropUp"
+                                             ShowProgressIndicator="true"
+                                             MinCharacters="0"
+                                             OpenOnFocus="true"
+                                             ResetValueOnEmptyText="true"
+                                             CoerceText="true"
+                                             CoerceValue="false"
+                                             Placeholder="Select Party"
+                                             Clearable="true"
+                                             Style="width:100%;" />
+                                </div>
                             </div>
-                        }
 
                     </div>
 
-                            <!-- ISSUE TYPE -->
+
+                <div class="container-fluid">
+                <!-- HEADER CARD -->
+                    <div class="card border-0 shadow-sm rounded-3 mb-3 bg-primary bg-opacity-10">
+
+                    <div class="card-body p-3">
+
+                        <div class="row g-2 align-items-center">
+
+                            <!-- TITLE -->
                             <div class="col-12 col-xl-4">
 
-                                <label class="form-label fw-bold text-primary">
+                                <div class="d-flex align-items-center">
 
-                                    <i class="bi bi-diagram-3-fill me-1"></i>
+                                    <div class="bg-primary text-white rounded-3
+                                            d-flex align-items-center justify-content-center
+                                            flex-shrink-0 me-2"
+                                         style="width:45px;height:45px;">
 
-                                    Production Issue Type
-
-                                </label>
-
-                                <InputRadioGroup TValue="string"
-                                                    Value="@SelectedType"
-                                                    ValueChanged="@OnPartyTypeChanged"
-                                                    ValueExpression="() => SelectedType">
-
-                                    <div class="production-radio-group">
-
-                                        <label class="production-radio">
-
-                                            <InputRadio Value="@("Production Component")" />
-
-                                            <span class="radio-icon component">
-
-                                                <i class="bi bi-cpu"></i>
-
-                                            </span>
-
-                                            <span>
-
-                                                <strong>
-                                                    Component Issue
-                                                </strong>
-
-                                                <small>
-                                                    Production components
-                                                </small>
-
-                                            </span>
-
-                                        </label>
-
-                                        <label class="production-radio">
-
-                                            <InputRadio Value="@("Production Assembly")" />
-
-                                            <span class="radio-icon assembly">
-
-                                                <i class="bi bi-gear-fill"></i>
-
-                                            </span>
-
-                                            <span>
-
-                                                <strong>
-                                                    Assembly Issue
-                                                </strong>
-
-                                                <small>
-                                                    Assembly materials
-                                                </small>
-
-                                            </span>
-
-                                        </label>
+                                        <i class="bi bi-clipboard-data fs-5"></i>
 
                                     </div>
 
-                                </InputRadioGroup>
+                                    <div>
+                                        <h5 class="mb-0 fw-bold">
+                                            Production WorkOrder Issue List
+                                        </h5>
 
-                            </div>
+                                        <small class="text-muted">
+                                                Track and manage production work order issues
+                                        </small>
+                                    </div>
 
-                            <div class="col-12 col-xl-4">
-
-                                <label class="form-label fw-bold text-success mb-2">
-                                    <i class="bi bi-person-badge-fill me-2"></i>
-                                    Select Customer
-                                </label>
-
-                        <MudAutocomplete T="int?"
-                                         Label="Select Party"
-                                         Value="@SelectedPartyCode"
-                                         ValueChanged="@OnPartyChanged"
-                                         SearchFunc="@SearchCustomers"
-                                         ToStringFunc="@(s => Parties.FirstOrDefault(x => x.PartyCode == s)?.PartyName ?? "")"
-                                         Variant="Variant.Outlined"
-                                         Dense="true"
-                                         Margin="Margin.Dense"
-                                         OpenIcon="@Icons.Material.Filled.ArrowDropDown"
-                                         CloseIcon="@Icons.Material.Filled.ArrowDropUp"
-                                         ShowProgressIndicator="true"
-                                         MinCharacters="0"
-                                         OpenOnFocus="true"
-                                         ResetValueOnEmptyText="true"
-                                         CoerceText="true"
-                                         CoerceValue="false"
-                                         Placeholder="Select Party"
-                                         Clearable="true"
-                                         Style="width:100%;" />
-                            </div>
-                        </div>
-
-                </div>
-
-
-            <div class="container-fluid">
-            <!-- HEADER CARD -->
-                <div class="card border-0 shadow-sm rounded-3 mb-3 bg-primary bg-opacity-10">
-
-                <div class="card-body p-3">
-
-                    <div class="row g-2 align-items-center">
-
-                        <!-- TITLE -->
-                        <div class="col-12 col-xl-4">
-
-                            <div class="d-flex align-items-center">
-
-                                <div class="bg-primary text-white rounded-3
-                                        d-flex align-items-center justify-content-center
-                                        flex-shrink-0 me-2"
-                                     style="width:45px;height:45px;">
-
-                                    <i class="bi bi-clipboard-data fs-5"></i>
-
-                                </div>
-
-                                <div>
-                                    <h5 class="mb-0 fw-bold">
-                                        Production WorkOrder Issue List
-                                    </h5>
-
-                                    <small class="text-muted">
-                                            Track and manage production work order issues
-                                    </small>
                                 </div>
 
                             </div>
 
-                        </div>
+
+                            <!-- TOOLBAR -->
+                            <div class="col-12 col-xl-8">
+
+                                <div class="d-flex flex-wrap flex-xl-nowrap
+                                        justify-content-xl-end
+                                        align-items-center gap-2">
+                            @if (ShowDetailsView)
+                                {
+                                        <!-- SEARCH -->
+                                        <div class="input-group"
+                                        style="min-width:200px; max-width:300px;">
+
+                                            <span class="input-group-text bg-white">
+                                                <i class="bi bi-search"></i>
+                                            </span>
+
+                                            <input type="text"
+                                            class="form-control"
+                                            placeholder="Search Here..."
+                                            @bind="searchText"
+                                            @bind:event="oninput" />
+
+                                        </div>
+
+                                        <!-- COLUMN MENU -->
+                                        <div class="flex-shrink-0 column-menu-up">
+                                            <ColumnMenu Columns="Columns"
+                                            ScreenName="@ScreenName"
+                                            UserId="@UserName"
+                                            MaxVisible="int.MaxValue"
+                                            OnChanged="HandleColumnChange" />
+                                        </div>
 
 
-                        <!-- TOOLBAR -->
-                        <div class="col-12 col-xl-8">
+                                        <!-- DETAIL VIEW -->
+                                        <div class="form-check form-switch
+                                        d-flex align-items-center
+                                        flex-shrink-0 mb-0">
 
-                            <div class="d-flex flex-wrap flex-xl-nowrap
-                                    justify-content-xl-end
-                                    align-items-center gap-2">
-                        @if (ShowDetailsView)
-                            {
-                                <!-- SEARCH -->
-                                <div class="input-group"
-                                style="min-width:200px; max-width:300px;">
+                                            <input class="form-check-input"
+                                            type="checkbox"
+                                            checked="@DetailsView"
+                                            @onchange="OnDetailViewChanged" />
 
-                                    <span class="input-group-text bg-white">
-                                        <i class="bi bi-search"></i>
-                                    </span>
+                                            <label class="form-check-label ms-2 text-nowrap">
+                                                Detail View
+                                            </label>
 
-                                    <input type="text"
-                                    class="form-control"
-                                    placeholder="Search Here..."
-                                    @bind="searchText"
-                                    @bind:event="oninput" />
+                                        </div>
+
+
+                                            @if (DetailsView)
+                                            {
+                                                    <button type="button"
+                                                            class="btn btn-light text-primary fw-semibold me-2 shadow-sm"
+                                                            @onclick="ToggleCharts">
+
+                                                        <i class="bi @(ShowCharts ? "bi-x-circle" : "bi-bar-chart-line") me-1"></i>
+
+                                                        @(ShowCharts ? "Close Graphs" : "Graphs")
+                                                    </button>
+                                            }
+
+
+
+                                        <!-- EXPORT -->
+                                        <button type="button"
+                                        class="btn btn-success
+                                            d-flex align-items-center
+                                            text-nowrap flex-shrink-0"
+                                        @onclick="OnPrintPendingTrack">
+
+                                            <i class="bi bi-file-earmark-excel-fill me-1"></i>
+                                            Export Excel
+
+                                        </button>
+                                }
 
                                 </div>
-
-                                <!-- COLUMN MENU -->
-                                <div class="flex-shrink-0 column-menu-up">
-                                    <ColumnMenu Columns="Columns"
-                                    ScreenName="@ScreenName"
-                                    UserId="@UserName"
-                                    MaxVisible="int.MaxValue"
-                                    OnChanged="HandleColumnChange" />
-                                </div>
-
-
-                                <!-- DETAIL VIEW -->
-                                <div class="form-check form-switch
-                                d-flex align-items-center
-                                flex-shrink-0 mb-0">
-
-                                    <input class="form-check-input"
-                                    type="checkbox"
-                                    checked="@DetailsView"
-                                    @onchange="OnDetailViewChanged" />
-
-                                    <label class="form-check-label ms-2 text-nowrap">
-                                        Detail View
-                                    </label>
-
-                                </div>
-
-
-
-                                <!-- EXPORT -->
-                                <button type="button"
-                                class="btn btn-success
-                                    d-flex align-items-center
-                                    text-nowrap flex-shrink-0"
-                                @onclick="OnPrintPendingTrack">
-
-                                    <i class="bi bi-file-earmark-excel-fill me-1"></i>
-                                    Export Excel
-
-                                </button>
-                            }
 
                             </div>
 
@@ -809,391 +829,1314 @@ else
                     </div>
 
                 </div>
-
-            </div>
                 
 
-                    <div class="table-responsive">
+                        <div class="table-responsive">
 
                         @if (FilteredRatings.Any())
                         {
-                            <div class="table-responsive border rounded" style="max-height:600px; overflow-x:auto; overflow-y:auto;">
+                                    <div class="table-responsive border rounded" style="max-height:600px; overflow-x:auto; overflow-y:auto;">
 
-                                <table class="table table-bordered table-sm mb-0 align-middle" style="min-width:1500px; white-space:nowrap;">
+                                        <table class="table table-bordered table-sm mb-0 align-middle" style="min-width:1500px; white-space:nowrap;">
 
-                                    <thead class="custom-blue text-center align-middle sticky-top">
+                                            <thead class="custom-blue text-center align-middle sticky-top">
                                         
-                                        <tr>
+                                                <tr>
 
-                                        @if (SelectedType == "Production Component")
-                                        {
-                                            @if (IsVisible("SlNo"))
-                                            {
-                                                <th>Sl No</th>
-                                            }
-                                            @if (IsVisible("IssueNo"))
-                                            {
-                                                <th>Issue No</th>
-                                            }
-                                            @if (IsVisible("IssueDate"))
-                                            {
-                                                <th>Issue Date</th>
-                                            }
-                                            @if (IsVisible("IssueToWhom"))
-                                            {
-                                                <th>IssueToWhom</th>
-                                            }
+                                                @if (SelectedType == "Production Component")
+                                                {
+                                                        @if (IsVisible("SlNo"))
+                                                        {
+                                                                <th>Sl No</th>
+                                                        }
+                                                        @if (IsVisible("IssueNo"))
+                                                        {
+                                                                <th>Issue No</th>
+                                                        }
+                                                        @if (IsVisible("IssueDate"))
+                                                        {
+                                                                <th>Issue Date</th>
+                                                        }
+                                                        @if (IsVisible("IssueToWhom"))
+                                                        {
+                                                                <th>IssueToWhom</th>
+                                                        }
 
-                                            @if (IsVisible("CreatedBy"))
-                                            {
-                                                <th>CreatedBy</th>
-                                            }
-                                            @if (IsVisible("CreatedDate"))
-                                            {
-                                                <th>CreatedDate</th>
-                                            }
+                                                        @if (IsVisible("CreatedBy"))
+                                                        {
+                                                                <th>CreatedBy</th>
+                                                        }
+                                                        @if (IsVisible("CreatedDate"))
+                                                        {
+                                                                <th>CreatedDate</th>
+                                                        }
 
-                                            @if (DetailsView)
-                                            {
-                                                @if (IsVisible("ItemCode"))
-                                                {
-                                                    <th>Item Code</th>
-                                                }
-                                                @if (IsVisible("ItemName"))
-                                                {
-                                                    <th>Item Name</th>
-                                                }
-                                                @if (IsVisible("CustName"))
-                                                {
-                                                    <th>Ref CustName</th>
-                                                }
-                                                @if (IsVisible("PONo"))
-                                                {
-                                                    <th>Ref PO No</th>
-                                                }
-                                                @if (IsVisible("PODate"))
-                                                {
-                                                    <th>Ref PO Date</th>
-                                                }
-                                                @if (IsVisible("Qty"))
-                                                {
-                                                    <th>Issue Qty</th>
-                                                }
-                                                @if (IsVisible("BalQty"))
-                                                {
-                                                    <th>Bal Qty</th>
-                                                }
-                                                @if (IsVisible("TransType"))
-                                                {
-                                                    <th>Trans Type</th>
-                                                }
-                                                @if (IsVisible("RefRcNo"))
-                                                {
-                                                    <th>RefRcNo</th>
-                                                }
-                                                @if (IsVisible("RCDATE"))
-                                                {
-                                                    <th>RCDATE</th>
-                                                }
-                                                @if (IsVisible("ProcessName"))
-                                                {
-                                                    <th>ProcessName</th>
-                                                }
-                                                @if (IsVisible("MachineName"))
-                                                {
-                                                    <th>MachineName</th>
-                                                }
-                                                @if (IsVisible("NoOfItems"))
-                                                {
-                                                    <th>NoOfItems</th>
-                                                }
+                                                        @if (DetailsView)
+                                                        {
+                                                                @if (IsVisible("ItemCode"))
+                                                                {
+                                                                        <th>Item Code</th>
+                                                                }
+                                                                @if (IsVisible("ItemName"))
+                                                                {
+                                                                        <th>Item Name</th>
+                                                                }
+                                                                @if (IsVisible("CustName"))
+                                                                {
+                                                                        <th>Ref CustName</th>
+                                                                }
+                                                                @if (IsVisible("PONo"))
+                                                                {
+                                                                        <th>Ref PO No</th>
+                                                                }
+                                                                @if (IsVisible("PODate"))
+                                                                {
+                                                                        <th>Ref PO Date</th>
+                                                                }
+                                                                @if (IsVisible("Qty"))
+                                                                {
+                                                                        <th>Issue Qty</th>
+                                                                }
+                                                                @if (IsVisible("BalQty"))
+                                                                {
+                                                                        <th>Bal Qty</th>
+                                                                }
+                                                                @if (IsVisible("TransType"))
+                                                                {
+                                                                        <th>Trans Type</th>
+                                                                }
+                                                                @if (IsVisible("RefRcNo"))
+                                                                {
+                                                                        <th>RefRcNo</th>
+                                                                }
+                                                                @if (IsVisible("RCDATE"))
+                                                                {
+                                                                        <th>RCDATE</th>
+                                                                }
+                                                                @if (IsVisible("ProcessName"))
+                                                                {
+                                                                        <th>ProcessName</th>
+                                                                }
+                                                                @if (IsVisible("MachineName"))
+                                                                {
+                                                                        <th>MachineName</th>
+                                                                }
+                                                                @if (IsVisible("NoOfItems"))
+                                                                {
+                                                                        <th>NoOfItems</th>
+                                                                }
                                               
 
 
-                                            }
-                                        }
-                                        else if (SelectedType == "Production Assembly")
-                                        {
-                                            @if (IsVisible("SlNo"))
-                                            {
-                                                <th>Sl No</th>
-                                            }
-                                            @if (IsVisible("IssueNo"))
-                                            {
-                                                <th>Issue No</th>
-                                            }
-                                            @if (IsVisible("IssueDate"))
-                                            {
-                                                <th>Issue Date</th>
-                                            }
-                                            @if (IsVisible("IssueToWhom"))
-                                            {
-                                                <th>IssueToWhom</th>
-                                            }
-                                            @if (IsVisible("CreatedBy"))
-                                            {
-                                                <th>CreatedBy</th>
-                                            }
-                                            @if (IsVisible("CreatedDate"))
-                                            {
-                                                <th>CreatedDate</th>
-                                            }
+                                                        }
+                                                }
+                                                else if (SelectedType == "Production Assembly")
+                                                {
+                                                        @if (IsVisible("SlNo"))
+                                                        {
+                                                                <th>Sl No</th>
+                                                        }
+                                                        @if (IsVisible("IssueNo"))
+                                                        {
+                                                                <th>Issue No</th>
+                                                        }
+                                                        @if (IsVisible("IssueDate"))
+                                                        {
+                                                                <th>Issue Date</th>
+                                                        }
+                                                        @if (IsVisible("IssueToWhom"))
+                                                        {
+                                                                <th>IssueToWhom</th>
+                                                        }
+                                                        @if (IsVisible("CreatedBy"))
+                                                        {
+                                                                <th>CreatedBy</th>
+                                                        }
+                                                        @if (IsVisible("CreatedDate"))
+                                                        {
+                                                                <th>CreatedDate</th>
+                                                        }
 
-                                            @if (DetailsView)
-                                            {
-                                                @if (IsVisible("CustName"))
-                                                {
-                                                    <th>Ref Customer</th>
-                                                }
-                                                @if (IsVisible("AssyItemCode"))
-                                                {
-                                                    <th>Assembly Item Code</th>
-                                                }
-                                                @if (IsVisible("AssyItemName"))
-                                                {
-                                                    <th>Assembly Item Name</th>
-                                                }
-                                                @if (IsVisible("ItemCode"))
-                                                {
-                                                    <th>Item Code</th>
-                                                }
-                                                @if (IsVisible("ItemName"))
-                                                {
-                                                    <th>Item Name</th>
-                                                }
-                                                @if (IsVisible("Qty"))
-                                                {
-                                                    <th>Issue Qty</th>
-                                                }
-                                                @if (IsVisible("BalQty"))
-                                                {
-                                                    <th>Bal Qty</th>
-                                                }
-                                                @if (IsVisible("JobNo"))
-                                                {
-                                                    <th>Ref Job No</th>
-                                                }
-                                                @if (IsVisible("PONo"))
-                                                {
-                                                    <th>Ref PONo</th>
-                                                }
-                                                @if (IsVisible("PODate"))
-                                                {
-                                                    <th>Ref PODate</th>
-                                                }
+                                                        @if (DetailsView)
+                                                        {
+                                                                @if (IsVisible("CustName"))
+                                                                {
+                                                                        <th>Ref Customer</th>
+                                                                }
+                                                                @if (IsVisible("AssyItemCode"))
+                                                                {
+                                                                        <th>Assembly Item Code</th>
+                                                                }
+                                                                @if (IsVisible("AssyItemName"))
+                                                                {
+                                                                        <th>Assembly Item Name</th>
+                                                                }
+                                                                @if (IsVisible("ItemCode"))
+                                                                {
+                                                                        <th>Item Code</th>
+                                                                }
+                                                                @if (IsVisible("ItemName"))
+                                                                {
+                                                                        <th>Item Name</th>
+                                                                }
+                                                                @if (IsVisible("Qty"))
+                                                                {
+                                                                        <th>Issue Qty</th>
+                                                                }
+                                                                @if (IsVisible("BalQty"))
+                                                                {
+                                                                        <th>Bal Qty</th>
+                                                                }
+                                                                @if (IsVisible("JobNo"))
+                                                                {
+                                                                        <th>Ref Job No</th>
+                                                                }
+                                                                @if (IsVisible("PONo"))
+                                                                {
+                                                                        <th>Ref PONo</th>
+                                                                }
+                                                                @if (IsVisible("PODate"))
+                                                                {
+                                                                        <th>Ref PODate</th>
+                                                                }
                                                
-                                                @if (IsVisible("NoOfItems"))
-                                                {
-                                                    <th>NoOfItems</th>
-                                                }
+                                                                @if (IsVisible("NoOfItems"))
+                                                                {
+                                                                        <th>NoOfItems</th>
+                                                                }
                                                
 
                                                     
-                                            }
-                                        }
+                                                        }
+                                                }
 
-                                    </tr>
+                                            </tr>
 
-                                    </thead>
+                                            </thead>
                                  
 
-                                  <tbody>
+                                          <tbody>
 
-                                    @foreach (var item in FilteredRatings.Select((x, i) => new { x, i }))
-                                    {
-                                        <tr>
-
-                                            @if (SelectedType == "Production Component")
+                                            @foreach (var item in FilteredRatings.Select((x, i) => new { x, i }))
                                             {
-                                                @if (IsVisible("SlNo"))
-                                                {
-                                                    <td>@(item.i + 1)</td>
-                                                }
-                                                @if (IsVisible("IssueNo"))
-                                                {
-                                                    <td>@item.x.IssueNo</td>
-                                                }
-                                                @if (IsVisible("IssueDate"))
-                                                {
-                                                    <td>@item.x.IssueDate</td>
-                                                }
-                                                @if (IsVisible("IssueToWhom"))
-                                                {
-                                                    <td>@item.x.IssueToWhom</td>
-                                                }
-                                                @if (IsVisible("CreatedBy"))
-                                                {
-                                                    <td>@item.x.CreatedBy</td>
-                                                }
-                                                @if (IsVisible("CreatedDate"))
-                                                {
-                                                    <td>@item.x.CreatedDate</td>
-                                                }
+                                                    <tr>
 
-                                                @if (DetailsView)
-                                                {
-                                                    @if (IsVisible("ItemCode"))
-                                                    {
-                                                        <td>@item.x.ItemCode</td>
-                                                    }
-                                                    @if (IsVisible("ItemName"))
-                                                    {
-                                                        <td>@item.x.ItemName</td>
-                                                    }
-                                                    @if (IsVisible("CustName"))
-                                                    {
-                                                        <td>@item.x.CustName</td>
-                                                    }
-                                                    @if (IsVisible("PONo"))
-                                                    {
-                                                        <td>@item.x.PONo</td>
-                                                    }
-                                                    @if (IsVisible("PODate"))
-                                                    {
-                                                        <td>@item.x.PODate</td>
-                                                    }
-                                                    @if (IsVisible("Qty"))
-                                                    {
-                                                        <td>@item.x.Qty</td>
-                                                    }
-                                                    @if (IsVisible("BalQty"))
-                                                    {
-                                                        <td>@item.x.BalQty</td>
-                                                    }
-                                                    @if (IsVisible("TransType"))
-                                                    {
-                                                        <td>
-                                                            <span class="@(item.x.TransType == "In" ? "trans-in" : "trans-out")">
-                                                                @item.x.TransType
-                                                            </span>
-                                                        </td>
-                                                    }
-                                                    @if (IsVisible("RefRcNo"))
-                                                    {
-                                                        <td>@item.x.RefRcNo</td>
-                                                    }
-                                                    @if (IsVisible("RCDATE"))
-                                                    {
-                                                        <td>@item.x.RCDATE</td>
-                                                    }
-                                                    @if (IsVisible("ProcessName"))
-                                                    {
-                                                        <td>@item.x.ProcessName</td>
-                                                    }
-                                                    @if (IsVisible("MachineName"))
-                                                    {
-                                                        <td>@item.x.MachineName</td>
-                                                    }
-                                                    @if (IsVisible("NoOfItems"))
-                                                    {
-                                                        <td>@item.x.NoOfItems</td>
-                                                    }
+                                                        @if (SelectedType == "Production Component")
+                                                        {
+                                                                @if (IsVisible("SlNo"))
+                                                                {
+                                                                        <td>@(item.i + 1)</td>
+                                                                }
+                                                                @if (IsVisible("IssueNo"))
+                                                                {
+                                                                        <td>@item.x.IssueNo</td>
+                                                                }
+                                                                @if (IsVisible("IssueDate"))
+                                                                {
+                                                                        <td>@item.x.IssueDate</td>
+                                                                }
+                                                                @if (IsVisible("IssueToWhom"))
+                                                                {
+                                                                        <td>@item.x.IssueToWhom</td>
+                                                                }
+                                                                @if (IsVisible("CreatedBy"))
+                                                                {
+                                                                        <td>@item.x.CreatedBy</td>
+                                                                }
+                                                                @if (IsVisible("CreatedDate"))
+                                                                {
+                                                                        <td>@item.x.CreatedDate</td>
+                                                                }
+
+                                                                @if (DetailsView)
+                                                                {
+                                                                        @if (IsVisible("ItemCode"))
+                                                                        {
+                                                                                <td>@item.x.ItemCode</td>
+                                                                        }
+                                                                        @if (IsVisible("ItemName"))
+                                                                        {
+                                                                                <td>@item.x.ItemName</td>
+                                                                        }
+                                                                        @if (IsVisible("CustName"))
+                                                                        {
+                                                                                <td>@item.x.CustName</td>
+                                                                        }
+                                                                        @if (IsVisible("PONo"))
+                                                                        {
+                                                                                <td>@item.x.PONo</td>
+                                                                        }
+                                                                        @if (IsVisible("PODate"))
+                                                                        {
+                                                                                <td>@item.x.PODate</td>
+                                                                        }
+                                                                        @if (IsVisible("Qty"))
+                                                                        {
+                                                                                <td>@item.x.Qty</td>
+                                                                        }
+                                                                        @if (IsVisible("BalQty"))
+                                                                        {
+                                                                                <td>@item.x.BalQty</td>
+                                                                        }
+                                                                        @if (IsVisible("TransType"))
+                                                                        {
+                                                                                <td>
+                                                                                    <span class="@(item.x.TransType == "In" ? "trans-in" : "trans-out")">
+                                                                                        @item.x.TransType
+                                                                                    </span>
+                                                                                </td>
+                                                                        }
+                                                                        @if (IsVisible("RefRcNo"))
+                                                                        {
+                                                                                <td>@item.x.RefRcNo</td>
+                                                                        }
+                                                                        @if (IsVisible("RCDATE"))
+                                                                        {
+                                                                                <td>@item.x.RCDATE</td>
+                                                                        }
+                                                                        @if (IsVisible("ProcessName"))
+                                                                        {
+                                                                                <td>@item.x.ProcessName</td>
+                                                                        }
+                                                                        @if (IsVisible("MachineName"))
+                                                                        {
+                                                                                <td>@item.x.MachineName</td>
+                                                                        }
+                                                                        @if (IsVisible("NoOfItems"))
+                                                                        {
+                                                                                <td>@item.x.NoOfItems</td>
+                                                                        }
                                                    
 
-                                                }
-                                            }
-                                            else if (SelectedType == "Production Assembly")
-                                            {
-                                                @if (IsVisible("SlNo"))
-                                                {
-                                                    <td>@(item.i + 1)</td>
-                                                }
-                                                @if (IsVisible("IssueNo"))
-                                                {
-                                                    <td>@item.x.IssueNo</td>
-                                                }
-                                                @if (IsVisible("IssueDate"))
-                                                {
-                                                    <td>@item.x.IssueDate</td>
-                                                }
-                                                @if (IsVisible("IssueToWhom"))
-                                                {
-                                                    <td>@item.x.IssueToWhom</td>
-                                                }
-                                                @if (IsVisible("CreatedBy"))
-                                                {
-                                                    <td>@item.x.CreatedBy</td>
-                                                }
-                                                @if (IsVisible("CreatedDate"))
-                                                {
-                                                    <td>@item.x.CreatedDate</td>
-                                                }
+                                                                }
+                                                        }
+                                                        else if (SelectedType == "Production Assembly")
+                                                        {
+                                                                @if (IsVisible("SlNo"))
+                                                                {
+                                                                        <td>@(item.i + 1)</td>
+                                                                }
+                                                                @if (IsVisible("IssueNo"))
+                                                                {
+                                                                        <td>@item.x.IssueNo</td>
+                                                                }
+                                                                @if (IsVisible("IssueDate"))
+                                                                {
+                                                                        <td>@item.x.IssueDate</td>
+                                                                }
+                                                                @if (IsVisible("IssueToWhom"))
+                                                                {
+                                                                        <td>@item.x.IssueToWhom</td>
+                                                                }
+                                                                @if (IsVisible("CreatedBy"))
+                                                                {
+                                                                        <td>@item.x.CreatedBy</td>
+                                                                }
+                                                                @if (IsVisible("CreatedDate"))
+                                                                {
+                                                                        <td>@item.x.CreatedDate</td>
+                                                                }
 
-                                                @if (DetailsView)
-                                                {
-                                                    @if (IsVisible("CustName"))
-                                                    {
-                                                        <td>@item.x.CustName</td>
-                                                    }
-                                                    @if (IsVisible("AssyItemCode"))
-                                                    {
-                                                        <td>@item.x.AssyItemCode</td>
-                                                    }
-                                                    @if (IsVisible("AssyItemName"))
-                                                    {
-                                                        <td>@item.x.AssyItemName</td>
-                                                    }
-                                                    @if (IsVisible("ItemCode"))
-                                                    {
-                                                        <td>@item.x.ItemCode</td>
-                                                    }
-                                                    @if (IsVisible("ItemName"))
-                                                    {
-                                                        <td>@item.x.ItemName</td>
-                                                    }
-                                                    @if (IsVisible("Qty"))
-                                                    {
-                                                        <td>@item.x.Qty</td>
-                                                    }
-                                                    @if (IsVisible("BalQty"))
-                                                    {
-                                                        <td>@item.x.BalQty</td>
-                                                    }
-                                                    @if (IsVisible("JobNo"))
-                                                    {
-                                                        <td>@item.x.JobNo</td>
-                                                    }
-                                                    @if (IsVisible("PONo"))
-                                                    {
-                                                        <td>@item.x.PONo</td>
-                                                    }
-                                                    @if (IsVisible("PODate"))
-                                                    {
-                                                        <td>@item.x.PODate</td>
-                                                    }
+                                                                @if (DetailsView)
+                                                                {
+                                                                        @if (IsVisible("CustName"))
+                                                                        {
+                                                                                <td>@item.x.CustName</td>
+                                                                        }
+                                                                        @if (IsVisible("AssyItemCode"))
+                                                                        {
+                                                                                <td>@item.x.AssyItemCode</td>
+                                                                        }
+                                                                        @if (IsVisible("AssyItemName"))
+                                                                        {
+                                                                                <td>@item.x.AssyItemName</td>
+                                                                        }
+                                                                        @if (IsVisible("ItemCode"))
+                                                                        {
+                                                                                <td>@item.x.ItemCode</td>
+                                                                        }
+                                                                        @if (IsVisible("ItemName"))
+                                                                        {
+                                                                                <td>@item.x.ItemName</td>
+                                                                        }
+                                                                        @if (IsVisible("Qty"))
+                                                                        {
+                                                                                <td>@item.x.Qty</td>
+                                                                        }
+                                                                        @if (IsVisible("BalQty"))
+                                                                        {
+                                                                                <td>@item.x.BalQty</td>
+                                                                        }
+                                                                        @if (IsVisible("JobNo"))
+                                                                        {
+                                                                                <td>@item.x.JobNo</td>
+                                                                        }
+                                                                        @if (IsVisible("PONo"))
+                                                                        {
+                                                                                <td>@item.x.PONo</td>
+                                                                        }
+                                                                        @if (IsVisible("PODate"))
+                                                                        {
+                                                                                <td>@item.x.PODate</td>
+                                                                        }
                                                   
-                                                    @if (IsVisible("NoOfItems"))
-                                                    {
-                                                        <td>@item.x.NoOfItems</td>
-                                                    }
+                                                                        @if (IsVisible("NoOfItems"))
+                                                                        {
+                                                                                <td>@item.x.NoOfItems</td>
+                                                                        }
                                                    
-                                                }
+                                                                }
+                                                        }
+
+                                                    </tr>
                                             }
 
-                                        </tr>
-                                    }
+                                        </tbody>
 
-                                </tbody>
+                                        </table>
+                                    </div>
 
-                                </table>
-                            </div>
                         }
                         else
                         {
-                            <div class="text-center p-4">
-                                <h5 class="text-muted mb-0">No Records Found</h5>
-                            </div>
-                        }
+                                <div class="text-center p-4">
 
-                    </div>
+                                    <h5 class="text-muted mb-0">
+                                        No Records Found
+                                    </h5>
+
+                                </div>
+                        }
+                        @if (DetailsView && ShowCharts)
+                        {
+                                <div class="container-fluid px-0 mb-4">
+
+                                    <!-- ====================================================== -->
+                                    <!-- HEADER -->
+                                    <!-- ====================================================== -->
+
+                                    <div class="rounded-3 p-4 text-white mb-4"
+                                         style="background: linear-gradient(120deg, #0b3c5d, #1d70a2, #328cc1);">
+
+                              
+                                 
+                                         <div class="d-flex align-items-center justify-content-between">
+
+                                            <div>
+
+                                                <h3 class="mb-1"
+                                                    style="font-family: Georgia, serif;">
+
+                                                    <i class="bi bi-bar-chart-fill me-2"></i>
+
+                                                    Production WorkOrder Issue Analysis
+
+                                                </h3>
+
+                                                <small>
+                                                    @SelectedType
+                                                </small>
+
+                                            </div>
+
+                                   
+
+                                        </div>
+
+                                    </div>
+
+
+
+                                    <!-- ====================================================== -->
+                                    <!-- PRODUCTION COMPONENT -->
+                                    <!-- ====================================================== -->
+                                    @if (SelectedType == "Production Component")
+                                    {
+
+                                            <div class="row g-3 mb-4">
+
+                                                <!-- TOTAL -->
+                                                <div class="col-12 col-md-6 col-xl-2">
+
+                                                    <div class="card border-0 shadow-sm h-100">
+
+                                                        <div class="card-body">
+
+                                                            <small class="text-muted fw-bold">
+                                                                TOTAL ISSUES
+                                                            </small>
+
+                                                            <h3 class="fw-bold text-primary mb-0">
+                                                                @TotalIssueCount
+                                                            </h3>
+
+                                                        </div>
+
+                                                    </div>
+
+                                                </div>
+
+
+                                                <!-- IN -->
+                                                <div class="col-12 col-md-6 col-xl-2">
+
+                                                    <div class="card border-0 shadow-sm h-100">
+
+                                                        <div class="card-body">
+
+                                                            <small class="text-muted fw-bold">
+                                                                IN ISSUE QUANTITY
+                                                            </small>
+
+                                                            <h3 class="fw-bold text-success mb-0">
+                                                                @TotalBalanceQtyIn.ToString("N2")
+                                                            </h3>
+
+                                                        </div>
+
+                                                    </div>
+
+                                                </div>
+
+
+                                                <!-- OUT -->
+                                                <div class="col-12 col-md-6 col-xl-2">
+
+                                                    <div class="card border-0 shadow-sm h-100">
+
+                                                        <div class="card-body">
+
+                                                            <small class="text-muted fw-bold">
+                                                                OUT ISSUE QUANTITY
+                                                            </small>
+
+                                                            <h3 class="fw-bold text-danger mb-0">
+                                                                @TotalBalanceQtyOut.ToString("N2")
+                                                            </h3>
+
+                                                        </div>
+
+                                                    </div>
+
+                                                </div>
+
+
+                                                <!-- IN BALANCE -->
+                                                <div class="col-12 col-md-6 col-xl-3">
+
+                                                    <div class="card border-0 shadow-sm h-100">
+
+                                                        <div class="card-body">
+
+                                                            <small class="text-muted fw-bold">
+                                                                IN BALANCE QUANTITY
+                                                            </small>
+
+                                                            <h3 class="fw-bold text-success mb-0">
+                                                                @TotalBalanceQtyIn.ToString("N2")
+                                                            </h3>
+
+                                                        </div>
+
+                                                    </div>
+
+                                                </div>
+
+
+                                                <!-- OUT BALANCE -->
+                                                <div class="col-12 col-md-6 col-xl-3">
+
+                                                    <div class="card border-0 shadow-sm h-100">
+
+                                                        <div class="card-body">
+
+                                                            <small class="text-muted fw-bold">
+                                                                OUT BALANCE QUANTITY
+                                                            </small>
+
+                                                            <h3 class="fw-bold text-danger mb-0">
+                                                                @TotalBalanceQtyOut.ToString("N2")
+                                                            </h3>
+
+                                                        </div>
+
+                                                    </div>
+
+                                                </div>
+
+                                            </div>
+
+
+
+                                            <!-- ====================================================== -->
+                                            <!-- MONTHLY TREND -->
+                                            <!-- ====================================================== -->
+
+                                            <div class="card shadow-sm border-0 mb-4">
+
+                                                <div class="card-header bg-white border-0 pt-3">
+
+                                                    <h5 class="fw-bold mb-1">
+
+                                                        <i class="bi bi-graph-up-arrow text-primary me-2"></i>
+
+                                                        Monthly Production WorkOrder Issue Trend
+
+                                                    </h5>
+
+                                                    <small class="text-muted">
+                                                        Issue quantity based on Issue Date
+                                                    </small>
+
+                                                </div>
+
+                                                <div class="card-body">
+
+                                                    @if (MonthlyIssueChartData1.Any())
+                                                    {
+                                                            <ApexChart TItem="MonthlyIssueChartVM"
+                                                                       Options="MonthlyIssueChartOptions1"
+                                                                       Height="350">
+
+                                                                <ApexPointSeries TItem="MonthlyIssueChartVM"
+                                                                                 Items="MonthlyIssueChartData1"
+                                                                                 Name="Out Quantity"
+                                                                                 SeriesType="SeriesType.Line"
+                                                                                 XValue="e => e.Month"
+                                                                                 YValue="e => e.OutQty" />
+
+                                                                <ApexPointSeries TItem="MonthlyIssueChartVM"
+                                                                                 Items="MonthlyIssueChartData1"
+                                                                                 Name="In Quantity"
+                                                                                 SeriesType="SeriesType.Line"
+                                                                                 XValue="e => e.Month"
+                                                                                 YValue="e => e.InQty" />
+
+                                                            </ApexChart>
+                                                    }
+                                                    else
+                                                    {
+                                                            <div class="text-center text-muted p-5">
+                                                                No Monthly Data Found
+                                                            </div>
+                                                    }
+
+                                                </div>
+
+                                            </div>
+
+
+                                            <!-- ====================================================== -->
+                                            <!-- COMMON CHARTS -->
+                                            <!-- ====================================================== -->
+
+                                            <div class="row g-4 mb-4">
+
+
+                                                <!-- QUANTITY -->
+                                                <div class="col-12 col-xl-6">
+
+                                                    <div class="card shadow-sm border-0 h-100">
+
+                                                        <div class="card-header bg-white border-0 pt-3">
+
+                                                            <h5 class="fw-bold mb-0">
+
+                                                                <i class="bi bi-bar-chart-fill text-success me-2"></i>
+
+                                                                Issue Quantity vs Balance Quantity
+
+                                                            </h5>
+
+                                                        </div>
+
+                                                        <div class="card-body">
+
+                                                            @if (MonthlyIssueChartData.Any())
+                                                            {
+                                                                    <ApexChart TItem="MonthlyIssueChartVM"
+                                                                               Options="MonthlyIssueChartOptions"
+                                                                               Height="350">
+
+                                                                        <ApexPointSeries TItem="MonthlyIssueChartVM"
+                                                                                         Items="MonthlyIssueChartData"
+                                                                                         Name="In Quantity"
+                                                                                         SeriesType="SeriesType.Line"
+                                                                                         XValue="e => e.Month"
+                                                                                         YValue="e => e.InQty" />
+
+                                                                        <ApexPointSeries TItem="MonthlyIssueChartVM"
+                                                                                         Items="MonthlyIssueChartData"
+                                                                                         Name="Out Quantity"
+                                                                                         SeriesType="SeriesType.Line"
+                                                                                         XValue="e => e.Month"
+                                                                                         YValue="e => e.OutQty" />
+
+                                                                        <ApexPointSeries TItem="MonthlyIssueChartVM"
+                                                                                         Items="MonthlyIssueChartData"
+                                                                                         Name="In Balance Quantity"
+                                                                                         SeriesType="SeriesType.Line"
+                                                                                         XValue="e => e.Month"
+                                                                                         YValue="e => e.BalanceQtyIn" />
+
+                                                                        <ApexPointSeries TItem="MonthlyIssueChartVM"
+                                                                                         Items="MonthlyIssueChartData"
+                                                                                         Name="Out Balance Quantity"
+                                                                                         SeriesType="SeriesType.Line"
+                                                                                         XValue="e => e.Month"
+                                                                                         YValue="e => e.BalanceQtyOut" />
+
+                                                                    </ApexChart>
+                                                            }
+                                                            else
+                                                            {
+                                                                    <div class="text-center text-muted p-5">
+                                                                        No Data Found
+                                                                    </div>
+                                                            }
+
+                                                        </div>
+
+                                                    </div>
+
+                                                </div>
+
+
+                                                <!-- TRANSACTION -->
+                                                <div class="col-12 col-xl-6">
+
+                                                    <div class="card shadow-sm border-0 h-100">
+
+                                                        <div class="card-header bg-white border-0 pt-3">
+
+                                                            <h5 class="fw-bold mb-0">
+
+                                                                <i class="bi bi-arrow-left-right text-primary me-2"></i>
+
+                                                                Transaction Type
+
+                                                            </h5>
+
+                                                        </div>
+
+                                                        <div class="card-body">
+
+                                                            @if (TransactionChartData.Any())
+                                                            {
+                                                                    <ApexChart TItem="TransactionChartVM"
+                                                                               Options="TransactionChartOptions"
+                                                                               Height="350">
+
+                                                                        <ApexPointSeries TItem="TransactionChartVM"
+                                                                                         Items="TransactionChartData"
+                                                                                         Name="Quantity"
+                                                                                         SeriesType="SeriesType.Bar"
+                                                                                         XValue="e => e.TransType"
+                                                                                         YValue="e => e.Qty" />
+
+                                                                    </ApexChart>
+                                                            }
+                                                            else
+                                                            {
+                                                                    <div class="text-center text-muted p-5">
+                                                                        No Transaction Data Found
+                                                                    </div>
+                                                            }
+
+                                                        </div>
+
+                                                    </div>
+
+                                                </div>
+
+                                            </div>
+
+                                          
+
+                                            <!-- ROW 1 -->
+                                            <div class="row g-4 mb-4">
+
+
+                                                <!-- PROCESS -->
+                                                <div class="col-12 col-xl-6">
+
+                                                    <div class="card shadow-sm border-0 h-100">
+
+                                                        <div class="card-header bg-white border-0 pt-3">
+
+                                                            <h5 class="fw-bold mb-1">
+
+                                                                <i class="bi bi-diagram-3-fill text-info me-2"></i>
+
+                                                                Process-wise Issue Quantity
+
+                                                            </h5>
+
+                                                            <small class="text-muted">
+                                                                Quantity grouped by Process
+                                                            </small>
+
+                                                        </div>
+
+                                                        <div class="card-body">
+
+                                                            @if (ProcessChartData.Any())
+                                                            {
+                                                                    <ApexChart TItem="CategoryQtyChartVM"
+                                                                               Options="ProcessChartOptions"
+                                                                               Height="350">
+
+                                                                        <ApexPointSeries TItem="CategoryQtyChartVM"
+                                                                                         Items="ProcessChartData"
+                                                                                         Name="Issue Quantity"
+                                                                                         SeriesType="SeriesType.Bar"
+                                                                                         XValue="e => e.Category"
+                                                                                         YValue="e => e.Qty" />
+
+                                                                    </ApexChart>
+                                                            }
+                                                            else
+                                                            {
+                                                                    <div class="text-center text-muted p-5">
+                                                                        No Process Data Found
+                                                                    </div>
+                                                            }
+
+                                                        </div>
+
+                                                    </div>
+
+                                                </div>
+
+
+                                                <!-- MACHINE -->
+                                                <div class="col-12 col-xl-6">
+
+                                                    <div class="card shadow-sm border-0 h-100">
+
+                                                        <div class="card-header bg-white border-0 pt-3">
+
+                                                            <h5 class="fw-bold mb-1">
+
+                                                                <i class="bi bi-gear-wide-connected text-warning me-2"></i>
+
+                                                                Machine-wise Issue Quantity
+
+                                                            </h5>
+
+                                                            <small class="text-muted">
+                                                                Quantity grouped by Machine
+                                                            </small>
+
+                                                        </div>
+
+                                                        <div class="card-body">
+
+                                                            @if (MachineChartData.Any())
+                                                            {
+                                                                    <ApexChart TItem="CategoryQtyChartVM"
+                                                                               Options="MachineChartOptions"
+                                                                               Height="350">
+
+                                                                        <ApexPointSeries TItem="CategoryQtyChartVM"
+                                                                                         Items="MachineChartData"
+                                                                                         Name="Issue Quantity"
+                                                                                         SeriesType="SeriesType.Bar"
+                                                                                         XValue="e => e.Category"
+                                                                                         YValue="e => e.Qty" />
+
+                                                                    </ApexChart>
+                                                            }
+                                                            else
+                                                            {
+                                                                    <div class="text-center text-muted p-5">
+                                                                        No Machine Data Found
+                                                                    </div>
+                                                            }
+
+                                                        </div>
+
+                                                    </div>
+
+                                                </div>
+
+                                            </div>
+
+
+                                            <!-- ROW 2 -->
+                                            <div class="row g-4 mb-4">
+
+
+                                                <!-- CUSTOMER -->
+                                                <div class="col-12 col-xl-6">
+
+                                                    <div class="card shadow-sm border-0 h-100">
+
+                                                        <div class="card-header bg-white border-0 pt-3">
+
+                                                            <h5 class="fw-bold mb-1">
+
+                                                                <i class="bi bi-people-fill text-primary me-2"></i>
+
+                                                                Person-wise Issue Quantity
+
+                                                            </h5>
+
+                                                            <small class="text-muted">
+                                                                Quantity grouped by Person
+                                                            </small>
+
+                                                        </div>
+
+                                                        <div class="card-body">
+
+                                                            @if (CustomerChartData.Any())
+                                                            {
+                                                                    <ApexChart TItem="CategoryQtyChartVM"
+                                                                               Options="CustomerChartOptions"
+                                                                               Height="350">
+
+                                                                        <ApexPointSeries TItem="CategoryQtyChartVM"
+                                                                                         Items="CustomerChartData"
+                                                                                         Name="Issue Quantity"
+                                                                                         SeriesType="SeriesType.Bar"
+                                                                                         XValue="e => e.Category"
+                                                                                         YValue="e => e.Qty" />
+
+                                                                    </ApexChart>
+                                                            }
+                                                            else
+                                                            {
+                                                                    <div class="text-center text-muted p-5">
+                                                                        No Customer Data Found
+                                                                    </div>
+                                                            }
+
+                                                        </div>
+
+                                                    </div>
+
+                                                </div>
+
+
+                                                <!-- ITEM -->
+                                                <div class="col-12 col-xl-6">
+
+                                                    <div class="card shadow-sm border-0 h-100">
+
+                                                        <div class="card-header bg-white border-0 pt-3">
+
+                                                            <h5 class="fw-bold mb-1">
+
+                                                                <i class="bi bi-box-seam-fill text-success me-2"></i>
+
+                                                                Item-wise Issue Quantity
+
+                                                            </h5>
+
+                                                            <small class="text-muted">
+                                                                Quantity grouped by Item
+                                                            </small>
+
+                                                        </div>
+
+                                                        <div class="card-body">
+
+                                                            @if (ItemChartData.Any())
+                                                            {
+                                                                    <ApexChart TItem="CategoryQtyChartVM"
+                                                                               Options="ItemChartOptions"
+                                                                               Height="350">
+
+                                                                        <ApexPointSeries TItem="CategoryQtyChartVM"
+                                                                                         Items="ItemChartData"
+                                                                                         Name="Issue Quantity"
+                                                                                         SeriesType="SeriesType.Bar"
+                                                                                         XValue="e => e.Category"
+                                                                                         YValue="e => e.Qty" />
+
+                                                                    </ApexChart>
+                                                            }
+                                                            else
+                                                            {
+                                                                    <div class="text-center text-muted p-5">
+                                                                        No Item Data Found
+                                                                    </div>
+                                                            }
+
+                                                        </div>
+
+                                                    </div>
+
+                                                </div>
+
+                                            </div>
+                                    }
+
+
+                                    <!-- ====================================================== -->
+                                    <!-- PRODUCTION ASSEMBLY -->
+                                    <!-- ====================================================== -->
+                                    @if (SelectedType == "Production Assembly")
+                                    {
+
+                                            <div class="row g-3 mb-4">
+
+                                                <!-- TOTAL -->
+                                                <div class="col-12 col-md-6 col-xl-4">
+
+                                                    <div class="card border-0 shadow-sm h-100">
+
+                                                        <div class="card-body">
+
+                                                            <small class="text-muted fw-bold">
+                                                                TOTAL ISSUES
+                                                            </small>
+
+                                                            <h3 class="fw-bold text-primary mb-0">
+                                                                @TotalIssueCount1
+                                                            </h3>
+
+                                                        </div>
+
+                                                    </div>
+
+                                                </div>
+
+
+                                                <!-- IN -->
+                                                <div class="col-12 col-md-6 col-xl-4">
+
+                                                    <div class="card border-0 shadow-sm h-100">
+
+                                                        <div class="card-body">
+
+                                                            <small class="text-muted fw-bold">
+                                                                IN ISSUE QUANTITY
+                                                            </small>
+
+                                                            <h3 class="fw-bold text-success mb-0">
+                                                                @TotalIssueQty.ToString("N2")
+                                                            </h3>
+
+                                                        </div>
+
+                                                    </div>
+
+                                                </div>
+
+
+                                                <!-- OUT -->
+                                                <div class="col-12 col-md-6 col-xl-4">
+
+                                                    <div class="card border-0 shadow-sm h-100">
+
+                                                        <div class="card-body">
+
+                                                            <small class="text-muted fw-bold">
+                                                                OUT ISSUE QUANTITY
+                                                            </small>
+
+                                                            <h3 class="fw-bold text-danger mb-0">
+                                                                @TotalBalanceQty.ToString("N2")
+                                                            </h3>
+
+                                                        </div>
+
+                                                    </div>
+
+                                                </div>
+
+
+                                   
+                                            </div>
+
+
+                                            <div class="card shadow-sm border-0 mb-4">
+
+                                                <div class="card-header bg-white border-0 pt-3">
+
+                                                    <h5 class="fw-bold mb-1">
+
+                                                        <i class="bi bi-graph-up-arrow text-primary me-2"></i>
+
+                                                        Monthly Production WorkOrder Issue Trend
+
+                                                    </h5>
+
+                                                    <small class="text-muted">
+                                                        Issue quantity based on Issue Date
+                                                    </small>
+
+                                                </div>
+
+                                                <div class="card-body">
+
+                                                    @if (MonthlyIssueChartData2.Any())
+                                                    {
+                                                            <ApexChart TItem="MonthlyIssueAssemblyChartVM"
+                                                                       Options="MonthlyIssueChartOptions2"
+                                                                       Height="350">
+
+                                                                <ApexPointSeries TItem="MonthlyIssueAssemblyChartVM"
+                                                                                 Items="MonthlyIssueChartData2"
+                                                                                 Name="Quantity"
+                                                                                 SeriesType="SeriesType.Line"
+                                                                                 XValue="e => e.Month"
+                                                                                 YValue="e => e.Qty" />
+
+                                                                <ApexPointSeries TItem="MonthlyIssueAssemblyChartVM"
+                                                                                 Items="MonthlyIssueChartData2"
+                                                                                 Name="Bal Quantity"
+                                                                                 SeriesType="SeriesType.Line"
+                                                                                 XValue="e => e.Month"
+                                                                                 YValue="e => e.BQty" />
+
+                                                            </ApexChart>
+                                                    }
+                                                    else
+                                                    {
+                                                            <div class="text-center text-muted p-5">
+                                                                No Monthly Data Found
+                                                            </div>
+                                                    }
+
+                                                </div>
+
+                                            </div>
+
+                                            <!-- ROW 1 -->
+                                            <div class="row g-4 mb-4">
+
+
+                                                <!-- CUSTOMER -->
+                                                <div class="col-12 col-xl-6">
+
+                                                    <div class="card shadow-sm border-0 h-100">
+
+                                                        <div class="card-header bg-white border-0 pt-3">
+
+                                                            <h5 class="fw-bold mb-1">
+
+                                                                <i class="bi bi-people-fill text-primary me-2"></i>
+
+                                                                Assembly Person-wise Issue Quantity
+
+                                                            </h5>
+
+                                                            <small class="text-muted">
+                                                                Quantity grouped by Person
+                                                            </small>
+
+                                                        </div>
+
+                                                        <div class="card-body">
+
+                                                            @if (AssemblyCustomerChartData.Any())
+                                                            {
+                                                                    <ApexChart TItem="CategoryQtyChartVM"
+                                                                               Options="AssemblyCustomerChartOptions"
+                                                                               Height="350">
+
+                                                                        <ApexPointSeries TItem="CategoryQtyChartVM"
+                                                                                         Items="AssemblyCustomerChartData"
+                                                                                         Name="Issue Quantity"
+                                                                                         SeriesType="SeriesType.Bar"
+                                                                                         XValue="e => e.Category"
+                                                                                         YValue="e => e.Qty" />
+
+                                                                    </ApexChart>
+                                                            }
+                                                            else
+                                                            {
+                                                                    <div class="text-center text-muted p-5">
+                                                                        No Assembly Customer Data Found
+                                                                    </div>
+                                                            }
+
+                                                        </div>
+
+                                                    </div>
+
+                                                </div>
+
+
+                                                <!-- ITEM -->
+                                                <div class="col-12 col-xl-6">
+
+                                                    <div class="card shadow-sm border-0 h-100">
+
+                                                        <div class="card-header bg-white border-0 pt-3">
+
+                                                            <h5 class="fw-bold mb-1">
+
+                                                                <i class="bi bi-box-seam-fill text-success me-2"></i>
+
+                                                                Assembly Item-wise Issue Quantity
+
+                                                            </h5>
+
+                                                            <small class="text-muted">
+                                                                Quantity grouped by Item
+                                                            </small>
+
+                                                        </div>
+
+                                                        <div class="card-body">
+
+                                                            @if (AssemblyItemChartData.Any())
+                                                            {
+                                                                    <ApexChart TItem="CategoryQtyChartVM"
+                                                                               Options="AssemblyItemChartOptions"
+                                                                               Height="350">
+
+                                                                        <ApexPointSeries TItem="CategoryQtyChartVM"
+                                                                                         Items="AssemblyItemChartData"
+                                                                                         Name="Issue Quantity"
+                                                                                         SeriesType="SeriesType.Bar"
+                                                                                         XValue="e => e.Category"
+                                                                                         YValue="e => e.Qty" />
+
+                                                                    </ApexChart>
+                                                            }
+                                                            else
+                                                            {
+                                                                    <div class="text-center text-muted p-5">
+                                                                        No Assembly Item Data Found
+                                                                    </div>
+                                                            }
+
+                                                        </div>
+
+                                                    </div>
+
+                                                </div>
+
+                                            </div>
+
+
+                                            <!-- ROW 2 -->
+                                            <div class="row g-4 mb-4">
+
+
+                                                <!-- JOB -->
+                                                <div class="col-12 col-xl-6">
+
+                                                    <div class="card shadow-sm border-0 h-100">
+
+                                                        <div class="card-header bg-white border-0 pt-3">
+
+                                                            <h5 class="fw-bold mb-1">
+
+                                                                <i class="bi bi-briefcase-fill text-warning me-2"></i>
+
+                                                                Assembly Job-wise Issue Quantity
+
+                                                            </h5>
+
+                                                            <small class="text-muted">
+                                                                Quantity grouped by Job
+                                                            </small>
+
+                                                        </div>
+
+                                                        <div class="card-body">
+
+                                                            @if (AssemblyJobChartData.Any())
+                                                            {
+                                                                    <ApexChart TItem="CategoryQtyChartVM"
+                                                                               Options="AssemblyJobChartOptions"
+                                                                               Height="350">
+
+                                                                        <ApexPointSeries TItem="CategoryQtyChartVM"
+                                                                                         Items="AssemblyJobChartData"
+                                                                                         Name="Issue Quantity"
+                                                                                         SeriesType="SeriesType.Bar"
+                                                                                         XValue="e => e.Category"
+                                                                                         YValue="e => e.Qty" />
+
+                                                                    </ApexChart>
+                                                            }
+                                                            else
+                                                            {
+                                                                    <div class="text-center text-muted p-5">
+                                                                        No Assembly Job Data Found
+                                                                    </div>
+                                                            }
+
+                                                        </div>
+
+                                                    </div>
+
+                                                </div>
+
+
+                                                <!-- PROCESS -->
+                                                <div class="col-12 col-xl-6">
+
+                                                    <div class="card shadow-sm border-0 h-100">
+
+                                                        <div class="card-header bg-white border-0 pt-3">
+
+                                                            <h5 class="fw-bold mb-1">
+
+                                                                <i class="bi bi-diagram-3-fill text-info me-2"></i>
+
+                                                                Assembly Process-wise Issue Quantity
+
+                                                            </h5>
+
+                                                            <small class="text-muted">
+                                                                Quantity grouped by Process
+                                                            </small>
+
+                                                        </div>
+
+                                                        <div class="card-body">
+
+                                                            @if (AssemblyProcessChartData.Any())
+                                                            {
+                                                                    <ApexChart TItem="CategoryQtyChartVM"
+                                                                               Options="AssemblyProcessChartOptions"
+                                                                               Height="350">
+
+                                                                        <ApexPointSeries TItem="CategoryQtyChartVM"
+                                                                                         Items="AssemblyProcessChartData"
+                                                                                         Name="Issue Quantity"
+                                                                                         SeriesType="SeriesType.Bar"
+                                                                                         XValue="e => e.Category"
+                                                                                         YValue="e => e.Qty" />
+
+                                                                    </ApexChart>
+                                                            }
+                                                            else
+                                                            {
+                                                                    <div class="text-center text-muted p-5">
+                                                                        No Assembly Process Data Found
+                                                                    </div>
+                                                            }
+
+                                                        </div>
+
+                                                    </div>
+
+                                                </div>
+
+                                            </div>
+                                    }
+
+                                </div>
+                        }
+                  
+                          </div>
 
                 
 
+                    </div>
+
+
                 </div>
-
-
-            </div>
-    </div>
+        </div>
 
 
 }
@@ -1207,18 +2150,13 @@ else
 
     private List<ProductionWorkOrderVM> ProductionWorkOrderIssueList = new();
 
-    private string SelectedComponentType
-        = "Production Component Issue";
+    private string SelectedComponentType = "Production Component Issue";
 
-    private string SelectedAssemblyType
-        = "Production Assembly Issue";
+    private string SelectedAssemblyType = "Production Assembly Issue";
 
-    private string SelectedType
-        = "Production Component";
+    private string SelectedType = "Production Component";
 
-    private bool IsLoading;
-
-    private bool isProcessing;
+    private bool isProcessing=true;
 
     private bool IsVisible(string field)
     {
@@ -1227,7 +2165,7 @@ else
 
     private int? SelectedPartyCode = null;
 
-    private int? SelectedParty;
+    private string? SelectedParty;
 
     private bool ShowDetailsView = false;
 
@@ -1235,8 +2173,9 @@ else
 
     private bool CanView = true;
 
-    public List<GridColumn> Columns
-    { get; set; } = new();
+
+
+    private List<V.SMART.Shared.ViewModels.GridColumn> Columns = new();
 
     public DateTime? FromDate
     { get; set; }
@@ -1284,51 +2223,56 @@ else
         }
     }
    
+
     private async Task InitializeColumns()
     {
         try
         {
-            Columns = new List<GridColumn>();
+            Columns = new List<VSmartGridColumn>();
 
             // =====================================================
             // PRODUCTION COMPONENT - NORMAL VIEW
-            // Only 3 columns
             // =====================================================
             if (SelectedType == "Production Component" && !DetailsView)
             {
-                Columns.AddRange(new List<GridColumn>
+                Columns.AddRange(new List<VSmartGridColumn>
             {
-                new GridColumn
+                new VSmartGridColumn
                 {
                     Title = "Sl No",
                     Field = "SlNo",
                     IsVisible = true
                 },
-                new GridColumn
+
+                new VSmartGridColumn
                 {
                     Title = "Issue No",
                     Field = "IssueNo",
                     IsVisible = true
                 },
-                new GridColumn
+
+                new VSmartGridColumn
                 {
                     Title = "Issue Date",
                     Field = "IssueDate",
                     IsVisible = true
                 },
-                new GridColumn
+
+                new VSmartGridColumn
                 {
                     Title = "Issue To Whom",
                     Field = "IssueToWhom",
                     IsVisible = true
                 },
-                  new GridColumn
+
+                new VSmartGridColumn
                 {
                     Title = "Created By",
                     Field = "CreatedBy",
                     IsVisible = true
                 },
-                new GridColumn
+
+                new VSmartGridColumn
                 {
                     Title = "Created Date",
                     Field = "CreatedDate",
@@ -1339,41 +2283,50 @@ else
                 return;
             }
 
+
+            // =====================================================
+            // PRODUCTION ASSEMBLY - NORMAL VIEW
+            // =====================================================
             if (SelectedType == "Production Assembly" && !DetailsView)
             {
-                Columns.AddRange(new List<GridColumn>
+                Columns.AddRange(new List<VSmartGridColumn>
             {
-                new GridColumn
+                new VSmartGridColumn
                 {
                     Title = "Sl No",
                     Field = "SlNo",
                     IsVisible = true
                 },
-                new GridColumn
+
+                new VSmartGridColumn
                 {
                     Title = "Issue No",
                     Field = "IssueNo",
                     IsVisible = true
                 },
-                new GridColumn
+
+                new VSmartGridColumn
                 {
                     Title = "Issue Date",
                     Field = "IssueDate",
                     IsVisible = true
                 },
-                new GridColumn
+
+                new VSmartGridColumn
                 {
                     Title = "Issue To Whom",
                     Field = "IssueToWhom",
                     IsVisible = true
                 },
-                  new GridColumn
+
+                new VSmartGridColumn
                 {
                     Title = "Created By",
                     Field = "CreatedBy",
                     IsVisible = true
                 },
-                new GridColumn
+
+                new VSmartGridColumn
                 {
                     Title = "Created Date",
                     Field = "CreatedDate",
@@ -1383,249 +2336,278 @@ else
 
                 return;
             }
+
 
             // =====================================================
             // PRODUCTION COMPONENT - DETAILS VIEW
-            // All columns
             // =====================================================
             if (SelectedType == "Production Component" && DetailsView)
             {
-                Columns.AddRange(new List<GridColumn>
+                Columns.AddRange(new List<VSmartGridColumn>
             {
-                new GridColumn
+                new VSmartGridColumn
                 {
                     Title = "Sl No",
                     Field = "SlNo",
                     IsVisible = true
                 },
-                new GridColumn
+
+                new VSmartGridColumn
                 {
                     Title = "Issue No",
                     Field = "IssueNo",
                     IsVisible = true
                 },
-                new GridColumn
+
+                new VSmartGridColumn
                 {
                     Title = "Issue Date",
                     Field = "IssueDate",
                     IsVisible = true
                 },
-                  new GridColumn
+
+                new VSmartGridColumn
                 {
                     Title = "Issue To Whom",
                     Field = "IssueToWhom",
                     IsVisible = true
                 },
-                    new GridColumn
+
+                new VSmartGridColumn
                 {
                     Title = "Created By",
                     Field = "CreatedBy",
                     IsVisible = true
                 },
-                new GridColumn
+
+                new VSmartGridColumn
                 {
                     Title = "Created Date",
                     Field = "CreatedDate",
                     IsVisible = true
                 },
-                new GridColumn
+
+                new VSmartGridColumn
                 {
                     Title = "Item Code",
                     Field = "ItemCode",
                     IsVisible = true
                 },
-                new GridColumn
+
+                new VSmartGridColumn
                 {
                     Title = "Item Name",
                     Field = "ItemName",
                     IsVisible = true
                 },
-                new GridColumn
+
+                new VSmartGridColumn
                 {
                     Title = "Ref PO No",
                     Field = "PONo",
                     IsVisible = true
                 },
-                new GridColumn
+
+                new VSmartGridColumn
                 {
                     Title = "Ref CustName",
                     Field = "CustName",
                     IsVisible = true
                 },
-                new GridColumn
+
+                new VSmartGridColumn
                 {
                     Title = "Ref PO Date",
                     Field = "PODate",
                     IsVisible = true
                 },
-                new GridColumn
+
+                new VSmartGridColumn
                 {
                     Title = "Issue Qty",
                     Field = "Qty",
                     IsVisible = true
                 },
-                new GridColumn
+
+                new VSmartGridColumn
                 {
                     Title = "Bal Qty",
                     Field = "BalQty",
                     IsVisible = true
                 },
-                new GridColumn
+
+                new VSmartGridColumn
                 {
                     Title = "Trans Type",
                     Field = "TransType",
                     IsVisible = true
                 },
-                new GridColumn
+
+                new VSmartGridColumn
                 {
                     Title = "Ref RC No",
                     Field = "RefRcNo",
                     IsVisible = true
                 },
-                new GridColumn
+
+                new VSmartGridColumn
                 {
                     Title = "RC Date",
                     Field = "RCDATE",
                     IsVisible = true
                 },
-                new GridColumn
+
+                new VSmartGridColumn
                 {
                     Title = "Process Name",
                     Field = "ProcessName",
                     IsVisible = true
                 },
-                new GridColumn
+
+                new VSmartGridColumn
                 {
                     Title = "Machine Name",
                     Field = "MachineName",
                     IsVisible = true
                 },
-              
-                new GridColumn
+
+                new VSmartGridColumn
                 {
                     Title = "No Of Items",
                     Field = "NoOfItems",
                     IsVisible = true
                 }
-            
             });
 
                 return;
             }
 
+
             // =====================================================
-            // PRODUCTION ASSEMBLY
-            // Normal + Details View
-            // All Assembly columns
+            // PRODUCTION ASSEMBLY - DETAILS VIEW
             // =====================================================
             if (SelectedType == "Production Assembly" && DetailsView)
             {
-                Columns.AddRange(new List<GridColumn>
+                Columns.AddRange(new List<VSmartGridColumn>
             {
-                new GridColumn
+                new VSmartGridColumn
                 {
                     Title = "Sl No",
                     Field = "SlNo",
                     IsVisible = true
                 },
-                new GridColumn
+
+                new VSmartGridColumn
                 {
                     Title = "Issue No",
                     Field = "IssueNo",
                     IsVisible = true
                 },
-                new GridColumn
+
+                new VSmartGridColumn
                 {
                     Title = "Issue Date",
                     Field = "IssueDate",
                     IsVisible = true
                 },
-                      new GridColumn
-                {
-                    Title = "Created By",
-                    Field = "CreatedBy",
-                    IsVisible = true
-                },
-                  new GridColumn
+
+                new VSmartGridColumn
                 {
                     Title = "Issue To Whom",
                     Field = "IssueToWhom",
                     IsVisible = true
                 },
-                new GridColumn
+
+                new VSmartGridColumn
+                {
+                    Title = "Created By",
+                    Field = "CreatedBy",
+                    IsVisible = true
+                },
+
+                new VSmartGridColumn
                 {
                     Title = "Created Date",
                     Field = "CreatedDate",
                     IsVisible = true
                 },
-                new GridColumn
+
+                new VSmartGridColumn
                 {
                     Title = "Ref Customer",
                     Field = "CustName",
                     IsVisible = true
                 },
-                new GridColumn
+
+                new VSmartGridColumn
                 {
                     Title = "Assembly Item Code",
                     Field = "AssyItemCode",
                     IsVisible = true
                 },
-                new GridColumn
+
+                new VSmartGridColumn
                 {
                     Title = "Assembly Item Name",
                     Field = "AssyItemName",
                     IsVisible = true
                 },
-                new GridColumn
+
+                new VSmartGridColumn
                 {
                     Title = "Item Code",
                     Field = "ItemCode",
                     IsVisible = true
                 },
-                new GridColumn
+
+                new VSmartGridColumn
                 {
                     Title = "Item Name",
                     Field = "ItemName",
                     IsVisible = true
                 },
-                new GridColumn
+
+                new VSmartGridColumn
                 {
                     Title = "Issue Qty",
                     Field = "Qty",
                     IsVisible = true
                 },
-                new GridColumn
+
+                new VSmartGridColumn
                 {
                     Title = "Bal Qty",
                     Field = "BalQty",
                     IsVisible = true
                 },
-                new GridColumn
+
+                new VSmartGridColumn
                 {
                     Title = "Ref Job No",
                     Field = "JobNo",
                     IsVisible = true
                 },
-                new GridColumn
+
+                new VSmartGridColumn
                 {
                     Title = "Ref PO No",
                     Field = "PONo",
                     IsVisible = true
                 },
-                new GridColumn
+
+                new VSmartGridColumn
                 {
                     Title = "Ref PO Date",
                     Field = "PODate",
                     IsVisible = true
                 },
-              
-                new GridColumn
+
+                new VSmartGridColumn
                 {
                     Title = "No Of Items",
                     Field = "NoOfItems",
                     IsVisible = true
                 }
-          
             });
 
                 return;
@@ -1638,9 +2620,6 @@ else
                 "Error in InitializeColumns()");
         }
     }
-
-
-
 
     private IEnumerable<ProductionWorkOrderVM> FilteredRatings
     {
@@ -1693,31 +2672,26 @@ else
         }
     }
 
-
-
-
-    private async Task<IEnumerable<int?>> SearchCustomers(
-    string value,
-    CancellationToken cancellationToken)
+    private Task<IEnumerable<string>> SearchCustomers(
+      string? value,
+      CancellationToken cancellationToken)
     {
-        if (Parties == null || !Parties.Any())
-            return Enumerable.Empty<int?>();
+        IEnumerable<string> result = Parties
+            .Where(x => !string.IsNullOrWhiteSpace(x.PartyName))
+            .Select(x => x.PartyName);
 
-        if (string.IsNullOrWhiteSpace(value))
+        if (!string.IsNullOrWhiteSpace(value))
         {
-            return Parties.Select(x => (int?)x.PartyCode);
+            result = result.Where(x =>
+                x.Contains(value, StringComparison.OrdinalIgnoreCase));
         }
 
-        return Parties
-            .Where(x => x.PartyName.Contains(
-                value,
-                StringComparison.OrdinalIgnoreCase))
-            .Select(x => (int?)x.PartyCode);
+        return Task.FromResult(result);
     }
 
 
 
-    protected override async Task  OnInitializedAsync()
+    protected override async Task OnInitializedAsync()
     {
         try
         {
@@ -1734,16 +2708,11 @@ else
                 return;
             }
 
-            UserName =
-                await CurrentUserService
-                    .GetUsernameAsync();
+            UserName =  await CurrentUserService.GetUsernameAsync();
 
-            ToDate =
-                DateTime.Today;
+            ToDate = DateTime.Today;
 
-            FromDate =
-                DateTime.Today
-                    .AddMonths(-1);
+            FromDate = DateTime.Today.AddMonths(-1);
 
             SelectedType = "Production Component";
             await LoadVendorsAsync();
@@ -1752,10 +2721,7 @@ else
         catch (Exception ex)
         {
             await LoggingService
-                .LogDeveloperError(
-                    ex,
-                    "Error while loading Production Work Order Issue screen."
-                );
+                .LogDeveloperError(ex,"Error while loading Production Work Order Issue screen." );
         }
         finally
         {
@@ -1764,34 +2730,23 @@ else
     }
 
 
-    // private async Task
-    //     OnPartyTypeChanged(string value)
-    // {
-    //     SelectedType = value;
-
-    //     DetailsView = false;
-
-
-    // }
 
     private async Task OnPartyTypeChanged(string value)
     {
         SelectedType = value;
         ProductionWorkOrderIssueList.Clear();
         DetailsView = false;
+        ShowCharts = false;
         ShowDetailsView = false;
-        // Reset selected party
-        //SelectedPartyCode = 0;
-        // Clear existing list
+
         Parties.Clear();
-        // Reset party selection - DO NOT select All Parties
+
         SelectedPartyCode = null;
         SelectedParty = null;
 
         
         ShowRatings = false;
-        // Load all vendors for the selected type
-        // Recreate columns for selected type
+    
         await InitializeColumns();
         await LoadVendorsAsync();
 
@@ -1799,95 +2754,89 @@ else
 
     private async Task LoadVendorsAsync()
     {
-        var customers = await ProductionWorkOrderIssueAssemblyComponentService
-            .GetAllCustomerAsync(
-                SelectedType,
-                FromDate!.Value,
-                ToDate!.Value);
-
-        Parties = customers
-            .Where(x => x.CustId > 0)
-            .DistinctBy(x => x.CustId)
-            .Select(x => new PartyVM
-            {
-                PartyCode = x.CustId,
-                PartyName = x.CustName
-            })
-            .OrderBy(x => x.PartyName)
-            .ToList();
-
-
-        // Add All Parties only as an option
-        Parties.Insert(0, new PartyVM
+        try
         {
-            PartyCode = 0,
-            PartyName = "All Parties"
-        });
+           var customers = await ProductionWorkOrderIssueAssemblyComponentService
+                .GetAllCustomerAsync(
+                    SelectedType,
+                    FromDate!.Value,
+                    ToDate!.Value);
 
-        // Do not force any party selection
-        // SelectedPartyCode = 0;
+            Parties = customers?
+                .OfType<CustomerVM>()
+                .Where(x => !string.IsNullOrWhiteSpace(x.CustName))
+                .DistinctBy(x => x.CustName)
+                .Select(x => new PartyVM
+                {
+                    PartyName = x.CustName
+                })
+                .OrderBy(x => x.PartyName)
+                .ToList()
+                ?? new List<PartyVM>();
+
+            if (Parties.Any())
+            {
+                Parties.Insert(0, new PartyVM
+                {
+                    PartyCode = 0,
+                    PartyName = "All Parties"
+                });
+            }
+
+        }
+        catch (Exception ex)
+        {
+            
+            throw;
+        }
     }
 
-    
+  
 
 
-    private async Task OnPartyChanged(int? partyCode)
+    private async Task OnPartyChanged(string? party)
     {
         try
         {
             isProcessing = true;
+
             DetailsView = false;
+            ShowCharts = false;
 
-            SelectedPartyCode = partyCode;
-
-            ShowDetailsView = partyCode.HasValue;
+            SelectedParty = party;
 
             // No party selected
-            if (SelectedPartyCode == null)
+            if (string.IsNullOrWhiteSpace(SelectedParty))
             {
-                SelectedParty = null;
-                ProductionWorkOrderIssueList = new List<ProductionWorkOrderVM>();
-                ShowRatings = false;
-
-                return;
-            }
-
-            // All Parties selected
-            if (SelectedPartyCode == 0)
-            {
-                SelectedParty = null;
-
                 ProductionWorkOrderIssueList =
-                    await ProductionWorkOrderIssueAssemblyComponentService
-                        .GetProductionWorkOrderIssueAsync(
-                            DetailsView,
-                            SelectedType,
-                            SelectedParty,
-                            FromDate,
-                            ToDate);
+                    new List<ProductionWorkOrderVM>();
 
-                ShowRatings = ProductionWorkOrderIssueList?.Any() == true;
+                ShowRatings = false;
+                ShowDetailsView = false;
 
                 return;
             }
 
-            // Specific party selected
-            SelectedParty = SelectedPartyCode;
+            // Specific IssueToWhom selected
+            ShowDetailsView = true;
 
             ProductionWorkOrderIssueList =
-                await ProductionWorkOrderIssueAssemblyComponentService
-                    .GetProductionWorkOrderIssueAsync(
-                        DetailsView,
-                        SelectedType,
-                        SelectedParty,
-                        FromDate,
-                        ToDate);
+            await ProductionWorkOrderIssueAssemblyComponentService
+            .GetProductionWorkOrderIssueAsync(
+             DetailsView,
+             SelectedType,
+             SelectedParty,
+             FromDate,
+             ToDate);
 
-            ShowRatings = ProductionWorkOrderIssueList?.Any() == true;
+            ShowRatings =
+                ProductionWorkOrderIssueList?.Any() == true;
         }
         catch (Exception ex)
         {
-            ProductionWorkOrderIssueList = new List<ProductionWorkOrderVM>();
+            ProductionWorkOrderIssueList =
+                new List<ProductionWorkOrderVM>();
+
             ShowRatings = false;
 
             await LoggingService.LogDeveloperError(
@@ -1901,54 +2850,60 @@ else
     }
   
 
-    private async Task HandleColumnChange(List<GridColumn> updated)
+
+
+
+    private async Task HandleColumnChange(List<VSmartGridColumn> updated)
     {
         try
         {
-
             Columns = updated;
-            StateHasChanged();
+
+            await InvokeAsync(StateHasChanged);
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, "An error occurred while handling the SalesEnquiryList HandleColumnChange() Method");
+            await LoggingService.LogDeveloperError(
+                ex,
+                "An error occurred while handling the ProductionWorkOrderIssue HandleColumnChange() Method");
         }
     }
 
     private async Task OnDetailViewChanged(ChangeEventArgs e)
     {
-        
         try
         {
-            IsLoading = true;
+            isProcessing = true;
+           // await _JS.InvokeVoidAsync("HideConfirmationModal");
 
             DetailsView = Convert.ToBoolean(e.Value);
 
+            // Charts must be closed whenever DetailsView changes
+            ShowCharts = false;
+
             // Apply SelectedParty only in Detail View
             string? party = DetailsView
-            ? SelectedParty?.ToString()
-            : null;
+                ? SelectedParty?.ToString()
+                : null;
 
             ProductionWorkOrderIssueList =
-               await ProductionWorkOrderIssueAssemblyComponentService
-                   .GetProductionWorkOrderIssueAsync(
-                       DetailsView,
-                       SelectedType,
-                       SelectedParty,
-                       FromDate,
-                       ToDate);
-
-            await InvokeAsync(StateHasChanged);
+                await ProductionWorkOrderIssueAssemblyComponentService
+                    .GetProductionWorkOrderIssueAsync(
+                        DetailsView,
+                        SelectedType,
+                        SelectedParty,
+                        FromDate,
+                        ToDate);
 
             await InitializeColumns();
 
+            await InvokeAsync(StateHasChanged);
         }
         finally
         {
-            IsLoading = false;
+            isProcessing = false;
         }
-
-    }  
+    }
 
     private void OnSearchChanged(ChangeEventArgs args)
     {
@@ -1958,6 +2913,8 @@ else
     }
 
     
+   
+
     private async Task OnPrintPendingTrack()
     {
         try
@@ -2064,7 +3021,7 @@ else
                     if (IsVisible("NoOfItems"))
                         headers.Add("No Of Items");
 
-                
+
                 }
 
                 // --------------------------------------------------------
@@ -2156,7 +3113,7 @@ else
                         if (IsVisible("NoOfItems"))
                             row["NoOfItems"] = x.NoOfItems;
 
-                      
+
                     }
 
                     exportRows.Add(row);
@@ -2273,9 +3230,7 @@ else
 
                 if (headers.Count == 0)
                 {
-                    await _JS.InvokeVoidAsync(
-                        "alert",
-                        "No visible columns found.");
+                    await _JS.ToastrWarning("No visible columns found.");
 
                     return;
                 }
@@ -2612,5 +3567,802 @@ else
         }
 
         return result;
+    }
+
+    #region Production WorkOrder Charts
+
+    // ============================================================
+    // CHART VIEW MODELS
+    // ============================================================
+
+    public class MonthlyIssueChartVM
+    {
+        public string Month { get; set; } = string.Empty;
+
+        public decimal InQty { get; set; }
+
+        public decimal OutQty { get; set; }
+
+        public decimal BalanceQtyIn { get; set; }
+
+
+        public decimal BalanceQtyOut { get; set; }
+    }
+
+
+    public class CategoryQtyChartVM
+    {
+        public string Category { get; set; } = string.Empty;
+
+        public decimal Qty { get; set; }
+    }
+
+
+    public class TransactionChartVM
+    {
+        public string TransType { get; set; } = string.Empty;
+
+        public decimal Qty { get; set; }
+
+        public int Count { get; set; }
+    }
+
+
+    // ============================================================
+    // SUMMARY VALUES
+    // ============================================================
+
+    private int TotalIssueCount =>
+     FilteredRatings?
+     .Where(x => x.TransType == "Out")
+     .Count() ?? 0;
+
+
+
+    private int TotalIssueCount1 =>
+   FilteredRatings?
+       .Select(x => x.IssueNo)
+       .Distinct()
+       .Count() ?? 0;
+    // private decimal TotalIssueQty =>
+    //     FilteredRatings?.Sum(x => Convert.ToDecimal(x.Qty)) ?? 0m;
+
+    private decimal TotalIssueQtyOut =>
+    FilteredRatings?
+        .Where(x => x.TransType == "Out")
+        .Sum(x => Convert.ToDecimal(x.Qty)) ?? 0m;
+
+
+    private decimal TotalIssueQty =>
+    FilteredRatings?
+    .Sum(x => Convert.ToDecimal(x.Qty)) ?? 0m;
+
+
+    private decimal TotalBalanceQty =>
+   FilteredRatings?
+   .Sum(x => Convert.ToDecimal(x.BalQty)) ?? 0m;
+
+
+
+    private decimal TotalIssueQtyIn =>
+    FilteredRatings?
+   .Where(x => x.TransType == "In")
+   .Sum(x => Convert.ToDecimal(x.Qty)) ?? 0m;
+
+
+    private decimal TotalBalanceQtyOut =>
+        FilteredRatings?
+        .Where(x => x.TransType == "Out")
+        .Sum(x => Convert.ToDecimal(x.BalQty)) ?? 0m;
+
+
+
+    private decimal TotalBalanceQtyIn =>
+  FilteredRatings?
+  .Where(x => x.TransType == "In")
+  .Sum(x => Convert.ToDecimal(x.BalQty)) ?? 0m;
+
+
+    private int TotalNoOfItems =>
+        FilteredRatings?.Sum(x => Convert.ToInt32(x.NoOfItems)) ?? 0;
+
+
+    // ============================================================
+    // MONTHLY ISSUE DATA
+    // ============================================================
+
+    private List<MonthlyIssueChartVM> MonthlyIssueChartData =>
+      GetMonthlyIssueBalanceChartData;
+
+    private List<MonthlyIssueChartVM> MonthlyIssueChartData1 =>
+    GetMonthlyIssueChartData;
+
+
+    private List<MonthlyIssueChartVM> GetMonthlyIssueChartData =>
+    FilteredRatings?
+      .GroupBy(x => new
+      {
+          Year = DateTime.Parse(x.IssueDate).Year,
+          Month = DateTime.Parse(x.IssueDate).Month
+      })
+      .OrderBy(g => g.Key.Year)
+      .ThenBy(g => g.Key.Month)
+      .Select(g => new MonthlyIssueChartVM
+      {
+          Month = new DateTime(
+              g.Key.Year,
+              g.Key.Month,
+              1).ToString("MMM yyyy"),
+
+          // ONLY TransType = In
+          InQty = g
+              .Where(x => x.TransType == "In")
+              .Sum(x => Convert.ToDecimal(x.Qty)),
+
+          // ONLY TransType = Out
+          OutQty = g
+              .Where(x => x.TransType == "Out")
+              .Sum(x => Convert.ToDecimal(x.Qty)),
+
+       
+      })
+      .ToList()
+  ?? new List<MonthlyIssueChartVM>();
+
+    private List<MonthlyIssueChartVM> GetMonthlyIssueBalanceChartData =>
+    FilteredRatings?
+        .GroupBy(x => new
+        {
+            Year = DateTime.Parse(x.IssueDate).Year,
+            Month = DateTime.Parse(x.IssueDate).Month
+        })
+        .OrderBy(g => g.Key.Year)
+        .ThenBy(g => g.Key.Month)
+        .Select(g => new MonthlyIssueChartVM
+        {
+            Month = new DateTime(
+                g.Key.Year,
+                g.Key.Month,
+                1).ToString("MMM yyyy"),
+
+            // ONLY TransType = In
+            InQty = g
+                .Where(x => x.TransType == "In")
+                .Sum(x => Convert.ToDecimal(x.Qty)),
+
+            // ONLY TransType = Out
+            OutQty = g
+                .Where(x => x.TransType == "Out")
+                .Sum(x => Convert.ToDecimal(x.Qty)),
+
+            // Balance
+            BalanceQtyIn = g
+                .Where(x => x.TransType == "In")
+                .Sum(x => Convert.ToDecimal(x.BalQty)),
+
+            BalanceQtyOut = g
+                .Where(x => x.TransType == "Out")
+                .Sum(x => Convert.ToDecimal(x.BalQty)),
+        })
+        .ToList()
+    ?? new List<MonthlyIssueChartVM>();
+
+
+    private bool TryGetIssueDate(
+        object? value,
+        out DateTime date)
+    {
+        date = default;
+
+        if (value == null)
+            return false;
+
+        if (value is DateTime dt)
+        {
+            date = dt;
+            return true;
+        }
+
+        if (value is DateTime?)
+        {
+            var nullableDate = (DateTime?)value;
+
+            if (nullableDate.HasValue)
+            {
+                date = nullableDate.Value;
+                return true;
+            }
+        }
+
+        return DateTime.TryParse(
+            value.ToString(),
+            out date);
+    }
+
+
+    // ============================================================
+    // TRANSACTION TYPE
+    // ============================================================
+
+    private List<TransactionChartVM> TransactionChartData =>
+        GetTransactionChartData();
+
+
+    private List<TransactionChartVM> GetTransactionChartData()
+    {
+        if (FilteredRatings == null || !FilteredRatings.Any())
+            return new List<TransactionChartVM>();
+
+        return FilteredRatings
+            .GroupBy(x =>
+                string.IsNullOrWhiteSpace(x.TransType)
+                    ? "Unknown"
+                    : x.TransType)
+            .Select(g => new TransactionChartVM
+            {
+                TransType = g.Key,
+
+                Qty = g.Sum(x =>
+                    Convert.ToDecimal(x.Qty)),
+
+                Count = g.Count()
+            })
+            .OrderByDescending(x => x.Qty)
+            .ToList();
+    }
+
+
+    // ============================================================
+    // PROCESS-WISE
+    // ============================================================
+
+    private List<CategoryQtyChartVM> ProcessChartData =>
+        GetCategoryChartData(
+            FilteredRatings,
+            x => x.ProcessName);
+
+
+    // ============================================================
+    // MACHINE-WISE
+    // ============================================================
+
+    private List<CategoryQtyChartVM> MachineChartData =>
+        GetCategoryChartData(
+            FilteredRatings,
+            x => x.MachineName);
+
+
+    // ============================================================
+    // CUSTOMER-WISE
+    // ============================================================
+
+    private List<CategoryQtyChartVM> CustomerChartData =>
+     GetCategoryChartData(
+         FilteredRatings?
+             .Where(x => x.TransType == "Out")
+             .ToList(),
+         x => x.IssueToWhom);
+
+
+    // ============================================================
+    // ITEM-WISE
+    // ============================================================
+
+    private List<CategoryQtyChartVM> ItemChartData =>
+        GetCategoryChartData(
+            FilteredRatings,
+            x => x.ItemCode);
+
+
+    // ============================================================
+    // COMMON CATEGORY GROUPING
+    // ============================================================
+
+    private List<CategoryQtyChartVM> GetCategoryChartData(
+        IEnumerable<dynamic> data,
+        Func<dynamic, string?> selector)
+    {
+        if (data == null)
+            return new List<CategoryQtyChartVM>();
+
+        return data
+            .Select(x => new
+            {
+                Category = selector(x),
+
+                Qty = Convert.ToDecimal(x.Qty)
+            })
+            .Where(x => !string.IsNullOrWhiteSpace(x.Category))
+            .GroupBy(x => x.Category!)
+            .Select(g => new CategoryQtyChartVM
+            {
+                Category = g.Key,
+
+                Qty = g.Sum(x => x.Qty)
+            })
+            .OrderByDescending(x => x.Qty)
+            .Take(10)
+            .ToList();
+    }
+
+    #endregion
+    private List<CategoryQtyChartVM> GetCategoryChartData(
+     IEnumerable<ProductionWorkOrderVM> data,
+     Func<ProductionWorkOrderVM, string?> selector)
+    {
+        if (data == null || !data.Any())
+            return new List<CategoryQtyChartVM>();
+
+        return data
+            .Select(x => new
+            {
+                Category = selector(x),
+                Qty = Convert.ToDecimal(x.Qty)
+            })
+            .Where(x => !string.IsNullOrWhiteSpace(x.Category))
+            .GroupBy(x => x.Category!)
+            .Select(g => new CategoryQtyChartVM
+            {
+                Category = g.Key,
+                Qty = g.Sum(x => x.Qty)
+            })
+            .OrderByDescending(x => x.Qty)
+            .Take(10)
+            .ToList();
+    }
+
+    #region Apex Chart Options
+
+    private ApexChartOptions<MonthlyIssueChartVM> MonthlyIssueChartOptions
+        = new ApexChartOptions<MonthlyIssueChartVM>
+        {
+            Chart = new Chart
+            {
+                Toolbar = new Toolbar
+                {
+                    Show = true
+                }
+            },
+
+            Stroke = new Stroke
+            {
+                Curve = Curve.Smooth,
+                Width = 3
+            },
+
+            DataLabels = new DataLabels
+            {
+                Enabled = false
+            },
+
+            Xaxis = new XAxis
+            {
+                Title = new AxisTitle
+                {
+                    Text = "Month"
+                }
+            },
+
+            Yaxis = new List<YAxis>
+            {
+            new YAxis
+            {
+                Title = new AxisTitle
+                {
+                    Text = "Issue Quantity"
+                }
+            }
+            },
+
+            Legend = new Legend
+            {
+                Position = LegendPosition.Top
+            }
+        };
+
+
+
+    private ApexChartOptions<MonthlyIssueChartVM> MonthlyIssueChartOptions1
+    = new ApexChartOptions<MonthlyIssueChartVM>
+    {
+        Chart = new Chart
+        {
+            Toolbar = new Toolbar
+            {
+                Show = true
+            }
+        },
+
+        Stroke = new Stroke
+        {
+            Curve = Curve.Smooth,
+            Width = 3
+        },
+
+        DataLabels = new DataLabels
+        {
+            Enabled = false
+        },
+
+        Xaxis = new XAxis
+        {
+            Title = new AxisTitle
+            {
+                Text = "Month"
+            }
+        },
+
+        Yaxis = new List<YAxis>
+        {
+            new YAxis
+            {
+                Title = new AxisTitle
+                {
+                    Text = "Issue Quantity"
+                }
+            }
+        },
+
+        Legend = new Legend
+        {
+            Position = LegendPosition.Top
+        }
+    };
+
+
+    private ApexChartOptions<MonthlyIssueChartVM> QtyBalanceChartOptions
+        = new ApexChartOptions<MonthlyIssueChartVM>
+        {
+            Chart = new Chart
+            {
+                Toolbar = new Toolbar
+                {
+                    Show = true
+                }
+            },
+
+            DataLabels = new DataLabels
+            {
+                Enabled = false
+            },
+
+            PlotOptions = new PlotOptions
+            {
+                Bar = new PlotOptionsBar
+                {
+                    Horizontal = false,
+                    ColumnWidth = "55%"
+                }
+            },
+
+            Xaxis = new XAxis
+            {
+                Title = new AxisTitle
+                {
+                    Text = "Month"
+                }
+            },
+
+            Yaxis = new List<YAxis>
+            {
+            new YAxis
+            {
+                Title = new AxisTitle
+                {
+                    Text = "Quantity"
+                }
+            }
+            },
+
+            Legend = new Legend
+            {
+                Position = LegendPosition.Top
+            }
+        };
+
+
+    private ApexChartOptions<TransactionChartVM> TransactionChartOptions
+        = new ApexChartOptions<TransactionChartVM>
+        {
+            Chart = new Chart
+            {
+                Toolbar = new Toolbar
+                {
+                    Show = true
+                }
+            },
+
+            DataLabels = new DataLabels
+            {
+                Enabled = false
+            },
+
+            PlotOptions = new PlotOptions
+            {
+                Bar = new PlotOptionsBar
+                {
+                    Horizontal = false,
+                    ColumnWidth = "55%"
+                }
+            },
+
+            Xaxis = new XAxis
+            {
+                Title = new AxisTitle
+                {
+                    Text = "Transaction Type"
+                }
+            },
+
+            Yaxis = new List<YAxis>
+            {
+            new YAxis
+            {
+                Title = new AxisTitle
+                {
+                    Text = "Quantity"
+                }
+            }
+            }
+        };
+
+
+    private ApexChartOptions<CategoryQtyChartVM> ProcessChartOptions
+        = CreateCategoryChartOptions("Process", "Issue Quantity");
+
+
+    private ApexChartOptions<CategoryQtyChartVM> MachineChartOptions
+        = CreateCategoryChartOptions("Machine", "Issue Quantity");
+
+
+    private ApexChartOptions<CategoryQtyChartVM> CustomerChartOptions
+        = CreateCategoryChartOptions("Customer", "Issue Quantity");
+
+
+    private ApexChartOptions<CategoryQtyChartVM> ItemChartOptions
+        = CreateCategoryChartOptions("Item", "Issue Quantity");
+
+
+    private static ApexChartOptions<CategoryQtyChartVM>
+        CreateCategoryChartOptions(
+            string xAxisTitle,
+            string yAxisTitle)
+    {
+        return new ApexChartOptions<CategoryQtyChartVM>
+        {
+            Chart = new Chart
+            {
+                Toolbar = new Toolbar
+                {
+                    Show = true
+                }
+            },
+
+            DataLabels = new DataLabels
+            {
+                Enabled = false
+            },
+
+            PlotOptions = new PlotOptions
+            {
+                Bar = new PlotOptionsBar
+                {
+                    Horizontal = true,
+                    BarHeight = "65%"
+                }
+            },
+
+            Xaxis = new XAxis
+            {
+                Title = new AxisTitle
+                {
+                    Text = xAxisTitle
+                }
+            },
+
+            Yaxis = new List<YAxis>
+        {
+            new YAxis
+            {
+                Title = new AxisTitle
+                {
+                    Text = yAxisTitle
+                }
+            }
+        },
+
+            Legend = new Legend
+            {
+                Position = LegendPosition.Top
+            }
+        };
+    }
+
+
+    private ApexChartOptions<CategoryQtyChartVM>
+        AssemblyCustomerChartOptions = new();
+
+    private ApexChartOptions<CategoryQtyChartVM>
+        AssemblyItemChartOptions = new();
+
+    private ApexChartOptions<CategoryQtyChartVM>
+        AssemblyJobChartOptions = new();
+
+    private ApexChartOptions<CategoryQtyChartVM>
+        AssemblyProcessChartOptions = new();
+
+
+ 
+
+    private List<CategoryQtyChartVM> AssemblyCustomerChartData =>
+       GetCategoryChartData(
+           FilteredRatings?.ToList(),
+           x => x.IssueToWhom);
+
+
+
+    private List<CategoryQtyChartVM> AssemblyItemChartData =>
+    GetCategoryChartData(
+    FilteredRatings,
+    x => x.ItemCode);
+
+   
+    
+    private List<CategoryQtyChartVM> AssemblyJobChartData =>
+        FilteredRatings?
+            .GroupBy(x => GetText(x.JobNo))
+            .Select(g => new CategoryQtyChartVM
+            {
+                Category = g.Key,
+                Qty = g.Sum(GetQty)
+            })
+            .OrderByDescending(x => x.Qty)
+            .ToList()
+        ?? new List<CategoryQtyChartVM>();
+
+
+
+    private List<CategoryQtyChartVM> AssemblyProcessChartData =>
+    FilteredRatings?
+    .GroupBy(x => GetText(x.ProcessName))
+    .Select(g => new CategoryQtyChartVM
+    {
+        Category = g.Key,
+        Qty = g.Sum(GetQty)
+    })
+    .OrderByDescending(x => x.Qty)
+    .ToList()
+    ?? new List<CategoryQtyChartVM>();
+
+
+  
+   
+    #endregion
+
+  
+
+    // ============================================================
+    // COMMON HELPER METHODS
+    // ============================================================
+
+    private string GetText(object? value)
+    {
+        return value?.ToString()?.Trim() ?? "Unknown";
+    }
+
+    private decimal GetQty(ProductionWorkOrderVM x)
+    {
+        if (x == null)
+            return 0m;
+
+        // If Qty is decimal
+        return Convert.ToDecimal(x.Qty);
+    }
+
+    private bool IsOutTransaction(ProductionWorkOrderVM x)
+    {
+        if (x == null)
+            return false;
+
+        return string.Equals(
+            x.TransType?.ToString()?.Trim(),
+            "OUT",
+            StringComparison.OrdinalIgnoreCase);
+    }
+
+
+    public class MonthlyIssueAssemblyChartVM
+    {
+        public string Month { get; set; } = string.Empty;
+
+        // Out Quantity
+        public decimal Qty { get; set; }
+
+        // In Quantity
+        public decimal BQty { get; set; }
+    }
+
+
+    private List<MonthlyIssueAssemblyChartVM> MonthlyIssueChartData2 =>
+     GetMonthlyIssueAssemblyChartData;
+
+
+    private List<MonthlyIssueAssemblyChartVM> GetMonthlyIssueAssemblyChartData =>
+        FilteredRatings?
+            .Where(x => !string.IsNullOrWhiteSpace(x.IssueDate))
+            .GroupBy(x => new
+            {
+                Year = DateTime.Parse(x.IssueDate).Year,
+                Month = DateTime.Parse(x.IssueDate).Month
+            })
+            .OrderBy(g => g.Key.Year)
+            .ThenBy(g => g.Key.Month)
+            .Select(g => new MonthlyIssueAssemblyChartVM
+            {
+                Month = new DateTime(
+                    g.Key.Year,
+                    g.Key.Month,
+                    1
+                ).ToString("MMM yyyy"),
+
+                Qty = g
+                    .Sum(x => Convert.ToDecimal(x.Qty)),
+
+                BQty = g
+                    .Sum(x => Convert.ToDecimal(x.BalQty))
+            })
+            .ToList()
+     ?? new List<MonthlyIssueAssemblyChartVM>();
+
+
+
+    private ApexChartOptions<MonthlyIssueAssemblyChartVM> MonthlyIssueChartOptions2
+    = new ApexChartOptions<MonthlyIssueAssemblyChartVM>
+    {
+        Chart = new Chart
+        {
+            Toolbar = new Toolbar
+            {
+                Show = true
+            }
+        },
+        Stroke = new Stroke
+        {
+            Curve = Curve.Smooth,
+            Width = 3
+        },
+        Xaxis = new XAxis
+        {
+            Title = new AxisTitle
+            {
+                Text = "Month"
+            }
+        },
+        Yaxis = new List<YAxis>
+        {
+            new YAxis
+            {
+                Title = new AxisTitle
+                {
+                    Text = "Quantity"
+                }
+            }
+        },
+        Legend = new Legend
+        {
+            Show = true,
+            Position = LegendPosition.Top
+        },
+        DataLabels = new DataLabels
+        {
+            Enabled = false
+        }
+    };
+
+    private bool ShowCharts = false;
+
+    private void ToggleCharts()
+    {
+        ShowCharts = !ShowCharts;
     }
 }

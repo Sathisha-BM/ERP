@@ -1191,6 +1191,12 @@ namespace V.SMART.Shared.Data
                 entity.HasNoKey();
                 entity.ToView(null);
             });
+            builder.Entity<ProductionReportVM>(entity =>
+            {
+                entity.HasNoKey();
+                entity.ToView(null);
+            });
+
             // Avoid cascade
 
             // --- Global Restrict for all FKs unless explicitly set ---
@@ -1411,7 +1417,9 @@ namespace V.SMART.Shared.Data
                 new Screens { Id = 162, ScreenCode = 162, ScreenName = "Store Add Summary", IsPrintRequired = false, Navigation = "StoreAddReport" },
                 new Screens { Id = 163, ScreenCode = 163, ScreenName = "Production WorkOrder Issue", IsPrintRequired = false, Navigation = "ProductionWorkOrderIssueAssemblyComponent" },
                 new Screens { Id = 164, ScreenCode = 164, ScreenName = "MaterialIssueNote Report", IsPrintRequired = false, Navigation = "matIssueNoteSummaryReport" },
-                new Screens { Id = 165, ScreenCode = 165, ScreenName = "Inspection Report", IsPrintRequired = false, Navigation = "incomingInspectionReport" }
+                new Screens { Id = 165, ScreenCode = 165, ScreenName = "Inspection Report", IsPrintRequired = false, Navigation = "incomingInspectionReport" },
+                new Screens { Id = 166, ScreenCode = 166, ScreenName = "Daily Log Summary", IsPrintRequired = false, Navigation = "ProductionReport" }
+
 
 
             );

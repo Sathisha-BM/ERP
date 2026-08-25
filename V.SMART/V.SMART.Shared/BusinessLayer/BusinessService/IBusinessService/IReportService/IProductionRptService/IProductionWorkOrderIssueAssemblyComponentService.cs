@@ -16,12 +16,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService
          DateTime fromdate,
          DateTime todate);
 
-        Task<List<ProductionWorkOrderVM>> GetProductionWorkOrderIssueAsync(
-         bool detailsView,
-         string selectedType,
-         int? SelectedParty,
-         DateTime? fromDate,
-         DateTime? toDate);
+        Task<List<ProductionWorkOrderVM>> GetProductionWorkOrderIssueAsync(bool? detailsView, string? selectedType,
+                                                              string? selectedParty, DateTime? fromDate, DateTime? toDate);
     }
 
 }
