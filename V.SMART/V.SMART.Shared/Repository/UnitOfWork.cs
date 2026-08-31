@@ -11,6 +11,7 @@ using V.SMART.Shared.Data.Planning;
 using V.SMART.Shared.Data.Utilities;
 using V.SMART.Shared.Repository.AccountsRepository;
 using V.SMART.Shared.Repository.CashFlowRepository.ServiceBillsRepository;
+using V.SMART.Shared.Repository.DBBackupSetting_Repository;
 using V.SMART.Shared.Repository.DcRunningNoRep;
 using V.SMART.Shared.Repository.HumanResourceRepository.AppointmentLetterRepository;
 using V.SMART.Shared.Repository.HumanResourceRepository.AttendanceRepository;
@@ -33,6 +34,7 @@ using V.SMART.Shared.Repository.IRepositor.IQmsISORepository;
 using V.SMART.Shared.Repository.IRepository;
 using V.SMART.Shared.Repository.IRepository.IAccountRepository.IPaymentsRepository;
 using V.SMART.Shared.Repository.IRepository.ICashFlowRepository.IServiceBillsRepository;
+using V.SMART.Shared.Repository.IRepository.IDBBackupSetting_Repository;
 using V.SMART.Shared.Repository.IRepository.IDcRunninigNo;
 using V.SMART.Shared.Repository.IRepository.IHumanResourceRepository.IAppointmentLetterRepository;
 using V.SMART.Shared.Repository.IRepository.IHumanResourceRepository.IAttendanceRepository;
@@ -59,6 +61,7 @@ using V.SMART.Shared.Repository.IRepository.IMasterRepository.IAccounts;
 using V.SMART.Shared.Repository.IRepository.IMasterRepository.IAccountsRepository;
 using V.SMART.Shared.Repository.IRepository.IMasterRepository.IAdminRepository;
 using V.SMART.Shared.Repository.IRepository.IMasterRepository.IAdmins;
+using V.SMART.Shared.Repository.IRepository.IMasterRepository.IChatBox;
 using V.SMART.Shared.Repository.IRepository.IMasterRepository.ICompany;
 using V.SMART.Shared.Repository.IRepository.IMasterRepository.IGeneralRepository;
 using V.SMART.Shared.Repository.IRepository.IMasterRepository.IGenerals;
@@ -115,6 +118,7 @@ using V.SMART.Shared.Repository.MaintenanceRepository.MaintenanceScheduleReposit
 using V.SMART.Shared.Repository.MasterRepository.Accounts;
 using V.SMART.Shared.Repository.MasterRepository.AdminRepository;
 using V.SMART.Shared.Repository.MasterRepository.Admins;
+using V.SMART.Shared.Repository.MasterRepository.ChatBox;
 using V.SMART.Shared.Repository.MasterRepository.Company;
 using V.SMART.Shared.Repository.MasterRepository.ExpenseRepository;
 using V.SMART.Shared.Repository.MasterRepository.GeneralRepository;
@@ -488,6 +492,14 @@ namespace V.SMART.Shared.Repository
 
         public IProductionAttendancelogRepository ProductionAttendancelogs { get; private set; }
 
+        public IDBBackupSettingRepository DBBackupSettings { get; private set; }
+
+        public IMessengerScreenUserSettingRepository MessengerScreenUserSettings { get; private set; }
+
+        public IChatConversationRepository ChatConversations { get; private set; }
+        public IChatMessageRepository ChatMessages { get; private set; }
+        public IChatMessageAttachmentRepository ChatMessageAttachments { get; private set; }
+
         // Reports 
         #region Track Reports
 
@@ -810,6 +822,14 @@ namespace V.SMART.Shared.Repository
 
             ProcessEmployeeAssigns = new ProcessEmployeeAssignRepository(_db, loggingService, currentUserService);
             ProductionAttendancelogs = new ProductionAttendancelogRepository(_db, loggingService, currentUserService);
+
+
+            DBBackupSettings = new DBBackupSettingRepository(_db, loggingService, currentUserService);
+
+            MessengerScreenUserSettings = new MessengerScreenUserSettingRepository(_db, loggingService, currentUserService);
+            ChatConversations = new ChatConversationRepository(_db, loggingService, currentUserService);
+            ChatMessages = new ChatMessageRepository(_db, loggingService, currentUserService);
+            ChatMessageAttachments = new ChatMessageAttachmentRepository(_db, loggingService, currentUserService);
 
         }
 

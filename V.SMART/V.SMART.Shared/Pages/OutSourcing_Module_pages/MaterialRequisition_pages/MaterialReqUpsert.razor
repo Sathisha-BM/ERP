@@ -1,6 +1,7 @@
 ﻿@page "/materialRequisition/create"
 @page "/materialRequisition/update/{MreqId:int}"
 
+@using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices.IChatBox
 @using V.SMART.Shared.Repository.IRepository.IMasterRepository.IAdmins
 @using V.SMART.Shared.Services.ReportViewer
 @using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel
@@ -14,6 +15,8 @@
 @inject IJSRuntime _js
 @inject ReportService reportService
 @inject IUserAuthorityRepository userAuthority
+
+
 
 <BsModal OnModalConfirmation="HandleModalConfirmation"
          Title="@ModalTitle"
@@ -2293,7 +2296,7 @@ else
 
             try
             {
-                await _mreqService.UpsertMaterialReqAsync(MaterialReqVMs);
+                await _mreqService.UpsertMaterialReqAsync(MaterialReqVMs,ScreenName);
             }
             catch (Exception ex)
             {
@@ -2751,4 +2754,5 @@ else
             isProcessing = false;
         }
     }
+
 }

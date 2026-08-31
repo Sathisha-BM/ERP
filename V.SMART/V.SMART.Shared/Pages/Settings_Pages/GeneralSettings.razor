@@ -1,4 +1,5 @@
 ﻿@page "/generalSettings"
+@using Microsoft.Extensions.Configuration
 
 @inherits BaseUserRightsComponent
 
@@ -6,13 +7,13 @@
 @inject NavigationManager _navigationManager
 @inject IJSRuntime _js
 @inject ILoggingService _logs
-
+@inject IConfiguration Configuration
 
 <MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="900px" OnClose="CloseModal">
-    
+
     @if (ActiveModal == "Eway")
     {
-        <EwaySettingModel isDcListDetailsModelVisible=true CompanyId=1  OnClose="CloseModal" />
+        <EwaySettingModel isDcListDetailsModelVisible=true CompanyId=1 OnClose="CloseModal" />
     }
 
 </MasterModal>
@@ -125,7 +126,7 @@ else
                     </div>
 
                     <!--HRMaster-->
-                     <div class="col-6 col-md-3">
+                    <div class="col-6 col-md-3">
                         <NavLink href="/hr-masterr" class="text-decoration-none">
 
                             <div class="card text-center shadow-sm h-100 border-0 settings-card">
@@ -152,6 +153,35 @@ else
                         </div>
                     </div>
 
+                    <!-- DBBackup for client system Settings -->
+                    @if (IsDesktop)
+                    {
+                        <div class="col-6 col-md-3">
+                            <div class="card text-center shadow-sm h-100 border-0 settings-card"
+                                 style="cursor:pointer"
+                                 @onclick="@(() => _navigationManager.NavigateTo("/database-backup-settings"))">
+                                <div class="card-body d-flex flex-column justify-content-center align-items-center">
+                                    <i class="bi bi-database-fill-up fs-1 text-primary mb-2"></i>
+                                    <span class="fw-semibold">DB Backup Settings</span>
+                                </div>
+                            </div>
+                        </div>
+                    }
+
+                  
+                    <!-- Message Settings Button -->
+                    <div class="col-6 col-md-3">
+                        <div class="card text-center shadow-sm h-100 border-0 settings-card"
+                             style="cursor:pointer"
+                             @onclick="@(() => _navigationManager.NavigateTo("/MessengerScreenUserSetting"))">
+                            <div class="card-body d-flex flex-column justify-content-center align-items-center">
+                                <i class="bi bi-chat-dots fs-1 text-primary mb-2"></i>
+                                @* <i class="bi bi-sliders fs-1 text-primary mb-2"></i> *@
+                                <span class="fw-semibold">Messenger Settings</span>
+                            </div>
+                        </div>
+                    </div>
+
                 </div>
             </div>
         </div>
@@ -174,6 +204,8 @@ else
         new() { Text = "Settings",Url="settings-master" },
         new() { Text = "General Settings", IsLast = true }
     };
+
+    private bool IsDesktop => Configuration["AppEnvironment"] == "Desktop";
 
     protected override async Task OnInitializedAsync()
     {

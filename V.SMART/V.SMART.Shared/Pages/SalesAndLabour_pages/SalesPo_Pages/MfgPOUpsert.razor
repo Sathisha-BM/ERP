@@ -3,11 +3,14 @@
 @page "/MfgPO/update/{PoId:int}"
 
 @using V.SMART.Shared.Services.ReportViewer
+@using V.SMART.Shared.ViewModels.EmailserviceVM
+@using V.SMART.Shared.ViewModels.Mail
 @using V.SMART.Shared.ViewModels.MasterViewModel.AccountsViewModel
 @using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel
 @using MudBlazor
 @inject ReportService reportService
-
+@inject EmailService EmailService
+@inject IDialogService DialogService
 @inherits BaseUserRightsComponent
 
 @inject ICalculationService _calculationService
@@ -75,6 +78,16 @@
             <button class="btn btn-info text-white" @onclick="PrintOrderAcceptance" disabled="@isProcessing">
                 <i class="bi bi-printer me-1"></i> Print
             </button>
+
+            @if (emailSettings != null && emailSettings.IsDefaultMail)
+            {
+
+                <button class="btn btn-outline-danger"
+                        @onclick="GenerateAndOpenEmail">
+                    <i class="bi bi-envelope-fill me-2"></i>
+                    Email
+                </button>
+            }
 
             <button class="btn btn-secondary" @onclick="CloseModal" disabled="@isProcessing">
                 <i class="bi bi-x-circle me-1"></i> Close
@@ -2006,6 +2019,8 @@ else
     protected override string ScreenName => "Sales Order";
 
     private string? pdfBase64;
+    public EmailSettings emailSettings { get; set; } = new();
+   
 
 
     //Sathish
@@ -2096,6 +2111,9 @@ else
             TermsList = await mfgPoService.GetTermsAsync();
             DecimalPlaces = await mfgPoService.GetDecimalPlacesAsync();
             IsLabourCost = await _CostingService.IsLabourChargesDisplayEnabledAsync();
+
+            emailSettings = await EmailService.GetCurrentUserEmailSettingsAsync();
+
 
             if(await mfgPoService.IsLabourPoByDefault())
             {
@@ -2271,6 +2289,7 @@ else
             MfgPoVMs.CustAddress = customer?.CustAddr;
             MfgPoVMs.CustGst = customer?.GSTNo;
             MfgPoVMs.CustContactNo = customer?.ContactNo;
+           
 
             if (customer == null)
             {
@@ -4203,51 +4222,7 @@ else
             await _js.ToastrError("Error processing ReceiveItems() items.");
         }
     }
-    // private async Task ReceiveItems(List<ExcelUploadVM> items)
-    // {
-    //     try
-    //     {
-    //         if (items == null || !items.Any()) return;
-
-    //         Map each ExcelUploadVM to MfgPoSubVM
-    //         MfgPoVMs.MfgPOSubVMs = items.Select(item => new MfgPoSubVM
-    //         {
-    //             SlNo = item.SlNo,
-    //             ItemId = item.ItemId,
-    //             LineNo=item.LineNo,
-    //             ItemCode = item.ItemCode,
-    //             ItemName = item.ItemName,
-    //             Qty = item.Qty,
-    //             BalQty = item.Qty,
-    //             ItemSpecification = item.ItemSpeification, 
-    //             IndentBalQty = item.Qty.Value,
-    //             WOBalQty = item.Qty.Value,
-    //             PerformaBalQty = item.Qty.Value,
-    //             RouteCardBalQty = item.Qty.Value,
-    //             ProdCompBalQty = item.Qty.Value,
-    //             UnitPrice = item.UnitPrice,
-    //             MeasureUnit = item.MeasureUnit,
-    //             HSNCode = item.HSNCode,
-    //             LineDiscountAmount = item.LineDiscountAmount,
-    //             LineDiscountPercent = item.LineDiscountPercent,
-    //             LineCGSTRate = item.LineCGSTRate,
-    //             LineSGSTRate = item.LineSGSTRate,
-    //             LineIGSTRate = item.LineIGSTRate,
-    //             DueDate = item.DueDate ?? DateTime.Now,
-    //             PoDate = item.PoDate ?? DateTime.Now
-    //         }).ToList();
-
-    //         Update totals
-    //         await _calculationService.UpdateTotalsAsync(MfgPoVMs);
-
-    //         StateHasChanged();
-    //     }
-    //     catch (Exception ex)
-    //     {
-    //         await LoggingService.LogDeveloperError(ex, "ReceiveItems() failed.");
-    //         await _js.ToastrError("Error processing ReceiveItems() items.");
-    //     }
-    // }
+   
     #endregion
 
     #region Template Download And Excel Upload
@@ -4386,6 +4361,167 @@ else
 
 
     #endregion
+
+
+
+    private async Task GenerateAndOpenEmail()
+    {
+        try
+        {
+            isProcessing = true;
+            pdfBase64 = null;
+
+
+
+            if (emailSettings == null)
+            {
+                await _js.ToastrError(
+                    "Email settings are not configured for the current user.");
+
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(emailSettings.SenderEmail))
+            {
+                await _js.ToastrError(
+                    "Sender email is not configured.");
+
+                return;
+            }
+            if (string.IsNullOrWhiteSpace(emailSettings.SenderEmail))
+            {
+
+                await _js.ToastrError("Sender email is not configured.");
+
+                return;
+
+            }
+
+            if (string.IsNullOrWhiteSpace(emailSettings.SmtpServer))
+            {
+                await _js.ToastrError("SMTP server is not configured.");
+
+                return;
+            }
+
+
+
+            if (emailSettings.Port <= 0)
+            {
+                await _js.ToastrError("SMTP port is not configured.");
+
+                return;
+
+            }
+
+            if (string.IsNullOrWhiteSpace(emailSettings.UserName))
+            {
+                await _js.ToastrError("SMTP username is not configured.");
+
+                return;
+            }
+
+
+            if (string.IsNullOrWhiteSpace(emailSettings.Password))
+            {
+                await _js.ToastrError("SMTP password is not configured.");
+
+                return;
+            }
+
+
+            if (string.IsNullOrWhiteSpace(SelectedCustomer.Email))
+            {
+                await _js.ToastrError("Customer Email is not configured.");
+
+                return;
+            }
+
+
+
+            var pdfBytes = await reportService.Generate_Report(PoId.Value, "OrderAccept.frx", "PoId", MfgPoVMs.PoCancl, ScreenName, "SP_Print_OrderAcceptance");
+
+
+            if (pdfBytes == null || pdfBytes.Length == 0)
+            {
+                await _js.ToastrError("PDF generation failed.");
+                return;
+            }
+
+            string Subject = $"Order No: {MfgPoVMs.OANo}{MfgPoVMs.Suffix ?? ""}";
+
+            var model = new EmailComposeVM
+            {
+                IsDefaultMail = emailSettings.IsDefaultMail,
+
+                FromEmail = emailSettings.SenderEmail,
+
+                To = SelectedCustomer.Email,
+
+                CC = "",
+
+                BCC = "",
+
+                // Subject
+                Subject = Subject,
+
+
+                Body = $"Dear {MfgPoVMs.CustName}<br><br>" +
+                $"Greetings!!<br><br>" +
+                $"Please find attached Order Acceptance.<br>" +
+                $"Order No :{Subject}<br>" +
+                $"Order Date : {MfgPoVMs.OADate:dd/MM/yyyy}<br><br>" +
+                $"Thank you.<br><br>" +
+                $"Regards,<br>" +
+                $"{emailSettings.SenderName}",
+
+
+                // PDF
+                AttachmentBytes = pdfBytes,
+
+                AttachmentName = $"{Subject}.pdf"
+            };
+
+
+            var parameters = new DialogParameters
+             {
+                 {
+                     nameof(EmailComposeDialog.Model),
+                     model
+                 }
+             };
+
+            var options = new DialogOptions
+            {
+                MaxWidth = MaxWidth.Large,
+                FullWidth = true,
+                CloseButton = true,
+                BackdropClick = false,
+                NoHeader = true,
+            };
+
+            await DialogService.ShowAsync<EmailComposeDialog>(
+                "New Message",
+                parameters,
+                options);
+        }
+        catch (InvalidOperationException ex)
+        {
+            await _js.ToastrError(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(
+                ex,
+                "Error in GenerateAndOpenEmail Order Acceptance");
+
+            await _js.ToastrError("An unexpected error occurred while generating the email.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
 
     
 

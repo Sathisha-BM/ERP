@@ -83,6 +83,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
         public async Task<CustomerVM?> GetCustomerByIdAsync(int custId)
             => await _commonService.GetCustomerByIdAsync(custId);
 
+        public async Task<VendorVM?> GetVendorByIdAsync(int VendorCode)
+           => await _commonService.GetVendorByVenerCodeAsync(VendorCode);
+
         // 🔹 Items
         public async Task<IEnumerable<ItemVM>> SearchItemsAsync(string searchText)
             => await _commonService.SearchItemsAsync(searchText);

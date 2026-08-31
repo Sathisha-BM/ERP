@@ -87,12 +87,17 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.HumanResourceService.Atte
                 .GetAttendanceDetailsAsync(attendanceId);
         }
 
-        public async Task<List<AttendanceVM>> GetAttendanceByMonthYearAsync(
-    int monthId,
-    int year,string SelectedEmployeeType)
+        //    public async Task<List<AttendanceVM>> GetAttendanceByMonthYearAsync(
+        //int monthId,
+        //int year,string SelectedEmployeeType)
+        //    {
+        //        return await _unitOfWork.Attendances
+        //            .GetAttendanceByMonthYearAsync(monthId, year, SelectedEmployeeType);
+        //    }
+        public async Task<List<AttendanceVM>> GetAttendanceByMonthYearAsync(int monthId,int year)
         {
             return await _unitOfWork.Attendances
-                .GetAttendanceByMonthYearAsync(monthId, year, SelectedEmployeeType);
+                .GetAttendanceByMonthYearAsync(monthId, year);
         }
 
         //Companydetails

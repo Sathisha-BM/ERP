@@ -362,7 +362,7 @@ else
 
             await InitializeColumns(IsHidden);
             UserName = await CurrentUserService.GetUsernameAsync();
-            //await LoadColumnPreferences(UserName);
+            await LoadColumnPreferences(UserName);
 
         }
         catch (Exception ex)

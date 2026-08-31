@@ -14,12 +14,8 @@
 <MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="800px" OnClose="CloseModal">
     @if (ActiveModal == "InstantSearch")
     {
-        <InstantSearch 
-            isModelVisible="true" 
-            Screen="@ScreenName" 
-            Filters="SearchFilters"
-            OnClose="CloseModal"
-            OnSearch="ApplySearchFilters" />
+        <InstantSearch  isModelVisible="true" Screen="@ScreenName" Filters="SearchFilters"  OnClose="CloseModal" OnSearch="ApplySearchFilters" />
+        
     }
 </MasterModal>
 
@@ -62,6 +58,7 @@ else
 
             <PageHeader TitleText="BOM List"
                         TitleIcon="bi bi-receipt-cutoff"
+                        SearchedFields=@searchValues
                         Breadcrumbs="@BomBreadcrumbs" />
 
             <div class="card-body p-4">
@@ -320,7 +317,8 @@ else
     public string? cancelReason { get; set; }
 
     // Instant Search filter parameter
-    [Parameter,SupplyParameterFromQuery] public string? Filter { get; set; }
+    [SupplyParameterFromQuery] public string? Filter { get; set; }
+
     private Dictionary<string, object>? SearchFilters { get; set; } = new();
 
     private List<PageHeader.BreadcrumbItem> BomBreadcrumbs = new()
@@ -329,6 +327,8 @@ else
         new PageHeader.BreadcrumbItem { Text = "Inventory Master",Url="inventory-master" },
         new PageHeader.BreadcrumbItem { Text = "BOM Master", IsLast = true }
     };
+
+    public string searchValues = "";
 
     #endregion
 
@@ -593,6 +593,7 @@ else
     {
         try
         {
+            searchValues = "";
             isProcessing = true;
             SearchFilters = new Dictionary<string, object>();
             await LoadAssembliesAsync();
@@ -755,6 +756,11 @@ else
     {
         try
         {
+            foreach (var key in filters)
+            {
+                searchValues = searchValues + key.Key + " : " + key.Value + ", ";
+            }
+
             isProcessing = true;
             SearchFilters = filters;
             currentPage = 1;

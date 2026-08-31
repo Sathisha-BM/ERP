@@ -1,5 +1,7 @@
 ﻿@page "/materialRequisition/details/{MReqId:int}"
+@using MudBlazor
 @using V.SMART.Shared.Services.ReportViewer
+@using V.SMART.Shared.ViewModels.Mail
 
 @inherits BaseUserRightsComponent
 
@@ -10,6 +12,9 @@
 @inject NavigationManager _navigationManager
 
 @inject ReportService reportService
+
+@inject EmailService EmailService
+@inject IDialogService DialogService
 
 @if (isProcessing)
 {
@@ -167,6 +172,17 @@ else
                             <i class="bi bi-printer"></i> Print
                         </button>
                     }
+
+                   @*  @if (emailSettings != null && emailSettings.IsDefaultMail)
+                    {
+
+                        <button class="btn btn-outline-danger"
+                                @onclick="GenerateAndOpenEmail">
+                            <i class="bi bi-envelope-fill me-2"></i>
+                            Email
+                        </button>
+                    } *@
+
                 </div>
             }
         </div>
@@ -183,6 +199,7 @@ else
     public bool isOtherScreen { get; set; }
 
     private string? pdfBase64;
+    public EmailSettings emailSettings { get; set; } = new();
 
     private bool isProcessing { get; set; } = true;
     private MaterialReqVM MReqVMs { get; set; } = new MaterialReqVM();
@@ -220,6 +237,7 @@ else
             }
 
             await LoadPR();
+            emailSettings = await EmailService.GetCurrentUserEmailSettingsAsync();
         }
         catch (Exception ex)
         {

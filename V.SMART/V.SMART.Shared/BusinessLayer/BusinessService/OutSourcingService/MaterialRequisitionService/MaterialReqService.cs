@@ -1,17 +1,4 @@
 ﻿using AutoMapper;
-using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService;
-using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInventoryService;
-using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IMaterialRequisitionService;
-using V.SMART.Shared.Data.Master.Accounts;
-using V.SMART.Shared.Data.Master.Company_Module;
-using V.SMART.Shared.Data.Master.General;
-using V.SMART.Shared.Data.OutSourcing;
-using V.SMART.Shared.Repository.IRepository;
-using V.SMART.Shared.Services;
-using V.SMART.Shared.ViewModels;
-using V.SMART.Shared.ViewModels.MasterViewModel.AccountsViewModel;
-using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
-using V.SMART.Shared.ViewModels.OutSourcingViewModel.MaterialRequisitionViewModel;
 using Microsoft.EntityFrameworkCore;
 using MudBlazor;
 using System;
@@ -20,8 +7,23 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
-using V.SMART.Shared.ViewModels.OutSourcingViewModel.PurchPoVM;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInventoryService;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices.IChatBox;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IMaterialRequisitionService;
+using V.SMART.Shared.Data.Master.Accounts;
+using V.SMART.Shared.Data.Master.Company_Module;
+using V.SMART.Shared.Data.Master.General;
 using V.SMART.Shared.Data.Master.HumanResourceMaster_Module.V.SMART.Shared.Data.Master.HumanResourceMaster_Module;
+using V.SMART.Shared.Data.OutSourcing;
+using V.SMART.Shared.Repository.IRepository;
+using V.SMART.Shared.Services;
+using V.SMART.Shared.ViewModels;
+using V.SMART.Shared.ViewModels.MasterViewModel.AccountsViewModel;
+using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
+using V.SMART.Shared.ViewModels.OutSourcingViewModel.MaterialRequisitionViewModel;
+using V.SMART.Shared.ViewModels.OutSourcingViewModel.PurchPoVM;
+using static System.Runtime.InteropServices.JavaScript.JSType;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.MaterialRequisitionService
 {
@@ -33,6 +35,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
         private readonly IStockManagerService _stockManagerService;
         private readonly ILoggingService _logs;
         private readonly IMapper _mapper;
+        private readonly IMessengerService _messegeService;
 
         public MaterialReqService(
             IUnitOfWork unitOfWork,
@@ -40,7 +43,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
             IStockManagerService stockManagerService,
             CurrentUserService userService,
             ILoggingService logs,
-            IMapper mapper)
+            IMapper mapper, IMessengerService messegeService)
         {
             _unitOfWork = unitOfWork;
             _commonService = commonService;
@@ -48,6 +51,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
             _currentUserService = userService;
             _logs = logs;
             _mapper = mapper;
+            _messegeService=messegeService;
         }
 
         // Decimal places
@@ -1127,7 +1131,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
             }
         }
 
-        public async Task<MaterialReqVM> UpsertMaterialReqAsync(MaterialReqVM mreqVM)
+        public async Task<MaterialReqVM> UpsertMaterialReqAsync(MaterialReqVM mreqVM,string ScreenName)
         {
             if (mreqVM == null)
                 throw new ArgumentNullException(nameof(mreqVM));
@@ -1164,6 +1168,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
                             await AdjustPoBalanceAsync(subVM.RefPoSubId, subVM.ItemId, 0, subVM.PurchQty.GetValueOrDefault(), "MR Creation");
                     }
 
+                    string messageText = $"Material Requisition / PR has been created. For PR No: {entity.MReqNo}";
+                    await _messegeService.SendScreenNotificationAsync(ScreenName, await _currentUserService.GetUserIdAsync(), messageText);
+
                     changes.AppendLine("Material Requisition Created.");
                 }
                 else
@@ -1184,6 +1191,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
                     await SetPRAuthorizationStatusAsync(entity, currentUser);
 
                     await HandleChildUpdatesAsync(entity, mreqVM.MaterialReqSubVMs, changes);
+
+                    string messageText = $"Material Requisition / PR has been Modified. For PR No: {entity.MReqNo}";
+                    await _messegeService.SendScreenNotificationAsync(ScreenName, await _currentUserService.GetUserIdAsync(), messageText);
 
                     changes.AppendLine("Material Requisition Updated.");
                 }

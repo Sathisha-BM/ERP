@@ -1,6 +1,9 @@
 ﻿@page "/labourGRN/details/{GRNId:int}"
+@using MudBlazor
 @using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourServices
 @using V.SMART.Shared.Services.ReportViewer
+@using V.SMART.Shared.ViewModels.EmailserviceVM
+@using V.SMART.Shared.ViewModels.Mail
 @using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel
 @using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.LabourGRN_VM
 
@@ -12,6 +15,9 @@
 @inject NavigationManager _navigation
 @inject ILabourGRNService _grnService
 @inject ReportService reportService
+
+@inject EmailService EmailService
+@inject IDialogService DialogService
 
 @if (isProcessing)
 {
@@ -187,6 +193,17 @@ else
             <button class="btn btn-outline-success" @onclick="GenerateAndOpenPdf">
                 <i class="bi bi-printer"></i> Print
             </button>
+
+            @if (emailSettings != null && emailSettings.IsDefaultMail)
+            {
+
+                <button class="btn btn-outline-danger"
+                        @onclick="GenerateAndOpenEmail">
+                    <i class="bi bi-envelope-fill me-2"></i>
+                    Email
+                </button>
+            }
+
         </div>
     </div>
 }
@@ -197,6 +214,8 @@ else
     [Parameter]
     public int GRNId { get; set; }
     string? pdfBase64;
+    public EmailSettings emailSettings { get; set; } = new();
+
     private bool isProcessing { get; set; } = true;
 
     private LabourGRNVM LabourGRNVMs { get; set; } = new LabourGRNVM();
@@ -232,6 +251,8 @@ else
 
             company = await _grnService.GetCompanyDetailsAsync();
             await LoadDcDetails();
+            emailSettings = await EmailService.GetCurrentUserEmailSettingsAsync();
+
             isProcessing = false;
         }
         catch (Exception ex)
@@ -319,6 +340,178 @@ else
         {
             await LoggingService.LogDeveloperError(ex, logMessage);
             await _JS.ToastrError("Unexpected error occurred while generating report.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+
+    private async Task GenerateAndOpenEmail()
+    {
+        try
+        {
+            isProcessing = true;
+            pdfBase64 = null;
+
+
+
+            if (emailSettings == null)
+            {
+                await _JS.ToastrError(
+                    "Email settings are not configured for the current user.");
+
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(emailSettings.SenderEmail))
+            {
+                await _JS.ToastrError(
+                    "Sender email is not configured.");
+
+                return;
+            }
+            if (string.IsNullOrWhiteSpace(emailSettings.SenderEmail))
+            {
+
+                await _JS.ToastrError("Sender email is not configured.");
+
+                return;
+
+            }
+
+            if (string.IsNullOrWhiteSpace(emailSettings.SmtpServer))
+            {
+                await _JS.ToastrError("SMTP server is not configured.");
+
+                return;
+            }
+
+
+
+            if (emailSettings.Port <= 0)
+            {
+                await _JS.ToastrError("SMTP port is not configured.");
+
+                return;
+
+            }
+
+            if (string.IsNullOrWhiteSpace(emailSettings.UserName))
+            {
+                await _JS.ToastrError("SMTP username is not configured.");
+
+                return;
+            }
+
+
+            if (string.IsNullOrWhiteSpace(emailSettings.Password))
+            {
+                await _JS.ToastrError("SMTP password is not configured.");
+
+                return;
+            }
+
+
+            if (string.IsNullOrWhiteSpace(CustomerVMs.Email))
+            {
+                await _JS.ToastrError("Customer Email is not configured.");
+
+                return;
+            }
+            
+
+            var pdfBytes = await reportService.Generate_Report(GRNId, "LabourGRN", "GRNId", LabourGRNVMs.DcCancel, ScreenName, "Sp_Print_LabourGRN");
+
+            if (pdfBytes == null || pdfBytes.Length == 0)
+            {
+                await _JS.ToastrError("PDF generation failed.");
+                return;
+            }
+
+            string Subject = $"GRN No: {LabourGRNVMs.GRNNo}{LabourGRNVMs.Suffix ?? ""}";
+
+            var model = new EmailComposeVM
+            {
+                IsDefaultMail = emailSettings.IsDefaultMail,
+
+                FromEmail = emailSettings.SenderEmail,
+
+                To = CustomerVMs.Email,
+
+                CC = "",
+
+                BCC = "",
+
+                // Subject
+                Subject = Subject,
+
+
+                Body =
+                    $"Dear {LabourGRNVMs.CustName},<br><br>" +
+
+                    $"Greetings from {emailSettings.SenderName}!<br><br>" +
+
+                    $"Thank you for contacting us and sharing your enquiry. " +
+                    $"We are pleased to confirm that we have received your enquiry successfully.<br><br>" +
+
+                    $"<b>Labour GRN Details:</b><br>" +
+                    $"Labour GRN No: {Subject}<br>" +
+                    $"Labour GRN Date: {LabourGRNVMs.GRNDate:dd/MM/yyyy}<br><br>" +
+
+                    $"Our team will review your requirements and get back to you shortly with our Dc.<br><br>" +
+
+                    $"Please find the Labour GRN document attached for your reference.<br><br>" +
+
+                    $"Thank you for giving us the opportunity to serve you. " +
+                    $"We look forward to doing business with you.<br><br>" +
+
+                    $"Regards,<br>" +
+                    $"<b>{emailSettings.SenderName}</b>",
+
+
+                // PDF
+                AttachmentBytes = pdfBytes,
+
+                AttachmentName = $"{Subject}.pdf"
+            };
+
+
+            var parameters = new DialogParameters
+            {
+                {
+                    nameof(EmailComposeDialog.Model),
+                    model
+                }
+            };
+
+            var options = new DialogOptions
+            {
+                MaxWidth = MaxWidth.Large,
+                FullWidth = true,
+                CloseButton = true,
+                BackdropClick = false,
+                NoHeader = true,
+            };
+
+            await DialogService.ShowAsync<EmailComposeDialog>(
+                "New Message",
+                parameters,
+                options);
+        }
+        catch (InvalidOperationException ex)
+        {
+            await _JS.ToastrError(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(
+                ex,
+                "Error in GenerateAndOpenEmail Manufacturing Quote");
+
+            await _JS.ToastrError(
+                "An unexpected error occurred while generating the email.");
         }
         finally
         {

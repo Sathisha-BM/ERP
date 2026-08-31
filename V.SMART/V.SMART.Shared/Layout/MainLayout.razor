@@ -209,7 +209,7 @@
 
         _ = MonitorIdleTime();
 
-       
+
     }
 
     private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
@@ -265,9 +265,9 @@
             }
         }
 
-        
+
     }
-   
+
 
     public void Dispose()
     {
@@ -325,17 +325,20 @@
             if (!_showSessionWarning &&
                 SessionService.IsIdle(5)) // 2 minutes
             {
-                await InvokeAsync(async () =>
+                if (!IsLiveDashboard())
                 {
-                    _showSessionWarning = true;
-                    _countdown = 30;
+                    await InvokeAsync(async () =>
+                    {
+                        _showSessionWarning = true;
+                        _countdown = 30;
 
-                    StateHasChanged();
+                        StateHasChanged();
 
-                    _ = StartCountdown();
+                        _ = StartCountdown();
 
-                    await Task.CompletedTask;
-                });
+                        await Task.CompletedTask;
+                    });
+                }
             }
         }
     }
@@ -394,6 +397,13 @@
     private void LogoutUser()
     {
         NavigationManager.NavigateTo("/login", true);
+    }
+    private bool IsLiveDashboard()
+    {
+        return NavigationManager.Uri
+            .TrimEnd('/')
+            .EndsWith("/live-dashboard",
+                StringComparison.OrdinalIgnoreCase);
     }
 
 }

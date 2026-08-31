@@ -512,6 +512,39 @@ else
         }
     }
 
+    // private async Task ConfirmDelete_Click(bool isConfirmed)
+    // {
+    //     try
+    //     {
+    //         await _js.InvokeVoidAsync("HideConfirmationModal");
+
+    //         if (!isConfirmed)
+    //             return;
+
+    //         bool deleted = await _attendanceService.DeleteAttendanceByIdAsync(DeleteId);
+
+    //         if (deleted)
+    //         {
+    //             await _js.ToastrSuccess("Attendance deleted successfully.");
+    //             await LoadAllStaffAsync();
+    //             await InvokeAsync(StateHasChanged);
+    //         }
+    //         else
+    //         {
+    //             await _js.ToastrWarning("Attendance not found or already deleted.");
+    //         }
+    //     }
+    //     catch (Exception ex)
+    //     {
+    //         await _logs.LogDeveloperError(ex, $"Error deleting AttendanceId: {DeleteId}");
+    //         await _js.ToastrError("Failed to delete attendance.");
+    //     }
+    //     finally
+    //     {
+    //         DeleteId = 0;
+    //     }
+    // }
+
     private async Task ConfirmDelete_Click(bool isConfirmed)
     {
         try
@@ -521,30 +554,63 @@ else
             if (!isConfirmed)
                 return;
 
-            bool deleted = await _attendanceService.DeleteAttendanceByIdAsync(DeleteId);
+            var attend = AttendaceVMs
+                .Where(s => s.MonthId == DeleteId)
+                .ToList();
 
-            if (deleted)
+            bool anyDeleted = false;
+
+            foreach (var id in attend)
             {
-                await _js.ToastrSuccess("Attendance deleted successfully.");
-                await LoadAllStaffAsync();
-                await InvokeAsync(StateHasChanged);
+                var detailRows = await _attendanceService
+                    .GetAttendanceByMonthYearAsync(
+                        id.MonthId,
+                        id.Year);
+
+                foreach (var Ids in detailRows)
+                {
+                    if (Ids.Id > 0)
+                    {
+                        bool deleted = await _attendanceService
+                            .DeleteAttendanceByIdAsync(Ids.Id);
+
+                        if (deleted)
+                        {
+                            anyDeleted = true;
+                        }
+                    }
+                }
+            }
+
+            // Show message only once
+            if (anyDeleted)
+            {
+                await _js.ToastrSuccess(
+                    "Attendance deleted successfully.");
             }
             else
             {
-                await _js.ToastrWarning("Attendance not found or already deleted.");
+                await _js.ToastrWarning(
+                    "Attendance not found or already deleted.");
             }
+
+            await LoadAllStaffAsync();
+            await InvokeAsync(StateHasChanged);
         }
         catch (Exception ex)
         {
-            await _logs.LogDeveloperError(ex, $"Error deleting AttendanceId: {DeleteId}");
-            await _js.ToastrError("Failed to delete attendance.");
+            await _logs.LogDeveloperError(
+                ex,
+                $"Error deleting AttendanceId: {DeleteId}");
+
+            await _js.ToastrError(
+                "Failed to delete attendance.");
         }
         finally
         {
             DeleteId = 0;
         }
     }
-
 
 }
 

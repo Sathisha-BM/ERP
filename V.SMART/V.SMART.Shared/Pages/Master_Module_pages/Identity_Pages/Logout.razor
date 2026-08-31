@@ -1,5 +1,6 @@
 ﻿@page "/logout"
 @using Microsoft.Extensions.Configuration
+@using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IDBBackupSetting_Service
 @using V.SMART.Shared.Services.Database_Backup
 
  @inject IConfiguration Configuration
@@ -52,6 +53,7 @@
                     {
                         await LoggingService.LogDeveloperError(new Exception(backupResult.Message), "Database backup failed during user logout.");
                     }
+                   
                 }
                 catch (Exception backupEx)
                 {
@@ -72,5 +74,6 @@
             await LoggingService.LogDeveloperError(ex, "An error occurred while handling the OnInitializedAsync() Method for User");
         }
     }
+
 }
 

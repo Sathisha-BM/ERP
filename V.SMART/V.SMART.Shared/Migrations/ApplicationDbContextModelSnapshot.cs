@@ -488,6 +488,71 @@ namespace V.SMART.Shared.Migrations
                     b.ToTable("AppVersions");
                 });
 
+            modelBuilder.Entity("V.SMART.Shared.Data.BackupSetting.DBBackupSetting", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("BackupPath")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<TimeOnly?>("BackupTime")
+                        .HasColumnType("time");
+
+                    b.Property<string>("BackupType")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DatabaseName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Frequency")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("IsEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("LastBackupDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("LastBackupFile")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("LastBackupMessage")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("LastBackupStatus")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("ModifiedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("RetentionDays")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("SystemId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("DBBackupSetting");
+                });
+
             modelBuilder.Entity("V.SMART.Shared.Data.CashFlow.ServiceBills.ServiceBills", b =>
                 {
                     b.Property<int>("ServiceId")
@@ -4938,6 +5003,107 @@ namespace V.SMART.Shared.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("UserColumnPreference");
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.Data.Master.ChatBox_Module.ChatConversation", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("LastMessageDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("User1Id")
+                        .HasColumnType("int");
+
+                    b.Property<int>("User2Id")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ChatConversation");
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.Data.Master.ChatBox_Module.ChatMessage", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<int>("ConversationId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsRead")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("ReadDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("SenderId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("SentDate")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ConversationId");
+
+                    b.ToTable("ChatMessage");
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.Data.Master.ChatBox_Module.ChatMessageAttachment", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<string>("FilePath")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<long?>("FileSize")
+                        .HasColumnType("bigint");
+
+                    b.Property<byte[]>("Image")
+                        .HasColumnType("varbinary(max)");
+
+                    b.Property<long>("MessageId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MessageId");
+
+                    b.ToTable("ChatMessageAttachment");
                 });
 
             modelBuilder.Entity("V.SMART.Shared.Data.Master.Company_Module.Companydetails", b =>
@@ -10643,6 +10809,30 @@ namespace V.SMART.Shared.Migrations
                             Navigation = "ProductionReport",
                             ScreenCode = 166,
                             ScreenName = "Daily Log Summary"
+                        },
+                        new
+                        {
+                            Id = 167,
+                            IsPrintRequired = false,
+                            Navigation = "live-dashboard",
+                            ScreenCode = 167,
+                            ScreenName = "Production Live View"
+                        },
+                        new
+                        {
+                            Id = 168,
+                            IsPrintRequired = false,
+                            Navigation = "MessengerScreenUserSetting",
+                            ScreenCode = 168,
+                            ScreenName = "MessengerScreenUserSetting"
+                        },
+                        new
+                        {
+                            Id = 169,
+                            IsPrintRequired = false,
+                            Navigation = "messenger",
+                            ScreenCode = 169,
+                            ScreenName = "ERPScreenChatNotification"
                         });
                 });
 
@@ -10739,6 +10929,47 @@ namespace V.SMART.Shared.Migrations
                             SamplesPerSheet = 15,
                             SettingName = "Samples Per Sheet"
                         });
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.Data.Master.MasterScreeenManagement_Module.MessengerScreenUserSetting", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("CreatedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("FromUserId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("ModifiedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("ScreenCode")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ScreenCode");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("MessengerScreenUserSettings");
                 });
 
             modelBuilder.Entity("V.SMART.Shared.Data.Master.MasterScreeenManagement_Module.TermsAndConditions", b =>
@@ -12897,7 +13128,7 @@ namespace V.SMART.Shared.Migrations
                     b.Property<int>("DcId")
                         .HasColumnType("int");
 
-                    b.Property<DateTime>("DueDate")
+                    b.Property<DateTime?>("DueDate")
                         .HasColumnType("datetime2");
 
                     b.Property<int?>("GroupId")
@@ -27430,6 +27661,28 @@ namespace V.SMART.Shared.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("V.SMART.Shared.Data.Master.ChatBox_Module.ChatMessage", b =>
+                {
+                    b.HasOne("V.SMART.Shared.Data.Master.ChatBox_Module.ChatConversation", "Conversation")
+                        .WithMany("Messages")
+                        .HasForeignKey("ConversationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Conversation");
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.Data.Master.ChatBox_Module.ChatMessageAttachment", b =>
+                {
+                    b.HasOne("V.SMART.Shared.Data.Master.ChatBox_Module.ChatMessage", "ChatMessage")
+                        .WithMany("Attachments")
+                        .HasForeignKey("MessageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ChatMessage");
+                });
+
             modelBuilder.Entity("V.SMART.Shared.Data.Master.Company_Module.Companydetails", b =>
                 {
                     b.HasOne("V.SMART.Shared.Data.Master.Accounts.Currency", "Currency")
@@ -27902,6 +28155,25 @@ namespace V.SMART.Shared.Migrations
                     b.Navigation("RawMaterialItem");
 
                     b.Navigation("Vendor");
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.Data.Master.MasterScreeenManagement_Module.MessengerScreenUserSetting", b =>
+                {
+                    b.HasOne("V.SMART.Shared.Data.Master.MasterScreeenManagement.Screens", "Screens")
+                        .WithMany()
+                        .HasForeignKey("ScreenCode")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("V.SMART.Shared.Data.Master.Admin.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Screens");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("V.SMART.Shared.Data.Master.MasterScreeenManagement_Module.UserThemePreference", b =>
@@ -30819,6 +31091,16 @@ namespace V.SMART.Shared.Migrations
                     b.Navigation("UserAuthorities");
 
                     b.Navigation("UserRights");
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.Data.Master.ChatBox_Module.ChatConversation", b =>
+                {
+                    b.Navigation("Messages");
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.Data.Master.ChatBox_Module.ChatMessage", b =>
+                {
+                    b.Navigation("Attachments");
                 });
 
             modelBuilder.Entity("V.SMART.Shared.Data.Master.General.Customer", b =>

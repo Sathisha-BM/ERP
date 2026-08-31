@@ -916,7 +916,7 @@ else
             if (deleted)
             {
                 await _JS.ToastrSuccess("Salary deleted successfully.");
-              
+                await LoadAllSalaries();
                 await InvokeAsync(StateHasChanged);
             }
             else

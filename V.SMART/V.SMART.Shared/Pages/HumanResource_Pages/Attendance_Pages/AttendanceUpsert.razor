@@ -1549,8 +1549,7 @@ else
         var detailRows = await _attendanceService
             .GetAttendanceByMonthYearAsync(
                 AttendanceVM.MonthId,
-                AttendanceVM.Year,
-                SelectedEmployeeType);
+                AttendanceVM.Year);
 
         // 🔥 Keep only active staff attendance
         var activeIds = Employees.Select(x => x.StaffID).ToHashSet();
@@ -2404,8 +2403,7 @@ else
         var detailRows = await _attendanceService
             .GetAttendanceByMonthYearAsync(
                 AttendanceVM.MonthId,
-                AttendanceVM.Year,
-                SelectedEmployeeType);
+                AttendanceVM.Year);
 
         var activeIds = Employees.Select(x => x.StaffID).ToHashSet();
 

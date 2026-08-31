@@ -191,6 +191,10 @@
                                                 Icon="@Icons.Material.Filled.Dashboard">
                                         Dashboard
                                     </MudNavLink>
+                                    <MudNavLink Href="live-dashboard"
+                                                Icon="@Icons.Material.Filled.Dashboard">
+                                        Production Dashboard
+                                    </MudNavLink>
 
                                     <hr class="vs-menu-divider" />
 
@@ -244,6 +248,12 @@
                                                 Match="NavLinkMatch.Prefix"
                                                 Icon="@Icons.Material.Filled.Dashboard">
                                         Dashboard
+                                    </MudNavLink>
+                         
+                                    <MudNavLink Href="live-dashboard"
+                                                 Match="NavLinkMatch.Prefix"
+                                                Icon="@Icons.Material.Filled.Dashboard">
+                                        Production Dashboard
                                     </MudNavLink>
 
                                     <div class="vs-section-label">Core Modules</div>
@@ -442,6 +452,7 @@
 
                                     <MudNavGroup Title="Utilities" Icon="@Icons.Material.Filled.Extension" Expanded="false">
                                         <MudNavLink Href="correspondenceList">Correspondence</MudNavLink>
+                                        <MudNavLink Href="messenger" Icon="@Icons.Material.Filled.Business">Messenger</MudNavLink>
                                     </MudNavGroup>
 
                                     <MudNavGroup Title="Reports" Icon="@Icons.Material.Filled.Assessment" Expanded="false">
@@ -916,8 +927,10 @@
         ["Utilities"] = new(Icons.Material.Filled.Extension, new()
         {
             new("Correspondence",                 "correspondenceList"),
+            new("Messenger",                        "messenger"),
             new("Instant Search",                 "instantSearch"),
         }),
+        
     };
 
     // ── Flyout show/hide ──────────────────────────────────────────────────

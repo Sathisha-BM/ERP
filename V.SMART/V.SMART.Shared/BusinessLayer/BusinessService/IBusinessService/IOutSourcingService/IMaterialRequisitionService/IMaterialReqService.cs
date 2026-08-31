@@ -70,7 +70,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<MaterialReqSubVM?> GetMaterialReqSubItemDetailByMreqSubIdAsync(int mreqSubId);
         Task UpdateItemCancelAndAddorRevertAsync(MaterialReqSubVM subItem);
         Task DeleteAndResequenceAsync(MaterialReqSubVM subitem, MaterialReqVM mreqVM);
-        Task<MaterialReqVM> UpsertMaterialReqAsync(MaterialReqVM mreqVM);
+        Task<MaterialReqVM> UpsertMaterialReqAsync(MaterialReqVM mreqVM, string ScreenName);
         Task<Dictionary<int, decimal>> GetBulkLastUnitPricesAsync(List<int> itemIds, int? custId);
         Task UpdatedCancelStatusAndAddOrRevertQty(MaterialReqVM materialReqVM);
         Task<decimal> GetROLByItemIdAsync(int itemId);

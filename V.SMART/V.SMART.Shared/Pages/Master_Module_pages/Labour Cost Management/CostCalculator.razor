@@ -229,13 +229,19 @@ else
                                                                 <!-- Cost Cells -->
                                                                 <td class="text-end">@string.Format("{0:N2}", row.UnitPrice)</td>
                                                                 <td class="text-end">@string.Format("{0:N2}", row.MaterialCost)</td>
-                                                               
-                                                                <InputCheckbox @bind-Value="row.IsLabourMaterial"
-                                                                               class="form-check-input border border-2 shadow-lg p-2 fs-4 rounded-pill"
-                                                                               disabled="@(row.SelectedItemVMs?.IsLabourItem == true)"
-                                                                               title="@(row.SelectedItemVMs?.IsLabourItem == true
-                                                                                                       ? "Already Labour, cannot change"
-                                                                                                       : "If checked, consider as Labour Material")" />
+
+                                                                <InputCheckbox Value="row.IsLabourMaterial"
+                                                                               ValueChanged="@(async (bool value) =>
+                                                                                                                {
+                                                                                                                    row.IsLabourMaterial = value;
+                                                                                                                    await CalculateRowCosts();
+                                                                                                                })"
+                                                               ValueExpression="() => row.IsLabourMaterial"
+                                                               class="form-check-input border border-2 shadow-lg p-2 fs-4 rounded-pill"
+                                                               disabled="@(row.SelectedItemVMs?.IsLabourItem == true)"
+                                                               title="@(row.SelectedItemVMs?.IsLabourItem == true
+                                                                              ? "Already Labour, cannot change"
+                                                                              : "If checked, consider as Labour Material")" />
 
 
                                                                 <td class="text-end">
@@ -593,6 +599,8 @@ else
             if (bomRows == null || !bomRows.Any())
                 return;
 
+            decimal price = 0;
+
             foreach (var row in bomRows)
             {
                 if (row.ItemId is not > 0)
@@ -602,9 +610,16 @@ else
                 if (costing == null)
                     continue;
 
-                decimal price = row.IsLabourMaterial
-                    ? costing.LabourPrice 
-                    : costing.Rate;
+                if (costing.IsLabourItem)
+                {
+                    price = costing.LabourPrice;
+                }
+                else
+                {
+                    price = row.IsLabourMaterial
+                       ? 0
+                       : costing.Rate;
+                }
 
                 decimal quantity = row.UtilQty ?? 1m;
 

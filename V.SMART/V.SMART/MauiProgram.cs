@@ -14,6 +14,7 @@ using V.SMART.Shared.BusinessLayer.BusinessService;
 using V.SMART.Shared.BusinessLayer.BusinessService.AccountsService;
 using V.SMART.Shared.BusinessLayer.BusinessService.CashFlowService;
 using V.SMART.Shared.BusinessLayer.BusinessService.DashboardService;
+using V.SMART.Shared.BusinessLayer.BusinessService.DBBackupSetting_Service;
 using V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService;
 using V.SMART.Shared.BusinessLayer.BusinessService.HumanResourceService;
 using V.SMART.Shared.BusinessLayer.BusinessService.HumanResourceService.AttendanceService;
@@ -24,6 +25,7 @@ using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IAccountsService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ICashFlowService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IDashboardService;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IDBBackupSetting_Service;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IEInvoiceAPI;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IHumanResourceService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IHumanResourceService.IAttendanceService;
@@ -39,6 +41,7 @@ using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMaintenance
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices.IAccountsService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices.IAdminService;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices.IChatBox;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices.IGeneralService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices.IHRMasterservice;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices.IInventoryService;
@@ -82,6 +85,7 @@ using V.SMART.Shared.BusinessLayer.BusinessService.MaintenanceService;
 using V.SMART.Shared.BusinessLayer.BusinessService.MasterService;
 using V.SMART.Shared.BusinessLayer.BusinessService.MasterService.AccountsService;
 using V.SMART.Shared.BusinessLayer.BusinessService.MasterService.AdminService;
+using V.SMART.Shared.BusinessLayer.BusinessService.MasterService.ChatBox;
 using V.SMART.Shared.BusinessLayer.BusinessService.MasterService.GeneralService;
 using V.SMART.Shared.BusinessLayer.BusinessService.MasterService.HRMasterService;
 using V.SMART.Shared.BusinessLayer.BusinessService.MasterService.InventoryService;
@@ -130,6 +134,7 @@ using V.SMART.Shared.Repository.IRepository.IMasterRepository.IAccounts;
 using V.SMART.Shared.Repository.IRepository.IMasterRepository.IAccountsRepository;
 using V.SMART.Shared.Repository.IRepository.IMasterRepository.IAdminRepository;
 using V.SMART.Shared.Repository.IRepository.IMasterRepository.IAdmins;
+using V.SMART.Shared.Repository.IRepository.IMasterRepository.IChatBox;
 using V.SMART.Shared.Repository.IRepository.IMasterRepository.ICompany;
 using V.SMART.Shared.Repository.IRepository.IMasterRepository.IGeneralRepository;
 using V.SMART.Shared.Repository.IRepository.IMasterRepository.IGenerals;
@@ -156,6 +161,7 @@ using V.SMART.Shared.Repository.IRepository.IUtilitiesRepository;
 using V.SMART.Shared.Repository.MasterRepository.Accounts;
 using V.SMART.Shared.Repository.MasterRepository.AdminRepository;
 using V.SMART.Shared.Repository.MasterRepository.Admins;
+using V.SMART.Shared.Repository.MasterRepository.ChatBox;
 using V.SMART.Shared.Repository.MasterRepository.Company;
 using V.SMART.Shared.Repository.MasterRepository.ExpenseRepository;
 using V.SMART.Shared.Repository.MasterRepository.GeneralRepository;
@@ -645,6 +651,12 @@ namespace V.SMART
             builder.Services.AddScoped<IIncomInspectionService, IncomInspectionService>();
             builder.Services.AddScoped<InspectionReportState>();
 
+            builder.Services.AddScoped<IMessengerScreenUserSettingService, MessengerScreenUserSettingService>();
+            builder.Services.AddScoped<IChatConversationRepository, ChatConversationRepository>();
+            builder.Services.AddScoped<IChatMessageRepository, ChatMessageRepository>();
+            builder.Services.AddScoped<IChatMessageAttachmentRepository, ChatMessageAttachmentRepository>();
+            builder.Services.AddScoped<IMessengerService, MessengerService>();
+
             //CustomScreenSetting Service
             builder.Services.AddScoped<ICustomScreenSettingService, CustomScreenSettingService>();
 
@@ -658,6 +670,7 @@ namespace V.SMART
 
             builder.Services.Configure<DatabaseBackupOptions>(builder.Configuration.GetSection("DatabaseBackup"));
             builder.Services.AddScoped<IDatabaseBackupService, DatabaseBackupService>();
+            builder.Services.AddScoped<IDBBackupSettingService, DBBackupSettingService>();
             //----------------------------------------------------------------------------
             //13082026
             builder.Services.AddScoped<IInternetStatusService, InternetStatusService>();

@@ -476,7 +476,7 @@ else
     private bool preferencesLoaded = false;
     private bool Hidden = false;
 
-    public List<GridColumn> Columns { get; set; }
+    public List<GridColumn> Columns { get; set; }= new ();
     private string? UserName;
     private Dictionary<string, object>? SearchFilters { get; set; } = new();
     private DateTime? Todate = DateTime.Now;

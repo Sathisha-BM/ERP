@@ -38,6 +38,7 @@ namespace V.SMART.Shared.ViewModels.MfgAndlabourViewModel.ContractReviewVM
         public string? CustAddress { get; set; }
         public string? CustGst { get; set; }
         public string? CustContactNo { get; set; }
+        public string? Email { get; set; }
 
         [Required(ErrorMessage = "ContractReview Number and ID are required.")]
 

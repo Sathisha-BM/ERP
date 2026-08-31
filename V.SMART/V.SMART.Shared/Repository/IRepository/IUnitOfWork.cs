@@ -4,6 +4,7 @@ using V.SMART.Shared.Data.Planning;
 using V.SMART.Shared.Repository.IRepositor.IQmsISORepository;
 using V.SMART.Shared.Repository.IRepository.IAccountRepository.IPaymentsRepository;
 using V.SMART.Shared.Repository.IRepository.ICashFlowRepository.IServiceBillsRepository;
+using V.SMART.Shared.Repository.IRepository.IDBBackupSetting_Repository;
 using V.SMART.Shared.Repository.IRepository.IDcRunninigNo;
 using V.SMART.Shared.Repository.IRepository.IHumanResourceRepository.IAppointmentLetterRepository;
 using V.SMART.Shared.Repository.IRepository.IHumanResourceRepository.IAttendanceRepository;
@@ -30,6 +31,7 @@ using V.SMART.Shared.Repository.IRepository.IMasterRepository.IAccounts;
 using V.SMART.Shared.Repository.IRepository.IMasterRepository.IAccountsRepository;
 using V.SMART.Shared.Repository.IRepository.IMasterRepository.IAdminRepository;
 using V.SMART.Shared.Repository.IRepository.IMasterRepository.IAdmins;
+using V.SMART.Shared.Repository.IRepository.IMasterRepository.IChatBox;
 using V.SMART.Shared.Repository.IRepository.IMasterRepository.ICompany;
 using V.SMART.Shared.Repository.IRepository.IMasterRepository.IGeneralRepository;
 using V.SMART.Shared.Repository.IRepository.IMasterRepository.IGenerals;
@@ -391,5 +393,11 @@ namespace V.SMART.Shared.Repository.IRepository
         IProcessEmployeeAssignRepository ProcessEmployeeAssigns { get; }
 
         IProductionAttendancelogRepository ProductionAttendancelogs { get; }
+        IDBBackupSettingRepository DBBackupSettings { get; }
+
+        IMessengerScreenUserSettingRepository MessengerScreenUserSettings { get; }
+        IChatConversationRepository ChatConversations { get; }
+        IChatMessageRepository ChatMessages { get; }
+        IChatMessageAttachmentRepository ChatMessageAttachments { get; }
     }
 }

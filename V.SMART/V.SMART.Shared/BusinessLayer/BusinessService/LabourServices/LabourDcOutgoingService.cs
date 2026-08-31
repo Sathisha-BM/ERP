@@ -3602,7 +3602,14 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
 
                 await CreateTrackAsync(dcSubId, refPoSubId, itemOut, qtyOut, itemIn, takeQty, scn, user, now);
 
-                ReduceBalance(scn, takeQty, scnRejRew);
+                //Sathish
+                var isSameItem = await CheckIsSameAsOutItemByPoSubId(refPoSubId);
+
+                //Dont remove this condition if it is removed Sharadha company will not requirement..if you need to adjust...make sure that work for all companies
+                if (!isSameItem)
+                {
+                    ReduceBalance(scn, takeQty, scnRejRew);
+                }
 
                 await _unitOfWork.LabourSCNSubs.UpdateAsync(scn);
 

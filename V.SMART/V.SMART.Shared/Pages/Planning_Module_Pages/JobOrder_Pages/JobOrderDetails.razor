@@ -274,6 +274,12 @@ else
             {
                 CustomerVMs = await jobOrderService.GetCustomerByIdAsync(jobOrder.CustId.Value);
             }
+
+            foreach (var joSub in JobOrderVMs.JobOrderSubVMs.Where(q => q.ItemId > 0))
+            {
+                var stock = await jobOrderService.GetAvailableStockByItemIdAsync(joSub.ItemId.Value, null);
+                joSub.stockQty = stock;
+            }
         }
         catch (Exception ex)
         {

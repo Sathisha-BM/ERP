@@ -1,5 +1,5 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<Report ScriptLanguage="Vb" ReportInfo.Created="08/11/2026 15:18:57" ReportInfo.Modified="08/12/2026 17:31:23" ReportInfo.CreatorVersion="2026.2.0.0">
+<Report ScriptLanguage="Vb" DoublePass="true" ReportInfo.Created="08/11/2026 15:18:57" ReportInfo.Modified="08/26/2026 18:30:08" ReportInfo.CreatorVersion="2026.2.0.0">
   <ScriptText>Imports System
 Imports System.Collections
 Imports System.Collections.Generic
@@ -21,7 +21,7 @@ Namespace FastReport
 End Namespace
 </ScriptText>
   <Dictionary>
-    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlqM7gJFg/iaLrqMhRfGy5lGjEIPeALEFg52RYKBTjJtT10Mrc9Q3rpVFcwOkmfxvPlYxCWNMgDJFPFWrVeZrdrjsuUSlBL/yi8OObaNIRJ3jb9WiwXRHFZILNXpkU6pYVygO109EqEQDoVx2X6Q05eynLNZV2UN4ka2QksjYWNQsahw/m4qDcPni9e7JhvcHovlW7rF8NIWd0xrOkH9z0+6BXZzK33W0NQWUBy+ub7gco=">
+    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlqM7gJFg/iaLrqMhRfGy5lGjEIPeALEFg52RYKBTjJtT10Mrc9Q3rpVFcwOkmfxvPlYxCWNMgDJFPFWrVeZrdrjsuUSlBL/yi8OObaNIRJ3jb9WiwXRHFZILNXpkU6pYVygO109EqEQDoVx2X6Q05eynLNZV2UN4ka2QksjYWNQsahw/m4qDcPni9e7JhvcHovlW7rF8NIWd0xrOkH9z0+6EN2t59+VJhpNms6wiVrEqQ=">
       <ProcedureDataSource Name="Sp_Print_CompanyDetails" DataType="System.Int32" Enabled="true" TableName="Sp_Print_CompanyDetails" SelectCommand="Sp_Print_CompanyDetails">
         <Column Name="CompanyName" DataType="System.String"/>
         <Column Name="RegisteredAddress" DataType="System.String"/>
@@ -107,7 +107,7 @@ End Namespace
       <LineObject Name="Line1" Left="-0.02" Top="32.12" Width="717.99"/>
       <TextObject Name="Text2" Left="-0.08" Top="34.05" Width="717.61" Height="17.76" Text="Contract Review Checklist" HorzAlign="Center" Font="Calibri, 10pt, style=Bold"/>
       <LineObject Name="Line29" Left="-0.41" Top="54.02" Width="718.3"/>
-      <ChildBand Name="Child1" Top="65.15" Width="718.2" Height="167.93" Border.Lines="Top">
+      <ChildBand Name="Child1" Top="64.62" Width="718.2" Height="167.93" Border.Lines="Top">
         <TextObject Name="Text3" Left="2.25" Top="1.14" Width="188.7" Height="15.86" Text="Contract Review No." Font="Calibri, 10pt, style=Bold"/>
         <TextObject Name="Text4" Left="1.88" Top="21.17" Width="188.7" Height="18.9" Text="Customer Name &amp; Address" Font="Calibri, 10pt, style=Bold"/>
         <TextObject Name="Text5" Left="1.52" Top="43.1" Width="188.7" Height="18.9" Text="Date Of Contract Review" Font="Calibri, 10pt, style=Bold"/>
@@ -132,24 +132,23 @@ End Namespace
         <LineObject Name="Line28" Left="0.4" Top="159.12" Width="718.02"/>
       </ChildBand>
     </ReportTitleBand>
-    <PageHeaderBand Name="PageHeader1" Top="236.28" Width="718.2" Height="30.27" Border.Lines="Top">
+    <PageHeaderBand Name="PageHeader1" Top="235.21" Width="718.2" Height="30.27" Border.Lines="Top">
       <TextObject Name="Text17" Left="0.37" Top="0.33" Width="36.88" Height="29.92" Border.Lines="Right" Text="Sl No." HorzAlign="Center" Font="Calibri, 10pt, style=Bold"/>
       <TextObject Name="Text18" Left="38.24" Top="0.34" Width="264.81" Height="29.92" Border.Lines="Right" Text="CONTRACT REVIEW POINTS" HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>
       <TextObject Name="Text19" Left="303.97" Top="0.35" Width="413.24" Height="29.92" Text="REVIEW DETAILS " HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>
     </PageHeaderBand>
-    <DataBand Name="Data1" Top="269.75" Width="718.2" Height="19.64" Border.Lines="Top, Bottom" CanGrow="true" CanShrink="true" DataSource="Sp_Print_ContractReview">
-      <TextObject Name="Text67" Left="0.36" Top="0.74" Width="36.95" Height="18.9" Border.Lines="Right" CanGrow="true" GrowToBottom="true" CanBreak="false" Text="[Sp_Print_ContractReview.SlNo]" HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>
-      <TextObject Name="Text68" Left="38.1" Top="0.72" Width="264.83" Height="18.52" Border.Lines="Right" CanGrow="true" GrowToBottom="true" CanBreak="false" Text="[Sp_Print_ContractReview.Description]" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>
+    <DataBand Name="Data1" Top="268.15" Width="718.2" Height="19.64" Border.Lines="Top, Bottom" CanGrow="true" CanShrink="true" DataSource="Sp_Print_ContractReview">
+      <TextObject Name="Text67" Left="0.36" Top="0.74" Width="36.95" Height="18.9" Border.Lines="Right" CanGrow="true" GrowToBottom="true" CanBreak="false" Text="[Sp_Print_ContractReview.SlNo]" HorzAlign="Center" VertAlign="Center" Font="Times New Roman, 10pt, style=Bold"/>
+      <TextObject Name="Text68" Left="38.1" Top="0.72" Width="264.83" Height="18.52" Border.Lines="Right" CanGrow="true" GrowToBottom="true" CanBreak="false" Text="[Sp_Print_ContractReview.Description]" VertAlign="Center" Font="Times New Roman, 10pt, style=Bold"/>
       <TextObject Name="Text69" Left="303.15" Top="0.35" Width="414.52" Height="18.9" CanGrow="true" GrowToBottom="true" CanBreak="false" Text="[Sp_Print_ContractReview.Remarks]" VertAlign="Center" Font="Calibri, 10pt"/>
     </DataBand>
-    <PageFooterBand Name="PageFooter1" Top="292.59" Width="718.2" Height="97.71" Border.Lines="Top">
+    <PageFooterBand Name="PageFooter1" Top="290.46" Width="718.2" Height="99.79" Border.Lines="Top">
       <ShapeObject Name="Shape1" Left="2.56" Top="60.03" Width="708.46" Height="18.9"/>
       <LineObject Name="Line17" Left="181.5" Top="60.07" Height="16.72"/>
       <LineObject Name="Line18" Left="445.42" Top="60.74" Height="17.1"/>
-      <TextObject Name="Text64" Left="5.96" Top="62.27" Width="172.13" Height="13.2" Text="DOC REF: SEI/MK/T/R/03" HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt"/>
+      <TextObject Name="Text64" Left="5.96" Top="62.27" Width="172.13" Height="13.2" Text="DOC REF: SEI/MKT/R/03" HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt"/>
       <TextObject Name="Text65" Left="183.17" Top="62.6" Width="258.56" Height="13.2" Text="REV NO: 01" HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt"/>
       <TextObject Name="Text66" Left="446.83" Top="61.63" Width="258.56" Height="14.34" Text="REV Date: 21/10/2024" HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt"/>
-      <TextObject Name="Text70" Left="266.49" Top="78.52" Width="94.5" Height="18.9" Text="[PageNofM]" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>
       <TextObject Name="Text56" Left="0.71" Top="2.18" Width="94.5" Height="18.9" Text="PREPARED BY" Font="Calibri, 10pt, style=Bold"/>
       <TextObject Name="Text58" Left="99.4" Top="1.85" Width="200.1" Height="18.9" Text="[Sp_Print_ContractReview.CreatedBy]" Font="Calibri, 10pt"/>
       <TextObject Name="Text59" Left="99.82" Top="26.04" Width="199.72" Height="18.9" Text="[Sp_Print_ContractReview.ApprovedBy]" Font="Calibri, 10pt"/>
@@ -161,6 +160,7 @@ End Namespace
       <TextObject Name="Text62" Left="437.46" Top="2.32" Width="277.61" Height="18.9" Font="Calibri, 10pt, style=Bold"/>
       <TextObject Name="Text61" Left="305.14" Top="26.27" Width="127.18" Height="18.9" Text="Marketing Manager" Font="Calibri, 10pt, style=Bold"/>
       <TextObject Name="Text71" Left="438.89" Top="26.08" Width="276.27" Height="18.9" VertAlign="Center" Font="Calibri, 10pt"/>
+      <TextObject Name="Text72" Left="279.34" Top="80.89" Width="96.78" Height="18.9" Text="[PageNofM]" Font="Calibri, 10pt, style=Bold"/>
     </PageFooterBand>
   </ReportPage>
 </Report>

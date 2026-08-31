@@ -2,6 +2,7 @@
 using Microsoft.EntityFrameworkCore;
 using System.Reflection.Emit;
 using V.SMART.Shared.Data.AccountsModule;
+using V.SMART.Shared.Data.BackupSetting;
 using V.SMART.Shared.Data.CashFlow.ServiceBills;
 using V.SMART.Shared.Data.Configuration;
 using V.SMART.Shared.Data.Configuration.MasterConfiguration;
@@ -34,6 +35,7 @@ using V.SMART.Shared.Data.Master.Accounts;
 using V.SMART.Shared.Data.Master.Accounts_Module;
 using V.SMART.Shared.Data.Master.Admin;
 using V.SMART.Shared.Data.Master.Admin_Module;
+using V.SMART.Shared.Data.Master.ChatBox_Module;
 using V.SMART.Shared.Data.Master.Company_Module;
 using V.SMART.Shared.Data.Master.General;
 using V.SMART.Shared.Data.Master.General_Module;
@@ -438,6 +440,16 @@ namespace V.SMART.Shared.Data
 
         public DbSet<ProductionAttendancelog> ProductionAttendancelog { get; set; }
 
+        //DBBackup Setting
+        public DbSet<DBBackupSetting> DBBackupSetting { get; set; }
+
+        public DbSet<MessengerScreenUserSetting> MessengerScreenUserSettings { get; set; }
+        public DbSet<ChatConversation> ChatConversation { get; set; }
+        public DbSet<ChatMessage> ChatMessage { get; set; }
+        public DbSet<ChatMessageAttachment> ChatMessageAttachment { get; set; }
+
+
+
         protected override void OnModelCreating(ModelBuilder builder)
         {
 
@@ -771,7 +783,7 @@ namespace V.SMART.Shared.Data
             builder.Entity<LabourTrackSummaryVM>(entity =>
             {
                 entity.HasNoKey();
-                entity.ToView(null); 
+                entity.ToView(null);
             });
             builder.Entity<SalesTrackVM>(entity =>
             {
@@ -781,73 +793,73 @@ namespace V.SMART.Shared.Data
             builder.Entity<LabourDcOutgoingStatusVM>(entity =>
             {
                 entity.HasNoKey();
-                entity.ToView(null); 
+                entity.ToView(null);
             });
             builder.Entity<LabourInvoiceStatusVM>(entity =>
             {
                 entity.HasNoKey();
-                entity.ToView(null); 
+                entity.ToView(null);
             });
             builder.Entity<JobOrderStatusListVM>(entity =>
             {
                 entity.HasNoKey();
-                entity.ToView(null); 
+                entity.ToView(null);
             });
 
             builder.Entity<ManufacturingInvoiceStatusListVM>(entity =>
             {
                 entity.HasNoKey();
-                entity.ToView(null); 
+                entity.ToView(null);
             });
             builder.Entity<ExportInvoiceStatusVM>(entity =>
             {
                 entity.HasNoKey();
-                entity.ToView(null); 
+                entity.ToView(null);
             });
             builder.Entity<ProductionIssueAssyStatusVM>(entity =>
             {
                 entity.HasNoKey();
-                entity.ToView(null); 
+                entity.ToView(null);
             });
             builder.Entity<ProductionReturnAssyStatusVM>(entity =>
             {
                 entity.HasNoKey();
-                entity.ToView(null); 
+                entity.ToView(null);
             });
             builder.Entity<ProductionSCNAssyStatusVM>(entity =>
             {
                 entity.HasNoKey();
-                entity.ToView(null); 
+                entity.ToView(null);
             });
             builder.Entity<ProductionIssueCompStatusVM>(entity =>
             {
                 entity.HasNoKey();
-                entity.ToView(null); 
+                entity.ToView(null);
             });
             builder.Entity<ProductionReturnCompStatusVM>(entity =>
             {
                 entity.HasNoKey();
-                entity.ToView(null); 
+                entity.ToView(null);
             });
             builder.Entity<ProductionSCNCompStatusVM>(entity =>
             {
                 entity.HasNoKey();
-                entity.ToView(null); 
+                entity.ToView(null);
             });
             builder.Entity<PurchaseInvoiceStatusVM>(entity =>
             {
                 entity.HasNoKey();
-                entity.ToView(null); 
+                entity.ToView(null);
             });
             builder.Entity<PurchaseGRNStatusVM>(entity =>
             {
                 entity.HasNoKey();
-                entity.ToView(null); 
+                entity.ToView(null);
             });
             builder.Entity<PurchaseSCNStatusVM>(entity =>
             {
                 entity.HasNoKey();
-                entity.ToView(null); 
+                entity.ToView(null);
             });
             builder.Entity<ToolCribIssueStatusVM>(entity =>
             {
@@ -1197,10 +1209,47 @@ namespace V.SMART.Shared.Data
                 entity.ToView(null);
             });
 
+            builder.Entity<ChatConversation>(entity =>
+            {
+                entity.HasKey(x => x.Id);
+
+                entity.HasMany(x => x.Messages)
+                    .WithOne(x => x.Conversation)
+                    .HasForeignKey(x => x.ConversationId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            builder.Entity<ChatMessage>(entity =>
+            {
+                entity.HasKey(x => x.Id);
+
+                entity.Property(x => x.Message)
+                    .IsRequired();
+            });
+
+
+            builder.Entity<ChatMessageAttachment>()
+            .HasOne(x => x.ChatMessage)
+            .WithMany(x => x.Attachments)
+            .HasForeignKey(x => x.MessageId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+            builder.Entity<MessengerScreenUserSetting>()
+                .HasOne(c => c.Screens)
+                .WithMany()
+                .HasForeignKey(c => c.ScreenCode)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            builder.Entity<MessengerScreenUserSetting>()
+                .HasOne(c => c.User)
+                .WithMany()
+                .HasForeignKey(c => c.UserId)
+                .OnDelete(DeleteBehavior.Restrict);
+
             // Avoid cascade
 
             // --- Global Restrict for all FKs unless explicitly set ---
-            foreach (var relationship in builder.Model.GetEntityTypes() 
+            foreach (var relationship in builder.Model.GetEntityTypes()
                          .SelectMany(e => e.GetForeignKeys()))
             {
                 if (relationship.DeleteBehavior != DeleteBehavior.Cascade &&
@@ -1406,27 +1455,27 @@ namespace V.SMART.Shared.Data
                 new Screens { Id = 152, ScreenCode = 152, ScreenName = "Joborder Track", IsPrintRequired = false, Navigation = "joborderAnalysis" },
                 new Screens { Id = 153, ScreenCode = 153, ScreenName = "Material_stockLeft", IsPrintRequired = false, Navigation = "Material_stockLeft" },
                 new Screens { Id = 154, ScreenCode = 154, ScreenName = "Qmsdocuments", IsPrintRequired = false, Navigation = "qmsdocuments" },
-                new Screens { Id = 155, ScreenCode = 155, ScreenName = "VendorPerformance", IsPrintRequired = false, Navigation= "VendorPerformance" },
-                new Screens { Id = 156, ScreenCode = 156, ScreenName = "OperatorSummary", IsPrintRequired = false, Navigation= "OperatorSummary" },
+                new Screens { Id = 155, ScreenCode = 155, ScreenName = "VendorPerformance", IsPrintRequired = false, Navigation = "VendorPerformance" },
+                new Screens { Id = 156, ScreenCode = 156, ScreenName = "OperatorSummary", IsPrintRequired = false, Navigation = "OperatorSummary" },
                 new Screens { Id = 157, ScreenCode = 157, ScreenName = "BOM PRSCN", IsPrintRequired = false, Navigation = "bomPRScn" },
                 new Screens { Id = 158, ScreenCode = 158, ScreenName = "Summary and Graphs", IsPrintRequired = false, Navigation = "summarygraphs" },
                 new Screens { Id = 159, ScreenCode = 159, ScreenName = "CustomScreenSetting", IsPrintRequired = false, Navigation = "customscreensetting" },
 
                 new Screens { Id = 160, ScreenCode = 160, ScreenName = "ProcessEmployeeAssign", IsPrintRequired = false, Navigation = "processemployeeassignlist" },
-                new Screens { Id = 161, ScreenCode = 161, ScreenName = "ProductionAttendancelog", IsPrintRequired = false , Navigation = "productionattendanceloglist" },
+                new Screens { Id = 161, ScreenCode = 161, ScreenName = "ProductionAttendancelog", IsPrintRequired = false, Navigation = "productionattendanceloglist" },
                 new Screens { Id = 162, ScreenCode = 162, ScreenName = "Store Add Summary", IsPrintRequired = false, Navigation = "StoreAddReport" },
                 new Screens { Id = 163, ScreenCode = 163, ScreenName = "Production WorkOrder Issue", IsPrintRequired = false, Navigation = "ProductionWorkOrderIssueAssemblyComponent" },
                 new Screens { Id = 164, ScreenCode = 164, ScreenName = "MaterialIssueNote Report", IsPrintRequired = false, Navigation = "matIssueNoteSummaryReport" },
                 new Screens { Id = 165, ScreenCode = 165, ScreenName = "Inspection Report", IsPrintRequired = false, Navigation = "incomingInspectionReport" },
-                new Screens { Id = 166, ScreenCode = 166, ScreenName = "Daily Log Summary", IsPrintRequired = false, Navigation = "ProductionReport" }
-
-
-
+                new Screens { Id = 166, ScreenCode = 166, ScreenName = "Daily Log Summary", IsPrintRequired = false, Navigation = "ProductionReport" },
+                new Screens { Id = 167, ScreenCode = 167, ScreenName = "Production Live View", IsPrintRequired = false, Navigation = "live-dashboard" },
+                new Screens { Id = 168, ScreenCode = 168, ScreenName = "MessengerScreenUserSetting", IsPrintRequired = false, Navigation = "MessengerScreenUserSetting" }
+               
             );
 
-               
-                
-               
+
+
+
 
 
             builder.Entity<InspectionSettings>().HasData(
@@ -1511,12 +1560,12 @@ namespace V.SMART.Shared.Data
 
                  new ScreenManagement
                  {
-                    Id = 8,
-                    ScreenName = "Items",
-                    Display = "Customer-Based Item Restriction",
-                    Topic = "Restrict Item Loading Based on Customer Allocation",
-                    Description = "When this setting is enabled, transaction screens will load only those items that are allocated to the selected customer in the Item Master (Item Customer Assign). If disabled, all active items will be available for selection regardless of customer allocation.",
-                    Required = false
+                     Id = 8,
+                     ScreenName = "Items",
+                     Display = "Customer-Based Item Restriction",
+                     Topic = "Restrict Item Loading Based on Customer Allocation",
+                     Description = "When this setting is enabled, transaction screens will load only those items that are allocated to the selected customer in the Item Master (Item Customer Assign). If disabled, all active items will be available for selection regardless of customer allocation.",
+                     Required = false
                  },
 
                 new ScreenManagement
@@ -1571,7 +1620,7 @@ namespace V.SMART.Shared.Data
 
                 new ScreenManagement
                 {
-                    Id =14 ,
+                    Id = 14,
                     ScreenName = "Labour Invoice",
                     Display = "Prefix",
                     Topic = "Document Number Prefix Requirement",
@@ -1579,7 +1628,7 @@ namespace V.SMART.Shared.Data
                     Required = false
                 },
 
-                //SNS
+                 //SNS
                  new ScreenManagement
                  {
                      Id = 15,

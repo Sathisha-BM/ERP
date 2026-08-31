@@ -1391,7 +1391,7 @@ else
                                     <div class="card-body text-center">
                                         <h6>Production Qty</h6>
                                         <h3 class="text-primary">
-                                            @FPYReport.Sum(x => x.ProductionQty)
+                                            @FilteredFPYReport.Sum(x => x.ProductionQty)
                                         </h3>
                                     </div>
                                 </div>
@@ -1402,7 +1402,7 @@ else
                                     <div class="card-body text-center">
                                         <h6>Reject Qty</h6>
                                         <h3 class="text-danger">
-                                            @FPYReport.Sum(x => x.RejectionQty)
+                                            @FilteredFPYReport.Sum(x => x.RejectionQty)
                                         </h3>
                                     </div>
                                 </div>
@@ -1413,7 +1413,7 @@ else
                                     <div class="card-body text-center">
                                         <h6>Rework Qty</h6>
                                         <h3 class="text-warning">
-                                            @FPYReport.Sum(x => x.ReworkQty)
+                                            @FilteredFPYReport.Sum(x => x.ReworkQty)
                                         </h3>
                                     </div>
                                 </div>
@@ -1424,7 +1424,7 @@ else
                                     <div class="card-body text-center">
                                         <h6>FPY Qty</h6>
                                         <h3 class="text-success">
-                                            @FPYReport.Sum(x => x.FPYQty)
+                                            @FilteredFPYReport.Sum(x => x.FPYQty)
                                         </h3>
                                     </div>
                                 </div>
@@ -1437,8 +1437,8 @@ else
                                         <h6>FPY %</h6>
                                         <h3 class="text-info">
                                             @{
-                                                var totalProduction = FPYReport.Sum(x => x.ProductionQty);
-                                                var totalFPYQty = FPYReport.Sum(x => x.FPYQty);
+                                                var totalProduction = FilteredFPYReport.Sum(x => x.ProductionQty);
+                                                var totalFPYQty = FilteredFPYReport.Sum(x => x.FPYQty);
 
                                                 var overallFPY = totalProduction > 0
                                                 ? Math.Round((totalFPYQty / totalProduction) * 100, 2)
@@ -1889,6 +1889,9 @@ else
 
                 (x.InvNo ?? string.Empty)
                     .Contains(searchText, StringComparison.OrdinalIgnoreCase)
+                ||
+                (x.DepartmentCode ?? string.Empty)
+                    .Contains(searchText, StringComparison.OrdinalIgnoreCase)
 
             );
         }
@@ -2018,8 +2021,8 @@ else
             Items = await _unitOfWork.SubConGRNs
                 .GetQueryable()
                 .Where(grn =>
-                    grn.VendorCode == partyId &&
-                    (!FromDate.HasValue || grn.GRNDate >= FromDate.Value) &&
+                    grn.VendorCode == partyId && 
+                    (!FromDate.HasValue || grn.GRNDate >= FromDate.Value) && grn.SubConGRNSubs.Any(s=>s.TransType=="In") &&
                     (!ToDate.HasValue || grn.GRNDate < ToDate.Value.AddDays(1)))
                 .SelectMany(grn => grn.SubConGRNSubs)
                 .Select(x => new ItemVM
@@ -2037,7 +2040,7 @@ else
                 .GetQueryable()
                 .Where(grn =>
                     grn.CustId == partyId &&
-                    (!FromDate.HasValue || grn.GRNDate >= FromDate.Value) &&
+                    (!FromDate.HasValue || grn.GRNDate >= FromDate.Value) && grn.LabourGRNSubs.Any(l=>l.TransType=="Out") &&
                     (!ToDate.HasValue || grn.GRNDate < ToDate.Value.AddDays(1)))
                 .SelectMany(grn => grn.LabourGRNSubs)
                 .Select(x => new ItemVM

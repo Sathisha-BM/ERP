@@ -1,4 +1,4 @@
-﻿@page "/expInv/details/{ExpInvId:int}"
+﻿ @page "/expInv/details/{ExpInvId:int}"
 @using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel
 @using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.ExpInv_VM
 
@@ -8,6 +8,8 @@
 @inject IExpInvService _expInvService
 @inject IJSRuntime _js
 @inject ILoggingService LoggingService
+
+
 
 @if (isProcessing)
 {
@@ -464,9 +466,9 @@ else
             <a href="@($"/expInv/update/{ExpInvId}")" class="btn btn-outline-primary">
                 <i class="bi bi-pencil-square"></i> Modify
             </a>
-            <button class="btn btn-outline-success" onclick="window.print()">
+           @*  <button class="btn btn-outline-success" onclick="window.print()">
                 <i class="bi bi-printer"></i> Print
-            </button>
+            </button> *@
         </div>
     </div>
 }

@@ -80,14 +80,10 @@ namespace V.SMART.Shared.Repository.HumanResourceRepository.AttendanceRepository
                 .ToListAsync();
         }
 
-      
-        public async Task<List<AttendanceVM>> GetAttendanceByMonthYearAsync(int monthId,int year,string reportingType)
+        public async Task<List<AttendanceVM>> GetAttendanceByMonthYearAsync(int monthId, int year)
         {
             var result = await (
                 from s in _db.Staff
-
-                where s.Reporting != null
-                      && s.Reporting == reportingType
 
                 join a in _db.Attendance
                     .Where(x => x.MonthId == monthId
@@ -119,5 +115,44 @@ namespace V.SMART.Shared.Repository.HumanResourceRepository.AttendanceRepository
 
             return result;
         }
+
+        //public async Task<List<AttendanceVM>> GetAttendanceByMonthYearAsync(int monthId,int year,string reportingType)
+        //{
+        //    var result = await (
+        //        from s in _db.Staff
+
+        //        where s.Reporting != null
+        //              && s.Reporting == reportingType
+
+        //        join a in _db.Attendance
+        //            .Where(x => x.MonthId == monthId
+        //                     && x.Year == year)
+        //        on s.StaffID equals a.StaffId
+        //        into attendanceGroup
+
+        //        from a in attendanceGroup.DefaultIfEmpty()
+
+        //        orderby s.StaffName
+
+        //        select new AttendanceVM
+        //        {
+        //            Id = a != null ? a.Id : 0,
+
+        //            StaffId = s.StaffID,
+        //            StaffName = s.StaffName,
+        //            WorkingHrs = s.WorkingHrs,
+
+        //            MonthId = monthId,
+        //            Year = year,
+
+        //            Ldetail = a != null ? a.Ldetail : null,
+        //            InTime = a != null ? a.InTime : null,
+        //            OutTime = a != null ? a.OutTime : null,
+        //            OtDetail = a != null ? a.OtDetail : null
+        //        })
+        //        .ToListAsync();
+
+        //    return result;
+        //}
     }
 }

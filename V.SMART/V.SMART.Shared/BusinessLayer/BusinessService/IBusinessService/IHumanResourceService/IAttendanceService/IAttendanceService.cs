@@ -17,6 +17,6 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IHumanRe
         Task<AttendanceVM> GetAttendanceByIdAsync(int attendanceId);
         Task<List<AttendanceVM>> GetAttendanceDetailsByAttendanceIdAsync(int attendanceId);
         Task<Companydetails> GetCompanyDetailsAsync();
-        Task<List<AttendanceVM>> GetAttendanceByMonthYearAsync(int monthId,int year,string reportingType);
+        Task<List<AttendanceVM>> GetAttendanceByMonthYearAsync(int monthId,int year);
     }
 }

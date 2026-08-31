@@ -31,6 +31,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<List<TermsAndConditions>> GetTermsAsync();
         Task<List<Currency>> GetCurrenciesAsync();
         Task<Currency?> GetCurrencyByIdAsync(int currId);
+        Task<VendorVM?> GetVendorByIdAsync(int VendorCode);
         Task<int> GetPodetailsForVendor(int vendorcode);
         Task<IEnumerable<VendorVM>> SearchVendorsAsync(string searchText);
         Task<decimal?> GetLatestCurrencyValueAsync(int currId);

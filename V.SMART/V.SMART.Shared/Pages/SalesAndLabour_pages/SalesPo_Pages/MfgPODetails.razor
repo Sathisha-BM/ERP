@@ -1,4 +1,7 @@
 ﻿@page "/mfgPO/details/{PoId:int}"
+@using MudBlazor
+@using V.SMART.Shared.ViewModels.EmailserviceVM
+@using V.SMART.Shared.ViewModels.Mail
 @using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel
 
 @inherits BaseUserRightsComponent
@@ -7,6 +10,8 @@
 @inject IMfgPoService _mfgPoService
 @inject IJSRuntime _js
 @inject ILoggingService LoggingService
+@inject EmailService EmailService
+@inject IDialogService DialogService
 
 @if (isProcessing)
 {
@@ -349,6 +354,16 @@ else
                         <i class="bi bi-printer"></i> Print
                     </button>
 
+                    @if (emailSettings != null && emailSettings.IsDefaultMail)
+                    {
+
+                        <button class="btn btn-outline-danger"
+                                @onclick="GenerateAndOpenEmail">
+                            <i class="bi bi-envelope-fill me-2"></i>
+                            Email
+                        </button>
+                    }
+
 
                 </div>
             }
@@ -369,13 +384,14 @@ else
     private bool isProcessing { get; set; } = true;
     private MfgPoVM MfgPoVMs { get; set; } = new MfgPoVM();
     private CustomerVM CustomerVMs { get; set; } = new CustomerVM();
-
+    private string? pdfBase64 { get; set; } = string.Empty;
     private Companydetails company { get; set; } = new Companydetails();
     private List<MfgPoSubVM> refQuotations = new();
     private string refQuoteNosDisplay = "N/A";
     private string refQuoteDatesDisplay = "N/A";
     private int Decimalplaces { get; set; } = 2;
 
+    public EmailSettings emailSettings { get; set; } = new();
 
     //Sathish
     [SupplyParameterFromQuery]
@@ -409,6 +425,8 @@ else
             else
             {
                 company = await _mfgPoService.GetCompanyDetailsAsync();
+                emailSettings = await EmailService.GetCurrentUserEmailSettingsAsync();
+
                 await LoadManufacturingPo();
                 isProcessing = false;
             }
@@ -451,4 +469,169 @@ else
             await LoggingService.LogDeveloperError(ex, "Error while Loading LoadManufacturingPo() in MfgPODetails()");
         }
     }
+
+
+
+    private async Task GenerateAndOpenEmail()
+    {
+        try
+        {
+            isProcessing = true;
+             pdfBase64 = null;
+
+
+
+            if (emailSettings == null)
+            {
+                await _js.ToastrError(
+                    "Email settings are not configured for the current user.");
+
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(emailSettings.SenderEmail))
+            {
+                await _js.ToastrError(
+                    "Sender email is not configured.");
+
+                return;
+            }
+            if (string.IsNullOrWhiteSpace(emailSettings.SenderEmail))
+            {
+
+                await _js.ToastrError("Sender email is not configured.");
+
+                return;
+
+            }
+
+            if (string.IsNullOrWhiteSpace(emailSettings.SmtpServer))
+            {
+                await _js.ToastrError("SMTP server is not configured.");
+
+                return;
+            }
+
+
+
+            if (emailSettings.Port <= 0)
+            {
+                await _js.ToastrError("SMTP port is not configured.");
+
+                return;
+
+            }
+
+            if (string.IsNullOrWhiteSpace(emailSettings.UserName))
+            {
+                await _js.ToastrError("SMTP username is not configured.");
+
+                return;
+            }
+
+
+            if (string.IsNullOrWhiteSpace(emailSettings.Password))
+            {
+                await _js.ToastrError("SMTP password is not configured.");
+
+                return;
+            }
+
+
+            if (string.IsNullOrWhiteSpace(CustomerVMs.Email))
+            {
+                await _js.ToastrError("Customer Email is not configured.");
+
+                return;
+            }
+
+
+
+            string Subject = $"PO No: {MfgPoVMs.PONo}{MfgPoVMs.Suffix ?? ""}";
+
+            var model = new EmailComposeVM
+            {
+                IsDefaultMail = emailSettings.IsDefaultMail,
+
+                FromEmail = emailSettings.SenderEmail,
+
+                To = CustomerVMs.Email,
+
+                CC = "",
+
+                BCC = "",
+
+                // Subject
+                Subject = Subject,
+
+
+                Body =
+                    $"Dear {MfgPoVMs.CustName},<br><br>" +
+
+                    $"Greetings from {emailSettings.SenderName}!<br><br>" +
+
+                    $"Thank you for contacting us and sharing your PO. " +
+                    $"We are pleased to confirm that we have received your PO successfully.<br><br>" +
+
+                    $"<b>PO Details:</b><br>" +
+                    $"PO No: {Subject}<br>" +
+                    $"PO Date: {MfgPoVMs.PODate:dd/MM/yyyy}<br><br>" +
+
+                    $"Our team will review your requirements and get back to you shortly with our DC.<br><br>" +
+
+                    $"Please find the PO document attached for your reference.<br><br>" +
+
+                    $"Thank you for giving us the opportunity to serve you. " +
+                    $"We look forward to doing business with you.<br><br>" +
+
+                    $"Regards,<br>" +
+                    $"<b>{emailSettings.SenderName}</b>",
+
+
+                AttachmentName = $"{Subject}.pdf"
+            };
+
+
+            var parameters = new DialogParameters
+         {
+             {
+                 nameof(EmailComposeDialog.Model),
+                 model
+             }
+         };
+
+            var options = new DialogOptions
+            {
+                MaxWidth = MaxWidth.Large,
+                FullWidth = true,
+                CloseButton = true,
+                BackdropClick = false,
+                NoHeader = true,
+            };
+
+            await DialogService.ShowAsync<EmailComposeDialog>(
+                "New Message",
+                parameters,
+                options);
+        }
+        catch (InvalidOperationException ex)
+        {
+            await _js.ToastrError(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(
+                ex,
+                "Error in GenerateAndOpenEmail Manufacturing Po");
+
+            await _js.ToastrError(
+                "An unexpected error occurred while generating the email.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+
 }

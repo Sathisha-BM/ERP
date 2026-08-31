@@ -38,6 +38,7 @@ namespace V.SMART.Shared.ViewModels.MfgAndlabourViewModel.ExpInv_VM
 
         [Phone(ErrorMessage = "Invalid contact number.")]
         public string? ContactNo { get; set; }
+        public string? Email { get; set; }
 
         public string? GSTNo { get; set; }
         public string? PANNo { get; set; }
