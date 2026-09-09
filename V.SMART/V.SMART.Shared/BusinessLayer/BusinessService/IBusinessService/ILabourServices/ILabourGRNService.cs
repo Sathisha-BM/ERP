@@ -39,7 +39,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourS
         Task ValidatePoBalanceBeforeRevertAsync(LabourGRNSub sub);
         Task<List<AssemblyDefVM>> GetAssemblyItemsAsync(int assemblyId);
 
-        Task<(List<LabourGRNVM> Grns, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters);
+        Task<(List<LabourGRNVM> Grns, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, 
+            Dictionary<string, object>? filters, DateTime? fromDate = null, DateTime? toDate = null);
 
         Task<(bool CanDelete, string Message)> ToCheckStockQtyIssued(int GRNId, int screenCode, string refNo);
 
@@ -96,5 +97,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourS
         Task<bool> IsDocumentUploaded(int grnId);
 
         Task<DateTime?> GetInvNo(int grnId);
+
+        Task<List<Dictionary<string, object>>> GetPoPendingDetailsAsync(DateTime? fromDate, DateTime? toDate);
     }
 }

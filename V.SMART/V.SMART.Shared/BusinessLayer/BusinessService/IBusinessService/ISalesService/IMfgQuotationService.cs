@@ -44,14 +44,14 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
 
         // 🔹 Quotation-specific logic
 
-
+        Task<(bool CanDelete, string Message)> CanDeleteSalesQuotationAsync(int quoteId);
         Task ValidateBeforeRevertAsync(int quoteSubId);
         Task ValidateEnquiryBalanceBeforeRevertAsync(MfgQuoteSub sub);
         Task<(bool CanItemCancel, string Message)> CanQuoteItemCancelCheckAsync(MfgQuoteSubVM subItem);
         Task<bool> IsQuoteTransactionsMatchedAsync(int quoteId, MfgQuoteVM quoteVMs);
         Task UpsertSalesQuoteShortCloseAsync(MfgQuoteVM mfgQuoteVM);
-        Task<(List<MfgQuoteVM> mfgQuoteVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters);
-        Task<(bool CanDelete, string Message)> CanDeleteSalesQuotationAsync(int quoteId);
+        Task<(List<MfgQuoteVM> mfgQuoteVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize,
+                    Dictionary<string, object>? filters, DateTime? fromDate = null, DateTime? toDate = null);
         Task<bool> HasAnyItemOrQuoteCancelAsync(int quoteId);
         Task<int> GetPendingEnquiryCountAsync(int custId);
         Task<MfgQuoteVM?> GetQuotationByQuoteIdAsync(int quoteId);
@@ -87,6 +87,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
         Task<List<Dictionary<string, object>>> GetPendingEnquiryDetailsAsync(DateTime? fromDate, DateTime? toDate);
 
         Task<bool> BatchNoOption();
+
+        Task<bool> GetExcelUploadSettingAsync();
     }
 
 }

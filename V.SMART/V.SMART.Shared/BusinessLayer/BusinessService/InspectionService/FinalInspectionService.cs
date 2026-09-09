@@ -113,6 +113,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InspectionService
             try
             {
                 var entities = await _unitOfWork.MfgDcs.GetQueryable()
+                    .Include(dc => dc.MfgDcSubs).ThenInclude(sub => sub.MfgPoSub)
+                    .ThenInclude(poSub => poSub.MfgPo)
                     .Where(dc => dc.MfgDcSubs.Any(sub => sub.InspectId == null))
                     .Select(dc => new MfgDc
                     {
@@ -578,8 +580,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InspectionService
             {
                 var entities = await _unitOfWork.LabourDcOutgoings
                     .GetQueryable()
-
-                    // Get DCs having at least one sub which is NOT inspected
+                    .Include(x => x.LabourDcOutgoingSubs).ThenInclude(x => x.MfgPoSub).ThenInclude(x => x.MfgPo)
                     .Where(dc => dc.LabourDcOutgoingSubs.Any(sub =>
                         !_unitOfWork.FinalInspections
                             .GetQueryable()

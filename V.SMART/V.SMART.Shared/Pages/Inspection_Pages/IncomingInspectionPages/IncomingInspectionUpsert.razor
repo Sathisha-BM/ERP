@@ -1482,7 +1482,7 @@ else
                 return false; // ignore text values
             if (!dim.HasValue || !lo.HasValue || !hi.HasValue)
                 return false;
-            var min = dim.Value - lo.Value;
+            var min = dim.Value - Math.Abs(lo.Value);
             var max = dim.Value + hi.Value;
 
             return number < min || number > max;
@@ -1690,7 +1690,7 @@ else
 
             if (row.Dimens.HasValue && row.LoTol.HasValue && row.HiTol.HasValue)
             {
-                var min = row.Dimens.Value - row.LoTol.Value;
+                var min = row.Dimens.Value - Math.Abs(row.LoTol.Value);
                 var max = row.Dimens.Value + row.HiTol.Value;
 
                 if (min >= max)

@@ -372,8 +372,55 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
 
                 var stockDict = await _stockManagerService.GetStockForItemsAsync(allItemIds, storeId);
 
+                //31082026--------------------------
+                var poIds = result
+                   .Where(j => j.RefPoId.HasValue)
+                   .Select(j => j.RefPoId!.Value)
+                   .Distinct()
+                   .ToList();
+
+                var rcSubDetails = await _unitOfWork.RcReleases.GetQueryable().AsNoTracking()
+                    .Where(rel =>poIds.Contains(rel.PoId.GetValueOrDefault()))
+                    .SelectMany(rel =>
+                        _unitOfWork.RouteCards
+                            .GetQueryable()
+                            .Where(rc =>
+                                rc.RefRcReleseId == rel.RouteCardReleaseId &&
+                                (
+                                    rc.RcType == 1 ||
+                                    _unitOfWork.RouteCardSubs
+                                        .GetQueryable()
+                                        .Any(sub =>
+                                            sub.RCId == rc.RCId &&
+                                            sub.IsFinalProcess)
+                                ))
+                            .SelectMany(rc =>
+                                _unitOfWork.RouteCardSubs
+                                    .GetQueryable()
+                                    .Where(sub =>
+                                        sub.RCId == rc.RCId &&
+                                        (
+                                            rc.RcType == 1 &&
+                                            sub.IsFinalProcess
+                                        ))
+                                    .Select(sub => new
+                                    {
+                                        rel.PoId,
+                                        rc.RCId,
+                                        sub.RCSubId
+                                    }))).ToListAsync();
+
+                var rcSubDict = rcSubDetails.GroupBy(x => x.PoId).ToDictionary(g => g.Key,g => g.Select(x => x.RCSubId).FirstOrDefault());
+
+
+                //----------------------------------
+
+
+
                 foreach (var j in result)
                 {
+                    var rcSubId =j.RefPoId.HasValue && rcSubDict.TryGetValue(j.RefPoId.Value, out var foundRcSubId)? foundRcSubId : 0;
+
                     foreach (var s in j.JobOrderSubs.Where(x => x.ItemId != null && x.BalQty > 0))
                     {
                         var stockQty = stockDict.ContainsKey(s.ItemId.Value)
@@ -408,8 +455,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                             ["ReqQty"] = Math.Round(s.BalQty, 3, MidpointRounding.AwayFromZero),
                             ["StockQty"] = Math.Round(stockQty, 3, MidpointRounding.AwayFromZero),
 
-                            ["CostCenterId"]= s.CostId,
-                            ["CostCenter"]= s.CostCenter?.ProjectNo ?? string.Empty
+                            ["CostCenterId"] = s.CostId,
+                            ["CostCenter"] = s.CostCenter?.ProjectNo ?? string.Empty,
+                            ["PoId"] = j.RefPoId ?? 0,
+                            ["RcSubId"] = rcSubId<=0 ? null : rcSubId
                         });
                     }
                 }
@@ -688,8 +737,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                     foreach (var sub in entity.ProductionIssueAssySubs)
                     {
                         if (sub.RefJobOrderSubId > 0)
+                        {
                             await AdjustJobOrderBalanceAsync(sub.RefJobOrderSubId, 0, sub.IssueQty, "Production Issue Assembly create");
-
+                        }
+                         
                         await _stockManagerService.IssueOrUpdateStockAsync(
                             sub.ItemId,
                             entity.StoreIssId,
@@ -699,7 +750,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                             screenCode,
                             sub.IssueSubId,
                             entity.IssueNo,
-                            entity.IssueDate
+                            entity.IssueDate,
+                            sub.RcSubId, allowMultipleIssue: true
                         );
                     }
                    
@@ -810,7 +862,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                     changes.AppendLine($"Child Added - ItemCode: {subVM.ItemCode},Issue Qty: {subVM.IssueQty}");
 
                     await _stockManagerService.IssueOrUpdateStockAsync(newSub.ItemId, existingIssue.StoreIssId, newSub.IssueQty,
-                         newSub.UnitPrice, null, screenCode, newSub.IssueSubId, existingIssue.IssueNo, existingIssue.IssueDate);
+                         newSub.UnitPrice, null, screenCode, newSub.IssueSubId, existingIssue.IssueNo, existingIssue.IssueDate, newSub.RcSubId, allowMultipleIssue: true);
 
                     if (subVM.RefJobOrderSubId > 0)
                         await AdjustJobOrderBalanceAsync(subVM.RefJobOrderSubId, 0, subVM.IssueQty ?? 0, "Production Issue Assembly Creation");
@@ -826,7 +878,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                             await AdjustJobOrderBalanceAsync(subVM.RefJobOrderSubId, existingSub.IssueQty, subVM.IssueQty ?? 0, "Production Issue Assembly Update");
 
                         await _stockManagerService.IssueOrUpdateStockAsync(subVM.ItemId.Value, existingIssue.StoreIssId, subVM.IssueQty.GetValueOrDefault(),
-                        subVM.UnitPrice, null, screenCode, subVM.IssueSubId, existingIssue.IssueNo, existingIssue.IssueDate);
+                        subVM.UnitPrice, null, screenCode, subVM.IssueSubId, existingIssue.IssueNo, existingIssue.IssueDate, subVM.RcSubId, allowMultipleIssue: true);
 
                         var subChanges = GetPropertyChanges(existingSub, subVM);
                         if (!string.IsNullOrEmpty(subChanges))

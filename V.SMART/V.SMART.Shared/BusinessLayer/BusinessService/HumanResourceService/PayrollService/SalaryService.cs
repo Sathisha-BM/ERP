@@ -52,10 +52,30 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.HumanResourceService.Payr
 
         public async Task<List<Salary>> GetAllSalariesAsync()
         {
-            return await _unitOfWork.Salaries
-                .GetQueryable()
-                .OrderByDescending(x => x.RowId)
-                .ToListAsync();
+
+            try
+            {
+                var query = _unitOfWork.Salaries.GetQueryable();
+
+                var latestIds = query
+                    .GroupBy(x => new
+                    {
+                        x.SalMonth,
+                        x.SalYear
+                    })
+                    .Select(g => g.Max(x => x.RowId));
+
+                return await query
+                    .Where(x => latestIds.Contains(x.RowId))
+                    .OrderByDescending(x => x.SalYear)
+                    .ThenByDescending(x => x.SalMonth)
+                    .ToListAsync();
+            }
+            catch (Exception ex)
+            {
+
+                throw;
+            }
         }
 
         //Fast Report Print
@@ -662,7 +682,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.HumanResourceService.Payr
 
             if (vm.IsPF)
             {
-                pf = Math.Round(pfBase * hr.EmpPF / 100, 2, MidpointRounding.AwayFromZero);
+                //pf = Math.Round(pfBase * hr.EmpPF / 100, 2, MidpointRounding.AwayFromZero);
+                pf = Math.Round((pfBase * hr.EmpPF / 100) * vm.PayableDays / vm.WorkingDays, 2, MidpointRounding.AwayFromZero);
             }
 
             // ================= ESI =================
@@ -693,6 +714,20 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.HumanResourceService.Payr
             if (vm.IsESI && esiEligible)
             {
                 esi = Math.Round(esiWage * hr.EmpESI / 100, 2, MidpointRounding.AwayFromZero);
+            }
+
+            //Sathish
+            //=============== PT =====================
+            if (vm.IsPT)
+            {
+                if (vm.Basic > 25000)
+                {
+                    vm.PT = 200;
+                }
+                else
+                {
+                    vm.PT = 0;
+                }
             }
 
             // ================= TOTAL =================

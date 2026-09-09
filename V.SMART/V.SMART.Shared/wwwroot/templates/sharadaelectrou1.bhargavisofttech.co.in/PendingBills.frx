@@ -1,7 +1,7 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<Report ScriptLanguage="CSharp" ReportInfo.Created="04/25/2026 16:32:31" ReportInfo.Modified="08/11/2026 14:43:23" ReportInfo.CreatorVersion="2026.1.4.0">
+<Report ScriptLanguage="CSharp" ReportInfo.Created="04/25/2026 16:32:31" ReportInfo.Modified="08/27/2026 10:04:33" ReportInfo.CreatorVersion="2026.1.4.0">
   <Dictionary>
-    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlq2C5rfBekhIxQouaddX4EjwAuvpzuVmLRp+80E8RE0yTkKI0fWgP2Pm+sp6F6gh3UFbtHHaCtxsB6PV9V34e+z41kxSlaYL/sw/+TvulCwTZ1ntNE9GkOl8vEPIerO0QFgqsGcG8ONj/NE4fRUUS31C84eMr1jAocfGswJ8zGnQ15adwtevRCIml0pKYlcI/WBMzrt2OfkKndncFYzDSA7sLCCCxSHjbHL+eZTFyLCHw=">
+    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlq2C5rfBekhIxQouaddX4EjwAuvpzuVmLRp+80E8RE0yTkKI0fWgP2Pm+sp6F6gh3UFbtHHaCtxsB6PV9V34e+z41kxSlaYL/sw/+TvulCwTZ1ntNE9GkOl8vEPIerO0QFgqsGcG8ONj/NE4fRUUS31C84eMr1jAocfGswJ8zGnQ15adwtevRCIml0pKYlcI/WBMzrt2OfkKndncFYzDSA7l+/V5xkp4w0JTaZ+KUEVfE=">
       <ProcedureDataSource Name="SP_BillPending" DataType="System.Int32" Enabled="true" TableName="SP_BillPending" SelectCommand="SP_BillPending">
         <Column Name="CustomerName" DataType="System.String"/>
         <Column Name="CustId" DataType="System.Int32"/>
@@ -111,9 +111,12 @@
       <TextObject Name="Text246" Left="228.8" Top="14" Width="280.55" Height="18.9" Text="[SP_BillPending.CustomerName]" HorzAlign="Center" VertAlign="Center" Font="Arial, 12pt, style=Bold"/>
       <DataBand Name="Data1" Top="250.25" Width="718.2" Height="25.9" CanGrow="true" CanShrink="true" CanBreak="true" DataSource="SP_BillPending" KeepTogether="true" KeepDetail="true">
         <TextObject Name="Text241" Width="102.5" Height="25.9" Text="[SP_BillPending.InvDate]" VertAlign="Bottom" Font="Arial, 10pt"/>
-        <TextObject Name="Text242" Left="116.65" Width="106.5" Height="24.9" Text="[SP_BillPending.InvNo]" VertAlign="Bottom" WordWrap="false" Font="Arial, 10pt" Trimming="EllipsisCharacter"/>
+        <TextObject Name="Text242" Left="116.65" Width="258.5" Height="24.9" Text="[SP_BillPending.InvNo]" VertAlign="Bottom" WordWrap="false" Font="Arial, 10pt" Trimming="EllipsisCharacter"/>
         <TextObject Name="Text243" Left="514.85" Width="113.5" Height="24.9" Text="[SP_BillPending.Balance]" HorzAlign="Right" VertAlign="Bottom" Font="Arial, 10pt"/>
         <TextObject Name="Text245" Left="645.55" Width="66.5" Height="24.9" Text="[SP_BillPending.OverDueDays]" HorzAlign="Right" VertAlign="Bottom" Font="Arial, 10pt"/>
+        <Sort>
+          <Sort Expression="[SP_BillPending.OverDueDays]" Descending="true"/>
+        </Sort>
       </DataBand>
       <GroupFooterBand Name="GroupFooter1" Top="281.48" Width="718.2" Height="57.35" CanGrow="true" CanShrink="true" CanBreak="true" KeepWithData="true">
         <TextObject Name="Text252" Left="515.75" Top="6" Width="111.5" Height="31.9" Border.Lines="Top, Bottom" Text="[Total]" HorzAlign="Right" VertAlign="Center" Font="Arial, 10pt, style=Bold"/>

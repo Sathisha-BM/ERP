@@ -860,6 +860,15 @@ else
     {
         try
         {
+            Transactions.Add(
+                new ConfirmationOfAccountsVM
+                {
+                    Date = "",
+                    Type = "Closing Balance",
+                    Outflow = ClosingBalance
+                }
+            );
+
             if (Transactions == null || !Transactions.Any())
             {
                 await _js.InvokeVoidAsync(

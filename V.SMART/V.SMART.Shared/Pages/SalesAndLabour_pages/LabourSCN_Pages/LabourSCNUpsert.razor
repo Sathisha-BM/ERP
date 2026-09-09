@@ -19,6 +19,7 @@
 @inject ILabourSCNService _scnService
 @inject IUserAuthorityRepository userAuthority
 @inject ReportService reportService
+@inject NavigationStateService AppState
 
 <BsModal OnModalConfirmation="@HandleModalConfirmation"
          ButtonBootstrapStyle="@btnColor"
@@ -1057,6 +1058,14 @@ else
             {
                 await InitializeNewGRN(CustId);
             }
+             var savedGRN = AppState.Get<LabourSCNVM>("LabourGRN");
+
+             if (savedGRN != null)
+             {
+                 LabourSCNVMs = savedGRN;
+
+                 AppState.Clear("LabourGRN");
+             }
         }
         catch (Exception ex)
         {

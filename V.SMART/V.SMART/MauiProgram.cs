@@ -109,6 +109,7 @@ using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.AccountReportSe
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.AnalysisReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.AnalysisService;
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.GSTITC;
+using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.GSTITCService;
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.IncomingInspectionService;
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.IssueSummaryService;
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.MatIssueNoteSumService;
@@ -249,6 +250,10 @@ namespace V.SMART
 
             builder.Services.AddDbContext<MasterDbContext>(options =>
                 options.UseSqlServer("Server=DESKTOP-R60MNGC\\SQLEXPRESS;Database=IQSmartDb_Master;User Id=sa;Password=aDMIN@123;TrustServerCertificate=True;MultipleActiveResultSets=true;"));
+
+            //GM Customer
+            //builder.Services.AddDbContext<MasterDbContext>(options =>
+            //    options.UseSqlServer("Server=GMIERP-SRV-001\\SQLEXPRESS;Database=IQSmartDb_Master;User Id=sa;Password=aDMIN@123;TrustServerCertificate=True;MultipleActiveResultSets=true;"));
 
 
             //builder.Services.AddDbContext<MasterDbContext>(options =>
@@ -618,7 +623,7 @@ namespace V.SMART
             builder.Services.AddScoped<IAdvaceAdjustmentService, AdvaceAdjustmentService>();
             builder.Services.AddScoped<IFundTransRepository, FundTransRepository>();
             builder.Services.AddScoped<IReceiptsService, ReceiptsService>();
-
+            builder.Services.AddScoped<IGSTR1Service, GSTR1Service>();
             builder.Services.AddScoped<IServiceBillsService, ServiceBillsService>();
 
             builder.Services.AddScoped<IPendingBillsService, PendingBillsService>();
@@ -656,6 +661,7 @@ namespace V.SMART
             builder.Services.AddScoped<IChatMessageRepository, ChatMessageRepository>();
             builder.Services.AddScoped<IChatMessageAttachmentRepository, ChatMessageAttachmentRepository>();
             builder.Services.AddScoped<IMessengerService, MessengerService>();
+            builder.Services.AddScoped<ErpDashboardService>();
 
             //CustomScreenSetting Service
             builder.Services.AddScoped<ICustomScreenSettingService, CustomScreenSettingService>();
@@ -671,6 +677,7 @@ namespace V.SMART
             builder.Services.Configure<DatabaseBackupOptions>(builder.Configuration.GetSection("DatabaseBackup"));
             builder.Services.AddScoped<IDatabaseBackupService, DatabaseBackupService>();
             builder.Services.AddScoped<IDBBackupSettingService, DBBackupSettingService>();
+          
             //----------------------------------------------------------------------------
             //13082026
             builder.Services.AddScoped<IInternetStatusService, InternetStatusService>();

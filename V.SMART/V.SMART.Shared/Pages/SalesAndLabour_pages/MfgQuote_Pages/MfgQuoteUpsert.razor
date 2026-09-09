@@ -48,9 +48,17 @@
     {
         <CustomerUpsert isCustModelVisible=true OnClose="CloseModal" />
     }
-    else if (ActiveModal == "ExcelUpload")
+    @* else if (ActiveModal == "ExcelUpload")
     { 
         <ExcelUpload isModelVisible=true CustomerId=CustId OnClose="CloseModal" uploadType="MfgQuote" OnUploadCompleted="ReceiveItems"/>
+    } *@
+    else if (ActiveModal == "ExcelUpload")
+    {
+        <ExcelUpload isModelVisible="true"
+                     CustomerId="CustId"
+                     uploadType="@(IsMfgQuotation ? "MfgQuotation" : "MfgQuote")"
+                     OnClose="CloseModal"
+                     OnUploadCompleted="ReceiveItems" />
     }
     else if (ActiveModal == "Item")
     {
@@ -1636,6 +1644,9 @@ else
 
     private bool IsLabourCost { get; set; } = false;
 
+    private bool IsMfgQuotation = false;
+    private string uploadType = UploadTypes.MfgQuote;
+
     private bool IsRequired { get; set; } = false;
 
     private string? pdfBase64;
@@ -1666,6 +1677,8 @@ else
             DecimalPlaces = await mfgQuotationService.GetDecimalPlacesAsync();
             IsLabourCost = await _CostingService.IsLabourChargesDisplayEnabledAsync();
             IsRequired = await mfgQuotationService.BatchNoOption();
+            IsMfgQuotation = await mfgQuotationService.GetExcelUploadSettingAsync();
+
             if (QuoteId.HasValue)
             {
                 await LoadExistingQuote(QuoteId.Value);
@@ -3496,33 +3509,117 @@ else
 
     #region Receive Items from Excel Upload
 
+    // private async Task ReceiveItems(List<ExcelUploadVM> items)
+    // {
+    //     try
+    //     {
+    //         if (items == null || !items.Any()) return;
+
+    //         // Map each ExcelUploadVM to MfgPoSubVM
+    //         MfgQuoteVM.MfgQuoteSubVM = items.Select(item => new MfgQuoteSubVM
+    //         {
+    //             SlNo = item.SlNo,
+    //             RFQ = item.RFQ,
+    //             ItemId = item.ItemId,
+    //             ItemCode = item.ItemCode,
+    //             ItemName = item.ItemName,
+    //             Qty = item.Qty,
+    //             BalQty = item.Qty,
+    //             UnitPrice = item.UnitPrice,
+    //             MeasureUnit = item.MeasureUnit,
+    //             HsnCode = item.HSNCode,
+    //             LineDiscountAmount = item.LineDiscountAmount,
+    //             LineDiscountPercent = item.LineDiscountPercent,
+    //             LineCGSTRate = item.LineCGSTRate,
+    //             LineSGSTRate = item.LineSGSTRate,
+    //             LineIGSTRate = item.LineIGSTRate,
+    //         }).ToList();
+
+    //         // Update totals
+    //         await _calculationService.UpdateTotalsAsync(MfgQuoteVM);
+
+    //         StateHasChanged();
+    //     }
+    //     catch (Exception ex)
+    //     {
+    //         await LoggingService.LogDeveloperError(ex, "ReceiveItems() failed.");
+    //         await _js.ToastrError("Error processing ReceiveItems() items.");
+    //     }
+    // }
+
     private async Task ReceiveItems(List<ExcelUploadVM> items)
     {
         try
         {
-            if (items == null || !items.Any()) return;
+            if (items == null || !items.Any())
+                return;
 
-            // Map each ExcelUploadVM to MfgPoSubVM
-            MfgQuoteVM.MfgQuoteSubVM = items.Select(item => new MfgQuoteSubVM
+            if (IsMfgQuotation)
             {
-                SlNo = item.SlNo,
-                RFQ = item.RFQ,
-                ItemId = item.ItemId,
-                ItemCode = item.ItemCode,
-                ItemName = item.ItemName,
-                Qty = item.Qty,
-                BalQty = item.Qty,
-                UnitPrice = item.UnitPrice,
-                MeasureUnit = item.MeasureUnit,
-                HsnCode = item.HSNCode,
-                LineDiscountAmount = item.LineDiscountAmount,
-                LineDiscountPercent = item.LineDiscountPercent,
-                LineCGSTRate = item.LineCGSTRate,
-                LineSGSTRate = item.LineSGSTRate,
-                LineIGSTRate = item.LineIGSTRate,
-            }).ToList();
+                MfgQuoteVM.MfgQuoteSubVM = items.Select(item => new MfgQuoteSubVM
+                {
+                    SlNo = item.SlNo,
 
-            // Update totals
+                    // ADD THESE
+                    ItemId = item.ItemId,
+                    ItemCode = item.ItemCode,
+                    ItemName = item.ItemName,
+                    MeasureUnit = item.UOM,
+                    HsnCode = item.HSNCode,
+
+                    ProjectNumber = item.ProjectNumber,
+                    Description = item.Description,
+                    PartNumber = item.PartNumber,
+                    Model = item.Model,
+                    Qty = item.Qty,
+                    BalQty = item.Qty,
+                    UnitPrice = 1,
+                    MaterialName = item.MaterialName,
+                    SpecialProcess = item.SpecialProcess,
+                    Shape = item.Shape,
+                    Length = item.Length,
+                    Width = item.Width,
+                    Thickness = item.Thickness,
+                    Density = item.Density,
+                    Weight = item.Weight,
+                    UOM = item.UOM,
+                    SurfaceArea = item.SurfaceArea,
+                    Supplier = item.Supplier,
+                    CommitmentDate = item.CommitmentDate,
+                    OutsourceStatus = item.OutsourceStatus,
+                    StoresStatus = item.StoresStatus,
+                    QualityStatus = item.QualityStatus,
+                    ProductionStatus = item.ProductionStatus,
+                    DispatchStatus = item.DispatchStatus,
+                    ShipmentDate = item.ShipmentDate,
+                    ReferenceNumber = item.ReferenceNumber,
+
+
+                }).ToList();
+            }
+            else
+            {
+                // Existing MfgQuote Excel
+                MfgQuoteVM.MfgQuoteSubVM = items.Select(item => new MfgQuoteSubVM
+                {
+                    SlNo = item.SlNo,
+                    RFQ = item.RFQ,
+                    ItemId = item.ItemId,
+                    ItemCode = item.ItemCode,
+                    ItemName = item.ItemName,
+                    Qty = item.Qty,
+                    BalQty = item.Qty,
+                    UnitPrice = item.UnitPrice,
+                    MeasureUnit = item.MeasureUnit,
+                    HsnCode = item.HSNCode,
+                    LineDiscountAmount = item.LineDiscountAmount,
+                    LineDiscountPercent = item.LineDiscountPercent,
+                    LineCGSTRate = item.LineCGSTRate,
+                    LineSGSTRate = item.LineSGSTRate,
+                    LineIGSTRate = item.LineIGSTRate
+                }).ToList();
+            }
+
             await _calculationService.UpdateTotalsAsync(MfgQuoteVM);
 
             StateHasChanged();
@@ -3530,7 +3627,7 @@ else
         catch (Exception ex)
         {
             await LoggingService.LogDeveloperError(ex, "ReceiveItems() failed.");
-            await _js.ToastrError("Error processing ReceiveItems() items.");
+            await _js.ToastrError("Error processing uploaded Excel.");
         }
     }
 

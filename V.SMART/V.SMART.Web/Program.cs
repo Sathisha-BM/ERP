@@ -110,6 +110,7 @@ using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.AccountReportSe
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.AnalysisReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.AnalysisService;
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.GSTITC;
+using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.GSTITCService;
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.IncomingInspectionService;
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.IssueSummaryService;
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.MatIssueNoteSumService;
@@ -264,12 +265,7 @@ builder.Services.AddApexCharts();
 
 builder.Services.AddScoped<ReportService>();
 builder.Services.AddScoped<IPathProvider, WebPathProvider>();
-//builder.Services.AddScoped<ReportService>(sp =>
-//{
-//    var tenantProvider = sp.GetRequiredService<ITenantProvider>();
-//    var common = sp.GetRequiredService<ICommonService>();
-//    return new ReportService(tenantProvider, common);
-//});
+
 
 builder.Services.AddScoped<ThemeStateService>();
 builder.Services.AddScoped<AuthenticationStateProvider, CustomAuthStateProvider>();
@@ -618,6 +614,7 @@ builder.Services.AddScoped<IReceiptsService, ReceiptsService>();
 builder.Services.AddScoped<ITDSSummaryService, TDSSummaryService>();
 builder.Services.AddScoped<IHSNSummaryService, HSNSummaryService>();
 builder.Services.AddScoped<ICreditDebitSummaryService, CreditDebitSummaryService>();
+builder.Services.AddScoped<IGSTR1Service, GSTR1Service>();
 
 //CashFlow Services
 builder.Services.AddScoped<IServiceBillsService, ServiceBillsService>();
@@ -659,6 +656,7 @@ builder.Services.AddScoped<IChatConversationRepository, ChatConversationReposito
 builder.Services.AddScoped<IChatMessageRepository, ChatMessageRepository>();
 builder.Services.AddScoped<IChatMessageAttachmentRepository, ChatMessageAttachmentRepository>();
 builder.Services.AddScoped<IMessengerService, MessengerService>();
+builder.Services.AddScoped<ErpDashboardService>();
 
 //11072026-------------------------------------------------------------------
 builder.Services.AddScoped<IAppVersionService, AppVersionService>();
@@ -675,7 +673,7 @@ builder.Services.AddScoped<IDBBackupSettingService,DBBackupSettingService>();
 //13082026
 builder.Services.AddScoped<IInternetStatusService, InternetStatusService>();
 
-builder.Services.AddScoped<ErpDashboardService>();
+
 // ===============================
 // App Pipeline
 // ===============================

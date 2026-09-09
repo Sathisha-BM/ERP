@@ -180,7 +180,7 @@ else
                                         <tr><td class="text-secondary" style="width: 40%;"><strong>Name</strong></td><td>@(!string.IsNullOrEmpty(RouteCardVMs?.CustName) ? RouteCardVMs.CustName : "N/A")</td></tr>
                                         <tr><td class="text-secondary" style="width: 40%;"><strong>PO No.</strong></td><td>@(!string.IsNullOrEmpty(RouteCardVMs?.RefPoNo) ? RouteCardVMs.RefPoNo : "N/A")</td></tr>
                                         <tr><td class="text-secondary" style="width: 40%;"><strong>Item Type</strong></td><td>@((RouteCardVMs?.SelectedItemType != null && RouteCardVMs?.SelectedItemType == "COMP") ? "Component" : "Assembly")</td></tr>
-                                        <tr><td class="text-secondary" style="width: 40%;"><strong>Component</strong></td><td>@((RouteCardVMs?.SelectedComponent != null) ? RouteCardVMs.SelectedComponent.ItemCode : "N/A")</td></tr>
+                                        <tr><td class="text-secondary" style="width: 40%;"><strong>Component</strong></td><td>@((RouteCardVMs?.CompItemCode != null) ? RouteCardVMs.CompItemCode : "N/A")</td></tr>
                                         <tr><td class="text-secondary" style="width: 40%;"><strong>Contact No.</strong></td><td>@((RouteCardVMs?.RcQty != null) ? RouteCardVMs.RcQty : "N/A")</td></tr>
                                     </tbody>
                                 </table>

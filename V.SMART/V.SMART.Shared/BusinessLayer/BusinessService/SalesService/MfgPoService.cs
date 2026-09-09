@@ -24,6 +24,7 @@ using System.Threading.Tasks;
 using V.SMART.Shared.ViewModels.ReportViewModel.PoPendingModel;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService;
 using Microsoft.Data.SqlClient;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices.IChatBox;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
 {
@@ -35,14 +36,14 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
         private readonly ILoggingService _logs;
         private readonly IMapper _mapper;
         private readonly IExcelTemplateService _excelTemplateService;
-       
+        private readonly IMessengerService _messegeService;
         public MfgPoService(
             IUnitOfWork unitOfWork,
             ICommonService commonService,
             CurrentUserService userService,
             ILoggingService logs,
             IMapper mapper,
-            IExcelTemplateService excelTemplateService)
+            IExcelTemplateService excelTemplateService, IMessengerService messegeService)
         {
             _unitOfWork = unitOfWork;
             _commonService = commonService;
@@ -50,7 +51,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
             _logs = logs;
             _mapper = mapper;
             _excelTemplateService = excelTemplateService;
-           
+            _messegeService = messegeService;
+
+
         }
 
 
@@ -286,7 +289,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
             }
         }
 
-        public async Task<(List<MfgPoVM> mfgPoVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters)
+        public async Task<(List<MfgPoVM> mfgPoVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters, DateTime? fromDate = null, DateTime? toDate = null)
         {
             try
             {
@@ -298,8 +301,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                     .Include(x => x.MfgPoSubs)
                         .ThenInclude(s => s.MfgQuoteSub)
                             .ThenInclude(es => es.MfgQuote)
+                    .Where(x => (!fromDate.HasValue || x.PODate >= fromDate.Value.Date) &&
+                             (!toDate.HasValue || x.PODate < toDate.Value.Date.AddDays(1)))
                     .AsQueryable();
-
+               
                 if (filters != null)
                 {
                     foreach (var filter in filters)
@@ -982,7 +987,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
             }
         }
 
-        public async Task<MfgPoVM> UpsertPoAsync(MfgPoVM mfgPoVM)
+        public async Task<MfgPoVM> UpsertPoAsync(MfgPoVM mfgPoVM, string ScreenName)
         {
             if (mfgPoVM == null)
                 throw new ArgumentNullException(nameof(mfgPoVM));
@@ -1016,6 +1021,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                         else
                             await UpdateCostCenterAsync(subVM.CostId, true, changes);
                     }
+                    string messageText = $"Sales PO has been Created. For Po No: {entity.PONo}";
+                    await _messegeService.SendScreenNotificationAsync(ScreenName, await _currentUserService.GetUserIdAsync(), messageText);
 
                     changes.AppendLine("Sales Order Created.");
                 }
@@ -1037,6 +1044,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                     await SetSalesPoAuthorizationStatusAsync(entity, currentUser);
 
                     await HandleChildUpdatesAsync(entity, mfgPoVM.MfgPOSubVMs, changes);
+
+                    string messageText = $"Sales PO has been Updated. For Po No: {entity.PONo}";
+                    await _messegeService.SendScreenNotificationAsync(ScreenName, await _currentUserService.GetUserIdAsync(), messageText);
 
                     changes.AppendLine("Sals Order Updated.");
                 }

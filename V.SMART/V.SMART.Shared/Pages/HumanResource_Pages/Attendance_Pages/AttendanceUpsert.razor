@@ -660,6 +660,18 @@ else
 
                                         </label>
                                     </div>
+                                    <!--Sathish-->
+                                    <!-- Search -->
+                                    <div class="col-12 col-sm-auto ms-sm-auto">
+
+                                        <!-- Search -->
+                                        <input type="text"
+                                               class="form-control "
+                                               placeholder="Search Employees Here..."
+                                               @bind="SearchTerm"
+                                               @bind:event="oninput" />
+                                    </div>
+
                                 </div>
                             </div>
 
@@ -739,65 +751,66 @@ else
                                                             </td>
                                                         }
                                                     </tr>
+                                                    @if (!isSharada)
+                                                    {
+                                                        <tr class="bg-light">
 
-                                                    <tr class="bg-light">
+                                                            <td class="sticky-col sl-col"></td>
+                                                            <td class="sticky-col name-col text-primary">InTime</td>
 
-                                                        <td class="sticky-col sl-col"></td>
-                                                        <td class="sticky-col name-col text-primary">InTime</td>
+                                                            @foreach (var d in GetVisibleDays())
+                                                            {
+                                                                var isFuture = IsFutureDay(d);
 
-                                                        @foreach (var d in GetVisibleDays())
-                                                        {
-                                                            var isFuture = IsFutureDay(d);
-
-                                                            <td class="day-col @(isFuture ? "bg-light" : "")">
-                                                                <input class="form-control text-center"
-                                                                       disabled="@isFuture"
-                                                                       @bind-value="emp.InTime[d]"
-                                                                       @bind-value:event="oninput"
-                                                                       @onblur="async () => await OnTimeChanged(emp, d, true)"
-                                                                       @onfocus="async () =>
+                                                                <td class="day-col @(isFuture ? "bg-light" : "")">
+                                                                    <input class="form-control text-center"
+                                                                    disabled="@isFuture"
+                                                                    @bind-value="emp.InTime[d]"
+                                                                    @bind-value:event="oninput"
+                                                                    @onblur="async () => await OnTimeChanged(emp, d, true)"
+                                                                    @onfocus="async () =>
                                                                        {
                                                                            if (!isFuture && string.IsNullOrWhiteSpace(emp.InTime[d]))
                                                                            {
                                                                                emp.InTime[d] = InTime;
                                                                            }
                                                                        }" />
+                                                                </td>
+                                                            }
+
+                                                        </tr>
+
+
+                                                        <tr>
+
+                                                            <td class="sticky-col sl-col"></td>
+
+                                                            <td class="sticky-col name-col text-primary">
+                                                                OutTime
                                                             </td>
-                                                        }
 
-                                                    </tr>
+                                                            @foreach (var d in GetVisibleDays())
+                                                            {
+                                                                var isFuture = IsFutureDay(d);
 
-
-                                                    <tr>
-
-                                                        <td class="sticky-col sl-col"></td>
-
-                                                        <td class="sticky-col name-col text-primary">
-                                                            OutTime
-                                                        </td>
-
-                                                        @foreach (var d in GetVisibleDays())
-                                                        {
-                                                            var isFuture = IsFutureDay(d);
-
-                                                            <td class="day-col @(isFuture ? "bg-light" : "")">
-                                                                <input class="form-control text-center"
-                                                                       disabled="@isFuture"
-                                                                       @bind-value="emp.OutTime[d]"
-                                                                       @bind-value:event="oninput"
-                                                                       @onblur="async () => await OnTimeChanged(emp, d, false)"
-                                                                       @onfocus="async () =>
+                                                                <td class="day-col @(isFuture ? "bg-light" : "")">
+                                                                    <input class="form-control text-center"
+                                                                    disabled="@isFuture"
+                                                                    @bind-value="emp.OutTime[d]"
+                                                                    @bind-value:event="oninput"
+                                                                    @onblur="async () => await OnTimeChanged(emp, d, false)"
+                                                                    @onfocus="async () =>
                                                                        {
                                                                            if (!isFuture && string.IsNullOrWhiteSpace(emp.OutTime[d]))
                                                                            {
                                                                                emp.OutTime[d] = OutTime;
                                                                            }
                                                                        }" />
-                                                            </td>
-                                                        }
+                                                                </td>
+                                                            }
 
-                                                    </tr>
-
+                                                        </tr>
+                                                    }
                                                     <!-- OT ROW -->
                                                     <tr class="@(emp.OtCount ? "" : "table-secondary")">
                                                         <td class="sticky-col sl-col"></td>
@@ -813,14 +826,25 @@ else
 
                                                         @foreach (var d in GetVisibleDays())
                                                         {
-                                                            <td class="day-col">
-                                                                @*  <input class="form-control text-center"
-                                                                       value="@(emp.OtCount? GetOT(emp, d) : "0")"
-                                                                       readonly /> *@
-                                                                <input class="form-control text-center"
-                                                                       value="@GetOT(emp, d)"
-                                                                       readonly />
-                                                            </td>
+                                                            @if (isSharada)
+                                                            {
+                                                                <td class="day-col">
+                                                                    <input class="form-control text-center"
+                                                                           value="@emp.OT[d]"
+                                                                           @oninput="(e => OnOTChanged(emp, d, e.Value?.ToString()))" />
+                                                                </td>
+                                                            }
+                                                            else
+                                                            {
+                                                                <td class="day-col">
+                                                                    @*  <input class="form-control text-center"
+                                                                         value="@(emp.OtCount? GetOT(emp, d) : "0")"
+                                                                         readonly /> *@
+                                                                    <input class="form-control text-center"
+                                                                           value="@GetOT(emp, d)"
+                                                                           readonly />
+                                                                </td>
+                                                            }
                                                         }
                                                     </tr>
 
@@ -991,11 +1015,23 @@ else
 
     private List<PageHeader.BreadcrumbItem> AttendanceFormBreadcrumbs = new()
     {
-       
+
         new() { Text = "Human-Resource",Url="hr-home" },
         new() { Text = "Attendance", IsLast = true }
     };
 
+    // Sathish
+    private bool isSharada { get; set; } = false;
+
+    private string SearchTerm { get; set; } = string.Empty;
+
+    private IEnumerable<EmployeeAttendanceRow> FilteredData =>
+        string.IsNullOrWhiteSpace(SearchTerm)
+            ? AttendanceVM.EmployeeList
+            : AttendanceVM.EmployeeList.Where(r =>
+                (!string.IsNullOrEmpty(r.Name) &&
+                 r.Name.Contains(SearchTerm, StringComparison.OrdinalIgnoreCase))
+            );
     protected override async Task OnInitializedAsync()
     {
         try
@@ -1011,6 +1047,8 @@ else
             }
 
             biometricExcelSetting = await biometricExcelSettingService.GetBiometricExcelSetAsync();
+
+            isSharada = await _attendanceService.BatchNoOption();
 
             // Ensure ViewModel exists
             AttendanceVM ??= new AttendanceVM();
@@ -1201,9 +1239,9 @@ else
             || IsMatch(status, biometricExcelSetting.H)
             || IsMatch(status, biometricExcelSetting.W)
             || IsMatch(status, biometricExcelSetting.O);
-            
-            // || IsMatch(status, biometricExcelSetting.M)
-            // || IsMatch(status, biometricExcelSetting.N);
+
+        // || IsMatch(status, biometricExcelSetting.M)
+        // || IsMatch(status, biometricExcelSetting.N);
     }
 
     private bool IsMatch(string value, string dbValue)
@@ -1319,7 +1357,7 @@ else
                 used += 0.5m;
             }
         }
-        
+
 
         return used > balance.Balance;
     }
@@ -1531,7 +1569,7 @@ else
         SelectedEmployeeType = value;
         await LoadEmployeesAndBuildGrid();
     }
-   
+
     private async Task LoadEmployeesAndBuildGrid()
     {
         AttendanceVM.EmployeeList = new List<EmployeeAttendanceRow>();
@@ -1585,7 +1623,7 @@ else
             return;
         }
         string status = string.IsNullOrWhiteSpace(SelectedStatus) ? "P" : SelectedStatus;
-       
+
         // Check Approved Leave
         List<string> skippedEmployees = new();
 
@@ -2210,7 +2248,7 @@ else
 
                 if (string.IsNullOrWhiteSpace(employeeCode))
                     continue;
-             
+
                 if (employeeCode.Contains("-"))
                 {
                     employeeCode = employeeCode.Split('-')[0].Trim();
@@ -2731,16 +2769,19 @@ else
                         isProcessing = false;
                         return;
                     }
-                   
+
                     if (MapStatus(status, biometricExcelSetting) == "P")
                     {
-                        if (string.IsNullOrWhiteSpace(inTime) ||
-                            string.IsNullOrWhiteSpace(outTime))
+                        if (!isSharada)
                         {
-                            await _js.ToastrWarning(
-                                $"Missing In/Out Time for Day {d} - {emp.Name}");
+                            if (string.IsNullOrWhiteSpace(inTime) ||
+                                string.IsNullOrWhiteSpace(outTime))
+                            {
+                                await _js.ToastrWarning(
+                                    $"Missing In/Out Time for Day {d} - {emp.Name}");
 
-                            return;
+                                return;
+                            }
                         }
                     }
 
@@ -2924,5 +2965,22 @@ else
         await _js.InvokeVoidAsync(
             "focusAttendanceCell",
             $"{rowType}-{newStaffId}-{day}");
+    }
+
+    private async Task OnOTChanged(EmployeeAttendanceRow emp, int d, string? value)
+    {
+        try
+        {
+            if (decimal.TryParse(value, out var ot))
+            {
+                emp.OT[d] = ot;
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "OnOTChanged failed.");
+
+            await _js.ToastrError("Error loading leave history.");
+        }
     }
 }

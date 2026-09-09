@@ -148,14 +148,14 @@ else
 
         <!-- Actions -->
         <div class="d-flex gap-2 justify-content-end">
-            <a href="/enquirysales" class="btn btn-outline-secondary">
+            <a href="/enquirysales" class="btn btn-outline-secondary" title="Return to the enquiry list without making any changes.">
                 <i class="bi bi-arrow-left-circle"></i> Back To List
             </a>
-            <a href="@($"/enquirysales/update/{EnquiryId}")" class="btn btn-outline-primary">
+                <a href="@($"/enquirysales/update/{EnquiryId}")" class="btn btn-outline-primary" title="Modify or update the details of this enquiry.">
                 <i class="bi bi-pencil-square"></i> Modify
             </a>
 
-            <button class="btn btn-outline-success" @onclick="GenerateAndOpenPdf">
+                <button class="btn btn-outline-success" @onclick="GenerateAndOpenPdf" title="Generate a PDF of this enquiry and open it for printing.">
                 <i class="bi bi-printer"></i> Print
             </button>
 
@@ -163,7 +163,7 @@ else
             {
 
                 <button class="btn btn-outline-danger"
-                        @onclick="GenerateAndOpenEmail">
+                            @onclick="GenerateAndOpenEmail" title="Generate the enquiry document and send it by email.">
                     <i class="bi bi-envelope-fill me-2"></i>
                     Email
                 </button>

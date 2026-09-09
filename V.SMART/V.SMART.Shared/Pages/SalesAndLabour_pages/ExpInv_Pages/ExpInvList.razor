@@ -1,5 +1,6 @@
 ﻿@page "/expInvList"
 @using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.ExpInv_VM
+@using static V.SMART.Shared.Components.DetailsModal
 
 @inherits BaseUserRightsComponent
 
@@ -8,9 +9,10 @@
 @inject IJSRuntime _JS
 @inject IColumnPreferenceService PreferenceService
 @inject NavigationManager _navigation
-
+@inject NavigationStateService NavigationState
 @inject IExpInvService _expInvService
 @inject ExcelExportService ExcelExportService
+@inject ICalculationService _calculationService
 
 <MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="800px" OnClose="CloseModal">
     @if (ActiveModal == "InstantSearch")
@@ -33,7 +35,16 @@
          OnReasonChanged="(value) => cancelReason = value">
 </BsModal>
 
-
+<DetailsModal Title="@(!ExpInvVM.DcCumInv ? "Dc Details" : "PO Details")"
+              Columns="@(!ExpInvVM.DcCumInv?DcColumns:PoColumns)"
+              ColumnFields="@(!ExpInvVM.DcCumInv?DcFields:PoFields)"
+              HiddenColumns="@(!ExpInvVM.DcCumInv?DcHiddenColumns:PoHiddenColumns)"
+              Data="@(!ExpInvVM.DcCumInv?DcData:PoData)"
+              IsVisible="@IsDcModalVisible"
+              IsVisibleChanged="@((val) => IsDcModalVisible = val)"
+              SelectionValidation="SelectionValidationType.Customer"
+              OnSelectedItems="@(!ExpInvVM.DcCumInv?OnDcSelectedAsync:OnPoSelectedAsync)">
+</DetailsModal>
 <style>
     .table-responsive {
         max-height: 600px;
@@ -466,7 +477,7 @@ else if (!CanView)
                     </div>
 
 
-                    <div class="pagination-fixed bg-white shadow-sm py-2 border-top">
+                   @*  <div class="pagination-fixed bg-white shadow-sm py-2 border-top">
 
                         <div class="container-fluid">
 
@@ -512,6 +523,86 @@ else if (!CanView)
 
                         </div>
 
+                    </div> *@
+
+                    <div class="pagination-fixed bg-white shadow-sm py-2 border-top">
+                        <div class="d-flex align-items-center gap-2 justify-content-center flex-wrap">
+
+                            <button class="btn btn-outline-primary"
+                                    title="First Page"
+                                    @onclick="FirstPage"
+                                    disabled="@(currentPage == 1)">
+                                <i class="bi bi-skip-backward-fill"></i>
+                            </button>
+
+                            <button class="btn btn-outline-primary"
+                                    title="Previous Page"
+                                    @onclick="PreviousPage"
+                                    disabled="@(currentPage == 1)">
+                                <i class="bi bi-arrow-left-circle"></i>
+                            </button>
+
+                            <span class="px-3 fw-semibold">
+                                Page @currentPage of @totalPages
+                            </span>
+
+                            <button class="btn btn-outline-primary"
+                                    title="Next Page"
+                                    @onclick="NextPage"
+                                    disabled="@(currentPage >= totalPages)">
+                                <i class="bi bi-arrow-right-circle"></i>
+                            </button>
+
+                            <button class="btn btn-outline-primary"
+                                    title="Last Page"
+                                    @onclick="LastPage"
+                                    disabled="@(currentPage >= totalPages)">
+                                <i class="bi bi-skip-forward-fill"></i>
+                            </button>
+
+                            <!-- From Date -->
+                            <div class="d-flex align-items-center gap-1">
+                                <label class="fw-semibold mb-0">From:</label>
+
+                                <input type="date" @bind="DcFromDate"
+                                       @bind:after="OnDateChanged"
+                                       class="form-control form-control-sm" />
+                            </div>
+
+                            <!-- To Date -->
+                            <div class="d-flex align-items-center gap-1">
+                                <label class="fw-semibold mb-0">To:</label>
+
+                                <input type="date" @bind="DcToDate"
+                                       @bind:after="OnDateChanged"
+                                       class="form-control form-control-sm" />
+                            </div>
+
+                            <button class="btn btn-success btn-sm d-flex align-items-center ms-5"
+                                        @onclick="HandleExport">
+
+                                    <i class="bi bi-download me-1"></i>
+                                    Export Invoice's
+
+                                </button>
+
+                            <!-- Pending Details -->
+                            <button type="button"
+                                    class="btn btn-outline-warning btn-sm shadow-sm"
+                                    @onclick="OpenDcPendingDetails">
+                                <i class="bi bi-hourglass-split me-1"></i>
+                                DC Pending Details
+                            </button>
+
+                            <!-- Pending Details -->
+                            <button type="button"
+                                    class="btn btn-outline-warning btn-sm shadow-sm"
+                                    @onclick="OpenPoPendingDetails">
+                                <i class="bi bi-hourglass-split me-1"></i>
+                                PO Pending Details
+                            </button>
+
+                        </div>
                     </div>
 
                 }
@@ -571,6 +662,29 @@ else if (!CanView)
     private string btnColor = string.Empty;
     private bool showCancelReasonBox = false;
     public string? cancelReason { get; set; }
+
+    //DC/PO Pending Details
+    private ExpInvVM ExpInvVM { get; set; } = new();
+    private List<Dictionary<string, object>>? DcData;
+    private bool IsDcModalVisible = false;
+    private List<string> DcColumns = new() { "Dc No.", "Dc Date", "Customer", "CustId" ,"ItemId", "Item Code", "Item Name", "UOM", "HSNCode", "BalQty", "UnitPrice", "Amount", "Cost-Center Id", "Project No", "Specification", "Category", "PartWeight" };
+    private List<string> DcFields = new() { "DcNo", "DcDate", "Customer", "CustId", "ItemId", "ItemCode", "ItemName", "UOM", "HSNCode", "BalQty", "UnitPrice", "Amount", "CostCenterId", "ProjectNo", "Specification", "Category", "PartWeight" };
+    private List<string> DcHiddenColumns = new() { "ItemId", "Cost-Center Id","CustId" };
+    private DateTime DcFromDate { get; set; } = DateTime.Today.Month >= 4
+            ? new DateTime(DateTime.Today.Year, 4, 1)
+            : new DateTime(DateTime.Today.Year - 1, 4, 1);
+    private DateTime DcToDate { get; set; } = DateTime.Today.AddDays(1);
+
+    private List<Dictionary<string, object>>? PoData;
+    private List<string> PoColumns = new() { "Po No.", "Po Date", "Customer", "CustId", "ItemId", "Item Code", "Item Name", "UOM", "HSNCode", "BalQty", "UnitPrice", "Amount", "StockQty", "Cost-Center Id", "Project No", "Specification", "Category", "PartWeight" };
+    private List<string> PoFields = new() { "PONo", "PODate", "Customer", "CustId","ItemId", "ItemCode", "ItemName", "UOM", "HSNCode", "BalQty", "UnitPrice", "Amount", "StockQty", "CostCenterId", "ProjectNo", "Specification", "Category", "PartWeight" };
+    private List<string> PoHiddenColumns = new() { "ItemId", "Cost-Center Id","CustId" };
+    private DateTime PoFromDate { get; set; } = DateTime.Today.Month >= 4
+           ? new DateTime(DateTime.Today.Year, 4, 1)
+           : new DateTime(DateTime.Today.Year - 1, 4, 1);
+    private DateTime PoToDate { get; set; } = DateTime.Today;
+    private List<Store> stores = new();
+    //DC/PO Pending
 
     #endregion
 
@@ -764,6 +878,386 @@ else if (!CanView)
     }
 
     #endregion
+
+    private async Task OnDcSelectedAsync(List<Dictionary<string, object>> selectedItems)
+{
+    if (ExpInvVM.ExpSubInvVMs == null)
+        ExpInvVM.ExpSubInvVMs = new List<ExpInvSubVM>();
+
+    ExpInvVM.CustId = selectedItems
+                .Where(i => i.ContainsKey("CustId") && i["CustId"] != null)
+                .Select(i => Convert.ToInt32(i["CustId"]))
+                .FirstOrDefault(id => id > 0);
+
+    try
+    {
+        var itemIds = selectedItems
+            .Where(i => i.ContainsKey("ItemId") && i["ItemId"] != null)
+            .Select(i => Convert.ToInt32(i["ItemId"]))
+            .ToList();
+
+        var priceDict = await _expInvService.GetBulkLastUnitPricesAsync(itemIds, ExpInvVM.CustId.Value);
+        decimal weight = 0;
+        decimal balQty = 0;
+        foreach (var item in selectedItems)
+        {
+            int itemId = item.ContainsKey("ItemId") && item["ItemId"] != null
+                ? Convert.ToInt32(item["ItemId"])
+                : 0;
+
+            int? RefDcSubId = item.ContainsKey("DcSubId") && item["DcSubId"] != null
+                ? Convert.ToInt32(item["DcSubId"])
+                : (int?)null;
+
+            if (item.TryGetValue("PartWeight", out var partWeightValue))
+            {
+                decimal.TryParse(partWeightValue?.ToString(), out weight);
+            }
+
+            if (item.TryGetValue("BalQty", out var balQtyValue))
+            {
+                decimal.TryParse(balQtyValue?.ToString(), out balQty);
+            }
+
+            if (ExpInvVM.ExpSubInvVMs.Any(x => x.ItemId == itemId && x.RefDcSubId == RefDcSubId))
+            {
+                continue;
+            }
+            decimal poUnitPrice = TryDecimal(item, "PoUnitPrice");
+            decimal poDiscPercent = TryDecimal(item, "PoLineDiscountPercent");
+            decimal poDiscAmount = TryDecimal(item, "PoLineDiscountAmount");
+
+            decimal poCgstRate = TryDecimal(item, "PoLineCGSTRate");
+            decimal poSgstRate = TryDecimal(item, "PoLineSGSTRate");
+            decimal poIgstRate = TryDecimal(item, "PoLineIGSTRate");
+
+            var gross = balQty * poUnitPrice;
+            var recalculatedDiscount = (gross * poDiscPercent) / 100m;
+
+            var subVm = new ExpInvSubVM
+            {
+                RefDcSubId = RefDcSubId,
+                RefDcNo = item.ContainsKey("DcNo") ? item["DcNo"]?.ToString() : "",
+                RefDcDate = item.ContainsKey("DcDate") && item["DcDate"] != null
+                    ? Convert.ToDateTime(item["DcDate"]) : null,
+                ItemId = itemId,
+                ItemCode = item.ContainsKey("ItemCode") ? item["ItemCode"]?.ToString() : "",
+                ItemName = item.ContainsKey("ItemName") ? item["ItemName"]?.ToString() : "",
+                Qty = item.ContainsKey("BalQty") && item["BalQty"] != null ? Convert.ToInt32(item["BalQty"]) : 0,
+                BalQty = item.ContainsKey("BalQty") && item["BalQty"] != null ? Convert.ToInt32(item["BalQty"]) : 0,
+                UnitPrice = priceDict.TryGetValue(itemId, out var price) ? price : 0,
+
+                CrBalQty = item.ContainsKey("BalQty") && item["BalQty"] != null ? Convert.ToInt32(item["BalQty"]) : 0,
+
+                CostId = item.ContainsKey("CostCenterId") && item["CostCenterId"] != null
+                        ? (Convert.ToInt32(item["CostCenterId"]) == 0 ? (int?)null : Convert.ToInt32(item["CostCenterId"]))
+                        : (int?)null,
+                ProjectNo = item.ContainsKey("ProjectNo") ? item["ProjectNo"]?.ToString() : "",
+
+                Specification = item.ContainsKey("Specification") ? item["Specification"]?.ToString() : "",
+                MeasureUnit = item.ContainsKey("UOM") ? item["UOM"]?.ToString() : "",
+                HsnCode = item.ContainsKey("HSNCode") ? item["HSNCode"]?.ToString() : "",
+                DcBalQty = item.ContainsKey("BalQty") && item["BalQty"] != null ? Convert.ToInt32(item["BalQty"]) : 0,
+                Category = item.ContainsKey("Category") ? item["Category"]?.ToString() : "",
+                PartWeight = weight,
+
+                CreditNos = new List<string>(),
+                CreditDates = new List<DateTime>(),
+
+                LineDiscountPercent = poDiscPercent,
+                LineDiscountAmount = recalculatedDiscount,
+
+                LineCGSTRate = CommonConstants.GetGST(poCgstRate),
+                LineSGSTRate = CommonConstants.GetGST(poSgstRate),
+                LineIGSTRate = CommonConstants.GetIGST(poIgstRate),
+
+                IsEditable = true
+            };
+
+            ExpInvVM.ExpSubInvVMs.Add(subVm);
+            await _calculationService.UpdateTotalsAsync(ExpInvVM);
+        }
+
+        int slNo = 1;
+        foreach (var row in ExpInvVM.ExpSubInvVMs)
+        {
+            row.SlNo = slNo++;
+        }
+
+        StateHasChanged();
+        ExpInvVM.Prefix = await _expInvService.GetPrefixFromDb();
+        ExpInvVM.Suffix = FinancialYearHelper.GetFinancialYearSuffix(DateTime.Now);
+        ExpInvVM.ExpInvNo = await _expInvService.GetExpInvoiceNumberAsync(ExpInvVM.Suffix);
+        NavigationState.Set("ExpInv", ExpInvVM);
+        _navigation.NavigateTo(
+            $"/expInv/create/{ExpInvVM.CustId}");
+    }
+    catch (Exception ex)
+    {
+        await LoggingService.LogDeveloperError(ex, "OnEnquirySelectedAsync failed.");
+        await _JS.ToastrError("Error processing selected enquiry items.");
+    }
+}
+
+    private decimal TryDecimal(Dictionary<string, object> dict, string key)
+    {
+        return dict.TryGetValue(key, out var value) &&
+               decimal.TryParse(value?.ToString(), out var result)
+               ? result
+               : 0m;
+    }
+
+    private async Task OnPoSelectedAsync(List<Dictionary<string, object>> selectedItems)
+    {
+        if (ExpInvVM.ExpSubInvVMs == null)
+            ExpInvVM.ExpSubInvVMs = new List<ExpInvSubVM>();
+
+        ExpInvVM.CustId = selectedItems
+                    .Where(i => i.ContainsKey("CustId") && i["CustId"] != null)
+                    .Select(i => Convert.ToInt32(i["CustId"]))
+                    .FirstOrDefault(id => id > 0);
+
+        try
+        {
+            var itemIds = selectedItems
+                .Where(i => i.ContainsKey("ItemId") && i["ItemId"] != null)
+                .Select(i => Convert.ToInt32(i["ItemId"]))
+                .ToList();
+
+            var priceDict = await _expInvService.GetBulkLastUnitPricesAsync(itemIds, ExpInvVM.CustId.Value);
+            decimal weight = 0;
+            decimal balQty = 0;
+            foreach (var item in selectedItems)
+            {
+                int itemId = item.ContainsKey("ItemId") && item["ItemId"] != null
+                    ? Convert.ToInt32(item["ItemId"])
+                    : 0;
+
+                int? RefPoSubId = item.ContainsKey("PoSubId") && item["PoSubId"] != null
+                    ? Convert.ToInt32(item["PoSubId"])
+                    : (int?)null;
+
+                if (item.TryGetValue("PartWeight", out var partWeightValue))
+                {
+                    decimal.TryParse(partWeightValue?.ToString(), out weight);
+                }
+                if (item.TryGetValue("BalQty", out var balQtyValue))
+                {
+                    decimal.TryParse(balQtyValue?.ToString(), out balQty);
+                }
+
+                if (ExpInvVM.ExpSubInvVMs.Any(x => x.ItemId == itemId && x.RefPoSubId == RefPoSubId))
+                {
+
+                    continue;
+                }
+
+                decimal poUnitPrice = TryDecimal(item, "PoUnitPrice");
+                decimal poDiscPercent = TryDecimal(item, "PoLineDiscountPercent");
+                decimal poDiscAmount = TryDecimal(item, "PoLineDiscountAmount");
+
+                decimal poCgstRate = TryDecimal(item, "PoLineCGSTRate");
+                decimal poSgstRate = TryDecimal(item, "PoLineSGSTRate");
+                decimal poIgstRate = TryDecimal(item, "PoLineIGSTRate");
+
+                var gross = balQty * poUnitPrice;
+                var recalculatedDiscount = (gross * poDiscPercent) / 100m;
+
+                var subVm = new ExpInvSubVM
+                {
+                    RefPoSubId = RefPoSubId,
+                    RefPoNo = item.ContainsKey("PONo") ? item["PONo"]?.ToString() : "",
+                    RefPoDate = item.ContainsKey("PODate") && item["PODate"] != null
+                        ? Convert.ToDateTime(item["PODate"]) : null,
+                    ItemId = itemId,
+                    ItemCode = item.ContainsKey("ItemCode") ? item["ItemCode"]?.ToString() : "",
+                    ItemName = item.ContainsKey("ItemName") ? item["ItemName"]?.ToString() : "",
+                    Qty = item.ContainsKey("BalQty") && item["BalQty"] != null ? Convert.ToInt32(item["BalQty"]) : 0,
+                    BalQty = item.ContainsKey("BalQty") && item["BalQty"] != null ? Convert.ToInt32(item["BalQty"]) : 0,
+                    UnitPrice = priceDict.TryGetValue(itemId, out var price) ? price : 0,
+                    CrBalQty = item.ContainsKey("BalQty") && item["BalQty"] != null ? Convert.ToInt32(item["BalQty"]) : 0,
+                    CostId = item.ContainsKey("CostCenterId") && item["CostCenterId"] != null
+                            ? (Convert.ToInt32(item["CostCenterId"]) == 0 ? (int?)null : Convert.ToInt32(item["CostCenterId"]))
+                            : (int?)null,
+                    ProjectNo = item.ContainsKey("ProjectNo") ? item["ProjectNo"]?.ToString() : "",
+
+                    Specification = item.ContainsKey("Specification") ? item["Specification"]?.ToString() : "",
+                    MeasureUnit = item.ContainsKey("UOM") ? item["UOM"]?.ToString() : "",
+                    HsnCode = item.ContainsKey("HSNCode") ? item["HSNCode"]?.ToString() : "",
+                    TypeOfPo = "General Po",
+                    Category = item.ContainsKey("Category") ? item["Category"]?.ToString() : "",
+                    PoBalQty = item.ContainsKey("BalQty") && item["BalQty"] != null ? Convert.ToInt32(item["BalQty"]) : 0,
+                    StockQty = item.ContainsKey("StockQty") && item["StockQty"] != null ? Convert.ToInt32(item["StockQty"]) : 0,
+                    PartWeight = weight,
+                    RcSubIds = item.ContainsKey("RcSubId") ? item["RcSubId"]?.ToString() : "",
+
+                    CreditNos = new List<string>(),
+                    CreditDates = new List<DateTime>(),
+
+                    LineDiscountPercent = poDiscPercent,
+                    LineDiscountAmount = recalculatedDiscount,
+
+                    LineCGSTRate = CommonConstants.GetGST(poCgstRate),
+                    LineSGSTRate = CommonConstants.GetGST(poSgstRate),
+                    LineIGSTRate = CommonConstants.GetIGST(poIgstRate),
+
+
+                    IsEditable = true
+                };
+
+                ExpInvVM.ExpSubInvVMs.Add(subVm);
+                await _calculationService.UpdateTotalsAsync(ExpInvVM);
+            }
+
+            int slNo = 1;
+            foreach (var row in ExpInvVM.ExpSubInvVMs)
+            {
+                row.SlNo = slNo++;
+            }
+
+            StateHasChanged();
+            ExpInvVM.Prefix = await _expInvService.GetPrefixFromDb();
+            ExpInvVM.Suffix = FinancialYearHelper.GetFinancialYearSuffix(DateTime.Now);
+            ExpInvVM.ExpInvNo = await _expInvService.GetExpInvoiceNumberAsync(ExpInvVM.Suffix);
+            NavigationState.Set("ExpInv", ExpInvVM);
+            _navigation.NavigateTo(
+                $"/expInv/create/{ExpInvVM.CustId}");
+            // /expInv/create/{CustId:int}
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "OnEnquirySelectedAsync failed.");
+            await _JS.ToastrError("Error processing selected enquiry items.");
+        }
+    }
+
+    private async Task OnDateChanged()
+    {
+        // DC Validation
+        try
+        {
+            if (DcFromDate > DcToDate)
+            {
+                await _JS.ToastrWarning("DC From Date cannot be greater than DC To Date.");
+                return;
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error validating DC Date.");
+
+            await _JS.ToastrError("Failed to validate DC dates.");
+            return;
+        }
+        // PO Validation
+        try
+        {
+            if (PoFromDate > PoToDate)
+            {
+                await _JS.ToastrWarning("PO From Date cannot be greater than PO To Date.");
+                return;
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error validating PO Date.");
+
+            await _JS.ToastrError("Failed to validate PO dates.");
+            return;
+        }
+        // Load Data
+        try
+        {
+            await LoadAllExpInvoices();
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error loading Mfg DC/PO Pending Details");
+
+            await _JS.ToastrError("Failed to load Mfg DC/PO Pending details.");
+        }
+    }
+
+    private async Task OpenDcPendingDetails()
+    {
+        if (ExpInvVM?.CustId != 0)
+        {
+            try
+            {
+                isProcessing = true;
+                var fromDate = DcFromDate;
+                var toDate = DcToDate;
+                // Get pending enquiry details
+                DcData = await _expInvService.GetDcPendingDetailsAsync(fromDate,toDate);
+                IsDcModalVisible = true;
+            }
+            catch (Exception ex)
+            {
+                await LoggingService.LogDeveloperError(ex, "ShowDcDetails failed.");
+                await _JS.ToastrError("Error fetching Dc details.");
+            }
+            finally
+            {
+                isProcessing = false;
+            }
+        }
+    }
+
+    private async Task OpenPoPendingDetails()
+    {
+        if (ExpInvVM?.CustId != 0)
+        {
+            try
+            {
+                isProcessing = true;
+
+                ExpInvVM.DcCumInv = true;
+                var fromDate = PoFromDate;
+                var toDate = PoToDate;
+                stores = (await _expInvService.GetAllActiveStoresAsync()).ToList();
+                await SetStores();
+                int storeIssId = ExpInvVM.StoreIssId ?? 1;
+
+                PoData = await _expInvService.GetPoPendingDetailsAsync(fromDate,toDate,storeIssId);
+
+                // Get pending po details
+               // PoData = await _expInvService.GetPoPendingDetailsAsync(fromDate,toDate);
+                IsDcModalVisible = true;
+            }
+            catch (Exception ex)
+            {
+                await LoggingService.LogDeveloperError(ex, "ShowPoDetails failed.");
+                await _JS.ToastrError("Error fetching Po details.");
+            }
+            finally
+            {
+                isProcessing = false;
+            }
+        }
+    }
+
+    private async Task SetStores()
+    {
+        try
+        {
+            var MapStoreForDc = await _expInvService.GetMappedStoreForFormAsync("SalesDCForm");
+
+            if (MapStoreForDc.StoreId > 0)
+            {
+                ExpInvVM.StoreIssId = MapStoreForDc.StoreId;
+                ExpInvVM.StoreIssueName = MapStoreForDc.StoreName;
+            }
+
+
+        }
+        catch (Exception ex)
+        {
+
+            throw;
+        }
+
+    }
 
     #region === Data Loading ===
 

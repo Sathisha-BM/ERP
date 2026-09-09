@@ -2,6 +2,8 @@
 @using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourServices
 @using System.Text.Json
 @using V.SMART.Shared.Pages.InstantSearch_Pages
+@using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.LabourInvoiceVM
+@using static V.SMART.Shared.Components.DetailsModal
 @inherits BaseUserRightsComponent
 
 @inject ILoggingService _logs
@@ -10,8 +12,10 @@
 @inject IColumnPreferenceService _preferenceService
 @inject NavigationManager _navigation
 @inject ILabourInvoiceService _LabourInvoiceService
-
+@inject ICostingService _CostingService
+@inject NavigationStateService NavigationState
 @inject ExcelExportService ExcelExportService
+@inject ICalculationService _calculationService
 
 <BsModal OnModalConfirmation="ConfirmDelete_Click"
          ButtonBootstrapStyle="@(confirmation != "Export" ? "btn-danger" : btnColor)" 
@@ -20,6 +24,17 @@
                       ? "Are you sure you want to delete this Purchase SCN?"
                       : ModalTitle)">
 </BsModal>
+
+<DetailsModal Title="Dc Details"
+              Columns="@DcColumns"
+              ColumnFields="@DcFields"
+              HiddenColumns="@DcHiddenColumns"
+              Data="@DcData"
+              IsVisible="@IsDcModalVisible"
+              IsVisibleChanged="@((val) => IsDcModalVisible = val)"
+              SelectionValidation="SelectionValidationType.Customer"
+              OnSelectedItems="OnDcSelectedAsync">
+</DetailsModal>
 
 <MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="1200px" OnClose="CloseModal">
 
@@ -458,7 +473,7 @@ else
                         </QuickGrid>
                     </div>
 
-                    <div class="pagination-fixed bg-white shadow-sm py-2 border-top">
+                    @* <div class="pagination-fixed bg-white shadow-sm py-2 border-top">
 
                         <div class="container-fluid">
 
@@ -504,6 +519,77 @@ else
 
                         </div>
 
+                    </div> *@
+
+                    <div class="pagination-fixed bg-white shadow-sm py-2 border-top">
+                        <div class="d-flex align-items-center gap-2 justify-content-center flex-wrap">
+
+                            <button class="btn btn-outline-primary"
+                                    title="First Page"
+                                    @onclick="FirstPage"
+                                    disabled="@(currentPage == 1)">
+                                <i class="bi bi-skip-backward-fill"></i>
+                            </button>
+
+                            <button class="btn btn-outline-primary"
+                                    title="Previous Page"
+                                    @onclick="PreviousPage"
+                                    disabled="@(currentPage == 1)">
+                                <i class="bi bi-arrow-left-circle"></i>
+                            </button>
+
+                            <span class="px-3 fw-semibold">
+                                Page @currentPage of @totalPages
+                            </span>
+
+                            <button class="btn btn-outline-primary"
+                                    title="Next Page"
+                                    @onclick="NextPage"
+                                    disabled="@(currentPage >= totalPages)">
+                                <i class="bi bi-arrow-right-circle"></i>
+                            </button>
+
+                            <button class="btn btn-outline-primary"
+                                    title="Last Page"
+                                    @onclick="LastPage"
+                                    disabled="@(currentPage >= totalPages)">
+                                <i class="bi bi-skip-forward-fill"></i>
+                            </button>
+
+                            <!-- From Date -->
+                            <div class="d-flex align-items-center gap-1">
+                                <label class="fw-semibold mb-0">From:</label>
+
+                                <input type="date" @bind="LabDcFromDate"
+                                       @bind:after="OnDateChanged"
+                                       class="form-control form-control-sm" />
+                            </div>
+
+                            <!-- To Date -->
+                            <div class="d-flex align-items-center gap-1">
+                                <label class="fw-semibold mb-0">To:</label>
+
+                                <input type="date" @bind="LabDcToDate"
+                                       @bind:after="OnDateChanged"
+                                       class="form-control form-control-sm" />
+                            </div>
+
+                            <!-- Pending Details -->
+                            <button type="button"
+                                    class="btn btn-outline-warning btn-sm shadow-sm"
+                                    @onclick="OpenLabourDcPendingDetails">
+                                <i class="bi bi-hourglass-split me-1"></i>
+                                LabourDc Pending Details
+                            </button>
+
+                            <button class="btn btn-success btn-sm d-flex align-items-center ms-5"
+                                    @onclick="HandleExport">
+
+                                <i class="bi bi-download me-1"></i>
+                                Export Invoice's
+
+                            </button>
+                        </div>
                     </div>
                 }
                 else
@@ -528,7 +614,20 @@ else
     private string selectedStatus = string.Empty;
     private int DecimalPlaces { get; set; } = 2;
 
+    //Pending DC Details
+    private bool IsLabourCost { get; set; } = false;
+    private bool IsDcModalVisible = false;
+    private List<Dictionary<string, object>>? DcData;
+    private LabInvVM LabourInvoiceVM { get; set; } = new();
+    private List<string> DcColumns = new() { "RefDcSubId", "DC No.", "DC Date", "ItemId", "Item Code", "Item Name", "UOM", "DC Qty", "Invoice Qty", "CostCenterId", "Project No.", "Ref PO NO", "Ref PO Date", "LineNo", "Customer", "CustId" };
+    private List<string> DcFields = new() { "RefDcSubId", "DcNo", "DcDate", "ItemId", "ItemCode", "ItemName", "UOM", "Qty", "BalQty", "CostCenterId", "ProjectNo", "RefPoNo", "RefPoDate", "LineNo", "Customer", "CustId" };
+    private List<string> DcHiddenColumns = new() { "RefDcSubId", "ItemId", "CostCenterId", "CustId" };
+    private DateTime LabDcFromDate { get; set; } = DateTime.Today.Month >= 4
+        ? new DateTime(DateTime.Today.Year, 4, 1)
+        : new DateTime(DateTime.Today.Year - 1, 4, 1);
 
+    private DateTime LabDcToDate { get; set; } = DateTime.Today.AddDays(1);
+    //
     //Sathish
     [SupplyParameterFromQuery]
     public int currentPage { get; set; } = 1;
@@ -629,8 +728,219 @@ else
         }
     }
 
-   
+    private async Task OnDateChanged()
+    {
+        try
+        {
+            if (LabDcFromDate > LabDcToDate)
+                return;
 
+            await LoadAllLabourInvoiceAsync();
+
+
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(
+                ex,
+                "Error loading Labour Invoice Pending Details");
+
+            await _js.ToastrError(
+                "Failed to load Labour Invoice Pending details.");
+        }
+    }
+
+    private async Task OpenLabourDcPendingDetails()
+    {
+        try
+        {
+            isProcessing = true;
+            var fromDate = LabDcFromDate;
+            var toDate = LabDcToDate;
+
+            DcData = await _LabourInvoiceService.GetPendingDcDetailsAsync(
+            fromDate,
+            toDate);
+
+            IsDcModalVisible = true;
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(
+                ex,
+                "Error loading LabourDc Pending Details");
+
+            await _js.ToastrError(
+                "Failed to load LabourDc pending details.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task OnDcSelectedAsync(List<Dictionary<string, object>> selectedItems)
+    {
+        if (LabourInvoiceVM.LabourInvoiceSubVM == null)
+            LabourInvoiceVM.LabourInvoiceSubVM = new List<LabInvSubVM>();
+
+
+        LabourInvoiceVM.CustId = selectedItems
+              .Where(i => i.ContainsKey("CustId") && i["CustId"] != null)
+              .Select(i => Convert.ToInt32(i["CustId"]))
+             .FirstOrDefault(id => id > 0);
+
+
+        try
+        {
+            var itemIds = selectedItems
+                .Where(i => i.ContainsKey("ItemId") && i["ItemId"] != null)
+                .Select(i => Convert.ToInt32(i["ItemId"]))
+                .ToList();
+
+            //int custId = LabourInvoiceVM.CustId;
+            var priceDict = await _LabourInvoiceService.GetBulkLastUnitPricesAsync(itemIds, LabourInvoiceVM.CustId);
+            var LabourCost = await _CostingService.GetBulkLabourCostsAsync(itemIds);
+
+
+            foreach (var item in selectedItems)
+            {
+                int itemId = item.ContainsKey("ItemId") && item["ItemId"] != null
+                    ? Convert.ToInt32(item["ItemId"])
+                    : 0;
+
+                int? RefDcSubId = item.ContainsKey("RefDcSubId") && item["RefDcSubId"] != null
+                    ? Convert.ToInt32(item["RefDcSubId"])
+                    : (int?)null;
+
+
+                decimal preSetUnitPrice = await _LabourInvoiceService.GetBulkLastUnitPricesItemIdAsync(itemId, LabourInvoiceVM.CustId, RefDcSubId ?? 0);
+
+                decimal finalUnitPrice = preSetUnitPrice > 0
+                                ? preSetUnitPrice
+                                : (priceDict.TryGetValue(itemId, out var price) ? price : 0);
+
+                if (LabourInvoiceVM.LabourInvoiceSubVM.Any(x => x.ItemId == itemId && x.RefDcSubId == RefDcSubId))
+                    continue;
+
+                var subVm = new LabInvSubVM
+                {
+                    RefDcSubId = RefDcSubId,
+                    RefDcNo = item.ContainsKey("DcNo") ? item["DcNo"]?.ToString() : "",
+                    RefDcDate = item.ContainsKey("DcDate") && item["DcDate"] != null
+                        ? Convert.ToDateTime(item["DcDate"])
+                        : null,
+                    ItemId = itemId,
+                    ItemCode = item.ContainsKey("ItemCode") ? item["ItemCode"]?.ToString() : "",
+                    ItemName = item.ContainsKey("ItemName") ? item["ItemName"]?.ToString() : "",
+                    SACCode = item.ContainsKey("SACCode") ? item["SACCode"]?.ToString() : "",
+                    MeasureUnit = item.ContainsKey("UOM") ? item["UOM"]?.ToString() : "",
+                    LabourCost = LabourCost.TryGetValue(itemId, out var Labourprice) ? Labourprice : 0m,
+                    // "DC Qty","Invoice Qty"
+                    Qty = item.ContainsKey("BalQty") && item["BalQty"] != null ? Convert.ToInt32(item["BalQty"]) : 0,
+                    BalQty = item.ContainsKey("BalQty") && item["BalQty"] != null ? Convert.ToInt32(item["BalQty"]) : 0,
+                    CrBalQty = item.ContainsKey("BalQty") && item["BalQty"] != null ? Convert.ToInt32(item["BalQty"]) : 0,
+                    UnitPrice = finalUnitPrice,
+                    CostId = item.ContainsKey("CostCenterId") && item["CostCenterId"] != null
+                            ? (Convert.ToInt32(item["CostCenterId"]) == 0 ? (int?)null : Convert.ToInt32(item["CostCenterId"]))
+                            : (int?)null,
+                    ProjectNo = item.ContainsKey("ProjectNo") ? item["ProjectNo"]?.ToString() : "",
+                    RefPoNo = item.ContainsKey("RefPoNo")
+                        ? item["RefPoNo"]?.ToString()
+                        : "",
+
+                    RefPoDate = item.ContainsKey("RefPoDate") && item["RefPoDate"] != null
+                            ? Convert.ToDateTime(item["RefPoDate"])
+                            : null,
+
+                    LineNo = item.ContainsKey("LineNo") && item["LineNo"] != null ? Convert.ToInt32(item["LineNo"]) : 0,
+
+                    CreditNos = new List<string>(),
+                    CreditDates = new List<DateTime>(),
+
+                    IsEditable = false
+                };
+
+                LabourInvoiceVM.LabourInvoiceSubVM.Add(subVm);
+                var taxDetailVM = await _LabourInvoiceService.GetPoTaxDataByRefDcSubIdAsync(RefDcSubId ?? 0);
+                await BindPoTaxToInvoice(subVm, LabourInvoiceVM, taxDetailVM);
+
+                await _calculationService.UpdateTotalsAsync(LabourInvoiceVM);
+            }
+
+            int slNo = 1;
+            foreach (var row in LabourInvoiceVM.LabourInvoiceSubVM)
+            {
+                row.SlNo = slNo++;
+            }
+            if (IsLabourCost)
+            {
+                foreach (var subVm in LabourInvoiceVM.LabourInvoiceSubVM)
+                {
+
+                    if (subVm.UnitPrice < subVm.LabourCost)
+                    {
+                        _js.ToastrWarning($"Unit Price ({subVm.UnitPrice:0.00}) Is less than Labour Cost ({subVm.LabourCost:0.00}).");
+                    }
+                    else if (subVm.UnitPrice > subVm.LabourCost)
+                    {
+                        _js.ToastrWarning($"Unit Price ({subVm.UnitPrice:0.00}) Is  Greater than than Labour Cost ({subVm.LabourCost:0.00}).");
+
+                    }
+
+                }
+            }
+
+            StateHasChanged();
+            LabourInvoiceVM.Prefix = await _LabourInvoiceService.GetPrefixFromDb();
+            LabourInvoiceVM.Suffix = FinancialYearHelper.GetFinancialYearSuffix(DateTime.Now);
+            LabourInvoiceVM.LabInvNo = await _LabourInvoiceService.GetInvoiceNumberAsync(LabourInvoiceVM.Suffix);
+            //GetQuotationNumberAsync
+
+            NavigationState.Set("LabourInv", LabourInvoiceVM);
+            _navigation.NavigateTo(
+                $"/LabourInvoice/create/{LabourInvoiceVM.CustId}");
+            // StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(ex, "OnDcSelectedAsync failed.");
+            await _js.ToastrError("Error processing selected labour Invoice Dc Details items.");
+        }
+    }
+
+    private async Task BindPoTaxToInvoice(LabInvSubVM sub, LabInvVM inv, PoTaxDetailVM tax)
+    {
+        if (tax == null) return;
+
+        sub.LineDiscountPercent = tax.LineDiscountPercent;
+        sub.LineDiscountAmount = tax.LineDiscountAmount;
+
+        sub.LineCGSTRate = tax.LineCGSTRate;
+        sub.LineSGSTRate = tax.LineSGSTRate;
+        sub.LineIGSTRate = tax.LineIGSTRate;
+
+        if (inv.LabourInvoiceSubVM.Count == 1)
+        {
+            inv.DiscAmtOrPer = tax.DiscAmtOrPer;
+            inv.DiscountAmount = tax.DiscountAmount;
+
+            inv.PackingAmtOrPer = tax.PackingAmtOrPer;
+            inv.InsuranceAmtOrPer = tax.InsuranceAmtOrPer;
+
+            inv.InsuranceCharges = tax.InsuranceCharges;
+            inv.FreightCharges = tax.FreightCharges;
+            inv.OtherCharges = tax.OtherCharges;
+
+            inv.TCSAmtOrPer = tax.TCSAmtOrPer;
+            inv.TCSAmount = tax.TCSAmount;
+
+            inv.CGstRate = tax.CGstRate;
+            inv.SGstRate = tax.SGstRate;
+            inv.IGstRate = tax.IGstRate;
+        }
+    }
 
     private async Task LoadAllLabourInvoiceAsync()
     {

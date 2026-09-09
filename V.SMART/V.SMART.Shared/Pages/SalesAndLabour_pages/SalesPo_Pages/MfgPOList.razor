@@ -741,7 +741,7 @@ else
             ? new DateTime(DateTime.Today.Year, 4, 1)
             : new DateTime(DateTime.Today.Year - 1, 4, 1);
 
-    private DateTime QuoteToDate { get; set; }= DateTime.Today;
+    private DateTime QuoteToDate { get; set; } = DateTime.Today.AddDays(1);
     //SNS
     private bool IsLabourCost { get; set; } = false;
     #endregion
@@ -1522,10 +1522,12 @@ else
     {
         try
         {
+            var fromDate = QuoteFromDate;
+            var toDate = QuoteToDate;
             var result = await mfgPoService.SearchWithDynamicFilterAsync(
                 pageNumber: currentPage,
                 pageSize: pageSize,
-                filters: SearchFilters
+                filters: SearchFilters,fromDate,toDate
             );
 
             MfgPoVMs = result.mfgPoVMs;

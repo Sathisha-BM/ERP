@@ -2753,10 +2753,8 @@ else
 
                 if (PurchPoVMs?.VendorCode != null && subitem.ItemId.HasValue)
                 {
-                    var rates = await purchPoSevice.GetBulkLastUnitPricesAsync(
-                        new List<int> { subitem.ItemId.Value },
-                        PurchPoVMs.VendorCode
-                    );
+                    var rates = await purchPoSevice.GetBulkLastUnitPricesAsync(new List<int> { subitem.ItemId.Value },PurchPoVMs.VendorCode,
+                        new List<int> { subitem.RefQuoteSubId.Value },new List<int> { subitem.RefMReqSubId.Value });
 
                     if (rates.TryGetValue(subitem.ItemId.Value, out decimal rate))
                     {
@@ -3021,7 +3019,17 @@ else
                 .Select(i => Convert.ToInt32(i["ItemId"]))
                 .ToList();
 
-            var priceDict = await purchPoSevice.GetBulkLastUnitPricesAsync(itemIds, VendorCode);
+            var refQuoteSubIds = selectedItems
+                .Where(i => i.ContainsKey("RefQuoteSubId") && i["RefQuoteSubId"] != null)
+                .Select(i => Convert.ToInt32(i["RefQuoteSubId"]))
+                .ToList();
+
+            var mreqSubIds = selectedItems
+                .Where(i => i.ContainsKey("MatReqSubId") && i["MatReqSubId"] != null)
+                .Select(i => Convert.ToInt32(i["MatReqSubId"]))
+                .ToList();
+
+            var priceDict = await purchPoSevice.GetBulkLastUnitPricesAsync(itemIds, VendorCode,refQuoteSubIds,mreqSubIds);
 
             //SNS
              var RolItems = await purchPoSevice.GetROlForItemsAsync(itemIds);
@@ -4151,7 +4159,7 @@ else
 
             try
             {
-                await purchPoSevice.UpsertPoAsync(PurchPoVMs);
+                await purchPoSevice.UpsertPoAsync(PurchPoVMs,ScreenName);
             }
             catch (Exception ex)
             {
@@ -4326,7 +4334,17 @@ else
                 .Select(i => Convert.ToInt32(i["ItemId"]))
                 .ToList();
 
-           var priceDict = await purchPoSevice.GetBulkLastUnitPricesAsync(itemIds, VendorCode);
+            var refQuoteSubIds = selectedItems
+                .Where(i => i.ContainsKey("QuoteSubId") && i["QuoteSubId"] != null)
+                .Select(i => Convert.ToInt32(i["QuoteSubId"]))
+                .ToList();
+
+            var mreqSubIds = selectedItems
+                .Where(i => i.ContainsKey("MreqSubId") && i["MreqSubId"] != null)
+                .Select(i => Convert.ToInt32(i["MreqSubId"]))
+                .ToList();
+
+           var priceDict = await purchPoSevice.GetBulkLastUnitPricesAsync(itemIds, VendorCode,refQuoteSubIds,mreqSubIds);
            //sns
            var RolItems = await purchPoSevice.GetROlForItemsAsync(itemIds);
 

@@ -70,7 +70,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourS
        // Task<List<LabInvSubVM>> GetInvoiceSubItemDetailByinvoiceSubIdAsync(int LabInvId);
         Task<LabInvSubVM?> GetInvoiceSubItemDetailByinvoiceSubIdAsync(int InvSubId);
          Task<(List<LabInvVM> LabInv, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize,
-               Dictionary<string, object>? filters);
+               Dictionary<string, object>? filters, DateTime? fromDate = null, DateTime? toDate = null);
         Task UpsertlabourInvoiceShortCloseAsync(LabInvVM LabInvVMs);
 
         Task UpdatedCancelStatusAndAddOrRevertQty(LabInvVM LabInvVM);
@@ -112,5 +112,6 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourS
         Task<List<BillsVM>> GetBillsByCustomerAsync(int CustId, string billType);
 
         Task<bool> UpdateMultipleTDSAmountAsync(List<BillsVM> labInvVMs);
+        Task<List<Dictionary<string, object>>> GetPendingDcDetailsAsync(DateTime? fromDate, DateTime? toDate);
     }
 }

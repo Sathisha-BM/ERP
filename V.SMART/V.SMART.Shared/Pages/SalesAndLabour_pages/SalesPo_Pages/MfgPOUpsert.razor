@@ -3781,7 +3781,7 @@ else
 
             try
             {
-                await mfgPoService.UpsertPoAsync(MfgPoVMs);
+                await mfgPoService.UpsertPoAsync(MfgPoVMs,ScreenName);
             }
             catch (Exception ex)
             {
@@ -3894,7 +3894,7 @@ else
         {
             isProcessing = true;
 
-            await mfgPoService.UpsertPoAsync(MfgPoVMs);
+            await mfgPoService.UpsertPoAsync(MfgPoVMs,ScreenName);
 
             if (OAbuttonText == "Save")
             {

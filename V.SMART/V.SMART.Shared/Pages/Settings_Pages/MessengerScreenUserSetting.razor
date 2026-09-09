@@ -50,7 +50,7 @@ else
 
                         <MudItem xs="12" md="4">
 
-                            <MudSelect T="int?"
+                            @* <MudSelect T="int?"
                                        Label="Select Screen"
                                        Variant="Variant.Outlined"
                                        Value="@selectedScreenId"
@@ -68,7 +68,18 @@ else
                                     </MudSelectItem>
                                 }
 
-                            </MudSelect>
+                            </MudSelect> *@
+                            <MudAutocomplete T="int?"
+                                             Label="Select Screen"
+                                             Variant="Variant.Outlined"
+                                             Dense="true"
+                                             Clearable="true"
+                                             ResetValueOnEmptyText="true"
+                                             SearchFunc="SearchScreens"
+                                             ToStringFunc="@(id => GetScreenName(id))"
+                                             Value="@selectedScreenId"
+                                             ValueChanged="OnScreenChanged"
+                                             MaxItems="50" />
 
                         </MudItem>
 
@@ -226,6 +237,7 @@ else
         selectedFromUserId.HasValue &&
         selectedUserIds.Any();
 
+    
 
     // =========================================================
     // INITIALIZE
@@ -273,7 +285,7 @@ else
             {
                 ScreenCode = x.ScreenCode,
                 ScreenName = x.ScreenName
-            })
+            }).OrderBy(s=>s.ScreenName)
             .ToList();
     }
 
@@ -415,6 +427,41 @@ else
         finally
         {
             isProcessing = false;
+        }
+    }
+
+    private Task<IEnumerable<int?>> SearchScreens(string? value,CancellationToken cancellationToken)
+    {
+        try
+        {
+            IEnumerable<int?> result = screens
+            .Where(x =>
+                string.IsNullOrWhiteSpace(value) ||  x.ScreenName.Contains(value,StringComparison.OrdinalIgnoreCase))
+            .Select(x => (int?)x.ScreenCode);
+
+            return Task.FromResult(result);
+        }
+        catch (Exception ex)
+        {
+            
+            throw;
+        }
+    }
+
+    private string GetScreenName(int? screenCode)
+    {
+        try
+        {
+            if (!screenCode.HasValue)
+                return string.Empty;
+
+            return screens.FirstOrDefault(x => x.ScreenCode == screenCode.Value)?.ScreenName ?? string.Empty;
+
+        }
+        catch (Exception ex)
+        {
+            
+            throw;
         }
     }
 }

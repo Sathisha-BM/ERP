@@ -54,7 +54,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
         Task ValidateQuotationBalanceBeforeRevertAsync(MfgPoSub? sub);
         Task<bool> IsPoTransactionsMatchedAsync(int poId, MfgPoVM mfgPoVMs);
         Task UpsertSalesOrderShortCloseAsync(MfgPoVM mfgPoVM);
-        Task<(List<MfgPoVM> mfgPoVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters);
+        Task<(List<MfgPoVM> mfgPoVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, 
+            Dictionary<string, object>? filters, DateTime? fromDate = null, DateTime? toDate = null);
 
         Task<(bool CanDelete, string Message)> CanDeleteSalesOrderAsync(int poId);
         Task<(bool CanItemCancel, string Message)> CanSalesOrderItemCancelCheckAsync(MfgPoSubVM subItem);
@@ -75,7 +76,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
         Task<Dictionary<int, decimal>> GetBulkLastUnitPricesAsync(List<int> itemIds, int custId);
         Task<decimal> GetQuoteItemBalQtyFromQuoteSubId(int quoteSubId);
         Task<MfgPoSubVM?> GetPoSubItemDetailByPoSubIdAsync(int PoSubId);
-        Task<MfgPoVM> UpsertPoAsync(MfgPoVM mfgPoVM);
+        Task<MfgPoVM> UpsertPoAsync(MfgPoVM mfgPoVM, string ScreenName);
         Task DeleteAndResequenceAsync(MfgPoSubVM subitem, MfgPoVM poVM);
         Task<List<MfgPoSub>> GetPOSubByPoIdAsync(int poId);
         Task<List<Dictionary<string, object>>> GetQuoteDetailsByCustId(int custId, bool mfgOrLab);

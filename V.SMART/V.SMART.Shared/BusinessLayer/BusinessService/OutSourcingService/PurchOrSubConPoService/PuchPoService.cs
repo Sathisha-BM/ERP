@@ -28,6 +28,8 @@ using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportServi
 using Microsoft.Data.SqlClient;
 using V.SMART.Shared.ViewModels.PlanningViewModel.RouteCardViewModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.OutSourcingRptVM;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices.IChatBox;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesService;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchOrSubConPoService
 {
@@ -38,20 +40,24 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
         private readonly CurrentUserService _currentUserService;
         private readonly ICommonService _commonService;
         private readonly IMapper _mapper;
-
+        private readonly IMessengerService _messegeService;
+        private readonly IMfgQuotationService _mfgQuotationService;
         public PuchPoService(
             IUnitOfWork unitOfWork,
             ILoggingService loggingService,
             CurrentUserService currentUserService,
             ICommonService commonService,
-            IMapper mapper)
+            IMapper mapper,
+            IMessengerService messegeService,
+            IMfgQuotationService mfgQuotationService)
         {
             _unitOfWork = unitOfWork;
             _loggingService = loggingService;
             _currentUserService = currentUserService;
             _commonService = commonService;
             _mapper = mapper;
-            
+            _messegeService = messegeService;
+            _mfgQuotationService = mfgQuotationService;
         }
 
         #region Common Services
@@ -629,7 +635,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
             }
 
         }
-        public async Task<PurchPoVM> UpsertPoAsync(PurchPoVM purchPoVM)
+        public async Task<PurchPoVM> UpsertPoAsync(PurchPoVM purchPoVM,string ScreenName)
         {
             if (purchPoVM == null)
                 throw new ArgumentNullException(nameof(purchPoVM));
@@ -685,6 +691,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
 
                             await _unitOfWork.PurchPos.UpdateAsync(previousPo);
                             await _unitOfWork.SaveAsync();
+
                         }
 
                     }
@@ -708,7 +715,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                             await AdjustMreqBalanceAsync(subVm.RefMReqSubId, 0, subVm.Qty ?? 0, "PO Creation");
                         }
                     }
-                    
+                    string messageText = $"Purchase PO  has been created. For Po No: {entity.PONo}";
+                    await _messegeService.SendScreenNotificationAsync(ScreenName, await _currentUserService.GetUserIdAsync(), messageText);
+               
 
                     changes.AppendLine("Purchase Order Created.");
                 }
@@ -731,6 +740,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                     await SetPoAuthorizationStatusAsync(entity, currentUser);
 
                     await HandleChildUpdatesAsync(entity, purchPoVM.PurchPoSubVMs, changes);
+
+                    string messageText = $"Purchase PO  has been Update. For Po No: {entity.PONo}";
+                    await _messegeService.SendScreenNotificationAsync(ScreenName, await _currentUserService.GetUserIdAsync(), messageText);
+                   
 
                     changes.AppendLine("Purchase Order Updated.");
                 }
@@ -2220,7 +2233,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                 throw new Exception("Error restoring Purchase Order balances.", ex);
             }
         }
-        public async Task<Dictionary<int, decimal>> GetBulkLastUnitPricesAsync(List<int> itemIds, int VendorCode)
+        public async Task<Dictionary<int, decimal>> GetBulkLastUnitPricesAsync(List<int> itemIds, int VendorCode,
+            List<int> refQuoteSubId, List<int> refMreqSubId)
         {
             var result = new Dictionary<int, decimal>();
 
@@ -2229,13 +2243,40 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                 foreach (var itemId in itemIds.Distinct())
                 {
                     decimal rate = 0;
+                    if (refQuoteSubId.Count>0)
+                    {
+                        rate = await (
+                           from m in _unitOfWork.PurchaseQuotes.GetQueryable()
+                           join ms in _unitOfWork.PurchaseQuotesSubs.GetQueryable()
+                           on m.QuoteId equals ms.QuoteId
+                           where ms.ItemId == itemId && m.VendorCode == VendorCode
+                           orderby m.QuoteId descending
+                           select ms.UnitPrice).FirstOrDefaultAsync();
+                    }
+                    else if(refMreqSubId.Count> 0)
+                    {
+                        rate = await (
+                           from m in _unitOfWork.MaterialReqs.GetQueryable()
+                           join ms in _unitOfWork.MaterialReqSubs.GetQueryable()
+                               on m.MreqId equals ms.MreqId
+                           join ps in _unitOfWork.PurchPoSubs.GetQueryable()
+                               on ms.ItemId equals ps.ItemId into psGroup
+                           from ps in psGroup.DefaultIfEmpty()
+                           where ms.ItemId == itemId
+                           orderby m.MreqId descending
+                           select ms.UnitPrice
+                       ).FirstOrDefaultAsync();
 
-                    rate = await (from qs in _unitOfWork.PurchPoSubs.GetQueryable()
-                                  join q in _unitOfWork.PurchPos.GetQueryable() on qs.PoId equals q.PoId
-                                  where qs.ItemId == itemId && q.VendorCode == VendorCode
-                                  orderby q.PoId descending
-                                  select qs.UnitPrice)
-                                 .FirstOrDefaultAsync();
+                    }
+
+                    if (rate==0)
+                    {
+                        rate = await (from qs in _unitOfWork.PurchPoSubs.GetQueryable()
+                                      join q in _unitOfWork.PurchPos.GetQueryable() on qs.PoId equals q.PoId
+                                      where qs.ItemId == itemId && q.VendorCode == VendorCode
+                                      orderby q.PoId descending
+                                      select qs.UnitPrice).FirstOrDefaultAsync(); 
+                    }
 
                     if (rate == 0)
                     {

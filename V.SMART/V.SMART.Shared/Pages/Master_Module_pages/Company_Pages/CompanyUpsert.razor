@@ -1,5 +1,6 @@
 ﻿@page "/myCompany"
 @page "/myCompany/update/{CompanyId:int}"
+@using Microsoft.Extensions.Configuration
 @using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService
 @using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices
 
@@ -12,6 +13,8 @@
 @inject ILoggingService loggingService
 @inject IJSRuntime _js
 @inject NavigationManager _navigationManager
+@inject IConfiguration Configuration
+
 
 <BsModal OnModalConfirmation="@HandleModalConfirmation"
          ButtonBootstrapStyle="@btnColour"
@@ -686,17 +689,29 @@ else
                                                         <i class="bi bi-building me-2"></i> Company Logo <span class="text-muted small">(Max: 300×100px, 200KB)</span>
                                                     </h6>
 
-                                                    @if (string.IsNullOrEmpty(Company.LogoUrl))
+                                                    @if (string.IsNullOrWhiteSpace(Company.LogoUrl))
                                                     {
-                                                        <InputFile OnChange="@(e => LoadFiles(e, "Logo"))" class="form-control" id="logoFile" accept="image/png,image/jpeg" />
+                                                        <InputFile OnChange="@(e => LoadFiles(e, "Logo"))"
+                                                                   class="form-control"
+                                                                   id="logoFile"
+                                                                   accept="image/png,image/jpeg" />
                                                     }
                                                     else
                                                     {
                                                         <div class="d-flex align-items-center gap-4">
-                                                            <img src="@Company.LogoUrl" alt="Company Logo" class="img-thumbnail border border-2" style="max-height: 80px;" />
-                                                            <button type="button" class="btn btn-outline-danger btn-sm" @onclick='() => DeleteLogo("Logo")'>
-                                                                <i class="bi bi-trash"></i> Remove Logo
+
+                                                            <img src="@(IsDesktop ? LogoImageSource : Company.LogoUrl)"
+                                                             alt="Company Logo"
+                                                             class="img-thumbnail border border-2"
+                                                             style="max-height: 80px; max-width: 300px;" />
+
+                                                            <button type="button"
+                                                                    class="btn btn-outline-danger btn-sm"
+                                                                    @onclick='() => DeleteLogo("Logo")'>
+                                                                <i class="bi bi-trash"></i>
+                                                                Remove Logo
                                                             </button>
+
                                                         </div>
                                                     }
                                                 </div>
@@ -716,7 +731,7 @@ else
                                                     else
                                                     {
                                                         <div class="d-flex align-items-center gap-4">
-                                                            <img src="@Company.IsoLogoUrl" alt="ISO Logo" class="img-thumbnail border border-2" style="max-height: 80px;" />
+                                                            <img src="@(IsDesktop?IsoLogoImageSource:Company.IsoLogoUrl)" alt="ISO Logo" class="img-thumbnail border border-2" style="max-height: 80px;" />
                                                             <button type="button" class="btn btn-outline-danger btn-sm" @onclick='() => DeleteLogo("Iso")'>
                                                                 <i class="bi bi-trash"></i> Remove ISO
                                                             </button>
@@ -916,6 +931,11 @@ else
     private string confirmation = string.Empty;
     private string btnColour = string.Empty;
 
+
+    private bool IsDesktop => Configuration["AppEnvironment"] == "Desktop";
+    private string LogoImageSource { get; set; } = string.Empty;
+    private string IsoLogoImageSource { get; set; } = string.Empty;
+
     private List<PageHeader.BreadcrumbItem> companyBreadcrumbs = new()
     {
         new PageHeader.BreadcrumbItem { Text = "Master",Url="master-home"},
@@ -936,6 +956,11 @@ else
             }
 
             await LoadInitialData();
+
+
+            await LoadLogoAsync();
+            await LoadIsoLogoAsync();
+
             isProcessing = false;
         }
         catch (Exception ex)
@@ -1178,26 +1203,147 @@ else
 
     private async Task UpsertCompany()
     {
-        isProcessing = true;
-        var (success, message) = await _companyService.UpsertCompanyAsync(Company);
-        isProcessing = false;
-
-        if (success)
+        try
         {
-            await _js.ToastrSuccess(message);
+            isProcessing = true;
+            var (success, message) = await _companyService.UpsertCompanyAsync(Company);
+            isProcessing = false;
 
-            // Discard popup Clear
-            await _js.InvokeVoidAsync("NavigationGuard.clear");
+            if (success)
+            {
+                await _js.ToastrSuccess(message);
 
-            _navigationManager.NavigateTo("/myCompany");
+                // Discard popup Clear
+                await _js.InvokeVoidAsync("NavigationGuard.clear");
+
+                _navigationManager.NavigateTo("/myCompany");
+            }
+            else
+            {
+                await _js.ToastrError(message);
+
+                // Discard popup Clear
+                await _js.InvokeVoidAsync("NavigationGuard.clear");
+
+            }
+
         }
-        else
+        catch (Exception ex)
         {
-            await _js.ToastrError(message);
+            
+            throw;
+        }
+    }
 
-            // Discard popup Clear
-            await _js.InvokeVoidAsync("NavigationGuard.clear");
+    private async Task LoadLogoAsync()
+    {
+        try
+        {
+            LogoImageSource = string.Empty;
 
+            if (Company is null)
+                return;
+
+            // ONLINE
+            if (!IsDesktop)
+            {
+                LogoImageSource = Company.LogoUrl ?? string.Empty;
+                return;
+            }
+
+            // DESKTOP
+            if (string.IsNullOrWhiteSpace(Company.LogoPath))
+                return;
+
+            if (!File.Exists(Company.LogoPath))
+            {
+                Console.WriteLine($"Logo file not found: {Company.LogoPath}");
+                return;
+            }
+
+            var bytes = await File.ReadAllBytesAsync(Company.LogoPath);
+
+            var extension = Path.GetExtension(Company.LogoPath)
+                .ToLowerInvariant();
+
+            var contentType = extension switch
+            {
+                ".png" => "image/png",
+                ".jpg" => "image/jpeg",
+                ".jpeg" => "image/jpeg",
+                ".gif" => "image/gif",
+                ".webp" => "image/webp",
+                _ => "image/png"
+            };
+
+            LogoImageSource =
+                $"data:{contentType};base64,{Convert.ToBase64String(bytes)}";
+
+            Console.WriteLine($"Logo loaded successfully. Bytes: {bytes.Length}");
+        }
+        catch (Exception ex)
+        {
+            LogoImageSource = string.Empty;
+
+            Console.WriteLine($"LOGO ERROR: {ex}");
+
+            await loggingService.LogDeveloperError(ex,"Failed to load company logo.");
+        }
+    }
+    
+    private async Task LoadIsoLogoAsync()
+    {
+        try
+        {
+            IsoLogoImageSource = string.Empty;
+
+            if (Company is null)
+                return;
+
+            // ONLINE
+            if (!IsDesktop)
+            {
+                IsoLogoImageSource = Company.IsoLogoUrl ?? string.Empty;
+                return;
+            }
+
+            // DESKTOP
+            if (string.IsNullOrWhiteSpace(Company.IsoLogoPath))
+                return;
+
+            if (!File.Exists(Company.IsoLogoPath))
+            {
+                Console.WriteLine($"IsoLogo file not found: {Company.IsoLogoPath}");
+                return;
+            }
+
+            var bytes = await File.ReadAllBytesAsync(Company.IsoLogoPath);
+
+            var extension = Path.GetExtension(Company.IsoLogoPath)
+                .ToLowerInvariant();
+
+            var contentType = extension switch
+            {
+                ".png" => "image/png",
+                ".jpg" => "image/jpeg",
+                ".jpeg" => "image/jpeg",
+                ".gif" => "image/gif",
+                ".webp" => "image/webp",
+                _ => "image/png"
+            };
+
+            IsoLogoImageSource =
+                $"data:{contentType};base64,{Convert.ToBase64String(bytes)}";
+
+            Console.WriteLine($"IsoLogo loaded successfully. Bytes: {bytes.Length}");
+        }
+        catch (Exception ex)
+        {
+            LogoImageSource = string.Empty;
+
+            Console.WriteLine($"ISOLOGO ERROR: {ex}");
+
+            await loggingService.LogDeveloperError(ex, "Failed to load company ISOlogo.");
         }
     }
 }

@@ -13,9 +13,8 @@
 @inject ICalculationService _calculationService
 @inject IExpInvService _expInvService
 @inject ILoggingService LoggingService
-
 @inject IEinvoiceDatabaseService _einvoiceService
-
+@inject NavigationStateService AppState
 
 @inject NavigationManager _navigationManager
 @inject IJSRuntime _js
@@ -2008,7 +2007,15 @@ else
                 await InitializeNewExport(CustId);
                 
             }
-            
+
+            var savedExpInv = AppState.Get<ExpInvVM>("ExpInv");
+
+            if (savedExpInv != null)
+            {
+                ExpInvVMs = savedExpInv;
+
+                AppState.Clear("ExpInv");
+            }
         }
         catch (Exception ex)
         {
@@ -4096,5 +4103,7 @@ else
              await _js.ToastrError("Something went wrong: " + ex.Message);
         }
     }
+
+
 
 }

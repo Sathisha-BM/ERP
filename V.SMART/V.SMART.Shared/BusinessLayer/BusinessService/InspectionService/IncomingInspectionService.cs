@@ -251,6 +251,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InspectionService
                     if (production != null)
                     {
                         production.InspectId = entity.Id;
+                        production.AccQty = entity.AcceptQty ?? 0;
+                        production.RejQty = entity.RejQty ?? 0;
+                        production.RewQty = entity.ReWorkQty ?? 0;
                     }
                     await _unitOfWork.SaveAsync();
                 }
@@ -584,7 +587,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InspectionService
                                     .GetQueryable()
                                     .Any(ins =>
                                         ins.RefProductionCompGRNSubId == sub.ReturnSubId
-                                    )
+                                    ) && sub.TransType == "In" && sub.BalQty > 0
                             )
                             .Select(sub => new ProductionReturnCompSub
                             {
@@ -626,7 +629,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InspectionService
                             .GetQueryable()
                             .Any(ins =>
                                 ins.RefProductionCompGRNSubId == sub.ReturnSubId
-                            )
+                            ) && sub.BalQty > 0
                     ))
 
                     .Select(dc => new ProductionReturnAssy
@@ -684,7 +687,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InspectionService
                             .GetQueryable()
                             .Any(ins =>
                                 ins.RefPurchaseGRNSubId == sub.GRNSubId
-                            )
+                            ) && sub.BalQty > 0
                     ))
 
                     .Select(grn => new PurchaseGRN
@@ -871,7 +874,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InspectionService
                             .GetQueryable()
                             .Any(ins =>
                                 ins.RefSubconGRNSubId == sub.GRNSubId
-                            )
+                            ) && sub.BalQty > 0
                     ))
 
                     .Select(dc => new SubConGRN
@@ -931,7 +934,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InspectionService
                                             sub.TransType == "In" &&
                                             !_unitOfWork.IncomingInspections
                                                 .GetQueryable()
-                                                .Any(ins => ins.RefLabGRNSubId == sub.GRNSubId)
+                                                .Any(ins => ins.RefLabGRNSubId == sub.GRNSubId) && sub.BalQty > 0
                                         ))
                                     .Select(grn => new LabourGRN
                                     {

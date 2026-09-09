@@ -77,11 +77,11 @@
 
 <style>
     .freeze-last-col {
-  position: sticky;
-  right: 0;
-  background-color: #f8f9fa;
-  z-index: 10;
-}
+        position: sticky;
+        right: 0;
+        background-color: #f8f9fa;
+        z-index: 10;
+    }
 </style>
 
 
@@ -267,33 +267,32 @@ else
                                         <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
                                             <small>Issued To Whom </small>
                                         </label>
-                                         <div class="col-12 col-sm-9">
+                                        <div class="col-12 col-sm-9">
 
-                                         @if (staffVMs.Any())
-                                         {
-                                             if (staffVMs.Count == 1)
-                                             {
-                                                 <input type="text"
-                                                        class="form-control form-control-sm rounded-3 w-100"
-                                                        @bind="ProductionIssueAssyVMs.IssueToWhom"
-                                                         />
-                                             }
-                                             else
-                                             {
-                                                 <select class="form-select form-select-sm"
-                                                         @bind="ProductionIssueAssyVMs.IssueToWhom">
-                                                     <option value="">-- Select Staff --</option>
-                                                     @foreach (var s in staffVMs)
-                                                     {
-                                                         <option value="@s.StaffName">@s.StaffName</option>
-                                                     }
-                                                 </select>
-                                             }
-                                         }
-                                         else
-                                         {
-                                            <div class="col-12 col-sm-9">
-                                                @* <input type="text" class="form-control form-control-sm rounded-3 w-100"
+                                            @if (staffVMs.Any())
+                                            {
+                                                if (staffVMs.Count == 1)
+                                                {
+                                                    <input type="text"
+                                                           class="form-control form-control-sm rounded-3 w-100"
+                                                           @bind="ProductionIssueAssyVMs.IssueToWhom" />
+                                                }
+                                                else
+                                                {
+                                                    <select class="form-select form-select-sm"
+                                                            @bind="ProductionIssueAssyVMs.IssueToWhom">
+                                                        <option value="">-- Select Staff --</option>
+                                                        @foreach (var s in staffVMs)
+                                                        {
+                                                            <option value="@s.StaffName">@s.StaffName</option>
+                                                        }
+                                                    </select>
+                                                }
+                                            }
+                                            else
+                                            {
+                                                <div class="col-12 col-sm-9">
+                                                    @* <input type="text" class="form-control form-control-sm rounded-3 w-100"
                                                        @bind="ProductionIssueAssyVMs.IssueToWhom" /> *@
                                                     <MudAutocomplete T="Staff"
                                                                      Label="Issued To Whom"
@@ -305,11 +304,11 @@ else
                                                                      ToStringFunc="@(x => x?.StaffName ?? string.Empty)"
                                                                      @bind-Value="SelectedStaff"
                                                                      MaxItems="50" />
-                                                <ValidationMessage For="@(() => ProductionIssueAssyVMs.IssueToWhom)" />
-                                            </div>
-                                         }
+                                                    <ValidationMessage For="@(() => ProductionIssueAssyVMs.IssueToWhom)" />
+                                                </div>
+                                            }
+                                        </div>
                                     </div>
-                                   </div>
                                     <!-- Remarks -->
                                     <div class="mb-2 row">
                                         <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
@@ -377,7 +376,7 @@ else
                                                                     <div class="col-10">@subitem.ItemCode</div>
                                                                     <div class="col-2 text-center">
                                                                         @if (subitem.ItemId is not null && subitem.ItemId > 0
-                                                                            && attachmentCounts.TryGetValue(subitem.ItemId.Value, out var count) && count > 0)
+                                                                                                                                    && attachmentCounts.TryGetValue(subitem.ItemId.Value, out var count) && count > 0)
                                                                         {
                                                                             <MudIconButton Icon="@Icons.Material.Filled.AttachFile"
                                                                                            Size="Size.Small"
@@ -614,13 +613,13 @@ else
     private List<Dictionary<string, object>> AllJobOrderData = new();
 
     private List<string> JobOrderColumns = new() { "RefJobId","RefJobSubId", "Ref Job No", "Ref Job Date", "Assy/SubAssyId", "Assy/SubAssy Code",
-    "Assy/SubAssy Name", "Assy/SubAssyUom", "JobOrderQty" ,"Item Code", "Item Name", "MeasureUnit","Req. Qty","Stock Qty", "CostCenterId", "Cost Center"};
+    "Assy/SubAssy Name", "Assy/SubAssyUom", "JobOrderQty" ,"Item Code", "Item Name", "MeasureUnit","Req. Qty","Stock Qty", "CostCenterId", "Cost Center","RcSubId"};
 
     private List<string> JobOrderFields = new() { "RefJobId","RefJobSubId", "RefJobNo", "RefJobDate", "Assy/SubAssyId", "Assy/SubAssyCode",
-    "Assy/SubAssyName", "Assy/SubAssyUom", "JobOrderQty","ItemCode", "ItemName", "MeasureUnit", "ReqQty", "StockQty","CostCenterId","CostCenter" };
+    "Assy/SubAssyName", "Assy/SubAssyUom", "JobOrderQty","ItemCode", "ItemName", "MeasureUnit", "ReqQty", "StockQty","CostCenterId","CostCenter","RcSubId"};
 
-    private List<string> JobOrderHiddenColumns = new() { "RefJobId", "RefJobSubId", "Assy/SubAssyId", "Assy/SubAssy Name", 
-    "Assy/SubAssyUom", "Item Name", "MeasureUnit","CostCenterId" };
+    private List<string> JobOrderHiddenColumns = new() { "RefJobId", "RefJobSubId", "Assy/SubAssyId", "Assy/SubAssy Name",
+    "Assy/SubAssyUom", "Item Name", "MeasureUnit","CostCenterId","RcSubId"};
 
     #endregion
     private bool IsMonthwiseNumber { get; set; } = false;
@@ -739,7 +738,7 @@ else
                 ProductionIssueAssyVMs = new ProductionIssueAssyVM();
 
             ProductionIssueAssyVMs.Suffix = FinancialYearHelper.GetFinancialYearSuffix(DateTime.Now);
-          
+
             //ProductionIssueAssyVMs.IssueNo = await prodIssueAssyService.GetProductionIssueNumberAsync(ProductionIssueAssyVMs.Suffix);
             if (IsMonthwiseNumber)
             {
@@ -1066,6 +1065,10 @@ else
                     ? Convert.ToInt32(item["RefJobSubId"])
                     : (int?)null;
 
+                int RcSubId = item.ContainsKey("RcSubId") && item["RcSubId"] != null
+               ? Convert.ToInt32(item["RcSubId"])
+               : 0;
+
                 // Skip if already exists
                 if (ProductionIssueAssyVMs.ProductionIssueAssySubVMs
                     .Any(x => x.ItemId == itemId && x.RefJobOrderSubId == RefJobSubId))
@@ -1118,7 +1121,7 @@ else
                             : (int?)null,
 
                     ProjectNo = item.ContainsKey("CostCenter") ? item["CostCenter"]?.ToString() : "",
-
+                    RcSubId = RcSubId <= 0 ? null : RcSubId,
                     IsEditable = true
                 };
 
@@ -1292,7 +1295,7 @@ else
                 return;
             }
 
-            if(IsSomeItemsTransMade)
+            if (IsSomeItemsTransMade)
             {
                 await _js.ToastrWarning("One or more items have associated transactions. Row deletion is not allowed to maintain transaction history.");
                 return;
@@ -1429,7 +1432,7 @@ else
         }
     }
 
-    #endregion 
+    #endregion
 
     #region Modal Handlers
 
@@ -1521,7 +1524,7 @@ else
 
             if (rowToDelete.IssueSubId > 0)
             {
-                await prodIssueAssyService.DeleteAndResequenceAsync(rowToDelete, ProductionIssueAssyVMs,screenCode);
+                await prodIssueAssyService.DeleteAndResequenceAsync(rowToDelete, ProductionIssueAssyVMs, screenCode);
 
                 ProductionIssueAssyVMs.ProductionIssueAssySubVMs = await prodIssueAssyService.GetProductionIssueSubByIssueIdAsync(ProductionIssueAssyVMs.IssueId);
             }
@@ -1537,7 +1540,7 @@ else
                         IsEditable = true,
                         SlNo = 1
                     });
-            }
+                }
                 else
                 {
                     // Resequence remaining rows
@@ -1639,7 +1642,7 @@ else
 
             var isNewTCIssue = ProductionIssueAssyVMs.IssueId == 0;
 
-            await prodIssueAssyService.UpsertProdIssueAssy(ProductionIssueAssyVMs, screenCode,IsMonthwiseNumber);
+            await prodIssueAssyService.UpsertProdIssueAssy(ProductionIssueAssyVMs, screenCode, IsMonthwiseNumber);
 
             await _js.ToastrSuccess(isNewTCIssue
                 ? "Production Issue Assembly saved successfully."
@@ -1684,7 +1687,7 @@ else
 
             decimal issueQty = line.IssueQty.GetValueOrDefault();
             decimal stockQty = await prodIssueAssyService
-                        .GetStockForItemAsync(line.ItemId.Value , ProductionIssueAssyVMs.StoreIssId.GetValueOrDefault());
+                        .GetStockForItemAsync(line.ItemId.Value, ProductionIssueAssyVMs.StoreIssId.GetValueOrDefault());
 
             if (line.IssueSubId == 0)
             {
@@ -1716,7 +1719,7 @@ else
                 .GetProductionIssueSubItemDetailByIssueSubIdAsync(line.IssueSubId);
 
             if (original == null)
-                return true; 
+                return true;
 
             decimal origQty = original.IssueQty ?? 0;
             decimal origBal = original.BalQty ?? 0;

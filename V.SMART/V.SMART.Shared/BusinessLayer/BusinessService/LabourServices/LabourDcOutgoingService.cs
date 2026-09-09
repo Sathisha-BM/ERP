@@ -376,6 +376,178 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
             }
         }
 
+        public async Task<List<Dictionary<string, object>>> GetPOGRNSCNItemDetailsAsync(DateTime? fromDate, DateTime? toDate, int storeId)
+        {
+            try
+            {
+                var grnData = await (from outSub in _unitOfWork.LabourGRNSubs.GetQueryable()
+
+                                     join inSub in _unitOfWork.LabourGRNSubs.GetQueryable()
+
+                                     on new
+                                     {
+                                         outSub.GRNId,
+                                         outSub.GroupId,
+                                         Type = "In"
+                                     }
+                                     equals new
+                                     {
+                                         inSub.GRNId,
+                                         inSub.GroupId,
+                                         Type = inSub.TransType
+                                     }
+
+                                     join scnSub in _unitOfWork.LabourSCNSubs.GetQueryable()
+                                     on inSub.GRNSubId equals scnSub.RefGRNSubId
+
+                                     join lscn in _unitOfWork.LabourSCNs.GetQueryable()
+                                         on scnSub.SCNId equals lscn.SCNId
+                                     where outSub.TransType == "Out"
+
+                                           // SCN must exist for that exact IN record
+                                           && _unitOfWork.LabourSCNSubs.GetQueryable()
+                                               .Include(x => x.LabourSCN)
+                                                 .Any(scn => scn.RefGRNSubId == inSub.GRNSubId)
+
+
+                                           && outSub.BalQty > 0
+                                           && !outSub.ItemCancel
+                                           && !outSub.LabourGRN.DcCancel
+                                           && !outSub.LabourGRN.ShortClose
+                                           && (!fromDate.HasValue || lscn.SCNDate.Date >= fromDate.Value.Date)
+                                           && (!toDate.HasValue || lscn.SCNDate.Date <= toDate.Value.Date)
+                                     select new
+                                     {
+                                         outSub.GRNSubId,
+                                         outSub.GRNId,
+                                         outSub.GroupId,
+
+                                         GRNNo = outSub.LabourGRN.GRNNo,
+                                         GRNSuffix = outSub.LabourGRN.Suffix,
+                                         GRNDate = outSub.LabourGRN.GRNDate,
+
+                                         outSub.Qty,
+                                         outSub.BalQty,
+                                         outSub.UnitPrice,
+
+                                         // PO DETAILS
+                                         PONo = outSub.MfgPoSub != null
+                                                     ? outSub.MfgPoSub.MfgPo.PONo
+                                                     : null,
+
+                                         POSuffix = outSub.MfgPoSub != null
+                                                     ? outSub.MfgPoSub.MfgPo.Suffix
+                                                     : null,
+
+                                         PODate = outSub.MfgPoSub != null
+                                                     ? outSub.MfgPoSub.MfgPo.PODate
+                                                     : (DateTime?)null,
+
+                                         PoSubId = outSub.RefPoSubId,
+
+                                         LineNo = outSub.MfgPoSub != null
+                                                     ? outSub.MfgPoSub.LineNo
+                                                     : null,
+
+                                         // ITEM
+                                         outSub.ItemId,
+                                         ItemCode = outSub.Item.ItemCode,
+                                         ItemName = outSub.Item.ItemName,
+                                         Specification = outSub.Item.Specification,
+                                         MeasureUnit = outSub.Item.MeasureUnit,
+
+                                         categoryCode = outSub.Item.CategoryCode,
+                                         Category = outSub.Item.Category.CategoryName,
+
+                                         // DC
+                                         RefDcNo = outSub.LabourGRN.RefDcNo,
+                                         RefDcDate = outSub.LabourGRN.RefDcDate,
+
+                                         outSub.CostId,
+                                         ProjectNo = outSub.CostCenter.ProjectNo,
+
+                                         outSub.RowRemarks,
+                                         lscn.Customer,
+                                         lscn.CustId
+                                     }).Distinct().ToListAsync();
+
+                // 🔹 STOCK
+                var itemIds = grnData
+                    .Where(x => x.ItemId != null)
+                    .Select(x => x.ItemId.Value)
+                    .Distinct()
+                    .ToList();
+
+                var stockDict = await _stockManagerService.GetStockForItemsAsync(itemIds, storeId);
+
+                var result = grnData.Where(r =>
+                {
+                    if (r.ItemId == null)
+                        return false;
+
+                    return stockDict.TryGetValue(r.ItemId.Value, out decimal qty) && qty > 0;
+                })
+                .Select(r =>
+                {
+                    decimal stockQty = 0;
+
+                    if (r.ItemId != null)
+                        stockDict.TryGetValue(r.ItemId.Value, out stockQty);
+
+                    return new Dictionary<string, object>
+                    {
+                        ["Selected"] = false,
+
+                        ["GRNSubId"] = r.GRNSubId,
+
+                        ["GRNId"] = r.GRNId,
+                        ["GRNNo"] = $"{r.GRNNo}{r.GRNSuffix}",
+                        ["GRNDate"] = r.GRNDate.ToString("dd/MM/yyyy"),
+
+                        ["CategoryCode"] = r.categoryCode,
+                        ["Category"] = r.Category,
+
+                        ["ItemId"] = r.ItemId,
+                        ["ItemCode"] = r.ItemCode ?? "",
+                        ["ItemName"] = r.ItemName ?? "",
+                        ["ItemSpecification"] = r.Specification ?? "",
+                        ["MeasureUnit"] = r.MeasureUnit ?? "",
+
+                        ["Qty"] = r.Qty,
+                        ["BalQty"] = r.BalQty,
+                        ["UnitPrice"] = r.UnitPrice,
+
+                        ["StockQty"] = stockQty,
+
+                        ["RefDcNo"] = r.RefDcNo,
+                        ["RefDcDate"] = r.RefDcDate?.ToString("dd/MM/yyyy"),
+
+                        ["RefPoSubId"] = r.PoSubId,
+                        ["RefPoNo"] = r.PONo != null ? $"{r.PONo}{r.POSuffix}" : "",
+                        ["RefPoDate"] = r.PODate?.ToString("dd/MM/yyyy"),
+                        ["LineNo"] = r.LineNo,
+
+                        ["CostId"] = r.CostId,
+                        ["ProjectNo"] = r.ProjectNo,
+
+                        ["Remarks"] = r.RowRemarks,
+
+                        ["CustId"] = r.Customer.CustId,
+                        ["Customer"] = r.Customer.CustName ?? string.Empty,
+
+                        ["Source"] = r.PoSubId != null ? "PO" : "GRN"
+                    };
+                }).ToList();
+
+                return result;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error fetching SCN details");
+                throw new InvalidOperationException("Failed to retrieve SCN details. Please try again.");
+            }
+        }
+
         public async Task<bool> GetPriceLockStatusAsync()
         {
             try
@@ -394,14 +566,16 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
         public async Task<(List<LabourDcOutgoingVM> Grns, int TotalCount)> SearchWithDynamicFilterAsync(
             int pageNumber,
             int pageSize,
-            Dictionary<string, object>? filters)
+            Dictionary<string, object>? filters, DateTime? fromDate = null, DateTime? toDate = null)
         {
             try
             {
                 var query = _unitOfWork.LabourDcOutgoings
                     .GetQueryable()
-                    .AsNoTracking();
-
+                    .AsNoTracking()
+                     .Where(x => (!fromDate.HasValue || x.DcDate >= fromDate.Value.Date) &&
+                           (!toDate.HasValue || x.DcDate < toDate.Value.Date.AddDays(1)));
+                    
                 // Apply Dynamic Filters
                 if (filters?.Any() == true)
                 {

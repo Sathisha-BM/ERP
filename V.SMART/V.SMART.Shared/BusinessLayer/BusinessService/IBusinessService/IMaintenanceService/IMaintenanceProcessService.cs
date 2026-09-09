@@ -23,5 +23,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMainten
         Task UpdateStatus(int machId, int mainId, int ScheduleId, DateTime selecteddate);
         Task<Dictionary<(int MachineId, int ScheduleId, DateTime Date), List<MaintenanceProcess>>> FindBetweenProcess(DateTime? fromdate, DateTime? todate);
         Task<List<MaintenanceScheduleVM>> FindSchedules(DateTime? fromdate, DateTime? todate);
+
+        Task<bool> CheckCalibrationDuesExistsAsync();
     }
 }

@@ -774,13 +774,13 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                     {
                         foreach (var invsub in entity.SubConInvSubs)
                         {
-                            var scnSub = await _unitOfWork.PurchaseSCNSubs.GetAsync(invsub.RefSCNSubId.Value);
+                            var scnSub = await _unitOfWork.SubConSCNSubs.GetAsync(invsub.RefSCNSubId.Value);
                             if (scnSub == null)
                                 continue;
 
                             decimal accQty = scnSub.BalQty;
-                            decimal rejQty = scnSub.RejectQty;
-                            decimal rewQty = scnSub.ReworkQty;
+                            decimal rejQty = scnSub.RejQty;
+                            decimal rewQty = scnSub.RewQty;
 
                             decimal actualInvQty = invsub.Qty;
 

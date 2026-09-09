@@ -16,6 +16,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using V.SMART.Shared.ViewModels.ReportViewModel.ProdAssStatusVM;
+using V.SMART.Shared.Data.Master.HumanResourceMaster_Module.V.SMART.Shared.Data.Master.HumanResourceMaster_Module;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProductionService
 {
@@ -33,6 +34,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProduct
 
         Task<decimal?> GetLatestCurrencyValueAsync(int currId);
         Task<int> GetDecimalPlacesAsync();
+
+        Task<List<Staff>> GetAllStaffAsync();
 
         Task<List<ContactPerson>> GetContactPersonsAsync(int custId);
         Task<List<CustomerIndirect>> GetConsigneeAddressesAsync(int custId);

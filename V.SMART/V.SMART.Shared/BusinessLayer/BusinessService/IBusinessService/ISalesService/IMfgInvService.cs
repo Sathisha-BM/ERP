@@ -73,7 +73,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
         // 🔹 Mfg Invoice -specific logic
 
         Task<(List<MfgInvVM> mfgInvVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize,
-                    Dictionary<string, object>? filters);
+                    Dictionary<string, object>? filters, DateTime? fromDate = null, DateTime? toDate = null);
 
 
 

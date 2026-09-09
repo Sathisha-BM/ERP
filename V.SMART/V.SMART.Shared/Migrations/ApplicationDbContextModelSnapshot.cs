@@ -9452,6 +9452,15 @@ namespace V.SMART.Shared.Migrations
                             Required = false,
                             ScreenName = "Custom Navigation",
                             Topic = "Custom Navigation Requirement"
+                        },
+                        new
+                        {
+                            Id = 40,
+                            Description = "When enabled, User Can Select the Excel Upload2 Sheet for UploadQuotation For Inovit Fusion.",
+                            Display = "ExcelUploadSheet2",
+                            Required = false,
+                            ScreenName = "Quotation",
+                            Topic = "EnableExcelUpload2"
                         });
                 });
 
@@ -10833,6 +10842,14 @@ namespace V.SMART.Shared.Migrations
                             Navigation = "messenger",
                             ScreenCode = 169,
                             ScreenName = "ERPScreenChatNotification"
+                        },
+                        new
+                        {
+                            Id = 170,
+                            IsPrintRequired = false,
+                            Navigation = "gstr1",
+                            ScreenCode = 170,
+                            ScreenName = "GSTR1"
                         });
                 });
 
@@ -21763,6 +21780,112 @@ namespace V.SMART.Shared.Migrations
                     b.ToView(null, (string)null);
                 });
 
+            modelBuilder.Entity("V.SMART.Shared.ViewModels.ReportViewModel.DcPendingModel.MfgDcPendingVM", b =>
+                {
+                    b.Property<decimal?>("BalQty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("CancelReason")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("CreatedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Customer")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DcDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DcNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("DcStatus")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DueDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("HSNCode")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ItemCancelReason")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ItemCode")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ItemName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ItemRemarks")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ItemStatus")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("MainRemark")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("MeasureUnit")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("ModeofTrasnport")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("ModifiedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("PODate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("PONo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Prefix")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal?>("Qty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("RejectedQty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("RewQty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<long>("SlNo")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Specification")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("TransFrom")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("TransName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("TransTo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal?>("UnitPrice")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("VehicleNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.ToTable((string)null);
+
+                    b.ToView(null, (string)null);
+                });
+
             modelBuilder.Entity("V.SMART.Shared.ViewModels.ReportViewModel.DebitNoteListViewModel.DebitNoteListVM", b =>
                 {
                     b.Property<decimal>("CDQty")
@@ -22121,6 +22244,187 @@ namespace V.SMART.Shared.Migrations
 
                     b.Property<long>("SlNo")
                         .HasColumnType("bigint");
+
+                    b.Property<decimal>("UnitPrice")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.ToTable((string)null);
+
+                    b.ToView(null, (string)null);
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.ViewModels.ReportViewModel.GSTITCVM.GSTR1VM", b =>
+                {
+                    b.Property<string>("ApplicableTaxRate")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("Cancelled")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("CessAmount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int?>("CustId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("CustName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("DocumentType")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ECommerceGSTIN")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("Exempted")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("ExportType")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("GSTNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("GrandTotal")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("HSNCode")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("InvDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("InvId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("InvNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ItemCode")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ItemName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("LineBasicAmount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("LineCGSTRate")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("LineDiscountAmount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("LineGross")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("LineIGSTRate")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("LineSGSTRate")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("MeasureUnit")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("NatureOfDocument")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("NetIssued")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("NilRated")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("NonGST")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime?>("NoteDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("NoteNumber")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("NoteSupplyType")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("NoteType")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("NoteValue")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime?>("OriginalInvoiceDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("OriginalInvoiceNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("PlaceOfSupply")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("PortCode")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("PreGST")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Prefix")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("Qty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Reason")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ReverseCharge")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("ShippingBillDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ShippingBillNumber")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("SrNoFrom")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("SrNoTo")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("StateId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("StateName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Suffix")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("TaxRate")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("TotalCGSTAmount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("TotalIGSTAmount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("TotalNumber")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("TotalSGSTAmount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("TotalTaxable")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Type")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<decimal>("UnitPrice")
                         .HasColumnType("decimal(18,2)");

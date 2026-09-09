@@ -19,6 +19,7 @@
 @inject ReportService reportService
 @inject NavigationManager _navigationManager
 @inject IJSRuntime _js
+@inject NavigationStateService AppState
 
 
 <BsModal OnModalConfirmation="@HandleModalConfirmation"
@@ -1647,6 +1648,14 @@ else
             {
                 await InitializeNewQuote(CustId);
             }
+            var savedDc = AppState.Get<LabInvVM>("LabourInv");
+
+if (savedDc != null)
+{
+    LabourInvoiceVM = savedDc;
+
+    AppState.Clear("LabourInv");
+}
         }
         catch (Exception ex)
         {

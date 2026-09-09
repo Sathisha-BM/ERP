@@ -57,6 +57,7 @@ namespace V.SMART.Shared.ViewModels.PlanningViewModel.MaterialReqAnalysisVM
         public bool IsLabourMaterial { get; set; }
         public string MaterialType => IsLabourMaterial ? "Customer Supplied" : "In-House";
 
+        public string? ItemSubstitutionCode { get; set; }
     }
 
 }

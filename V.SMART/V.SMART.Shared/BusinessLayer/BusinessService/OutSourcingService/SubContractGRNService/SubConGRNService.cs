@@ -511,23 +511,33 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
         {
             try
             {
-                var subQuery = _unitOfWork.SubConDCOutSubs.GetQueryable();
-
                 var dcData = await (
+
                     from p in _unitOfWork.SubConDCOuts.GetQueryable()
 
-                    join ps in subQuery
+                    join ps in _unitOfWork.SubConDCOutSubs.GetQueryable()
                         on p.DcId equals ps.DcId
+
+                    join pos in _unitOfWork.PurchPoSubs.GetQueryable()
+                        on ps.RefPoSubId equals pos.PoSubId into posGroup
+
+                    from pos in posGroup.DefaultIfEmpty()
+
+                    join po in _unitOfWork.PurchPos.GetQueryable()
+                        on pos.PoId equals po.PoId into poGroup
+
+                    from po in poGroup.DefaultIfEmpty()
 
                     join i in _unitOfWork.ItemRepositories.GetQueryable()
                         on ps.ItemId equals i.ItemId
 
                     where ps.TransType == "In"
                           && ps.BalQty > 0
-                          && p.VendorCode == vendorCode && ps.RcSubId == null
+                          && p.VendorCode == vendorCode
+                          && ps.RcSubId == null
 
-                          // Optimized EXISTS
-                          && subQuery.Any(dsOut =>
+                          // Check whether corresponding OUT transaction exists
+                          && _unitOfWork.SubConDCOutSubs.GetQueryable().Any(dsOut =>
                                 dsOut.DcId == ps.DcId
                                 && dsOut.TransType == "Out"
                                 && dsOut.BalQty > 0
@@ -548,15 +558,22 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
 
                         i.CategoryCode,
                         CategoryName = i.Category.CategoryName,
-                        ps.RefPoSubId,
 
+                        ps.RefPoSubId,
                         ps.BalQty,
                         ps.UnitPrice,
 
-                        CostCenterId = ps.CostId == 0 ? (int?)null : ps.CostId,
-                        ProjectNo = ps.CostCenter != null ? ps.CostCenter.ProjectNo : null,
+                        CostCenterId = ps.CostId == 0
+                            ? (int?)null
+                            : ps.CostId,
 
-                        MainRemarks = p.MainRemarks
+                        ProjectNo = ps.CostCenter != null
+                            ? ps.CostCenter.ProjectNo
+                            : null,
+
+                        MainRemarks = p.MainRemarks,
+
+                        PoNo = po != null ? $"{po.PONo}{po.Suffix}" : null
                     }
                 ).ToListAsync();
 
@@ -569,7 +586,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
 
                     ["DcSubId"] = r.DcSubId,
                     ["DcId"] = r.DcId,
+
                     ["DcNo"] = $"{r.DcNo}{r.Suffix}",
+
                     ["DcDate"] = r.DcDate.ToString("dd/MM/yyyy"),
 
                     ["TransType"] = "In",
@@ -581,7 +600,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
 
                     ["CategoryCode"] = r.CategoryCode,
                     ["CategoryName"] = r.CategoryName ?? string.Empty,
-                    ["RefPoSubId"] = r.RefPoSubId == 0 ? null : r.RefPoSubId,
+
+                    ["RefPoSubId"] = r.RefPoSubId == 0
+                        ? null
+                        : r.RefPoSubId,
+
                     ["Qty"] = r.BalQty,
                     ["BalQty"] = r.BalQty,
 
@@ -590,15 +613,19 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                     ["CostCenterId"] = r.CostCenterId,
                     ["ProjectNo"] = r.ProjectNo ?? string.Empty,
 
-                    ["Remark"] = r.MainRemarks ?? string.Empty
+                    ["Remark"] = r.MainRemarks ?? string.Empty,
+
+                    ["RefPONo"] = r.PoNo ?? string.Empty + r.Suffix
+
                 }).ToList();
 
                 return result;
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex, $"Error fetching DC details for VendorCode: {vendorCode}");
-                throw new InvalidOperationException("Failed to retrieve DC details.", ex);
+                await _logs.LogDeveloperError(ex,$"Error fetching DC details for VendorCode: {vendorCode}");
+
+                throw new InvalidOperationException("Failed to retrieve DC details.",ex);
             }
         }
 

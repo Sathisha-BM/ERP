@@ -51,7 +51,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<bool> DeletePOByPOIdAsync(int enquiryId);
         Task<string> GeneratePoNumberAsync();
         Task<PurchPo?> GetLastPoAsync(int VendorCode);
-        Task<PurchPoVM> UpsertPoAsync(PurchPoVM purchPoVM);
+        Task<PurchPoVM> UpsertPoAsync(PurchPoVM purchPoVM, string ScreenName);
 
         #endregion
 
@@ -69,7 +69,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<(bool CanDelete, string Message)> CanDeletePurchaseOrderAsync(int poId);
         Task<List<PurchPoSubVM>> GetPOSubByPoIdAsync(int poId);
         Task<bool> IsDuplicatePoAsync(string poNo, string suffix, int? currentPoId = null, int? VendorCode = null,int? RevisionNo=null);
-        Task<Dictionary<int, decimal>> GetBulkLastUnitPricesAsync(List<int> itemIds, int VendorCode);
+        Task<Dictionary<int, decimal>> GetBulkLastUnitPricesAsync(List<int> itemIds, int VendorCode, List<int> QuoteSubIds, List<int> MreqSubIds);
         Task<bool> DeletePOIdAsync(int Posubid, int poid, int MatReqSubId);
         Task<bool> DeletePOIdQuoteAsync(int Posubid, int poid, int RefQuoteSubid);
         Task<PurchPoVM> RevisePODraftAsync(int poid);

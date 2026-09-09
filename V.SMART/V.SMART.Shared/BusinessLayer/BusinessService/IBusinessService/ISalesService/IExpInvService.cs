@@ -62,7 +62,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
         //-------------------ExpInvoice operation -----------------------------
 
         Task<(List<ExpInvVM> expInvVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize,
-                    Dictionary<string, object>? filters);
+                    Dictionary<string, object>? filters, DateTime? fromDate = null, DateTime? toDate = null);
 
         Task<bool> HasAnyItemOrExpInvoiceCancelAsync(int ExpInvId);
 
@@ -125,5 +125,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
         Task<bool> HasAnyItemOrInvoiceCreditNoteAsync(int RefSubInvId);
 
         Task<List<ExportInvoiceStatusVM>> GetExportInvoiceStatusListAsync(string status);
+        Task<List<Dictionary<string, object>>> GetDcPendingDetailsAsync(DateTime? fromDate, DateTime? toDate);
+        Task<List<Dictionary<string, object>>> GetPoPendingDetailsAsync(DateTime? fromDate, DateTime? toDate, int storeIssId);
     }
 }

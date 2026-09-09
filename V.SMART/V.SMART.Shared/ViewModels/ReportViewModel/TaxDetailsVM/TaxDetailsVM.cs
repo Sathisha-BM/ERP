@@ -80,5 +80,6 @@ namespace V.SMART.Shared.ViewModels.ReportViewModel.TaxDetailsReportViewModel
 
         public decimal LabourGrandTotal =>Math.Round((InvType == "Sales" ? (LabourPrice ?? 0) * (Qty ?? 0): (AssemblyPrice ?? 0) * (Qty ?? 0)),2);
 
+        public string? DepartmentCode { get; set; }
     }
 }

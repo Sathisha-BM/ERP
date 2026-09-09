@@ -42,6 +42,14 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService
             return string.IsNullOrWhiteSpace(logo) ? null : logo;
         }
 
+        public async Task<string?> GetCompanyLogoPathAsync()
+        {
+            var logo = await _unitOfWork.Companies.GetQueryable()
+                                        .Select(c => c.LogoPath)
+                                        .FirstOrDefaultAsync();
+
+            return string.IsNullOrWhiteSpace(logo) ? null : logo;
+        }
 
         // New methods to load data
         public async Task<Companydetails> GetCompanyDetailsAsync()

@@ -49,7 +49,7 @@
     else if (ActiveModal == "Attachments")
     {
         <CorrespondenceListByReference refType="Item" refId="@AttachItemSelected.ItemId"
-            refName="@AttachItemSelected.ItemCode" docType="Drawing" isModelVisible="true" />
+                                       refName="@AttachItemSelected.ItemCode" docType="Drawing" isModelVisible="true" />
     }
 </MasterModal>
 
@@ -95,11 +95,12 @@ else
                                 <div class="card shadow-sm border-0 h-100">
                                     <div class="card-body d-flex justify-content-around align-items-center">
 
+
                                         <div class="form-check form-switch">
                                             <input class="form-check-input" type="checkbox" id="ManufacturingSwitch"
                                                    checked="@EnquirySalesVM.MfgORLab"
                                                    @onchange="(e) => OnManufacturingToggle(e)"
-                                                   disabled="@IsSomeItemsTransMade" />
+                                                   disabled="@IsSomeItemsTransMade" title="Select Manufacturing when the enquiry involves manufacturing work." />
                                             <label class="form-check-label fw-semibold @(EnquirySalesVM.MfgORLab ? "text-success" : "")"
                                                    for="ManufacturingSwitch">
                                                 <i class="bi bi-gear-fill me-1"></i> Manufacturing
@@ -110,12 +111,13 @@ else
                                             <input class="form-check-input" type="checkbox" id="LabourSwitch"
                                                    checked="@(!EnquirySalesVM.MfgORLab)"
                                                    @onchange="(e) => OnLabourToggle(e)"
-                                                   disabled="@IsSomeItemsTransMade" />
+                                                   disabled="@IsSomeItemsTransMade" title="Select Labour when the enquiry involves labour work." />
                                             <label class="form-check-label fw-semibold @(!EnquirySalesVM.MfgORLab ? "text-danger" : "")"
                                                    for="LabourSwitch">
                                                 <i class="bi bi-people-fill me-1"></i> Labour
                                             </label>
                                         </div>
+
 
 
                                     </div>
@@ -130,8 +132,8 @@ else
                                                         && !string.IsNullOrWhiteSpace(EnquirySalesVM.EnquiryNo))
                                 {
                                     <CorrespondenceStatus ReferenceType="EnquirySales"
-                                        ReferenceId="@EnquirySalesVM.EnquiryId"
-                                        ReferenceTypeName="@EnquirySalesVM.EnquiryNo" />
+                                                          ReferenceId="@EnquirySalesVM.EnquiryId"
+                                                          ReferenceTypeName="@EnquirySalesVM.EnquiryNo" />
                                 }
                             </div>
 
@@ -146,7 +148,7 @@ else
                                     <!-- Header -->
                                     <div class="card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
                                         <span class="fw-bold fs-6">Customer Information</span>
-                                        <button type="button" class="btn btn-sm btn-success rounded-3" @onclick='() => OpenModal("Customer")'>
+                                        <button type="button" class="btn btn-sm btn-success rounded-3" title="Add a new customer" @onclick='() => OpenModal("Customer")'>
                                             <i class="bi bi-person-plus me-1"></i> Add Customer
                                         </button>
                                     </div>
@@ -160,21 +162,21 @@ else
                                             </label>
                                             <div class="col-12 col-sm-9">
                                                 <MudAutocomplete T="CustomerVM"
-                                                    Value="SelectedCustomer"
-                                                    ValueChanged="@(async c => await OnCustomerChanged(c))"
-                                                    ToStringFunc="@(c => c?.CustName ?? string.Empty)"
-                                                    SearchFunc="SearchCustomers"
-                                                    Dense="true"
-                                                    Variant="Variant.Outlined"
-                                                    Placeholder="Search Customer"
-                                                    Title="Search at least 3 letters"
-                                                    Class="w-100 autocomplete-sm"
-                                                    MaxItems="50"
-                                                    Clearable="true"
-                                                    ResetValueOnEmptyText="true"
-                                                    Required="true"
-                                                    AvoidSubmit="true"
-                                                    Disabled="@IsSomeItemsTransMade" />
+                                                                 Value="SelectedCustomer"
+                                                                 ValueChanged="@(async c => await OnCustomerChanged(c))"
+                                                                 ToStringFunc="@(c => c?.CustName ?? string.Empty)"
+                                                                 SearchFunc="SearchCustomers"
+                                                                 Dense="true"
+                                                                 Variant="Variant.Outlined"
+                                                                 Placeholder="Search Customer"
+                                                                 Title="Search at least 3 letters"
+                                                                 Class="w-100 autocomplete-sm"
+                                                                 MaxItems="50"
+                                                                 Clearable="true"
+                                                                 ResetValueOnEmptyText="true"
+                                                                 Required="true"
+                                                                 AvoidSubmit="true"
+                                                                 Disabled="@IsSomeItemsTransMade" />
                                                 <ValidationMessage For="@(() => EnquirySalesVM.CustId)" />
                                             </div>
                                         </div>
@@ -241,7 +243,7 @@ else
 
                                     <!-- Header -->
                                     <div class="card-header d-flex flex-wrap justify-content-between align-items-center
-                                                bg-primary-subtle text-dark gap-2">
+                                                                bg-primary-subtle text-dark gap-2">
 
                                         <!-- Title -->
                                         <span class="fw-bold fs-6">Document Details</span>
@@ -256,7 +258,7 @@ else
                                                     <!-- Cancel / Revert -->
                                                     <button type="button"
                                                             class="btn btn-sm rounded-3
-                                                            @(EnquirySalesVM.Cancel ? "btn-success" : "btn-danger")"
+                                                                                            @(EnquirySalesVM.Cancel ? "btn-success" : "btn-danger")"
                                                             @onclick="Cancel"
                                                             disabled="@EnquirySalesVM.ShortClose">
 
@@ -277,7 +279,7 @@ else
                                                 <!-- Short Closed / Re-Open -->
                                                 <button type="button"
                                                         class="btn btn-sm rounded-3
-                                                                    @(EnquirySalesVM.ShortClose ? "btn-success" : "btn-warning")"
+                                                                                            @(EnquirySalesVM.ShortClose ? "btn-success" : "btn-warning")"
                                                         @onclick="() => AskToShortCloseAsync(EnquirySalesVM)"
                                                         disabled="@EnquirySalesVM.Cancel">
 
@@ -417,7 +419,7 @@ else
                                     <!-- Right Section: Button -->
                                     <div class="d-flex align-items-center gap-2">
                                         <!-- Create New Item Button -->
-                                        <button type="button" class="btn btn-sm btn-success rounded-3" @onclick='() => OpenModal("Item")'>
+                                        <button type="button" class="btn btn-sm btn-success rounded-3" title="Add a new Item" @onclick='() => OpenModal("Item")'>
                                             <i class="bi bi-plus-circle me-1"></i> Create New Item
                                         </button>
                                     </div>
@@ -487,7 +489,7 @@ else
                                                                     <!-- Attachment column -->
                                                                     <div class="col-2 text-center">
                                                                         @if (enq.ItemId is not null && enq.ItemId > 0
-                                                                            && attachmentCounts.TryGetValue(enq.ItemId.Value, out var count) && count > 0)
+                                                                                                                                && attachmentCounts.TryGetValue(enq.ItemId.Value, out var count) && count > 0)
                                                                         {
                                                                             <MudIconButton Icon="@Icons.Material.Filled.AttachFile"
                                                                                            Size="Size.Small"
@@ -536,7 +538,7 @@ else
                                                                             @onchange="(e => OnCostCenterChanged(e, enq))">
                                                                         <option value="">Select CostCentre No.</option>
                                                                         @foreach (var cost in CostCenterVMs.Where(c =>
-                                                                            !EnquirySalesVM.EnquirySalesSubVM.Any(r => r != enq && r.CostCenterId == c.Id)))
+                                                                                                                            !EnquirySalesVM.EnquirySalesSubVM.Any(r => r != enq && r.CostCenterId == c.Id)))
                                                                         {
                                                                             <option value="@cost.Id">@cost.ProjectNo</option>
                                                                         }
@@ -557,7 +559,7 @@ else
                                                                                        @bind-Value:event="onchange"
                                                                                        ValueChanged="@(async (value) => await OnItemCancelChanged(enq))"
                                                                                        class="form-check-input border border-2 shadow-lg
-                                                                                        focus-ring focus-ring-primary p-2 fs-4 rounded-pill" />
+                                                                                                                                focus-ring focus-ring-primary p-2 fs-4 rounded-pill" />
                                                                     </div>
                                                                     <ValidationMessage For="@(() => enq.ItemCancel)"
                                                                                        class="text-danger fw-semibold small mt-2 d-block" />
@@ -589,7 +591,7 @@ else
                                                                         @if (enq.IsEditable)
                                                                         {
                                                                             <button type="button" class="btn btn-success btn-icon btn-sm" title="Save"
-                                                                                @onclick="() => SaveRow(enq)" disabled ="@enq.ItemCancel">
+                                                                                    @onclick="() => SaveRow(enq)" disabled="@enq.ItemCancel">
                                                                                 <i class="bi bi-check-lg"></i>
                                                                             </button>
                                                                             <button type="button" class="btn btn-secondary btn-icon btn-sm"
@@ -606,7 +608,7 @@ else
                                                                                     disabled="@enq.ItemCancel">
                                                                                 <i class="bi bi-pencil"></i>
                                                                             </button>
-                                                                            <button type="button" class="btn btn-danger btn-icon btn-sm" title="Delete" 
+                                                                            <button type="button" class="btn btn-danger btn-icon btn-sm" title="Delete"
                                                                                     @onclick="() => RemoveRow(enq)"
                                                                                     disabled="@enq.ItemCancel">
                                                                                 <i class="bi bi-trash"></i>
@@ -629,7 +631,7 @@ else
                         @if (!EnquirySalesVM.Cancel && !EnquirySalesVM.ShortClose)
                         {
                             <button type="button" class="btn btn-sm rounded-3 mt-3 text-white"
-                                    style="background-color: #6f42c1;"
+                                    style="background-color: #6f42c1;" title="Add a new row in table"
                                     @onclick="AddRow">
                                 <i class="bi bi-plus-circle me-1"></i> Add row
                             </button>
@@ -719,7 +721,7 @@ else
                                 <!-- Download Template -->
                                 <div class="col-12 col-md-3">
                                     <button type="button"
-                                            class="btn btn-primary w-100 rounded-3 d-flex align-items-center justify-content-center"
+                                            class="btn btn-primary w-100 rounded-3 d-flex align-items-center justify-content-center" title="Download the Excel template for enquiry import"
                                             @onclick="DownloadTemplate" disabled="@isProcessing">
                                         @if (isProcessing)
                                         {
@@ -736,9 +738,9 @@ else
 
                                 <!-- Upload Excel -->
                                 <div class="col-12 col-md-3">
-                                      <button type="button" class="btn btn-sm btn-outline-success rounded-pill px-3 w-100" @onclick='() => OpenModal("ExcelUpload")'>
-                                            <i class="bi bi-upload me-1"></i> Import
-                                      </button>
+                                    <button type="button" class="btn btn-sm btn-outline-success rounded-pill px-3 w-100" title="Import enquiry details from an Excel file" @onclick='() => OpenModal("ExcelUpload")'>
+                                        <i class="bi bi-upload me-1"></i> Import
+                                    </button>
                                 </div>
                             }
 
@@ -748,7 +750,7 @@ else
                                 {
                                     <div class="col-12 col-sm-6 col-lg-3">
                                         <button type="button"
-                                                class="btn btn-success w-100 h-100"
+                                                class="btn btn-success w-100 h-100" title="Open feasibility analysis for this enquiry"
                                                 @onclick="NavigateToFeasibility">
                                             <i class="bi bi-lightbulb-fill me-1"></i>
                                             Feasibility
@@ -757,10 +759,10 @@ else
                                 }
                             }
 
-                            @if ((CanCreate || CanEdit) && EnquiryId>0)
+                            @if ((CanCreate || CanEdit) && EnquiryId > 0)
                             {
                                 <div class="col-12 col-md-3">
-                                    <button type="button" class="btn btn-info w-100 h-100" @onclick="GenerateAndOpenPdf">
+                                    <button type="button" class="btn btn-info w-100 h-100" title="Generate and print the enquiry PDF" @onclick="GenerateAndOpenPdf">
                                         <i class="bi bi-printer me-1"></i>Print
                                     </button>
                                 </div>
@@ -1426,9 +1428,10 @@ else
             {
                 await ShortCloseEnquiry();
 
-            }else if (confirmation =="Print")
+            }
+            else if (confirmation == "Print")
             {
-               // await GenerateAndOpenPdf(EnquiryId);
+                // await GenerateAndOpenPdf(EnquiryId);
             }
         }
     }
@@ -1563,7 +1566,7 @@ else
     {
         if (string.IsNullOrWhiteSpace(value) || value.Length < 3)
             return Enumerable.Empty<ItemVM>();
-        var results = await enquiryService.SearchItemsAsync(value,EnquirySalesVM.CustId);
+        var results = await enquiryService.SearchItemsAsync(value, EnquirySalesVM.CustId);
 
         return results.Take(50);
     }
@@ -1599,14 +1602,15 @@ else
 
                 if (isNewEnquiry)
                 {
-                //     ModalTitle = "Are you sure you want to print created enquiry?";
-                //     btnColor = "btn-success";
-                //     btnText = "Yes! Print";
-                //     confirmation = "Print";
-                //     showCancelReasonBox = false;
+                    //     ModalTitle = "Are you sure you want to print created enquiry?";
+                    //     btnColor = "btn-success";
+                    //     btnText = "Yes! Print";
+                    //     confirmation = "Print";
+                    //     showCancelReasonBox = false;
 
                     await _js.ToastrSuccess("Enquiry saved successfully.");
-                }else
+                }
+                else
                 {
                     await _js.ToastrSuccess("Enquiry updated successfully.");
                 }
@@ -1688,7 +1692,7 @@ else
                 return;
             }
 
-            if(subitem.Qty.GetValueOrDefault() != subitem.BalQty.GetValueOrDefault())
+            if (subitem.Qty.GetValueOrDefault() != subitem.BalQty.GetValueOrDefault())
             {
                 await _js.ToastrError("some Sales Quotation transactions made. You can't cancel Item.");
                 return;
@@ -1944,19 +1948,19 @@ else
             // Map each ExcelUploadVM to LabourGRNSUB
             var newItems = items
            .Where(i => !EnquirySalesVM.EnquirySalesSubVM.Any(e => e.ItemId == i.ItemId))
-           .Select(item => new EnquirySalesSubVM 
-            {
-                SlNo = item.SlNo,
-                ItemId = item.ItemId,
-                ItemCode = item.ItemCode,
-                ItemName = item.ItemName,
-                UOM = item.MeasureUnit,
-                HsnCode=item.HSNCode,
-                Qty = item.Qty,
-                BalQty=item.Qty,
-                UnitPrice = item.UnitPrice??0,
-                Remark = item.RowRemarks
-            });
+           .Select(item => new EnquirySalesSubVM
+           {
+               SlNo = item.SlNo,
+               ItemId = item.ItemId,
+               ItemCode = item.ItemCode,
+               ItemName = item.ItemName,
+               UOM = item.MeasureUnit,
+               HsnCode = item.HSNCode,
+               Qty = item.Qty,
+               BalQty = item.Qty,
+               UnitPrice = item.UnitPrice ?? 0,
+               Remark = item.RowRemarks
+           });
 
             EnquirySalesVM.EnquirySalesSubVM.AddRange(newItems);
 
@@ -1976,7 +1980,7 @@ else
     {
         try
         {
-             isProcessing = false;
+            isProcessing = false;
             await _js.InvokeVoidAsync("HideConfirmationModal");
 
             var pdfBytes = await enquiryService.GenerateAndOpenPdf(EnquiryId.GetValueOrDefault(), "SalesEnquiry.frx", "EnquiryId", EnquirySalesVM.Cancel, ScreenName, "Sp_Print_EnquirySales");

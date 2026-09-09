@@ -494,18 +494,33 @@ namespace V.SMART.Shared.Services.ReportViewer
 
                 dsAttendance.SelectCommand = procedureName;
 
-                foreach (CommandParameter p in dsAttendance.Parameters)
+                //Sathish
+                dsAttendance.SelectCommand = procedureName;
+                if (procedureName == "Sp_GetEmployeeWiseSalary")
                 {
-                    if (p.Name == "@Year")
-                        p.Value = year;
+                    foreach (CommandParameter p in dsAttendance.Parameters)
+                    {
+                        if (p.Name == "@SalYear")
+                            p.Value = year;
 
-                    else if (p.Name == "@MonthId")
-                        p.Value = monthId;
-
-                    else if (p.Name == "@WeekNo")
-                        p.Value = weekNo;
+                        else if (p.Name == "@SalMonth")
+                            p.Value = monthId;
+                    }
                 }
+                else
+                {
+                    foreach (CommandParameter p in dsAttendance.Parameters)
+                    {
+                        if (p.Name == "@Year")
+                            p.Value = year;
 
+                        else if (p.Name == "@MonthId")
+                            p.Value = monthId;
+
+                        else if (p.Name == "@WeekNo")
+                            p.Value = weekNo;
+                    }
+                }
                 report.Dictionary.UpdateRelations();
 
                 using var ms = new MemoryStream();

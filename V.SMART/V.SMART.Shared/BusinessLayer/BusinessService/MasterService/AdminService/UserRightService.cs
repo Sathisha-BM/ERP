@@ -9,6 +9,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.ViewModels.MasterViewModel.AdminViewmodel;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.AdminService
 {
@@ -86,8 +87,42 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.AdminServic
             }
         }
 
+        public async Task<List<UserRight>> GetUserRightsByUserIdAsync(int userId)
+        {
+            return await _unitOfWork.UserRights
+                .GetQueryable()
+                .AsNoTracking().Include(r=>r.Screens)
+                .Where(u => u.UserId == userId)
+                .ToListAsync();
+
+           
+        }
 
 
+        public async Task<UserVM?> GetLoggedUserDetailsAsync(int userId)
+        {
+            try
+            {
+                return await _unitOfWork.Users
+                     .GetQueryable()
+                     .AsNoTracking()
+                     .Where(u => u.UserId == userId)
+                     .Select(u => new UserVM
+                     {
+                         UserId = u.UserId,
+                         StaffId = u.StaffId,
+                         UserName = u.UserName,
+
+                         StaffImage = u.Staff != null ? u.Staff.Img : null
+                     })
+                     .FirstOrDefaultAsync();
+            }
+            catch (Exception ex)
+            {
+
+                throw;
+            }
+        }
 
     }
 }

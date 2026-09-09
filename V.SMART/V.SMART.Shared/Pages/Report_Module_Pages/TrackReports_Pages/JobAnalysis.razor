@@ -684,8 +684,11 @@ else
                         FPY = TotalProdQty;
                         //FPYinPer = (((TotalProdQty + TotalRewQty + TotalRejQty) - (TotalRewQty + TotalRejQty)) / 100);
 
-                        FPYinPer = ((TotalProdQty + TotalRewQty + TotalRejQty) * 100m) /
-              (TotalProdQty + TotalRewQty + TotalRejQty);
+                        var totalQty = TotalProdQty + TotalRewQty + TotalRejQty;
+
+                        FPYinPer = totalQty == 0
+                            ? 0
+                            : (TotalProdQty * 100m) / totalQty;
 
                         return item;
                     })

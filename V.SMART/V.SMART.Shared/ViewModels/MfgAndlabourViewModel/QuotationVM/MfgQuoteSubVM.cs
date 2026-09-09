@@ -80,6 +80,33 @@ namespace V.SMART.Shared.ViewModels.MfgAndlabourViewModel.QuotationVM
         public bool IsEditable { get; set; } = false;
         public bool CanEditItem => (Qty ?? 0) == (BalQty ?? 0) && (RefEnqSubId ?? 0) == 0 && !ItemCancel;
 
+        //Pooja
+        public string? ProjectNumber { get; set; }
+        public string? Description { get; set; }
+        public string? PartNumber { get; set; }
+        public string? Model { get; set; }
+        public string? MaterialName { get; set; }
+        public string? SpecialProcess { get; set; }
+        public string? Shape { get; set; }
+        public decimal Length { get; set; }
+        public decimal Width { get; set; }
+        public decimal Thickness { get; set; }
+        public decimal Density { get; set; }
+        public decimal Weight { get; set; }
+        public string? UOM { get; set; }
+        public decimal SurfaceArea { get; set; }
+        public string? Supplier { get; set; }
+        public DateTime? CommitmentDate { get; set; }
+        public string? OutsourceStatus { get; set; }
+        public string? StoresStatus { get; set; }
+        public string? QualityStatus { get; set; }
+        public string? ProductionStatus { get; set; }
+        public string? DispatchStatus { get; set; }
+        public DateTime? ShipmentDate { get; set; }
+        //public string? Remarks { get; set; }
+        public string? ReferenceNumber { get; set; }
+        //Pooja
+
         public string EstimateNo { get; set; }
         public DateTime EstimateDate { get; set; } = DateTime.Now;
         public int? EstiamateId { get; set; }

@@ -79,5 +79,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
 
         Task<List<MaterialReqPendingVM>> GetMreqReqPendingList(string status);
 
+        Task<List<Dictionary<string, object>>> GetQuoteDetails(int quoteid);
+
     }
 }

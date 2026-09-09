@@ -248,7 +248,7 @@ else
                                         </div>
                                     </div>
 
-                                      <!-- Issue To Whom -->
+                                   @*    <!-- Issue To Whom -->
                                     <div class="mb-2 row">
                                         <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
                                             <small>Return To </small>
@@ -258,6 +258,25 @@ else
                                                    @bind="ProductionReturnAssyVMs.ReturnBy"/>
                                             <ValidationMessage For="@(() => ProductionReturnAssyVMs.ReturnBy)" />
                                         </div>
+                                    </div> *@
+                                    <div class="mb-2 row">
+                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                            <small>Return By </small>
+                                        </label>
+                                        <div class="col-12 col-sm-9">
+                                            <MudAutocomplete T="Staff"
+                                                             Label="Return By"
+                                                             Variant="Variant.Outlined"
+                                                             Dense="true"
+                                                             Clearable="true"
+                                                             ResetValueOnEmptyText="true"
+                                                             SearchFunc="SearchStaff"
+                                                             ToStringFunc="@(x => x?.StaffName ?? string.Empty)"
+                                                             @bind-Value="SelectedStaff"
+                                                             MaxItems="50" />
+                                            <ValidationMessage For="@(() => ProductionReturnAssyVMs.ReturnBy)" />
+                                        </div>
+
                                     </div>
 
                                     <!-- Remarks -->
@@ -551,6 +570,29 @@ else
 
     #endregion
 
+    private List<Staff> StaffList = new();
+    private Staff? _selectedStaff;
+    public Staff? SelectedStaff
+    {
+        get => _selectedStaff;
+        set
+        {
+            _selectedStaff = value;
+
+            if (value != null)
+            {
+                ProductionReturnAssyVMs.ReturnBy = value.StaffName;
+                // TCIVMs.IssuedToStaffId = value.StaffId; // Recommended
+            }
+            else
+            {
+                ProductionReturnAssyVMs.ReturnBy = string.Empty;
+                // TCIVMs.IssuedToStaffId = 0;
+            }
+        }
+    }
+
+
     #region  Toggle Inspection
 
     private void ToggleNoInspection(bool NoInspection)
@@ -593,7 +635,7 @@ else
             ProductionReturnAssyVMs.ProductionReturnAssyTrackVMs = await prodReturnAssyService.GetAllExistingJobOrderAsync();
             Stores = await prodReturnAssyService.GetAllActiveStoresAsync();
             jobOrderPendingCount = await prodReturnAssyService.GetPendingJobOrdersCountAsync();
-
+            StaffList = await prodReturnAssyService.GetAllStaffAsync();
             if (ReturnId.HasValue)
             {
                 await LoadExistingProductionReturn(ReturnId.Value);
@@ -1682,4 +1724,17 @@ else
             isProcessing = false;
         }
     }
+
+    private Task<IEnumerable<Staff>> SearchStaff(string value, CancellationToken token)
+    {
+        IEnumerable<Staff> result = StaffList;
+
+        if (!string.IsNullOrWhiteSpace(value))
+        {
+            result = StaffList.Where(x => x.StaffName.Contains(value, StringComparison.OrdinalIgnoreCase));
+        }
+
+        return Task.FromResult(result);
+    }
+
 }

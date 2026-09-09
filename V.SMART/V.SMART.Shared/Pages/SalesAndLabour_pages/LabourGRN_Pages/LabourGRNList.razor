@@ -3,6 +3,7 @@
 @using V.SMART.Shared.Pages.InstantSearch_Pages
 @using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.LabourGRN_VM
 @using System.Text.Json
+@using static V.SMART.Shared.Components.DetailsModal
 
 @inherits BaseUserRightsComponent
 @inject ILoggingService LoggingService
@@ -12,6 +13,7 @@
 @inject NavigationManager _navigation
 @inject ILabourGRNService _grnService
 @inject ExcelExportService ExcelExportService
+@inject NavigationStateService NavigationState
 
 <style>
     .pagination-fixed {
@@ -57,6 +59,17 @@
          Reason="@cancelReason"
          OnReasonChanged="(value) => cancelReason = value">
 </BsModal>
+
+<DetailsModal Title="PO Details"
+              Columns="@PoColumns"
+              ColumnFields="@PoFields"
+              HiddenColumns="@PoHiddenColumns"
+              Data="@PoData"
+              IsVisible="@IsPoModalVisible"
+              IsVisibleChanged="@((val) => IsPoModalVisible = val)"
+              SelectionValidation="SelectionValidationType.Customer"
+              OnSelectedItems="OnPoSelectedAsync">
+</DetailsModal>
 
 @if (isProcessing)
 {
@@ -338,7 +351,7 @@ else
 
                     </div>
 
-                    <div class="pagination-fixed bg-white shadow-sm py-2 border-top">
+                    @* <div class="pagination-fixed bg-white shadow-sm py-2 border-top">
 
                         <div class="container-fluid">
 
@@ -383,6 +396,83 @@ else
 
                         </div>
 
+                    </div> *@
+
+                    <div class="pagination-fixed bg-white shadow-sm py-2 border-top">
+                        <div class="d-flex align-items-center gap-2 justify-content-center flex-wrap">
+
+                            <button class="btn btn-outline-primary"
+                                    title="First Page"
+                                    @onclick="FirstPage"
+                                    disabled="@(currentPage == 1)">
+                                <i class="bi bi-skip-backward-fill"></i>
+                            </button>
+
+                            <button class="btn btn-outline-primary"
+                                    title="Previous Page"
+                                    @onclick="PreviousPage"
+                                    disabled="@(currentPage == 1)">
+                                <i class="bi bi-arrow-left-circle"></i>
+                            </button>
+
+                            <span class="px-3 fw-semibold">
+                                Page @currentPage of @totalPages
+                            </span>
+
+                            <button class="btn btn-outline-primary"
+                                    title="Next Page"
+                                    @onclick="NextPage"
+                                    disabled="@(currentPage >= totalPages)">
+                                <i class="bi bi-arrow-right-circle"></i>
+                            </button>
+
+                            <button class="btn btn-outline-primary"
+                                    title="Last Page"
+                                    @onclick="LastPage"
+                                    disabled="@(currentPage >= totalPages)">
+                                <i class="bi bi-skip-forward-fill"></i>
+                            </button>
+
+                            <button class="btn btn-success btn-sm d-flex align-items-center ms-5" @onclick="HandleExport">
+
+                                <i class="bi bi-download me-1"></i>
+                                Export GRN's
+
+                            </button>
+
+                            <!-- From Date -->
+                            <div class="d-flex align-items-center gap-1">
+                                <label class="fw-semibold mb-0">From:</label>
+
+                                <input type="date" @bind="LabPoFromDate"
+                                        @bind:after="OnDateChanged"
+                                        class="form-control form-control-sm" />
+                            </div>
+
+                            <!-- To Date -->
+                            <div class="d-flex align-items-center gap-1">
+                                <label class="fw-semibold mb-0">To:</label>
+
+                                <input type="date" @bind="LabPoToDate"
+                                        @bind:after="OnDateChanged"
+                                        class="form-control form-control-sm" />
+                            </div>
+
+                            <!-- Pending Details -->
+                            <button type="button"
+                                    class="btn btn-outline-warning btn-sm shadow-sm"
+                                    @onclick="OpenLabourPoPendingDetails">
+                                <i class="bi bi-hourglass-split me-1"></i>
+                                LabourPo Pending Details
+                            </button>
+
+                            <button class="btn btn-success btn-sm d-flex align-items-center ms-5" @onclick="HandleExport">
+
+                                <i class="bi bi-download me-1"></i>
+                                Export GRN's
+
+                            </button>
+                        </div>
                     </div>
 
                 }
@@ -408,6 +498,39 @@ else
 
     private int screenCode { get; set; }
 
+    //Pending PO Details
+    private LabourGRNVM LabourGRNVM { get; set; } = new();
+    private bool IsPoModalVisible = false;
+    private bool IsLabourMaterial { get; set; } = false;
+    private List<Dictionary<string, object>>? PoData;
+    private List<string> PoColumns = new()
+    {
+        "Selected","PoSubId","PoId","Is Open Po","CustId","Customer","LineNo","Po No","Po Date","ItemId","Item Code","Item Name","Item Specification","UOM","HSN Code","Category","Qty",
+        "Bal Qty","Unit Price","Po Due Date","CostCenterId","Project No","Remark","Main Discount %","Main Discount Amt","Packing %","Packing Amt",
+        "Insurance %","Insurance Amt","Freight Amt","Today Value","Total Gross Amt","Total Basic Amt","Line Gross","Sub Discount %","Sub Discount Amt","Line Basic Amt",
+        "Total Qty","CategoryCode"
+    };
+
+        // Field Names (backend binding)
+    private List<string> PoFields = new()
+    {
+        "Selected","PoSubId","PoId","IsOpenPo","CustId","Customer","LineNo","PoNo","PoDate","ItemId","ItemCode","ItemName","ItemSpecification","UOM","HSNCode","Category","Qty",
+        "BalQty","UnitPrice","PoDuedate","CostCenterId","ProjectNo","Remark","MainDiscPercent","MainDiscAmt","PackingPercent","PackingAmt",
+        "InsurancePercent","InsuranceAmt","FreightAmt","TodayVal","TotalGrossAmt","TotalBasicAmt","LineGross","SubDiscPercent","SubDiscAmt",
+        "LineBasicAmt","TotalQty","CategoryCode"
+    };
+
+        // Hidden Columns (IDs and internal refs)
+    private List<string> PoHiddenColumns = new()
+    {
+        "PoSubId","PoId","ItemId", "CostCenterId","CategoryCode", "CustId"
+    };
+    private DateTime LabPoFromDate { get; set; } = DateTime.Today.Month >= 4
+        ? new DateTime(DateTime.Today.Year, 4, 1)
+        : new DateTime(DateTime.Today.Year - 1, 4, 1);
+
+    private DateTime LabPoToDate { get; set; } = DateTime.Today.AddDays(1);
+    //
     //Sathish
     [SupplyParameterFromQuery]
     public int currentPage { get; set; } = 1;
@@ -558,6 +681,373 @@ else
             await LoggingService.LogDeveloperError(ex, "An error occurred while handling the LabourGRNList InitializeColumns() method");
             await _JS.ToastrError("An error occurred while handling the LabourGRNList InitializeColumns() method");
         }
+    }
+
+    private async Task OnDateChanged()
+    {
+        try
+        {
+            if (LabPoFromDate > LabPoToDate)
+                return;
+
+            await LoadAllLabourGRNDetailsAsync();
+
+
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(
+                ex,
+                "Error loading Labour Invoice Pending Details");
+
+            await _JS.ToastrError(
+                "Failed to load Labour Invoice Pending details.");
+        }
+    }
+
+    private async Task OpenLabourPoPendingDetails()
+    {
+        try
+        {
+            isProcessing = true;
+            var fromDate = LabPoFromDate;
+            var toDate = LabPoToDate;
+
+
+            PoData = await _grnService.GetPoPendingDetailsAsync(fromDate, toDate);
+
+            IsPoModalVisible = true;
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(
+                ex,
+                "Error loading LabourPo Pending Details");
+
+            await _JS.ToastrError(
+                "Failed to load LabourDc pending details.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task OnPoSelectedAsync(List<Dictionary<string, object>> selectedItems)
+    {
+        if (LabourGRNVM.LabourGRNSubVMs == null)
+            LabourGRNVM.LabourGRNSubVMs = new();
+
+        LabourGRNVM.CustId = selectedItems
+           .Where(i => i.ContainsKey("CustId") && i["CustId"] != null)
+           .Select(i => Convert.ToInt32(i["CustId"]))
+          .FirstOrDefault(id => id > 0);
+
+        //     var storeIssId = await _grnService
+        // .GetMappedStoreForFormAsync("LabourDCInForm");
+
+        //     if (storeIssId.StoreId > 0)
+        //     {
+        //         LabourGRNVM.AddStoreId = storeIssId.StoreId;
+        //         LabourGRNVM.StoreName = storeIssId.StoreName;
+        //     }
+        var MapStoreForDc = await _grnService.GetMappedStoreForFormAsync("LabourDCInForm");
+
+        if (MapStoreForDc.StoreId > 0)
+        {
+            LabourGRNVM.AddStoreId = MapStoreForDc.StoreId;
+            LabourGRNVM.StoreName = MapStoreForDc.StoreName;
+        }
+        else
+        {
+            await _JS.ToastrWarning("Please select Labour Store");
+            return;
+        }
+
+        try
+        {
+            foreach (var item in selectedItems)
+            {
+                var itemId = GetInt(item, "ItemId");
+                var poSubId = GetInt(item, "PoSubId");
+                var categoryCode = GetInt(item, "CategoryCode");
+
+                if (LabourGRNVM.LabourGRNSubVMs.Any(x => x.ItemId == itemId && x.RefPoSubId == poSubId))
+                    continue;
+
+                var parentVm = CreateParentVM(item, itemId, poSubId);
+
+                LabourGRNVM.LabourGRNSubVMs.Add(parentVm);
+
+                if (LabourGRNVM.IsOutItemSameAsInItem)
+                {
+                    await AddSameItemChildAsync(parentVm);
+                }
+                else if (categoryCode == 3 || categoryCode == 7)
+                {
+                    await AddAssemblyChildrenAsync(parentVm, itemId);
+                }
+                else if (categoryCode == 2)
+                {
+                    await AddRawMaterialChildAsync(parentVm, itemId);
+                }
+            }
+
+            RecalculateGroupIds();
+            await ResetSlno();
+            StateHasChanged();
+            // LabourGRNVM.Prefi = await _grnService.GetPrefixFromDb();
+            LabourGRNVM.Suffix = FinancialYearHelper.GetFinancialYearSuffix(DateTime.Now);
+            LabourGRNVM.GRNNo = await _grnService.GetLastGRNNumberAsync(LabourGRNVM.Suffix);
+            //GetQuotationNumberAsync
+
+            NavigationState.Set("LabourGRN", LabourGRNVM);
+            _navigation.NavigateTo(
+                $"/labourGRN/create/{LabourGRNVM.CustId}");
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "OnPoSelectedAsync failed.");
+            await _JS.ToastrError("Error processing selected items.");
+        }
+    }
+
+    private async Task ResetSlno()
+    {
+        try
+        {
+            int counter = 1;
+            foreach (var sub in LabourGRNVM.LabourGRNSubVMs)
+            {
+                sub.SlNo = counter++;
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "ResetSlno failed.");
+            await _JS.ToastrError("Failed to reset row serial numbers.");
+        }
+    }
+
+    private void RecalculateGroupIds()
+    {
+        try
+        {
+            var list = LabourGRNVM?.LabourGRNSubVMs;
+
+            if (list == null || !list.Any())
+                return;
+
+            int groupId = 1;
+            bool inStarted = false;
+
+            foreach (var row in list)
+            {
+                if (row.TransType == "Out")
+                {
+                    if (inStarted)
+                    {
+                        groupId++;
+                        inStarted = false;
+                    }
+
+                    row.GroupId = groupId;
+                }
+                else if (row.TransType == "In")
+                {
+                    row.GroupId = groupId;
+                    inStarted = true;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            LoggingService.LogDeveloperError(ex, "RecalculateGroupIds() failed.");
+        }
+    }
+
+    private async Task AddRawMaterialChildAsync(LabourGRNSubVM parentVm, int? itemId)
+    {
+        var rmItem = await _grnService.GetRawMaterialItemAsync(itemId ?? 0);
+
+        if (rmItem == null) return;
+
+        var prices = await _grnService.GetBulkLastUnitPricesAsync(new List<int> { rmItem.ItemId }, LabourGRNVM.CustId);
+
+        var qtyCalc = Math.Round(parentVm.Qty.GetValueOrDefault() * rmItem.Weight, 3);
+
+        LabourGRNVM.LabourGRNSubVMs.Add(new LabourGRNSubVM
+        {
+            SelectedItemOut = rmItem,
+
+            TransType = "In",
+            ItemId = rmItem.ItemId,
+            ItemCode = rmItem.ItemCode,
+            ItemName = rmItem.ItemName,
+            MeasureUnit = rmItem.MeasureUnit,
+            ItemSpecification = rmItem.Specification,
+            Category = rmItem.CategoryName,
+
+            Qty = qtyCalc,
+            BalQty = qtyCalc,
+            DCQty = qtyCalc,
+
+            UnitPrice = prices.ContainsKey(rmItem.ItemId) ? prices[rmItem.ItemId] : 0,
+
+            CostId = parentVm.CostId,
+            ProjectNo = parentVm.ProjectNo,
+            IsEditable = true
+        });
+    }
+
+    private async Task AddAssemblyChildrenAsync(LabourGRNSubVM parentVm, int? itemId)
+    {
+        var asmItems = await _grnService.GetAssemblyItemsAsync(itemId ?? 0);
+
+        if (IsLabourMaterial)
+        {
+            asmItems = asmItems.Where(x => x.IsLabourMaterial).ToList();
+        }
+
+        var ids = asmItems.Where(x => x.ItemId.HasValue).Select(x => x.ItemId.Value).ToList();
+
+        var prices = await _grnService.GetBulkLastUnitPricesAsync(ids, LabourGRNVM.CustId);
+
+        foreach (var rm in asmItems)
+        {
+            var qtyCalc = Math.Round(parentVm.Qty.GetValueOrDefault() * rm.UtilQty.GetValueOrDefault(), 3);
+
+            LabourGRNVM.LabourGRNSubVMs.Add(new LabourGRNSubVM
+            {
+                TransType = "In",
+
+                SelectedItemOut = await _grnService.GetItemByItemIdAsync(rm.ItemId),
+
+                ItemId = rm.ItemId,
+                ItemCode = rm.PartItemCode,
+                ItemName = rm.PartItemName,
+                MeasureUnit = rm.UOM,
+                ItemSpecification = rm.PartSpecification,
+                Category = rm.CategoryName,
+
+                Qty = qtyCalc,
+                BalQty = qtyCalc,
+                DCQty = qtyCalc,
+
+                UnitPrice = prices.ContainsKey(rm.ItemId.Value) ? prices[rm.ItemId.Value] : 0,
+
+                CostId = parentVm.CostId,
+                ProjectNo = parentVm.ProjectNo,
+                IsEditable = true
+            });
+        }
+    }
+
+    private async Task AddSameItemChildAsync(LabourGRNSubVM parentVm)
+    {
+        var item = await _grnService.GetItemByItemIdAsync(parentVm.ItemId ?? 0);
+
+        LabourGRNVM.LabourGRNSubVMs.Add(new LabourGRNSubVM
+        {
+            SelectedItemOut = item,
+
+            RefPoSubId = parentVm.RefPoSubId,
+            RefPoNo = parentVm.RefPoNo,
+            RefPoDate = parentVm.RefPoDate,
+
+            TransType = "In",
+
+            isOpenPo = parentVm.isOpenPo,
+
+            ItemId = parentVm.ItemId,
+            ItemCode = parentVm.ItemCode,
+            ItemName = parentVm.ItemName,
+            ItemSpecification = parentVm.ItemSpecification,
+            MeasureUnit = parentVm.MeasureUnit,
+            HSNCode = parentVm.HSNCode,
+            Category = parentVm.Category,
+
+            Qty = parentVm.Qty,
+            BalQty = parentVm.Qty,
+            POBalQty = parentVm.POBalQty,
+            DCQty = parentVm.Qty,
+
+            UnitPrice = parentVm.UnitPrice,
+            CostId = parentVm.CostId,
+            ProjectNo = parentVm.ProjectNo,
+            IsEditable = true
+        });
+    }
+
+    private LabourGRNSubVM CreateParentVM(Dictionary<string, object> item, int? itemId, int? poSubId)
+    {
+        decimal qty = GetDecimal(item, "Qty");
+        decimal totalQty = GetDecimal(item, "TotalQty");
+        decimal unitPrice = GetDecimal(item, "UnitPrice");
+
+        return new LabourGRNSubVM
+        {
+            RefPoSubId = poSubId,
+            RefPoNo = GetString(item, "PoNo"),
+            RefPoDate = GetDate(item, "PoDate"),
+
+            ItemId = itemId,
+            TransType = "Out",
+
+            isOpenPo = item.ContainsKey("IsOpenPo") &&
+                       item["IsOpenPo"] != null &&
+                       item["IsOpenPo"].ToString().Trim().ToLower() == "yes",
+
+            ItemCode = GetString(item, "ItemCode"),
+            ItemName = GetString(item, "ItemName"),
+            ItemSpecification = GetString(item, "ItemSpecification"),
+            MeasureUnit = GetString(item, "UOM"),
+            HSNCode = GetString(item, "HSNCode"),
+            Category = GetString(item, "Category"),
+
+            Qty = GetDecimal(item, "BalQty"),
+            BalQty = GetDecimal(item, "BalQty"),
+            DCQty = GetDecimal(item, "BalQty"),
+
+            UnitPrice = unitPrice,
+
+            CostId = GetInt(item, "CostCenterId"),
+            ProjectNo = GetString(item, "ProjectNo"),
+
+            POBalQty = GetDecimal(item, "BalQty"),
+            PoDueDate = GetDate(item, "PoDuedate"),
+
+            IsEditable = true
+        };
+    }
+
+    private string GetString(Dictionary<string, object> item, string key)
+    {
+        return item.TryGetValue(key, out var val)
+            ? val?.ToString() ?? string.Empty
+            : string.Empty;
+    }
+
+    private decimal GetDecimal(Dictionary<string, object> item, string key)
+    {
+        return item.TryGetValue(key, out var val) && decimal.TryParse(val?.ToString(), out var parsed)
+            ? parsed
+            : 0;
+    }
+
+    private int? GetInt(Dictionary<string, object> item, string key)
+    {
+        return item.TryGetValue(key, out var val) && int.TryParse(val?.ToString(), out var parsed)
+            ? parsed
+            : (int?)null;
+    }
+
+    private DateTime? GetDate(Dictionary<string, object> item, string key)
+    {
+        return item.TryGetValue(key, out var val) && DateTime.TryParse(val?.ToString(), out var parsed)
+            ? parsed
+            : (DateTime?)null;
     }
 
     private async Task LoadAllLabourGRNDetailsAsync()

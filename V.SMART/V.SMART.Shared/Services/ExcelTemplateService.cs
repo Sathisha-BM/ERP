@@ -58,6 +58,14 @@ namespace V.SMART.Shared.Services
                     "CGST", "SGST", "IGST", "Remarks"
                     },
 
+                    //Pooja
+                    UploadTypes.MfgQuotation => new[]
+                    {
+                    "Sl.No","Project Number","Description","Part Number","Model","Qty","Category","Material Name","Special Process","Shape","Length",
+                    "Width","Thickness","Density","Weight","UOM","HSN CODE","SAC CODE","Item Type","SURFACE AREA","Supplier","Commitment Date",
+                    "Outsource status","Stores status","Quality status","Production status","Dispatch status","Shipment Date","Remarks","REFERENCE NUMBER"
+                    },
+
                     UploadTypes.SalesPo => new[]
                     {
                     "LineId","ItemType","Category","Item Code / Part No.", "Item Descriptions",
@@ -216,26 +224,31 @@ namespace V.SMART.Shared.Services
                         ItemId = itemId
                     };
                     await _unitOfWork.ItemCustomerAssigns.CreateAsync(custItem);
-                    await _unitOfWork.SaveAsync();
+                    //await _unitOfWork.SaveAsync();
                 }
             }
         }
 
+       
+
         public async Task<List<Item>> GetItemsByCodesAsync(List<string> itemCodes)
         {
-            try
-            {
-                var items = await _unitOfWork.ItemRepositories.FindAsync(x => itemCodes.Contains(x.ItemCode));
-                return items.ToList();
+            var allItems = await _unitOfWork.ItemRepositories.FindAsync(x => true);
 
-            }
-            catch (Exception ex)
+            foreach (var code in itemCodes)
             {
-                await _logs.LogDeveloperError(ex, $"Error in GetItemsByCodesAsync");
-                return null;
+                var match = allItems.FirstOrDefault(x =>
+                    x.ItemCode.Trim().Equals(code.Trim(), StringComparison.OrdinalIgnoreCase));
+
+                Console.WriteLine($"Searching : [{code}]");
+                Console.WriteLine($"Match     : {(match == null ? "NOT FOUND" : match.ItemCode)}");
             }
+
+            return allItems
+                .Where(x => itemCodes.Any(c =>
+                    c.Trim().Equals(x.ItemCode.Trim(), StringComparison.OrdinalIgnoreCase)))
+                .ToList();
         }
-
         public async Task<Category> EnsureCategoryExists(string Category)
         {
             //Checking the Category Exists or not, if not then create new category and return the category object

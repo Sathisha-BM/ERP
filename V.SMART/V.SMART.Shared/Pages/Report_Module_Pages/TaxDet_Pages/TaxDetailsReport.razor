@@ -25,8 +25,8 @@
 
 <MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="1200px" OnClose="CloseModal">
     <CorrespondenceListByReference refType="@GetCorrespondenceRefType(AttachItemSelected?.InvType)" refId="@(AttachItemSelected.InvId ?? 0)"
-                                   refName="@invoiceNo" 
-                                   docType="Correspondence" 
+                                   refName="@invoiceNo"
+                                   docType="Correspondence"
                                    isModelVisible="true" />
 </MasterModal>
 
@@ -87,27 +87,27 @@ else
                                      style="background: linear-gradient(135deg, #0a535d, #117a8b);">
 
                                     <div class="d-flex align-items-center">
-                                        
+
                                         <div>
                                             <div class="fw-bold">
                                                 <i class="bi bi-book-half text-white"></i> Topic
                                             </div>
 
-                                           
+
                                         </div>
                                     </div>
                                 </div>
 
                                 <!-- BODY -->
                                 <div class="card-body p-2 bg-light" style="height:280px;">
-                                    
+
                                     <div class="d-grid gap-2">
 
                                         <!-- SALES -->
                                         <button type="button"
                                                 class="btn text-start rounded-4 border fw-semibold py-2 px-2 shadow-sm
-                                                    @(SelectedTopic == "Sales" ? "btn-primary text-white" : "btn-light")"
-                                            @onclick='() => OnTopicClick("Sales")'>
+                                                        @(SelectedTopic == "Sales" ? "btn-primary text-white" : "btn-light")"
+                                                @onclick='() => OnTopicClick("Sales")'>
 
                                             <div class="d-flex justify-content-between align-items-center">
 
@@ -130,7 +130,7 @@ else
                                         <!-- EXPORTS -->
                                         <button type="button"
                                                 class="btn text-start rounded-4 border fw-semibold py-2 px-2 shadow-sm
-                                                         @(SelectedTopic == "Exports" ? "btn-primary text-white" : "btn-light")"
+                                                             @(SelectedTopic == "Exports" ? "btn-primary text-white" : "btn-light")"
                                                 @onclick='() => OnTopicClick("Exports")'>
 
                                             <div class="d-flex justify-content-between align-items-center">
@@ -154,7 +154,7 @@ else
                                         <!-- OUTSOURCING -->
                                         <button type="button"
                                                 class="btn text-start rounded-4 border fw-semibold py-2 px-2 shadow-sm
-                                                    @(SelectedTopic == "Purchase" ? "btn-primary text-white" : "btn-light")"
+                                                        @(SelectedTopic == "Purchase" ? "btn-primary text-white" : "btn-light")"
                                                 @onclick='() => OnTopicClick("Purchase")'>
 
                                             <div class="d-flex justify-content-between align-items-center">
@@ -184,11 +184,11 @@ else
                         <!-- PARTY NAME -->
                         <div class="col-12 col-md-4">
 
-                          
+
                             <div class="card border-0 shadow rounded-3 h-100 overflow-hidden">
                                 <div class="card shadow border-0 rounded-3">
                                     <!-- HEADER -->
-                                   
+
                                     <div class="card-header border-0 text-white py-2 px-2"
                                          style="background-color:#b57281;">
 
@@ -212,57 +212,56 @@ else
                                         <div class="border rounded shadow-sm bg-white mt-3 p-2 flex-grow-1 overflow-auto">
 
                                             <!-- DROPDOWN LIST -->
-                                            
-                                                <!-- ALL OPTION -->
-                                                <div class="dropdown-item cursor-pointer
-                                                         @(IsAllSelected ? "text-white fw-bold" : "")"
+                                            <!-- ALL OPTION -->
+                                            <div class="dropdown-item cursor-pointer
+                                                             @(IsAllSelected ? "text-white fw-bold" : "")"
                                                  style="@(IsAllSelected ? "background-color:#815355;" : "")"
-                                                     @onclick='() => SelectParty("ALL")'>
+                                                 @onclick='() => SelectParty("ALL")'>
 
-                                                    All
-                                                </div>
+                                                All
+                                            </div>
 
-                                                @if (SelectedTopic == "Sales")
+                                            @if (SelectedTopic == "Sales")
+                                            {
+                                                @foreach (var item in FilteredCustomers)
                                                 {
-                                                    @foreach (var item in FilteredCustomers)
-                                                    {
-                                                        <div class="dropdown-item cursor-pointer
-                                                             @(SelectedPartyId == item.CustId ? "text-white fw-bold" : "")"
-                                                             style="@(SelectedPartyId == item.CustId ? "background-color:#815355;" : "")"
-                                                             @onclick='() => SelectParty(item.CustName)'>
+                                                    <div class="dropdown-item cursor-pointer
+                                                                         @(SelectedPartyId == item.CustId ? "text-white fw-bold" : "")"
+                                                         style="@(SelectedPartyId == item.CustId ? "background-color:#815355;" : "")"
+                                                         @onclick='() => SelectParty(item.CustName)'>
 
-                                                            @item.CustName
-                                                        </div>
-                                                    }
+                                                        @item.CustName
+                                                    </div>
                                                 }
-                                                else if (SelectedTopic == "Exports")
+                                            }
+                                            else if (SelectedTopic == "Exports")
+                                            {
+                                                @foreach (var item in FilteredCustomers)
                                                 {
-                                                    @foreach (var item in FilteredCustomers)
-                                                    {
-                                                    <div class="dropdown-item cursor-pointer 
-                                                             @(SelectedPartyId == item.CustId ? "text-white fw-bold" : "")"
-                                                             style="@(SelectedPartyId == item.CustId ? "background-color:#815355;" : "")"
-                                                             @onclick='() => SelectParty(item.CustName)'>
+                                                    <div class="dropdown-item cursor-pointer
+                                                                         @(SelectedPartyId == item.CustId ? "text-white fw-bold" : "")"
+                                                         style="@(SelectedPartyId == item.CustId ? "background-color:#815355;" : "")"
+                                                         @onclick='() => SelectParty(item.CustName)'>
 
-                                                            @item.CustName
-                                                        </div>
-                                                    }
+                                                        @item.CustName
+                                                    </div>
                                                 }
+                                            }
 
-                                                else if (SelectedTopic == "Purchase")
+                                            else if (SelectedTopic == "Purchase")
+                                            {
+                                                @foreach (var item in FilteredVendors)
                                                 {
-                                                    @foreach (var item in FilteredVendors)
-                                                    {
-                                                    <div class="dropdown-item cursor-pointer 
-                                                         @(SelectedVendorCode == item.VendorCode ? "text-white fw-bold" : "")"
+                                                    <div class="dropdown-item cursor-pointer
+                                                                     @(SelectedVendorCode == item.VendorCode ? "text-white fw-bold" : "")"
                                                          style="@(SelectedPartyId == item.VendorCode ? "background-color:#815355;" : "")"
-                                                             @onclick='() => SelectParty(item.VendorName)'>
+                                                         @onclick='() => SelectParty(item.VendorName)'>
 
-                                                            @item.VendorName
-                                                        </div>
-                                                    }
+                                                        @item.VendorName
+                                                    </div>
                                                 }
-                                           @*  </div> *@
+                                            }
+                                            @*  </div> *@
 
                                         </div>
                                     </div>
@@ -288,11 +287,11 @@ else
                                     </div>
 
                                     <!-- CARD BODY -->
-                                    <div class="card-body p-2"style="height:280px;">
+                                    <div class="card-body p-2" style="height:280px;">
 
                                         <!-- DETAIL VIEW -->
                                         <div class="d-flex justify-content-between align-items-center
-                                                       border rounded-3 p-3 mb-4 bg-light">
+                                                           border rounded-3 p-3 mb-4 bg-light">
                                             <div>
                                                 <div class="fw-semibold">
                                                     Detail View
@@ -365,7 +364,7 @@ else
                             <!-- HEADER -->
                             <div class="card-header border-0 py-3 px-4"
                                  style="background: linear-gradient(135deg, #eefcff, #d9f7ff);
-                                          border-bottom:1px solid #c6eff7;">
+                                                  border-bottom:1px solid #c6eff7;">
 
                                 <div class="row g-3 align-items-center">
 
@@ -572,8 +571,8 @@ else
                                                 {
                                                     <th>IRN No</th>
                                                 }
-                                                
-                                                
+
+
                                                 @if (IsDetailView && IsColumnVisible("RefDCNo"))
                                                 {
                                                     <th>DC No</th>
@@ -673,7 +672,11 @@ else
                                                 {
                                                     <th>LabourGrandTotal </th>
                                                 }
-                                                
+                                                @if (IsDetailView && IsColumnVisible("DepartmentCode"))
+                                                {
+                                                    <th>DepartmentCode </th>
+                                                }
+
                                             </tr>
 
                                         </thead>
@@ -700,18 +703,18 @@ else
                                                         <td>
                                                             <span class="badge px-3 py-2 text-white"
                                                                   style="@(item.InvType == "Sales"
-                                                                ? "background:linear-gradient(135deg,#4F46E5,#5e435d);"
-                                                                : item.InvType == "LABOUR"
-                                                                ? "background:linear-gradient(135deg,#F59E0B,#FBBF24); color:#9491e2;"
-                                                                : item.InvType == "EXPORT"
-                                                                ? "background:linear-gradient(135deg,#10B981,#6d90b9);"
-                                                                : item.InvType == "PURCHASE"
-                                                                ? "background:linear-gradient(135deg,#06B6D4,#22D3EE); color:#87a3a3;"
-                                                                : item.InvType == "SUBCONTRACT"
-                                                                ? "background:linear-gradient(135deg,#EF4444,#5c73b9);"
-                                                                : "background:linear-gradient(135deg,#6B7280,#9CA3AF);")">
+                                                                                                                                  ? "background:linear-gradient(135deg,#4F46E5,#5e435d);"
+                                                                                                                                  : item.InvType == "LABOUR"
+                                                                                                                                  ? "background:linear-gradient(135deg,#F59E0B,#FBBF24); color:#9491e2;"
+                                                                                                                                  : item.InvType == "EXPORT"
+                                                                                                                                  ? "background:linear-gradient(135deg,#10B981,#6d90b9);"
+                                                                                                                                  : item.InvType == "PURCHASE"
+                                                                                                                                  ? "background:linear-gradient(135deg,#06B6D4,#22D3EE); color:#87a3a3;"
+                                                                                                                                  : item.InvType == "SUBCONTRACT"
+                                                                                                                                  ? "background:linear-gradient(135deg,#EF4444,#5c73b9);"
+                                                                                                                                  : "background:linear-gradient(135deg,#6B7280,#9CA3AF);")">
 
-                                                            @item.InvType
+                                                @item.InvType
 
                                                             </span>
                                                         </td>
@@ -774,15 +777,16 @@ else
                                                     }
                                                     @if (IsColumnVisible("TotalBasicAmount"))
                                                     {
-                                                        <td>@(IsDetailView ? item.LineBasicAmount : @item.TotalBasicAmount)</td>
+                                                        <td>@(IsDetailView? item.LineBasicAmount: @item.TotalBasicAmount)</td>
                                                     }
                                                     @if (IsColumnVisible("GrandTotal"))
                                                     {
-                                                        <td>@(IsDetailView ? (TaxDetailsList
-                                                                .Where(x => x.InvNo == item.InvNo && x.InvType==item.InvType)
-                                                                .FirstOrDefault() == item ? item.GrandTotal ?? 0 : 0) : item.GrandTotal ?? 0)
-                                                        </td>
-                                                    }
+                                                        <td>
+                                                            @(IsDetailView ? (TaxDetailsList
+                                                                                                        .Where(x => x.InvNo == item.InvNo && x.InvType == item.InvType)
+                                                                                                        .FirstOrDefault() == item ? item.GrandTotal ?? 0 : 0) : item.GrandTotal ?? 0)
+                                        </td>
+                                                                                }
                                                     @if (IsColumnVisible("ACKNO"))
                                                     {
                                                         <td>@item.ACKNO</td>
@@ -791,7 +795,7 @@ else
                                                     {
                                                         <td>@item.IRNNo</td>
                                                     }
-                                                    
+
                                                     @if (IsDetailView && IsColumnVisible("RefDCNo"))
                                                     {
                                                         <td>@item.RefDCNo</td>
@@ -876,7 +880,11 @@ else
                                                     {
                                                         <td>@item.LabourGrandTotal</td>
                                                     }
-                                                    
+                                                    @if (IsDetailView && IsColumnVisible("DepartmentCode"))
+                                                    {
+                                                        <td>@item.DepartmentCode</td>
+                                                    }
+
                                                 </tr>
                                             }
                                         </tbody>
@@ -906,7 +914,7 @@ else
                                                     {
                                                         <td></td>
 
-                                                    }                                                    
+                                                    }
                                                     @if (IsColumnVisible("CGstRate"))
                                                     {
                                                         <td></td>
@@ -950,22 +958,22 @@ else
                                                     @if (IsColumnVisible("TotalBasicAmount"))
                                                     {
                                                         <td>
-                                                            @(IsDetailView? FilteredTaxDetailsData.Sum(x => x.LineBasicAmount ?? 0)
-                                                            : FilteredTaxDetailsData.Sum(x => x.TotalBasicAmount ?? 0))
-  
-                                                        </td>
-                                                    }
+                                                            @(IsDetailView ? FilteredTaxDetailsData.Sum(x => x.LineBasicAmount ?? 0)
+                                                                                                        : FilteredTaxDetailsData.Sum(x => x.TotalBasicAmount ?? 0))
+
+                                        </td>
+                                                                                }
                                                     @if (IsColumnVisible("GrandTotal"))
                                                     {
                                                         <td>
                                                             @(IsDetailView
-                                                                ? FilteredTaxDetailsData
-                                                                .GroupBy(x => new { InvNo = x.InvNo?.Trim(), x.InvType })
-                                                                .Sum(g => g.First().GrandTotal ?? 0)
-                                                                : FilteredTaxDetailsData
-                                                                .Sum(x => x.GrandTotal ?? 0))
-                                                        </td>
-                                                    }
+                                                                                                        ? FilteredTaxDetailsData
+                                                                                                        .GroupBy(x => new { InvNo = x.InvNo?.Trim(), x.InvType })
+                                                                                                        .Sum(g => g.First().GrandTotal ?? 0)
+                                                                                                        : FilteredTaxDetailsData
+                                                                                                        .Sum(x => x.GrandTotal ?? 0))
+                                        </td>
+                                                                                }
                                                     @if (IsColumnVisible("ACKNO"))
                                                     {
                                                         <td></td>
@@ -974,7 +982,7 @@ else
                                                     {
                                                         <td></td>
                                                     }
-                                                    
+
                                                     @if (IsDetailView && IsColumnVisible("RefDCNo"))
                                                     {
                                                         <td></td>
@@ -1062,6 +1070,10 @@ else
                                                         <td></td>
                                                     }
                                                     @if (IsDetailView && IsColumnVisible("LabourGrandTotal"))
+                                                    {
+                                                        <td></td>
+                                                    }
+                                                    @if (IsDetailView && IsColumnVisible("DepartmentCode"))
                                                     {
                                                         <td></td>
                                                     }
@@ -1170,8 +1182,8 @@ else
     private string customerSearch { get; set; } = string.Empty;
     private string vendorSearch { get; set; } = string.Empty;
 
-    private decimal BasicAmount => IsDetailView ? 
-        FilteredTaxDetailsData?.Sum(x => x.LineBasicAmount ?? 0) ?? 0 
+    private decimal BasicAmount => IsDetailView ?
+        FilteredTaxDetailsData?.Sum(x => x.LineBasicAmount ?? 0) ?? 0
         : FilteredTaxDetailsData?.Sum(x => x.TotalBasicAmount ?? 0) ?? 0;
 
     private decimal GrandTotal => IsDetailView
@@ -1272,7 +1284,7 @@ else
              new() { Title = "AssemblyPrice", Field = "AssemblyPrice", IsVisible = true, IsDetailColumn = true },
              new() { Title = "LabourTimeMinutes", Field = "LabourTimeMinutes", IsVisible = true, IsDetailColumn = true },
              new() { Title = "LabourGrandTotal", Field = "LabourGrandTotal", IsVisible = true, IsDetailColumn = true },
-
+             new() { Title = "DepartmentCode", Field = "DepartmentCode", IsVisible = true, IsDetailColumn = true },
         };
 
             await LoadColumnPreferences(UserName);
@@ -1397,9 +1409,14 @@ else
      StringComparison.OrdinalIgnoreCase))
 
      ||
-(!string.IsNullOrWhiteSpace(searchText) &&
- s.LineNo.ToString().Contains(searchText, StringComparison.OrdinalIgnoreCase))
-)
+
+         (!string.IsNullOrEmpty(s.DepartmentCode) &&
+         s.DepartmentCode.Contains(searchText,
+         StringComparison.OrdinalIgnoreCase))
+        ||
+    (!string.IsNullOrWhiteSpace(searchText) &&
+     s.LineNo.ToString().Contains(searchText, StringComparison.OrdinalIgnoreCase))
+    )
 
 ?? Enumerable.Empty<TaxDetailsVM>();
 
@@ -1760,7 +1777,8 @@ else
                     row.Add("LabourTimeMinutes", item.LabourTimeMinutes);
                 if (IsDetailView && IsColumnVisible("LabourGrandTotal"))
                     row.Add("LabourGrandTotal", item.LabourGrandTotal);
-
+                if (IsDetailView && IsColumnVisible("DepartmentCode"))
+                    row.Add("DepartmentCode", item.DepartmentCode);
 
                 exportData.Add(row);
             }
@@ -1914,7 +1932,7 @@ else
                 IsAllSelected = true;
                 SelectedPartyId = 0;
                 SelectedVendorCode = 0;
-                TaxDetailsList = await taxDetailsService.GetTaxDetailsReportAsync(null,null,SelectedTopic,FromDate,ToDate);
+                TaxDetailsList = await taxDetailsService.GetTaxDetailsReportAsync(null, null, SelectedTopic, FromDate, ToDate);
             }
 
             // ================= PURCHASE =================
@@ -1930,7 +1948,7 @@ else
                 {
                     SelectedVendorCode = vendor.VendorCode;
 
-                    TaxDetailsList = await taxDetailsService.GetTaxDetailsReportAsync(null,SelectedVendorCode,SelectedTopic,FromDate,ToDate);
+                    TaxDetailsList = await taxDetailsService.GetTaxDetailsReportAsync(null, SelectedVendorCode, SelectedTopic, FromDate, ToDate);
                 }
             }
 
@@ -1947,7 +1965,7 @@ else
                 {
                     SelectedPartyId = customer.CustId;
 
-                    TaxDetailsList = await taxDetailsService.GetTaxDetailsReportAsync(SelectedPartyId,null,SelectedTopic,FromDate,ToDate);
+                    TaxDetailsList = await taxDetailsService.GetTaxDetailsReportAsync(SelectedPartyId, null, SelectedTopic, FromDate, ToDate);
                 }
             }
             if (TaxDetailsList != null)
@@ -1959,7 +1977,7 @@ else
                         var itemType = GetCorrespondenceRefType(item.InvType);
 
                         attachmentCounts[item.InvId ?? 0] =
-                            await taxDetailsService.GetCorrespondenceAttachmentsCountAsync(item.InvId ?? 0,itemType);
+                            await taxDetailsService.GetCorrespondenceAttachmentsCountAsync(item.InvId ?? 0, itemType);
                     }
                 }
             }
@@ -1989,7 +2007,7 @@ else
         }
     }
 
-    
+
     private void ApplyDetailView()
     {
         if (TaxDetailsList == null)

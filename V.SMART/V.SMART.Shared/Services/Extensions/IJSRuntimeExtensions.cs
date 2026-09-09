@@ -32,5 +32,9 @@ namespace V.SMART.Shared.Services.Extensions
             await jsRuntime.InvokeVoidAsync("downloadExcelFile", base64String, fileName);
         }
 
+        public static async ValueTask DownloadJsonFileAsync(this IJSRuntime jsRuntime, string base64String, string fileName)
+        {
+            await jsRuntime.InvokeVoidAsync("downloadJson", base64String, fileName);
+        }
     }
 }

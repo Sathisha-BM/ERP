@@ -69,7 +69,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPlannin
 
         Task<bool> IsManualyJobOrderHiden();
 
-
+        Task<bool> MfgPoSubExistsAsync(int poId);
 
     }
 }

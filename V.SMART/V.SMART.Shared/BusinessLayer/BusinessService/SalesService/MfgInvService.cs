@@ -49,14 +49,13 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
         private readonly IMapper _mapper;
 
         private readonly IStockManagerService _stockManagerService;
-        
-
+       
         public MfgInvService(
             IUnitOfWork unitOfWork,
             ICommonService commonService,
             CurrentUserService userService,
             ILoggingService logs,
-            IMapper mapper, IStockManagerService stock)
+            IMapper mapper, IStockManagerService stock )
         {
             _unitOfWork = unitOfWork;
             _commonService = commonService;
@@ -64,7 +63,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
             _logs = logs;
             _mapper = mapper;
             _stockManagerService = stock;
-            
+           
+
         }
 
 
@@ -166,13 +166,16 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
         // 🔹 Mfg Invoice operations
 
         public async Task<(List<MfgInvVM> mfgInvVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize,
-                    Dictionary<string, object>? filters)
+                    Dictionary<string, object>? filters, DateTime? fromDate = null, DateTime? toDate = null)
         {
             var query = _unitOfWork.MfgInvs.GetQueryable()
                 .Include(j => j.Customer)
                 .Include(j => j.MfgInvSubs)
                     .ThenInclude(s => s.Item)
-                .AsQueryable();
+                .AsQueryable()    
+                .Where(x => (!fromDate.HasValue ||
+                        x.InvDate >= fromDate.Value.Date) &&
+                        (!toDate.HasValue || x.InvDate < toDate.Value.Date.AddDays(1)));
 
             // Apply Dynamic Filters
             if (filters != null)
@@ -1286,14 +1289,23 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
             {
                 foreach (var itemId in itemIds.Distinct())
                 {
-                    decimal rate = 0;
 
-                    rate = await (from qs in _unitOfWork.MfgInvSubs.GetQueryable()
-                                  join q in _unitOfWork.MfgInvs.GetQueryable() on qs.InvId equals q.InvId
-                                  where qs.ItemId == itemId && q.CustId == custId
-                                  orderby q.InvId descending
-                                  select qs.UnitPrice)
-                                 .FirstOrDefaultAsync();
+                    decimal rate = 0;
+                    rate = await (from ps in _unitOfWork.MfgPoSubs.GetQueryable()
+                                    join p in _unitOfWork.MfgPos.GetQueryable()
+                                        on ps.PoId equals p.PoId
+                                    where ps.ItemId == itemId && p.CustId == custId orderby p.PoId descending
+                                    select ps.UnitPrice).FirstOrDefaultAsync();
+
+                    if (rate==0)
+                    {
+                        rate = await (from qs in _unitOfWork.MfgInvSubs.GetQueryable()
+                                      join q in _unitOfWork.MfgInvs.GetQueryable() on qs.InvId equals q.InvId
+                                      where qs.ItemId == itemId && q.CustId == custId
+                                      orderby q.InvId descending
+                                      select qs.UnitPrice)
+                                                 .FirstOrDefaultAsync(); 
+                    }
 
                     if (rate == 0)
                     {
@@ -1303,7 +1315,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                                       select qs.UnitPrice)
                                      .FirstOrDefaultAsync();
                     }
-
+                   
                     if (rate == 0)
                     {
                         rate = await (from isub in _unitOfWork.ItemSubs.GetQueryable()

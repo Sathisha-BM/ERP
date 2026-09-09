@@ -1365,5 +1365,27 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
                 throw new InvalidOperationException("Failed to IsManualyJobOrderHiden. Please contact support.");
             }
         }
+
+        public async Task<bool> MfgPoSubExistsAsync(int poId)
+        {
+            try
+            {
+                return await (
+                        from ps in _unitOfWork.MfgPoSubs.GetQueryable()
+                        join a in _unitOfWork.AssmblyDefs.GetQueryable()
+                            on ps.ItemId equals a.AssmblyID
+                        join i in _unitOfWork.ItemRepositories.GetQueryable()
+                            on ps.ItemId equals i.ItemId
+                        where ps.PoId == poId
+                              && (i.CategoryCode == 3 || i.CategoryCode == 7)
+                        select ps.PoSubId
+                    ).AnyAsync();
+            }
+            catch (Exception ex)
+            {
+
+                throw;
+            }
+        }
     }
 }

@@ -1227,7 +1227,7 @@ else
     private List<string> LatestBOMFields = new() { "ItemId", "ItemCode", "ItemName", "UOM", "UtilQty"};
     private List<string> LatestBOMHiddenColumns = new() { "Item Id" };
     private bool IsAllSelected { get; set; }
-      public bool ManuallyJobButton {get;set;} = false;
+    public bool ManuallyJobButton {get;set;} = false;
 
 
     #endregion
@@ -2147,6 +2147,11 @@ else
         {
             if (int.TryParse(e.Value?.ToString(), out int poId))
             {
+                if(!await jobOrderService.MfgPoSubExistsAsync(poId))
+                {
+                    await _js.ToastrWarning("The selected Purchase Order item does not have the required child parts or assembly defined in the BOM.");
+                    return;
+                }
                 JobOrderVMs.RefPoId = poId;
 
                 JobOrderAssyPoItemVMs = await jobOrderService.GetAssemblyItemsByPoIdAsync(poId);

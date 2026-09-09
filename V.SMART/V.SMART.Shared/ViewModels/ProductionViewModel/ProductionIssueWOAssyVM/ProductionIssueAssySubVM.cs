@@ -60,6 +60,7 @@ namespace V.SMART.Shared.ViewModels.ProductionViewModel.ProductionIssueWOAssyVM
         public int AssyId { get; set; }
         public string? AssyItemCode { get; set; }
 
+        public int? RcSubId { get; set; }
 
         public bool IsStockExceeded { get; set; }
         public bool IsEditable { get; set; } = false;

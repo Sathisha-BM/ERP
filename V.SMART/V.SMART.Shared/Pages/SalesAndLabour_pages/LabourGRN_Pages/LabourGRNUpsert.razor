@@ -16,6 +16,7 @@
 @inject ILabourGRNService _grnService
 @inject ICostingService _CostingService
 @inject ReportService reportService
+@inject NavigationStateService AppState
 
 <BsModal OnModalConfirmation="@HandleModalConfirmation"
          ButtonBootstrapStyle="@btnColor"
@@ -1304,6 +1305,14 @@ else
 
                 LabourGRNVMs.IsOutItemSameAsInItem = await _grnService.GetIsSameItemasInAsync();    
             }
+            var savedGRN = AppState.Get<LabourGRNVM>("LabourGRN");
+
+if (savedGRN != null)
+{
+    LabourGRNVMs = savedGRN;
+
+    AppState.Clear("LabourGRN");
+}
         }
         catch (Exception ex)
         {

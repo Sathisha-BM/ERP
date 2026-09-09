@@ -3,9 +3,18 @@ using DocumentFormat.OpenXml.Bibliography;
 using DocumentFormat.OpenXml.ExtendedProperties;
 using DocumentFormat.OpenXml.InkML;
 using DocumentFormat.OpenXml.Vml.Office;
+using FastReport;
 using FastReport.Data;
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInventoryService;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesService;
 using V.SMART.Shared.Data.DcAutoRunning;
 using V.SMART.Shared.Data.Master.Accounts;
@@ -27,12 +36,7 @@ using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.ManufacturingPoVM;
 using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.MfgInvVM;
 using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.QuotationVM;
 using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.SalesDCVM;
-using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using V.SMART.Shared.ViewModels.ReportViewModel.DcPendingModel;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
 {
@@ -44,13 +48,13 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
         private readonly ILoggingService _logs;
         private readonly IMapper _mapper;
         private readonly IStockManagerService _stockManagerService;
-
+        private readonly IReportExecutor _report;
         public MfgDcService(
             IUnitOfWork unitOfWork,
             ICommonService commonService,
             CurrentUserService userService,
             ILoggingService logs,
-            IMapper mapper, IStockManagerService stock)
+            IMapper mapper, IStockManagerService stock, IReportExecutor report)
         {
             _unitOfWork = unitOfWork;
             _commonService = commonService;
@@ -58,6 +62,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
             _logs = logs;
             _mapper = mapper;
             _stockManagerService = stock;
+            _report = report;
         }
 
 
@@ -114,13 +119,15 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
         // 🔹 Dc operations
 
         public async Task<(List<MfgDcVM> mfgInvVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize,
-                   Dictionary<string, object>? filters)
+                   Dictionary<string, object>? filters, DateTime? fromDate = null, DateTime? toDate = null)
         {
             var query = _unitOfWork.MfgDcs.GetQueryable()
                 .Include(j => j.Customer)
-                .Include(j => j.MfgDcSubs).ThenInclude(ps => ps.MfgPoSub).ThenInclude(p=>p.MfgPo)
-                .Include(j => j.MfgDcSubs).ThenInclude(s => s.Item)
-                .AsQueryable().AsNoTracking().AsSplitQuery();
+                .Include(j => j.MfgDcSubs).ThenInclude(ps => ps.MfgPoSub).ThenInclude(p => p.MfgPo)
+                .Include(j => j.MfgDcSubs).ThenInclude(s => s.Item).AsQueryable().AsNoTracking().AsSplitQuery()
+                .Where(x => (!fromDate.HasValue ||
+                     x.DcDate >= fromDate.Value.Date) &&
+                     (!toDate.HasValue || x.DcDate < toDate.Value.Date.AddDays(1)));
 
             // Apply Dynamic Filters
             if (filters != null)
@@ -1429,61 +1436,145 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
             }
         }
 
-        public async Task<List<Dictionary<string, object>>> GetPendingPoDetailsAsync(DateTime? fromDate, DateTime? toDate)
+        public async Task<List<Dictionary<string, object>>> GetPendingPoDetailsAsync(DateTime? fromDate, DateTime? toDate, int storeIssId)
         {
             try
             {
-                var result = await (from e in _unitOfWork.MfgPos.GetQueryable()
-                                    join es in _unitOfWork.MfgPoSubs.GetQueryable()
-                                        on e.PoId equals es.PoId
-                                    where !e.PoTally && !e.PoCancl && !e.ShortClose && es.BalQty > 0 && !es.ItemCancel &&
-                                     (!fromDate.HasValue || e.PODate.Value.Date >= fromDate.Value.Date) &&
-                                     (!toDate.HasValue || e.PODate.Value.Date <= toDate.Value.Date)
-                                    select new
-                                    {
-                                        es.PoSubId,
-                                        e.PONo,
-                                        e.Suffix,
-                                        e.PODate,
-                                        es.ItemId,
-                                        es.Item.ItemCode,
-                                        es.Item.ItemName,
-                                        es.Item.HSNCode,
-                                        es.Item.MeasureUnit,
-                                        es.Qty,
-                                        es.BalQty,
-                                        es.UnitPrice,
-                                        CostCenterId = es.CostId == 0 ? (int?)null : es.CostId,
-                                        es.CostCenter.ProjectNo,
-                                        e.Customer,
-                                        e.CustId
+                var poLines = await (from p in _unitOfWork.MfgPos.GetQueryable()
+                                     join ps in _unitOfWork.MfgPoSubs.GetQueryable()
+                                         on p.PoId equals ps.PoId
+                                     where !p.PoTally && p.MfgORLab
+                                           && !p.PoCancl && ps.BalQty > 0 && !ps.ItemCancel && !p.ShortClose && p.IsAuthorized &&
+                                           (!fromDate.HasValue || p.PODate.Value.Date >= fromDate.Value.Date) &&
+                                          (!toDate.HasValue || p.PODate.Value.Date <= toDate.Value.Date)
+                                     select new
+                                     {
+                                         ps.PoId,
+                                         ps.PoSubId,
+                                         p.IsOpenPO,
+                                         p.Customer,
+                                         p.CustId,
+                                         p.PONo,
+                                         p.Suffix,
+                                         p.PODate,
+                                         ps.LineNo,
+                                         ps.ItemId,
+                                         ps.Item.ItemCode,
+                                         ps.Item.ItemName,
+                                         ps.Item.MeasureUnit,
+                                         ps.Item.HSNCode,
+                                         ps.Qty,
+                                         ps.BalQty,
+                                         ps.UnitPrice,
+                                         ps.DueDate,
+                                         CostCenterId = ps.CostId == 0 ? (int?)null : ps.CostId,
+                                         ps.CostCenter.ProjectNo,
+                                         p.MainRemark
+                                     }).ToListAsync();
+                if (!poLines.Any())
+                    return new();
 
-                                    }).ToListAsync();
+                var poIds = poLines.Select(x => x.PoId).Distinct().ToList();
+                var itemIds = poLines.Select(x => x.ItemId).Distinct().ToList();
 
-                return result.Select(r => new Dictionary<string, object>
+                var rcSubs = await _unitOfWork.RouteCardSubs.GetQueryable()
+                            .Where(rcs =>
+                                rcs.RouteCard != null && rcs.IsFinalProcess &&
+                                poIds.Contains(rcs.RouteCard.RefPoId.Value))
+                            .Select(rcs => new
+                            {
+                                rcs.RCSubId,
+                                rcs.ItemIdIn,
+                                rcs.RouteCard.RefPoId
+                            })
+                            .ToListAsync();
+
+                var rcSubIds = rcSubs.Select(x => x.RCSubId).ToList();
+
+                var rcStockDict = await _unitOfWork.StockAdds.GetQueryable()
+                                .Where(s =>
+                                    s.StoreId == storeIssId &&
+                                    s.RcSubID.HasValue &&
+                                    rcSubIds.Contains(s.RcSubID.Value))
+                                .GroupBy(s => s.ItemId)
+                                .Select(g => new
+                                {
+                                    ItemId = g.Key,
+                                    BalQty = g.Sum(x => x.BalQty),
+                                })
+                                .Where(x => x.BalQty > 0)
+                                .ToDictionaryAsync(x => x.ItemId, x => x.BalQty);
+
+
+
+                // var itemStock = await _stockManagerService.GetStockForItemsAsync(itemIds, storeIssId);
+                var itemStock = await _unitOfWork.StockAdds.GetQueryable()
+                                .Where(s =>
+                                    s.StoreId == storeIssId && (s.RcSubID == null || s.RcSubID == 0) &&
+                                    itemIds.Contains(s.ItemId))
+                                .GroupBy(s => s.ItemId)
+                                .Select(g => new
+                                {
+                                    ItemId = g.Key,
+                                    BalQty = g.Sum(x => x.BalQty),
+                                })
+                                .Where(x => x.BalQty > 0)
+                                .ToDictionaryAsync(x => x.ItemId, x => x.BalQty);
+
+
+
+                var data = new List<Dictionary<string, object>>();
+                decimal stockQty = 0;
+                string rcsubId = "";
+
+                foreach (var po in poLines)
                 {
-                    ["Selected"] = false,
-                    ["RefPoSubId"] = r.PoSubId,
-                    ["PoNo"] = $"{r.PONo}{r.Suffix}",
-                    ["PoDate"] = r.PODate,
-                    ["ItemId"] = r.ItemId,
-                    ["ItemCode"] = r.ItemCode ?? string.Empty,
-                    ["ItemName"] = r.ItemName ?? string.Empty,
-                    ["UOM"] = r.MeasureUnit ?? string.Empty,
-                    ["HSNCode"] = r.HSNCode ?? string.Empty,
-                    ["Qty"] = r.Qty,
-                    ["BalQty"] = r.BalQty,
-                    ["Rate"] = r.UnitPrice,
-                    ["CostCenterId"] = r.CostCenterId ?? (int?)null,
-                    ["ProjectNo"] = r.ProjectNo ?? string.Empty,
-                    ["Customer"] = r.Customer.CustName ?? string.Empty,
-                    ["CustId"] = r.Customer.CustId,
-                }).ToList();
+                    stockQty = 0;
+                    bool hasRouteCard = rcSubs.Any(x => x.RefPoId == po.PoId);
+                    if (hasRouteCard)
+                    {
+                        rcStockDict.TryGetValue(po.ItemId, out stockQty);
+
+                    }
+                    else
+                    {
+                        itemStock.TryGetValue(po.ItemId, out stockQty);
+                    }
+                    data.Add(new Dictionary<string, object>
+                    {
+                        ["Selected"] = false,
+
+                        ["PoSubId"] = po.PoSubId,
+                        ["IsOpenPo"] = po.IsOpenPO ? "Yes" : "No",
+                        ["Customer"] = po.Customer.CustName ?? string.Empty,
+                        ["CustId"] = po.Customer.CustId,
+                        ["PoNo"] = po.PONo,
+                        ["Suffix"] = po.Suffix,
+                        ["PoDate"] = po.PODate,
+                        ["LineId"] = po.LineNo,
+                        ["ItemId"] = po.ItemId,
+                        ["ItemCode"] = po.ItemCode ?? string.Empty,
+                        ["ItemName"] = po.ItemName ?? string.Empty,
+                        ["UOM"] = po.MeasureUnit ?? string.Empty,
+                        ["HSNCode"] = po.HSNCode ?? string.Empty,
+                        ["Qty"] = po.BalQty,
+                        ["BalQty"] = po.BalQty,
+                        ["UnitPrice"] = po.UnitPrice,
+                        ["PoDuedate"] = po.DueDate,
+                        ["CostCenterId"] = po.CostCenterId,
+                        ["ProjectNo"] = po.ProjectNo ?? string.Empty,
+                        ["Remark"] = po.MainRemark ?? string.Empty,
+                        ["StockQty"] = stockQty,
+                        ["RcSubId"] = hasRouteCard ? string.Join(",", rcSubIds) : "",
+
+                    });
+                }
+                return data;
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex, $"Error fetching enquiry details");
-                throw new InvalidOperationException("Failed to retrieve enquiry details. Please try again.");
+                await _logs.LogDeveloperError(ex, $"Error fetching PO details.");
+                throw new InvalidOperationException("Failed to retrieve PO details. Please try again.");
             }
         }
 
@@ -2152,6 +2243,25 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
             {
                 await _logs.LogDeveloperError(ex, $"GetMfgDcByCustidAsync({custId})");
                 return new List<EWayDocument>();
+            }
+        }
+
+
+        public async Task<List<MfgDcPendingVM>> GetMfgDCPendingList(string status)
+        {
+            try
+            {
+                return await _report.ExecuteAsync<MfgDcPendingVM>("Sp_GetMfgDcPendingList",
+                new SqlParameter("@Status",
+                    string.IsNullOrWhiteSpace(status)
+                    ? DBNull.Value
+                    : status));
+
+            }
+            catch (Exception ex)
+            {
+
+                throw;
             }
         }
 

@@ -3,6 +3,7 @@
 @using V.SMART.Shared.Pages.InstantSearch_Pages
 @using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.LabourSCN_VM
 @using V.SMART.Shared.ViewModels.OutSourcingViewModel.PurchaseSCNVM
+@using static V.SMART.Shared.Components.DetailsModal
 
 @inherits BaseUserRightsComponent
 @inject ILoggingService LoggingService
@@ -12,6 +13,7 @@
 @inject NavigationManager _navigation
 @inject ILabourSCNService _scnService
 @inject ExcelExportService ExcelExportService
+@inject NavigationStateService NavigationState
 
 
 <style>
@@ -57,6 +59,17 @@
                       ? "Are you sure you want to delete this Labour SCN?"
                       : ModalTitle)">
 </BsModal>
+
+<DetailsModal Title="GRN Details"
+              Columns="@GRNColumns"
+              ColumnFields="@GRNFields"
+              HiddenColumns="@GRNHiddenColumns"
+              Data="@GRNData"
+              IsVisible="@IsGRNModalVisible"
+              IsVisibleChanged="@((val) => IsGRNModalVisible = val)"
+              SelectionValidation="SelectionValidationType.Customer"
+              OnSelectedItems="OnGRNSelectedAsync">
+</DetailsModal>
 
 @if (isProcessing)
 {
@@ -411,7 +424,7 @@ else
 
                     </div>
 
-                    <div class="pagination-fixed bg-white shadow-sm py-2 border-top">
+                    @* <div class="pagination-fixed bg-white shadow-sm py-2 border-top">
 
                         <div class="container-fluid">
 
@@ -455,6 +468,80 @@ else
 
                         </div>
 
+                    </div> *@
+                    <div class="pagination-fixed bg-white shadow-sm py-2 border-top">
+                        <div class="d-flex align-items-center gap-2 justify-content-center flex-wrap">
+
+                            <button class="btn btn-outline-primary"
+                                    title="First Page"
+                                    @onclick="FirstPage"
+                                    disabled="@(currentPage == 1)">
+                                <i class="bi bi-skip-backward-fill"></i>
+                            </button>
+
+                            <button class="btn btn-outline-primary"
+                                    title="Previous Page"
+                                    @onclick="PreviousPage"
+                                    disabled="@(currentPage == 1)">
+                                <i class="bi bi-arrow-left-circle"></i>
+                            </button>
+
+                            <span class="px-3 fw-semibold">
+                                Page @currentPage of @totalPages
+                            </span>
+
+                            <button class="btn btn-outline-primary"
+                                    title="Next Page"
+                                    @onclick="NextPage"
+                                    disabled="@(currentPage >= totalPages)">
+                                <i class="bi bi-arrow-right-circle"></i>
+                            </button>
+
+                            <button class="btn btn-outline-primary"
+                                    title="Last Page"
+                                    @onclick="LastPage"
+                                    disabled="@(currentPage >= totalPages)">
+                                <i class="bi bi-skip-forward-fill"></i>
+                            </button>
+
+                            <button class="btn btn-success btn-sm d-flex align-items-center ms-5" @onclick="HandleExport">
+
+                                <i class="bi bi-download me-1"></i> Export SCN's
+
+                            </button>
+
+                            <!-- From Date -->
+                            <div class="d-flex align-items-center gap-1">
+                                <label class="fw-semibold mb-0">From:</label>
+
+                                <input type="date" @bind="GRNFromDate"
+                                       @bind:after="OnDateChanged"
+                                       class="form-control form-control-sm" />
+                            </div>
+
+                            <!-- To Date -->
+                            <div class="d-flex align-items-center gap-1">
+                                <label class="fw-semibold mb-0">To:</label>
+
+                                <input type="date" @bind="GRNToDate"
+                                       @bind:after="OnDateChanged"
+                                       class="form-control form-control-sm" />
+                            </div>
+
+                            <!-- Pending Details -->
+                            <button type="button"
+                                    class="btn btn-outline-warning btn-sm shadow-sm"
+                                    @onclick="OpenGRNPendingDetails">
+                                <i class="bi bi-hourglass-split me-1"></i>
+                                GRN Pending Details
+                            </button>
+
+                            <button class="btn btn-success btn-sm d-flex align-items-center ms-5" @onclick="HandleExport">
+
+                                <i class="bi bi-download me-1"></i> Export SCN's
+
+                            </button>
+                        </div>
                     </div>
                 }
                 else
@@ -482,6 +569,40 @@ else
     private int screenCode { get; set; }
 
     private List<LabourSCNVM> LabourSCNVMs = new();
+
+    //Pending GRN Details
+    private LabourSCNVM LabourSCNVM { get; set; } = new();
+    private bool IsGRNModalVisible = false;
+    private List<Dictionary<string, object>>? GRNData;
+    private List<Store> IssStores = new();
+    private List<string> GRNColumns = new()
+    {
+        "GRNSubId","GRNId","GRN No.", "GRN Date","Customer","CustId","ItemId","Item Code", "Item Name","Specification","UOM", "HSN Code","Qty", "Bal Qty", "Unit Price",
+        "Stock Qty","Ref Dc No.","Ref DcDate","CostId","Project No", "Remarks","Store Name",
+    };
+
+    // 🔹 Field Names (backend binding)
+    private List<string> GRNFields = new()
+    {
+        "GRNSubId","GRNId","GRNNo", "GRNDate","Customer","CustId","ItemId",
+        "ItemCode", "ItemName","Specification", "UOM", "HSNCode",
+        "Qty", "BalQty", "UnitPrice","Stock Qty","RefDcNo","RefDcDate","CostId",
+        "ProjectNo", "MainRemarks","Store Name"
+    };
+
+    // 🔹 Hidden Columns (IDs and internal refs)
+    private List<string> GRNHiddenColumns = new()
+    {
+        "GRNSubId","ItemId", "CostId","GRNId","CustId"
+    };
+    private DateTime GRNFromDate { get; set; } = DateTime.Today.Month >= 4
+            ? new DateTime(DateTime.Today.Year, 4, 1)
+            : new DateTime(DateTime.Today.Year - 1, 4, 1);
+
+    private DateTime GRNToDate { get; set; } = DateTime.Today.AddDays(1);
+
+    //
+
 
     [Parameter] public List<LabourSCNVM> result { get; set; }
 
@@ -713,6 +834,240 @@ else
             await _JS.ToastrError("Failed to update page size in LabourSCNList.");
         }
     }
+
+    private async Task OnDateChanged()
+    {
+        try
+        {
+            if (GRNFromDate > GRNToDate)
+                return;
+
+            await LoadAllLabourSCNDetailsAsync();
+
+
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(
+                ex,
+                "Error loading Mfg Po Pending Details");
+
+            await _JS.ToastrError(
+                "Failed to load Mfg Po Pending details.");
+        }
+    }
+
+    private async Task OpenGRNPendingDetails()
+    {
+        try
+        {
+            isProcessing = true;
+            var fromDate = GRNFromDate;
+            var toDate = GRNToDate;
+            var storeIssueId = await _scnService.GetMappedStoreForFormAsync("SCNLabourForm");
+            // if (LabourSCNVM.CustId > 0)
+            // {
+            if (storeIssueId.StoreId > 0)
+            {
+                LabourSCNVM.StoreIssId = storeIssueId.StoreId;
+                LabourSCNVM.IssueStoreName = storeIssueId.StoreName;
+            }
+            int Code = await _scnService.GetScreenCodeByScreenNameAsync("Labour GRN");
+            GRNData = await _scnService.GetGRNPendigDetailsAsync(fromDate, toDate, Code, storeIssueId.StoreId);
+            // }
+            // else
+            // {
+            //     await _JS.ToastrWarning("Select a Customer First");
+            // }
+            IsGRNModalVisible = true;
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "ShowPoDetails failed.");
+            await _JS.ToastrError("Error fetching Show GRN details.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task OnGRNSelectedAsync(List<Dictionary<string, object>> selectedItems)
+    {
+        if (LabourSCNVM.LabourSCNSubVMs == null)
+            LabourSCNVM.LabourSCNSubVMs = new List<LabourSCNSubVM>();
+
+        LabourSCNVM.CustId = selectedItems
+                                  .Where(i => i.ContainsKey("CustId") && i["CustId"] != null)
+                                  .Select(i => Convert.ToInt32(i["CustId"]))
+                                  .FirstOrDefault(id => id > 0);
+
+        // int storeid = LabourSCNVM.StoreIssId.Value;
+        // var selectedStore = IssStores.FirstOrDefault(s => s.StoreId == storeid);
+
+        try
+        {
+            foreach (var item in selectedItems)
+            {
+                string grnStoreName = GetString(item, "Store Name").Trim();
+
+                // Store validation
+                // if (!string.Equals(grnStoreName, selectedStore?.StoreName, StringComparison.OrdinalIgnoreCase))
+                //     continue;
+
+                int itemId = GetInt(item, "ItemId");
+                int? grnSubId = GetNullableInt(item, "GRNSubId");
+
+                if (LabourSCNVM.LabourSCNSubVMs.Any(x => x.ItemId == itemId && x.RefGRNSubId == grnSubId))
+                    continue;
+
+                decimal qtyReceived = GetDecimal(item, "BalQty");
+                decimal extraQty = GetDecimal(item, "Extra Qty");
+                decimal stockQty = GetDecimal(item, "Stock Qty");
+                decimal unitConvert = Math.Max(GetDecimal(item, "UnitConvert"), 1);
+
+                decimal totalQty = qtyReceived + extraQty;
+
+                decimal unitPrice = GetDecimal(item, "UnitPrice");
+                decimal altRate = GetDecimal(item, "AltRate");
+
+                //======== Important==============
+                // If alternate rate is available and conversion > 0, use alternate
+                if (altRate > 0 && unitConvert > 0)
+                {
+                    unitPrice = altRate;
+                }
+
+                //======== Important==============
+                // Qty conversion
+                decimal qtyConvert = (unitConvert > 0) ? qtyReceived * unitConvert : qtyReceived;
+
+                DateTime? grnDate = GetDate(item, "GRNDate");
+                DateTime? dcDate = GetDate(item, "RefDcDate");
+
+                var subVm = new LabourSCNSubVM
+                {
+                    RefGRNSubId = grnSubId,
+                    RefGRNNo = GetString(item, "GRNNo"),
+                    RefGRNDate = grnDate,
+
+                    ItemId = itemId,
+                    ItemCode = GetString(item, "ItemCode"),
+                    ItemName = GetString(item, "ItemName"),
+                    Specification = GetString(item, "Specification"),
+                    MeasureUnit = GetString(item, "UOM"),
+                    HSNCode = GetString(item, "HSNCode"),
+                    Category = GetString(item, "Category"),
+
+                    QtyReceived = qtyReceived,
+                    AcceptQty = totalQty,
+                    BalQty = totalQty,
+
+                    UnitPrice = unitPrice,
+
+                    StockQty = stockQty,
+                    UnitConvert = unitConvert,
+
+                    BatchNo = GetString(item, "BatchNo"),
+                    HeatNo = GetString(item, "HeatNo"),
+
+                    RefDcNo = GetString(item, "RefDcNo"),
+                    RefDcDate = dcDate,
+
+                    CostId = GetNullableInt(item, "CostCenterId"),
+                    ProjectNo = GetString(item, "ProjectNo"),
+
+                    IsEditable = true
+                };
+
+                LabourSCNVM.LabourSCNSubVMs.Add(subVm);
+            }
+
+            await ResetSlno();
+            await setStores();
+            StateHasChanged();
+            LabourSCNVM.Suffix = FinancialYearHelper.GetFinancialYearSuffix(DateTime.Now);
+            LabourSCNVM.SCNNo = await _scnService.GetLastSCNNumberAsync(LabourSCNVM.Suffix);
+
+            NavigationState.Set("LabourGRN", LabourSCNVM);
+            _navigation.NavigateTo(
+                $"/labourSCN/create/{LabourSCNVM.CustId}");
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "OnGRNSelectedAsync failed.");
+            await _JS.ToastrError("Error processing selected SCNSelected items.");
+        }
+    }
+
+    private async Task setStores()
+    {
+        var MapStoreForGRN = await _scnService.GetMappedStoreForFormAsync("LabourDCInForm");
+
+        if (MapStoreForGRN.StoreId > 0)
+        {
+            LabourSCNVM.StoreIssId = MapStoreForGRN.StoreId;
+            LabourSCNVM.IssueStoreName = MapStoreForGRN.StoreName;
+
+        }
+
+        var MapStoreForDc = await _scnService.GetMappedStoreForFormAsync("SCNLabourForm");
+
+        if (MapStoreForDc.StoreId > 0)
+        {
+            LabourSCNVM.AddStoreId = MapStoreForDc.StoreId;
+            LabourSCNVM.AddStoreName = MapStoreForDc.StoreName;
+        }
+
+    }
+
+    private async Task ResetSlno()
+    {
+        try
+        {
+            int counter = 1;
+            foreach (var sub in LabourSCNVM.LabourSCNSubVMs)
+            {
+                sub.SlNo = counter++;
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "ResetSlno failed.");
+            await _JS.ToastrError("Failed to reset row serial numbers.");
+        }
+    }
+
+    private string GetString(Dictionary<string, object> dic, string key)
+    {
+        return dic.TryGetValue(key, out var val) ? val?.ToString() ?? "" : "";
+    }
+
+    private int GetInt(Dictionary<string, object> dic, string key)
+    {
+        return dic.TryGetValue(key, out var val) && int.TryParse(val?.ToString(), out var result)
+            ? result : 0;
+    }
+
+    private int? GetNullableInt(Dictionary<string, object> dic, string key)
+    {
+        return dic.TryGetValue(key, out var val) && int.TryParse(val?.ToString(), out var result) && result != 0
+            ? result : (int?)null;
+    }
+
+    private decimal GetDecimal(Dictionary<string, object> dic, string key)
+    {
+        return dic.TryGetValue(key, out var val) && decimal.TryParse(val?.ToString(), out var result)
+            ? result : 0;
+    }
+
+    private DateTime? GetDate(Dictionary<string, object> dic, string key)
+    {
+        return dic.TryGetValue(key, out var val) && DateTime.TryParse(val?.ToString(), out var result)
+            ? result : (DateTime?)null;
+    }
+
     private void AddNewSCN()
     {
         var returnUrl = Uri.EscapeDataString("labourSCN/create/{id}");

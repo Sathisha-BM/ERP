@@ -727,7 +727,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                                     join es in _unitOfWork.LabourDcOutgoingSubs.GetQueryable()
                                         on e.DcId equals es.DcId
                                     where e.CustId == custId && !e.DcTally && !e.DcCancel && es.BalQty > 0 && es.TransType == "Out" && !e.ReceivedReturnRM && es.DcRowRem.ToUpper() != "NV" && !e.NonReturnDc 
-                                    && !e.ShortClose
+                                    && !e.ShortClose && e.LabourDcOutgoingSubs.Any(sub =>!sub.ItemCancel)
                                     select new
                                     {
                                         es.DcSubId,
@@ -775,6 +775,73 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
             catch (Exception ex)
             {
                 await _logs.LogDeveloperError(ex, $"Error fetching enquiry details for CustId: {custId}");
+                throw new InvalidOperationException("Failed to retrieve enquiry details. Please try again.");
+            }
+        }
+
+        public async Task<List<Dictionary<string, object>>> GetPendingDcDetailsAsync(DateTime? fromDate, DateTime? toDate)
+        {
+            try
+            {
+                var result = await (from e in _unitOfWork.LabourDcOutgoings.GetQueryable()
+                                    join es in _unitOfWork.LabourDcOutgoingSubs.GetQueryable()
+                                        on e.DcId equals es.DcId
+                                    where !e.DcTally && !e.DcCancel && !e.ShortClose && es.BalQty > 0 && !es.ItemCancel &&
+                                     (!fromDate.HasValue || e.DcDate.Date >= fromDate.Value.Date) &&
+                                     (!toDate.HasValue || e.DcDate.Date <= toDate.Value.Date) &&
+                                     es.TransType == "Out" && !e.ReceivedReturnRM && es.DcRowRem.ToUpper() != "NV" && !e.NonReturnDc
+                                    select new
+                                    {
+                                        es.DcSubId,
+                                        e.DcNo,
+                                        e.Suffix,
+                                        e.DcDate,
+                                        es.ItemId,
+                                        es.Item.ItemCode,
+                                        es.Item.ItemName,
+                                        es.Item.MeasureUnit,
+                                        es.Item.SACCode,
+                                        es.Qty,
+                                        es.BalQty,
+                                        es.UnitPrice,
+                                        CostCenterId = es.CostId == 0 ? (int?)null : es.CostId,
+                                        es.CostCenter.ProjectNo,
+                                        es.MfgPoSub.MfgPo.PONo,
+                                        es.MfgPoSub.MfgPo.PODate,
+                                        es.MfgPoSub.LineNo,
+                                        e.Customer,
+                                        e.CustId
+
+                                    }).ToListAsync();
+
+                return result.Select(r => new Dictionary<string, object>
+                {
+                    ["Selected"] = false,
+                    ["RefDcSubId"] = r.DcSubId,
+                    ["DcNo"] = $"{r.DcNo}{r.Suffix}",
+                    ["DcDate"] = r.DcDate,
+
+                    ["ItemId"] = r.ItemId,
+                    ["ItemCode"] = r.ItemCode ?? string.Empty,
+                    ["ItemName"] = r.ItemName ?? string.Empty,
+                    ["UOM"] = r.MeasureUnit ?? string.Empty,
+
+                    ["SACCode"] = r.SACCode ?? string.Empty,
+                    ["Qty"] = r.Qty,
+                    ["BalQty"] = r.BalQty,
+                    ["Rate"] = r.UnitPrice,
+                    ["CostCenterId"] = r.CostCenterId ?? (int?)null,
+                    ["ProjectNo"] = r.ProjectNo ?? string.Empty,
+                    ["RefPoNo"] = r.PONo,
+                    ["RefPoDate"] = r.PODate,
+                    ["LineNo"] = r.LineNo,
+                    ["Customer"] = r.Customer.CustName ?? string.Empty,
+                    ["CustId"] = r.Customer.CustId
+                }).ToList();
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error fetching enquiry details");
                 throw new InvalidOperationException("Failed to retrieve enquiry details. Please try again.");
             }
         }
@@ -954,7 +1021,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
 
 
         public async Task<(List<LabInvVM> LabInv, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize,
-                    Dictionary<string, object>? filters)
+                    Dictionary<string, object>? filters, DateTime? fromDate = null, DateTime? toDate = null)
         {
             var query = _unitOfWork.LabInvs
                 .GetQueryable()
@@ -966,7 +1033,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                 .Include(j => j.LabInvSubs)
                     .ThenInclude(s => s.CostCenter)
                 .Include(j => j.Customer)
-                .AsQueryable();
+                .AsQueryable()  
+                .Where(x => (!fromDate.HasValue || x.LabInvDate >= fromDate.Value.Date) &&
+                      (!toDate.HasValue || x.LabInvDate < toDate.Value.Date.AddDays(1)));
 
             // Apply Dynamic Filters
             if (filters != null)

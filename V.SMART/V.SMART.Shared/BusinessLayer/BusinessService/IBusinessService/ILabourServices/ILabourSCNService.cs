@@ -48,7 +48,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourS
 
         Task ValidateBeforeRevertAsync(int scnSubId);
         Task<bool> IsSCNTransactionsMatchedAsync(int scnId, LabourSCNVM scnVms);
-        Task<(List<LabourSCNVM> Scns, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters);
+        Task<(List<LabourSCNVM> Scns, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, 
+            Dictionary<string, object>? filters, DateTime? fromDate = null, DateTime? toDate = null);
 
         Task<bool> HasAnyItemOrLabourSCNCancelAsync(int SCNId);
 
@@ -101,5 +102,6 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourS
         Task<bool> GetRejectionSelectionEnableAsync();
 
         Task<List<RejectionMasterVM>> GetAllRejectionReasonAsync();
+        Task<List<Dictionary<string, object>>> GetGRNPendigDetailsAsync(DateTime? fromDate, DateTime? toDate, int ScreenCode, int StoreId);
     }
 }

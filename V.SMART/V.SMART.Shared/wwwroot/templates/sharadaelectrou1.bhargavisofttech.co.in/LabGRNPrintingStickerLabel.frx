@@ -1,7 +1,7 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<Report ScriptLanguage="CSharp" ReportInfo.Created="02/26/2026 12:28:01" ReportInfo.Modified="08/20/2026 14:31:58" ReportInfo.CreatorVersion="2026.1.4.0">
+<Report ScriptLanguage="CSharp" ReportInfo.Created="02/26/2026 12:28:01" ReportInfo.Modified="08/28/2026 10:25:44" ReportInfo.CreatorVersion="2026.1.4.0">
   <Dictionary>
-    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlq2C5rfBekhIxQouaddX4EjwAuvpzuVmLRp+80E8RE0yTkKI0fWgP2Pm+sp6F6gh3UFbtHHaCtxsB6PV9V34e+z2vZaCbJj6lOSuezYKL/XyRLcpSyE3GFN5waJ8R9ts/lHuZ2FevEq3Q+QXvwWndfvyNB3aJkXqEbR4Q6gR0XKXgNh9Vx4diDeWA3o5xc0lAqQlIemC5rKfEY7KLgeW1wDwOAMkY8lXC841o2hYzBvic=">
+    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlq2C5rfBekhIxQouaddX4EjwAuvpzuVmLRp+80E8RE0yTkKI0fWgP2Pm+sp6F6gh3UFbtHHaCtxsB6PV9V34e+z2vZaCbJj6lOSuezYKL/XyRLcpSyE3GFN5waJ8R9ts/lHuZ2FevEq3Q+QXvwWndfvyNB3aJkXqEbR4Q6gR0XKXgNh9Vx4diDeWA3o5xc0lAqQlIemC5rKfEY7KLgeW1wDzQ9RpqZ6cOi6jfTUDHnzbg=">
       <ProcedureDataSource Name="Sp_Print_CompanyDetails" DataType="System.Int32" Enabled="true" TableName="Sp_Print_CompanyDetails" SelectCommand="Sp_Print_CompanyDetails">
         <Column Name="CompanyName" DataType="System.String"/>
         <Column Name="RegisteredAddress" DataType="System.String"/>
@@ -113,11 +113,11 @@
           <TableCell Name="Cell17" Border.Lines="Left" Font="Arial, 10pt"/>
         </TableRow>
         <TableRow Name="Row5" Height="22.5">
-          <TableCell Name="Cell21" Border.Lines="Bottom" Text="Part No :  [Sp_Print_GRNDetailsLabelPrint.ItemCode]" VertAlign="Bottom" Font="Arial, 8pt"/>
+          <TableCell Name="Cell21" Border.Lines="Bottom" Text="Part No :  [Sp_Print_GRNDetailsLabelPrint.ItemCode]" VertAlign="Bottom" Font="Arial, 7pt"/>
           <TableCell Name="Cell22" Border.Lines="Left" Font="Arial, 10pt"/>
         </TableRow>
         <TableRow Name="Row6" Height="22.5">
-          <TableCell Name="Cell26" Border.Lines="Bottom" Text="Process : [Sp_Print_GRNDetailsLabelPrint.Process]" VertAlign="Bottom" Font="Arial, 8pt"/>
+          <TableCell Name="Cell26" Border.Lines="Bottom" Text="Process : [Sp_Print_GRNDetailsLabelPrint.Process]" VertAlign="Bottom" Font="Arial, 7pt"/>
           <TableCell Name="Cell27" Border.Lines="Left" Font="Arial, 10pt"/>
         </TableRow>
         <TableRow Name="Row7" Height="22.5">

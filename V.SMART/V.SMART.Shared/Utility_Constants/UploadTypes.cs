@@ -16,5 +16,7 @@ namespace V.SMART.Shared.Utility_Constants
 
         public const string LabourGRN = "LabourGRN";
 
+        public const string MfgQuotation = "MfgQuotation";
+
     }
 }

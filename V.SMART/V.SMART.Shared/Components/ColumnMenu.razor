@@ -5,10 +5,12 @@
 <div class="row">
 
     <div class="dropdown">
+      
         <button class="btn btn-sm w-100 w-md-auto dropdown-toggle"
                 type="button"
                 data-bs-toggle="dropdown"
-                style="background-color: #6a1b9a; color: #fff;">
+                style="background-color: #6a1b9a; color: #fff;"
+                title="@Title">
             Column Menu
         </button>
 
@@ -23,7 +25,7 @@
                                type="checkbox"
                                checked="@col.IsVisible"
                                disabled="@(!col.IsVisible && VisibleCount >= MaxVisible)"
-                               @onchange="@(() => ToggleColumn(col))" />
+                               @onchange="@(() => ToggleColumn(col))" title="@Title" />
 
                         <label class="form-check-label">@col.Title</label>
                     </li>
@@ -47,6 +49,8 @@
     [Parameter] public EventCallback<List<GridColumn>> OnChanged { get; set; }
 
     [Parameter] public int MaxVisible { get; set; } = 7; // Change as needed
+
+    public string Title { get; set; } = "Show or hide table columns based on your preference.";
 
     private bool ShowLimitWarning => VisibleCount >= MaxVisible;
     private int VisibleCount => Columns.Count(c => c.IsVisible);

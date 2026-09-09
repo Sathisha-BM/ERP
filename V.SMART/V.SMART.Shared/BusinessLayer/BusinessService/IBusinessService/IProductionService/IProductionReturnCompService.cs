@@ -21,6 +21,7 @@ using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.ManufacturingPoVM;
 using V.SMART.Shared.ViewModels.MasterViewModel.InventoryViewModel;
 using V.SMART.Shared.Data.Production.ProductionComponent;
 using V.SMART.Shared.Data.Master.HumanResourceMaster_Module;
+using V.SMART.Shared.Data.Master.HumanResourceMaster_Module.V.SMART.Shared.Data.Master.HumanResourceMaster_Module;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProductionService
 {
@@ -36,6 +37,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProduct
         Task<List<Currency>> GetCurrenciesAsync();
         Task<Currency?> GetCurrencyByIdAsync(int currId);
 
+        Task<List<Staff>> GetAllStaffAsync();
         Task<IEnumerable<CustomerVM>> SearchCustomers(string searchText);
         Task<decimal?> GetLatestCurrencyValueAsync(int currId);
         Task<int> GetDecimalPlacesAsync();

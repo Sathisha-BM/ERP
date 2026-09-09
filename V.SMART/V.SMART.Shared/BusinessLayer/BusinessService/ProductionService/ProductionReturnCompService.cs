@@ -17,6 +17,7 @@ using V.SMART.Shared.Data.Master.Accounts;
 using V.SMART.Shared.Data.Master.Company_Module;
 using V.SMART.Shared.Data.Master.General;
 using V.SMART.Shared.Data.Master.HumanResourceMaster_Module;
+using V.SMART.Shared.Data.Master.HumanResourceMaster_Module.V.SMART.Shared.Data.Master.HumanResourceMaster_Module;
 using V.SMART.Shared.Data.Master.Inventory;
 using V.SMART.Shared.Data.Master.MasterScreeenManagement_Module;
 using V.SMART.Shared.Data.Planning.ComponentRouteCard;
@@ -154,6 +155,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
         {
             return await _commonService.SearchCustomersAsync(searchText);
         }
+
+        public async Task<List<Staff>> GetAllStaffAsync()
+        => await _commonService.GetAllStaffAsync();
 
         public async Task<List<ShiftAllocation>> GetAllShifts()
         {

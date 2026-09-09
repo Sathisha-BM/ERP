@@ -1446,7 +1446,17 @@ else
                 .Select(i => Convert.ToInt32(i["ItemId"]))
                 .ToList();
 
-            var priceDict = await purchasePoService.GetBulkLastUnitPricesAsync(itemIds, PurchPoVM.VendorCode);
+            var refQuoteSubIds = selectedItems
+                .Where(i => i.ContainsKey("RefQuoteSubId") && i["RefQuoteSubId"] != null)
+                .Select(i => Convert.ToInt32(i["RefQuoteSubId"]))
+                .ToList();
+
+            var mreqSubIds = selectedItems
+                .Where(i => i.ContainsKey("MreqSubId") && i["MreqSubId"] != null)
+                .Select(i => Convert.ToInt32(i["MreqSubId"]))
+                .ToList();
+
+            var priceDict = await purchasePoService.GetBulkLastUnitPricesAsync(itemIds, PurchPoVM.VendorCode, refQuoteSubIds, mreqSubIds);
             //sns
             var RolItems = await purchasePoService.GetROlForItemsAsync(itemIds);
 

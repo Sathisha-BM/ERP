@@ -59,7 +59,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourS
         Task<List<LabourGRNVM>> LoadGrnNumbersAsync(List<int> poIds);
 
 
-        Task<(List<LabourDcOutgoingVM> Grns, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters);
+        Task<(List<LabourDcOutgoingVM> Grns, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, 
+            Dictionary<string, object>? filters, DateTime? fromDate = null, DateTime? toDate = null);
 
         Task<bool> HasAnyItemOrLabourDcCancelAsync(int DcId);
 
@@ -190,6 +191,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourS
         Task<List<LabourSCNVM>> LoadScnNumbersPoWiseAsync(List<int> poIds, string check, bool ReceivedReturn);
 
         Task<bool> IsDocumentUploaded(int dcId);
+        Task<List<Dictionary<string, object>>> GetPOGRNSCNItemDetailsAsync(DateTime? fromDate, DateTime? toDate, int storeId);
 
     }
 }

@@ -51,7 +51,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
             _currentUserService = userService;
             _logs = logs;
             _mapper = mapper;
-            _messegeService=messegeService;
+            _messegeService = messegeService;
         }
 
         // Decimal places
@@ -178,7 +178,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
                             pqs.RefMReqSubId.HasValue &&
                             mreqSubIds.Contains(pqs.RefMReqSubId.Value));
 
-                    if(!hasTransactions)
+                    if (!hasTransactions)
                     {
                         hasTransactions = await _unitOfWork.PurchPoSubs
                         .GetQueryable()
@@ -214,30 +214,30 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
             try
             {
                 var result = await (from e in _unitOfWork.MfgPos.GetQueryable()
-                    join es in _unitOfWork.MfgPoSubs.GetQueryable()
-                        on e.PoId equals es.PoId
-                    where  !e.PoTally && !e.PoCancl && !e.ShortClose && es.IndentBalQty > 0 && !es.ItemCancel
-                    select new
-                    {
-                        es.PoId,
-                        es.PoSubId,
-                        e.PONo,
-                        e.Suffix,
-                        e.PODate,
-                        e.CustId,
-                        e.Customer.CustName,
-                        es.ItemId,
-                        es.Item.ItemCode,
-                        es.Item.ItemName,
-                        es.Item.HSNCode,
-                        es.Item.MeasureUnit,
-                        es.Item.Category.CategoryName,
-                        es.Qty,
-                        es.IndentBalQty,
-                        es.UnitPrice,
-                        CostCenterId = es.CostId == 0 ? (int?)null : es.CostId,
-                        es.CostCenter.ProjectNo
-                    }).ToListAsync();
+                                    join es in _unitOfWork.MfgPoSubs.GetQueryable()
+                                        on e.PoId equals es.PoId
+                                    where !e.PoTally && !e.PoCancl && !e.ShortClose && es.IndentBalQty > 0 && !es.ItemCancel
+                                    select new
+                                    {
+                                        es.PoId,
+                                        es.PoSubId,
+                                        e.PONo,
+                                        e.Suffix,
+                                        e.PODate,
+                                        e.CustId,
+                                        e.Customer.CustName,
+                                        es.ItemId,
+                                        es.Item.ItemCode,
+                                        es.Item.ItemName,
+                                        es.Item.HSNCode,
+                                        es.Item.MeasureUnit,
+                                        es.Item.Category.CategoryName,
+                                        es.Qty,
+                                        es.IndentBalQty,
+                                        es.UnitPrice,
+                                        CostCenterId = es.CostId == 0 ? (int?)null : es.CostId,
+                                        es.CostCenter.ProjectNo
+                                    }).ToListAsync();
 
                 return result.Select(r => new Dictionary<string, object>
                 {
@@ -303,7 +303,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
             return result;
         }
 
-        public async Task<(List<MaterialReqVM> mreqVMs, int TotalCount)>SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters)
+        public async Task<(List<MaterialReqVM> mreqVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters)
         {
             var query = _unitOfWork.MaterialReqs.GetQueryable()
                 .Include(j => j.MaterialReqSubs)
@@ -545,9 +545,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
                         await AdjustBOMBalanceAsync(sub.RefBomId.GetValueOrDefault(), sub.PurchQty, 0, "PR Deletion");
                     }
 
-                    if(sub.RefPoSubId.GetValueOrDefault() > 0)
+                    if (sub.RefPoSubId.GetValueOrDefault() > 0)
                     {
-                        await AdjustPoBalanceAsync(sub.RefPoSubId.GetValueOrDefault(),sub.ItemId, sub.PurchQty, 0, "PR Deletion");
+                        await AdjustPoBalanceAsync(sub.RefPoSubId.GetValueOrDefault(), sub.ItemId, sub.PurchQty, 0, "PR Deletion");
                     }
 
                 }
@@ -718,7 +718,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
                     if (entity == null)
                         throw new InvalidOperationException("Sub item not found.");
 
-                    if(entity.RefBomId.GetValueOrDefault() >0)
+                    if (entity.RefBomId.GetValueOrDefault() > 0)
                     {
                         await AdjustBOMBalanceAsync(entity.RefBomId, entity.PurchQty, 0, "PR Line Deletion");
                     }
@@ -904,9 +904,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
             {
                 var Enq = await _unitOfWork.EnquiryPurchaseSubs
                     .GetQueryable()
-                    .Where(qs =>  qs.RefMReqSubId == subItem.MreqSubId && !qs.ItemCancel).FirstOrDefaultAsync();
+                    .Where(qs => qs.RefMReqSubId == subItem.MreqSubId && !qs.ItemCancel).FirstOrDefaultAsync();
 
-                if(Enq != null)
+                if (Enq != null)
                 {
                     bool allActiveItems = await _unitOfWork.EnquiryPurchaseVendorAssigns.GetQueryable()
                         .Where(e => e.EnquirySubId == Enq.EnquirySubId)
@@ -1050,7 +1050,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
 
                 if (subItem.ItemCancel)
                 {
-                    if(subEntity.RefPoSubId > 0)
+                    if (subEntity.RefPoSubId > 0)
                     {
                         await AdjustPoBalanceAsync(
                             subEntity.RefPoSubId,
@@ -1060,7 +1060,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
                             $"PR Item Cancel - {subItem.ItemCode}"
                         );
                     }
-                    else if(subEntity.RefBomId.GetValueOrDefault() > 0)
+                    else if (subEntity.RefBomId.GetValueOrDefault() > 0)
                     {
                         await AdjustBOMBalanceAsync(
                            subEntity.RefBomId,
@@ -1091,7 +1091,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
                             $"PR Item Revert Cancel - {subItem.ItemCode}"
                         );
                     }
-                        
+
                 }
                 await UpdatePRTallyStatusAsync(subItem.MreqId);
 
@@ -1110,7 +1110,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
                 throw new InvalidOperationException("Failed to update Item cancel/revert status. Please contact support.");
             }
         }
-       
+
         public async Task<List<MaterialReqSub>> GetMaterialReqSubByMreqIdAsync(int mreqId)
         {
             try
@@ -1131,7 +1131,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
             }
         }
 
-        public async Task<MaterialReqVM> UpsertMaterialReqAsync(MaterialReqVM mreqVM,string ScreenName)
+        public async Task<MaterialReqVM> UpsertMaterialReqAsync(MaterialReqVM mreqVM, string ScreenName)
         {
             if (mreqVM == null)
                 throw new ArgumentNullException(nameof(mreqVM));
@@ -1294,7 +1294,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
         }
 
 
-        private async Task AdjustPoBalanceAsync(int? refpoSubId,int? itemId, decimal oldQty, decimal newQty, string context)
+        private async Task AdjustPoBalanceAsync(int? refpoSubId, int? itemId, decimal oldQty, decimal newQty, string context)
         {
             try
             {
@@ -1453,10 +1453,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
                 {
                     foreach (var sub in subs)
                     {
-                        if(sub.RefBomId.GetValueOrDefault()> 0)
+                        if (sub.RefBomId.GetValueOrDefault() > 0)
                             await ValidateBOMBalanceBeforeRevertAsync(sub);
 
-                        else if(sub.RefPoSubId > 0)
+                        else if (sub.RefPoSubId > 0)
                             await ValidatePoBalanceBeforeRevertAsync(sub);
                     }
                 }
@@ -1471,7 +1471,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
 
                 foreach (var sub in subs)
                 {
-                    decimal purchQty = sub.PurchQty; 
+                    decimal purchQty = sub.PurchQty;
 
                     if (existingPr.MreqCancel)
                     {
@@ -1786,7 +1786,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
             return result.Select(r => new Dictionary<string, object>
             {
                 ["Selected"] = false,
-                ["Itemid"] = r.ItemId,  
+                ["Itemid"] = r.ItemId,
                 ["ItemCode"] = r.ItemCode ?? string.Empty,
                 ["ItemName"] = r.ItemName ?? string.Empty,
                 ["MeasureUnit"] = r.MeasureUnit ?? string.Empty,
@@ -1798,7 +1798,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
                 ["StoreName"] = r.StoreName,
                 ["StoreId"] = r.StoreId,
                 ["CategoryCode"] = r.CategoryCode,
-                ["POBalQty"]= r.POBalQty
+                ["POBalQty"] = r.POBalQty
 
             }).ToList();
 
@@ -1812,6 +1812,59 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
 
                 var result = await _commonService.ExecuteStatusSPAsync<MaterialReqPendingVM>("Sp_GetMaterialReq", status);
                 return result.ToList();
+            }
+            catch (Exception ex)
+            {
+
+                throw;
+            }
+        }
+
+        public async Task<List<Dictionary<string, object>>> GetQuoteDetails(int quoteid)
+        {
+            try
+            {
+                var result = await (
+                 from SA in _unitOfWork.MfgQuoteSubs.GetQueryable()
+                 join I in _unitOfWork.ItemRepositories.GetQueryable()
+                 on SA.ItemId equals I.ItemId
+                 where SA.QuoteId == quoteid
+                 group new { SA, I } by new
+                 {
+                     I.ItemId,
+                     I.ItemCode,
+                     I.ItemName,
+                     I.MeasureUnit,
+                     CategoryName = I.Category.CategoryName,
+                     SA.Qty,
+                     SA.UnitPrice
+                 }
+                 into g
+
+                 select new
+                 {
+                     ItemId = g.Key.ItemId,
+                     ItemCode = g.Key.ItemCode,
+                     ItemName = g.Key.ItemName,
+                     MeasureUnit = g.Key.MeasureUnit,
+                     CategoryName = g.Key.CategoryName,
+                     Qty = g.Key.Qty,
+                     UnitPrice = g.Key.UnitPrice
+                 }
+             ).ToListAsync();
+
+                return result.Select(r => new Dictionary<string, object>
+                {
+                    ["Selected"] = false,
+                    ["ItemId"] = r.ItemId,
+                    ["ItemCode"] = r.ItemCode ?? string.Empty,
+                    ["ItemName"] = r.ItemName ?? string.Empty,
+                    ["MeasureUnit"] = r.MeasureUnit ?? string.Empty,
+                    ["Category"] = r.CategoryName ?? string.Empty,
+                    ["Qty"] = r.Qty.ToString(),
+                    ["UnitPrice"] = r.UnitPrice.ToString()
+
+                }).ToList();
             }
             catch (Exception ex)
             {

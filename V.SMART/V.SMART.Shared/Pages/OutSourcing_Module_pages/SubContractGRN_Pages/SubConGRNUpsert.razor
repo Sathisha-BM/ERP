@@ -998,10 +998,10 @@ else
 
     private List<Dictionary<string, object>> AllDcData = new();
 
-    private List<string> DcColumns = new() { "DcId","DcSubId", "DC No.", "Dc Date", "ItemId",
+    private List<string> DcColumns = new() { "DcId","DcSubId", "DC No.", "Dc Date", "Ref PONo","ItemId",
         "Item Code", "Item Name", "Measure Unit","CategoryCode","Category Name", "Qty", "Bal Qty", "Unit Price","Po Due Date","CostCenterId","Project No", "Remark","RefPoSubId"};
 
-    private List<string> DcFields = new() { "DcId","DcSubId", "DcNo", "DcDate", "ItemId",
+    private List<string> DcFields = new() { "DcId","DcSubId", "DcNo", "DcDate", "RefPONo","ItemId",
         "ItemCode", "ItemName", "MeasureUnit","CategoryCode", "CategoryName", "Qty", "BalQty",
         "UnitPrice","PoDuedate","CostCenterId", "ProjectNo", "Remark","RefPoSubId" };
 
@@ -2420,7 +2420,7 @@ else
 
                     ProjectNo = item.TryGetValue("ProjectNo", out var projVal) ? projVal?.ToString() : null,
                     Remarks = item.TryGetValue("Remark", out var remVal) ? remVal?.ToString() : null,
-
+                    RefPoNo= item.TryGetValue("RefPONo", out var poNoVal) ? poNoVal?.ToString() : null,
                     IsEditable = true
                 };
 

@@ -176,7 +176,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
         }
 
 
-        public async Task<(List<MfgQuoteVM> mfgQuoteVMs, int TotalCount)>SearchWithDynamicFilterAsync(int pageNumber,int pageSize,Dictionary<string, object>? filters)
+        public async Task<(List<MfgQuoteVM> mfgQuoteVMs, int TotalCount)>SearchWithDynamicFilterAsync(int pageNumber,int pageSize,
+            Dictionary<string, object>? filters, DateTime? fromDate = null, DateTime? toDate = null)
         {
             try
             {
@@ -188,7 +189,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                     .Include(x => x.MfgQuoteSub)
                         .ThenInclude(s => s.EnquirySalesSub)
                             .ThenInclude(es => es.EnquirySales)
-                    .AsQueryable();
+                    .AsQueryable()
+                    .Where(x => (!fromDate.HasValue ||
+                        x.QuoteDate >= fromDate.Value.Date) &&
+                        (!toDate.HasValue || x.QuoteDate < toDate.Value.Date.AddDays(1)));
+
 
                 if (filters != null)
                 {
@@ -489,29 +494,32 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
 
         public async Task<IEnumerable<MfgQuoteVM>> GetAllQuoteAsync()
         {
+
             try
             {
                 var quotes = await _unitOfWork.MfgQuotes.GetQueryable()
+                    .Join(
+                        _unitOfWork.MfgQuoteSubs.GetQueryable(),
+                        q => q.QuoteId,
+                        qs => qs.QuoteId,
+                        (q, qs) => new { q, qs }
+                    )
+                    .GroupJoin(
+                        _unitOfWork.MfgPoSubs.GetQueryable(),
+                        x => x.qs.ItemId,
+                        ms => ms.ItemId,
+                        (x, ms) => new { x.q, x.qs, ms }
+                    )
+                    .SelectMany(
+                        x => x.ms.DefaultIfEmpty(),
+                        (x, ms) => x.q
+                    )
+                    .Distinct()
                     .Include(q => q.Customer)
                     .AsNoTracking()
                     .ToListAsync();
 
-                var quoteIds = quotes.Select(q => q.QuoteId).ToList();
-
-                var subItems = await _unitOfWork.MfgQuoteSubs.GetQueryable()
-                    .Where(s => quoteIds.Contains(s.QuoteId))
-                    .AsNoTracking()
-                    .ToListAsync();
-
                 var quoteVMs = _mapper.Map<IEnumerable<MfgQuoteVM>>(quotes);
-
-                foreach (var quoteVM in quoteVMs)
-                {
-                    quoteVM.MfgQuoteSubVM = subItems
-                        .Where(s => s.QuoteId == quoteVM.QuoteId)
-                        .Select(s => _mapper.Map<MfgQuoteSubVM>(s))
-                        .ToList();
-                }
 
                 return quoteVMs;
             }
@@ -1666,5 +1674,24 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                 return false;
             }
         }
+        public async Task<bool> GetExcelUploadSettingAsync()
+        {
+            try
+            {
+                var screenSettingforExcel = await _unitOfWork.ScreenManagements.GetQueryable()
+                  .Where(s => s.ScreenName == "Quotation" && s.Display == "ExcelUploadSheet2")
+                  .Select(s => s.Required)
+                  .FirstOrDefaultAsync();
+
+                return screenSettingforExcel;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "GetAutoGenerateSalesOrderFlagAsync");
+                return false;
+            }
+        }
+
+        
     }
 }

@@ -498,6 +498,20 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MaintenanceService
 
 
         #endregion
+
+
+        #region Check Calibration Dues Exists
+
+        public async Task<bool> CheckCalibrationDuesExistsAsync()
+        {
+            var query = _unitOfWork.CalibrationHistories
+                .GetQueryable()
+                .Include(x => x.Instrument)
+                .ThenInclude(i => i.Item);
+
+            return await query.AnyAsync();
+        }
+        #endregion
     }
 }
 

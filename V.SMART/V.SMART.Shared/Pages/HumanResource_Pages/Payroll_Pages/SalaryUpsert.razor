@@ -854,6 +854,19 @@ else
                                             </div>
                                         </div>
 
+                                        <div class="col-4">
+                                            <div class="form-check">
+
+                                                <input class="form-check-input"
+                                                       type="checkbox"
+                                                       checked="@CurrentSalary.IsPT"
+                                                       @onchange="OnPTChanged" />
+                                                <label class="form-check-label">
+                                                    @GetLabel("PT")
+                                                </label>
+                                            </div>
+                                        </div>
+
                                        
                                     </div>
 
@@ -996,12 +1009,12 @@ else
                                                     </td>
                                                 </tr>
 
-                                                @* <tr>
+                                                <tr>
                                                     <td>@GetLabel("PT")</td>
                                                     <td class="text-end">
                                                         @(CurrentSalary.IsPT? CurrentSalary.PT: 0)
                                                     </td>
-                                                </tr> *@
+                                                </tr>
                                                 <tr>
                                                     <td>@GetLabel("TDS")</td>
                                                     <td class="text-end">@CurrentSalary.TDS</td>
@@ -1094,10 +1107,28 @@ else
                     </div>
                     @if ((CanCreate || CanEdit) && RowId > 0)
                     {
-                        <div class="col-12 col-md-3">
-                            <button type="button" class="btn btn-info w-100 h-100" @onclick="GenerateAndOpenPdf">
-                                <i class="bi bi-printer me-1"></i>Print
-                            </button>
+                        <div class="col-12">
+                            <div class="d-flex gap-4 mt-4">
+
+                                <button type="button"
+                                        class="btn btn-info flex-fill"
+                                        @onclick="GenerateAndOpenPdf">
+                                    <i class="bi bi-printer me-1"></i>Print
+                                </button>
+
+                                <button type="button"
+                                        class="btn btn-success flex-fill"
+                                        @onclick="GeneratePrintALl">
+                                    <i class="bi bi-printer me-1"></i>Print All
+                                </button>
+
+                                <button type="button"
+                                        class="btn btn-warning flex-fill"
+                                        @onclick="GeneratePrintForm22">
+                                    <i class="bi bi-printer me-1"></i>Form 22
+                                </button>
+
+                            </div>
                         </div>
                     }
 
@@ -1347,6 +1378,8 @@ else
                 // If staff not found, clear FilteredStaff so UI shows nothing
                 FilteredStaff = new List<Staff>();
             }
+
+             FilteredStaff = AllStaff;
 
             CurrentSalary = salaryVM;
 
@@ -1995,6 +2028,60 @@ oldMonth.GetValueOrDefault());
 
          
             var pdfBytes = await _reportService.GenerateSalarySlipSingleReport(RowId.GetValueOrDefault(), "SalarySlip.frx", "RowId", false, "Salary", "Sp_Print_Salary");
+            if (pdfBytes != null && pdfBytes.Length > 0)
+            {
+                pdfBase64 = Convert.ToBase64String(pdfBytes);
+                await _js.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error in GenerateAndOpenPdf Salary");
+            await _js.ToastrError("An unexpected error occurred while generating the PDF in Salary.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task GeneratePrintALl()
+    {
+        try
+        {
+            isProcessing = true;
+            pdfBase64 = null;
+
+
+            var pdfBytes = await _reportService.Generate_Attendance_Report(CurrentSalary.SalYear ?? 0, CurrentSalary.SalMonth ?? 0, 0, "HorizontSalary.frx", "Sp_GetEmployeeWiseSalary");
+
+            if (pdfBytes != null && pdfBytes.Length > 0)
+            {
+                pdfBase64 = Convert.ToBase64String(pdfBytes);
+                await _js.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error in GenerateAndOpenPdf Salary");
+            await _js.ToastrError("An unexpected error occurred while generating the PDF in Salary.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+
+    private async Task GeneratePrintForm22()
+    {
+        try
+        {
+            isProcessing = true;
+            pdfBase64 = null;
+
+            var pdfBytes = await _reportService.Generate_Attendance_Report(CurrentSalary.SalYear ?? 0, CurrentSalary.SalMonth ?? 0, 0, "Form22Salary.frx", "Sp_GetEmployeeWiseSalary");
+
             if (pdfBytes != null && pdfBytes.Length > 0)
             {
                 pdfBase64 = Convert.ToBase64String(pdfBytes);

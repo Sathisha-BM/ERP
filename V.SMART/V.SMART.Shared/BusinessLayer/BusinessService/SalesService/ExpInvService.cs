@@ -157,13 +157,15 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
         // 🔹 Export Invoice operations
 
         public async Task<(List<ExpInvVM> expInvVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize,
-                    Dictionary<string, object>? filters)
+                    Dictionary<string, object>? filters, DateTime? fromDate = null, DateTime? toDate = null)
         {
             var query = _unitOfWork.ExpInvs.GetQueryable()
                 .Include(j => j.Customer)
                 .Include(j => j.ExpInvSubs)
                     .ThenInclude(s => s.Item)
-                .AsQueryable();
+                    .Where(x => (!fromDate.HasValue || x.ExpInvDate >= fromDate.Value.Date) &&
+                        (!toDate.HasValue || x.ExpInvDate < toDate.Value.Date.AddDays(1)))
+                    .AsQueryable();
 
             // Apply Dynamic Filters
             if (filters != null)
@@ -1670,7 +1672,259 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
             }
         }
 
+        public async Task<List<Dictionary<string, object>>> GetDcPendingDetailsAsync(DateTime? fromDate, DateTime? toDate)
+        {
+            try
+            {
+                var result = await (from e in _unitOfWork.MfgDcs.GetQueryable()
+                                    join es in _unitOfWork.MfgDcSubs.GetQueryable()
+                                        on e.DcId equals es.DcId
+                                    join c in _unitOfWork.Customers.GetQueryable()
+                                         on e.CustId equals c.CustId
+                                    where !e.DcTally && !e.DcCancel && es.BalQty > 0 && !es.ItemCancel && es.Remark.ToUpper() != "NV" && c.BusiType == "Exports"
+                                    && (!fromDate.HasValue || e.DcDate.Date >= fromDate.Value.Date)
+                                    && (!toDate.HasValue || e.DcDate.Date <= toDate.Value.Date)
 
+                                    //where !e.DcTally && !e.DcCancel && es.BalQty > 0 && !es.ItemCancel && es.Remark.ToUpper() != "NV" && c.BusiType == "Exports" 
+                                    //&& (!fromDate.HasValue || e.DcDate.Date >= fromDate.Value.Date) 
+                                    //&& (!toDate.HasValue || e.DcDate.Date <= toDate.Value.Date)
+                                    select new
+                                    {
+                                        es.DcSubId,
+                                        e.DcNo,
+                                        e.DcDate,
+                                        e.Customer,
+                                        e.CustId,
+                                        es.ItemId,
+                                        es.Item.ItemCode,
+                                        es.Item.ItemName,
+                                        es.Item.Specification,
+                                        es.Item.MeasureUnit,
+                                        es.Item.HSNCode,
+                                        es.Item.Category.CategoryName,
+                                        es.Item.PartWeight,
+                                        es.Qty,
+                                        es.BalQty,
+                                        es.UnitPrice,
+                                        CostCenterId = es.CostId == 0 ? (int?)null : es.CostId,
+                                        es.CostCenter.ProjectNo,
+
+                                        PoLineDiscountPercent = es.RefPoSubId > 0 && es.MfgPoSub != null
+                                                                ? es.MfgPoSub.LineDiscountPercent
+                                                                : 0m,
+                                        PoLineDiscountAmount = es.RefPoSubId > 0 && es.MfgPoSub != null
+                                                                ? es.MfgPoSub.LineDiscountAmount
+                                                                : 0m,
+
+                                        PoLineCGSTRate = es.RefPoSubId > 0 && es.MfgPoSub != null
+                                                        ? es.MfgPoSub.LineCGSTRate
+                                                        : 0m,
+
+                                        PoLineSGSTRate = es.RefPoSubId > 0 && es.MfgPoSub != null
+                                                        ? es.MfgPoSub.LineSGSTRate
+                                                        : 0m,
+
+                                        PoLineIGSTRate = es.RefPoSubId > 0 && es.MfgPoSub != null
+                                                        ? es.MfgPoSub.LineIGSTRate
+                                                        : 0m
+
+                                    }).ToListAsync();
+
+
+                return result.Select(r => new Dictionary<string, object>
+                {
+                    ["Selected"] = false,
+                    ["DcSubId"] = r.DcSubId,
+                    ["DcNo"] = r.DcNo,
+                    ["DcDate"] = r.DcDate,
+                    ["Customer"] = r.Customer?.CustName ?? string.Empty,
+                    ["CustId"] = r.CustId,
+                    ["ItemId"] = r.ItemId,
+                    ["ItemCode"] = r.ItemCode ?? string.Empty,
+                    ["ItemName"] = r.ItemName ?? string.Empty,
+                    ["Specification"] = r.Specification ?? string.Empty,
+                    ["UOM"] = r.MeasureUnit ?? string.Empty,
+                    ["HSNCode"] = r.HSNCode ?? string.Empty,
+                    ["Category"] = r.CategoryName ?? string.Empty,
+                    ["Qty"] = r.Qty,
+                    ["BalQty"] = r.BalQty,
+                    ["UnitPrice"] = r.UnitPrice,
+                    ["CostCenterId"] = r.CostCenterId ?? (int?)null,
+                    ["ProjectNo"] = r.ProjectNo ?? string.Empty,
+                    ["PartWeight"] = r.PartWeight,
+
+                    ["PoLineDiscountPercent"] = r.PoLineDiscountPercent,
+                    ["PoLineDiscountAmount"] = r.PoLineDiscountAmount,
+                    ["PoLineCGSTRate"] = r.PoLineCGSTRate,
+                    ["PoLineSGSTRate"] = r.PoLineSGSTRate,
+                    ["PoLineIGSTRate"] = r.PoLineIGSTRate
+
+                }).ToList();
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error fetching enquiry details.");
+                throw new InvalidOperationException("Failed to retrieve enquiry details. Please try again.");
+            }
+        }
+        public async Task<List<Dictionary<string, object>>> GetPoPendingDetailsAsync(DateTime? fromDate, DateTime? toDate, int storeIssId)
+        {
+            try
+            {
+                var poLines = await (from e in _unitOfWork.MfgPos.GetQueryable()
+                                     join es in _unitOfWork.MfgPoSubs.GetQueryable()
+                                         on e.PoId equals es.PoId
+                                     where !e.PoTally && !e.PoCancl && es.BalQty > 0 && !es.ItemCancel && e.CurrId > 1 &&
+                                     (!fromDate.HasValue || e.PODate.Value.Date >= fromDate.Value.Date) &&
+                                     (!toDate.HasValue || e.PODate.Value.Date <= toDate.Value.Date)
+                                     select new
+                                     {
+                                         es.PoSubId,
+                                         es.PoId,
+                                         e.PONo,
+                                         e.PODate,
+                                         e.Customer,
+                                         e.CustId,
+                                         es.ItemId,
+                                         es.Item.ItemCode,
+                                         es.Item.ItemName,
+                                         es.Item.Specification,
+                                         es.Item.MeasureUnit,
+                                         es.Item.HSNCode,
+                                         es.Item.Category.CategoryName,
+                                         es.Item.PartWeight,
+                                         es.Qty,
+                                         es.BalQty,
+                                         es.UnitPrice,
+                                         CostCenterId = es.CostId == 0 ? (int?)null : es.CostId,
+                                         es.CostCenter.ProjectNo,
+
+                                         PoLineDiscountPercent = es.LineDiscountPercent,
+
+                                         PoLineDiscountAmount = es.LineDiscountAmount,
+
+                                         PoLineCGSTRate = es.LineCGSTRate,
+
+                                         PoLineSGSTRate = es.LineSGSTRate,
+
+                                         PoLineIGSTRate = es.LineIGSTRate,
+
+                                     }).ToListAsync();
+
+                if (!poLines.Any())
+                    return new();
+
+                var poIds = poLines.Select(x => x.PoId).Distinct().ToList();
+                var itemIds = poLines.Select(x => x.ItemId).Distinct().ToList();
+
+                var rcSubs = await _unitOfWork.RouteCardSubs.GetQueryable()
+                            .Where(rcs =>
+                                rcs.RouteCard != null && rcs.IsFinalProcess &&
+                                poIds.Contains(rcs.RouteCard.RefPoId.Value))
+                            .Select(rcs => new
+                            {
+                                rcs.RCSubId,
+                                rcs.ItemIdIn,
+                                rcs.RouteCard.RefPoId
+                            })
+                            .ToListAsync();
+
+                var rcSubIds = rcSubs.Select(x => x.RCSubId).ToList();
+
+
+                var rcStockDict = await _unitOfWork.StockAdds.GetQueryable()
+                                .Where(s =>
+                                    s.StoreId == storeIssId &&
+                                    s.RcSubID.HasValue &&
+                                    rcSubIds.Contains(s.RcSubID.Value))
+                                .GroupBy(s => s.ItemId)
+                                .Select(g => new
+                                {
+                                    ItemId = g.Key,
+                                    BalQty = g.Sum(x => x.BalQty),
+                                })
+                                .Where(x => x.BalQty > 0)
+                                .ToDictionaryAsync(x => x.ItemId, x => x.BalQty);
+
+
+                //var itemStock = await _stockManagerService.GetStockForItemsAsync(itemIds, storeIssId);
+                var itemStock = await _unitOfWork.StockAdds.GetQueryable()
+                                .Where(s =>
+                                    s.StoreId == storeIssId && (s.RcSubID == null || s.RcSubID == 0) &&
+                                    itemIds.Contains(s.ItemId))
+                                .GroupBy(s => s.ItemId)
+                                .Select(g => new
+                                {
+                                    ItemId = g.Key,
+                                    BalQty = g.Sum(x => x.BalQty),
+                                })
+                                .Where(x => x.BalQty > 0)
+                                .ToDictionaryAsync(x => x.ItemId, x => x.BalQty);
+
+                var data = new List<Dictionary<string, object>>();
+                decimal stockQty = 0;
+                string rcsubId = "";
+                foreach (var po in poLines)
+                {
+                    stockQty = 0;
+                    bool hasRouteCard = rcSubs.Any(x => x.RefPoId == po.PoId);
+                    if (hasRouteCard)
+                    {
+                        rcStockDict.TryGetValue(po.ItemId, out stockQty);
+
+                    }
+                    else
+                    {
+                        itemStock.TryGetValue(po.ItemId, out stockQty);
+                    }
+                    data.Add(new Dictionary<string, object>
+                    {
+                        ["Selected"] = false,
+                        ["PoSubId"] = po.PoSubId,
+                        ["PoId"] = po.PoId,
+                        ["PONo"] = po.PONo,
+                        ["PODate"] = po.PODate,
+                        ["Customer"] = po.Customer.CustName ?? string.Empty,
+                        ["CustId"] = po.Customer.CustId,
+                        ["ItemId"] = po.ItemId,
+                        ["ItemCode"] = po.ItemCode ?? string.Empty,
+                        ["ItemName"] = po.ItemName ?? string.Empty,
+                        ["Specification"] = po.Specification ?? string.Empty,
+                        ["UOM"] = po.MeasureUnit ?? string.Empty,
+                        ["HSNCode"] = po.HSNCode ?? string.Empty,
+                        ["Category"] = po.CategoryName ?? string.Empty,
+                        ["Qty"] = po.Qty,
+                        ["BalQty"] = po.BalQty,
+                        ["UnitPrice"] = po.UnitPrice,
+                        ["Amount"] = (po.UnitPrice * po.BalQty),
+                        ["CostCenterId"] = po.CostCenterId ?? (int?)null,
+                        ["ProjectNo"] = po.ProjectNo ?? string.Empty,
+                        ["StockQty"] = stockQty,
+                        ["RcSubId"] = hasRouteCard ? string.Join(",", rcSubIds) : "",
+                        ["PartWeight"] = po.PartWeight,
+
+                        ["PoLineDiscountPercent"] = po.PoLineDiscountPercent,
+                        ["PoLineDiscountAmount"] = po.PoLineDiscountAmount,
+                        ["PoLineCGSTRate"] = po.PoLineCGSTRate,
+                        ["PoLineSGSTRate"] = po.PoLineSGSTRate,
+                        ["PoLineIGSTRate"] = po.PoLineIGSTRate
+                    });
+                }
+
+                return data;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(
+                    ex,
+                    $"Error fetching PO details"
+                );
+
+                throw new InvalidOperationException(
+                    "Failed to retrieve PO details. Please try again."
+                );
+            }
+        }
 
 
         public static class ExpInvFilterBuilder

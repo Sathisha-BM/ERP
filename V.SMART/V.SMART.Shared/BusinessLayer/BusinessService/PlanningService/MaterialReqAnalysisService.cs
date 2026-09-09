@@ -721,5 +721,26 @@ IEnumerable<int> rootAssemblyIds)
             }
         }
 
+        public async Task<string?> GetByItemProductAssignAsync(int custId, int itemId)
+        {
+            try
+            {
+                var prodname =await _unitOfWork.ItemProductAssigns
+                    .GetQueryable()
+                    .AsNoTracking()
+                    .Where(x => x.CustId == custId && x.ItemId == itemId)
+                    .Select(x => x.ProductName)
+                    .FirstOrDefaultAsync();
+
+                return prodname?.Trim();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error getting ProductName. CustId: {custId}, ItemId: {itemId}, Error: {ex.Message}");
+
+                return null;
+            }
+        }
+        
     }
 }

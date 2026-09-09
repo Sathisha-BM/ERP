@@ -20,6 +20,7 @@
 @inject IStockManagerService _stockManagerService
 @inject ICostingService _CostingService
 @inject ReportService reportService
+@inject NavigationStateService AppState
 
 <BsModal OnModalConfirmation="@HandleModalConfirmation"
          ButtonBootstrapStyle="@btnColor"
@@ -648,7 +649,7 @@ else
                                         </div>
                                     </div>
 
-                                   @if (IsPoWiseLabDcOut)
+                                  @if (IsPoWiseLabDcOut)
                                   {
                                        <!-- PO Details -->
  
@@ -1826,6 +1827,16 @@ else
                 await InitializeNewDc(CustId);
 
             }
+            var savedDC = AppState.Get<LabourDcOutgoingVM>("LabourDCOutGoing");
+
+if (savedDC != null)
+{
+    LabourDcOutgoingVMs = savedDC;
+
+    AppState.Clear("LabourDCOutGoing");
+    StateHasChanged();
+    return;
+}
         }
         catch (Exception ex)
         {
@@ -2374,8 +2385,7 @@ else
 
                     }
 
-                    Grns = await _dcService.GeLabourDCByCustomer(customer.CustId);
-
+                    Grns = await _dcService.GeLabourDCWithOutPoByCustomer(customer.CustId);
 
              }
 

@@ -1,4 +1,5 @@
 ﻿@page "/"
+@using Microsoft.Extensions.Configuration
 @using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices
 @using V.SMART.Shared.ViewModels.CustomScreenViewModel
 @inject NavigationManager Nav
@@ -7,7 +8,7 @@
 @inject IJSRuntime JS
 @inject AuthenticationStateProvider AuthStateProvider
 @inject ICompanyService _companyService
-
+@inject IConfiguration Configuration
 
 @inject ICustomScreenSettingService _CustomScreenService
 
@@ -475,7 +476,10 @@ else
                                 <div>
                                     <h2 class="erp-brand-title mb-0">Enterprise ERP</h2>
                                     <p class="erp-brand-sub mb-0">
-                                        V.Smart · Manufacturing · Inventory · HR · Accounts
+                                        <strong class="fw-bold" style="color: #6f42c1;">
+                                            V.SMART
+                                        </strong>
+                                        <span> · Manufacturing · Inventory · HR · Accounts</span>
                                     </p>
                                 </div>
                             </div>
@@ -484,8 +488,8 @@ else
                                     <div class="d-flex align-items-center gap-3">
                                         <div class="erp-user-avatar">
                                             @(context.User.Identity?.Name?.Length > 0
-                                                                                        ? context.User.Identity.Name.Substring(0, 1).ToUpper()
-                                                                                        : "U")
+                                                ? context.User.Identity.Name.Substring(0, 1).ToUpper()
+                                                : "U")
                                         </div>
                                         <div>
                                             <div class="erp-user-greeting">Welcome back</div>
@@ -512,8 +516,8 @@ else
                                     }
                                     else
                                     {
-                                        
-                                        <img src="/_content/V.SMART.Shared/images/bspllogo.jpg"
+
+                                        <img src="@(IsDesktop? LogoImageSource:_companyLogoUrl)"
                                                 alt="BSPL Logo"
                                              style="max-width:160px; max-height:160px;
                                                     object-fit:contain; border-radius:16px;
@@ -829,7 +833,10 @@ else
     private bool mobileMenuOpen;
     private string activeSection = "home";
 
+    private bool IsDesktop => Configuration["AppEnvironment"] == "Desktop";
+    private string LogoImageSource { get; set; } = string.Empty;
     private string? _companyLogoUrl;
+    private string? _companyLogoPath;
 
     private List<CustomScreenSettingVM> NavigationMenus = new();
     private List<CustomScreenSettingVM> CurrentCards = new();
@@ -874,7 +881,16 @@ else
             var authState = await AuthStateProvider.GetAuthenticationStateAsync();
             if (authState.User.Identity?.IsAuthenticated == true)
             {
-                _companyLogoUrl = await _companyService.GetCompanyLogoUrlAsync();
+                if (!IsDesktop)
+                {
+                    _companyLogoUrl = await _companyService.GetCompanyLogoUrlAsync();
+                }
+                else
+                {
+                    await LoadLogoAsync();
+                }
+                
+
                 StateHasChanged();
             }
         }
@@ -1051,6 +1067,50 @@ else
         if (item.Children.Any())
         {
             CurrentCards = item.Children;
+        }
+    }
+    private async Task LoadLogoAsync()
+    {
+        try
+        {
+            LogoImageSource = string.Empty;
+
+            _companyLogoPath = await _companyService.GetCompanyLogoPathAsync();
+            // DESKTOP
+            if (string.IsNullOrWhiteSpace(_companyLogoPath))
+                return;
+
+            if (!File.Exists(_companyLogoPath))
+            {
+                Console.WriteLine($"Logo file not found: {_companyLogoPath}");
+                return;
+            }
+
+            var bytes = await File.ReadAllBytesAsync(_companyLogoPath);
+
+            var extension = Path.GetExtension(_companyLogoPath)
+                .ToLowerInvariant();
+
+            var contentType = extension switch
+            {
+                ".png" => "image/png",
+                ".jpg" => "image/jpeg",
+                ".jpeg" => "image/jpeg",
+                ".gif" => "image/gif",
+                ".webp" => "image/webp",
+                _ => "image/png"
+            };
+
+            LogoImageSource =$"data:{contentType};base64,{Convert.ToBase64String(bytes)}";
+
+            Console.WriteLine($"Logo loaded successfully. Bytes: {bytes.Length}");
+        }
+        catch (Exception ex)
+        {
+            LogoImageSource = string.Empty;
+
+            Console.WriteLine($"LOGO ERROR: {ex}");
+
         }
     }
 }

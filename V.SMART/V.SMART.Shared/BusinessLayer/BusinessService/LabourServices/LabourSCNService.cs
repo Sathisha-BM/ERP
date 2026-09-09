@@ -165,7 +165,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
 
 
 
-        public async Task<(List<LabourSCNVM> Scns, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters)
+        public async Task<(List<LabourSCNVM> Scns, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, 
+            Dictionary<string, object>? filters, DateTime? fromDate = null, DateTime? toDate = null)
         {
             try
             {
@@ -175,8 +176,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                 .Include(j => j.Customer)
                 .Include(j => j.StoreAdd)
                 .Include(j => j.StoreIssue)
-                .AsQueryable();
-
+                .AsQueryable()
+                .Where(x => (!fromDate.HasValue || x.SCNDate >= fromDate.Value.Date) &&
+                        (!toDate.HasValue || x.SCNDate < toDate.Value.Date.AddDays(1)));
+                   
                 if (filters != null)
                 {
                     foreach (var f in filters)
@@ -1165,6 +1168,127 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
             catch (Exception ex)
             {
                 await _logs.LogDeveloperError(ex, $"Error fetching SCN details for CustId: {CustId}");
+                throw new InvalidOperationException("Failed to retrieve SCN details. Please try again.");
+            }
+        }
+
+        public async Task<List<Dictionary<string, object>>> GetGRNPendigDetailsAsync(DateTime? fromDate, DateTime? toDate, int ScreenCode, int StoreId)
+        {
+            try
+            {
+
+                var grnData = await (
+                            from g in _unitOfWork.LabourGRNs.GetQueryable().AsNoTracking()
+                            join gs in _unitOfWork.LabourGRNSubs.GetQueryable().AsNoTracking()
+                                on g.GRNId equals gs.GRNId
+                            join s in _unitOfWork.Stores.GetQueryable().AsNoTracking()
+                                on g.AddStoreId equals s.StoreId
+                            join i in _unitOfWork.ItemRepositories.GetQueryable().AsNoTracking()
+                                on gs.ItemId equals i.ItemId
+                            where !g.DcTally
+                                    && !g.DcCancel
+                                    && !gs.ItemCancel && !g.ShortClose
+                                    && gs.ItemId.HasValue && gs.TransType == "In" && gs.BalQty > 0 &&
+                                    (!fromDate.HasValue || g.GRNDate.Date >= fromDate.Value.Date) &&
+                                     (!toDate.HasValue || g.GRNDate.Date <= toDate.Value.Date)
+                            select new
+                            {
+                                gs.GRNSubId,
+                                gs.GRNId,
+                                g.GRNNo,
+                                g.Suffix,
+                                g.GRNDate,
+                                g.Customer,
+                                g.CustId,
+                                ItemIdIN = gs.ItemId,
+
+                                ItemCode = i.ItemCode,
+                                ItemName = i.ItemName,
+                                Specification = gs.ItemSpecification,
+                                UOM = i.MeasureUnit,
+                                HSN = i.HSNCode,
+                                CategoryName = i.Category != null ? i.Category.CategoryName : null,
+
+                                UnitConvert = i.UnitConvert,
+                                AltRate = i.AltRate,
+
+                                gs.Qty,
+                                gs.BalQty,
+                                gs.UnitPrice,
+
+                                g.RefDcNo,
+                                g.RefDcDate,
+
+                                CostCenterId = gs.CostId == 0 ? (int?)null : gs.CostId,
+                                ProjectNo = gs.CostCenter != null ? gs.CostCenter.ProjectNo : null,
+
+                                Remarks = g.Remarks,
+                                BatchNo = gs.BatchNo,
+                                HeatNo = gs.HeatNo,
+                                StoreName = s.StoreName,
+
+                            }
+                        ).ToListAsync();
+
+                var itemIds = grnData.Select(x => x.ItemIdIN).Where(x => x.HasValue).Select(x => x.Value).Distinct().ToList();
+
+                var stockDict = await _stockManagerService.GetStockForItemsAsync(itemIds, StoreId);
+
+
+                var result = grnData.Select(r =>
+                {
+                    decimal stockQty = 0;
+
+                    if (r.ItemIdIN.HasValue)
+                    {
+                        stockDict.TryGetValue(r.ItemIdIN ?? 0, out stockQty);
+                    }
+
+                    return new Dictionary<string, object>
+                    {
+                        ["Selected"] = false,
+
+                        ["GRNSubId"] = r.GRNSubId,
+                        ["GRNNo"] = $"{r.GRNNo}{r.Suffix}",
+                        ["GRNDate"] = r.GRNDate.ToString("dd/MM/yyyy"),
+                        ["Customer"] = r.Customer.CustName ?? string.Empty,
+                        ["CustId"] = r.Customer.CustId,
+                        ["ItemId"] = r.ItemIdIN,
+                        ["ItemCode"] = r.ItemCode ?? "",
+                        ["ItemName"] = r.ItemName ?? "",
+                        ["Specification"] = r.Specification ?? "",
+                        ["UOM"] = r.UOM ?? "",
+                        ["HSNCode"] = r.HSN ?? "",
+                        ["Category"] = r.CategoryName ?? "",
+
+                        ["Qty"] = r.BalQty,
+                        ["BalQty"] = r.BalQty,
+                        ["UnitPrice"] = r.UnitPrice.GetValueOrDefault(),
+
+                        ["Stock Qty"] = stockQty,
+
+                        ["RefDcNo"] = r.RefDcNo,
+                        ["RefDcDate"] = r.RefDcDate?.ToString("dd/MM/yyyy"),
+
+                        ["CostId"] = (int?)r.CostCenterId,
+                        ["ProjectNo"] = r.ProjectNo ?? "",
+
+                        ["Remarks"] = r.Remarks ?? "",
+
+                        ["UnitConvert"] = (r.UnitConvert == null || r.UnitConvert == 0) ? 1 : r.UnitConvert,
+                        ["AltRate"] = r.AltRate,
+                        ["Store Name"] = r.StoreName,
+
+                        ["BatchNo"] = r.BatchNo,
+                        ["HeatNo"] = r.HeatNo
+                    };
+                }).ToList();
+
+                return result;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error fetching SCN details.");
                 throw new InvalidOperationException("Failed to retrieve SCN details. Please try again.");
             }
         }

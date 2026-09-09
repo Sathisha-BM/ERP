@@ -96,8 +96,10 @@ using V.SMART.Shared.ViewModels.ReportViewModel.AccountsVM;
 using V.SMART.Shared.ViewModels.ReportViewModel.AnalysisReportViewModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.AnalysisViewModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.CreditNoteListViewModel;
+using V.SMART.Shared.ViewModels.ReportViewModel.DcPendingModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.DebitNoteListViewModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.GRNPendingVM;
+using V.SMART.Shared.ViewModels.ReportViewModel.GSTITCVM;
 using V.SMART.Shared.ViewModels.ReportViewModel.InspectionViewModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.IssueSummaryVM;
 using V.SMART.Shared.ViewModels.ReportViewModel.JobOrderStatusVM;
@@ -806,6 +808,11 @@ namespace V.SMART.Shared.Data
                 entity.ToView(null);
             });
 
+            builder.Entity<MfgDcPendingVM>(entity =>
+            {
+                entity.HasNoKey();
+                entity.ToView(null);
+            });
             builder.Entity<ManufacturingInvoiceStatusListVM>(entity =>
             {
                 entity.HasNoKey();
@@ -1246,6 +1253,13 @@ namespace V.SMART.Shared.Data
                 .HasForeignKey(c => c.UserId)
                 .OnDelete(DeleteBehavior.Restrict);
 
+
+            builder.Entity<GSTR1VM>(entity =>
+            {
+                entity.HasNoKey();
+                entity.ToView(null);
+            });
+
             // Avoid cascade
 
             // --- Global Restrict for all FKs unless explicitly set ---
@@ -1469,8 +1483,9 @@ namespace V.SMART.Shared.Data
                 new Screens { Id = 165, ScreenCode = 165, ScreenName = "Inspection Report", IsPrintRequired = false, Navigation = "incomingInspectionReport" },
                 new Screens { Id = 166, ScreenCode = 166, ScreenName = "Daily Log Summary", IsPrintRequired = false, Navigation = "ProductionReport" },
                 new Screens { Id = 167, ScreenCode = 167, ScreenName = "Production Live View", IsPrintRequired = false, Navigation = "live-dashboard" },
-                new Screens { Id = 168, ScreenCode = 168, ScreenName = "MessengerScreenUserSetting", IsPrintRequired = false, Navigation = "MessengerScreenUserSetting" }
-               
+                new Screens { Id = 168, ScreenCode = 168, ScreenName = "MessengerScreenUserSetting", IsPrintRequired = false, Navigation = "MessengerScreenUserSetting" },
+                new Screens { Id = 169, ScreenCode = 169, ScreenName = "ERPScreenChatNotification", IsPrintRequired = false, Navigation = "messenger" },
+                new Screens { Id = 170, ScreenCode = 170, ScreenName = "GSTR1", IsPrintRequired = false, Navigation = "gstr1" }
             );
 
 
@@ -1866,7 +1881,16 @@ namespace V.SMART.Shared.Data
                          Topic = "Custom Navigation Requirement",
                          Description = "When enabled, the system will use the Custom Navigation configuration defined in Custom Screen Settings. When disabled, the system will use the default navigation menu.",
                          Required = false
-                     }
+                     },
+                    new ScreenManagement
+                    {
+                        Id = 40,
+                        ScreenName = "Quotation",
+                        Display = "ExcelUploadSheet2",
+                        Topic = "EnableExcelUpload2",
+                        Description = "When enabled, User Can Select the Excel Upload2 Sheet for UploadQuotation For Inovit Fusion.",
+                        Required = false
+                    }
 
           );
 

@@ -13,6 +13,7 @@
 @inject IMfgDcService _mfgDcService
 @inject NavigationStateService NavigationState
 @inject ICostingService _CostingService
+@inject ExcelExportService ExcelExportService
 
 <BsModal OnModalConfirmation="ConfirmDelete_Click"
          Title="@ModalTitle"
@@ -37,12 +38,11 @@
 <MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="800px" OnClose="CloseModal">
     @if (ActiveModal == "InstantSearch")
     {
-        <InstantSearch 
-            isModelVisible="true" 
-            Screen="@ScreenName" 
-            Filters="SearchFilters"
-            OnClose="CloseModal"
-            OnSearch="ApplySearchFilters" />
+        <InstantSearch isModelVisible="true"
+                       Screen="@ScreenName"
+                       Filters="SearchFilters"
+                       OnClose="CloseModal"
+                       OnSearch="ApplySearchFilters" />
     }
 </MasterModal>
 
@@ -89,9 +89,9 @@ else
                                     OnChanged="HandleColumnChange" />
                     </div>
 
-                     <div class="col-6 col-md-2">
+                    <div class="col-6 col-md-2">
                         <button type="button" class="btn btn-outline-danger btn-sm w-100 shadow-sm"
-                                 @onclick='() => OpenModal("InstantSearch")'>
+                                @onclick='() => OpenModal("InstantSearch")'>
                             <i class="bi bi-search"></i> Search
                         </button>
                     </div>
@@ -140,7 +140,6 @@ else
                 {
                     <div class="table-responsive">
                         <QuickGrid Items="filteredDc.AsQueryable()"
-                                  
                                    Class="quickgrid table table-bordered text-wrap">
 
                             @if (Columns.Count(c => c.IsVisible) >= 1)
@@ -346,7 +345,7 @@ else
                                                     {
                                                         <span class="badge bg-danger">Canceled</span>
                                                     }
-                                                    else if(c.DcTally)
+                                                    else if (c.DcTally)
                                                     {
                                                         <span class="badge bg-success">Completed</span>
                                                     }
@@ -404,7 +403,7 @@ else
                                     {
                                         <span class="badge bg-danger">Canceled</span>
                                     }
-                                    else if(c.DcTally)
+                                    else if (c.DcTally)
                                     {
                                         <span class="badge bg-success">Completed</span>
                                     }
@@ -427,7 +426,7 @@ else
                                         <a href="@($"MfgDc/update/{c.DcId}?currentPage={currentPage}")"
                                            class="btn btn-sm btn-outline-primary"
                                            title="Edit Dc">
-                                           <i class="bi bi-pencil-square"></i>
+                                            <i class="bi bi-pencil-square"></i>
                                         </a>
                                     }
                                     @if (CanView)
@@ -435,7 +434,7 @@ else
                                         <a href="@($"MfgDc/details/{c.DcId}?currentPage={currentPage}")"
                                            class="btn btn-sm btn-outline-info"
                                            title="View Dc">
-                                           <i class="bi bi-eye"></i>
+                                            <i class="bi bi-eye"></i>
                                         </a>
                                     }
                                     @if (CanDelete)
@@ -452,54 +451,7 @@ else
                         </QuickGrid>
 
                     </div>
-@* 
-                    <div class="pagination-fixed bg-white shadow-sm py-2 border-top">
 
-                        <div class="container-fluid">
-
-                            <div class="d-flex align-items-center justify-content-center gap-2 flex-wrap">
-
-                                <button class="btn btn-outline-primary btn-sm"
-                                        @onclick="FirstPage"
-                                        disabled="@(currentPage == 1)">
-                                    <i class="bi bi-skip-backward-fill"></i>
-                                </button>
-
-                                <button class="btn btn-outline-primary btn-sm"
-                                        @onclick="PreviousPage"
-                                        disabled="@(currentPage == 1)">
-                                    <i class="bi bi-arrow-left-circle"></i>
-                                </button>
-
-                                <span class="fw-semibold small px-1">
-                                    Page @currentPage of @totalPages
-                                </span>
-
-                                <button class="btn btn-outline-primary btn-sm"
-                                        @onclick="NextPage"
-                                        disabled="@(currentPage >= totalPages)">
-                                    <i class="bi bi-arrow-right-circle"></i>
-                                </button>
-
-                                <button class="btn btn-outline-primary btn-sm"
-                                        @onclick="LastPage"
-                                        disabled="@(currentPage >= totalPages)">
-                                    <i class="bi bi-skip-forward-fill"></i>
-                                </button>
-                                 
-                                 <button class="btn btn-success btn-sm d-flex align-items-center"
-                                        @onclick="HandleExport">
-
-                                    <i class="bi bi-download me-1"></i>
-                                    Export Dc's
-
-                                </button> 
-
-                            </div>
-
-                        </div>
-
-                    </div> *@
 
                     <div class="pagination-fixed bg-white shadow-sm py-2 border-top">
                         <div class="d-flex align-items-center gap-2 justify-content-center flex-wrap">
@@ -536,9 +488,9 @@ else
                                 <i class="bi bi-skip-forward-fill"></i>
                             </button>
 
-                            @*  <button class="btn btn-success d-flex align-items-center  text-end" @onclick="HandleExport">
-                               <i class="bi bi-download me-2"></i> Export Po's
-                             </button> *@
+                            <button class="btn btn-success d-flex align-items-center  text-end" @onclick="HandleExport">
+                                <i class="bi bi-download me-2"></i> Export Dc's
+                            </button>
 
                             <!-- From Date -->
                             <div class="d-flex align-items-center gap-1">
@@ -574,7 +526,7 @@ else
                 {
                     <p class="text-center">No Delivery Challan found.</p>
                 }
-            
+
             </div>
         </div>
     </div>
@@ -594,7 +546,7 @@ else
     private string selectedStatus = string.Empty;
     private int DecimalPlaces { get; set; } = 2;
 
-    private int screenCode{ get; set; }
+    private int screenCode { get; set; }
 
     private bool isModalVisible = false;
     private string ActiveModal = "";
@@ -611,9 +563,9 @@ else
     [SupplyParameterFromQuery]
     public int currentPage { get; set; } = 1;
 
-     // Instant Search filter parameter
+    // Instant Search filter parameter
     private int totalItems;
-   // private int currentPage = 1;
+    // private int currentPage = 1;
     private int pageSize { get; set; } = 10;
 
     private int totalPages => (int)Math.Ceiling((double)totalItems / pageSize);
@@ -636,10 +588,10 @@ else
             ? new DateTime(DateTime.Today.Year, 4, 1)
             : new DateTime(DateTime.Today.Year - 1, 4, 1);
 
-    private DateTime PoToDate { get; set; } = DateTime.Today;
+    private DateTime PoToDate { get; set; } = DateTime.Today.AddDays(1);
     #endregion
 
-    [Parameter,SupplyParameterFromQuery] public string? Filter { get; set; }
+    [Parameter, SupplyParameterFromQuery] public string? Filter { get; set; }
     private Dictionary<string, object>? SearchFilters { get; set; } = new();
 
     private List<PageHeader.BreadcrumbItem> PoBreadcrumbs { get; set; } = new()
@@ -715,13 +667,15 @@ else
         isProcessing = true;
         try
         {
+            var fromDate = PoFromDate;
+            var toDaate = PoToDate;
             MfgDcVMs = await _mfgDcService.GetAllDcDetailsAsync() ?? Enumerable.Empty<MfgDcVM>();
 
-             var result = await _mfgDcService.SearchWithDynamicFilterAsync(
-                pageNumber: currentPage,
-                pageSize: pageSize,
-                filters: SearchFilters
-            );
+            var result = await _mfgDcService.SearchWithDynamicFilterAsync(
+               pageNumber: currentPage,
+               pageSize: pageSize,
+               filters: SearchFilters, fromDate, toDaate
+           );
 
             MfgDcVMs = result.mfgInvVMs;
             totalItems = result.TotalCount;
@@ -872,9 +826,9 @@ else
     private async Task HandleDelete(MfgDcVM dc)
     {
         try
-        {           
-            
-            if (dc.DcTally || dc.MfgDcSubVMs.Any(x=>x.BalQty!=x.Qty))
+        {
+
+            if (dc.DcTally || dc.MfgDcSubVMs.Any(x => x.BalQty != x.Qty))
             {
                 await _js.ToastrWarning("Deletion not allowed. some transaction already been processed for this Mfg Dc.");
                 return;
@@ -887,7 +841,7 @@ else
                 return;
             }
 
-            if(!string.IsNullOrEmpty(dc.EwayBillNo))
+            if (!string.IsNullOrEmpty(dc.EwayBillNo))
             {
                 await _js.ToastrWarning("This Dc cannot be delete because Eway transactions are done.");
                 return;
@@ -918,17 +872,26 @@ else
 
             if (!isConfirmed) return;
 
-            var deleted = await _mfgDcService.DeleteMfgDcByDcIdAsync(DeleteDcId,screenCode);
-            if (deleted)
+            if (confirmation=="Delete" && isConfirmed)
             {
-                await _js.ToastrSuccess("Dc deleted successfully.");
-                await LoadAllDcDetailsAsync();
-                await InvokeAsync(StateHasChanged);
+
+                var deleted = await _mfgDcService.DeleteMfgDcByDcIdAsync(DeleteDcId, screenCode);
+                if (deleted)
+                {
+                    await _js.ToastrSuccess("Dc deleted successfully.");
+                    await LoadAllDcDetailsAsync();
+                    await InvokeAsync(StateHasChanged);
+                }
+                else
+                {
+                    await _js.ToastrWarning("Dc could not be deleted. It may not exist or has dependencies.");
+                }
             }
-            else
+            else if (confirmation == "Export" && isConfirmed)
             {
-                await _js.ToastrWarning("Dc could not be deleted. It may not exist or has dependencies.");
+                await ExportToExcel(isConfirmed);
             }
+
         }
         catch (Exception ex)
         {
@@ -1085,8 +1048,16 @@ else
             isProcessing = true;
             var fromDate = PoFromDate;
             var toDate = PoToDate;
+            var storeIssId = await _mfgDcService.GetMappedStoreForFormAsync("SalesDCForm");
+
+            if (storeIssId.StoreId > 0)
+            {
+                MfgDcVM.IssueStoreId = storeIssId.StoreId;
+                MfgDcVM.StoreName = storeIssId.StoreName;
+            }
             // Get pending enquiry details
-            PoData = await _mfgDcService.GetPendingPoDetailsAsync(fromDate, toDate);
+            // GetPendingPoDetailsAsync(DateTime ? fromDate, DateTime ? toDate, int storeIssId)
+            PoData = await _mfgDcService.GetPendingPoDetailsAsync(fromDate, toDate, storeIssId.StoreId);
             IsPoModalVisible = true;
         }
         catch (Exception ex)
@@ -1218,7 +1189,7 @@ else
         }
     }
 
-   
+
 
     private async Task RefreshPage()
     {
@@ -1302,5 +1273,44 @@ else
 
     }
 
+
     #endregion
+
+
+    private async Task HandleExport()
+    {
+
+        ModalTitle = "Are you sure you want to export data to Excel?";
+        btnColor = "btn-success";
+        btnText = "Yes";
+        confirmation = "Export";
+        await _js.InvokeVoidAsync("ShowConfirmationModal");
+    }
+    private async Task ExportToExcel(bool isConfirm)
+    {
+        try
+        {
+            isProcessing = true;
+            await _js.InvokeVoidAsync("HideConfirmationModal");
+            if (!isConfirm) return;
+
+
+            var exportData = await _mfgDcService.GetMfgDCPendingList(selectedStatus);
+
+            var bytes = await ExcelExportService.ExportPendingListToExcel(exportData, "MfgDcPending", "Manufacturing Dc Pending's Pending List");
+
+            var base64 = Convert.ToBase64String(bytes);
+            await _js.DownloadExcelAsync(base64, "ManufacturingDcPendingExport.xlsx");
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(ex,
+                "Error in ExportToExcel (ManufacturingDcExport)");
+            await _js.ToastrError("Error while exporting MfgPo!");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
 }

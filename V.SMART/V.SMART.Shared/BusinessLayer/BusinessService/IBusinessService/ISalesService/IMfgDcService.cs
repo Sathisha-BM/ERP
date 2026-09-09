@@ -17,6 +17,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.ViewModels.ReportViewModel.DcPendingModel;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesService
 {
@@ -52,7 +53,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
         // 🔹 DC-specific logic
         Task<bool> IsDuplicateDcNoAsync(string DcNo, string suffix, int? currentDcId = null, int? CustId = null);
         Task<(List<MfgDcVM> mfgInvVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize,
-                   Dictionary<string, object>? filters);
+                   Dictionary<string, object>? filters, DateTime? fromDate = null, DateTime? toDate = null);
 
         Task<string> GetPrefixFromDb();
 
@@ -114,10 +115,13 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
         Task<List<Dictionary<string, object>>> GetGRNDetailsByVendorCode(int VendorCode, int storeIssId);
         Task<decimal> GetSCNItemBalQtyFromSCNSubId(int ScnSubId);
 
-        Task<List<Dictionary<string, object>>> GetPendingPoDetailsAsync(DateTime? fromDate, DateTime? toDate);
+        //Task<List<Dictionary<string, object>>> GetPendingPoDetailsAsync(DateTime? fromDate, DateTime? toDate);
+        Task<List<Dictionary<string, object>>> GetPendingPoDetailsAsync(DateTime? fromDate, DateTime? toDate, int storeIssId);
 
         //------------**********DC Details for EWAY *****-----------------------\\
 
         Task<List<EWayDocument>> GetMfgDcByCustidAsync(int custId);
+
+        Task<List<MfgDcPendingVM>> GetMfgDCPendingList(string status);
     }
 }

@@ -77,14 +77,14 @@ else
 
                     <div class="col-6 col-md-2">
                         <button type="button" class="btn btn-outline-danger btn-sm w-100 shadow-sm"
-                                 @onclick='() => OpenModal("InstantSearch")'>
+                                @onclick='() => OpenModal("InstantSearch")' title="Search records using keywords or other available search criteria.">
                             <i class="bi bi-search"></i> Search
                         </button>
                     </div>
 
                     <div class="col-6 col-md-2">
                         <button type="button" class="btn btn-outline-secondary btn-sm w-100 shadow-sm"
-                                @onclick="RefreshPage">
+                                @onclick="RefreshPage" title="Refresh the page and reload the latest data.">
                             <i class="bi bi-arrow-clockwise"></i> Refresh
                         </button>
                     </div>
@@ -92,7 +92,7 @@ else
                     <div class="col-6 col-md-2 text-end">
                         <select class="form-select form-select-sm shadow-sm w-100"
                                 value="@pageSize"
-                                @onchange="OnPageSizeChanged">
+                                @onchange="OnPageSizeChanged" title="Select the number of records to display on each page.">
                             <option value="10" selected>10 per page</option>
                             <option value="20">20 per page</option>
                             <option value="50">50 per page</option>
@@ -103,7 +103,7 @@ else
                         <select class="form-select form-select-sm shadow-sm"
                                  value="@selectedStatus"
                                 @onchange="OnStatusChanged"
-                                title="Select item status">
+                                title="Filter records by their current status.">
 
                             <option value="">All</option>
                             <option value="Completed">Completed</option>
@@ -117,7 +117,7 @@ else
                     {
                        <div class="col-6 col-md-2 ms-md-auto text-end">
                             <button class="btn btn-success btn-sm shadow-sm d-block d-md-inline-block w-100 w-md-auto"
-                                    @onclick="AddNewEnquiry">
+                                    @onclick="AddNewEnquiry" title="Create a new enquiry for an existing customer.">
                                 <i class="bi bi-plus-square me-1"></i> Add New
                             </button>
                        </div>
@@ -320,7 +320,7 @@ else
                                     {
                                         <a href="@($"enquirySales/update/{c.EnquiryId}")"
                                            class="btn btn-sm btn-outline-primary"
-                                           title="Edit Job Order">
+                                           title="Edit Sales Enquiry">
                                             <i class="bi bi-pencil-square"></i>
                                         </a>
                                     }
@@ -328,14 +328,14 @@ else
                                     {
                                         <a href="@($"enquiryDetails/{c.EnquiryId}")"
                                            class="btn btn-sm btn-outline-info"
-                                           title="View JobOrder">
+                                           title="View Sales Enquiry">
                                            <i class="bi bi-eye"></i>
                                         </a>
                                     }
                                     @if (CanDelete)
                                     {
                                         <button class="btn btn-sm btn-outline-danger"
-                                                title="Delete Item"
+                                                title="Delete Sales Enquiry"
                                                 @onclick="() => HandleDelete(c.EnquiryId)">
                                             <i class="bi bi-trash3"></i>
                                         </button>
@@ -353,35 +353,34 @@ else
 
                                 <button class="btn btn-outline-primary btn-sm"
                                         @onclick="FirstPage"
-                                        disabled="@(currentPage == 1)">
+                                        disabled="@(currentPage == 1)" title="Go to the first page.">
                                     <i class="bi bi-skip-backward-fill"></i>
                                 </button>
 
                                 <button class="btn btn-outline-primary btn-sm"
                                         @onclick="PreviousPage"
-                                        disabled="@(currentPage == 1)">
+                                        disabled="@(currentPage == 1)" title="Go to the previous page.">
                                     <i class="bi bi-arrow-left-circle"></i>
                                 </button>
 
-                                <span class="fw-semibold small px-1">
+                                <span class="fw-semibold small px-1" title="Displays the current page number and total number of pages.">
                                     Page @currentPage of @totalPages
                                 </span>
 
                                 <button class="btn btn-outline-primary btn-sm"
                                         @onclick="NextPage"
-                                        disabled="@(currentPage >= totalPages)">
+                                        disabled="@(currentPage >= totalPages)" title="Go to the next page.">
                                     <i class="bi bi-arrow-right-circle"></i>
                                 </button>
 
                                 <button class="btn btn-outline-primary btn-sm"
                                         @onclick="LastPage"
-                                        disabled="@(currentPage >= totalPages)">
+                                        disabled="@(currentPage >= totalPages)" title="Go to the last page.">
                                     <i class="bi bi-skip-forward-fill"></i>
                                 </button>
 
                                 <button class="btn btn-success btn-sm d-flex align-items-center ms-5"
-                                        @onclick="HandleExport">
-
+                                        @onclick="HandleExport" title="Export the enquiry records to a file.">
                                     <i class="bi bi-download me-1"></i>
                                     Export Enquiry's
 

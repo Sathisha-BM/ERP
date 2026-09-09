@@ -385,64 +385,64 @@ else
                                         </div>
                                     }
 
-                                              <div class="mb-2 row">
-                                                  <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                                      <small>QR Code Scan </small>
-                                                  </label>
+                                    <div class="mb-2 row">
+                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                            <small>QR Code Scan </small>
+                                        </label>
 
-                                                      <div class="col-12 col-sm-9">
-                                                          <input type="text"
-                                                                 class="form-control form-control-sm rounded-3 w-100"
-                                                                 @bind="QrLoginText"
-                                                                 @bind:event="oninput"
-                                                                 @onchange="OnQrKeyDown"
-                                                                 placeholder="Scan QR here..."
-                                                                 autofocus />
-                                                      </div>
-                                              </div>
+                                            <div class="col-12 col-sm-9">
+                                                <input type="text"
+                                                        class="form-control form-control-sm rounded-3 w-100"
+                                                        @bind="QrLoginText"
+                                                        @bind:event="oninput"
+                                                        @onchange="OnQrKeyDown"
+                                                        placeholder="Scan QR here..."
+                                                        autofocus />
+                                            </div>
+                                    </div>
 
-                                       @if(IsProductionlog)
-   {
-       <!--For Sharadha Customization-->
-       <!-- Shift -->
-       <div class="mb-2 row">
-           <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-               <small>Shift</small>
-           </label>
-           <div class="col-12 col-sm-9">
-               <select class="form-select form-select-sm rounded-3 w-100" @bind="ProductionReturnCompVMs.ShiftId">
-                   @* disabled="@(ProductionReturnCompVMs.Rejection)"> *@
-                   <option value="">-- Select Shift --</option>
-                   @foreach (var shift in Shifts)
-                   {
-                       <option value="@shift.ShiftId">@shift.ShiftName</option>
-                   }
-               </select>
+                                    @if(IsProductionlog)
+                                    {
+                                        <!--For Sharadha Customization-->
+                                        <!-- Shift -->
+                                        <div class="mb-2 row">
+                                            <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                                <small>Shift</small>
+                                            </label>
+                                            <div class="col-12 col-sm-9">
+                                                <select class="form-select form-select-sm rounded-3 w-100" @bind="ProductionReturnCompVMs.ShiftId">
+                                                    @* disabled="@(ProductionReturnCompVMs.Rejection)"> *@
+                                                    <option value="">-- Select Shift --</option>
+                                                    @foreach (var shift in Shifts)
+                                                    {
+                                                        <option value="@shift.ShiftId">@shift.ShiftName</option>
+                                                    }
+                                                </select>
 
-           </div>
-       </div>
+                                            </div>
+                                        </div>
 
-       <!--Process-->
-       <div class="mb-2 row">
-           <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-               <small>Process</small>
-           </label>
-           <div class="col-12 col-sm-9">
-               <select class="form-select form-select-sm rounded-3 w-100" @bind="ProductionReturnCompVMs.ProcessId">
-                   @* disabled="@(ProductionReturnCompVMs.Rejection)"> *@
-                   <option value="">-- Select Process --</option>
-                   @foreach (var process in ProcessList)
-                   {
-                       <option value="@process.ProcessId"
-                               selected="@(process.ProcessId == ProductionReturnCompVMs.ProcessId)">
-                           @process.ProcessName
-                       </option>
-                   }
-               </select>
+                                        <!--Process-->
+                                        <div class="mb-2 row">
+                                            <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                                <small>Process</small>
+                                            </label>
+                                            <div class="col-12 col-sm-9">
+                                                <select class="form-select form-select-sm rounded-3 w-100" @bind="ProductionReturnCompVMs.ProcessId">
+                                                    @* disabled="@(ProductionReturnCompVMs.Rejection)"> *@
+                                                    <option value="">-- Select Process --</option>
+                                                    @foreach (var process in ProcessList)
+                                                    {
+                                                        <option value="@process.ProcessId"
+                                                                selected="@(process.ProcessId == ProductionReturnCompVMs.ProcessId)">
+                                                            @process.ProcessName
+                                                        </option>
+                                                    }
+                                                </select>
 
-           </div>
-       </div>
-   }
+                                            </div>
+                                        </div>
+                                    }
                                 </div>
                             </div>
                         </div>
@@ -502,27 +502,27 @@ else
                                     <div class="col-12 col-sm-4">
                                         <div class="card shadow-sm border-2
                                              @(ProductionReturnCompVMs.IsNoInspection
-                                                                                              ? "border-success bg-success-subtle selected-card"
-                                                                                              : "border-light")
-                                                                                                               @(ProductionReturnCompVMs.ReturnId > 0 ? "disabled-card" : "")"
-                                                                                                               style="cursor:@(ProductionReturnCompVMs.ReturnId > 0 ? "not-allowed" : "pointer"); height:60px;"
-                                                                                                               @onclick="ProductionReturnCompVMs.ReturnId > 0 ? null : (() => ToggleNoInspection(true))">
+                                                ? "border-success bg-success-subtle selected-card"
+                                                : "border-light")
+                                                                @(ProductionReturnCompVMs.ReturnId > 0 ? "disabled-card" : "")"
+                                                                style="cursor:@(ProductionReturnCompVMs.ReturnId > 0 ? "not-allowed" : "pointer"); height:60px;"
+                                                                @onclick="ProductionReturnCompVMs.ReturnId > 0 ? null : (() => ToggleNoInspection(true))">
 
                                             <div class="card-body d-flex align-items-center justify-content-center py-2 px-2">
                                                 <i class="bi
                                                     @(ProductionReturnCompVMs.IsNoInspection
-                                                                                                           ? "bi-check-circle-fill text-success"
-                                                                                                           : "bi-circle text-muted") me-2"></i>
+                                                    ? "bi-check-circle-fill text-success"
+                                                    : "bi-circle text-muted") me-2"></i>
 
                                                 <span class="fw-semibold
                                                     @(ProductionReturnCompVMs.IsNoInspection
-                                                                                                              ? "text-success"
-                                                                                                              : "text-dark")">
-                                                                                                                          No Inspection
-                                                                                                                      </span>
-                                                                                                                  </div>
-                                                                                                              </div>
-                                                                                                          </div>
+                                                ? "text-success"
+                                                : "text-dark")">
+                                                            No Inspection
+                                                        </span>
+                                                    </div>
+                                                </div>
+                                            </div>
 
                                     <!-- Manual Selection -->
                                     <div class="col-12 col-sm-4">
@@ -654,10 +654,24 @@ else
                                             <small>Return To </small>
                                         </label>
                                         <div class="col-12 col-sm-9">
-                                            <input type="text" class="form-control form-control-sm rounded-3 w-100"
+                                          @*   <input type="text" class="form-control form-control-sm rounded-3 w-100"
                                                    @bind="ProductionReturnCompVMs.ReturnBy"/>
-                                            <ValidationMessage For="@(() => ProductionReturnCompVMs.ReturnBy)" />
+                                            <ValidationMessage For="@(() => ProductionReturnCompVMs.ReturnBy)" /> *@
+                                                <MudAutocomplete T="Staff"
+                                                            Label="Return By"
+                                                            Variant="Variant.Outlined"
+                                                            Dense="true"
+                                                            Clearable="true"
+                                                            ResetValueOnEmptyText="true"
+                                                            SearchFunc="SearchStaff"
+                                                            ToStringFunc="@(x => x?.StaffName ?? string.Empty)"
+                                                            @bind-Value="SelectedStaff"
+                                                            MaxItems="50" />
+                                                <ValidationMessage For="@(() => ProductionReturnCompVMs.ReturnBy)" />
                                         </div>
+
+                                         
+
                                     </div>
 
                                     <!-- Remarks -->
@@ -1107,7 +1121,7 @@ else
     private List<string> DcHiddenColumns = new() { "IssueId", "IssueSubId", "ItemId", "CategoryCode", "CostCenterId", "RefPoSubId" };
 
 
-       private bool IsProductionlog { get; set; } = false;
+   private bool IsProductionlog { get; set; } = false;
    private List<ShiftAllocation> Shifts = new();
    private List<Process> ProcessList = new();
 
@@ -1143,6 +1157,27 @@ else
 
 
     #endregion
+    private List<Staff> StaffList = new();
+    private Staff? _selectedStaff;
+    public Staff? SelectedStaff
+    {
+        get => _selectedStaff;
+        set
+        {
+            _selectedStaff = value;
+
+            if (value != null)
+            {
+                ProductionReturnCompVMs.ReturnBy = value.StaffName;
+                // TCIVMs.IssuedToStaffId = value.StaffId; // Recommended
+            }
+            else
+            {
+                ProductionReturnCompVMs.ReturnBy = string.Empty;
+                // TCIVMs.IssuedToStaffId = 0;
+            }
+        }
+    }
 
 
     #region  Toggle Inspection
@@ -1196,6 +1231,9 @@ else
             Shifts = await prodReturnCompService.GetAllShifts();
             ProcessList = await prodReturnCompService.GetAllProcess();
             IsProductionlog = await prodReturnCompService.IsProductionLogAsync(); 
+
+             StaffList = await prodReturnCompService.GetAllStaffAsync();
+
             if (ReturnId.HasValue)
             {
                 await LoadExistingProductionReturnComp(ReturnId.Value);
@@ -3663,39 +3701,51 @@ else
     }
 
     private async Task OnQrKeyDown(ChangeEventArgs e)
-{
-    try
     {
-        QrLoginText= e.Value?.ToString() ?? ""; 
-        var customerDetails = await prodReturnCompService.GetCustomersByBatchNo(QrLoginText);
-        await ApplyCustomerSelectionAsync(customerDetails);
-        var Issueno = await prodReturnCompService.GetIssueNo(QrLoginText);
-
-        // // VALIDATION
-
-        if (ProductionReturnCompVMs.CustId <= 0)
+        try
         {
-            await _js.ToastrWarning("Customer Not Found.");
-            return;
+            QrLoginText= e.Value?.ToString() ?? ""; 
+            var customerDetails = await prodReturnCompService.GetCustomersByBatchNo(QrLoginText);
+            await ApplyCustomerSelectionAsync(customerDetails);
+            var Issueno = await prodReturnCompService.GetIssueNo(QrLoginText);
+
+            // // VALIDATION
+
+            if (ProductionReturnCompVMs.CustId <= 0)
+            {
+                await _js.ToastrWarning("Customer Not Found.");
+                return;
+            }
+
+            if (!ProductionReturnCompVMs.AddStoreId.HasValue || ProductionReturnCompVMs.AddStoreId <= 0)
+            {
+                await _js.ToastrWarning("Select Store First.");
+                return;
+            }
+
+            // DATA LOAD
+            DcData = await prodReturnCompService.GetDCDetailsByCustId(ProductionReturnCompVMs.CustId.Value);
+
+            DcData = DcData.Where(x => x.TryGetValue("IssueNo", out var grnNo) && string.Equals(grnNo?.ToString()?.Trim(), Issueno?.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
+            await OnDCSelectedAsync(DcData);
+        }
+        catch (Exception ex)
+        {
+            await logs.LogDeveloperError(ex, "OnQrKeyDown failed.");
+            await _js.ToastrError("Error processing QR code.");
         }
 
-        if (!ProductionReturnCompVMs.AddStoreId.HasValue || ProductionReturnCompVMs.AddStoreId <= 0)
+    }
+
+    private Task<IEnumerable<Staff>> SearchStaff(string value, CancellationToken token)
+    {
+        IEnumerable<Staff> result = StaffList;
+
+        if (!string.IsNullOrWhiteSpace(value))
         {
-            await _js.ToastrWarning("Select Store First.");
-            return;
+            result = StaffList.Where(x => x.StaffName.Contains(value, StringComparison.OrdinalIgnoreCase));
         }
 
-        // DATA LOAD
-        DcData = await prodReturnCompService.GetDCDetailsByCustId(ProductionReturnCompVMs.CustId.Value);
-
-        DcData = DcData.Where(x => x.TryGetValue("IssueNo", out var grnNo) && string.Equals(grnNo?.ToString()?.Trim(), Issueno?.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
-        await OnDCSelectedAsync(DcData);
+        return Task.FromResult(result);
     }
-    catch (Exception ex)
-    {
-        await logs.LogDeveloperError(ex, "OnQrKeyDown failed.");
-        await _js.ToastrError("Error processing QR code.");
-    }
-
-}
 }

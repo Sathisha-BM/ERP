@@ -651,7 +651,7 @@ else
     private DateTime DcFromDate { get; set; } = DateTime.Today.Month >= 4
             ? new DateTime(DateTime.Today.Year, 4, 1)
             : new DateTime(DateTime.Today.Year - 1, 4, 1);
-    private DateTime DcToDate { get; set; } = DateTime.Today;
+    private DateTime DcToDate { get; set; } = DateTime.Today.AddDays(1);
 
     private bool IsDcModalVisible = false;
     private List<Dictionary<string, object>>? PoData;
@@ -1273,10 +1273,12 @@ else
     {
         try
         {
+            var fromDate = DcFromDate;
+            var toDate = DcToDate;
             var result = await mfgInvService.SearchWithDynamicFilterAsync(
                 pageNumber: currentPage,
                 pageSize: pageSize,
-                filters: SearchFilters
+                filters: SearchFilters, fromDate, toDate
             );
 
             MfgInvVMs = result.mfgInvVMs;

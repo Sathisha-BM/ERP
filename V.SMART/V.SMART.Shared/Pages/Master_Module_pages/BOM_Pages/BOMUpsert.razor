@@ -302,7 +302,8 @@ else
                                             </button>
                                         </div>
 
-                                        <div class="row mb-2">
+                                        <div class="row mb-2 g-2 align-items-center">
+
                                             @if (CanCreate || CanEdit)
                                             {
                                                 <div class="col-6 col-md-3 mt-3">
@@ -320,12 +321,18 @@ else
                                                         </button>
                                                     </div>
                                                 }
-
+                                                <div class="col-6 col-md-3 mt-3">
+                                                    <button type="button" class="btn btn-warning w-100" @onclick="CopyBOMToNewBOM"
+                                                            disabled="@(bomRows == null || !bomRows.Any())">
+                                                        <i class="bi bi-copy me-1"></i> Copy BOM
+                                                    </button>
+                                                </div>
                                             }
                                             <div class="col-6 col-md-3 mt-3">
                                                 <SmartBackButton Url="@($"/bomList?currentPage={currentPage}")" />
                                             </div>
                                         </div>
+                                     
                                     </EditForm>
                                 }
                             </div>
@@ -378,6 +385,8 @@ else
         new PageHeader.BreadcrumbItem { Text = "BOM", IsLast = true }
     };
     private bool IsAllEditable;
+    private bool IsCopyBOMMode = false;
+    private int? CopySourceAssemblyId = null;
 
     private void TrimAutocompleteValue()
     {
@@ -448,7 +457,6 @@ else
         if (value is bool isChecked)
             row.IsSelected = isChecked;
     }
-
     private async Task OnAssemblyChanged(ItemVM? item)
     {
         try
@@ -460,10 +468,40 @@ else
                 assemblyDef.AssemblyItemName = item.ItemName;
                 assemblyDef.SelectedAssyItemVMs = item;
 
-                bomRows = await _assyDefService.GetAssemblyDefByAssemblyIdAsync(item.ItemId);
+                if (IsCopyBOMMode)
+                {
+
+                    foreach (var row in bomRows)
+                    {
+                        row.AssmblyID = item.ItemId;
+
+                        row.AssemblyItemCode = item.ItemCode;
+                        row.AssemblyItemName = item.ItemName;
+                    }
+
+
+                    assemblyDef.Id = 0;
+
+                    IsAssyExistsinAssydef = false;
+
+
+                    IsCopyBOMMode = false;
+
+                    await InvokeAsync(StateHasChanged);
+                    return;
+                }
+
+
+                bomRows = await _assyDefService
+                    .GetAssemblyDefByAssemblyIdAsync(item.ItemId);
+
                 await ResetSlno();
 
-                IsAssyExistsinAssydef = await _assyDefService.IsAssyExistsInAssyDefAsync(assemblyDef.AssmblyID.Value);
+                IsAssyExistsinAssydef =
+                    await _assyDefService
+                        .IsAssyExistsInAssyDefAsync(
+                            assemblyDef.AssmblyID.Value);
+
                 await AddRow();
             }
             else
@@ -478,11 +516,14 @@ else
         }
         catch (Exception ex)
         {
-            await _logs.LogDeveloperError(ex, "Error on OnAssemblyChanged");
-            await _js.ToastrError("Failed to process assembly selection. Please try again.");
+            await _logs.LogDeveloperError(
+                ex,
+                "Error on OnAssemblyChanged");
+
+            await _js.ToastrError(
+                "Failed to process assembly selection. Please try again.");
         }
     }
-
 
     private async Task OnComponentChanged(ItemVM? item)
     {
@@ -495,7 +536,35 @@ else
                 assemblyDef.AssemblyItemName = item.ItemName;
                 assemblyDef.SelectedAssyItemVMs = item;
 
-                bomRows = await _assyDefService.GetAssemblyDefByAssemblyIdAsync(item.ItemId);
+
+                if (IsCopyBOMMode)
+                {
+
+                    foreach (var row in bomRows)
+                    {
+                        row.AssmblyID = item.ItemId;
+
+                        row.AssemblyItemCode = item.ItemCode;
+                        row.AssemblyItemName = item.ItemName;
+                    }
+
+                    assemblyDef.Id = 0;
+
+                    IsAssyExistsinAssydef = false;
+
+
+                    IsCopyBOMMode = false;
+
+
+                    await LoadSelectedProcessAsync(item.ItemId);
+
+                    await InvokeAsync(StateHasChanged);
+                    return;
+                }
+
+
+                bomRows = await _assyDefService
+                    .GetAssemblyDefByAssemblyIdAsync(item.ItemId);
 
                 if (bomRows.Count == 0)
                 {
@@ -505,9 +574,11 @@ else
                 await ResetSlno();
 
                 IsAssyExistsinAssydef =
-                    await _assyDefService.IsAssyExistsInAssyDefAsync(assemblyDef.AssmblyID.Value);
+                    await _assyDefService
+                        .IsAssyExistsInAssyDefAsync(
+                            assemblyDef.AssmblyID.Value);
 
-                await LoadSelectedProcessAsync(assemblyDef.AssmblyID.Value);
+                await LoadSelectedProcessAsync(item.ItemId);
             }
             else
             {
@@ -521,11 +592,14 @@ else
         }
         catch (Exception ex)
         {
-            await _logs.LogDeveloperError(ex, "Error in OnComponentChanged");
-            await _js.ToastrError("Failed to process component selection. Please try again.");
+            await _logs.LogDeveloperError(
+                ex,
+                "Error in OnComponentChanged");
+
+            await _js.ToastrError(
+                "Failed to process component selection. Please try again.");
         }
     }
-
 
     private async Task<IEnumerable<ItemVM>> SearchSubAssyAndItemsAsync(string value, CancellationToken token)
     {
@@ -1514,6 +1588,115 @@ else
         }
 
 
+    }
+
+ 
+    private async Task CopyBOMToNewBOM()
+    {
+        try
+        {
+            if (bomRows == null || !bomRows.Any())
+            {
+                await _js.ToastrError("No BOM items available to copy.");
+                return;
+            }
+
+            // Store old Assembly / Component ID
+            CopySourceAssemblyId = assemblyDef.AssmblyID;
+
+            // Copy current BOM rows
+            bomRows = bomRows.Select(x => new AssemblyDefVM
+            {
+                // New detail record
+                Id = 0,
+
+                // Will be assigned when new Assembly/Component is selected
+                AssmblyID = null,
+
+                IsSelected = x.IsSelected,
+
+                AssemblyItemCode = x.AssemblyItemCode,
+                AssemblyItemName = x.AssemblyItemName,
+                SelectedAssyItemVMs = x.SelectedAssyItemVMs,
+
+                ItemId = x.ItemId,
+                PartItemCode = x.PartItemCode,
+                PartItemName = x.PartItemName,
+                SelectedItemVMs = x.SelectedItemVMs,
+
+                UOM = x.UOM,
+                PartSpecification = x.PartSpecification,
+                HSNCode = x.HSNCode,
+                ItemType = x.ItemType,
+                CategoryName = x.CategoryName,
+
+                SlNo = x.SlNo,
+
+                UtilQty = x.UtilQty,
+                BalQty = x.BalQty,
+                ReqQty = x.ReqQty,
+
+                IsComponent = x.IsComponent,
+                Completed = false,
+                Cancel = x.Cancel,
+
+                CostId = x.CostId,
+                CostCenterName = x.CostCenterName,
+
+                ProcessId = x.ProcessId,
+                ProcessName = x.ProcessName,
+
+                StockConvertedQty = 0,
+                PRConvertedQty = 0,
+
+                Remarks = x.Remarks,
+
+                CreatedBy = x.CreatedBy,
+                CreatedDate = DateTime.Now,
+
+                ModifiedBy = null,
+                ModifiedDate = null,
+
+                IsEditable = false,
+                IsBOM = x.IsBOM,
+
+                BomStockQty = 0,
+
+                RackNo = x.RackNo,
+
+                UnitPrice = x.UnitPrice,
+                MaterialCost = x.MaterialCost,
+                LaborCost = x.LaborCost,
+                TotalCost = x.TotalCost,
+                AssemblyCost = x.AssemblyCost,
+
+                IsLabourMaterial = x.IsLabourMaterial
+
+            }).ToList();
+
+            // Clear old BOM header
+            assemblyDef.Id = 0;
+            assemblyDef.AssmblyID = null;
+            assemblyDef.AssemblyItemCode = null;
+            assemblyDef.AssemblyItemName = null;
+            assemblyDef.SelectedAssyItemVMs = null;
+
+            // New BOM
+            IsAssyExistsinAssydef = false;
+
+            // Important
+            IsCopyBOMMode = true;
+
+            await _js.ToastrSuccess(
+                "BOM copied. Select a new Assembly / Component item.");
+
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(ex, "Copy BOM failed.");
+            await _js.ToastrError("Error copying BOM.");
+        }
     }
 
     #endregion
