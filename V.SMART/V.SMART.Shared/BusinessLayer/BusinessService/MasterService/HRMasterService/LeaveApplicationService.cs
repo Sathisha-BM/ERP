@@ -28,10 +28,16 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.HRMasterSer
 
         public async Task<LeaveApplication> GetLeaveApplicationWithDetailsAsync(int leaveAppID)
         {
+            //return await _unitOfWork.LeaveApplications.GetWithIncludeAsync(
+            //    l => l.LeaveAppID == leaveAppID,
+            //    l => l.DailyLeaveRecords
+            //);
             return await _unitOfWork.LeaveApplications.GetWithIncludeAsync(
-                l => l.LeaveAppID == leaveAppID,
-                l => l.DailyLeaveRecords
-            );
+                        l => l.LeaveAppID == leaveAppID,
+                        l => l.DailyLeaveRecords,
+                        l => l.Staff,
+                        l => l.LeaveType
+                    );
         }
 
         public async Task<(IEnumerable<Staff> Staffs, IEnumerable<LeaveType> LeaveTypes, IEnumerable<EmployeeLeaveBalance> EmployeeLeaveBalances, string LeaveApplicationNo)> GetFormDataAsync()

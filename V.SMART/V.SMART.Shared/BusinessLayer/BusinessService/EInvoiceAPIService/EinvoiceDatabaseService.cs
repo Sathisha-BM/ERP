@@ -543,7 +543,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                         decimal itemDiscVal = Math.Round(row["ItemDiscAmt"].ToString().ValueConverter<decimal>(), 2);// if ItemDiscount
                         if (itemDiscVal == 0)
                         {
-                            itemDiscVal = Math.Round(MainDiscAmtorPer == "True" ? TotalAmount * MainDisc / 100 : MainDisc, 2);
+                            // itemDiscVal = Math.Round(MainDiscAmtorPer == "True" ? TotalAmount * MainDisc / 100 : MainDisc, 2);
+                            itemDiscVal = Math.Round(MainDiscAmtorPer == "True"? (TotalAmount * MainDisc) / 100: totalAmt > 0? Math.Floor(((Qty * Rate * MainDisc) / totalAmt) * 100) / 100.0m : 0m,2);
                         }
                         decimal AssAmt = Math.Round(TotalAmount - itemDiscVal, 2).ToString().ValueConverter<decimal>();
                         decimal ItemIgst = mainTaxCalculation.GetTaxAmt(AssAmt, Igst);

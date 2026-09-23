@@ -2746,31 +2746,59 @@ else
                 subitem.ItemCode = item.ItemCode;
                 subitem.ItemName = item.ItemName;
                 subitem.HSNCode = item.HSNCode;
-                subitem.MeasureUnit =item.UnitConvert>0?item.PurchaseUnit: item.MeasureUnit;
+
+                subitem.MeasureUnit = item.UnitConvert > 0
+                    ? item.PurchaseUnit
+                    : item.MeasureUnit;
+
                 subitem.ROL = item.ROL;
-                subitem.DueDate = DateTime.Now.AddDays(item.DeliveryDays ??0);
+                subitem.DueDate = DateTime.Now.AddDays(item.DeliveryDays ?? 0);
                 subitem.CategoryCode = item.CategoryCode;
 
-                if (PurchPoVMs?.VendorCode != null && subitem.ItemId.HasValue)
+                // =====================================================
+                // GET LAST UNIT PRICE
+                // =====================================================
+                if (PurchPoVMs?.VendorCode != null &&
+                    subitem.ItemId.HasValue &&
+                    subitem.ItemId.Value > 0)
                 {
-                    var rates = await purchPoSevice.GetBulkLastUnitPricesAsync(new List<int> { subitem.ItemId.Value },PurchPoVMs.VendorCode,
-                        new List<int> { subitem.RefQuoteSubId.Value },new List<int> { subitem.RefMReqSubId.Value });
+                    var itemId = subitem.ItemId.Value;
 
-                    if (rates.TryGetValue(subitem.ItemId.Value, out decimal rate))
+                    // Optional reference IDs
+                    var quoteSubId = subitem.RefQuoteSubId ?? 0;
+                    var mReqSubId = subitem.RefMReqSubId ?? 0;
+
+                    var rates = await purchPoSevice.GetBulkLastUnitPricesAsync(
+                        new List<int> { itemId },
+                        PurchPoVMs.VendorCode,
+                        new List<int> { quoteSubId },
+                        new List<int> { mReqSubId });
+
+                    if (rates.TryGetValue(itemId, out decimal rate))
                     {
                         subitem.UnitPrice = rate;
                     }
                 }
 
-                if (subitem.ItemId > 0)
+                // =====================================================
+                // ATTACHMENT COUNT
+                // =====================================================
+                if (subitem.ItemId.HasValue &&
+                    subitem.ItemId.Value > 0)
                 {
-                    var count = await purchPoSevice.GetCorrespondenceAttachmentsCountAsync(subitem.ItemId.Value, "Item");
-                    attachmentCounts[subitem.ItemId.Value] = count;
+                    var itemId = subitem.ItemId.Value;
+
+                    var count = await purchPoSevice
+                        .GetCorrespondenceAttachmentsCountAsync(itemId, "Item");
+
+                    attachmentCounts[itemId] = count;
                 }
             }
             else
             {
-                // Reset when deselected
+                // =====================================================
+                // RESET WHEN DESELECTED
+                // =====================================================
                 subitem.SelectedItem = null;
                 subitem.ItemId = null;
                 subitem.ItemCode = null;
@@ -2781,13 +2809,21 @@ else
                 subitem.ROL = null;
             }
 
+            // =========================================================
+            // UPDATE TOTALS
+            // =========================================================
             await _calculationService.UpdateTotalsAsync(PurchPoVMs);
+
             StateHasChanged();
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, $"OnItemChanged failed for ItemId: {item?.ItemId}");
-            await _js.ToastrError("Failed to apply item selection. Please try again.");
+            await LoggingService.LogDeveloperError(
+                ex,
+                $"OnItemChanged failed for ItemId: {item?.ItemId}");
+
+            await _js.ToastrError(
+                "Failed to apply item selection. Please try again.");
         }
     }
 

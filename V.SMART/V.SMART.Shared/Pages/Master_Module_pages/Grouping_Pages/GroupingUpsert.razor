@@ -335,7 +335,7 @@ else
     {
         await _js.InvokeVoidAsync("HideConfirmationModal");
         isProcessing = true;
-
+        using var transaction = await _unitOfWork.BeginTransactionAsync();
         try
         {
             // Check for duplicate FRC No
@@ -402,21 +402,49 @@ else
                 await _unitOfWork.SaveAsync();
             }
 
+            // var factorIds = groupingSubs
+            //     .Select(g => g.Factors)
+            //     .Where(id => id != null && id>0)
+            //     .Select(id => id.Value)
+            //     .Distinct()
+            //     .ToList();
+
+            // var existingFactors = await _unitOfWork.Factors.FindAsync(f => factorIds.Contains(f.Id));
+            // var existingFactorIds = existingFactors.Select(f => f.Id).ToList();
+
+            // var invalidFactors = factorIds.Except(existingFactorIds).ToList();
+            // if (invalidFactors.Any())
+            // {
+            //     await _js.ToastrError("One or more selected Factors are invalid. Please check and try again.");
+            //     return;
+            // }
+
             var factorIds = groupingSubs
-                .Select(g => g.Factors)
-                .Where(id => id != null)
-                .Select(id => id.Value)
+                .Where(g => g.Factors.HasValue && g.Factors.Value > 0)
+                .Select(g => g.Factors!.Value)
                 .Distinct()
                 .ToList();
 
-            var existingFactors = await _unitOfWork.Factors.FindAsync(f => factorIds.Contains(f.Id));
-            var existingFactorIds = existingFactors.Select(f => f.Id).ToList();
-
-            var invalidFactors = factorIds.Except(existingFactorIds).ToList();
-            if (invalidFactors.Any())
+            if (factorIds.Any())
             {
-                await _js.ToastrError("One or more selected Factors are invalid. Please check and try again.");
-                return;
+                var existingFactors = await _unitOfWork.Factors
+                    .FindAsync(f => factorIds.Contains(f.Id));
+
+                var existingFactorIds = existingFactors
+                    .Select(f => f.Id)
+                    .ToHashSet();
+
+                var invalidFactors = factorIds
+                    .Where(id => !existingFactorIds.Contains(id))
+                    .ToList();
+
+                if (invalidFactors.Any())
+                {
+                    await _js.ToastrError(
+                        "One or more selected Factors are invalid. Please check and try again.");
+
+                    return;
+                }
             }
 
 
@@ -431,6 +459,8 @@ else
             }
 
             await _unitOfWork.SaveAsync();
+
+            await transaction.CommitAsync();
 
             await _js.ToastrSuccess($"Record {(grouping.ID == 0 ? "Created" : "Updated")} Successfully.");
             

@@ -368,15 +368,15 @@ else
             @if (isOtherScreen == false)
             {
                 <div class="d-flex gap-2 justify-content-end">
-                    <a href="/mfgQuoteList" class="btn btn-outline-secondary">
+                    <a href="/mfgQuoteList" class="btn btn-outline-secondary" title="Return to the quote list without making any changes.">
                         <i class="bi bi-arrow-left-circle"></i> Back To List
                     </a>
-                    <a href="@($"/MfgQuote/update/{QuoteId}")" class="btn btn-outline-primary">
+                    <a href="@($"/MfgQuote/update/{QuoteId}")" class="btn btn-outline-primary" title="Modify or update the details of this quote.">
                         <i class="bi bi-pencil-square"></i> Modify
                     </a>
                     @if (!Autharization || (Autharization && MfgQuoteVMs.IsAuthorized))
                     {
-                        <button class="btn btn-outline-success" @onclick="GenerateAndOpenPdf">
+                        <button class="btn btn-outline-success" title="Generate a PDF of this quote and open it for printing." @onclick="GenerateAndOpenPdf">
                             <i class="bi bi-printer"></i> Print
                         </button>
                     }
@@ -391,6 +391,7 @@ else
                     {
 
                         <button class="btn btn-outline-danger"
+                                title="Generate the quote document and send it by email."
                                 @onclick="GenerateAndOpenEmail">
                             <i class="bi bi-envelope-fill me-2"></i>
                             Email

@@ -1692,6 +1692,22 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
             }
         }
 
-        
+        public async Task<bool> ForgingOption()
+        {
+            try
+            {
+                return await _unitOfWork.ScreenManagements.GetQueryable()
+                    .Where(x => x.Display == "QUATATION Excel Upload - ForgingCal" && x.ScreenName == "Quotation")
+                    .Select(x => x.Required)
+                    .FirstOrDefaultAsync();
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Error in ExcelUploadOption()");
+                return false;
+            }
+        }
+
+
     }
 }

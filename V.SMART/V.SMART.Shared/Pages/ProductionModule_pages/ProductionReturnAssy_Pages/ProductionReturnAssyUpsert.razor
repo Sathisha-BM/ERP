@@ -1473,7 +1473,7 @@ else
 
             try
             {
-                await prodReturnAssyService.UpsertProductionReturnAsync(ProductionReturnAssyVMs, screenCode);
+                await prodReturnAssyService.UpsertProductionReturnAsync(ProductionReturnAssyVMs, screenCode,ScreenName);
             }
             catch (Exception ex)
             {

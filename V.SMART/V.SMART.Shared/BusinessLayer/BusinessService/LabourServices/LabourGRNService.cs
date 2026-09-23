@@ -10,6 +10,7 @@ using System.Threading.Tasks;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInventoryService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourServices;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices.IChatBox;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService;
 using V.SMART.Shared.Data.Master.Company_Module;
 using V.SMART.Shared.Data.Master.General;
@@ -36,7 +37,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
         private readonly IMapper _mapper;
         private readonly IStockManagerService _stockManagerService;
         private readonly IExcelTemplateService _excelTemplateService;
-    
+        private readonly IMessengerService _messegeService;
+
 
         public LabourGRNService(
             IUnitOfWork unitOfWork,
@@ -45,7 +47,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
             IStockManagerService stockManagerService,
             ILoggingService logs,
             IMapper mapper,
-            IExcelTemplateService excelTemplateService)
+            IExcelTemplateService excelTemplateService,
+            IMessengerService messegeService)
         {
             _unitOfWork = unitOfWork;
             _commonService = commonService;
@@ -54,7 +57,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
             _logs = logs;
             _mapper = mapper;
             _excelTemplateService = excelTemplateService;
-           
+            _messegeService = messegeService;
         }
 
         //Screen
@@ -1136,7 +1139,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
             }
         }
 
-        public async Task<LabourGRNVM> UpsertGRNAsync(LabourGRNVM labourgrnVM, int screenCode)
+        public async Task<LabourGRNVM> UpsertGRNAsync(LabourGRNVM labourgrnVM, int screenCode, string ScreenName)
         {
             if (labourgrnVM == null)
                 throw new ArgumentNullException(nameof(labourgrnVM));
@@ -1182,6 +1185,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                                   sub.UnitPrice ?? 0, sub.BatchNo, screenCode, sub.GRNSubId, entity.GRNNo, entity.GRNDate, null, null);
                         }
                     }
+                    string messageText = $"Labour GRN  has been created. For GRN No: {entity.GRNNo}{entity.Suffix} and Customer:{entity.Customer?.CustName}";
+                    await _messegeService.SendScreenNotificationAsync(ScreenName, await _currentUserService.GetUserIdAsync(), messageText);
 
                     changes.AppendLine("Labour GRN Created.");
                 }
@@ -1202,6 +1207,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                     entity.NoOfItems = entity.LabourGRNSubs.Count();
 
                     await HandleChildUpdatesAsync(entity, labourgrnVM.LabourGRNSubVMs, changes, screenCode);
+
+                    string messageText = $"Labour GRN  has been Updated. For GRN No: {entity.GRNNo}{entity.Suffix} and Customer:{entity.Customer.CustName}";
+                    await _messegeService.SendScreenNotificationAsync(ScreenName, await _currentUserService.GetUserIdAsync(), messageText);
 
                     changes.AppendLine("Labour GRN Updated.");
                 }

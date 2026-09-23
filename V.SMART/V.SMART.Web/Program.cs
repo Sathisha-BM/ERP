@@ -657,6 +657,7 @@ builder.Services.AddScoped<IChatMessageRepository, ChatMessageRepository>();
 builder.Services.AddScoped<IChatMessageAttachmentRepository, ChatMessageAttachmentRepository>();
 builder.Services.AddScoped<IMessengerService, MessengerService>();
 builder.Services.AddScoped<ErpDashboardService>();
+builder.Services.AddScoped<DigitalSignatureService>();
 
 //11072026-------------------------------------------------------------------
 builder.Services.AddScoped<IAppVersionService, AppVersionService>();

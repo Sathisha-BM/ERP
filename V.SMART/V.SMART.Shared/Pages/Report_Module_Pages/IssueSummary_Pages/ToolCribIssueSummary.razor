@@ -383,6 +383,9 @@ else
             reportList = data
                 .Where(x => x.IssuedToWhom == selectedIssuedTo)
                 .ToList();
+        }catch (Exception ex)
+        {
+            throw new Exception($"Error loading filtered data: {ex.Message}", ex);
         }
         finally
         {

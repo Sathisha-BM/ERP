@@ -703,7 +703,9 @@ else
                                     <div class="col-12 col-sm-6 col-lg-3">
                                         <button type="submit"
                                                 class="btn btn-primary w-100 h-100"
-                                                disabled="@isProcessing">
+                                                disabled="@isProcessing" title="@(EnquiryId == null || EnquiryId == 0
+                                                                                         ? "Create a new enquiry"
+                                                                                         : "Update the existing enquiry")">
                                             <i class="bi bi-floppy2-fill me-1"></i>
                                             @(EnquiryId == null || EnquiryId == 0 ? "Create" : "Update")
                                         </button>
@@ -712,7 +714,7 @@ else
                             }
 
                             <!-- Back to List -->
-                            <div class="col-12 col-sm-6 col-lg-3">
+                            <div class="col-12 col-sm-6 col-lg-3" title="Back to enquiry list.">
                                 <SmartBackButton OnNavigate="NavigateBack" />
                             </div>
 

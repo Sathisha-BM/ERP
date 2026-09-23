@@ -1,5 +1,5 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<Report ScriptLanguage="CSharp" ReportInfo.Created="01/12/2026 17:47:30" ReportInfo.Modified="03/27/2026 10:03:07" ReportInfo.CreatorVersion="2026.1.3.0">
+<Report ScriptLanguage="CSharp" ReportInfo.Created="01/12/2026 17:47:30" ReportInfo.Modified="09/11/2026 14:29:28" ReportInfo.CreatorVersion="2026.2.1.0">
   <ScriptText>using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -72,7 +72,7 @@ namespace FastReport
 }
 </ScriptText>
   <Dictionary>
-    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlqM7gJFg/iaLrqMhRfGy5lGhrSZAdAM+aLsv/KzIU4BD2Ez22uqG1Q7p+YRkjAKgoBsS24fqd+577EhB/GDGlvqXoclPIm09ZdmId1R80OMqQgHRByfrSkbBLYLXHGWjDupCvSQb904Mv3EWXiQ8EiiecdN1pYmSkogR3PzSf4rF/jyMlK58dKlHYXWXkWypm6/plcG7E+pPV8dlUyNSsQU1TsD7fpjc6sNQbsIm+mITo=">
+    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlqM7gJFg/iaLrqMhRfGy5lGhrSZAdAM+aLsv/KzIU4BD2Ez22uqG1Q7p+YRkjAKgoBsS24fqd+577EhB/GDGlvqXoclPIm09ZdmId1R80OMqQgHRByfrSkbBLYLXHGWjDupCvSQb904Mv3EWXiQ8EiiecdN1pYmSkogR3PzSf4rF/jyMlK58dKlHYXWXkWypm6/plcG7E+pPV8dlUyNSsQU/eUwA2ibCjbpwu6OEdWTkw=">
       <ProcedureDataSource Name="Sp_Print_CompanyDetails" DataType="System.Int32" Enabled="true" TableName="Sp_Print_CompanyDetails" SelectCommand="Sp_Print_CompanyDetails">
         <Column Name="CompanyName" DataType="System.String"/>
         <Column Name="RegisteredAddress" DataType="System.String"/>
@@ -154,8 +154,8 @@ namespace FastReport
   </Dictionary>
   <ReportPage Name="Page1" Border.Lines="All" Border.Style="Double" Watermark.Enabled="true" Watermark.Font="Arial, 60pt">
     <ReportTitleBand Name="ReportTitle1" Width="718.2" Height="119.85">
-      <PictureObject Name="Logo" Left="2.45" Width="103.95" Height="94.5" Image=""/>
-      <PictureObject Name="IsoLogo" Left="613.25" Width="103.95" Height="94.5" Image=""/>
+      <PictureObject Name="Logo" Left="2.45" Width="103.95" Height="94.5"/>
+      <PictureObject Name="IsoLogo" Left="613.25" Width="103.95" Height="94.5"/>
       <TextObject Name="txtCompName" Left="103.95" Width="510.3" Height="34.02" Text="[Sp_Print_CompanyDetails.CompanyName]" HorzAlign="Center" VertAlign="Center" Font="Arial, 18pt, style=Bold" TextFill.Color="Firebrick"/>
       <TextObject Name="txtAdd" Left="104.4" Top="33.8" Width="510.3" Height="62.37" Text="[Sp_Print_CompanyDetails.RegisteredAddress]" HorzAlign="Center" Font="Calibri, 11pt"/>
       <TextObject Left="152.62" Top="99.5" Width="52.92" Height="18.9" Tag="GSTIN" Text="GSTIN: " Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 12pt, style=Bold"/>
@@ -427,7 +427,7 @@ namespace FastReport
       <TextObject Name="txtACNDate" Left="87.27" Top="35.91" Width="249.48" Height="24.57" Text="[Sp_Print_MfgInv.ACKNODate]" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 11pt"/>
       <TextObject Name="text121" Top="69.93" Width="49.14" Height="18.9" Text="IRN No" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 11pt, style=Bold"/>
       <TextObject Name="txtIRN" Left="66.71" Top="69.93" Width="270.27" Height="62.37" Text="[Sp_Print_MfgInv.IRNNo]" Padding="0, 0, 0, 0" Font="Calibri, 11pt"/>
-      <PictureObject Name="Picture1" Left="340.2" Top="-0.11" Width="139.86" Height="137.97" Border.Lines="Left, Top, Bottom" Image=""/>
+      <PictureObject Name="Picture1" Left="340.2" Top="-0.11" Width="139.86" Height="137.97" Border.Lines="Left, Top, Bottom"/>
       <LineObject Name="Line7" Left="-1.89" Top="137.97" Width="340.2"/>
       <TextObject Name="Text124" Top="137.97" Width="69.93" Height="52.92" Border.Lines="Right, Bottom" Text="Remarks" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 11pt, style=Bold"/>
       <TextObject Name="txtRemarks" Left="88.61" Top="141.75" Width="391.23" Height="49.14" Border.Lines="Bottom" Text="[Sp_Print_MfgInv.MainRemark]" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 11pt"/>

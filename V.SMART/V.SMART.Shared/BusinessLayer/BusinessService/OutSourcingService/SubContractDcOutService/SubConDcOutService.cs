@@ -118,6 +118,12 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
             var result = await _commonService.GetAllIssueStoresAsync();
             return result.ToList();
         }
+        public async Task<List<Process>> GetAllProcessAsync()
+        {
+            var process = await _commonService.GetAllProcessAsync();
+            return process.ToList();
+        }
+
 
         //Machines
         public Task<List<Machine>> GetAllActiveMachinesAsync()

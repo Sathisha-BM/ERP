@@ -141,7 +141,7 @@ namespace V.SMART.Shared.ViewModels
 
         // UI Editable flag
         public bool IsEditable { get; set; } = false;
-
+        public bool MultiMachineEnable { get; set; } = false;
         public string? GroupKey { get; set; }
 
         // Custom Validation

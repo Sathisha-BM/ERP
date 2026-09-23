@@ -291,7 +291,7 @@ else
         {
             isProcessing = true;
             pdfBase64 = null;
-            var pdfBytes = await reportService.Generate_Report(GRNId, "PurchaseGRN.frx", "GRNId", false, "PurchaseGRN", "Sp_Print_PurchaseGRN");
+            var pdfBytes = await reportService.Generate_Report(GRNId, "SubContractGRN.frx", "GRNId", false, "SubContractGRN", "Sp_Print_SubcontractGRN");
             if (pdfBytes != null && pdfBytes.Length > 0)
             {
                 pdfBase64 = Convert.ToBase64String(pdfBytes);
@@ -383,7 +383,7 @@ else
             }
 
 
-            var pdfBytes = await reportService.Generate_Report(GRNId, "PurchaseGRN.frx", "GRNId", false, "PurchaseGRN", "Sp_Print_PurchaseGRN");
+            var pdfBytes = await reportService.Generate_Report(GRNId, "SubContractGRN.frx", "GRNId", false, "SubContractGRN", "Sp_Print_SubcontractGRN"); 
 
             if (pdfBytes == null || pdfBytes.Length == 0)
             {

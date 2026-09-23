@@ -221,7 +221,12 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                             foreach (var item in Mfgrecords)
                             {
                                 item.EwayBillNo = ewayResponse.ewayBillNo;
-                                item.EwayBillDate = Convert.ToDateTime(ewayResponse.ewayBillDate);
+                                // item.EwayBillDate = Convert.ToDateTime(ewayResponse.ewayBillDate);
+                                item.EwayBillDate = DateTime.ParseExact(
+                                       ewayResponse.ewayBillDate,
+                                       "dd/MM/yyyy hh:mm:ss tt",
+                                       CultureInfo.InvariantCulture
+                                   );
                                 await _unitOfWork.MfgDcs.UpdateAsync(item);
                             }
                              await _unitOfWork.SaveAsync();
@@ -232,7 +237,12 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                             foreach (var item in MfgInvrecords)
                             {
                                 item.EWayNo = ewayResponse.ewayBillNo;
-                                item.EWayDate = Convert.ToDateTime(ewayResponse.ewayBillDate);
+                                // item.EWayDate = Convert.ToDateTime(ewayResponse.ewayBillDate);
+                                item.EWayDate = DateTime.ParseExact(
+                                       ewayResponse.ewayBillDate,
+                                       "dd/MM/yyyy hh:mm:ss tt",
+                                       CultureInfo.InvariantCulture
+                                   );
                                 await _unitOfWork.MfgInvs.UpdateAsync(item);
                             }
                             await _unitOfWork.SaveAsync();
@@ -244,8 +254,13 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                             foreach (var item in Labrecords)
                             {
                                 item.EwayNo = ewayResponse.ewayBillNo;
-                                item.EwayDate = Convert.ToDateTime(ewayResponse.ewayBillDate);
-                                 await _unitOfWork.LabourDcOutgoings.UpdateAsync(item);
+                                // item.EwayDate = Convert.ToDateTime(ewayResponse.ewayBillDate);
+                                item.EwayDate = DateTime.ParseExact(
+                                       ewayResponse.ewayBillDate,
+                                       "dd/MM/yyyy hh:mm:ss tt",
+                                       CultureInfo.InvariantCulture
+                                   );
+                                await _unitOfWork.LabourDcOutgoings.UpdateAsync(item);
                             }
                              await _unitOfWork.SaveAsync();
                            // await _js.ToastrSuccess("E-Way Bill Successfully Updated, BHARGAVI SOFT-TECH PVT LTD");
@@ -256,7 +271,12 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                             foreach (var item in Subrecords)
                             {
                                 item.EwayBillNumber = ewayResponse.ewayBillNo;
-                                item.EwayBillDate = Convert.ToDateTime(ewayResponse.ewayBillDate);
+                                //item.EwayBillDate = Convert.ToDateTime(ewayResponse.ewayBillDate);
+                                item.EwayBillDate = DateTime.ParseExact(
+                                       ewayResponse.ewayBillDate,
+                                       "dd/MM/yyyy hh:mm:ss tt",
+                                       CultureInfo.InvariantCulture
+                                   );
                                 await _unitOfWork.SubConDCOuts.UpdateAsync(item);
                             }
                              await _unitOfWork.SaveAsync();

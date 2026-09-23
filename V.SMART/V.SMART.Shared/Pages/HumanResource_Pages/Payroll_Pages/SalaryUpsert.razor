@@ -172,46 +172,20 @@ else
                             </div>
                         </div>
 
-                       @*  <!-- CARD 2 -->
-                        <div class="col-lg-4 col-md-6 mb-2">
-                            <div class="card shadow-sm h-100">
-                                <div class="card-header" style="background-color:#808080; color:white;">
-                                    <span class="fw-bold small">Mark Holidays</span>
-                                </div>
-                                <div class="card-body p-2">
-                                    <div class="mb-2">
-                                        <label class="form-label fw-semibold">@GetLabel("Employees")</label>
-
-                                        <select class="form-select"
-                                                size="10"
-                                                @onchange="OnStaffChanged">
-
-                                            @foreach (var emp in FilteredStaff)
-                                            {
-                                                <option value="@emp.StaffID">
-                                                    @emp.StaffName
-                                                    @if (!emp.OtCount)
-                                                    {
-                                                        <text> (OT Disabled)</text>
-                                                    }
-                                                </option>
-                                            }
-                                        </select>
-                                    </div>
-                                </div>
-
-
-                            </div>
-                        </div> *@
-
                         <!-- CARD 2 -->
                         <div class="col-lg-4 col-md-6 mb-2">
                             <div class="card shadow-sm h-100">
                                 <div class="card-header"
                                      style="background-color:#808080; color:white;">
-                                    <span class="fw-bold small">Mark Holidays</span>
+                                    <span class="fw-bold small">Choose Employee</span>
                                 </div>
 
+                                <div class="p-2 border-bottom">
+                                    <input class="form-control form-control-sm"
+                                           placeholder="Search Employee..."
+                                           value="@empSearch"
+                                           @oninput="OnEmployeeSearchChange" />
+                                </div>
                                 <div class="card-body p-2">
                                     <div class="mb-2">
                                         <label class="form-label fw-semibold">
@@ -238,6 +212,8 @@ else
                                 </div>
                             </div>
                         </div>
+
+          
                         <!-- CARD 3 -->
                         <div class="col-lg-4 col-md-6 mb-2">
                             <div class="card shadow-sm h-100">
@@ -1153,6 +1129,7 @@ else
     private List<Staff> AllStaff = new();
     private List<Staff> FilteredStaff = new();
     private int? SelectedStaffId;
+    private string empSearch = "";
 
     private List<SalaryHeadPrintSetting> SalaryHeadSettings = new();
     private BiometricExcelSetting biometricExcelSetting { get; set; } = new();
@@ -1342,8 +1319,8 @@ else
     private string GetLabel(string fieldName)
     {
         return SalaryHeadSettings
-            .FirstOrDefault(x => x.FieldName == fieldName)?
-            .PrintName ?? fieldName;
+        .FirstOrDefault(x => x.FieldName == fieldName)?
+        .PrintName ?? fieldName;
     }
 
     private async Task LoadExistingSalary(int rowId)
@@ -1379,7 +1356,7 @@ else
                 FilteredStaff = new List<Staff>();
             }
 
-             FilteredStaff = AllStaff;
+             //FilteredStaff = AllStaff;
 
             CurrentSalary = salaryVM;
 
@@ -2096,6 +2073,26 @@ oldMonth.GetValueOrDefault());
         finally
         {
             isProcessing = false;
+        }
+    }
+
+    private void OnEmployeeSearchChange(ChangeEventArgs e)
+    {
+        empSearch = e.Value?.ToString()?.Trim() ?? "";
+
+        if (string.IsNullOrWhiteSpace(empSearch))
+        {
+            FilteredStaff = AllStaff.ToList();
+        }
+        else
+        {
+            FilteredStaff = AllStaff
+                .Where(x =>
+                    !string.IsNullOrWhiteSpace(x.StaffName) &&
+                    x.StaffName.Contains(
+                        empSearch,
+                        StringComparison.OrdinalIgnoreCase))
+                .ToList();
         }
     }
 }

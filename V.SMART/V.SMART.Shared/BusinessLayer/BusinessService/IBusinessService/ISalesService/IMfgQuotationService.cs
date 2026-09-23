@@ -89,6 +89,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
         Task<bool> BatchNoOption();
 
         Task<bool> GetExcelUploadSettingAsync();
+
+        Task<bool> ForgingOption();
     }
 
 }

@@ -4,7 +4,6 @@
 
 @inject IUserService UserService
 @inject AuthenticationStateProvider AuthenticationStateProvider
- 
 
 @inject IMfgQuotationService MfgQuotationService
 @inject IJSRuntime JS
@@ -480,7 +479,7 @@
                                             <MudNavLink Href="labourTrack">Labour Track</MudNavLink>
                                             <MudNavLink Href="dc-inout-report">Tally DC Inwards &amp; Outwards</MudNavLink>
                                             <MudNavLink Href="po-tally">View Po Track </MudNavLink>
-                                            <MudNavLink Href="Purchase-Sales_Track"> Purchas Sales Track</MudNavLink>
+                                            <MudNavLink Href="Purchase-Sales_Track"> Purchase vs Sales Track</MudNavLink>
                                             <MudNavLink Href="joborderAnalysis">Joborder Track</MudNavLink>
                                         </MudNavGroup>
 
@@ -568,8 +567,8 @@
 
 @code {
 
-    [Parameter] public bool DrawerOpen { get; set; }
-    [Parameter] public EventCallback ToggleDrawer { get; set; }
+        [Parameter] public bool DrawerOpen { get; set; }
+        [Parameter] public EventCallback ToggleDrawer { get; set; }
 
     private List<CustomScreenSettingVM> NavigationMenus = new();
     private bool isCustomNavigationRequired = false;
@@ -829,7 +828,7 @@
             new("Production Attendance",          "productionattendanceloglist"),
 
 
-             
+
 
         }),
 
@@ -855,9 +854,9 @@
              new("Store Add Summary",       "StoreAddReport"),
              new("Material Issue Note Summary",       "matIssueNoteSummaryReport"),
 
-              
 
-             
+
+
 
             // Accounts
             new("Confirmation Of Accounts",       "confirmationaccounts"),
@@ -870,14 +869,14 @@
             new("Summary & Graphs",               "summarygraphs"),
             new("GSTITC_04",                      "GSTITC"),
             new("GST R1",                         "gstr1"),
-            
+
 
             // Track Reports
             new("Sales Track",                    "SalesTrack"),
             new("Labour Track",                   "labourTrack"),
             new("Tally DC Inwards & Outwards",    "dc-inout-report"),
             new("View Po Track",                  "po-tally"),
-            new("Purchas Sales Track",           "Purchase-Sales_Track"),
+            new("Purchase vs Sales Track",           "Purchase-Sales_Track"),
             new("Joborder Track",           "joborderAnalysis"),
 
 
@@ -894,7 +893,7 @@
             new("Vendor Performance",               "VendorPerformance"),
 
 
-            
+
 
             // Pending
             new("PO Pending List",                "SalesPoPending"),
@@ -910,11 +909,11 @@
             new("Production WorkOrder Issue",   "ProductionWorkOrderIssueAssemblyComponent"),
             new("Daily Production Summary",         "ProductionReport"),
 
-            
+
 
             //Inspection
             new("Incoming Inspection Report",  "incomingInspectionReport"),
-            
+
 
 
             //History
@@ -929,8 +928,16 @@
         ["Utilities"] = new(Icons.Material.Filled.Extension, new()
         {
             new("Correspondence",                 "correspondenceList"),
-            new("Messenger",                        "messenger"),
             new("Instant Search",                 "instantSearch"),
+        }),
+        ["Messenger"] = new(Icons.Material.Filled.Chat, new()
+        {
+            new("Messenger", "messenger"),
+        }),
+
+                ["DocumentControl"] = new(Icons.Material.Filled.FolderOpen, new()
+        {
+            new("Document Control", "qmsdocuments"),
         }),
         
     };
@@ -944,12 +951,6 @@
             _activeFlyout = key;
     }
    
-
-    // private void CloseFlyout()
-    // {
-    //     _activeFlyout = null;
-    // }
-
     private void Navigate(string href)
     {
         NavigationManager.NavigateTo(href);

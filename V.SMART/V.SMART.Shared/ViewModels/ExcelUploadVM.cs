@@ -117,5 +117,7 @@ namespace V.SMART.Shared.ViewModels
 
         // 🔴 Column-level validation errors
         public Dictionary<string, string> ColumnErrors { get; set; } = new();
+
+        public string? MATLSPCN { get; set; }
     }
 }

@@ -255,6 +255,10 @@ namespace V.SMART
             //builder.Services.AddDbContext<MasterDbContext>(options =>
             //    options.UseSqlServer("Server=GMIERP-SRV-001\\SQLEXPRESS;Database=IQSmartDb_Master;User Id=sa;Password=aDMIN@123;TrustServerCertificate=True;MultipleActiveResultSets=true;"));
 
+            //Raj Fish  Customer
+            //builder.Services.AddDbContext<MasterDbContext>(options =>
+            //    options.UseSqlServer("Server=SERVER-PC\\SQLEXPRESS;Database=IQSmartDb_Master;User Id=sa;Password=aDMIN@123;TrustServerCertificate=True;MultipleActiveResultSets=true;"));
+
 
             //builder.Services.AddDbContext<MasterDbContext>(options =>
             //    options.UseSqlServer("Server=VK-7-HP\\SQLEXPRESS;Database=IQSmartDb_Master;User Id=sa;Password=aDMIN@123;TrustServerCertificate=True;MultipleActiveResultSets=true;"));
@@ -329,6 +333,7 @@ namespace V.SMART
             builder.Services.AddScoped<IProcessFlowChartRepository, ProcessFlowChartRepository>();
             builder.Services.AddScoped<IStateRepository, StateRepository>();
             builder.Services.AddScoped<IAssemblyDefLabourRepository, AssemblyDefLabourRepository>();
+            builder.Services.AddScoped<IAssemblyDefLabourService, AssemblyDefLabourService>();
 
             // Customer & Vendor
             builder.Services.AddScoped<ICustomerRepository, CustomerRepository>();
@@ -662,6 +667,7 @@ namespace V.SMART
             builder.Services.AddScoped<IChatMessageAttachmentRepository, ChatMessageAttachmentRepository>();
             builder.Services.AddScoped<IMessengerService, MessengerService>();
             builder.Services.AddScoped<ErpDashboardService>();
+            builder.Services.AddScoped<DigitalSignatureService>();
 
             //CustomScreenSetting Service
             builder.Services.AddScoped<ICustomScreenSettingService, CustomScreenSettingService>();

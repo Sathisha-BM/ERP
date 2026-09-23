@@ -283,7 +283,7 @@ else
         try
         {
             pdfBase64 = null;
-            var pdfBytes = await reportService.Generate_Report(ReqID, "MaterialIssueNoteReduction.frx", "ReqID", false, ScreenName, "Sp_Print_MaterialIssueNoteReduction");
+            var pdfBytes = await reportService.Generate_Report(ReqID, "MatirialReq.frx", "MINId", false, ScreenName, "Sp_Print_MaterialIssueRequestNote");
             if (pdfBytes != null && pdfBytes.Length > 0)
             {
                 pdfBase64 = Convert.ToBase64String(pdfBytes);

@@ -251,9 +251,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InspectionService
                     if (production != null)
                     {
                         production.InspectId = entity.Id;
-                        production.AccQty = entity.AcceptQty ?? 0;
-                        production.RejQty = entity.RejQty ?? 0;
-                        production.RewQty = entity.ReWorkQty ?? 0;
+                        //production.AccQty = entity.AcceptQty ?? 0;
+                        //production.RejQty = entity.RejQty ?? 0;
+                        //production.RewQty = entity.ReWorkQty ?? 0;
                     }
                     await _unitOfWork.SaveAsync();
                 }
@@ -390,6 +390,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InspectionService
                                );
 
                     }
+
                     else if (data.DcType == "Production_Log")
                     {
                         var scnGenerated = await _unitOfWork.ProductionLogs.GetQueryable()

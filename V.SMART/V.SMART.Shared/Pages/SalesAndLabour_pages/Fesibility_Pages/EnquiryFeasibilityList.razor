@@ -79,14 +79,15 @@ else
 
                     <div class="col-6 col-md-2">
                         <button type="button" class="btn btn-outline-danger btn-sm w-100 shadow-sm"
-                                 @onclick='() => OpenModal("InstantSearch")'>
+                                 @onclick='() => OpenModal("InstantSearch")'
+                                title="Search records using keywords or other available search criteria.">
                             <i class="bi bi-search"></i> Search
                         </button>
                     </div>
 
                     <div class="col-6 col-md-2">
                         <button type="button" class="btn btn-outline-secondary btn-sm w-100 shadow-sm"
-                                @onclick="RefreshPage">
+                                @onclick="RefreshPage" title="Refresh the page and reload the latest data.">
                             <i class="bi bi-arrow-clockwise"></i> Refresh
                         </button>
                     </div>
@@ -94,7 +95,8 @@ else
                     <div class="col-6 col-md-2 text-end">
                         <select class="form-select form-select-sm shadow-sm w-100"
                                 value="@pageSize"
-                                @onchange="OnPageSizeChanged">
+                                @onchange="OnPageSizeChanged"
+                                title="Select the number of records to display on each page.">
                             <option value="10" selected>10 per page</option>
                             <option value="20">20 per page</option>
                             <option value="50">50 per page</option>
@@ -258,7 +260,7 @@ else
                                     @if (CanDelete)
                                     {
                                         <button class="btn btn-sm btn-outline-danger"
-                                                title="Delete Quotation"
+                                                title="Delete Feasibilty"
                                                 @onclick="() => HandleDelete(c.FesId)">
                                             <i class="bi bi-trash3"></i>
                                         </button>

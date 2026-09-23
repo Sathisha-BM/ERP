@@ -203,23 +203,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                               .Where(e => e.SCNId == SCNId).FirstOrDefaultAsync();
 
                 if (SubConSCN == null)
-                    return (true, "SubCon SCN can be safely deleted.");
+                    return (true, "Production Component SCN can be safely deleted.");
 
                 var ScnSubIds = SubConSCN.ProductionSCNCompSubs
                     .Select(es => es.SCNSubId)
                     .ToList();
-
-                bool hasPo = await _unitOfWork.SubConInvSubs
-                    .GetQueryable()
-                    .AnyAsync(qs =>
-                        qs.RefSCNSubId.HasValue &&
-                        ScnSubIds.Contains(qs.RefSCNSubId.Value));
-
-                if (hasPo)
-                    return (false, "Cannot delete this subcon SCN as a SubCon Invoice exists.");
-
-        
-
 
                 var SCNSubIds = await _unitOfWork.ProductionSCNCompSubs
                     .GetQueryable()
@@ -235,14 +223,14 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                     .AnyAsync();
 
                 if (usedStock)
-                    return (false, "Cannot delete subcon SCN. Some sub-items have already been transacted/issued.");
+                    return (false, "Cannot delete Production Component SCN. Some sub-items have already been transacted/issued.");
 
-                return (true, "subcon SCN can be safely deleted.");
+                return (true, "Production Component SCN can be safely deleted.");
             }
             catch (Exception ex)
             {
                 await _logs.LogDeveloperError(ex, $"Error in ToCheckStockQtyIssued for SCNId: {SCNId}");
-                throw new Exception("Error checking subcon delete eligibility", ex);
+                throw new Exception("Error checking Production Component delete eligibility", ex);
             }
         }
         public async Task<bool> DeleteProdAssySCNBySCNIdAsync(int scnId, int screenCode)
@@ -270,7 +258,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                     if (sub.RefReturnSubId > 0)
                     {
                         var totQty = sub.AccQty + sub.RejQty + sub.RewQty;
-                        await AdjustReturnCompBalanceAsync(sub.RefReturnSubId, totQty, 0, "Production SCN Assembly delete");
+                        await AdjustReturnCompBalanceAsync(sub.RefReturnSubId, totQty, 0, "Production SCN Component delete");
                     }
                     if (sub.RcSubId.GetValueOrDefault() > 0)
                     {
@@ -292,7 +280,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                     UserName: await _currentUserService.GetUsernameAsync(),
                     Machine: _currentUserService.MachineName,
                     IP_Address: _currentUserService.IpAddress,
-                    screen: "Production SCN Assembly",
+                    screen: "Production SCN Component",
                     action: $"Deleted SCN No: {ProductionScnAssy.SCNNo}",
                     additionalInfo: $"SCN Id: {ProductionScnAssy.SCNId}\n{changes}"
                 );
@@ -302,7 +290,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
             catch (Exception ex)
             {
                 await transaction.RollbackAsync();
-                await _logs.LogDeveloperError(ex, $"Failed to delete Production SCN Assy: {scnId}");
+                await _logs.LogDeveloperError(ex, $"Failed to delete Production SCN Component: {scnId}");
                 throw;
             }
             //try

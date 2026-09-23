@@ -45,6 +45,13 @@ namespace V.SMART.Shared.Services
 
         Task<Dictionary<string, byte[]>> ExtractImagesFromExcelAsync(Stream excelStream, string sheetName);
 
+        string[] GetRingHeaders();
+        string[] GetFlatHeaders();
+        string[] GetSpindleHeaders();
+
+        string[] GetSolidHeaders();
+        Task<bool> ForgingOption();
+
     }
 
 

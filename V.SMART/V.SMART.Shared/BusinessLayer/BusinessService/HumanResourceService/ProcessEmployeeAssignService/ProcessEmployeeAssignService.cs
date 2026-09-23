@@ -52,10 +52,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.HumanResourceService.Proc
         public async Task<int> GetNextWeekNo()
         {
             var lastWeekNo = await _unitOfWork.ProcessEmployeeAssigns
-                .GetQueryable()
-                .OrderByDescending(x => x.AssignmentId)
-                .Select(x => x.WeekNo)
-                .FirstOrDefaultAsync();
+                 .GetQueryable()
+                 .MaxAsync(x => x.WeekNo);
 
             return lastWeekNo + 1;
         }

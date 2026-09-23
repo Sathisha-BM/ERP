@@ -28,5 +28,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IHumanRe
         Task<SalaryVM?> GetSalaryByStaffMonthYearAsync(int? staffId, int? month, int? year);
 
         Task<Companydetails> GetCompanyDetailsAsync();
+
+        Task<bool> IsSalaryAvailableForMonthYearAsync(int? month, int? year);
     }
 }

@@ -106,29 +106,28 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.HumanResourceService.Atte
 
         public async Task<(bool CanDelete, string Message)> CanDeleteIdAsync(int Id)
         {
-            
+           
             try
             {
-                var attendance = await _unitOfWork.Attendances
-                    .GetQueryable()
-                    .FirstOrDefaultAsync(a => a.Id == Id);
+                var attendances = await _unitOfWork.Attendances
+                        .GetQueryable()
+                        .Where(a => a.MonthId == Id)
+                        .Select(a => a.MonthId)
+                        .ToListAsync();
 
-                if (attendance == null)
+                if (!attendances.Any())
                     return (false, "Attendance record not found.");
 
-                // 🔴 Check if salary issued for same Staff + Month + Year
-                var salaryExists = await _unitOfWork.Salaries
-                    .GetQueryable()
-                    .AnyAsync(s =>
-                        s.StaffId == attendance.StaffId &&
-                        s.SalMonth == attendance.MonthId &&
-                        s.SalYear == attendance.Year);
 
-                if (salaryExists)
+                var salaries = await _unitOfWork.Salaries
+                    .GetQueryable()
+                    .Where(s => attendances.Contains(s.SalMonth.Value))
+                    .ToListAsync();
+
+                if (salaries.Any())
                 {
                     return (false, "Salary already issued for this staff and month. Attendance cannot be deleted.");
                 }
-
                 return (true, "Attendance can be safely deleted.");
             }
             catch (Exception ex)
@@ -183,6 +182,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.HumanResourceService.Atte
                 throw;
             }
         }
+
 
         public async Task<IEnumerable<AttendanceVM>> GetAllAttendanceAsync()
         {
@@ -245,7 +245,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.HumanResourceService.Atte
         }
 
 
-        public async Task<AttendanceVM> UpsertAttendanceAsync(AttendanceVM masterVM,List<AttendanceVM> detailRows)
+        public async Task<AttendanceVM> UpsertAttendanceAsync(AttendanceVM masterVM, List<AttendanceVM> detailRows)
         {
             if (masterVM == null)
                 throw new ArgumentNullException(nameof(masterVM));
@@ -295,6 +295,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.HumanResourceService.Atte
 
                     var staff = await _unitOfWork.Staffs.GetQueryable()
                         .FirstOrDefaultAsync(s => s.StaffID == staffId);
+                    var reporting = staff.Reporting;
 
                     if (staff == null)
                     {
@@ -305,7 +306,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.HumanResourceService.Atte
                         .FirstOrDefaultAsync(a =>
                             a.Year == masterVM.Year &&
                             a.MonthId == masterVM.MonthId &&
-                            a.StaffId == staffId);
+                            a.StaffId == staffId &&
+                            a.Reporting == reporting);
 
                     int totalDays = masterVM.TotalDays > 0 ? masterVM.TotalDays : 31;
 
@@ -313,32 +315,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.HumanResourceService.Atte
                     {
                         StaffId = staffId
                     };
-                    //string staffRefId = grp.Key;
-
-                    //var staff = await _unitOfWork.Staffs.GetQueryable()
-                    //    .FirstOrDefaultAsync(s => s.StaffRefId == staffRefId);
-
-                    //if (staff == null)
-                    //{
-                    //    // IMPORTANT: DON'T silently skip
-                    //    throw new Exception($"Staff not found for RefId: {staffRefId}");
-                    //}
-
-                    //int staffId = staff.StaffID;   // ✅ FIXED
-
-                    //var existing = await _unitOfWork.Attendances.GetQueryable()
-                    //    .FirstOrDefaultAsync(a =>
-                    //        a.Year == masterVM.Year &&
-                    //        a.MonthId == masterVM.MonthId &&
-                    //        a.StaffId == staffId);
-
-                    //int totalDays = masterVM.TotalDays > 0 ? masterVM.TotalDays : 31;
-
-                    //var temp = new EmployeeAttendanceRow
-                    //{
-                    //    StaffId = staffId,
-                    //    StaffRefId = staffRefId
-                    //};
+                    
 
                     for (int d = 1; d <= totalDays; d++)
                     {
@@ -378,7 +355,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.HumanResourceService.Atte
                             CreatedBy = currentUser,
                             CreatedDate = now,
                             BioMetricId = masterVM.BioMetricId,
-                            Reporting = masterVM.Reporting,
+                            Reporting = reporting,
                             AttendanceSource = masterVM.AttendanceSource
                         });
                     }
@@ -391,7 +368,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.HumanResourceService.Atte
                         existing.ModifiedBy = currentUser;
                         existing.ModifiedDate = now;
                         existing.BioMetricId = masterVM.BioMetricId;
-                        existing.Reporting = masterVM.Reporting;
+                        existing.Reporting = reporting;
                         existing.AttendanceSource = masterVM.AttendanceSource;
 
                         await _unitOfWork.Attendances.UpdateAsync(existing);

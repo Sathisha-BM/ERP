@@ -1,0 +1,212 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Report ScriptLanguage="CSharp" ReportInfo.Created="09/05/2026 15:01:48" ReportInfo.Modified="09/16/2026 16:04:41" ReportInfo.CreatorVersion="2026.2.0.0">
+  <Dictionary>
+    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlqM7gJFg/iaLrqMhRfGy5lGmEu1WSzbW1+3OpEQQFgQKKN4QUwZ2/sHQWB3ULCyCl8nAMFnqwOG8U3cN7pyob03LbOLn2x3ZNP/+SawaLTjdPqLPyMYSWaYJSro1RBDil6xIbcg40xxTqtXXkTTxeTtNGlHHbn7Kw0LRfBKthcaHFbf1hdfxgBKJkEbiOmqazcgmQpfoOLA+YVL/ckIizmakXwkPoj36kDuGfmRrTSVd8=">
+      <ProcedureDataSource Name="Sp_Print_MfgQuote" DataType="System.Int32" Enabled="true" TableName="Sp_Print_MfgQuote" SelectCommand="Sp_Print_MfgQuote">
+        <Column Name="CustName" DataType="System.String"/>
+        <Column Name="CustAddr" DataType="System.String"/>
+        <Column Name="ContactNo" DataType="System.String"/>
+        <Column Name="GSTNo" DataType="System.String"/>
+        <Column Name="PANNo" DataType="System.String"/>
+        <Column Name="StateId" DataType="System.Int32"/>
+        <Column Name="KindOfAttention" DataType="System.String"/>
+        <Column Name="QuoteNo" DataType="System.String"/>
+        <Column Name="QuoteDate" DataType="System.String"/>
+        <Column Name="PayTerms" DataType="System.String"/>
+        <Column Name="DeliveryTems" DataType="System.String"/>
+        <Column Name="MainRemark" DataType="System.String"/>
+        <Column Name="CGstRate" DataType="System.Decimal"/>
+        <Column Name="IGstRate" DataType="System.Decimal"/>
+        <Column Name="SGstRate" DataType="System.Decimal"/>
+        <Column Name="DiscAmtOrPer" DataType="System.Boolean" BindableControl="CheckBox"/>
+        <Column Name="DiscountPercent" DataType="System.Decimal"/>
+        <Column Name="FreightCharges" DataType="System.Decimal"/>
+        <Column Name="InsuranceCharges" DataType="System.Decimal"/>
+        <Column Name="InsuranceAmtOrPer" DataType="System.Boolean" BindableControl="CheckBox"/>
+        <Column Name="InsurancePercent" DataType="System.Decimal"/>
+        <Column Name="OtherCharges" DataType="System.Decimal"/>
+        <Column Name="PackingCharges" DataType="System.Decimal"/>
+        <Column Name="PackingAmtOrPer" DataType="System.Boolean" BindableControl="CheckBox"/>
+        <Column Name="PackingPercent" DataType="System.Decimal"/>
+        <Column Name="TCSAmtOrPer" DataType="System.Boolean" BindableControl="CheckBox"/>
+        <Column Name="TCSPercent" DataType="System.Decimal"/>
+        <Column Name="DueDate" DataType="System.DateTime"/>
+        <Column Name="TotalBasicAmount" DataType="System.Decimal"/>
+        <Column Name="TotalCGSTAmount" DataType="System.Decimal"/>
+        <Column Name="TotalIGSTAmount" DataType="System.Decimal"/>
+        <Column Name="TotalSGSTAmount" DataType="System.Decimal"/>
+        <Column Name="TotalGrossAmount" DataType="System.Decimal"/>
+        <Column Name="TodayVal" DataType="System.Decimal"/>
+        <Column Name="TotalTaxable" DataType="System.Decimal"/>
+        <Column Name="GrandTotal" DataType="System.Decimal"/>
+        <Column Name="Prefix" DataType="System.String"/>
+        <Column Name="Suffix" DataType="System.String"/>
+        <Column Name="IsCancel" DataType="System.Boolean" BindableControl="CheckBox"/>
+        <Column Name="CancelReason" DataType="System.String"/>
+        <Column Name="ItemCode" DataType="System.String"/>
+        <Column Name="ItemName" DataType="System.String"/>
+        <Column Name="HSNCode" DataType="System.String"/>
+        <Column Name="SACCode" DataType="System.String"/>
+        <Column Name="UOM" DataType="System.String"/>
+        <Column Name="ItemCancelReason" DataType="System.String"/>
+        <Column Name="Qty" DataType="System.Decimal"/>
+        <Column Name="BalQty" DataType="System.Decimal"/>
+        <Column Name="UnitPrice" DataType="System.Decimal"/>
+        <Column Name="EnquiryNo" DataType="System.String"/>
+        <Column Name="LineBasicAmount" DataType="System.Decimal"/>
+        <Column Name="LineDiscountAmount" DataType="System.Decimal"/>
+        <Column Name="EnquiryDate" DataType="System.String"/>
+        <Column Name="CurrName" DataType="System.String"/>
+        <Column Name="Symbol" DataType="System.String"/>
+        <Column Name="RFQ" DataType="System.String"/>
+        <Column Name="SlNo" DataType="System.Int32"/>
+        <Column Name="RoundOff" DataType="System.Decimal"/>
+        <Column Name="Type" DataType="System.String"/>
+        <Column Name="LineDiscountPercent" DataType="System.Decimal"/>
+        <Column Name="LineCGSTRate" DataType="System.Decimal"/>
+        <Column Name="LineIGSTRate" DataType="System.Decimal"/>
+        <Column Name="LineSGSTRate" DataType="System.Decimal"/>
+        <Column Name="InsuranceSymbol" DataType="System.String"/>
+        <Column Name="InsuranceAmount" DataType="System.String"/>
+        <Column Name="TcsSybol" DataType="System.String"/>
+        <Column Name="TcsAmount" DataType="System.String"/>
+        <Column Name="PackSymbol" DataType="System.String"/>
+        <Column Name="PackAmount" DataType="System.String"/>
+        <Column Name="DiscSymbol" DataType="System.String"/>
+        <Column Name="DiscountAmount" DataType="System.String"/>
+        <Column Name="CGST" DataType="System.String"/>
+        <Column Name="SGST" DataType="System.String"/>
+        <Column Name="IGST" DataType="System.String"/>
+        <Column Name="MATLSPCN" DataType="System.String"/>
+        <Column Name="Details" DataType="System.String"/>
+        <Column Name="Id" DataType="System.Int32"/>
+        <ProcedureParameter Name="@QuoteId" DataType="8" DefaultValue="1002" Direction="Input"/>
+      </ProcedureDataSource>
+      <ProcedureDataSource Name="Sp_Print_CompanyDetails" DataType="System.Int32" Enabled="true" TableName="Sp_Print_CompanyDetails" SelectCommand="Sp_Print_CompanyDetails">
+        <Column Name="CompanyName" DataType="System.String"/>
+        <Column Name="RegisteredAddress" DataType="System.String"/>
+        <Column Name="BillingAddress" DataType="System.String"/>
+        <Column Name="ShippingAddress" DataType="System.String"/>
+        <Column Name="City" DataType="System.String"/>
+        <Column Name="StateName" DataType="System.String"/>
+        <Column Name="Country" DataType="System.String"/>
+        <Column Name="ZipCode" DataType="System.String"/>
+        <Column Name="PhoneNumber" DataType="System.String"/>
+        <Column Name="MobileNumber" DataType="System.String"/>
+        <Column Name="EmailId" DataType="System.String"/>
+        <Column Name="Website" DataType="System.String"/>
+        <Column Name="GSTIN" DataType="System.String"/>
+        <Column Name="PAN" DataType="System.String"/>
+        <Column Name="IECNumber" DataType="System.String"/>
+        <Column Name="IsEOURegistered" DataType="System.Boolean" BindableControl="CheckBox"/>
+        <Column Name="LUTNumber" DataType="System.String"/>
+        <Column Name="BankAuthorizedDealerCode" DataType="System.String"/>
+        <Column Name="EOURegistrationNo" DataType="System.String"/>
+        <Column Name="EOURegistrationDate" DataType="System.DateTime"/>
+        <Column Name="EOUStatus" DataType="System.String"/>
+        <Column Name="EOUValidityTill" DataType="System.DateTime"/>
+        <Column Name="FinancialYearType" DataType="System.String"/>
+        <Column Name="OpeningBalance" DataType="System.Decimal"/>
+        <Column Name="OpeningBalanceDate" DataType="System.DateTime"/>
+        <Column Name="LogoPath" DataType="System.String"/>
+        <Column Name="LogoUrl" DataType="System.String"/>
+        <Column Name="IsoLogoPath" DataType="System.String"/>
+        <Column Name="IsoLogoUrl" DataType="System.String"/>
+        <Column Name="CurrencyCode" DataType="System.Int32"/>
+        <Column Name="TimeZone" DataType="System.String"/>
+        <Column Name="CIN" DataType="System.String"/>
+        <Column Name="TIN" DataType="System.String"/>
+        <Column Name="BankName" DataType="System.String"/>
+        <Column Name="BankBranch" DataType="System.String"/>
+        <Column Name="BankAccountNumber" DataType="System.String"/>
+        <Column Name="BankAddress" DataType="System.String"/>
+        <Column Name="BankCity" DataType="System.String"/>
+        <Column Name="BankState" DataType="System.String"/>
+        <Column Name="AccountType" DataType="System.String"/>
+        <Column Name="IFSCCode" DataType="System.String"/>
+        <Column Name="MICRCode" DataType="System.String"/>
+        <Column Name="SWIFTCode" DataType="System.String"/>
+        <Column Name="UdyamNumber" DataType="System.String"/>
+        <Column Name="PFRegistrationNumber" DataType="System.String"/>
+        <Column Name="ESIRegistrationNumber" DataType="System.String"/>
+        <Column Name="ShopEstablishmentNumber" DataType="System.String"/>
+        <Column Name="ExciseRegistrationNumber" DataType="System.String"/>
+        <Column Name="SEZRegistrationNumber" DataType="System.String"/>
+        <Column Name="CustomsRegistrationNumber" DataType="System.String"/>
+        <Column Name="AlternateEmail" DataType="System.String"/>
+        <Column Name="ContactPersonName" DataType="System.String"/>
+        <Column Name="CustomFinancialYearType" DataType="System.String"/>
+        <Column Name="CustomBusinessType" DataType="System.String"/>
+        <Column Name="CustomIndustryType" DataType="System.String"/>
+        <Column Name="IsActive" DataType="System.Boolean" BindableControl="CheckBox"/>
+        <Column Name="DecimalPlaces" DataType="System.Int32"/>
+        <Column Name="CreatedBy" DataType="System.String"/>
+        <Column Name="CreatedDate" DataType="System.DateTime"/>
+        <Column Name="ModifiedBy" DataType="System.String"/>
+        <Column Name="ModifiedDate" DataType="System.DateTime"/>
+      </ProcedureDataSource>
+    </MsSqlDataConnection>
+  </Dictionary>
+  <ReportPage Name="Page1" Border.Lines="All" Watermark.Font="Arial, 60pt">
+    <ReportTitleBand Name="ReportTitle1" Width="718.2" Height="108.4" Border.Lines="All">
+      <LineObject Name="Line1" Left="1.15" Top="77.1" Width="717.62"/>
+      <TextObject Name="Text1" Left="279.58" Top="78.86" Width="139.46" Height="29.54" Text="QUOTATION" HorzAlign="Center" VertAlign="Center" Font="Arial, 12pt, style=Bold"/>
+      <TextObject Name="Text38" Left="155.05" Top="7.17" Width="395.32" Height="18.9" Text="[Sp_Print_CompanyDetails.CompanyName]" HorzAlign="Center" Font="Arial, 12pt, style=Bold"/>
+      <TextObject Name="Text39" Left="156.96" Top="27.98" Width="392.31" Height="46.87" Text="[Sp_Print_CompanyDetails.RegisteredAddress]" HorzAlign="Center" Font="Arial, 10pt"/>
+      <PictureObject Name="Picture1" Left="6.06" Top="-1.11" Width="75.6" Height="75.6" DataColumn="Sp_Print_CompanyDetails.LogoPath"/>
+      <PictureObject Name="Picture2" Left="549.66" Top="44.09" Width="160.59" Height="30.63" DataColumn="Sp_Print_CompanyDetails.IsoLogoPath"/>
+      <TextObject Name="Text47" Left="552.94" Top="7.22" Width="160.61" Height="32.87" Text="              RRFPL/MKT/Q/O6&#13;&#10;IssueNo.Date: 01/01.01.2017&#13;&#10;Rev No.Date:00/.01.01.2017" HorzAlign="Right" VertAlign="Bottom" Font="Arial, 7pt"/>
+      <ChildBand Name="Child1" Top="112.4" Width="718.2" Height="227.45" Border.Lines="All">
+        <LineObject Name="Line2" Left="378.06" Top="-1.02" Height="151.85"/>
+        <LineObject Name="Line3" Left="-0.02" Top="151.15" Width="719.92"/>
+        <LineObject Name="Line4" Left="379.06" Top="68.93" Width="340.94"/>
+        <TextObject Name="Text2" Left="382.9" Top="3.02" Width="75.6" Height="18.9" Text="Ref:" Font="Arial, 10pt, style=Bold"/>
+        <TextObject Name="Text3" Left="384.04" Top="24.89" Width="71.46" Height="18.9" Text="Quote No:" Font="Arial, 10pt"/>
+        <TextObject Name="Text4" Left="382.07" Top="46.89" Width="86.57" Height="18.9" Text="Quote Date :" Font="Arial, 10pt"/>
+        <TextObject Name="Text5" Left="380.94" Top="71.01" Width="45.42" Height="18.9" Text="Note:" Font="Arial, 10pt"/>
+        <LineObject Name="Line5" Left="472.19" Top="1.12" Height="67.19"/>
+        <TextObject Name="Text6" Left="4.91" Top="155.73" Width="156.49" Height="18.9" Text="Respected Sir/Madam ," HorzAlign="Center" VertAlign="Center" Font="Arial, 10pt"/>
+        <TextObject Name="Text7" Left="38.16" Top="181.78" Width="588.8" Height="18.9" Text="While thinking you for your enquiry, We are pleased to give our lowest offer for the followings." VertAlign="Center" Font="Arial, 10pt"/>
+        <LineObject Name="Line6" Left="1.14" Top="206.76" Width="716.98"/>
+        <TextObject Name="Text8" Left="38.95" Top="207.43" Width="432.42" Height="18.9" Text="Supply Of: Forged, Heat Treatment &amp; Proof Machined Condition Only." VertAlign="Center" Font="Arial, 10pt"/>
+        <TextObject Name="Text29" Left="1.95" Top="7.92" Width="39.36" Height="18.9" Text="To." HorzAlign="Center" VertAlign="Center" Font="Arial, 10pt"/>
+        <TextObject Name="Text30" Left="3.05" Top="32.11" Width="40.87" Height="18.9" Text="M/s." HorzAlign="Center" VertAlign="Center" Font="Arial, 10pt"/>
+        <TextObject Name="Text31" Left="58.94" Top="130.4" Width="92.61" Height="18.9" Text="KIND ATTN:" HorzAlign="Center" VertAlign="Center" Font="Arial, 10pt"/>
+        <TextObject Name="Text42" Left="54.05" Top="32.04" Width="272.44" Height="18.9" Text="[Sp_Print_MfgQuote.CustName]" Font="Arial, 10pt"/>
+        <TextObject Name="Text43" Left="54.83" Top="53.82" Width="272.44" Height="47.98" Text="[Sp_Print_MfgQuote.CustAddr]" Font="Arial, 10pt"/>
+        <TextObject Name="Text44" Left="156.11" Top="129.67" Width="161.41" Height="18.9" Text="[Sp_Print_MfgQuote.KindOfAttention]" Font="Arial, 10pt"/>
+        <TextObject Name="Text45" Left="477.98" Top="22.68" Width="200.27" Height="18.9" Text="[Sp_Print_MfgQuote.QuoteNo]" Font="Arial, 10pt"/>
+        <TextObject Name="Text46" Left="478.23" Top="44.61" Width="200.28" Height="18.9" Text="[Sp_Print_MfgQuote.QuoteDate]" Font="Arial, 10pt"/>
+      </ChildBand>
+    </ReportTitleBand>
+    <PageHeaderBand Name="PageHeader1" Top="343.85" Width="718.2" Height="41.15" Border.Lines="Bottom">
+      <TextObject Name="Text16" Left="0.23" Top="-0.03" Width="38.98" Height="40.78" Border.Lines="Right" Text="SL. No." HorzAlign="Center" VertAlign="Center" Font="Arial, 10pt, style=Bold"/>
+      <TextObject Name="Text17" Left="39.04" Top="0.34" Width="302.35" Height="40.39" Border.Lines="Right" Text="Part No. &amp; Descriptions" HorzAlign="Center" VertAlign="Center" Font="Arial, 10pt, style=Bold"/>
+      <TextObject Name="Text18" Left="342.39" Top="0.35" Width="187.49" Height="40.42" Border.Lines="Right" Text="Material" HorzAlign="Center" VertAlign="Center" Font="Arial, 10pt, style=Bold"/>
+      <TextObject Name="Text19" Left="530.07" Top="0.94" Width="77.5" Height="40.03" Border.Lines="Right" Text="Qty." HorzAlign="Center" VertAlign="Center" Font="Arial, 10pt, style=Bold"/>
+      <TextObject Name="Text20" Left="607.94" Top="0.88" Width="109.59" Height="40.04" Border.Lines="Right" Text="Rate/ Piece" HorzAlign="Center" VertAlign="Center" Font="Arial, 10pt, style=Bold"/>
+    </PageHeaderBand>
+    <DataBand Name="Data1" Top="389" Width="718.2" Height="28.8" Border.Lines="Bottom" CanGrow="true" CanShrink="true" CanBreak="true" DataSource="Sp_Print_MfgQuote" KeepTogether="true" KeepDetail="true">
+      <TextObject Name="Text32" Left="0.75" Top="0.78" Width="38.22" Height="28.02" Border.Lines="Right" Text="[Sp_Print_MfgQuote.SlNo]" Font="Arial, 10pt"/>
+      <TextObject Name="Text33" Left="39.07" Top="0.74" Width="302.04" Height="28.02" Border.Lines="Right" Text="[Sp_Print_MfgQuote.ItemCode]" VertAlign="Center" Font="Arial, 10pt"/>
+      <TextObject Name="Text34" Left="532.26" Top="0.75" Width="75.97" Height="27.95" Border.Lines="Right" Text="[Sp_Print_MfgQuote.Qty]" Format="Number" Format.UseLocale="true" Format.DecimalDigits="2" HorzAlign="Center" VertAlign="Center" WordWrap="false" Font="Arial, 10pt" Trimming="EllipsisCharacter"/>
+      <TextObject Name="Text35" Left="609.34" Top="0.76" Width="108.49" Height="27.95" Border.Lines="Right" Text="[Sp_Print_MfgQuote.UnitPrice]" Format="Number" Format.UseLocale="true" Format.DecimalDigits="2" HorzAlign="Right" VertAlign="Center" WordWrap="false" Font="Arial, 10pt" Trimming="EllipsisCharacter"/>
+      <TextObject Name="Text37" Left="341.15" Top="0.76" Width="188.74" Height="28.02" Border.Lines="Right" Text="[Sp_Print_MfgQuote.MATLSPCN]" Font="Arial, 10pt"/>
+    </DataBand>
+    <ReportSummaryBand Name="ReportSummary1" Top="421.8" Width="718.2" Height="79.32" Border.Lines="All" PrintOnBottom="true">
+      <TextObject Name="Text36" Left="1.19" Width="172.73" Height="18.9" Text="Terms and Conditions:" Font="Arial, 10pt, style=Bold"/>
+      <TextObject Name="Text40" Left="0.04" Top="20.39" Width="300.36" Height="58.93" Text="[Sp_Print_MfgQuote.Details]" Font="Arial, 10pt"/>
+      <ChildBand Name="Child3" Top="505.12" Width="718.2" Height="180.63" Border.Lines="Bottom">
+        <TextObject Name="Text12" Left="18.57" Top="65.49" Width="99.42" Height="18.9" Text="Thanking You" VertAlign="Center" Font="Arial, 10pt, style=Bold"/>
+        <TextObject Name="Text13" Left="503.57" Top="64.45" Width="110.36" Height="18.9" Text="Your's faithfully" VertAlign="Center" Font="Arial, 10pt"/>
+        <TextObject Name="Text14" Left="449.51" Top="84.03" Width="279.58" Height="18.9" Text="FOR R.R. FORGINGS PRIVATE LIMITED" VertAlign="Center" Font="Arial, 10pt, style=Bold"/>
+        <TextObject Name="Text15" Left="464.57" Top="158.07" Width="184.44" Height="18.9" Text="Senior Manager - Marketing" VertAlign="Center" Font="Arial, 10pt"/>
+        <TextObject Name="Text11" Left="90" Top="19.55" Width="670.96" Height="37.03" Text="2. Any sppecial HT process other then above mentioned scope mentioned score of supply shall attract extra chages" VertAlign="Center" Font="Arial, 10pt, style=Bold"/>
+        <TextObject Name="Text10" Left="11.78" Top="2.96" Width="598.25" Height="18.9" Text="Plese Note: 1. U.T Will be carried out as per ASTM A388 &amp; Acceptance as 4 FBH" VertAlign="Center" Font="Arial, 10pt, style=Bold"/>
+        <LineObject Name="Line7" Left="-0.13" Top="58.95" Width="719.16" Height="0.38"/>
+        <LineObject Name="Line8" Left="190.13" Top="58.48" Height="122.15"/>
+      </ChildBand>
+    </ReportSummaryBand>
+    <PageFooterBand Name="PageFooter1" Top="689.75" Width="718.2" Height="18.9"/>
+  </ReportPage>
+</Report>

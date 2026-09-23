@@ -11,6 +11,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IHumanRe
     public interface IAttendanceService
     {
         Task<(bool CanDelete, string Message)> CanDeleteIdAsync(int id);
+
         Task<bool> DeleteAttendanceByIdAsync(int id);
         Task<IEnumerable<AttendanceVM>> GetAllAttendanceAsync();
         Task<AttendanceVM> UpsertAttendanceAsync(AttendanceVM attendanceVM, List<AttendanceVM> detailRows);

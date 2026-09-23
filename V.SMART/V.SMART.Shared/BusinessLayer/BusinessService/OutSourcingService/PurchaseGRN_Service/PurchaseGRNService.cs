@@ -5,6 +5,7 @@ using MudBlazor;
 using System.Text;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInventoryService;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices.IChatBox;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IPurchaseGRN_Service;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IPurchaseSCNService;
 using V.SMART.Shared.Data.Master.Company_Module;
@@ -28,7 +29,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
         private readonly CurrentUserService _currentUserService;
         private readonly ILoggingService _logs;
         private readonly IMapper _mapper;
-
+        private readonly IMessengerService _messegeService;
         private readonly IStockManagerService _stockManagerService;
 
         IPurchaseSCNService _scnService;
@@ -39,7 +40,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
             CurrentUserService userService,
             IStockManagerService stockManagerService,
             ILoggingService logs,
-            IMapper mapper, IPurchaseSCNService scnService)
+            IMapper mapper, IPurchaseSCNService scnService, IMessengerService messegeService)
         {
             _unitOfWork = unitOfWork;
             _commonService = commonService;
@@ -48,6 +49,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
             _logs = logs;
             _mapper = mapper;
             _scnService = scnService;
+            _messegeService = messegeService;
         }
         //Companydetails
         public async Task<Companydetails> GetCompanyDetailsAsync()
@@ -642,7 +644,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
         }
 
 
-        public async Task<PurchaseGRNVM> UpsertGRNAsync(PurchaseGRNVM purchgrnVM, int screenCode)
+        public async Task<PurchaseGRNVM> UpsertGRNAsync(PurchaseGRNVM purchgrnVM, int screenCode, string ScreenName)
         {
             if (purchgrnVM == null)
                 throw new ArgumentNullException(nameof(purchgrnVM));
@@ -660,6 +662,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                 if (purchgrnVM.GRNId == 0)
                 {
                     entity = _mapper.Map<PurchaseGRN>(purchgrnVM);
+
+                    entity.Vendor = await _unitOfWork.Vendors.GetAsync(purchgrnVM.VendorCode.GetValueOrDefault());
 
                     // 🔹 Get last number with locking from repository
                     var NextNumber = await _unitOfWork.PurchaseGRNs.GetLastGRNNoAsync(entity.Suffix);
@@ -686,7 +690,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                     {
                         await CreateSCNFromGRNAsync(entity);
                     }
-
+                    string messageText = $"Purchase GRN  has been created. For GRN No: {entity.GRNNo}{entity.Suffix} and Vendor:{entity.Vendor.VendorName}";
+                    await _messegeService.SendScreenNotificationAsync(ScreenName, await _currentUserService.GetUserIdAsync(), messageText);
 
                     changes.AppendLine("Purchase GRN Created.");
                 }
@@ -706,6 +711,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                     entity.ModifiedDate = now;
                     entity.NoOfItems = entity.PurchaseGRNSubs.Count();
                     await HandleChildUpdatesAsync(entity, purchgrnVM.PurchaseGRNSubVMs, changes, screenCode);
+
+                    string messageText = $"Purchase GRN  has been updated. For GRN No: {entity.GRNNo}{entity.Suffix} and Vendor:{entity.Vendor.VendorName}";
+                    await _messegeService.SendScreenNotificationAsync(ScreenName, await _currentUserService.GetUserIdAsync(), messageText);
+
 
                     changes.AppendLine("Purchase GRN Updated.");
                 }

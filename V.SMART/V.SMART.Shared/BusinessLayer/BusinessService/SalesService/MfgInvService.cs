@@ -1,4 +1,5 @@
 ﻿using AutoMapper;
+using DocumentFormat.OpenXml.Presentation;
 using DocumentFormat.OpenXml.Vml.Office;
 using FastReport;
 using Microsoft.Data.SqlClient;
@@ -1091,6 +1092,16 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                                                         ? es.MfgPoSub.LineIGSTRate
                                                         : 0m,
                                         e.Customer,
+                                        e.VehicleNo,
+                                        e.ModeofTrasnport,
+                                        e.TransFrom,
+                                        e.TransTo,
+                                        e.SubSuppType,
+                                        e.TransId,
+                                        e.TransName,
+                                        e.TransDocNo,
+                                        e.EwayBillNo,
+                                        e.EwayBillDate,
 
                                     }).ToListAsync();
 
@@ -1120,6 +1131,18 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                     ["PoLineSGSTRate"] = r.PoLineSGSTRate,
                     ["PoLineIGSTRate"] = r.PoLineIGSTRate,
                     ["Customer"] = r.Customer.CustName ?? string.Empty,
+
+                    ["VehicleNo"] = r.VehicleNo ?? string.Empty,
+                    ["ModeofTrasnport"] = r.ModeofTrasnport ?? 1,
+                    ["TransFrom"] = r.TransFrom ?? string.Empty,
+                    ["TransTo"] = r.TransTo ?? string.Empty,
+                    ["SubSuppType"] = r.SubSuppType ?? 1,
+                    ["TransId"] = r.TransId ?? string.Empty,
+                    ["TransName"] = r.TransName ?? string.Empty,
+                    ["TransDocNo"] = r.TransDocNo ?? string.Empty,
+                    ["EwayBillNo"] = r.EwayBillNo ?? string.Empty,
+                    ["EwayBillDate"] = r.EwayBillDate?.ToString() ?? string.Empty,
+
                 }).ToList();
             }
             catch (Exception ex)

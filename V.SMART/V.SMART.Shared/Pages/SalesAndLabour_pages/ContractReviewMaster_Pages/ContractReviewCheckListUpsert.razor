@@ -826,47 +826,137 @@ else
         return null;                                                                     
     }
 
+    // private async Task UpsertContractReview()
+    // {
+    //     isProcessing = true;
+    //     try
+    //     {
+
+    //         if (await toValidateContractReview())
+    //         {
+    //             ContractReviewVMS.ReviewJson = JsonSerializer.Serialize(MasterReview, new JsonSerializerOptions
+    //             {
+    //                 WriteIndented = false
+    //             });
+
+    //             var isNewContractReview = ContractReviewVMS.Id == 0;
+    //             await _contractReview.UpsertContractReview(ContractReviewVMS);
+    //             if (ContractReviewVMS.ReviewResult == true)
+    //             {
+    //                 isModalVisible = true;   
+    //             }
+    //             if (isModalVisible && ContractReviewVMS.ReviewResult==true)
+    //             {
+    //                 await OrderAcceptance();
+    //             }
+
+    //             if (isNewContractReview)
+    //                 await _js.ToastrSuccess("ContractReview saved successfully.");
+    //             else
+    //                 await _js.ToastrSuccess("ContractReview updated successfully.");
+
+    //             // Discard popup Clear
+    //             //await _js.InvokeVoidAsync("NavigationGuard.clear");
+    //             _navigationManager.NavigateTo("/contractReviewCheckList");
+    //         }
+    //     }
+    //     catch (Exception ex)
+    //     {
+    //         await LoggingService.LogDeveloperError(
+    //             ex,
+    //             "UpsertContractReview");
+
+    //         try
+    //         {
+    //             await _js.ToastrError("Error saving UpsertContractReview.");
+    //         }
+    //         catch (JSDisconnectedException)
+    //         {
+    //         }
+    //     }
+    //     finally
+    //     {
+    //         isProcessing = false;
+    //     }
+    // }
+
     private async Task UpsertContractReview()
     {
         isProcessing = true;
+
         try
         {
-
             if (await toValidateContractReview())
             {
-                ContractReviewVMS.ReviewJson = JsonSerializer.Serialize(MasterReview, new JsonSerializerOptions
-                {
-                    WriteIndented = false
-                });
+                ContractReviewVMS.ReviewJson =
+                    JsonSerializer.Serialize(
+                        MasterReview,
+                        new JsonSerializerOptions
+                        {
+                            WriteIndented = false
+                        });
 
                 var isNewContractReview = ContractReviewVMS.Id == 0;
+
                 await _contractReview.UpsertContractReview(ContractReviewVMS);
+
                 if (ContractReviewVMS.ReviewResult == true)
                 {
-                    isModalVisible = true;   
+                    isModalVisible = true;
                 }
-                if (isModalVisible && ContractReviewVMS.ReviewResult==true)
+
+                if (isModalVisible && ContractReviewVMS.ReviewResult == true)
                 {
                     await OrderAcceptance();
                 }
 
-                if (isNewContractReview)
-                    await _js.ToastrSuccess("ContractReview saved successfully.");
-                else
-                    await _js.ToastrSuccess("ContractReview updated successfully.");
+                // Show success message
+                try
+                {
+                    if (isNewContractReview)
+                    {
+                        await _js.ToastrSuccess(
+                            "ContractReview saved successfully.");
+                    }
+                    else
+                    {
+                        await _js.ToastrSuccess(
+                            "ContractReview updated successfully.");
+                    }
+                }
+                catch (JSDisconnectedException)
+                {
+                    await _js.InvokeVoidAsync("NavigationGuard.clear");
+                }
+                finally
+                {
+                    _navigationManager.NavigateTo("/contractReviewCheckList");
+                     isProcessing = false;
+                }
 
-                // Discard popup Clear
-                await _js.InvokeVoidAsync("NavigationGuard.clear");
-                // _navigationManager.NavigateTo("/contractReviewCheckList");
+               
             }
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, "UpsertContractReview");
-            await _js.ToastrError("Error saving UpsertContractReview.");
+            await LoggingService.LogDeveloperError(
+                ex,
+                "UpsertContractReview");
+
+            // Only try to show error toastr if the circuit is still connected
+            try
+            {
+                await _js.ToastrError(
+                    "Error saving UpsertContractReview.");
+            }
+            catch (JSDisconnectedException)
+            {
+                // Circuit already disconnected.
+            }
         }
         finally
         {
+             
             isProcessing = false;
         }
     }

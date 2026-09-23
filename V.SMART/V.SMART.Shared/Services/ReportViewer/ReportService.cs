@@ -24,9 +24,11 @@ namespace V.SMART.Shared.Services.ReportViewer
         private readonly ITenantProvider _tenantProvider;
         private readonly ICommonService _commonService;
         private readonly ISalaryHeadPrintSettingService _salaryHeadPrintSettingService;
+        private readonly DigitalSignatureService _DigitalSignatureService;
 
-
-        public ReportService(ITenantProvider tenantProvider,ICommonService common, IPathProvider pathProvider,ILoggingService logger, ISalaryHeadPrintSettingService salaryHeadPrintSettingService)
+        public ReportService(ITenantProvider tenantProvider,ICommonService common, 
+            IPathProvider pathProvider,ILoggingService logger, 
+            ISalaryHeadPrintSettingService salaryHeadPrintSettingService, DigitalSignatureService DigitalSignatureService)
         {
             _tenantProvider = tenantProvider ?? throw new ArgumentNullException(nameof(tenantProvider));
             _commonService = common ?? throw new ArgumentNullException(nameof(common));
@@ -35,12 +37,14 @@ namespace V.SMART.Shared.Services.ReportViewer
             // ✅ IMPORTANT: Assign report folder
             _reportFolder = pathProvider?.GetReportTemplatePath()
                 ?? throw new ArgumentNullException(nameof(pathProvider));
+            _DigitalSignatureService = DigitalSignatureService ?? throw new ArgumentNullException(nameof(DigitalSignatureService));
         }
 
         public async Task<byte[]> Generate_Report(int id,string fileName,string parameter, bool cancel, string screenName,string procedureName)
         {
             try
             {
+                string certificate = null;
                 // Tenant Validation
                 var tenant = _tenantProvider.GetCurrentTenant();
                 if (tenant == null || string.IsNullOrWhiteSpace(tenant.ConnectionString))
@@ -90,6 +94,28 @@ namespace V.SMART.Shared.Services.ReportViewer
                     DataType = (int)DbType.String,
                     Value = id.ToString()
                 });
+
+
+                ///for digital signature required parameters 
+                var certificateParameter = report.Parameters.FindByName("Certificate");
+                if (certificateParameter != null)
+                {
+                    bool degitalsignEnable = await _commonService.IsEnabledAsync("DigitalSignatureEnable");
+
+                    if (degitalsignEnable && certificateParameter != null)
+                    {
+
+                        certificate = await _DigitalSignatureService.Cetificatereturnasync();
+
+                    }
+
+                    if (certificateParameter != null)
+                    {
+                        report.SetParameterValue("Certificate", certificate);
+                    } 
+                }
+                //---------------------------------------------------------
+
 
                 using var ms = new MemoryStream();
 
@@ -146,6 +172,120 @@ namespace V.SMART.Shared.Services.ReportViewer
 
                             if (report.FindObject("IsoLogo") is FastReport.PictureObject isoLogo)
                                 isoLogo.Visible = isoLogoRequired;
+
+
+                            //POOJA 21/09/26 for IFTP 
+                            // Row1
+                            var value1 = report.GetColumnValue("Sp_Print_MfgInv.DiscountAmount");
+                            decimal amount1 = 0;
+                            if (value1 != null)
+                                decimal.TryParse(value1.ToString(), out amount1);
+
+                            var row1 = report.FindObject("Row1") as FastReport.Table.TableRow;
+                            if (row1 != null)
+                                row1.Visible = amount1 > 0;
+
+
+                            // Row3
+                            var value3 = report.GetColumnValue("Sp_Print_MfgInv.PackAmount");
+                            decimal amount3 = 0;
+                            if (value3 != null)
+                                decimal.TryParse(value3.ToString(), out amount3);
+
+                            var row3 = report.FindObject("Row3") as FastReport.Table.TableRow;
+                            if (row3 != null)
+                                row3.Visible = amount3 > 0;
+
+
+                            // Row4
+                            var value4 = report.GetColumnValue("Sp_Print_MfgInv.InsuranceAmount");
+                            decimal amount4 = 0;
+                            if (value4 != null)
+                                decimal.TryParse(value4.ToString(), out amount4);
+
+                            var row4 = report.FindObject("Row4") as FastReport.Table.TableRow;
+                            if (row4 != null)
+                                row4.Visible = amount4 > 0;
+
+
+                            // Row6
+                            var value6 = report.GetColumnValue("Sp_Print_MfgInv.FreightCharges");
+                            decimal amount6 = 0;
+                            if (value6 != null)
+                                decimal.TryParse(value6.ToString(), out amount6);
+
+                            var row6 = report.FindObject("Row6") as FastReport.Table.TableRow;
+                            if (row6 != null)
+                                row6.Visible = amount6 > 0;
+
+
+                            // Row7 - CGST
+                            var value7 = report.GetColumnValue("Sp_Print_MfgInv.TotalCGSTAmount");
+
+                            decimal amount7 = 0;
+
+                            if (value7 != null)
+                            {
+                                decimal.TryParse(value7.ToString(), out amount7);
+                            }
+
+                            var row7 = report.FindObject("Row7") as FastReport.Table.TableRow;
+
+                            if (row7 != null)
+                            {
+                                row7.Visible = amount7 > 0;
+                            }
+
+
+                            // Row8 - SGST
+                            var value8 = report.GetColumnValue("Sp_Print_MfgInv.TotalSGSTAmount");
+
+                            decimal amount8 = 0;
+
+                            if (value8 != null)
+                            {
+                                decimal.TryParse(value8.ToString(), out amount8);
+                            }
+
+                            var row8 = report.FindObject("Row8") as FastReport.Table.TableRow;
+
+                            if (row8 != null)
+                            {
+                                row8.Visible = amount8 > 0;
+                            }
+
+
+                            // Row9 - IGST
+                            var value9 = report.GetColumnValue("Sp_Print_MfgInv.TotalIGSTAmount");
+
+                            decimal amount9 = 0;
+
+                            if (value9 != null)
+                            {
+                                decimal.TryParse(value9.ToString(), out amount9);
+                            }
+
+                            var row9 = report.FindObject("Row9") as FastReport.Table.TableRow;
+
+                            if (row9 != null)
+                            {
+                                row9.Visible = amount9 > 0;
+                            }
+
+
+                            // Row10
+                            var value10 = report.GetColumnValue("Sp_Print_MfgInv.OtherCharges");
+                            decimal amount10 = 0;
+                            if (value10 != null)
+                                decimal.TryParse(value10.ToString(), out amount10);
+
+                            var row10 = report.FindObject("Row10") as FastReport.Table.TableRow;
+                            if (row10 != null)
+                                row10.Visible = amount10 > 0;
+
+                            //Pooja
+                            //POOJA 21/09/26 for IFTP
+
 
                             report.Prepare(true);
                         }
@@ -767,6 +907,9 @@ namespace V.SMART.Shared.Services.ReportViewer
                 throw;
             }
         }
+
+
+
     }
 
 }

@@ -3,6 +3,11 @@
 
 using AutoMapper;
 using AutoMapper.QueryableExtensions;
+using DocumentFormat.OpenXml.Spreadsheet;
+using Microsoft.EntityFrameworkCore;
+using System;
+using System.Text;
+using System.Text.RegularExpressions;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices.IInventoryService;
 using V.SMART.Shared.Data.Master.Inventory;
@@ -12,10 +17,8 @@ using V.SMART.Shared.Repository.IRepository;
 using V.SMART.Shared.Services;
 using V.SMART.Shared.ViewModels;
 using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
-using Microsoft.EntityFrameworkCore;
-using System;
-using System.Text;
-using System.Text.RegularExpressions;
+using V.SMART.Shared.ViewModels.MasterViewModel.InventoryViewModel;
+using Item = V.SMART.Shared.Data.Master.Inventory.Item;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.InventoryService
 {
@@ -145,8 +148,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
                 if (itemId.HasValue && itemId > 0)
                 {
                     var records = await _unitOfWork.ItemSubs.GetQueryable()
-                        .Include(x =>x.Customer)
-                        .Include(x =>x.Vendor)
+                        .Include(x => x.Customer)
+                        .Include(x => x.Vendor)
                         .Where(x => x.ItemId == itemId).ToListAsync();
 
                     return records?.ToList() ?? new List<ItemSub>();
@@ -157,7 +160,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
             catch (Exception ex)
             {
                 await _logs.LogDeveloperError(ex, "Error while loading Item Sub details.");
-                throw; 
+                throw;
             }
         }
 
@@ -170,10 +173,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
                     var list = await _unitOfWork.ItemProductAssigns.GetQueryable()
                         .Where(x => x.ItemId == itemId).ToListAsync();
 
-                    return list ?? new List<ItemProductAssign> ();
+                    return list ?? new List<ItemProductAssign>();
                 }
 
-                return new List<ItemProductAssign> ();
+                return new List<ItemProductAssign>();
             }
             catch (Exception ex)
             {
@@ -795,7 +798,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
                 // ===============================
                 await transaction.CommitAsync();
 
-                await LogChangesAsync(changes,vm.ItemId == 0 ? "Item Created" : "Item Updated");
+                await LogChangesAsync(changes, vm.ItemId == 0 ? "Item Created" : "Item Updated");
 
                 // ===============================
                 // RETURN UPDATED DATA
@@ -826,9 +829,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
                                 && c.IsDefaultRM)
                     .ToListAsync();
 
-                if(existing.Any())
+                if (existing.Any())
                 {
-                    foreach(var r in existing)
+                    foreach (var r in existing)
                     {
                         r.IsDefaultRM = false;
                         await _unitOfWork.CompMasters.UpdateAsync(r);
@@ -900,7 +903,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
             }
         }
 
-        public async Task<List<ProcessFlowChartVM>> GetAllProcessByGroupingId(int groupingId,int compItemId,int rmId,decimal weight)
+        public async Task<List<ProcessFlowChartVM>> GetAllProcessByGroupingId(int groupingId, int compItemId, int rmId, decimal weight)
         {
             try
             {
@@ -942,7 +945,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
             }
         }
 
-        public async Task<List<ProcessFlowChartVM>> GetProcessFlowChartByCompMasterIdAndRMIdAsync(int compItemId,int rmId)
+        public async Task<List<ProcessFlowChartVM>> GetProcessFlowChartByCompMasterIdAndRMIdAsync(int compItemId, int rmId)
         {
             try
             {
@@ -1033,52 +1036,179 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
                 throw new InvalidOperationException("Failed to save Comp master. Please try again.");
             }
         }
+        //11/09/2026
+        //private async Task HandleChildUpdatesAsync(CompMaster existingComponent, List<ProcessFlowChartVM> incomingSubVMs, StringBuilder changes)
+        //{
+        //    try
+        //    {
+        //        var existingSubIds = existingComponent.ProcessFlowCharts.Select(s => s.SubId).ToHashSet();
+        //        var incomingSubIds = incomingSubVMs.Select(s => s.SubId).ToHashSet();
+
+        //        // DELETE removed children
+        //        foreach (var sub in existingComponent.ProcessFlowCharts.Where(s => !incomingSubIds.Contains(s.SubId)).ToList())
+        //        {
+        //            changes.AppendLine($"Child Deleted - SubId: {sub.SubId}, Process: {sub.Process?.ProcessName}");
+        //            await _unitOfWork.ProcessFlowCharts.DeleteAsync(sub.SubId);
+        //            await _unitOfWork.SaveAsync();
+        //        }
+
+        //        // ADD or UPDATE children
+        //        foreach (var subVM in incomingSubVMs)
+        //        {
+        //            if (subVM.SubId == 0)
+        //            {
+        //                var newSub = _mapper.Map<ProcessFlowChart>(subVM);
+        //                newSub.Id = subVM.Id;
+        //                await _unitOfWork.ProcessFlowCharts.CreateAsync(newSub);
+        //                await _unitOfWork.SaveAsync();
+
+        //                changes.AppendLine($"Child Added - Process: {subVM.ProcessName}, Unit Price: {subVM.UnitPrice}");
+
+        //            }
+        //            else
+        //            {
+        //                var existingSub = existingComponent.ProcessFlowCharts.FirstOrDefault(s => s.SubId == subVM.SubId);
+        //                if (existingSub != null)
+        //                {
+        //                    var subChanges = GetPropertyChanges(existingSub, subVM);
+        //                    if (!string.IsNullOrEmpty(subChanges))
+        //                        changes.AppendLine($"Child Updated - Process {subVM.ProcessName}:\n{subChanges}");
+
+        //                    _mapper.Map(subVM, existingSub);
+
+        //                    await _unitOfWork.ProcessFlowCharts.UpdateAsync(existingSub);
+        //                    await _unitOfWork.SaveAsync();
+        //                }
+        //            }
+        //        }
+        //    }
+        //    catch (Exception ex)
+        //    {
+
+        //        throw;
+        //    }
+        //}
+
+        // Get property changes for logging
 
         private async Task HandleChildUpdatesAsync(CompMaster existingComponent, List<ProcessFlowChartVM> incomingSubVMs, StringBuilder changes)
         {
-            var existingSubIds = existingComponent.ProcessFlowCharts.Select(s => s.SubId).ToHashSet();
-            var incomingSubIds = incomingSubVMs.Select(s => s.SubId).ToHashSet();
-
-            // DELETE removed children
-            foreach (var sub in existingComponent.ProcessFlowCharts.Where(s => !incomingSubIds.Contains(s.SubId)).ToList())
+            try
             {
-                changes.AppendLine($"Child Deleted - SubId: {sub.SubId}, Process: {sub.Process?.ProcessName}");
-                await _unitOfWork.ProcessFlowCharts.DeleteAsync(sub.SubId);
-                await _unitOfWork.SaveAsync();
-            }
+                // Safety check
+                incomingSubVMs ??= new List<ProcessFlowChartVM>();
+                // Existing child IDs
+                var existingSubIds = existingComponent.ProcessFlowCharts.Select(s => s.SubId).ToHashSet();
 
-            // ADD or UPDATE children
-            foreach (var subVM in incomingSubVMs)
-            {
-                if (subVM.SubId == 0)
+                // Only existing SubIds should be included here.
+                // New records have SubId = 0.
+                var incomingSubIds = incomingSubVMs
+                    .Where(s => s.SubId > 0)
+                    .Select(s => s.SubId)
+                    .ToHashSet();
+
+
+                // =====================================================
+                // DELETE REMOVED CHILDREN
+                // =====================================================
+
+                var childrenToDelete = existingComponent.ProcessFlowCharts
+                    .Where(s => !incomingSubIds.Contains(s.SubId))
+                    .ToList();
+
+                foreach (var sub in childrenToDelete)
                 {
-                    var newSub = _mapper.Map<ProcessFlowChart>(subVM);
-                    newSub.Id = subVM.Id;
-                    await _unitOfWork.ProcessFlowCharts.CreateAsync(newSub);
-                    await _unitOfWork.SaveAsync();
-
-                    changes.AppendLine($"Child Added - Process: {subVM.ProcessName}, Unit Price: {subVM.UnitPrice}");
-
+                    changes.AppendLine($"Child Deleted - SubId: {sub.SubId}, " +
+                        $"Process: {sub.Process?.ProcessName}");
+                    await _unitOfWork.ProcessFlowCharts.DeleteAsync(sub.SubId);
                 }
-                else
+
+
+                // =====================================================
+                // ADD OR UPDATE CHILDREN
+                // =====================================================
+
+                foreach (var subVM in incomingSubVMs)
                 {
-                    var existingSub = existingComponent.ProcessFlowCharts.FirstOrDefault(s => s.SubId == subVM.SubId);
+                    // =================================================
+                    // ADD NEW CHILD
+                    // =================================================
+
+                    if (subVM.SubId == 0)
+                    {
+                        var newSub = _mapper.Map<ProcessFlowChart>(subVM);
+
+                        // IMPORTANT:
+                        // ProcessFlowChart.Id is the FK to CompMaster.Id.
+                        // Always use the existing parent component ID.
+                        newSub.Id = existingComponent.Id;
+
+                        await _unitOfWork.ProcessFlowCharts.CreateAsync(newSub);
+
+                        changes.AppendLine(
+                            $"Child Added - " +
+                            $"Process: {subVM.ProcessName}, " +
+                            $"Unit Price: {subVM.UnitPrice}");
+
+                        continue;
+                    }
+
+
+                    // =================================================
+                    // UPDATE EXISTING CHILD
+                    // =================================================
+
+                    var existingSub = existingComponent.ProcessFlowCharts
+                        .FirstOrDefault(s => s.SubId == subVM.SubId);
+
                     if (existingSub != null)
                     {
                         var subChanges = GetPropertyChanges(existingSub, subVM);
+
                         if (!string.IsNullOrEmpty(subChanges))
-                            changes.AppendLine($"Child Updated - Process {subVM.ProcessName}:\n{subChanges}");
+                        {
+                            changes.AppendLine(
+                                $"Child Updated - Process {subVM.ProcessName}:\n{subChanges}");
+                        }
+
+
+                        // Preserve parent FK before AutoMapper mapping
+                        var parentId = existingSub.Id;
 
                         _mapper.Map(subVM, existingSub);
 
+                        // IMPORTANT:
+                        // Never allow the ViewModel/AutoMapper to change
+                        // the CompMaster relationship.
+                        existingSub.Id = parentId;
+
                         await _unitOfWork.ProcessFlowCharts.UpdateAsync(existingSub);
-                        await _unitOfWork.SaveAsync();
+                    }
+                    else
+                    {
+                        // Safety check: incoming SubId does not belong
+                        // to this CompMaster
+                        throw new InvalidOperationException(
+                            $"ProcessFlowChart with SubId {subVM.SubId} " +
+                            $"was not found for CompMaster Id {existingComponent.Id}.");
                     }
                 }
+
+
+                // =====================================================
+                // SAVE ALL CHANGES ONCE
+                // =====================================================
+
+                await _unitOfWork.SaveAsync();
             }
+            catch
+            {
+                throw;
+            }
+
+
         }
 
-        // Get property changes for logging
         private string GetPropertyChanges<TSource, TTarget>(TSource entity, TTarget vm)
         {
             var sb = new StringBuilder();
@@ -1111,37 +1241,37 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
             );
         }
 
-        public async Task<(List<ItemVM> Items, int TotalCount)>SearchWithDynamicFilterAsync(
+        public async Task<(List<ItemVM> Items, int TotalCount)> SearchWithDynamicFilterAsync(
             int pageNumber,
             int pageSize,
             Dictionary<string, object>? filters)
+        {
+            var query = _unitOfWork.ItemRepositories
+                .GetQueryable()
+                .AsNoTracking();
+
+            if (filters != null)
+            {
+                foreach (var filter in filters)
                 {
-                    var query = _unitOfWork.ItemRepositories
-                        .GetQueryable()
-                        .AsNoTracking();
+                    query = DynamicWhereBuilder.ApplyFilter(
+                        query,
+                        filter.Key,
+                        filter.Value
+                    );
+                }
+            }
 
-                    if (filters != null)
-                    {
-                        foreach (var filter in filters)
-                        {
-                            query = DynamicWhereBuilder.ApplyFilter(
-                                query,
-                                filter.Key,
-                                filter.Value
-                            );
-                        }
-                    }
+            var totalCount = await query.CountAsync();
 
-                    var totalCount = await query.CountAsync();
+            var items = await query
+                .OrderByDescending(x => x.ItemId)
+                .Skip((pageNumber - 1) * pageSize)
+                .Take(pageSize)
+                .ProjectTo<ItemVM>(_mapper.ConfigurationProvider)
+                .ToListAsync();
 
-                    var items = await query
-                        .OrderByDescending(x => x.ItemId)
-                        .Skip((pageNumber - 1) * pageSize)
-                        .Take(pageSize)
-                        .ProjectTo<ItemVM>(_mapper.ConfigurationProvider)
-                        .ToListAsync();
-
-                    return (items, totalCount);
+            return (items, totalCount);
         }
 
         public static class DynamicWhereBuilder
@@ -1160,7 +1290,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
                 {
                     case "ItemCode":
                         return query.Where(x =>
-                            EF.Functions.Like(x.ItemCode, $"%{val}%" ));
+                            EF.Functions.Like(x.ItemCode, $"%{val}%"));
 
                     case "ItemName":
                         return query.Where(x =>
@@ -1279,7 +1409,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
                 if (item == null)
                     return (false, "Item not found or already removed.");
 
-                if(item.Hide)
+                if (item.Hide)
                     return (false, $"Cannot delete Item Code '{item.ItemCode}' because it is already Hidden.");
 
                 var usedIn = await _fkChecker.GetUsageTableAsync<Item>(itemId);
@@ -1432,6 +1562,184 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
                 return false;
             }
         }
+
+
+        //15092026---------------------------------------
+        public async Task<int> UpsertProcessFlowMultiMachineAsync(ProcessFlowMultiMachineVM model)
+        {
+            try
+            {
+                if (model == null)
+                {
+                    throw new ArgumentNullException(nameof(model));
+                }
+
+                // --------------------------------------------------
+                // 1. Validate Process
+                // --------------------------------------------------
+                if (model.ProcId <= 0)
+                {
+                    throw new Exception("Please select Process.");
+                }
+
+                // --------------------------------------------------
+                // 2. Validate Machine
+                // --------------------------------------------------
+                if (model.MachId <= 0)
+                {
+                    throw new Exception("Please select Machine.");
+                }
+
+
+
+                // --------------------------------------------------
+                // 4. Existing row: Update
+                // --------------------------------------------------
+                if (model.Id > 0)
+                {
+                    var existingEntity = await _unitOfWork.ProcessFlowMultiMachines
+                        .FirstOrDefaultAsync(x =>
+                            x.Id == model.Id &&
+                            x.CompId == model.CompId);
+
+                    if (existingEntity == null)
+                    {
+                        throw new Exception("Multi Machine row not found.");
+                    }
+
+                    existingEntity.ProcessFlowChartSubId = model.ProcessFlowChartSubId;
+
+                    existingEntity.ProcId = model.ProcId;
+                    existingEntity.MachineId = model.MachId.GetValueOrDefault();
+                    existingEntity.Program = model.Program;
+                    existingEntity.CycleTime = (TimeSpan)model.CycleTime;
+                    existingEntity.SettingTime = (TimeSpan)model.SettingTime;
+                    existingEntity.UnitPrice = model.UnitPrice.GetValueOrDefault();
+                    existingEntity.Remarks = model.Remarks;
+                    existingEntity.IsActive = model.IsActive;
+
+                    await _unitOfWork.ProcessFlowMultiMachines.UpdateAsync(existingEntity);
+                    await _unitOfWork.SaveAsync();
+
+                    return existingEntity.Id;
+                }
+
+                // --------------------------------------------------
+                // 5. New row: Insert
+                // --------------------------------------------------
+                var newEntity = new ProcessFlowMultiMachine
+                {
+                    CompId = model.CompId,
+                    ProcessFlowChartSubId = model.ProcessFlowChartSubId,
+                    ProcId = model.ProcId,
+                    MachineId = model.MachId.GetValueOrDefault(),
+                    Program = model.Program,
+                    CycleTime = (TimeSpan)model.CycleTime,
+                    SettingTime = (TimeSpan)model.SettingTime,
+                    UnitPrice = model.UnitPrice.GetValueOrDefault(),
+                    Remarks = model.Remarks,
+                    IsActive = model.IsActive
+                };
+
+                await _unitOfWork.ProcessFlowMultiMachines.CreateAsync(newEntity);
+                await _unitOfWork.SaveAsync();
+
+                return newEntity.Id;
+            }
+            catch (Exception ex)
+            {
+
+                throw;
+            }
+        }
+
+        public async Task<List<ProcessFlowMultiMachineVM>> GetProcessFlowMultiMachinesAsync(int compId, int processFlowChartSubId)
+        {
+            try
+            {
+                var entities = await _unitOfWork.ProcessFlowMultiMachines.GetQueryable()
+                .Where(x =>
+                    x.CompId == compId &&
+                    x.ProcessFlowChartSubId == processFlowChartSubId &&
+                    x.IsActive)
+                .Include(x => x.Process)
+                .Include(x => x.Machine)
+                .ToListAsync();
+
+                return _mapper.Map<List<ProcessFlowMultiMachineVM>>(entities);
+            }
+            catch (Exception ex)
+            {
+
+                throw;
+            }
+        }
+        public async Task DeleteProcessFlowMultiMachineAsync(int id)
+        {
+            try
+            {
+                var entity = await _unitOfWork.ProcessFlowMultiMachines
+                       .GetQueryable()
+                       .FirstOrDefaultAsync(x => x.Id == id);
+
+                if (entity == null)
+                {
+                    throw new Exception("Multi Machine record not found.");
+                }
+
+                await _unitOfWork.ProcessFlowMultiMachines.DeleteAsync(entity);
+
+                await _unitOfWork.SaveAsync();
+            }
+            catch (Exception ex)
+            {
+
+                throw;
+            }
+        }
+
+        public async Task<int> GetIdAsync(int ProceFlowSubId, int ProceId, int machineId)
+        {
+            return await _unitOfWork.ProcessFlowMultiMachines
+                .GetQueryable()
+                .Where(x =>
+                    x.MachineId == machineId &&
+                    x.ProcessFlowChartSubId == ProceFlowSubId &&
+                    x.ProcId == ProceId)
+                .Select(x => x.Id)
+                .FirstOrDefaultAsync();
+        }
+
+        public async Task<bool> IsProductionLogExistsAsync(int processId, int machineId, int itemIdIn)
+        {
+            try
+            {
+                //return await _unitOfWork.ProductionLogs.GetQueryable()
+                //    .Include(p=>p.RouteCard).ThenInclude(s=>s.RouteCardSubs)
+                //.AnyAsync(x =>
+                //    x.ProcessId == processId &&
+                //    x.MachineId == machineId &&
+                //    x.ItemIdIn == itemIdIn);
+                return await _unitOfWork.ProductionLogs
+                 .GetQueryable()
+                 .AnyAsync(p =>
+                     p.ProcessId == processId &&
+                     p.MachineId == machineId &&
+                     p.ItemIdIn == itemIdIn &&
+                     p.RouteCard != null &&
+                     p.RouteCard.RouteCardSubs.Any(rcSub =>
+                         rcSub.RCSubId == p.RCProcessId &&
+                         rcSub.IsMultiMachineEnable));
+
+
+            }
+            catch (Exception ex)
+            {
+
+                throw;
+            }
+        }
+        //-----------------------------------------------
 
 
     }

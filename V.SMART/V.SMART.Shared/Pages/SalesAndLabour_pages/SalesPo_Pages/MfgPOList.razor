@@ -1109,7 +1109,7 @@ else
 
             DeletePoId = poId;
 
-            ModalTitle = "Are you sure you want to delete this Quotation";
+            ModalTitle = "Are you sure you want to delete this Sales Order";
             btnColor = "btn-danger";
             btnText = "Yes! Delete";
             confirmation = "Delete";
@@ -1138,7 +1138,7 @@ else
 
             if (deleted)
             {
-                await _JS.ToastrSuccess("Sales Quoatation deleted successfully.");
+                await _JS.ToastrSuccess("Sales Order deleted successfully.");
                 await LoadAllPos();
                 await InvokeAsync(StateHasChanged);
             }

@@ -110,7 +110,7 @@ namespace V.SMART.Shared.Data.Planning.ComponentRouteCard
         // 2 = Partially Completed
         // 3 = Completed
 
-
+        public bool IsMultiMachineEnable { get; set; } = false;
 
     }
 

@@ -678,6 +678,13 @@ else
                                                     <th style="width:130px;"> Due Date</th>
                                                     <th style="width:120px;">Heat No</th>
 
+                                                    @if(SubConDcOutVMs.SubConDcOutSubVMs.Any(x => x.RcSubId <= 0 || x.RcSubId==null))
+                                                    {
+                                                       <th style="width:120px;">Process</th>
+                                                    }
+
+                                                    
+
                                                     @if(SubConDcOutVMs.SubConDcOutSubVMs.Any(x => x.RefPoSubId > 0))
                                                     {
                                                         <th style="width:90px;">Ref. PO No</th>
@@ -895,6 +902,29 @@ else
                                                                     @subitem.HeatNo
                                                                 }
                                                             </td>
+                                                           @if (SubConDcOutVMs.SubConDcOutSubVMs.Any(x =>(x.RcSubId == null || x.RcSubId <= 0) && x.TransType == "Out"))
+                                                            {
+                                                                <td>
+
+                                                                     @if (subitem.IsEditable)
+                                                                     {
+                                                                          <select class="form-select form-select-sm"
+                                                                                    @bind="@subitem.ProcessId">
+                                                                                <option value="">--Select Process--</option>
+                                                                                @foreach (var item in Processes)
+                                                                                {
+                                                                                    <option value="@item.ProcessId">@item.ProcessName</option>
+                                                                                }
+                                                                           </select>
+                                                                     }else
+                                                                     {
+                                                                          @subitem.ProcessName
+                                                                     }
+                                                                </td>
+                                                              
+                                                            }
+                                                             
+
 
                                                             @if(SubConDcOutVMs.SubConDcOutSubVMs.Any(x => x.RefPoSubId > 0))
                                                             {
@@ -1265,6 +1295,8 @@ else
     private HashSet<int> StockErrorSlNos = new();
     private int poPendingCount = 0;
 
+    private List<Process> Processes = new();
+
     #region PO-Model
 
     private List<string> PoColumns = new()
@@ -1368,6 +1400,7 @@ else
             DecimalPlaces = await subConDcOutService.GetDecimalPlacesAsync();
             screenCode = await subConDcOutService.GetScreenCodeByScreenNameAsync(ScreenName);
             stores = await subConDcOutService.GetAllActiveStoresAsync();
+             Processes = await subConDcOutService.GetAllProcessAsync();
 
             if (DcId.HasValue)
             {

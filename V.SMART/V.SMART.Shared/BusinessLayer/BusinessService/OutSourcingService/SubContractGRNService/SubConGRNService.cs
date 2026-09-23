@@ -12,6 +12,7 @@ using System.Text;
 using System.Threading.Tasks;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInventoryService;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices.IChatBox;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.ISubContractGRNService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProductionService;
 using V.SMART.Shared.Data.Master.Accounts;
@@ -44,6 +45,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
         private readonly IProductionSCNAssyservice _productionSCNAssyService;
         private readonly ILoggingService _logs;
         private readonly IMapper _mapper;
+        private readonly IMessengerService _messegeService;
 
         public SubConGRNService(
             IUnitOfWork unitOfWork,
@@ -52,7 +54,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
             IProductionSCNAssyservice productionSCNAssyService,
             CurrentUserService userService,
             ILoggingService logs,
-            IMapper mapper)
+            IMapper mapper,
+            IMessengerService messegeService)
         {
             _unitOfWork = unitOfWork;
             _commonService = commonService;
@@ -61,6 +64,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
             _stockManagerService = stockManagerService;
             _logs = logs;
             _mapper = mapper;
+            _messegeService = messegeService;
         }
 
 
@@ -2498,7 +2502,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                 throw new InvalidOperationException("Failed to update cancel/revert status. Please contact support.");
             }
         }
-        public async Task<SubConGRNVM> UpsertSubConGRNAsync(SubConGRNVM subConGRNVMs, int screenCode)
+        public async Task<SubConGRNVM> UpsertSubConGRNAsync(SubConGRNVM subConGRNVMs, int screenCode, string ScreenName)
         {
             if (subConGRNVMs == null)
                 throw new ArgumentNullException(nameof(subConGRNVMs));
@@ -2518,6 +2522,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                 if (subConGRNVMs.GRNId == 0)
                 {
                     entity = _mapper.Map<SubConGRN>(subConGRNVMs);
+
+                    entity.vendor = await _unitOfWork.Vendors.GetAsync(subConGRNVMs.VendorCode.GetValueOrDefault());
 
                     var nextNumber = await _unitOfWork.SubConGRNs.GetLastGRNNoAsync(entity.Suffix);
                     entity.GRNNo = nextNumber;
@@ -2640,6 +2646,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                         await CreateProuctionSCNFromProductionGRNCompAsync(entity);
                     }
 
+                    string messageText = $"SubContract GRN  has been created. For GRN No: {entity.GRNNo}{entity.Suffix} and Supplier:{entity.vendor.VendorName}";
+                    await _messegeService.SendScreenNotificationAsync(ScreenName, await _currentUserService.GetUserIdAsync(), messageText);
+
                     changes.AppendLine("SubContract GRN Created Successfully.");
                 }
                 else
@@ -2662,6 +2671,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                     await HandleChildUpdatesAsync(entity, subConGRNVMs.SubConGRNSubVMs, screenCode, currentUser, now, changes);
 
                     await _unitOfWork.SaveAsync();
+                    string messageText = $"SubContract GRN  has been Updated. For GRN No: {entity.GRNNo}{entity.Suffix} and Supplier:{entity.vendor?.VendorName}";
+                    await _messegeService.SendScreenNotificationAsync(ScreenName, await _currentUserService.GetUserIdAsync(), messageText);
 
                     changes.AppendLine("Subcontract GRN Updated.");
                 }

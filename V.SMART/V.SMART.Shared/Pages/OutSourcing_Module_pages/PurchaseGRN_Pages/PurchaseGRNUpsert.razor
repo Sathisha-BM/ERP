@@ -2329,7 +2329,7 @@ else
             }
             try
             {
-                await _grnService.UpsertGRNAsync(PurchaseGRNVMs,screenCode);
+                await _grnService.UpsertGRNAsync(PurchaseGRNVMs,screenCode,ScreenName);
 
             }
             catch (Exception ex)

@@ -5,4 +5,8 @@ namespace V.SMART.Shared.Repository.IRepository.IMasterRepository.IItems
     public interface IProcessFlowChartRepository : IRepository<ProcessFlowChart>
     {
     }
+
+    public interface IProcessFlowMultiMachineRepository : IRepository<ProcessFlowMultiMachine>
+    {
+    }
 }

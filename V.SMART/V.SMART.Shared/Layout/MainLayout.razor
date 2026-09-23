@@ -237,6 +237,7 @@
     private int _countdown = 30;
     private int messages;
     private int loginuser;
+    private bool _userDataLoaded;
 
     private List<UserRight> userRights = new();
     private UserVM? loggedUser;
@@ -248,8 +249,8 @@
 
     // Prevent overlapping message refreshes
     private int _isRefreshingMessages;
-
-
+    private bool _isExpiredNotificationProcessing = false;
+    
     protected override async Task OnInitializedAsync()
     {
         NavigationManager.LocationChanged += OnLocationChanged;
@@ -290,51 +291,196 @@
     }
 
 
+    // protected override async Task OnAfterRenderAsync(bool firstRender)
+    // {
+
+    //     if (firstRender)
+    //     {
+    //         await _js.InvokeVoidAsync("NavigationGuard.initialize");
+
+    //         _isDark =await UserThemePreferenceService.LoadLocalThemeAsync();
+
+    //         ThemeStateService.SetTheme(_isDark);
+
+    //         await UserThemePreferenceService
+    //             .SyncThemeFromDatabaseAsync(v =>
+    //             {
+    //                 _isDark = v;
+
+    //                 ThemeStateService.SetTheme(v);
+
+    //                 _ = InvokeAsync(StateHasChanged);
+    //             });
+
+
+    //     }
+
+    //     if (AuthStateProvider is CustomAuthStateProvider auth && auth.ExpiredNotificationShown)
+    //     {
+    //         auth.ExpiredNotificationShown = false;
+
+    //         await Task.Delay(500);
+
+    //         if (!_userDataLoaded && i==0)
+    //         {
+    //             loginuser = await _currentUserService.GetUserIdAsync();
+
+    //             await LoadRightsAsync();
+
+    //             _userDataLoaded = true;
+    //             i++;
+    //         }
+
+    //         var docs = await QimsService.GetExpiredDocuments5daysAsync();
+
+    //         if (docs.Any())
+    //         {
+    //             var parameters = new DialogParameters
+    //             {
+    //                 ["Documents"] = docs
+    //             };
+
+    //             var options = new DialogOptions
+    //             {
+    //                 CloseButton = true,
+    //                 FullWidth = true,
+    //                 MaxWidth = MaxWidth.Medium
+    //             };
+
+    //             await DialogService.ShowAsync<ExpiredDocumentsDialog>("",parameters,options);
+    //         }
+    //     }
+
+
+    // }
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        // =========================================================
+        // FIRST RENDER
+        // =========================================================
         if (firstRender)
         {
-            await _js.InvokeVoidAsync("NavigationGuard.initialize");
+            try
+            {
+                // Navigation guard
+                await _js.InvokeVoidAsync("NavigationGuard.initialize");
 
-            _isDark =await UserThemePreferenceService.LoadLocalThemeAsync();
+                // -------------------------------------------------
+                // Load local theme
+                // -------------------------------------------------
+                _isDark = await UserThemePreferenceService
+                    .LoadLocalThemeAsync();
 
-            ThemeStateService.SetTheme(_isDark);
+                ThemeStateService.SetTheme(_isDark);
 
-            await UserThemePreferenceService
-                .SyncThemeFromDatabaseAsync(v =>
-                {
-                    _isDark = v;
+                // -------------------------------------------------
+                // Sync theme from database
+                // -------------------------------------------------
+                await UserThemePreferenceService
+                    .SyncThemeFromDatabaseAsync(v =>
+                    {
+                        _isDark = v;
 
-                    ThemeStateService.SetTheme(v);
+                        ThemeStateService.SetTheme(v);
 
-                    _ = InvokeAsync(StateHasChanged);
-                });
+                        _ = InvokeAsync(StateHasChanged);
+                    });
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine(
+                    $"MainLayout first render error: {ex}");
+            }
         }
 
-        if (AuthStateProvider is CustomAuthStateProvider auth && auth.ExpiredNotificationShown)
+        // =========================================================
+        // CHECK AUTH STATE
+        // =========================================================
+        if (AuthStateProvider is not CustomAuthStateProvider auth)
+            return;
+
+        // No expired notification pending
+        if (!auth.ExpiredNotificationShown)
+            return;
+
+        // Another notification operation is already running
+        if (_isExpiredNotificationProcessing)
+            return;
+
+        // =========================================================
+        // START PROCESSING
+        // =========================================================
+        _isExpiredNotificationProcessing = true;
+
+        // Consume the notification immediately.
+        // This prevents another render from processing the same event.
+        auth.ExpiredNotificationShown = false;
+
+        try
         {
-            auth.ExpiredNotificationShown = false;
-
-            await Task.Delay(500);
-
-            var docs = await QimsService.GetExpiredDocuments5daysAsync();
-
-            if (docs.Any())
+            // =====================================================
+            // LOAD USER DATA AND RIGHTS
+            // =====================================================
+            if (!_userDataLoaded)
             {
-                var parameters = new DialogParameters
+                try
                 {
-                    ["Documents"] = docs
-                };
+                    // Set this before starting async operations
+                    // so another render does not start the same work.
+                    _userDataLoaded = true;
 
-                var options = new DialogOptions
+                    loginuser = await _currentUserService
+                        .GetUserIdAsync();
+
+                    await LoadRightsAsync();
+                }
+                catch
                 {
-                    CloseButton = true,
-                    FullWidth = true,
-                    MaxWidth = MaxWidth.Medium
-                };
+                    // Allow retry if user/rights loading fails
+                    _userDataLoaded = false;
 
-                await DialogService.ShowAsync<ExpiredDocumentsDialog>("",parameters,options);
+                    throw;
+                }
             }
+
+            // =====================================================
+            // LOAD EXPIRED DOCUMENTS
+            // =====================================================
+            var docs = await QimsService
+                .GetExpiredDocuments5daysAsync();
+
+            if (docs == null || !docs.Any())
+                return;
+
+            // =====================================================
+            // SHOW DIALOG
+            // =====================================================
+            var parameters = new DialogParameters
+            {
+                ["Documents"] = docs
+            };
+
+            var options = new DialogOptions
+            {
+                CloseButton = true,
+                FullWidth = true,
+                MaxWidth = MaxWidth.Medium
+            };
+
+            await DialogService.ShowAsync<ExpiredDocumentsDialog>(
+                "",
+                parameters,
+                options);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine(
+                $"MainLayout expired notification error: {ex}");
+        }
+        finally
+        {
+            _isExpiredNotificationProcessing = false;
         }
     }
 
@@ -615,6 +761,8 @@
 
     private string? GetUserImage()
     {
+        
+
         if (loggedUser?.StaffImage == null ||
             loggedUser.StaffImage.Length == 0)
         {

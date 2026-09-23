@@ -35,6 +35,7 @@ using System.Text;
 using System.Threading.Tasks;
 using V.SMART.Shared.ViewModels.ReportViewModel.ProdAssStatusVM;
 using V.SMART.Shared.Data.Master.HumanResourceMaster_Module.V.SMART.Shared.Data.Master.HumanResourceMaster_Module;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices.IChatBox;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
 {
@@ -47,6 +48,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
         private readonly IProductionSCNAssyservice _productionSCNAssyService;
         private readonly ILoggingService _logs;
         private readonly IMapper _mapper;
+        private readonly IMessengerService _messegeService;
 
         public ProductionReturnAssyService(
             IUnitOfWork unitOfWork,
@@ -55,7 +57,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
             IProductionSCNAssyservice productionSCNAssyService,
             CurrentUserService userService,
             ILoggingService logs,
-            IMapper mapper)
+            IMapper mapper, IMessengerService messegeService)
         {
             _unitOfWork = unitOfWork;
             _commonService = commonService;
@@ -64,6 +66,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
             _stockManagerService = stockManagerService;
             _logs = logs;
             _mapper = mapper;
+            _messegeService = messegeService;
         }
 
 
@@ -888,7 +891,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
             }
         }
 
-        public async Task<ProductionReturnAssyVM> UpsertProductionReturnAsync(ProductionReturnAssyVM prodReturnAssyVM, int screenCode)
+        public async Task<ProductionReturnAssyVM> UpsertProductionReturnAsync(ProductionReturnAssyVM prodReturnAssyVM, int screenCode, string ScreenName)
         {
             if (prodReturnAssyVM == null)
                 throw new ArgumentNullException(nameof(prodReturnAssyVM));
@@ -943,6 +946,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                     {
                         await CreateProuctionSCNFromProductionGRNAssyAsync(entity);
                     }
+
+                    string messageText = $"Production Return Assembly  has been created. For GRN No: {entity.ReturnNo}{entity.Suffix} and ReturnBy:{entity.ReturnBy}";
+                    await _messegeService.SendScreenNotificationAsync(ScreenName, await _currentUserService.GetUserIdAsync(), messageText);
+
                     changes.AppendLine("Production Return Assembly Created Successfully.");
                 }
                 else
@@ -965,6 +972,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                     await HandleChildUpdatesAsync(entity, prodReturnAssyVM.ProductionReturnAssySubVMs, screenCode, currentUser,now,changes);
 
                     await _unitOfWork.SaveAsync();
+
+                    string messageText = $"Production Return Assembly  has been updated. For GRN No: {entity.ReturnNo}{entity.Suffix} and ReturnBy:{entity.ReturnBy}";
+                    await _messegeService.SendScreenNotificationAsync(ScreenName, await _currentUserService.GetUserIdAsync(), messageText);
+
 
                     changes.AppendLine("Production Return Assembly Updated.");
                 }

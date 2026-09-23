@@ -9461,6 +9461,24 @@ namespace V.SMART.Shared.Migrations
                             Required = false,
                             ScreenName = "Quotation",
                             Topic = "EnableExcelUpload2"
+                        },
+                        new
+                        {
+                            Id = 41,
+                            Description = "When enabled, the Digital Signature feature will be available in the application.",
+                            Display = "DigitalSignatureEnable",
+                            Required = false,
+                            ScreenName = "Digital Signature",
+                            Topic = "DigitalSignatureEnable"
+                        },
+                        new
+                        {
+                            Id = 42,
+                            Description = "When this setting is enabled, Forging Estimation Sheet based upload to Quatation and Add New Field 'MATL.SPCN'.",
+                            Display = "QUATATION Excel Upload - ForgingCal",
+                            Required = false,
+                            ScreenName = "Quotation",
+                            Topic = "Enable Setting Based on Forging Calculation based upload"
                         });
                 });
 
@@ -20730,6 +20748,9 @@ namespace V.SMART.Shared.Migrations
                         .HasPrecision(18, 4)
                         .HasColumnType("decimal(18,4)");
 
+                    b.Property<string>("MATLSPCN")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<decimal>("Qty")
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)");
@@ -25557,6 +25578,9 @@ namespace V.SMART.Shared.Migrations
                         .HasColumnType("decimal(18,2)");
 
                     b.Property<string>("CustName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("DepartmentCode")
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<decimal?>("DiscountAmount")

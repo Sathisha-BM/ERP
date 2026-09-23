@@ -33,6 +33,9 @@ namespace V.SMART.Shared.Mappings.ProductionMappingProfile.ProductionLogMap
                         ? src.IncomingInspection.InspectDate
                         : (DateTime?)null))
 
+                 //.ForMember(dest => dest.AccQty, opt => opt.MapFrom(src => src.IncomingInspection != null ? src.IncomingInspection.AcceptQty : 0))
+                 // .ForMember(dest => dest.RejQty, opt => opt.MapFrom(src => src.IncomingInspection != null ? src.IncomingInspection.RejQty : 0))
+                 //  .ForMember(dest => dest.RewQty, opt => opt.MapFrom(src => src.IncomingInspection != null ? src.IncomingInspection.ReWorkQty : 0))
 
 
                 .ForMember(dest => dest.ProcessName, opt => opt.MapFrom(src => src.Process != null ? src.Process.ProcessName : string.Empty))

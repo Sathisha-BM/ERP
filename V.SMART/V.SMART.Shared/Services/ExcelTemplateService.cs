@@ -229,7 +229,7 @@ namespace V.SMART.Shared.Services
             }
         }
 
-       
+
 
         public async Task<List<Item>> GetItemsByCodesAsync(List<string> itemCodes)
         {
@@ -313,6 +313,7 @@ namespace V.SMART.Shared.Services
         public async Task<Dictionary<string, string>> ItemValidation(ExcelUploadVM Model)
         {
             var errors = new Dictionary<string, string>();
+            bool isForging = await ForgingOption();
             try
             {
                 if (string.IsNullOrWhiteSpace(Model.ItemCode))
@@ -361,6 +362,20 @@ namespace V.SMART.Shared.Services
                 {
                     errors["Sac Code"] = "SAC Code must be greater than or equal to 4 digits";
                 }
+                if (isForging)
+                {
+
+                    if (!Model.Qty.HasValue || Model.Qty == 0)
+                    {
+                        errors["QTY"] = "required";
+                    }
+
+                    if (!Model.UnitPrice.HasValue || Model.UnitPrice == 0)
+                    {
+                        errors["RATE/PIECE"] = "required";
+                    }
+                }
+
 
                 if (!string.IsNullOrWhiteSpace(Model.MeasureUnit))
                 {
@@ -409,8 +424,38 @@ namespace V.SMART.Shared.Services
         {
             using var workbook = new XLWorkbook();
             var ws = workbook.AddWorksheet(sheetName);
-
+            bool isForging = await ForgingOption();
             int totalColumns = headers.Length;
+
+            if (isForging)
+            {
+                // Ring
+                var ring = workbook.Worksheets.Add("Ring");
+                var ringHeaders = GetRingHeaders();
+
+                for (int i = 0; i < ringHeaders.Length; i++)
+                {
+                    ring.Cell(1, i + 1).Value = ringHeaders[i];
+                }
+
+                // Flat
+                var flat = workbook.Worksheets.Add("Flat");
+                var flatHeaders = GetFlatHeaders();
+
+                for (int i = 0; i < flatHeaders.Length; i++)
+                {
+                    flat.Cell(1, i + 1).Value = flatHeaders[i];
+                }
+
+                // Spindle
+                var spindle = workbook.Worksheets.Add("Spindle");
+                var spindleHeaders = GetSpindleHeaders();
+
+                for (int i = 0; i < spindleHeaders.Length; i++)
+                {
+                    spindle.Cell(1, i + 1).Value = spindleHeaders[i];
+                }
+            }
 
             // 🔹 Add headers
             for (int i = 0; i < totalColumns; i++)
@@ -626,7 +671,140 @@ namespace V.SMART.Shared.Services
 
             return imageMap;
         }
+        string[] IExcelTemplateService.GetRingHeaders()
+        {
+            return GetRingHeaders();
+        }
 
+        string[] IExcelTemplateService.GetFlatHeaders()
+        {
+            return GetFlatHeaders();
+        }
+
+        string[] IExcelTemplateService.GetSpindleHeaders()
+        {
+            return GetSpindleHeaders();
+        }
+
+        string[] IExcelTemplateService.GetSolidHeaders()
+        {
+            return GetSolidHeaders();
+        }
+
+
+        private string[] GetRingHeaders()
+        {
+            return new[]
+            {
+                "Sl. No.",
+                "DRAWING NO.",
+                "Item Code / Part No.",
+                "OD",
+                "ID",
+                "THK",
+                "OD1",
+                "ID1",
+                "THK1",
+                "MATLSPCN",
+                "QTY",
+                "INPUT WT",
+                "HT/CUT LOSS%",
+                "TOTAL INPUT WT / PIECE",
+                "RATE/KG",
+                "RATE/PIECE"
+            };
+        }
+
+        private string[] GetFlatHeaders()
+        {
+            return new[]
+            {
+                "Sl.No.",
+                "DRAWING NO.",
+                "Item Code / Part No.",
+                "THK",
+                "WIDTH",
+                "LENGTH",
+                "THK1",
+                "WIDTH1",
+                "LENGTH1",
+                "MATLSPCN",
+                "QTY",
+                "INPUT WT",
+                "HT/CUT LOSS%",
+                "TOTAL INPUT WT / PIECE",
+                "RATE/KG",
+                "RATE/PIECE"
+            };
+        }
+
+        private string[] GetSolidHeaders()
+        {
+            return new[]
+            {
+                "Sl.No.",
+                "DRAWING NO.",
+                "Item Code / Part No.",
+                "OD",
+                "ID",
+                "THK",
+                "OD1",
+                "ID1",
+                "THK1",
+                "MATLSPCN",
+                "QTY",
+                "INPUT WT",
+                "HT/CUT LOSS%",
+                "TOTAL INPUT WT / PIECE",
+                "RATE/KG",
+                "RATE/PIECE"
+            };
+        }
+
+        private string[] GetSpindleHeaders()
+        {
+            return new[]
+            {
+                "Sl.No.",
+                "DRAWING NO.",
+                "Item Code / Part No.",
+                "OD",
+                "THK",
+                "OD1",
+                "THK1",
+                "OD2",
+                "THK2",
+                "OD3",
+                "THK3",
+                "OD4",
+                "THK4",
+                "OD5",
+                "THK5",
+                "MATLSPCN",
+                "QTY",
+                "INPUT WT",
+                "HT/CUT LOSS%",
+                "TOTAL INPUT WT / PIECE",
+                "RATE/KG",
+                "RATE/PIECE"
+            };
+        }
+
+        public async Task<bool> ForgingOption()
+        {
+            try
+            {
+                return await _unitOfWork.ScreenManagements.GetQueryable()
+                    .Where(x => x.Display == "QUATATION Excel Upload - ForgingCal" && x.ScreenName == "Quotation")
+                    .Select(x => x.Required)
+                    .FirstOrDefaultAsync();
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Error in ExcelUploadOption()");
+                return false;
+            }
+        }
     }
 
 }

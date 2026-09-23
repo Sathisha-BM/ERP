@@ -1112,7 +1112,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService
                     CompanyName = company.CompanyName,
                     RegisteredAddress = company.RegisteredAddress,
                     GSTIN = company.GSTIN,
-                    LogoUrl = company.LogoUrl
+                    LogoUrl = company.LogoUrl,
+                    LogoPath = company.LogoPath,
+                    IsoLogoUrl= company.LogoUrl,
+                    IsoLogoPath= company.LogoPath,
                 };
             }
             catch (Exception ex)
@@ -2717,5 +2720,26 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService
         }
 
         #endregion
+
+
+
+        //this method is used to check whether a specific topic is enabled or not in the ScreenManagements table.
+        //Digital Signature etc. can be checked using this method.
+        public async Task<bool> IsEnabledAsync(string topic)
+        {
+            try
+            {
+                var setting = await _unitOfWork.ScreenManagements
+                    .GetQueryable()
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(x => x.Topic == topic);
+
+                return setting?.Required ?? false;
+            }
+            catch
+            {
+                return false;
+            }
+        }
     }
 }

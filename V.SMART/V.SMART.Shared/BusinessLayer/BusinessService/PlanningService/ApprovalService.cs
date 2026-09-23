@@ -134,6 +134,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
             {
                 var query = _unitOfWork.LeaveApplications
                     .GetQueryable()
+                    .Include(e=>e.Staff)
+                    .Include(t=>t.LeaveType)
                     .Where(l => l.LeaveStatus == "Pending");
 
                 query = level switch

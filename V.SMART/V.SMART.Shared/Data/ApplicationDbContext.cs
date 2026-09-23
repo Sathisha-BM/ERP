@@ -1890,8 +1890,25 @@ namespace V.SMART.Shared.Data
                         Topic = "EnableExcelUpload2",
                         Description = "When enabled, User Can Select the Excel Upload2 Sheet for UploadQuotation For Inovit Fusion.",
                         Required = false
+                    },
+                    new ScreenManagement
+                    {
+                        Id = 41,
+                        ScreenName = "Digital Signature",
+                        Display = "DigitalSignatureEnable",
+                        Topic = "DigitalSignatureEnable",
+                        Description = "When enabled, the Digital Signature feature will be available in the application.",
+                        Required = false
+                    },
+                    new ScreenManagement
+                    {
+                        Id = 42,
+                        ScreenName = "Quotation",
+                        Display = "QUATATION Excel Upload - ForgingCal",
+                        Topic = "Enable Setting Based on Forging Calculation based upload",
+                        Description = "When this setting is enabled, Forging Estimation Sheet based upload to Quatation and Add New Field 'MATL.SPCN'.",
+                        Required = false
                     }
-
           );
 
 

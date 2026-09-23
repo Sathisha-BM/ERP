@@ -19,6 +19,7 @@ using V.SMART.Shared.Data.Master.Admin;
 using V.SMART.Shared.Data.Master.Company_Module;
 using V.SMART.Shared.Data.Master.HumanResourceMaster_Module;
 using V.SMART.Shared.Data.Master.Inventory;
+using V.SMART.Shared.Data.Master.Inventory_module;
 using V.SMART.Shared.Data.Planning.ComponentRouteCard;
 using V.SMART.Shared.Data.Production.DailyProductionLog;
 using V.SMART.Shared.Data.Production.ProductionSCNAssembly;
@@ -206,11 +207,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                     InspectNo = x.InspectNo + x.Suffix
                 }).FirstOrDefaultAsync();
 
-                if (inspection?.Id > 0)
+                if (inspection?.Id > 0 && (prodLog.AccQty==0 && prodLog.RejQty==0 && prodLog.RewQty==0 && prodLog.ReturnQty==0))
                 {
                     return (false, $"Sorry! Unable to delete this Production Log because an Inspection {inspection.InspectNo}  exists for this log.");
                 }
-
 
                 if (prodLog == null)
                     return (true, "Production Log can be safely deleted.");
@@ -2288,6 +2288,83 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                 throw;
             }
         }
-       
+
+
+        //-----------------Multimachin e Production Log-----------------
+
+        public async Task<List<Machine>> GetMultiAssignMachineAsync(int procId, int CompItemId)
+        {
+            try
+            {
+                var result = await (
+                            from pm in _unitOfWork.ProcessFlowMultiMachines.GetQueryable()
+                            join m in _unitOfWork.Machines.GetQueryable()
+                                on pm.MachineId equals (int?)m.MachineId
+                            join p in _unitOfWork.ProcessFlowCharts.GetQueryable()
+                                on pm.ProcessFlowChartSubId equals (int?)p.SubId
+                            join c in _unitOfWork.CompMasters.GetQueryable()
+                                on p.Id equals c.Id
+                            where pm.ProcId == procId && p.CompItemId == CompItemId
+                            select new Machine
+                            {
+                                MachineId = m.MachineId,
+                                MachineName = m.MachineName
+                            }
+                        )
+                        .Distinct()
+                        .ToListAsync();
+
+                return result;
+            }
+            catch (Exception ex)
+            {
+                throw;
+            }
+        }
+
+        public async Task<bool> IsMultiMachineEnabledAsync(int procId, int compItemId)
+        {
+            //return await (
+            //    from c in _unitOfWork.CompMasters.GetQueryable()
+            //    join p in _unitOfWork.ProcessFlowCharts.GetQueryable()
+            //        on c.Id equals p.Id
+            //    where p.ProcId == procId
+            //       && p.MultiMachineEnable == true
+            //       && p.CompItemId == compItemId
+            //    select p.MultiMachineEnable
+            //).AnyAsync();
+            return false;
+        }
+
+        public async Task<ProcessFlowMultiMachine?> GetMultiMachineTimeAsync(int procId, int compItemId, int machineId)
+        {
+            try
+            {
+                var result = await (
+                        from pm in _unitOfWork.ProcessFlowMultiMachines.GetQueryable()
+                        join c in _unitOfWork.CompMasters.GetQueryable()
+                            on pm.CompId equals c.Id
+                        join p in _unitOfWork.ProcessFlowCharts.GetQueryable()
+                            on new { Id = c.Id, SubId = pm.ProcessFlowChartSubId }
+                            equals new { Id = p.Id, SubId = p.SubId }
+                        where p.ProcId == procId
+                           && p.CompItemId == compItemId
+                           && pm.MachineId == machineId
+                        select new ProcessFlowMultiMachine
+                        {
+                            CycleTime = pm.CycleTime,
+                            SettingTime = pm.SettingTime
+                        }
+                    ).FirstOrDefaultAsync();
+
+                return result;
+            }
+            catch (Exception ex)
+            {
+
+                throw;
+            }
+        }
+        //----------------
     }
 }

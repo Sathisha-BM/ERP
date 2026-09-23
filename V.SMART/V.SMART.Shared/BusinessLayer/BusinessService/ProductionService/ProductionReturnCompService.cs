@@ -748,11 +748,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                     .Select(es => es.ReturnSubId)
                     .ToList();
 
-                bool hasSCN = await _unitOfWork.SubConSCNSubs
+                bool hasSCN = await _unitOfWork.ProductionSCNCompSubs
                     .GetQueryable()
                     .AnyAsync(qs =>
-                        qs.RefGRNSubId.HasValue &&
-                        grnSubIds.Contains(qs.RefGRNSubId.Value));
+                        qs.RefReturnSubId.HasValue &&
+                        grnSubIds.Contains(qs.RefReturnSubId.Value));
 
                 if (hasSCN)
                     return (false, "Cannot delete this Production Return as a Production SCN exists.");

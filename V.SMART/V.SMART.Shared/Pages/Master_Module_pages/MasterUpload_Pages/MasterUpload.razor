@@ -528,7 +528,7 @@ else
                 </div>
                 @if(!Isdelete)
                 {
-                    <button class="btn btn-sm btn-success px-3 py-1 mt-3" @onclick="@(() => HandleUpsert())" disabled="@(processedRows.Any(r => r.Errors?.Any() == true))">
+                    <button class="btn btn-sm btn-success px-3 py-1 mt-3" @onclick="@(() => HandleUpsert())" disabled="@(processedRows.Any(r => r.Errors?.Any() == true) || excelData.Count<=0)">
                         <i class="bi bi-floppy2-fill me-1"></i> Save ( @excelData.Count record@(excelData.Count == 1 ? "" : "s") )
                     </button>
                 }
@@ -554,7 +554,7 @@ else
     protected override string ScreenName => "Master Upload";
     private bool isProcessing = true;
     private List<string> SheetNames = new();
-    private string SelectedSheet;
+    private string SelectedSheet ;
     private string uploadType = "";
     private List<string> headers = new();
     private List<List<string>> excelData = new();
@@ -1121,8 +1121,17 @@ else
 
                 if (string.IsNullOrEmpty(SelectedSheet))
                 {
-                    SelectedSheet = SheetNames.FirstOrDefault(s =>
-                        s.Equals("Sheet1", StringComparison.OrdinalIgnoreCase));
+                    // SelectedSheet = SheetNames.FirstOrDefault(s =>
+                    //     s.Equals("Sheet1", StringComparison.OrdinalIgnoreCase));
+                     SelectedSheet = uploadType?.ToLower() switch
+                     {
+                         "customer" => SheetNames.FirstOrDefault(s => s.ToLower().Contains("customer")),
+                         "item" => SheetNames.FirstOrDefault(s => s.ToLower().Contains("item")),
+                         "vendor" => SheetNames.FirstOrDefault(s => s.ToLower().Contains("vendor")),
+                        "staff" => SheetNames.FirstOrDefault(s => s.ToLower().Contains("staff")),
+                        "itemassign" => SheetNames.FirstOrDefault(s => s.ToLower().Contains("itemassign")),
+                         _ => null
+                     };
 
                 }
                 if (string.IsNullOrEmpty(SelectedSheet))
@@ -1363,7 +1372,7 @@ else
 
                                 // IMPORTANT
                                 // Save immediately so the next Excel row can detect this customer
-                                await _unitOfWork.SaveAsync();
+                               // await _unitOfWork.SaveAsync();
 
 
                                 break;

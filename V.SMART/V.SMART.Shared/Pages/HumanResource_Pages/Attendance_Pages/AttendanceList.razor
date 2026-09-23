@@ -191,7 +191,7 @@ else
                                     {
                                         <button class="btn btn-sm btn-outline-danger"
                                                 title="Delete Attendance"
-                                                @onclick="() => HandleDelete(c.Id)">
+                                                @onclick="() => HandleDelete(c.MonthId)">
                                             <i class="bi bi-trash3"></i>
                                         </button>
                                     }
@@ -512,38 +512,7 @@ else
         }
     }
 
-    // private async Task ConfirmDelete_Click(bool isConfirmed)
-    // {
-    //     try
-    //     {
-    //         await _js.InvokeVoidAsync("HideConfirmationModal");
-
-    //         if (!isConfirmed)
-    //             return;
-
-    //         bool deleted = await _attendanceService.DeleteAttendanceByIdAsync(DeleteId);
-
-    //         if (deleted)
-    //         {
-    //             await _js.ToastrSuccess("Attendance deleted successfully.");
-    //             await LoadAllStaffAsync();
-    //             await InvokeAsync(StateHasChanged);
-    //         }
-    //         else
-    //         {
-    //             await _js.ToastrWarning("Attendance not found or already deleted.");
-    //         }
-    //     }
-    //     catch (Exception ex)
-    //     {
-    //         await _logs.LogDeveloperError(ex, $"Error deleting AttendanceId: {DeleteId}");
-    //         await _js.ToastrError("Failed to delete attendance.");
-    //     }
-    //     finally
-    //     {
-    //         DeleteId = 0;
-    //     }
-    // }
+   
 
     private async Task ConfirmDelete_Click(bool isConfirmed)
     {

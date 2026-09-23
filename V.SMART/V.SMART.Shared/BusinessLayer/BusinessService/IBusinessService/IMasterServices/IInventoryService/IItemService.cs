@@ -8,6 +8,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.ViewModels.MasterViewModel.InventoryViewModel;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices.IInventoryService
 {
@@ -79,6 +80,16 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterS
 
 
         Task<bool> GetDrawingStatus(int? itemId);
+
+
+
+        //------------------------For Multi Machine Process Flow------------------------
+        Task<int> UpsertProcessFlowMultiMachineAsync(ProcessFlowMultiMachineVM model);
+        Task<List<ProcessFlowMultiMachineVM>> GetProcessFlowMultiMachinesAsync(int compId, int processFlowChartSubId);
+        Task DeleteProcessFlowMultiMachineAsync(int id);
+        Task<int> GetIdAsync(int ProceFlowSubId, int ProceId, int machineId);
+        Task<bool> IsProductionLogExistsAsync(int processId, int machineId, int itemIdIn);
+        //---------------------------
 
     }
 

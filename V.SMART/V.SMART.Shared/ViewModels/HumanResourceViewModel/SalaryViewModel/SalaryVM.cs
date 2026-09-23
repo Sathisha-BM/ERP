@@ -24,7 +24,7 @@ namespace V.SMART.Shared.ViewModels.HumanResourceViewModel.SalaryViewModel
 
         [Required(ErrorMessage = "EmployeeName is required.")]
         public int? StaffId { get; set; }
-
+        public string? StaffName { get; set; }
         public string Dept { get; set; }
 
         public bool EnableAttendanceEdit { get; set; }

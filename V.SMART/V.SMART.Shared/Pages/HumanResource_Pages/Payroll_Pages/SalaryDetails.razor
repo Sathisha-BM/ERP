@@ -48,9 +48,13 @@ else
                     <div class="card-body p-2 small">
                         <table class="table table-sm table-borderless mb-0">
                             <tbody>
-                                <tr>
+                                @* <tr>
                                     <td class="text-secondary" style="width: 40%;"><strong>@GetLabel("Employee Name")</strong></td>
                                     <td>@(Staffs.StaffName ?? "N/A")</td>
+                                </tr> *@
+                                <tr>
+                                    <td class="text-secondary" style="width: 40%;"><strong>@GetLabel("Employee Name")</strong></td>
+                                    <td>@(SalaryVMs.StaffName.ToString() ?? "N/A")</td>
                                 </tr>
                                 <tr>
                                     <td class="text-secondary"><strong>@GetLabel("Salary Month")</strong></td>
@@ -279,18 +283,34 @@ else
         }
     }
 
-    private async Task LoadSalaryDetails()
-    {
-        if (RowId > 0)
-        {
-            var sal = await _salaryService.GetSalaryByRowIdAsync(RowId);
-            if (sal != null)
-            {
-                SalaryVMs = sal;
+    // private async Task LoadSalaryDetails()
+    // {
+    //     if (RowId > 0)
+    //     {
+    //         var sal = await _salaryService.GetSalaryByRowIdAsync(RowId);
+    //         if (sal != null)
+    //         {
+    //             SalaryVMs = sal;
 
-            }
+    //         }
+    //     }
+    // }
+    private async Task LoadSalaryDetails()
+{
+    if (RowId > 0)
+    {
+        var sal = await _salaryService.GetSalaryByRowIdAsync(RowId);
+        if (sal != null)
+        {
+            var staff = await _unitOfWork.Staffs
+                    .GetQueryable()
+                    .FirstOrDefaultAsync(s => s.StaffID == sal.StaffId );
+            sal.StaffName = staff.StaffName;
+            SalaryVMs = sal;
+
         }
     }
+}
 
     private string GetLabel(string code)
     {

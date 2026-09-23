@@ -274,5 +274,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService
         Task<IncomingInspectionVM?> GetInspectionById(int inspectId);
 
         Task<int?> GetinspectidbyrefId(int refid, string type);
+
+
+        Task<bool> IsEnabledAsync(string topic);
     }
 }

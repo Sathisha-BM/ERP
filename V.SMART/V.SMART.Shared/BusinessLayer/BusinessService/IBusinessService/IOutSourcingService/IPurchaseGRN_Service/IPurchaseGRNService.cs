@@ -51,7 +51,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<Dictionary<int, decimal>> GetBulkLastUnitPricesAsync(List<int> itemIds, int VendorCode);
         Task<List<Dictionary<string, object>>> GetPoDetailsByVendorCode(int VendorCode);
         Task<bool> IsOpenPoAsync(int poSubId);
-        Task<PurchaseGRNVM> UpsertGRNAsync(PurchaseGRNVM purchgrn, int screenCode);
+        Task<PurchaseGRNVM> UpsertGRNAsync(PurchaseGRNVM purchgrn, int screenCode,string ScreenName);
         Task<bool> IsDuplicateDcNoAsync(int vendorCode, string dcNo, string suffix);
         Task<bool> IsDuplicateInvNoAsync(int vendorCode, string InvNo, string suffix);
         Task<bool> DeletePurchaseGRNByIdAsync(int GRNId, int screenCode);

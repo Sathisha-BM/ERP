@@ -78,9 +78,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.HumanResourceService.Payr
             }
         }
 
-        //Fast Report Print
-        //public async Task<string> GetReportNameBySceenNameAsync(string screenName)
-        //    => await _commonService.GetReportNameBySceenNameAsync(screenName);
+       
 
         //Companydetails
         public async Task<Companydetails> GetCompanyDetailsAsync()
@@ -235,20 +233,6 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.HumanResourceService.Payr
                 if (loan == null)
                     return (true, "Salary can be safely deleted.");
 
-                //var loanSubIds = loan.StaffLoan
-                //    .Select(es => es.QuoteSubId)
-                //    .ToList();
-
-                //bool hasSalary = await _unitOfWork.Salaries
-                //    .GetQueryable()
-                //    .AnyAsync(qs =>
-                //        qs.LoanId.HasValue &&
-                //        loanSubIds.Contains(qs.LoanId.Value));
-
-                //if (hasSalary)
-                //    return (false, "Cannot delete this StaffLoan as a Salary transaction exists.");
-
-
                 return (true, "Salary can be safely deleted.");
             }
             catch (Exception ex)
@@ -303,220 +287,6 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.HumanResourceService.Payr
             }
         }
 
-        //public void CalculateEarnings(SalaryVM vm)
-        //{
-        //    decimal wdays = vm.WorkingDays;
-        //    decimal paydays = vm.PayableDays;
-
-        //    if (wdays <= 0)
-        //        return;
-
-        //    // BASIC
-        //    vm.EarnedBasic = Math.Round((vm.Basic / wdays) * paydays, 2);
-
-        //    // DA
-        //    vm.EarnedDA = Math.Round((vm.DA / wdays) * paydays, 2);
-
-        //    // HRA
-        //    vm.EarnedHRA = vm.IsHRAPerDay
-        //        ? Math.Round((vm.HRA / wdays) * paydays, 2)
-        //        : vm.HRA;
-
-        //    // TA
-        //    vm.EarnedTA = vm.IsTAPerDay
-        //            ? Math.Round((vm.TA / wdays) * paydays, 2)
-        //            : vm.TA;
-
-        //    // SPECIAL ALLOWANCE
-        //    vm.EarnedSplAllow = vm.IsSplAllowPerDay
-        //        ? Math.Round((vm.SplAllow / wdays) * paydays, 2)
-        //        : vm.SplAllow;
-
-        //    // MEDICAL REIMBURSEMENT
-        //    vm.EarnedMR = vm.IsMRPerDay
-        //        ? Math.Round((vm.MR / wdays) * paydays, 2)
-        //        : vm.MR;
-
-        //    // LTA
-        //    vm.EarnedLTA = vm.IsLTAPerDay
-        //        ? Math.Round((vm.LTA / wdays) * paydays, 2)
-        //        : vm.LTA;
-
-        //    // EA
-        //    vm.EarnedEA = vm.IsEAPerDay
-        //        ? Math.Round((vm.EA / wdays) * paydays, 2)
-        //                 : vm.EA;
-
-        //    // Attendance Bonus
-        //    vm.EarnedAttBonus = (paydays >= wdays && vm.IsAttBonus)
-        //        ? vm.AttBonus
-        //        : 0;
-
-        //    // Misc & Others
-        //    vm.Miscellaneous = vm.Miscellaneous;
-        //    vm.Others = vm.Others;
-
-        //    // OT Calculation
-        //    if (vm.WorkingDays > 0 && vm.WorkingHrs > 0)
-        //    {
-        //        if (!vm.IsOTunderBasic)
-        //        {
-        //            decimal grossSalary = vm.Basic + vm.AttBonus + vm.DA +vm.LTA + vm.SplAllow + vm.EA + vm.HRA + vm.Others + vm.Miscellaneous + vm.TA + vm.MR;
-        //            vm.EarnedOT =
-        //                (vm.OT * vm.OT_times_now) *
-        //                ((grossSalary / vm.WorkingDays) / vm.WorkingHrs);
-        //        }
-        //        else if (!vm.IsOTPerHour)
-        //        {
-        //            vm.EarnedOT = vm.OT * vm.OT_times_now;
-        //        }
-        //        else
-        //        {
-        //            vm.EarnedOT = 0;
-        //        }
-        //    }
-        //    else
-        //    {
-        //        vm.EarnedOT = 0;
-        //    }
-
-        //    // TOTAL EARNINGS
-        //    vm.TotalEarnings =
-        //        vm.EarnedBasic +
-        //        vm.EarnedDA +
-        //        vm.EarnedHRA +
-        //        vm.EarnedTA +
-        //        vm.EarnedLTA +
-        //        vm.EarnedSplAllow +
-        //        vm.EarnedMR +
-        //        vm.EarnedEA +
-        //        vm.EarnedAttBonus +
-        //        vm.Miscellaneous +
-        //        vm.Others +
-        //        vm.EarnedOT;
-        //}
-
-        //22/03/26
-
-        //public void CalculateEarnings(SalaryVM vm, HRMasterSettingVM hr)
-        //{
-        //    decimal wdays = vm.WorkingDays;
-        //    decimal paydays = vm.PayableDays;
-
-        //    if (wdays <= 0)
-        //    {
-        //        vm.EarnedBasic = 0;
-        //        vm.EarnedDA = 0;
-        //        vm.EarnedHRA = 0;
-        //        vm.EarnedTA = 0;
-        //        vm.EarnedLTA = 0;
-        //        vm.EarnedSplAllow = 0;
-        //        vm.EarnedMR = 0;
-        //        vm.EarnedEA = 0;
-        //        vm.EarnedAttBonus = 0;
-        //        vm.EarnedOT = 0;
-        //        vm.TotalEarnings = 0;
-        //        return;
-        //    }
-
-        //    // BASIC
-        //    vm.EarnedBasic = Math.Round((vm.Basic / wdays) * paydays, 2);
-
-        //    // DA
-        //    vm.EarnedDA = Math.Round((vm.DA / wdays) * paydays, 2);
-
-        //    // HRA
-        //    vm.EarnedHRA = vm.IsHRAPerDay
-        //        ? Math.Round((vm.HRA / wdays) * paydays, 2)
-        //        : vm.HRA;
-
-        //    // TA
-        //    vm.EarnedTA = vm.IsTAPerDay
-        //        ? Math.Round((vm.TA / wdays) * paydays, 2)
-        //        : vm.TA;
-
-        //    // LTA
-        //    vm.EarnedLTA = vm.IsLTAPerDay
-        //        ? Math.Round((vm.LTA / wdays) * paydays, 2)
-        //        : vm.LTA;
-
-        //    // SPECIAL ALLOWANCE
-        //    vm.EarnedSplAllow = vm.IsSplAllowPerDay
-        //        ? Math.Round((vm.SplAllow / wdays) * paydays, 2)
-        //        : vm.SplAllow;
-
-        //    // EA
-        //    vm.EarnedEA = vm.IsEAPerDay
-        //        ? Math.Round((vm.EA / wdays) * paydays, 2)
-        //        : vm.EA;
-
-        //    // MR
-        //    vm.EarnedMR = vm.IsMRPerDay
-        //        ? Math.Round((vm.MR / wdays) * paydays, 2)
-        //        : vm.MR;
-
-        //    // Attendance Bonus
-        //    vm.EarnedAttBonus =
-        //        (vm.IsAttBonus && paydays >= wdays)
-        //        ? vm.AttBonus
-        //        : 0;
-
-        //    // OT
-        //    vm.EarnedOT = 0;
-
-        //    if (!vm.OtCount)
-        //    {
-        //        vm.EarnedOT = 0;
-        //        return;
-        //    }
-
-
-        //    if (vm.WorkingDays > 0 && vm.WorkingHrs > 0)
-        //    {
-        //        if (!vm.IsOTunderBasic)
-        //        {
-        //            decimal otSalary = 0;
-
-        //            if (hr.OTBasic) otSalary += vm.Basic;
-        //            if (hr.OTDA) otSalary += vm.DA;
-        //            if (hr.OTHRA) otSalary += vm.HRA;
-        //            if (hr.OTConveyance) otSalary += vm.TA;
-        //            if (hr.OTLTA) otSalary += vm.LTA;
-        //            if (hr.OTSplAllow) otSalary += vm.SplAllow;
-        //            if (hr.OTEA) otSalary += vm.EA;
-        //            if (hr.OTMedicalAllow) otSalary += vm.MR;
-        //            if (hr.OTAttendBonus) otSalary += vm.AttBonus;
-        //            if (hr.OTMiscEarning) otSalary += vm.Miscellaneous;
-        //            if (hr.OTOtherAllow) otSalary += vm.Others;
-
-        //            vm.EarnedOT = Math.Round(
-        //                (vm.OT * vm.OT_times_now) *
-        //                ((otSalary / vm.WorkingDays) / vm.WorkingHrs),
-        //                2);
-        //        }
-        //        else if (!vm.IsOTPerHour)
-        //        {
-        //            vm.EarnedOT = Math.Round(vm.OT * vm.OT_times_now, 2);
-        //        }
-        //    }
-
-
-
-        //    // TOTAL EARNINGS
-        //    vm.TotalEarnings =
-        //        vm.EarnedBasic +
-        //        vm.EarnedDA +
-        //        vm.EarnedHRA +
-        //        vm.EarnedTA +
-        //        vm.EarnedLTA +
-        //        vm.EarnedSplAllow +
-        //        vm.EarnedEA +
-        //        vm.EarnedMR +
-        //        vm.EarnedAttBonus +
-        //        vm.Miscellaneous +
-        //        vm.Others +
-        //        vm.EarnedOT;
-        //}
 
         public void CalculateEarnings(SalaryVM vm, HRMasterSettingVM hr)
         {
@@ -720,7 +490,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.HumanResourceService.Payr
             //=============== PT =====================
             if (vm.IsPT)
             {
-                if (vm.Basic > 25000)
+                if (vm.Basic >= 25000)
                 {
                     vm.PT = 200;
                 }
@@ -885,5 +655,22 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.HumanResourceService.Payr
             await _unitOfWork.Salaries.UpsertAsync(model);
             await _unitOfWork.SaveAsync();
         }
+
+        public async Task<bool> IsSalaryAvailableForMonthYearAsync(int? month, int? year)
+        {
+            try
+            {
+                return await _unitOfWork.Salaries
+                    .GetQueryable()
+                    .AnyAsync(s =>
+                        s.SalMonth == month &&
+                        s.SalYear == year);
+            }
+            catch (Exception)
+            {
+                throw;
+            }
+        }
+
     }
 }

@@ -766,7 +766,8 @@ else
             ProductionSCNCompVMs.Suffix = FinancialYearHelper.GetFinancialYearSuffix(DateTime.Now);
             ProductionSCNCompVMs.SCNNo = await productionSCNService.GetSCNNumberAsync(ProductionSCNCompVMs.Suffix);
 
-            var MapStoreForProdIssue = await productionSCNService.GetMappedStoreForFormAsync("PMReturnAssyForm");
+           // var MapStoreForProdIssue = await productionSCNService.GetMappedStoreForFormAsync("PMReturnAssyForm");
+            var MapStoreForProdIssue = await productionSCNService.GetMappedStoreForFormAsync("PMReturnForm");
             if (MapStoreForProdIssue.StoreId > 0)
             {
                 //////////////////vs//////////////////vs
@@ -788,7 +789,8 @@ else
                 ProductionSCNCompVMs.IssueStoreName = null;
             }
 
-            var MapStoreFromProdAdd = await productionSCNService.GetMappedStoreForFormAsync("SCNProductionAssyForm");
+           // var MapStoreFromProdAdd = await productionSCNService.GetMappedStoreForFormAsync("SCNProductionAssyForm");
+            var MapStoreFromProdAdd = await productionSCNService.GetMappedStoreForFormAsync("SCNProductionForm");
             if (MapStoreFromProdAdd.StoreId > 0)
             {
                 ProductionSCNCompVMs.AddStoreId = MapStoreFromProdAdd.StoreId;

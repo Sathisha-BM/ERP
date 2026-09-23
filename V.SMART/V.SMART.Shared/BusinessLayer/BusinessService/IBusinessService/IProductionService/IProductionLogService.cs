@@ -13,6 +13,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using V.SMART.Shared.ViewModels.OutSourcingViewModel.SubContractViewModel;
+using V.SMART.Shared.Data.Master.Inventory_module;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProductionService
 {
@@ -70,6 +71,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProduct
         Task<int?> GetEffectivePreviousSeqNoAsync(int rcId, int currentSeqNo);
         Task<decimal> GetPrevSeqMinNextQtyAsync(int rcId, int prevSeqNo);
         Task<bool> IsRouteCardSubProcessEnableAsync();
-       
+
+
+        Task<List<Machine>> GetMultiAssignMachineAsync(int procId, int CompItemId);
+        Task<bool> IsMultiMachineEnabledAsync(int procId, int compItemId);
+        Task<ProcessFlowMultiMachine?> GetMultiMachineTimeAsync(int procId, int compItemId, int machineId);
+
     }
 }

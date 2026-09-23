@@ -9,7 +9,7 @@
 @inject AuthenticationStateProvider AuthStateProvider
 @inject ICompanyService _companyService
 @inject IConfiguration Configuration
-
+@inject CurrentUserService _currentUserService
 @inject ICustomScreenSettingService _CustomScreenService
 
 <PageTitle>V.SMART ERP — Bhargavi Soft-Tech</PageTitle>
@@ -840,7 +840,7 @@ else
 
     private List<CustomScreenSettingVM> NavigationMenus = new();
     private List<CustomScreenSettingVM> CurrentCards = new();
-
+    private int UserId;
     protected override async Task OnInitializedAsync()
     {
         try
@@ -850,6 +850,7 @@ else
             ThemeStateService.OnChange += ThemeChanged;
 
             NavigationMenus = await _CustomScreenService.GetNavigationMenuAsync();
+            UserId = await _currentUserService.GetUserIdAsync();
             CurrentCards = NavigationMenus;
 
             await Task.CompletedTask;
@@ -984,6 +985,30 @@ else
             "bi bi-bar-chart-line-fill",
             "ic-indigo",
             new[] { "Reports", "Dashboard", "Analytics" }),
+
+        (
+            "Messenger",
+            "Internal messaging and communication between users.",
+            "bi bi-chat-dots",
+            "ic-primary",
+            new[] { "Message", "Chat", "Communication" }
+        ),
+
+        (
+            "Document Control",
+            "Manage and control QMS documents, including document records and approvals.",
+            "bi bi-file-earmark-check",
+            "ic-success",
+            new[] { "Document", "QMS", "Control" }
+        ),
+
+        (
+            "Custom Screen Setting",
+            "Configure and manage custom screen settings and application screen options.",
+            "bi bi-gear-wide-connected",
+            "ic-orange",
+            new[] { "Custom", "Screen", "Setting" }
+        ),
     };
 
     /* ── Authorized module navigation grid ── */
@@ -1001,9 +1026,11 @@ else
         ("/hr-home",          "Human Resource",  "Employees, leave and attendance management",           "bi bi-people-fill",         "ic-pink"),
         ("/accounts-home",    "Cash Flow",       "Payments, receipts and bank transactions",             "bi bi-cash-stack",          "ic-green"),
         ("/reports-home",     "Reports",         "Business analytics, sales track and DC reports",       "bi bi-bar-chart-fill",      "ic-blue"),
+        ("/messenger",        "Messenger",       "Send and receive internal messages and communicate with other system users.","bi bi-chat-dots-fill","ic-blue"),
+        ("/qmsdocuments",      "Document Control", "Manage, organize and control QMS documents and related document processes.","bi bi-file-earmark-check-fill","ic-success"),
+        //("/customscreensetting","Custom Screen Setting","Configure custom screens and manage screen-specific application settings.", "bi bi-gear-wide-connected","ic-orange"),
     };
-
-
+    
 
     //dynamic module description based on header
     private void OpenModule(int moduleId)
@@ -1037,6 +1064,7 @@ else
             _ => "bi bi-folder2-open"
         };
     }
+
     private string GetModuleColor(string? color)
     {
         return (color ?? "").ToLower() switch
@@ -1051,6 +1079,7 @@ else
             _ => "primary"
         };
     }
+
     private string GetModuleDescription(string module)
     {
         return $"{module} Module";
@@ -1069,6 +1098,7 @@ else
             CurrentCards = item.Children;
         }
     }
+
     private async Task LoadLogoAsync()
     {
         try

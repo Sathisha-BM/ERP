@@ -159,7 +159,7 @@ namespace V.SMART.Shared.ViewModels
         public decimal IGST { get; set; }
 
 
-        // Revision
+        
         public string? Rev { get; set; }
         public int? RevItemId { get; set; }
 

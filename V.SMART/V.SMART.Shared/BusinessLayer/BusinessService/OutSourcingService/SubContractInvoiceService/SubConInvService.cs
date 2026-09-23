@@ -778,7 +778,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                             if (scnSub == null)
                                 continue;
 
-                            decimal accQty = scnSub.BalQty;
+                            //decimal accQty = scnSub.BalQty;  //sbm
+                            decimal accQty = scnSub.AccQty;
                             decimal rejQty = scnSub.RejQty;
                             decimal rewQty = scnSub.RewQty;
 

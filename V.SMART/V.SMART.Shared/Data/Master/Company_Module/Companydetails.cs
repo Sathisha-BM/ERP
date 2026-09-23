@@ -248,6 +248,8 @@ namespace V.SMART.Shared.Data.Master.Company_Module
         [StringLength(150)]
         public string? LegalName { get; set; }
 
+        public decimal? EwayCeilingAmount { get; set; }
+
 
         [MaxLength(100, ErrorMessage = "CreatedBy cannot exceed 100 characters.")]
         public string? CreatedBy { get; set; }

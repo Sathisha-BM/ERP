@@ -1007,9 +1007,24 @@ else
     }
 
 
-    private void AddBackupPath()
+    private async Task AddBackupPath()
     {
-        BackupPaths.Add(string.Empty);
+        try
+        {
+            // Prevent adding a new row if an existing row is empty
+            if (BackupPaths.Any(x => string.IsNullOrWhiteSpace(x)))
+            {
+                await _js.ToastrWarning("Please enter the backup path before adding another row.");
+
+                return;
+            }
+
+            BackupPaths.Add(string.Empty);
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex,"Error while in AddBackupPath method");
+        }
     }
 
 

@@ -74,7 +74,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourS
 
         Task<bool> IsDuplicateDcNoAsync(int CustId, string dcNo, string suffix);
 
-        Task<LabourGRNVM> UpsertGRNAsync(LabourGRNVM labourgrnVM, int screenCode);
+        Task<LabourGRNVM> UpsertGRNAsync(LabourGRNVM labourgrnVM, int screenCode,string ScreenName);
 
         Task<List<Dictionary<string, object>>> GetPoDetailsByVendorCode(int CustId);
 

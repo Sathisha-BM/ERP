@@ -90,6 +90,7 @@ else
 
                     <div class="col-6 col-md-2">
                         <button type="button" class="btn btn-outline-danger btn-sm w-100 shadow-sm"
+                                title="Search records using keywords or other available search criteria."
                                 @onclick='() => OpenModal("InstantSearch")'>
                             <i class="bi bi-search"></i> Search
                         </button>
@@ -97,6 +98,7 @@ else
 
                     <div class="col-6 col-md-2">
                         <button type="button" class="btn btn-outline-secondary btn-sm w-100 shadow-sm"
+                                title="Refresh the page and reload the latest data."
                                 @onclick="RefreshPage">
                             <i class="bi bi-arrow-clockwise"></i> Refresh
                         </button>
@@ -105,6 +107,7 @@ else
                     <div class="col-6 col-md-2 text-end">
                         <select class="form-select form-select-sm shadow-sm w-100"
                                 value="@pageSize"
+                                title="Select the number of records to display on each page."
                                 @onchange="OnPageSizeChanged">
                             <option value="10" selected>10 per page</option>
                             <option value="20">20 per page</option>
@@ -116,7 +119,7 @@ else
                         <select class="form-select form-select-sm shadow-sm"
                                 value="@selectedStatus"
                                 @onchange="OnStatusChanged"
-                                title="Select item status">
+                                title="Filter records by their current status.">
 
                             <option value="">All</option>
                             <option value="Completed">Completed</option>
@@ -130,6 +133,7 @@ else
                     {
                         <div class="col-6 col-md-2 ms-md-auto text-end">
                             <button class="btn btn-success btn-sm shadow-sm d-block d-md-inline-block w-100 w-md-auto"
+                                    title="Create a new Quote for an existing customer."
                                     @onclick="AddNewQuote">
                                 <i class="bi bi-plus-square me-1"></i> Add New
                             </button>
@@ -580,7 +584,7 @@ else
                                     {
                                         <a href="@($"MfgQuote/update/{c.QuoteId}")"
                                            class="btn btn-sm btn-outline-primary"
-                                           title="Edit Quotation">
+                                           title="Edit Sales Quotation">
                                             <i class="bi bi-pencil-square"></i>
                                         </a>
                                     }
@@ -588,14 +592,14 @@ else
                                     {
                                         <a href="@($"quote/details/{c.QuoteId}")"
                                            class="btn btn-sm btn-outline-info"
-                                           title="View Quotation">
+                                           title="View Sales Quotation">
                                             <i class="bi bi-eye"></i>
                                         </a>
                                     }
                                     @if (CanDelete)
                                     {
                                         <button class="btn btn-sm btn-outline-danger"
-                                                title="Delete Quotation"
+                                                title="Delete Sales Quotation"
                                                 @onclick="() => HandleDelete(c.QuoteId)">
                                             <i class="bi bi-trash3"></i>
                                         </button>
@@ -610,64 +614,78 @@ else
                         <div class="d-flex align-items-center gap-2 justify-content-center flex-wrap">
 
                             <button class="btn btn-outline-primary"
-                                    title="First Page"
+                                    title="Go to first page"
                                     @onclick="FirstPage"
                                     disabled="@(currentPage == 1)">
                                 <i class="bi bi-skip-backward-fill"></i>
                             </button>
 
                             <button class="btn btn-outline-primary"
-                                    title="Previous Page"
+                                    title="Go to previous page"
                                     @onclick="PreviousPage"
                                     disabled="@(currentPage == 1)">
                                 <i class="bi bi-arrow-left-circle"></i>
                             </button>
 
-                            <span class="px-3 fw-semibold">
+                            <span class="px-3 fw-semibold"
+                                  title="Current page information">
                                 Page @currentPage of @totalPages
                             </span>
 
                             <button class="btn btn-outline-primary"
-                                    title="Next Page"
+                                    title="Go to next page"
                                     @onclick="NextPage"
                                     disabled="@(currentPage >= totalPages)">
                                 <i class="bi bi-arrow-right-circle"></i>
                             </button>
 
                             <button class="btn btn-outline-primary"
-                                    title="Last Page"
+                                    title="Go to last page"
                                     @onclick="LastPage"
                                     disabled="@(currentPage >= totalPages)">
                                 <i class="bi bi-skip-forward-fill"></i>
                             </button>
 
+                            <!-- Export Quotes -->
                             <button class="btn btn-success btn-sm d-flex align-items-center ms-5"
+                                    title="Export the quote records to a file. "
                                     @onclick="HandleExport">
-                                             <i class="bi bi-download me-1"></i>
-                                              Export Quote's
+                                <i class="bi bi-download me-1"></i>
+                                Export Quote's
                             </button>
 
                             <!-- From Date -->
                             <div class="d-flex align-items-center gap-1">
-                                <label class="fw-semibold mb-0">From:</label>
+                                <label class="fw-semibold mb-0"
+                                       title="Select the starting date for the enquiry filter">
+                                    From:
+                                </label>
 
-                                <input type="date" @bind="EnquiryFromDate"
+                                <input type="date"
+                                       @bind="EnquiryFromDate"
                                        @bind:after="OnDateChanged"
-                                       class="form-control form-control-sm" />
+                                       class="form-control form-control-sm"
+                                       title="Select enquiry start date" />
                             </div>
 
                             <!-- To Date -->
                             <div class="d-flex align-items-center gap-1">
-                                <label class="fw-semibold mb-0">To:</label>
+                                <label class="fw-semibold mb-0"
+                                       title="Select the ending date for the enquiry filter">
+                                    To:
+                                </label>
 
-                                <input type="date" @bind="EnquiryToDate"
+                                <input type="date"
+                                       @bind="EnquiryToDate"
                                        @bind:after="OnDateChanged"
-                                       class="form-control form-control-sm" />
+                                       class="form-control form-control-sm"
+                                       title="Select enquiry end date" />
                             </div>
 
                             <!-- Pending Details -->
                             <button type="button"
                                     class="btn btn-outline-warning btn-sm shadow-sm"
+                                    title="View enquiries that are still pending"
                                     @onclick="OpenEnquiryPendingDetails">
                                 <i class="bi bi-hourglass-split me-1"></i>
                                 Enquiry Pending Details

@@ -148,6 +148,7 @@ namespace V.SMART.Shared.ViewModels.PlanningViewModel.RouteCardViewModel
         public bool IsReworkProcess { get; set; } = false;
         public bool IsEditable { get; set; } = false;
 
+        public bool IsMultiMachineEnable { get; set; } = false;
 
         public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
         {

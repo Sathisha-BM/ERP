@@ -78,8 +78,10 @@ namespace V.SMART.Shared.ViewModels.ReportViewModel.TaxDetailsReportViewModel
         public decimal? AssemblyPrice { get; set; }
         public decimal? LabourTimeMinutes { get; set; }
 
-        public decimal LabourGrandTotal =>Math.Round((InvType == "Sales" ? (LabourPrice ?? 0) * (Qty ?? 0): (AssemblyPrice ?? 0) * (Qty ?? 0)),2);
-
+        // public decimal LabourGrandTotal =>Math.Round((InvType == "Sales" ? (LabourPrice ?? 0) * (Qty ?? 0): (AssemblyPrice ?? 0) * (Qty ?? 0)),2);
+        public decimal? LabourGrandTotal =>
+             LabourPrice.HasValue ? (LabourPrice ?? 0) * (Qty ?? 0)
+             : (AssemblyPrice ?? 0) * (Qty ?? 0);
         public string? DepartmentCode { get; set; }
     }
 }

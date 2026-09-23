@@ -45,7 +45,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ReportService.TrackReport
 
                 return result ?? new List<ToolCribVM>();
             }
-            catch (Exception)
+            catch (Exception ex)
             {
                 throw;
             }

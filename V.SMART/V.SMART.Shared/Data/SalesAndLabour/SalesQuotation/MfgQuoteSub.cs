@@ -89,6 +89,7 @@ namespace V.SMART.Shared.Data.SalesAndLabour_Module.SalesQuotation
         [ForeignKey(nameof(EstiamateId))]
         public Estimate? Estimate { get; set; }
 
+        public string? MATLSPCN { get; set; }
     }
 
 }

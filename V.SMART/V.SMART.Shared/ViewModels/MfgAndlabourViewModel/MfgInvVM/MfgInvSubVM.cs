@@ -110,5 +110,8 @@ namespace V.SMART.Shared.ViewModels.MfgAndlabourViewModel.MfgInvVM
         decimal ICalculationDocumentSubItem.LineCGSTAmount => LineCGSTAmount;
         decimal ICalculationDocumentSubItem.LineSGSTAmount => LineSGSTAmount;
         decimal ICalculationDocumentSubItem.LineIGSTAmount => LineIGSTAmount;
+
+        public string? EWayNo { get; set; }
+
     }
 }

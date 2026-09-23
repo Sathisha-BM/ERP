@@ -121,6 +121,15 @@ namespace V.SMART.Shared.Data.Master.Admin
 
         public DateTime? ModifiedDate { get; set; }
 
+        public byte[]? SignatureImage { get; set; }
+
+        public string? SignatureImageContentType { get; set; }
+
+        public string? SignatureImageFileName { get; set; }
+
+        public bool IsSignRequired { get; set; } = false;
+
+
         public ICollection<UserRight> UserRights { get; set; } = new List<UserRight>();
         public ICollection<UserAuthority> UserAuthorities { get; set; } = new List<UserAuthority>();
     }

@@ -20,6 +20,7 @@
 
 @inject NavigationManager _navigationManager
 @inject IJSRuntime _js
+@inject ICommonService commonService
 
 <BsModal OnModalConfirmation="HandleModalConfirmation"
          Title="@ModalTitle"
@@ -796,6 +797,9 @@ else
 
     public List<Machine> MachineList { get; set; } = new();
 
+    public List<Machine> AssignMultiMachineList { get; set; } = new();
+    private bool IsMultiMachineEnabled = false;
+
     private List<RouteCardVM> routeCardVMs = new();
     private List<Process> processes = new();
     private List<ShiftAllocation> shifts = new();
@@ -885,6 +889,14 @@ else
 
             // Consider this as important Flag before changes
             ExistingTxnQty = ProductionLogVMs.AccQty + ProductionLogVMs.RejQty + ProductionLogVMs.RewQty + ProductionLogVMs.ReturnQty;
+           
+            var inspection = await commonService.GetInspectionById(ProductionLogVMs.InspectId ?? 0);
+            if (inspection != null)
+            {
+                ProductionLogVMs.AccQty = inspection?.AcceptQty ?? 0;
+                ProductionLogVMs.RejQty = inspection?.RejQty ?? 0;
+                ProductionLogVMs.RewQty = inspection?.ReWorkQty ?? 0;
+            }
         }
         catch (Exception ex)
         {
@@ -1167,6 +1179,7 @@ else
 
             var existinglogDetails = await productionLogService.GetProductionLogByLogIdAsync(ProductionLogVMs.LogId, screenCode);
 
+
             if (existinglogDetails != null)
             {
                 var totalTxnQty = existinglogDetails.AccQty + existinglogDetails.RejQty + existinglogDetails.RewQty;
@@ -1180,6 +1193,12 @@ else
                 if (ProductionLogVMs.IsQcRequired && (ProductionLogVMs.InspectNo == null || ProductionLogVMs.InspectNo == ""))
                 {
                     await _js.ToastrWarning("Inspection is Mandatory for this Process");
+                    return;
+                }
+
+                if (ProductionLogVMs.AccQty <= 0 &&  ProductionLogVMs.RejQty <= 0 && ProductionLogVMs.RewQty <= 0)
+                {
+                    await _js.ToastrWarning("Please enter at least one: Accepted Qty, Rejected Qty, or Rework Qty");
                     return;
                 }
             }
@@ -1309,17 +1328,46 @@ else
 
     #region On Machine Changed
 
-    private void OnMachineChanged(ChangeEventArgs e, ProductionLogVM row)
+    private async Task OnMachineChanged(ChangeEventArgs e, ProductionLogVM row)
     {
-        if (e.Value == null)
-            return;
+        try
+        {
+            if (e.Value == null)
+                return;
 
-        int machineId = Convert.ToInt32(e.Value);
+            int machineId = Convert.ToInt32(e.Value);
 
-        var machine = MachineList.FirstOrDefault(x => x.MachineId == machineId);
+            var machine = MachineList.FirstOrDefault(x => x.MachineId == machineId);
 
-        row.MachineId = machineId;
-        row.MachineName = machine?.MachineName;
+            row.MachineId = machineId;
+            row.MachineName = machine?.MachineName;
+
+            if (IsMultiMachineEnabled)
+            {
+                var machineTime = await productionLogService.GetMultiMachineTimeAsync(row.ProcessId.GetValueOrDefault(), row.ItemIdIn.GetValueOrDefault(), machineId);
+
+                if (machineTime != null)
+                {
+                    row.CycleTime = machineTime.CycleTime;
+                    row.SettingTime = machineTime.SettingTime;
+
+                    await AutoSelectShiftAndTime();
+                    ProductionLogVMs.Possible = CalculatePossibleQty(
+                    ProductionLogVMs.StartTime,     // This is not a Shift-Starting Time Actual Prduction Start time is taking Here
+                    ProductionLogVMs.ShiftEndTime,
+                    machineTime.CycleTime,
+                    machineTime.SettingTime);
+                }
+
+            }
+
+        }
+        catch (Exception)
+        {
+            
+            throw;
+        }
+
     }
 
     #endregion
@@ -1402,6 +1450,13 @@ else
                 ///-----------------------------------------------------
 
                 await LoadRcProcessDataAsync(rcId, firstProcess.ProcessId, isReworkProcess);
+            }
+            var inspection = await commonService.GetInspectionById(ProductionLogVMs.InspectId ?? 0);
+            if (inspection != null)
+            {
+                ProductionLogVMs.AccQty = inspection?.AcceptQty ?? 0;
+                ProductionLogVMs.RejQty = inspection?.RejQty ?? 0;
+                ProductionLogVMs.RewQty = inspection?.ReWorkQty ?? 0;
             }
         }
         catch (Exception ex)
@@ -1540,6 +1595,15 @@ else
         // =============================
         // BASIC MAPPING
         // =============================
+
+        IsMultiMachineEnabled = await productionLogService.IsMultiMachineEnabledAsync(processId, rcData.ItemIdIn.GetValueOrDefault());
+        if (IsMultiMachineEnabled)
+        {
+            AssignMultiMachineList = await productionLogService.GetMultiAssignMachineAsync(processId, rcData.ItemIdIn.GetValueOrDefault());
+        }
+
+
+
         ProductionLogVMs.ProcessId = rcData.ProcessId;
         ProductionLogVMs.ProcessName = rcData.ProcessName;
         ProductionLogVMs.RCProcessId = rcData.RCProcessId;
@@ -1829,6 +1893,22 @@ else
             vm.InputQty = inputQty;
 
             await ValidateAndAdjustQtyAsync(vm);
+
+            if (IsMultiMachineEnabled)
+            {
+                var machineTime = await productionLogService.GetMultiMachineTimeAsync(vm.ProcessId.GetValueOrDefault(), vm.ItemIdIn.GetValueOrDefault(), vm.MachineId.GetValueOrDefault());
+
+                if (machineTime != null)
+                {
+                    vm.CycleTime = machineTime.CycleTime;
+                    vm.SettingTime = machineTime.SettingTime;
+
+                    await AutoSelectShiftAndTime();
+
+                }
+
+            }
+
         }
         catch (Exception ex)
         {

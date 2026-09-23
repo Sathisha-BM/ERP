@@ -22,5 +22,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterS
 
         Task<(bool success, string message)> UpdateEwayUserAsync(Companydetails company);
         Task<string?> GetCompanyLogoPathAsync();
+
+        
     }
 }

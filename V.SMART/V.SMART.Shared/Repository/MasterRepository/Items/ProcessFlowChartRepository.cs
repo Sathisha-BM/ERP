@@ -25,4 +25,22 @@ namespace V.SMART.Shared.Repository.MasterRepository.Items
         }
 
     }
+
+    public class ProcessFlowMultiMachineRepository : Repository<ProcessFlowMultiMachine>, IProcessFlowMultiMachineRepository
+    {
+        private readonly ApplicationDbContext _db;
+        private readonly ILoggingService _loggingService;
+        private readonly CurrentUserService _currentUserService;
+
+        public ProcessFlowMultiMachineRepository(
+            ApplicationDbContext db,
+            ILoggingService loggingService,
+            CurrentUserService currentUserService) : base(db, loggingService)
+        {
+            _db = db;
+            _loggingService = loggingService;
+            _currentUserService = currentUserService;
+        }
+
+    }
 }

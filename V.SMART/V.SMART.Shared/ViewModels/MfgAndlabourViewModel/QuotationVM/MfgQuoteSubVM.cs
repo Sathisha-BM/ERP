@@ -133,5 +133,9 @@ namespace V.SMART.Shared.ViewModels.MfgAndlabourViewModel.QuotationVM
         decimal ICalculationDocumentSubItem.LineCGSTAmount => LineCGSTAmount;
         decimal ICalculationDocumentSubItem.LineSGSTAmount => LineSGSTAmount;
         decimal ICalculationDocumentSubItem.LineIGSTAmount => LineIGSTAmount;
+
+
+
+        public string? MATLSPCN { get; set; }
     }
 }

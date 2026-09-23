@@ -700,11 +700,11 @@ else
                                         </thead>
 
                                         <tbody>
-                                            @if (AttendanceVM.EmployeeList != null)
+                                            @if (FilteredData != null)
                                             {
                                                 int sl = 1;
 
-                                                foreach (var emp in AttendanceVM.EmployeeList)
+                                                foreach (var emp in FilteredData)
                                                 {
                                                     var isSelected = emp.StaffId == HighlightedStaffId;
                                                     <!-- STATUS ROW -->
@@ -1032,6 +1032,7 @@ else
                 (!string.IsNullOrEmpty(r.Name) &&
                  r.Name.Contains(SearchTerm, StringComparison.OrdinalIgnoreCase))
             );
+
     protected override async Task OnInitializedAsync()
     {
         try
@@ -2218,37 +2219,13 @@ else
                 if (employeeRow < 0 || employeeRow >= table.Rows.Count)
                     continue;
 
-                // string employeeCode = GetCell(table.Rows[employeeRow], employeeCol)?.Trim() ?? "";
-
-                // Match match = Regex.Match(employeeCode, @"\d+");
-                // employeeCode = match.Success ? match.Value : "";
-
-                // // ============================
-                // // Employee Code
-                // // ============================
-                // if (string.IsNullOrWhiteSpace(employeeCode))
-                //     continue;
-
-                // // ============================
-                // // Find Staff
-                // // ============================
-
-                // var staff = await _unitOfWork.Staffs.GetQueryable()
-                //     .FirstOrDefaultAsync(x =>
-                //         x.StaffRefId == employeeCode ||
-                //         x.StaffID.ToString() == employeeCode);
-
-                // if (staff == null)
-                // {
-                //     await _js.ToastrWarning($"Staff not found : {employeeCode}");
-                //     continue;
-                // }
                 // Employee code from Excel
                 string employeeCode = GetCell(table.Rows[employeeRow], employeeCol)?.Trim() ?? "";
 
                 if (string.IsNullOrWhiteSpace(employeeCode))
                     continue;
 
+                // Excel value: "SNS009 - Nethravathi R V"
                 if (employeeCode.Contains("-"))
                 {
                     employeeCode = employeeCode.Split('-')[0].Trim();
@@ -2285,14 +2262,11 @@ else
                     continue;
                 }
 
-                // ============================
-                // Create Employee
-                // ============================
-
+                // Create employee object with BOTH values
                 var emp = new EmployeeAttendanceRow
                 {
-                    StaffId = staff.StaffID,
-                    StaffRefId = staff.StaffRefId,
+                    StaffId = staff.StaffID,              // Database StaffID
+                    StaffRefId = staff.StaffRefId,        // Corresponding StaffRefId
                     Name = staff.StaffName,
                     Reporting = staff.Reporting,
                     AttendanceSource = "Excel",
@@ -2711,7 +2685,8 @@ else
                 Id = AttendanceVM.Id,
                 Year = AttendanceVM.Year,
                 MonthId = AttendanceVM.MonthId,
-                Reporting = SelectedEmployeeType,
+                //Reporting = SelectedEmployeeType,
+                //Reporting = AttendanceVM.Reporting,
                 CreatedDate = DateTime.Now,
                 BioMetricId = AttendanceVM.BioMetricId,
                 AttendanceSource = AttendanceVM.AttendanceSource,
@@ -2799,6 +2774,7 @@ else
                     {
                         StaffId = emp.StaffId,
                         StaffRefId = emp.StaffRefId,
+                        Reporting = emp.Reporting,
                         Day = d,
                         Ldetail = status,
                         InTime = inTime,

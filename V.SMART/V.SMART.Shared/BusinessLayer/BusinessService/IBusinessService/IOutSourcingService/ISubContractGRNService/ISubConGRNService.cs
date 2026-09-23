@@ -73,7 +73,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<decimal> GetPossibleComponentQtyAsync(int itemId, Dictionary<int, decimal?> issuedLookup, decimal balQty);
         Task<RouteCardSub?> GetRcDetailsByRcSubIdAsync(int rcSubId);
         Task<List<Dictionary<string, object>>> GetAllOpenRcDetailsAsync(int? custId);
-        Task<SubConGRNVM> UpsertSubConGRNAsync(SubConGRNVM prodReturnCompVM, int screenCode);
+        Task<SubConGRNVM> UpsertSubConGRNAsync(SubConGRNVM prodReturnCompVM, int screenCode,string ScreenName);
 
         Task<List<Dictionary<string, object>>> GetPoDetailsByCustId(int custId);
         Task<List<int>> GetIssueIdsByRcSubIdAsync(int rcSubId);

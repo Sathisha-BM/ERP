@@ -71,7 +71,7 @@ else
 
             <div class="card-body p-4">
 
-                <div class="row g-2 g-md-3 mb-3">
+               @*  <div class="row g-2 g-md-3 mb-3">
                     <!-- Column Settings -->
                     <div class="col-6 col-md-2">
                         <ColumnMenu Columns="Columns"
@@ -107,6 +107,21 @@ else
                         </select>
                     </div>
 
+                    <div class="col-6 col-md-2">
+                        <div class="form-check form-switch pt-1">
+                            <input class="form-check-input"
+                                   type="checkbox"
+                                   role="switch"
+                                   id="showHiddenItems"
+                                   @bind="showHiddenItems"
+                                   @bind:after="ToggleHiddenItems" />
+
+                            <label class="form-check-label" for="showHiddenItems">
+                                Show Hidden Items
+                            </label>
+                        </div>
+                    </div>
+                   
                  
 
                     <div class="col-6 col-md-2 text-end">
@@ -129,6 +144,88 @@ else
                             <a href="/item/create"
                                class="btn btn-success btn-sm w-100 shadow-sm">
                                 <i class="bi bi-plus-square"></i>  Add New
+                            </a>
+                        </div>
+                    }
+
+                </div> *@
+                <div class="row g-2 g-md-3 mb-3 align-items-center">
+
+                    <!-- Column Settings -->
+                    <div class="col-6 col-md">
+                        <ColumnMenu Columns="Columns"
+                                    ScreenName="@ScreenName"
+                                    UserId="@UserName"
+                                    MaxVisible="int.MaxValue"
+                                    OnChanged="HandleColumnChange" />
+                    </div>
+
+                    <!-- Search -->
+                    <div class="col-6 col-md">
+                        <button type="button"
+                                class="btn btn-outline-danger btn-sm w-100 shadow-sm"
+                                @onclick='() => OpenModal("InstantSearch")'>
+                            <i class="bi bi-search"></i> Search
+                        </button>
+                    </div>
+
+                    <!-- Refresh -->
+                    <div class="col-6 col-md">
+                        <button type="button"
+                                class="btn btn-outline-secondary btn-sm w-100 shadow-sm"
+                                @onclick="RefreshPage">
+                            <i class="bi bi-arrow-clockwise"></i> Refresh
+                        </button>
+                    </div>
+
+                    <!-- Status -->
+                    <div class="col-6 col-md">
+                        <select class="form-select form-select-sm shadow-sm w-100"
+                                value="@selectedStatus"
+                                @onchange="OnStatusChanged"
+                                title="Select item status">
+                            <option value="">All</option>
+                            <option value="Completed">Completed</option>
+                            <option value="Pending">Pending</option>
+                        </select>
+                    </div>
+
+                    <!-- Show Hidden Items -->
+                    <div class="col-6 col-md">
+                        <div class="form-check form-switch pt-1 text-nowrap">
+                            <input class="form-check-input"
+                                   type="checkbox"
+                                   role="switch"
+                                   id="showHiddenItems"
+                                   @bind="showHiddenItems"
+                                   @bind:after="ToggleHiddenItems" />
+
+                            <label class="form-check-label" for="showHiddenItems">
+                                Show Hidden Items
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Page Size -->
+                    <div class="col-6 col-md">
+                        <select class="form-select form-select-sm shadow-sm w-100"
+                                value="@pageSize"
+                                @onchange="OnPageSizeChanged">
+                            <option value="10">10 per page</option>
+                            <option value="20">20 per page</option>
+                            <option value="50">50 per page</option>
+                            <option value="500">500 per page</option>
+                            <option value="1000">1000 per page</option>
+                        </select>
+                    </div>
+
+                    <!-- Add New -->
+                    @if (CanCreate)
+                    {
+                        <div class="col-6 col-md">
+                            <a href="/item/create"
+                               class="btn btn-success btn-sm w-100 shadow-sm">
+                                <i class="bi bi-plus-square"></i> Add New
                             </a>
                         </div>
                     }
@@ -504,6 +601,10 @@ else
     private string UserName { get; set; } = "";
 
     private List<ItemVM> ItemVMs = new();
+    private List<ItemVM> TempItemVMs = new();
+    private List<ItemVM> HideItemVMs = new();
+
+
 
     private string ModalTitle = string.Empty;
     private string btnText = string.Empty;
@@ -547,7 +648,9 @@ else
     };
 
     private string selectedStatus = "";
-    private List<ItemVM> TempItemVMs = new();
+   
+    private bool showHiddenItems = false;
+
 
     #endregion
 
@@ -716,11 +819,11 @@ else
         try
         {
             var result = await itemService.SearchWithDynamicFilterAsync(pageNumber: currentPage, pageSize: pageSize,
-                filters: SearchFilters
-            );
+                filters: SearchFilters);
 
-            ItemVMs = result.Items;
+            ItemVMs = result.Items.Where(h=>!h.Hide).ToList();
             TempItemVMs = ItemVMs.ToList();
+            HideItemVMs = result.Items;
             if (ItemVMs != null)
             {
                 foreach (var item in ItemVMs)
@@ -1034,7 +1137,7 @@ else
             {
                 searchValues = searchValues + key.Key + " : " + key.Value + ", ";
             }
-            
+
 
             isProcessing = true;
             SearchFilters = filters;
@@ -1149,7 +1252,7 @@ else
                     dict[col.Title] = prop.GetValue(row);
                 }
             }
-            
+
             return dict;
         })
         .ToList();
@@ -1178,6 +1281,27 @@ else
         finally
         {
             isProcessing = false;
+        }
+    }
+
+    private async Task ToggleHiddenItems()
+    {
+        try
+        {
+            if (!showHiddenItems)
+            {
+                ItemVMs = TempItemVMs;
+            }
+            else
+            {
+                ItemVMs = HideItemVMs.Where(h => h.Hide).ToList();
+            }
+
+        }
+        catch (Exception ex)
+        {
+            
+            throw;
         }
     }
 }

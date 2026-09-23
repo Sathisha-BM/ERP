@@ -19,5 +19,9 @@ namespace V.SMART.Shared.Data.Master.Inventory_module
         public int? ItemId { get; set; }
         [ForeignKey(nameof(ItemId))]
         public Item? Item { get; set; }
+
+        public int? Vendorcode { get; set; }
+        [ForeignKey(nameof(Vendorcode))]
+        public Vendor? Vendor { get; set; }
     }
 }
