@@ -51,6 +51,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
                     "sales po" => await GetPendingSalesPoApprovalsAsync(currentLevel),
                     "sales quotation" => await GetPendingSalesQuotationApprovalsAsync(currentLevel),
                     "stock issue request" => await GetPendingStockissueReqApprovalsAsync(currentLevel),
+                    "labour scn" => await GetPendingLabourSCNApprovalsAsync(currentLevel),
 
                     _ => new List<ApprovalVM>()
                 };
@@ -301,6 +302,44 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
                 return new List<ApprovalVM>();
             }
         }
+
+        private async Task<List<ApprovalVM>> GetPendingLabourSCNApprovalsAsync(int level)
+        {
+            try
+            {
+                var query = _unitOfWork.LabourSCNs.GetQueryable()
+                     .Include(l => l.Customer)
+                    .Where(l => l.Authorized == false && l.IsRejected == false && !l.SCNCancel && !l.SCNTally);
+                query = level switch
+                {
+                    1 => query.Where(l => !l.IsLevel1),
+                    2 => query.Where(l => l.IsLevel1 && !l.IsLevel2),
+                    3 => query.Where(l => l.IsLevel1 && l.IsLevel2 && !l.IsLevel3),
+                    _ => query
+                };
+
+                var list = await query.AsNoTracking().ToListAsync();
+                return list.Select(l => new ApprovalVM
+                {
+                    ID = l.SCNId,
+                    DocNo = l.SCNNo,
+                    DocDate = l.SCNDate,
+                    NoOfItems = l.NoOfItems,
+                    Supplier = l.Customer.CustName,
+                    Amount = 0,//l.GrandTotal,
+                    RequestedBy = l.CreatedBy,
+                    status = l.Authorized ? "Approved" : "Pending"
+                }).ToList();
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, "Error while GetPendingLabourSCNApprovalsAsync()");
+                return new List<ApprovalVM>();
+            }
+        }
+
+      
+
         #endregion
 
 
@@ -325,6 +364,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
                     "sales po" => await ApproveSalesPoAsync(record.ID, currentLevel, maxAllowedLevel, userName),
                     "sales quotation" => await ApproveSalesQuoteAsync(record.ID, currentLevel, maxAllowedLevel, userName),
                     "stock issue request" => await ApproveStockRequestAsync(record.ID, currentLevel, maxAllowedLevel, userName),
+                    "labour scn" => await ApproveLabourSCNAsync(record.ID, currentLevel, maxAllowedLevel, userName),
 
                     _ => false
                 };
@@ -585,6 +625,42 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
                 return false;
             }
         }
+
+        private async Task<bool> ApproveLabourSCNAsync(int id, int currentLevel, int maxLevel, string userName)
+        {
+            try
+            {
+                var scn = await _unitOfWork.LabourSCNs.GetQueryable().Where(i => i.SCNId == id).FirstOrDefaultAsync();
+                if (scn == null) return false;
+
+                switch (currentLevel)
+                {
+                    case 1: scn.IsLevel1 = true; scn.Level1Sign = userName; break;
+                    case 2: scn.IsLevel2 = true; scn.Level2Sign = userName; break;
+                    case 3: scn.IsLevel3 = true; scn.Level3Sign = userName; break;
+                }
+
+                if (currentLevel == maxLevel)
+                {
+                    scn.Authorized = true;
+                    scn.ApprovedBy = userName;
+                    scn.ApprovalDate = DateTime.Now;
+
+                    scn.IsRejected = false;
+                    scn.RejectReason = string.Empty;
+                }
+
+                await _unitOfWork.LabourSCNs.UpdateAsync(scn);
+                await _unitOfWork.SaveAsync();
+                return true;
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, "Error in ApproveLabourSCNAsync");
+                return false;
+            }
+        }
+
         #endregion
 
 
@@ -606,6 +682,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
                     "sales po" => await RejectSalesPoAsync(record.ID, reason, userName),
                     "sales quotation" => await RejectSalesQuoteAsync(record.ID, reason, userName),
                     "Stock Issue Request" => await RejectStockIssueReqAsync(record.ID, reason, userName),
+                    "labour scn" => await RejectLabourSCNAsync(record.ID, reason, userName),
                     _ => false
                 };
 
@@ -800,6 +877,30 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
                 return false;
             }
         }
+
+        private async Task<bool> RejectLabourSCNAsync(int id, string reason, string userName)
+        {
+            try
+            {
+                var scn = await _unitOfWork.LabourSCNs.FirstOrDefaultAsync(i => i.SCNId == id);
+                if (scn == null) return false;
+
+                scn.IsRejected = true;
+                scn.RejectReason = reason;
+                scn.ApprovedBy = userName;
+                scn.ApprovalDate = DateTime.Now;
+
+                await _unitOfWork.LabourSCNs.UpdateAsync(scn);
+                await _unitOfWork.SaveAsync();
+                return true;
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, "Error in RejectLabourSCNAsync");
+                return false;
+            }
+        }
+
         #endregion
 
 
@@ -906,6 +1007,17 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
                         })
                         .DefaultIfEmpty(0)
                         .Max(),
+
+                    "labour scn" => query
+                       .Where(u => !string.IsNullOrEmpty(u.IsLabourSCNLevel) && u.IsLabourSCNLevel.StartsWith("Level"))
+                       .AsEnumerable()
+                       .Select(u =>
+                       {
+                           int.TryParse(u.IsLabourSCNLevel.Replace("Level", ""), out int lvl);
+                           return lvl;
+                       })
+                       .DefaultIfEmpty(0)
+                       .Max(),
 
                     "sales po" => query
                        .Where(u => !string.IsNullOrEmpty(u.IsSalesPoLevel) && u.IsSalesPoLevel.StartsWith("Level"))

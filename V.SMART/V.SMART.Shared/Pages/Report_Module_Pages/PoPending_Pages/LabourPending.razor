@@ -6,10 +6,9 @@
 @using System.Reflection;
 
 
-@rendermode InteractiveServer
+@* @rendermode InteractiveServer *@
 
 @inherits BaseUserRightsComponent
-
 
 @inject IJSRuntime _JS
 @inject IExcelTemplateService excelTemplateService
@@ -18,8 +17,6 @@
 @inject IColumnPreferenceService PreferenceService
 @inject CurrentUserService currentUserService
 @inject ExcelExportService ExcelExportService
-
-
 
 @inject NavigationManager _navigation
 

@@ -58,6 +58,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInvento
         Task<Dictionary<int, decimal>> GetBulkLastUnitPricesAsync(List<int> itemIds);
         Task<List<Dictionary<string, object>>> GetStockIssueReqDetails();
 
+        Task<bool> BatchNoOption();
+
     }
 
 }

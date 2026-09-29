@@ -161,19 +161,23 @@ else
         </div>
 
         <!-- Actions -->
-        <div class="d-flex gap-2 justify-content-end">
-            <a href="@($"/productionCompSCNList?currentPage={currentPage}")" class="btn btn-secondary rounded-3" disabled="@isProcessing">
-                <i class="bi bi-arrow-bar-left me-1"></i> Back To List
-            </a>
+        @if (isOtherScreen == false)
+        {
+            <div class="d-flex gap-2 justify-content-end">
+                <a href="@($"/productionCompSCNList?currentPage={currentPage}")" class="btn btn-secondary rounded-3" disabled="@isProcessing">
+                    <i class="bi bi-arrow-bar-left me-1"></i> Back To List
+                </a>
 
-            <a href="@($"/productionCompScn/update/{SCNId}")" class="btn btn-outline-primary">
-                <i class="bi bi-pencil-square"></i> Modify
-            </a>
+                <a href="@($"/productionCompScn/update/{SCNId}")" class="btn btn-outline-primary">
+                    <i class="bi bi-pencil-square"></i> Modify
+                </a>
 
-            <button class="btn btn-outline-success" @onclick="GenerateAndOpenPdf">
-                <i class="bi bi-printer"></i> Print
-            </button>
-        </div>
+                <button class="btn btn-outline-success" @onclick="GenerateAndOpenPdf">
+                    <i class="bi bi-printer"></i> Print
+                </button>
+            </div>
+        }
+       
     </div>
 
 }
@@ -183,7 +187,7 @@ else
 {
     protected override string ScreenName => "Production SCN Component";
     [Parameter] public int? SCNId { get; set; }
-
+    [Parameter] public bool isOtherScreen { get; set; }
     private string? pdfBase64;
 
     //Sathish

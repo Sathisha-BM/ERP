@@ -98,19 +98,19 @@ else
                                     <div class="col-6 col-md-2 p-0">
                                         <button type="button"
                                                 style="width:100%;
-                                                                        padding:8px 12px;
-                                                                        border:1px solid #ccc;
-                                                                        background:#f7f7f7;
-                                                                        border-radius:6px;
-                                                                        box-shadow:0 2px 4px rgba(0,0,0,0.1);
-                                                                        cursor:pointer;
-                                                                        transition:0.2s;"
+                                                                                padding:8px 12px;
+                                                                                border:1px solid #ccc;
+                                                                                background:#f7f7f7;
+                                                                                border-radius:6px;
+                                                                                box-shadow:0 2px 4px rgba(0,0,0,0.1);
+                                                                                cursor:pointer;
+                                                                                transition:0.2s;"
                                                 @onclick='() => SetTab("itemDetails")'>
 
                                             <i class="bi bi-person-circle me-1"></i>
 
                                             <span style="font-weight:@(activeTab == "itemDetails" ? "700" : "500");
-                                                                        color:@(activeTab == "itemDetails" ? "#0d6efd" : "#333");">
+                                                                                color:@(activeTab == "itemDetails" ? "#0d6efd" : "#333");">
                                                 Item Details
                                             </span>
 
@@ -125,19 +125,19 @@ else
                                             <div class="col-6 col-md-2 p-0">
                                                 <button type="button"
                                                         style="width:100%;
-                                                                                                       padding:8px 12px;
-                                                                                                       border:1px solid #ccc;
-                                                                                                       background:#f7f7f7;
-                                                                                                       border-radius:6px;
-                                                                                                       box-shadow:0 2px 4px rgba(0,0,0,0.1);
-                                                                                                       cursor:pointer;
-                                                                                                       transition:0.2s;"
+                                                                                                                       padding:8px 12px;
+                                                                                                                       border:1px solid #ccc;
+                                                                                                                       background:#f7f7f7;
+                                                                                                                       border-radius:6px;
+                                                                                                                       box-shadow:0 2px 4px rgba(0,0,0,0.1);
+                                                                                                                       cursor:pointer;
+                                                                                                                       transition:0.2s;"
                                                         @onclick='() => SetTab("moreDetails")'>
 
                                                     <i class="bi bi-menu-down me-1"></i>
 
                                                     <span style="font-weight:@(activeTab == "moreDetails" ? "700" : "500");
-                                                                                                        color:@(activeTab == "moreDetails" ? "#0d6efd" : "#333");">
+                                                                                                                        color:@(activeTab == "moreDetails" ? "#0d6efd" : "#333");">
                                                         More Details
                                                     </span>
 
@@ -149,13 +149,13 @@ else
                                         <div class="col-6 col-md-2 p-0">
                                             <button type="button"
                                                     style="width:100%; padding:8px 12px; border:1px solid #ccc;
-                                                                                                background:#f7f7f7; border-radius:6px;
-                                                                                                box-shadow:0 2px 4px rgba(0,0,0,0.1);
-                                                                                                cursor:pointer; transition:0.2s;"
+                                                                                                            background:#f7f7f7; border-radius:6px;
+                                                                                                            box-shadow:0 2px 4px rgba(0,0,0,0.1);
+                                                                                                            cursor:pointer; transition:0.2s;"
                                                     @onclick="@(() => SetTab("itemSubstitution"))">
                                                 <i class="bi bi-link me-1"></i>
                                                 <span style="font-weight:@(activeTab == "itemSubstitution" ? "700" : "500");
-                                                                                                    color:@(activeTab == "itemSubstitution" ? "#0d6efd" : "#333");">
+                                                                                                                color:@(activeTab == "itemSubstitution" ? "#0d6efd" : "#333");">
                                                     Item Substitution
                                                 </span>
                                             </button>
@@ -165,13 +165,13 @@ else
                                         <div class="col-6 col-md-2 p-0">
                                             <button type="button"
                                                     style="width:100%; padding:8px 12px; border:1px solid #ccc;
-                                                                                                background:#f7f7f7; border-radius:6px;
-                                                                                                box-shadow:0 2px 4px rgba(0,0,0,0.1);
-                                                                                                cursor:pointer; transition:0.2s;"
+                                                                                                            background:#f7f7f7; border-radius:6px;
+                                                                                                            box-shadow:0 2px 4px rgba(0,0,0,0.1);
+                                                                                                            cursor:pointer; transition:0.2s;"
                                                     @onclick="@(() => SetTab("assignTo"))">
                                                 <i class="bi bi-cash-coin me-1"></i>
                                                 <span style="font-weight:@(activeTab == "assignTo" ? "700" : "500");
-                                                                                                    color:@(activeTab == "assignTo" ? "#0d6efd" : "#333");">
+                                                                                                                color:@(activeTab == "assignTo" ? "#0d6efd" : "#333");">
                                                     Assign To
                                                 </span>
                                             </button>
@@ -930,10 +930,10 @@ else
                                                                             <div class="card-body d-flex align-items-center py-3 px-3">
 
                                                                                 <div style="font-family:Cambria,'Times New Roman',serif;
-                                                                                                                                                        font-size:1.05rem;
-                                                                                                                                                        line-height:1.5;
-                                                                                                                                                        overflow-wrap:anywhere;
-                                                                                                                                                        width:100%;">
+                                                                                                                                                                            font-size:1.05rem;
+                                                                                                                                                                            line-height:1.5;
+                                                                                                                                                                            overflow-wrap:anywhere;
+                                                                                                                                                                            width:100%;">
                                                                                     @((MarkupString)WeightFormula)
                                                                                 </div>
 
@@ -1179,6 +1179,46 @@ else
                                             </div>
                                         </div>
                                     </div>
+                                    <div class="col-xxl-6 col-12">
+                                        <div class="card h-100 shadow-sm">
+
+                                            <!-- Header -->
+                                            <div class="card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
+                                                <span class="fw-bold fs-6">
+                                                    <i class="bi bi-person-lines-fill me-2"></i> Assign Vendor
+                                                </span>
+                                            </div>
+
+                                            <div class="card-body">
+
+                                                <MudAutocomplete T="VendorVM"
+                                                                 Value="VendorVMs"
+                                                                 ValueChanged="OnVendorSelected"
+                                                                 ToStringFunc="@(c => c?.VendorName ?? string.Empty)"
+                                                                 SearchFunc="SearchVendors"
+                                                                 Dense="true"
+                                                                 Variant="Variant.Outlined"
+                                                                 Placeholder="Search Vendor (min 3 letters)"
+                                                                 Clearable="true"
+                                                                 Class="w-100" />
+
+                                                <MudChipSet T="VendorVM" MultiSelection="true" Class="mt-2">
+                                                    @foreach (var itemVendor in Items.SelectedVendors)
+                                                    {
+                                                        <MudChip T="VendorVM"
+                                                                 OnClose="() => RemoveItemVendorAssign(itemVendor)">
+                                                            @itemVendor.VendorName
+                                                        </MudChip>
+                                                    }
+                                                </MudChipSet>
+
+                                            </div>
+                                        </div>
+                                    </div>
+
+
+
+
                                 </div>
 
 
@@ -1870,7 +1910,7 @@ else
                                                                             {
                                                                                 <div class="form-check form-switch d-flex justify-content-center">
                                                                                     <InputCheckbox class="form-check-input border border-2 shadow-lg
-                                                                                                                                                                                focus-ring focus-ring-primary p-2 fs-4 rounded-pill"
+                                                                                                                                                                                                            focus-ring focus-ring-primary p-2 fs-4 rounded-pill"
                                                                                                    @bind-Value="processFlow.UseSameSubProcess"
                                                                                                    @bind-Value:event="onchange"
                                                                                                    ValueChanged="@(value => OnUseSameSubProcessChanged(processFlow, value))" disabled="@(processFlow.SlNo == 1 || processFlow.SlNo == 2)" />
@@ -2086,8 +2126,8 @@ else
                                                                                     {
                                                                                         <MudAutocomplete T="int"
                                                                                                          Label="Select Process"
-                                                                                                         SearchFunc="SearchProcesses"
-                                                                                                         ToStringFunc="@(id =>_process.FirstOrDefault(x => x.ProcessId == id)?.ProcessName ?? string.Empty)"
+                                                                                                         SearchFunc="SearchMultiProcesses"
+                                                                                                         ToStringFunc="@(id =>_multiprocess.FirstOrDefault(x => x.ProcessId == id)?.ProcessName ?? string.Empty)"
                                                                                                          Value="@(row.ProcId)"
                                                                                                          ValueChanged="@(id =>OnMultiMachineProcessChanged(id, row))"
                                                                                                          MinCharacters="0"
@@ -2174,7 +2214,7 @@ else
                                                                                                 @onclick="async () =>
                                                                                                 await SaveMultiMachineRow(row)" disabled="@row.IsProdDaily">
 
-                                                                                                <i class="bi bi-check-lg"></i>
+                                                            <i class="bi bi-check-lg"></i>
 
                                                                                         </button>
 
@@ -2183,11 +2223,11 @@ else
                                                                                                 class="btn btn-secondary btn-icon btn-sm"
                                                                                                 title="Cancel"
                                                                                                 @onclick="async () =>
-                                                                                                await CancelMultiMachineEdit(row)" disabled="@row.IsProdDaily">
-                                                                                                <i class="bi bi-x-lg"></i>
+                                                                                                                                                                await CancelMultiMachineEdit(row)" disabled="@row.IsProdDaily">
+                                                            <i class="bi bi-x-lg"></i>
 
                                                                                         </button>
-                                                                                    }
+                                                                                                                }
                                                                                     else
                                                                                     {
                                                                                         <!-- EDIT -->
@@ -2197,7 +2237,7 @@ else
                                                                                                 @onclick="() =>
                                                                                                 EditMultiMachineRow(row)" disabled="@row.IsProdDaily">
 
-                                                                                               <i class="bi bi-pencil"></i>
+                                                            <i class="bi bi-pencil"></i>
 
                                                                                         </button>
 
@@ -2206,11 +2246,11 @@ else
                                                                                                 class="btn btn-danger btn-icon btn-sm"
                                                                                                 title="Delete"
                                                                                                 @onclick="() =>
-                                                                                                 OpenDelete(row)" disabled="@row.IsProdDaily">
-                                                                                             <i class="bi bi-trash"></i>
+                                                                                                                                                                 OpenDelete(row)" disabled="@row.IsProdDaily">
+                                                            <i class="bi bi-trash"></i>
 
                                                                                         </button>
-                                                                                    }
+                                                                                                                }
 
                                                                                 </td>
 
@@ -2611,6 +2651,8 @@ else
 
     private CustomerVM? CustomerVMs;
 
+    private VendorVM? VendorVMs;
+
     [Parameter]
     public bool isModelVisible { get; set; } = false;
 
@@ -2687,6 +2729,7 @@ else
 
     private List<ItemVM> RMList = new();
     private IEnumerable<Process> _process = new List<Process>();
+    private IEnumerable<Process> _multiprocess = new List<Process>();
     private IEnumerable<Machine> Machines = new List<Machine>();
 
 
@@ -3414,6 +3457,7 @@ else
         try
         {
             _process = await itemService.GetAllProcessAsync();
+            _multiprocess = _process;
             //Process = (await itemService.GetAllProcessDetailsAsync()).ToList();
         }
         catch (Exception ex)
@@ -3580,6 +3624,35 @@ else
             CompMasterListCount = 0;
             compMaster = await itemService.GetCompMasterByIdAsync(vm.Id);
             compMaster.SelectedRawMaterialVM = await itemService.GetItemByItemIdAsync(compMaster.RMId.Value);
+
+
+            multiMachineRows = new List<ProcessFlowMultiMachineVM>();
+
+            var compId = compMaster.CompItemId.GetValueOrDefault();
+
+            foreach (var processFlow in compMaster.ProcessFlowCharts
+                .Where(x => x.MultiMachineEnable && x.SubId > 0))
+            {
+                var rows = await itemService.GetProcessFlowMultiMachinesAsync(
+                    compMaster.Id,
+                    processFlow.SubId);
+
+                foreach (var row in rows)
+                {
+                    if (row.MachId.HasValue)
+                    {
+                        row.MachineName = GetMachineName(row.MachId);
+                        row.IsProdDaily = await itemService.IsProductionLogExistsAsync(
+                            row.ProcId,
+                            row.MachId.Value,
+                            compId);
+                    }
+
+                    multiMachineRows.Add(row);
+                }
+            }
+
+            ResetMultiMachineSlNo();
 
             StateHasChanged();
         }
@@ -5134,35 +5207,68 @@ else
 
     private Task<IEnumerable<int>> SearchProcesses(string term, CancellationToken token)
     {
+        IEnumerable<int> result;
+
+        if (string.IsNullOrWhiteSpace(term))
+        {
+            result = _process.Select(x => x.ProcessId);
+        }
+        else
+        {
+            result = _process
+                .Where(x => x.ProcessName.Contains(term, StringComparison.OrdinalIgnoreCase))
+                .Select(x => x.ProcessId);
+        }
+
+        return Task.FromResult(result);
+    }
+
+
+    private Task<IEnumerable<int>> SearchMultiProcesses(string term, CancellationToken token)
+    {
 
         try
         {
-            var enabledProcessIds = compMaster.ProcessFlowCharts
-            .Where(x => x.MultiMachineEnable
-                     && x.ProcId.HasValue
-                     && x.ProcId.Value > 0)
-            .Select(x => x.ProcId!.Value)
-            .ToHashSet();
+   
+            var processFlowCharts = compMaster.ProcessFlowCharts;
 
-            IEnumerable<int> result;
+            IEnumerable<Process> processes = _multiprocess;
 
-            if (string.IsNullOrWhiteSpace(term))
+           
+            if (processFlowCharts != null && processFlowCharts.Any())
             {
-                result = _process
-                    .Where(x => enabledProcessIds.Contains(x.ProcessId))
-                    .Select(x => x.ProcessId);
-            }
-            else
-            {
-                result = _process
-                    .Where(x => enabledProcessIds.Contains(x.ProcessId)
-                             && x.ProcessName.Contains(
-                                 term,
-                                 StringComparison.OrdinalIgnoreCase))
-                    .Select(x => x.ProcessId);
+                var enabledProcessIds = processFlowCharts
+                    .Where(x =>
+                        x.MultiMachineEnable &&
+                        x.ProcId.HasValue &&
+                        x.ProcId.Value > 0)
+                    .Select(x => x.ProcId!.Value)
+                    .Distinct()
+                    .ToHashSet();
+
+                
+                if (enabledProcessIds.Count > 0)
+                {
+                    processes = _multiprocess
+                        .Where(x => enabledProcessIds.Contains(x.ProcessId));
+                }
             }
 
-            return Task.FromResult(result);
+           
+            if (!string.IsNullOrWhiteSpace(term))
+            {
+                processes = processes.Where(x =>
+                    !string.IsNullOrWhiteSpace(x.ProcessName) &&
+                    x.ProcessName.Contains(
+                        term,
+                        StringComparison.OrdinalIgnoreCase));
+            }
+
+            var result = processes
+                .Select(x => x.ProcessId)
+                .ToList();
+
+            return Task.FromResult<IEnumerable<int>>(result);
 
         }
         catch (Exception ex)
@@ -5653,10 +5759,6 @@ else
 
             row.IsEditable = false;
 
-
-
-
-
             StateHasChanged();
 
 
@@ -5922,6 +6024,50 @@ else
         }
     }
 
+
+    private async Task<IEnumerable<VendorVM>> SearchVendors(string value, CancellationToken token)
+    {
+        if (string.IsNullOrWhiteSpace(value) || value.Length < 3)
+            return Enumerable.Empty<VendorVM>();
+
+        try
+        {
+            var results = await itemService.SearchVendorsAsync(value);
+            return results?.Take(50) ?? Enumerable.Empty<VendorVM>();
+        }
+        catch (OperationCanceledException)
+        {
+            // Typing too fast, search canceled - silently ignore
+            return Enumerable.Empty<VendorVM>();
+        }
+        catch (Exception ex)
+        {
+            await _logger.LogDeveloperError(ex, $"SearchVendors failed for value: {value}");
+            await _js.ToastrError("Failed to search Vendors. Please try again.");
+            return Enumerable.Empty<VendorVM>();
+        }
+    }
+
+    private void RemoveItemVendorAssign(VendorVM vendorVM)
+    {
+        Items.SelectedVendors.Remove(vendorVM);
+
+        // Optionally, clear fields if this vendor was applied
+        if (VendorVMs?.VendorCode == vendorVM.VendorCode)
+            VendorVMs = null;
+        StateHasChanged();
+    }
+
+    private async Task OnVendorSelected(VendorVM? vendor)
+    {
+        if (vendor == null || Items.SelectedVendors.Any(v => v.VendorCode == vendor.VendorCode))
+            return;
+
+        Items.SelectedVendors.Add(vendor);
+        VendorVMs = null;
+
+        StateHasChanged();
+    }
     //----------------multiple process flow chart----------------
 }
 

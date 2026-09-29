@@ -69,6 +69,7 @@ using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportServi
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.IMatIssueNoteSumService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.IPOTrack_Service;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.IProductionSummaryService;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.IRatingService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITaxDetailsReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesService;
@@ -115,6 +116,7 @@ using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.IssueSummarySer
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.MatIssueNoteSumService;
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.POTrack_Service;
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.ProductionSummaryService;
+using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.RatingService;
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.TaxDeatilsReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.TrackReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.SalesService;
@@ -150,6 +152,7 @@ using V.SMART.Shared.Repository.IRepository.IPlanningRepository.IRouteCardRepo;
 using V.SMART.Shared.Repository.IRepository.IProductionRepository.IProductionIssueWOAssyRepo;
 using V.SMART.Shared.Repository.IRepository.IProductionRepository.IProductionReturnAssyRepo;
 using V.SMART.Shared.Repository.IRepository.IProductionRepository.IProductionSCNAssyRepo;
+using V.SMART.Shared.Repository.IRepository.IReportRepository.ITrackReportRepository;
 using V.SMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IMfgInvoice;
 using V.SMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IMfgLeads;
 using V.SMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IMfgQuotation;
@@ -177,6 +180,7 @@ using V.SMART.Shared.Repository.PlanningRepository.RouteCardRepo;
 using V.SMART.Shared.Repository.ProductionRepository.ProductionIssueWOAssyRepo;
 using V.SMART.Shared.Repository.ProductionRepository.ProductionReturnAssyRepo;
 using V.SMART.Shared.Repository.ProductionRepository.ProductionSCNAssyRepo;
+using V.SMART.Shared.Repository.ReportRepository.TrackReportRepository;
 using V.SMART.Shared.Repository.SalesAndLabourRepository.MfgInvoice;
 using V.SMART.Shared.Repository.SalesAndLabourRepository.MfgLeads;
 using V.SMART.Shared.Repository.SalesAndLabourRepository.MfgQuotation;
@@ -259,9 +263,6 @@ namespace V.SMART
             //builder.Services.AddDbContext<MasterDbContext>(options =>
             //    options.UseSqlServer("Server=SERVER-PC\\SQLEXPRESS;Database=IQSmartDb_Master;User Id=sa;Password=aDMIN@123;TrustServerCertificate=True;MultipleActiveResultSets=true;"));
 
-
-            //builder.Services.AddDbContext<MasterDbContext>(options =>
-            //    options.UseSqlServer("Server=VK-7-HP\\SQLEXPRESS;Database=IQSmartDb_Master;User Id=sa;Password=aDMIN@123;TrustServerCertificate=True;MultipleActiveResultSets=true;"));
 
             // Core Libraries
             builder.Services.AddMudServices();
@@ -600,6 +601,7 @@ namespace V.SMART
             builder.Services.AddScoped<IPurchaseSalesTrackReportServices, PurchaseSalesTrackReportServices>();
             // Track Reports Service
             builder.Services.AddScoped<ILabourTrackReportService, LabourTrackReportService>();
+            builder.Services.AddScoped<ILabourTrackRepository, LabourTrackRepository>();
             builder.Services.AddScoped<ISalesTrackReportService, SalesTrackReportService>();
             builder.Services.AddScoped<IViewTallyDCInOutTrackService, ViewTallyDCInOutTrackService>();
             builder.Services.AddScoped<IPOTrackService, POTrackService>();
@@ -619,6 +621,8 @@ namespace V.SMART
             builder.Services.AddScoped<IRejectionService, RejectionService>();
             builder.Services.AddScoped<IRatingService, GetRatingsService>();
             builder.Services.AddScoped<IStoreAddService, StoreAddService>();
+            builder.Services.AddScoped<IToolCribServices, ToolCribServices>();
+            builder.Services.AddScoped<IPrPoRatingService, PrPoRatingService>();
 
 
 

@@ -1,0 +1,380 @@
+﻿@page "/feasibilitystadyMaser/create"
+@page "/feasibilitystadyMaser/update/{SlNo:int}"
+
+
+@using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesService.IEnquiryFesibility
+@using V.SMART.Shared.Data.SalesAndLabour.ContractReview
+@using V.SMART.Shared.Data.SalesAndLabour.Fesibility
+
+@inherits BaseUserRightsComponent
+
+
+@inject ILoggingService LoggingService
+@inject CurrentUserService _userService
+@inject NavigationManager _navigationManager
+@inject IJSRuntime _js
+
+@inject IEnqiryFeasibilityService fiasibilityStadyService
+
+@if (isProcessing)
+{
+    <ProcessingOverlay Visible="@isProcessing" Message="Please wait..." />
+}
+else
+{
+    @if (!CanView)
+    {
+        <RedirectToLogin />
+    }
+    else
+    {
+        <div class="container-fluid px-2 px-md-5 mt-4">
+            <div class="card shadow-sm border-1">
+
+                <PageHeader TitleText="@ProcessTitle"
+                            TitleIcon="bi bi-arrow-repeat"
+                            Breadcrumbs="@ContractReviewMasterBreadcrumbs" />
+
+
+                <div class="card-body">
+                    <EditForm Model="ReviewMaster" OnValidSubmit="UpsertFeasibilitystadyMaster">
+                        <DataAnnotationsValidator />
+                        <ValidationSummary />
+
+                        <div class="row g-3">
+
+                            <div class="col-12">
+                                <label class="form-label fw-semibold">
+                                    Review Headers
+                                </label>
+
+                                <div class="input-group mb-3">
+                                    <input type="text"
+                                           class="form-control"
+                                           placeholder="Enter header name"
+                                           @bind="NewHeader"
+                                           @onkeydown="HandleHeaderKeyDown" />
+
+                                    <button type="button"
+                                            class="btn btn-primary"
+                                            @onclick="AddHeader">
+                                        <i class="bi bi-plus-lg me-1"></i>
+                                        Add Header
+                                    </button>
+                                </div>
+
+                                @if (AvailableHeaders.Any())
+                                {
+                                    <div class="border rounded p-3 bg-light">
+                                        <div class="row g-2">
+
+                                            @foreach (var header in AvailableHeaders.Keys.ToList())
+                                            {
+                                                <div class="col-12 col-md-6 col-lg-4">
+                                                    <div class="d-flex align-items-center gap-2">
+
+                                                        <input class="form-check-input"
+                                                               type="checkbox"
+                                                               @bind="AvailableHeaders[header]" />
+
+                                                        <span>@header</span>
+
+                                                        <button type="button"
+                                                                class="btn btn-sm btn-outline-danger ms-auto"
+                                                                @onclick="() => RemoveHeader(header)">
+                                                            <i class="bi bi-trash"></i>
+                                                        </button>
+
+                                                    </div>
+                                                </div>
+                                            }
+
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+
+                            <div class="col-12">
+                                <div class="form-floating">
+                                    <TrimmedInputText @bind-Value="ReviewMaster.Description"
+                                                      Id="Description"
+                                                      Placeholder="Process Name"
+                                                      CssClass="form-control" />
+                                    <label for="ProcessName">Description</label>
+                                    <ValidationMessage For="@(() => ReviewMaster.Description)" />
+                                </div>
+                            </div>
+
+
+                            @if (CanCreate || CanEdit)
+                            {
+                                <div class="col-6 col-md-3 mt-3">
+                                    <button type="submit" class="btn btn-primary w-100" disabled="@isProcessing">
+                                        <i class="bi bi-floppy2-fill me-1"></i> @(SlNo == 0 || SlNo == null ? "Create" : "Update")
+                                    </button>
+                                </div>
+                            }
+                            <div class="col-6 col-md-3 mt-3">
+                                <a href="/FeasibilityStudyMasterList" class="btn btn-secondary w-100" disabled="@isProcessing">
+                                    <i class="bi bi-arrow-bar-left me-1"></i> Back To List
+                                </a>
+                            </div>
+                        </div>
+
+                        @if (SlNo > 0)
+                        {
+                            <div class="mt-4 small text-muted">
+                                <p><strong>Created By:</strong> @ReviewMaster.CreatedBy</p>
+                                <p><strong>Created Date:</strong> @ReviewMaster.CreatedDate?.ToString("g")</p>
+                                <p><strong>Modified By:</strong> @ReviewMaster.ModifiedBy</p>
+                                <p><strong>Modified Date:</strong> @ReviewMaster.ModifiedDate?.ToString("g")</p>
+                            </div>
+                        }
+                    </EditForm>
+                </div>
+            </div>
+        </div>
+    }
+}
+
+
+@code
+{
+    protected override string ScreenName => "Enquiry Feasibility";
+
+    [Parameter] public int? SlNo { get; set; }
+
+    private bool isProcessing = true;
+
+    private List<string> ReviewHeaders { get; set; } = new();
+    private FeasibilityStudyMaster ReviewMaster { get; set; } = new();
+
+    private List<PageHeader.BreadcrumbItem> ContractReviewMasterBreadcrumbs = new()
+    {
+        new PageHeader.BreadcrumbItem { Text = "Master" },
+        new PageHeader.BreadcrumbItem { Text = "General Master" },
+        new PageHeader.BreadcrumbItem { Text = "Feasibility Study Master", IsLast = true }
+    };
+    private string ProcessTitle => (SlNo == 0 || SlNo == null ? "Create" : "Update") + "Feasibility Study";
+
+   
+    
+    
+    
+    // protected override async Task OnInitializedAsync()
+    // {
+    //     try
+    //     {
+    //         isProcessing = true;
+    //         await LoadRightsAsync();
+
+    //         if (!CanView)
+    //         {
+    //             _navigationManager.NavigateTo("/access-denied");
+    //             return;
+    //         }
+    //         if (SlNo.Value > 0)
+    //         {
+    //             ReviewMaster = await fiasibilityStadyService.GetMasterBySlNoAsync(SlNo.Value);
+    //         }
+    //         isProcessing = false;
+
+    //     }
+    //     catch (Exception ex)
+    //     {
+
+    //         await LoggingService.LogDeveloperError(ex, " OnInitializedAsync in ContractReviewMaster failed.");
+    //     }
+    //     finally
+    //     {
+    //         isProcessing = false;
+    //     }
+    // }
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            isProcessing = true;
+
+            await LoadRightsAsync();
+
+            if (!CanView)
+            {
+                _navigationManager.NavigateTo("/access-denied");
+                return;
+            }
+
+            if (SlNo.HasValue && SlNo.Value > 0)
+            {
+                ReviewMaster = await fiasibilityStadyService
+                    .GetMasterBySlNoAsync(SlNo.Value);
+
+                // Load saved headers from JSON
+                if (!string.IsNullOrWhiteSpace(ReviewMaster.ReviewHeaders))
+                {
+                    try
+                    {
+                        AvailableHeaders =
+                            JsonSerializer.Deserialize<Dictionary<string, bool>>(
+                                ReviewMaster.ReviewHeaders
+                            ) ?? new Dictionary<string, bool>();
+                    }
+                    catch
+                    {
+                        AvailableHeaders = new Dictionary<string, bool>();
+                    }
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(
+                ex,
+                "OnInitializedAsync in ContractReviewMaster failed.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    // private async Task UpsertContractReviewMaster()
+    // {
+    //     try
+    //     {
+    //         isProcessing = true;
+    //         bool isDuplicate = await fiasibilityStadyService.ExistsByDescriptionAsync(ReviewMaster.Description.Trim());
+    //         if (isDuplicate)
+    //         {
+    //             await _js.ToastrError("Description name already exists.");
+    //             isProcessing = false;
+    //             return;
+    //         }
+    //         bool isNewMaster = ReviewMaster.SlNo == 0;
+    //         try
+    //         {
+    //             await fiasibilityStadyService.UpsertContractMasterAsync(ReviewMaster);
+    //         }
+    //         catch (Exception ex)
+    //         {
+    //             await _js.ToastrError(ex.Message);
+    //             return;
+    //         }
+
+    //         if (isNewMaster)
+    //             await _js.ToastrSuccess("MasterDescription saved successfully.");
+    //         else
+    //             await _js.ToastrSuccess("MasterDescription updated successfully.");
+
+    //         _navigationManager.NavigateTo("/contractReviewMasterList");
+    //     }
+    //     catch (Exception ex)
+    //     {
+    //         await LoggingService.LogDeveloperError(ex, "An error occurred while handling the UpsertContractReviewMaster() event for ContractReviewMaaster");
+    //     }
+    //     finally
+    //     {
+    //         isProcessing = false;
+    //     }
+    // }
+
+
+    private async Task UpsertFeasibilitystadyMaster()
+    {
+        try
+        {
+            isProcessing = true;
+            bool isDuplicate = await fiasibilityStadyService.ExistsByDescriptionAsync(ReviewMaster.Description.Trim());
+            bool isNewMaster = ReviewMaster.SlNo == 0;
+
+            if (isNewMaster)
+            {
+                isDuplicate = await fiasibilityStadyService
+                    .ExistsByDescriptionAsync(ReviewMaster.Description.Trim());
+
+                if (isDuplicate)
+                {
+                    await _js.ToastrError("Description name already exists.");
+                    isProcessing = false;
+                    return;
+                }
+            }
+           
+            //jeevan
+            ReviewMaster.ReviewHeaders = AvailableHeaders.Any()
+               ? JsonSerializer.Serialize(AvailableHeaders)
+               : null;
+            try
+            {
+
+                await fiasibilityStadyService.UpsertContractMasterAsync(ReviewMaster);
+            }
+            catch (Exception ex)
+            {
+                await _js.ToastrError(ex.Message);
+                return;
+            }
+
+            if (isNewMaster)
+                await _js.ToastrSuccess("MasterDescription saved successfully.");
+            else
+                await _js.ToastrSuccess("MasterDescription updated successfully.");
+
+            _navigationManager.NavigateTo("/FeasibilityStadyMasterList");
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "An error occurred while handling the UpsertContractReviewMaster() event for ContractReviewMaaster");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    // jeevan
+    private Dictionary<string, bool> AvailableHeaders = new();
+
+    private string NewHeader = string.Empty;
+
+    private void AddHeader()
+    {
+        var header = NewHeader?.Trim();
+
+        if (string.IsNullOrWhiteSpace(header))
+            return;
+
+
+        //jeevan
+       
+
+        if (AvailableHeaders.Keys.Any(x =>
+        x.Equals(header, StringComparison.OrdinalIgnoreCase)))
+        {
+            NewHeader = string.Empty;
+            return;
+        }
+
+        AvailableHeaders.Add(header, true);
+
+        NewHeader = string.Empty;
+    }
+
+    private void RemoveHeader(string header)
+    {
+        if (AvailableHeaders.ContainsKey(header))
+        {
+            AvailableHeaders.Remove(header);
+        }
+    }
+
+    private void HandleHeaderKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            AddHeader();
+        }
+    }
+}
+

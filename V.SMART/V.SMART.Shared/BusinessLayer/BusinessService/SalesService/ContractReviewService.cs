@@ -397,7 +397,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                 var lastQuote = await _unitOfWork.ContractReviews
                     .GetQueryable()
                     .Where(q => q.Suffix == suffix)
-                    .OrderByDescending(q => q.ContractNo)
+                    .OrderByDescending(q => Convert.ToInt32(q.ContractNo))
                     .FirstOrDefaultAsync();
 
                 int nextNumber = 1;
@@ -762,18 +762,42 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
         {
             try
             {
-                var lastOA = await _unitOfWork.ContractReviews
-                    .GetQueryable()
-                    .Where(x => !string.IsNullOrEmpty(x.OANo) && x.OANo.EndsWith(suffix))
-                    .OrderByDescending(x => x.Id) // or CreatedOn
-                    .Select(x => x.OANo)
-                    .FirstOrDefaultAsync();
+                //var lastOA = await _unitOfWork.ContractReviews
+                //    .GetQueryable()
+                //    .Where(x => !string.IsNullOrEmpty(x.OANo) && x.OANo.EndsWith(suffix))
+                //    .OrderByDescending(x => x.Id) // or CreatedOn
+                //    .Select(x => x.OANo)
+                //    .FirstOrDefaultAsync();
+
+                //int nextNumber = 1;
+
+                //if (!string.IsNullOrWhiteSpace(lastOA))
+                //{
+                //    var numberPart = lastOA.Split('/')[0];
+
+                //    if (int.TryParse(numberPart, out int lastNumber))
+                //    {
+                //        nextNumber = lastNumber + 1;
+                //    }
+                //}
+
+                //return $"{nextNumber} {suffix}";
+                var lastPo = await _unitOfWork.MfgPos
+                .GetQueryable()
+                .Where(q =>
+                    !string.IsNullOrWhiteSpace(q.OANo) &&
+                    q.OANo != "0" &&
+                    q.OANo != "Nil")
+                .OrderByDescending(q => q.PoId)
+                .FirstOrDefaultAsync();
 
                 int nextNumber = 1;
 
-                if (!string.IsNullOrWhiteSpace(lastOA))
+                if (lastPo != null)
                 {
-                    var numberPart = lastOA.Split('/')[0];
+                    var numberPart = lastPo.OANo
+                        .Split("/", StringSplitOptions.None)
+                        .FirstOrDefault();
 
                     if (int.TryParse(numberPart, out int lastNumber))
                     {
@@ -781,7 +805,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                     }
                 }
 
-                return $"{nextNumber}/{suffix}";
+                return $"{nextNumber}{suffix}";
+
             }
             catch (Exception ex)
             {

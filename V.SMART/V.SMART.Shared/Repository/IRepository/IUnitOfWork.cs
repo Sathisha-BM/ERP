@@ -185,6 +185,8 @@ namespace V.SMART.Shared.Repository.IRepository
         IEnquiryFeasibilityRepository EnquiryFeasibilities { get; }
         IEnquiryFeasibilitySubRepository EnquiryFeasibilitySubs { get; }
 
+        IFeasibilitystadyMasterRepository feasibilitystadyMaster { get; }
+
         IMfgQuoteRepository MfgQuotes { get; }
         IMfgQuoteSubRepository MfgQuoteSubs { get; }
         IMfgPoTypeRepository PoTypes { get; }
@@ -401,5 +403,7 @@ namespace V.SMART.Shared.Repository.IRepository
         IChatConversationRepository ChatConversations { get; }
         IChatMessageRepository ChatMessages { get; }
         IChatMessageAttachmentRepository ChatMessageAttachments { get; }
+
+
     }
 }

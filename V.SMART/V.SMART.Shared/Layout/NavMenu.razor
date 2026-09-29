@@ -286,6 +286,7 @@
                                             <MudNavLink Href="state">States Master</MudNavLink>
                                             <MudNavLink Href="master-upload">Master Upload</MudNavLink>
                                             <MudNavLink Href="contractReviewMasterList">Contract Review Master</MudNavLink>
+                                            <MudNavLink Href="FeasibilityStudyMasterList">FeasibilityStudyMasterList</MudNavLink>
                                             <MudNavLink Href="RejectionMaster">RejectionMaster</MudNavLink>
                                         </MudNavGroup>
                                         <MudNavGroup Title="Account Master" Icon="@Icons.Material.Filled.AccountBalance" Expanded="false">
@@ -650,6 +651,7 @@
             new("States Master",                  "state"),
             new("Master Upload",                  "master-upload"),
             new("Contract Review Master",         "contractReviewMasterList"),
+            new("FeasibilityStudy MasterList",    "FeasibilityStudyMasterList"),
             new("RejectionMaster",         "RejectionMaster"),
 
 
@@ -778,7 +780,8 @@
         // ═══════════════════════════════════════
         ["Inventory"] = new(Icons.Material.Filled.Warehouse, new()
         {
-            new("Stock Position",                 "stockPosition"),
+            new("Stock Issue-Request",            "stockIssReqList"),
+            new("Stock Position",                 "stockPosition"), 
             new("Stock Position With WIP",        "stockPositionInternalExternal"),
             new("Stock Transfer Note",            "scnGenList"),
             new("Consumable Issue Note",          "minIssList"),

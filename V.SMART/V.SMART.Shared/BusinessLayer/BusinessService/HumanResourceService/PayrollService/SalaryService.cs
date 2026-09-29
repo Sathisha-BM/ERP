@@ -336,25 +336,20 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.HumanResourceService.Payr
             // DA
             vm.EarnedDA = Math.Round((vm.DA / wdays) * paydays, 2);
 
+            //Sathish
+            //please dont change the HRA,TA  code, then sharadha comany will call 
+
             // HRA
-            vm.EarnedHRA = vm.IsHRAPerDay
-                ? Math.Round((vm.HRA / wdays) * paydays, 2)
-                : vm.HRA;
+            vm.EarnedHRA = vm.IsHRAPerDay ? Math.Round((vm.HRA * paydays), 2) : (Math.Round((vm.HRA * paydays) / wdays, 2));
 
             // TA
-            vm.EarnedTA = vm.IsTAPerDay
-                ? Math.Round((vm.TA / wdays) * paydays, 2)
-                : vm.TA;
+            vm.EarnedTA = vm.IsTAPerDay ? Math.Round(vm.TA * paydays, 2) : (Math.Round((vm.TA * paydays) / wdays, 2));
 
             // LTA
-            vm.EarnedLTA = vm.IsLTAPerDay
-                ? Math.Round((vm.LTA / wdays) * paydays, 2)
-                : vm.LTA;
+            vm.EarnedLTA = vm.IsLTAPerDay ? Math.Round((vm.LTA * paydays), 2) : (Math.Round((vm.LTA * paydays) / wdays, 2));
 
             // SPECIAL ALLOWANCE
-            vm.EarnedSplAllow = vm.IsSplAllowPerDay
-                ? Math.Round((vm.SplAllow / wdays) * paydays, 2)
-                : vm.SplAllow;
+            vm.EarnedSplAllow = vm.IsSplAllowPerDay ? Math.Round((vm.SplAllow * paydays), 2) : (Math.Round((vm.SplAllow * paydays) / wdays, 2));
 
             // EA
             vm.EarnedEA = vm.IsEAPerDay

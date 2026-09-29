@@ -17,7 +17,7 @@ namespace V.SMART.Shared.ViewModels.OutSourcingViewModel.PurchPoVM
 
         [Required(ErrorMessage = "Please select PO Type (Manufacturing / Labour).")]
         public bool PurchORSubCon { get; set; } = true;
-
+       
         [Required(ErrorMessage = "Vendor is required.")]
         [Range(1, int.MaxValue, ErrorMessage = "Please select a valid Vendor.")]
         public int VendorCode { get; set; }

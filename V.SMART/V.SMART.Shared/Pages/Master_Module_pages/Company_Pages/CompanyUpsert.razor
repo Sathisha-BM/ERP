@@ -252,7 +252,7 @@ else
                         <!--Tax Details-->
                         <h6 class="mb-4 text-primary border-bottom pb-2">Tax Details</h6>
                         <div class="row g-4 mb-5">
-                            <div class="col-md-3">
+                            <div class="col-md-2">
                                 <div class="form-floating">
                                     <InputText class="form-control form-control-sm"
                                                @bind-Value="Company.GSTIN"
@@ -265,27 +265,35 @@ else
                                 </div>
                             </div>
 
-                            <div class="col-md-3">
+                            <div class="col-md-2">
                                 <div class="form-floating">
                                     <TrimmedInputText @bind-Value="Company.PAN" class="form-control" id="PAN" placeholder="PAN" CssClass="form-control" readonly />
                                     <label for="PAN">PAN</label>
                                     <ValidationMessage For="@(() => Company.PAN)" class="text-danger small" />
                                 </div>
                             </div>
-                            <div class="col-md-3">
+                            <div class="col-md-2">
                                 <div class="form-floating">
                                     <InputText @bind-Value="Company.CIN" class="form-control" id="CIN" placeholder="CIN" />
                                     <label for="CIN">CIN</label>
                                     <ValidationMessage For="@(() => Company.CIN)" class="text-danger small" />
                                 </div>
                             </div>
-                            <div class="col-md-3">
+                            <div class="col-md-2">
                                 <div class="form-floating">
                                     <InputText @bind-Value="Company.TIN" class="form-control" id="TIN" placeholder="TIN" />
                                     <label for="TIN">TIN</label>
                                     <ValidationMessage For="@(() => Company.TIN)" class="text-danger small" />
                                 </div>
                             </div>
+                            <div class="col-md-2">
+                                <div class="form-floating">
+                                    <InputNumber  @bind-Value="Company.EwayCeilingAmount" class="form-control" id="EwayCeilingAmount" placeholder="Eway Ceiling Amount" />
+                                    <label for="EwayCeilingAmount">Eway Ceiling Amount</label>
+                                    <ValidationMessage For="@(() => Company.EwayCeilingAmount)" class="text-danger small" />
+                                </div>
+                            </div>
+
                         </div>
 
                         <!--Tab index-->

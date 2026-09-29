@@ -54,8 +54,10 @@ namespace V.SMART.Shared.ViewModels.MfgAndlabourViewModel.ContractReviewVM
 
     
         public string? OANo { get; set; }
-
         public DateTime? OADate { get; set; }
+
+        public string? OAWONo { get; set; }
+        public DateTime? OAWODate { get; set; }
 
         public string? CreatedBy { get; set; }
         public DateTime? CreatedDate { get; set; } = DateTime.Now;

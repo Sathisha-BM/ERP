@@ -105,7 +105,11 @@
     {
         <CorrespondenceListByReference refType="Item" refId="@AttachItemSelected.ItemId"
                                        refName="@AttachItemSelected.ItemCode" docType="Drawing" isModelVisible="true" />
+    }else if(ActiveModal == "Customer")
+    {
+        <CustomerUpsert isCustModelVisible=true OnClose="CloseModal" />
     }
+
 </MasterModal>
 
 <style>
@@ -2201,6 +2205,7 @@ else
             MasterModalTitle = type switch
             {
                 "Vendor" => "Add New Vendor",
+                "Customer" => "Add New Customer",
                 "Item" => "Add New Item",
                 "Attachments" => "Attached Drawings",
                 _ => "Modal"

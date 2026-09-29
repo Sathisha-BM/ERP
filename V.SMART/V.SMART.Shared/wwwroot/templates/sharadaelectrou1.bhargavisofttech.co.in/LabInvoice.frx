@@ -1,5 +1,5 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<Report ScriptLanguage="CSharp" DoublePass="true" ReportInfo.Created="01/12/2026 17:47:30" ReportInfo.Modified="08/10/2026 10:26:43" ReportInfo.CreatorVersion="2026.1.4.0">
+<Report ScriptLanguage="CSharp" DoublePass="true" ReportInfo.Created="01/12/2026 17:47:30" ReportInfo.Modified="09/22/2026 11:06:36" ReportInfo.CreatorVersion="2026.1.4.0">
   <ScriptText>using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -72,7 +72,7 @@ namespace FastReport
 }
 </ScriptText>
   <Dictionary>
-    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlq2C5rfBekhIxQouaddX4EjwAuvpzuVmLRp+80E8RE0yTkKI0fWgP2Pm+sp6F6gh3UFbtHHaCtxsB6PV9V34e+z3pwr/z2la/Hjq6RAaCWvajZu14f1xPzg9l8S5aErK5JyuGwCeHhTT9QNf12nghKIU+FRx3O5V/0mIifRVJMDIoIfJZXrZcmYslagYhBO6cJk/QJYO/B/E/xzj+HFqhwEQ==">
+    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlq2C5rfBekhIxQouaddX4EjwAuvpzuVmLRp+80E8RE0yTkKI0fWgP2Pm+sp6F6gh3UFbtHHaCtxsB6PV9V34e+z3pwr/z2la/Hjq6RAaCWvajZu14f1xPzg9l8S5aErK5JyuGwCeHhTT9QNf12nghKIU+FRx3O5V/0mIifRVJMDIoIfJZXrZcmYslagYhBO6cJ6AoyTOiU36I6l6nKfG7y3A==">
       <ProcedureDataSource Name="Sp_Print_CompanyDetails" DataType="System.Int32" Enabled="true" TableName="Sp_Print_CompanyDetails" SelectCommand="Sp_Print_CompanyDetails">
         <Column Name="CompanyName" DataType="System.String"/>
         <Column Name="RegisteredAddress" DataType="System.String"/>
@@ -228,9 +228,9 @@ namespace FastReport
       <TextObject Name="Text218" Left="492.05" Top="112.4" Width="134.2" Height="17.9" Tag="GSTIN" Text="[Sp_Print_CompanyDetails.PAN]" Padding="0, 0, 0, 0" VertAlign="Center" Font="Arial, 11pt"/>
       <TextObject Name="Text219" Left="478.28" Top="113.4" Width="9.23" Height="14.12" Text=":" Font="Arial, 11pt, style=Bold"/>
     </ReportTitleBand>
-    <PageHeaderBand Name="PageHeader1" Top="139.5" Width="718.2" Height="24.13" Border.Lines="All" Fill.Color="White">
+    <PageHeaderBand Name="PageHeader1" Top="140.83" Width="718.2" Height="24.13" Border.Lines="All" Fill.Color="White">
       <TextObject Name="Text2" Left="256.08" Top="-0.55" Width="230.58" Height="24.68" Text="Tax Invoice " HorzAlign="Center" VertAlign="Center" Font="Calibri, 14pt, style=Bold"/>
-      <ChildBand Name="Child1" Top="167.63" Width="718.2" Height="95.86">
+      <ChildBand Name="Child1" Top="170.3" Width="718.2" Height="95.86">
         <TextObject Name="Text27" Left="1" Width="86.94" Height="18.9" Text="Invoice No" Padding="0, 0, 0, 0" Font="Arial, 10pt, style=Bold"/>
         <TextObject Name="Text28" Left="1.31" Top="23.79" Width="86.94" Height="18.9" Text="Invoice Date" Padding="0, 0, 0, 0" Font="Arial, 10pt, style=Bold"/>
         <TextObject Name="Text105" Left="1.89" Top="47.25" Width="85.49" Height="18.9" Text="DC No" Padding="0, 0, 0, 0" Font="Arial, 10pt, style=Bold"/>
@@ -247,7 +247,7 @@ namespace FastReport
         <TextObject Name="Text170" Left="113.4" Top="73.15" Width="245.5" Height="16.9" Text="[Sp_Print_LabourInv.DcDate]" Font="Arial, 10pt"/>
         <TextObject Name="Text171" Left="518.2" Top="2" Width="197.5" Height="18.9" Text="[Sp_Print_LabourInv.TransMode]" Font="Arial, 10pt"/>
         <LineObject Name="Line3" Left="361.88" Top="0.52" Height="95.34"/>
-        <ChildBand Name="Child2" Top="267.49" Width="718.2" Height="137.24">
+        <ChildBand Name="Child2" Top="271.49" Width="718.2" Height="137.24">
           <TextObject Name="Text10" Left="8.01" Top="116.18" Width="46.47" Height="18.9" Text="GSTIN" Padding="0, 0, 0, 0" Font="Arial, 8pt, style=Bold"/>
           <TextObject Name="Text11" Left="215.79" Top="115.4" Width="33.13" Height="18.9" Text="PAN" Padding="0, 0, 0, 0" Font="Arial, 8pt, style=Bold"/>
           <TextObject Name="Text22" Left="363.56" Top="114.29" Width="45.47" Height="18.9" Text="GSTIN" Padding="0, 0, 0, 0" Font="Arial, 8pt, style=Bold"/>
@@ -283,7 +283,7 @@ namespace FastReport
         </ChildBand>
       </ChildBand>
     </PageHeaderBand>
-    <ColumnHeaderBand Name="ColumnHeader1" Top="408.73" Width="718.2" Height="34.02" Border.Lines="Left, Right" Fill.Color="White" Guides="24.57">
+    <ColumnHeaderBand Name="ColumnHeader1" Top="414.06" Width="718.2" Height="34.02" Border.Lines="Left, Right" Fill.Color="White" Guides="24.57">
       <LineObject Name="Line4" Left="0.88" Top="-1" Width="718.2"/>
       <TextObject Name="Text41" Left="363.18" Top="-0.11" Width="64.14" Height="34.02" Border.Lines="Right" Fill.Color="White" Text="UOM" Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Arial, 8pt, style=Bold"/>
       <TextObject Name="Text37" Left="1.11" Top="-0.11" Width="35.8" Height="34.02" Border.Lines="Right" Fill.Color="White" Text="Sl. No." Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Arial, 8pt, style=Bold"/>
@@ -295,7 +295,7 @@ namespace FastReport
       <TextObject Name="txtRs" Left="632.38" Top="18.79" Width="84.38" Height="15.12" Border.Lines="Top" Fill.Color="White" Text="Rs." Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Arial, 8pt, style=Bold"/>
       <TextObject Name="Text39" Left="280.38" Width="81.55" Height="34.02" Border.Lines="Right" Fill.Color="White" Text="Output Part No." Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Arial, 8pt, style=Bold"/>
     </ColumnHeaderBand>
-    <DataBand Name="Data1" Top="446.75" Width="718.2" Height="28.02" CanGrow="true" CanShrink="true" DataSource="Sp_Print_LabourInv" KeepTogether="true" KeepDetail="true">
+    <DataBand Name="Data1" Top="453.42" Width="718.2" Height="28.02" CanGrow="true" CanShrink="true" DataSource="Sp_Print_LabourInv" KeepTogether="true" KeepDetail="true">
       <LineObject Name="Line6" Width="718.2"/>
       <TextObject Name="Text184" Left="2.45" Top="0.45" Width="34.5" Height="26.9" Border.Lines="Right" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_LabourInv.SlNo]" Font="Arial, 8pt"/>
       <TextObject Name="Text185" Left="38.15" Top="0.45" Width="241.5" Height="15.45" Border.Lines="Right" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_LabourInv.ItemCode]" Font="Arial, 8pt"/>
@@ -308,7 +308,7 @@ namespace FastReport
       <TextObject Name="Text208" Left="39.8" Top="15.12" Width="238.85" Height="12.9" Fill.Color="White" CanGrow="true" Text="[Sp_Print_LabourInv.RefDcDetails]" Font="Arial, 7pt, style=Bold"/>
       <TextObject Name="Text211" Left="282.5" Top="14.67" Width="75.85" Height="12.9" Fill.Color="White" CanGrow="true" Text="[Sp_Print_LabourInv.RefBatchDetails]" Font="Arial, 7pt, style=Bold"/>
       <TextObject Name="Text212" Left="507.85" Top="15" Width="53.85" Height="11.9" Fill.Color="White" CanGrow="true" Text="[Sp_Print_LabourInv.RefQtyDetails]" HorzAlign="Right" Font="Arial, 7pt, style=Bold"/>
-      <DataFooterBand Name="DataFooter1" Top="478.77" Width="718.2" Height="18.01" Border.Lines="All" Fill.Color="White" RepeatOnEveryPage="true">
+      <DataFooterBand Name="DataFooter1" Top="486.77" Width="718.2" Height="18.01" Border.Lines="All" Fill.Color="White" RepeatOnEveryPage="true">
         <TextObject Name="Text47" Left="398.09" Top="2" Width="75.71" Height="15.01" Text="Total Qty:" Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>
         <TextObject Name="Text71" Left="606.02" Top="2" Width="24.58" Height="15.01" Text="Rs." Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt"/>
         <TextObject Name="Text199" Left="470.25" Top="1" Width="50.5" Height="16.9" Text="[Qty]" Font="Calibri, 10pt, style=Bold"/>
@@ -316,7 +316,7 @@ namespace FastReport
         <TextObject Name="Text201" Left="519.3" Top="1" Width="87.26" Height="17.01" Text="Gross Amount" Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>
       </DataFooterBand>
     </DataBand>
-    <ReportSummaryBand Name="ReportSummary1" Top="500.78" Width="718.2" Height="165.8" Border.Lines="Top, Bottom" CanGrow="true" CanBreak="true" PrintOnBottom="true" KeepWithData="true">
+    <ReportSummaryBand Name="ReportSummary1" Top="510.11" Width="718.2" Height="165.8" Border.Lines="Top, Bottom" CanGrow="true" CanBreak="true" PrintOnBottom="true" KeepWithData="true">
       <TextObject Name="Text118" Left="2" Top="22" Width="60.48" Height="18.9" Text="Ack No:" Padding="0, 0, 0, 0" VertAlign="Center" Font="Arial, 9pt, style=Bold"/>
       <TextObject Name="txtACKNo" Left="77.48" Top="22" Width="255.5" Height="18.9" Text="[Sp_Print_LabourInv.ACKNO]" Padding="0, 0, 0, 0" VertAlign="Center" Font="Arial, 9pt"/>
       <TextObject Name="Text120" Left="2" Top="39.01" Width="68.04" Height="18.9" Text="Ack Date:" Padding="0, 0, 0, 0" VertAlign="Center" Font="Arial, 9pt, style=Bold"/>
@@ -327,7 +327,7 @@ namespace FastReport
         <TableColumn Name="Column1" Width="117.51"/>
         <TableColumn Name="Column2" Width="43.54"/>
         <TableColumn Name="Column3" Width="77.82"/>
-        <TableRow Name="Row5">
+        <TableRow Name="Row21">
           <TableCell Name="Cell21" Border.Lines="All" Font="Arial, 10pt">
             <TextObject Name="Text86" Left="3" Width="117.18" Height="18.9" Text="Total Taxable" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 10pt"/>
           </TableCell>
@@ -337,7 +337,7 @@ namespace FastReport
           </TableCell>
           <TableCell Name="Cell23" Border.Lines="Top, Bottom" Font="Arial, 10pt"/>
         </TableRow>
-        <TableRow Name="Row7">
+        <TableRow Name="Row22">
           <TableCell Name="Cell27" Border.Lines="All" Font="Arial, 10pt">
             <TextObject Name="Text87" Left="3" Width="117.18" Height="18.9" Text="CGST %" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 11pt"/>
           </TableCell>
@@ -347,7 +347,7 @@ namespace FastReport
           </TableCell>
           <TableCell Name="Cell29" Border.Lines="Top, Bottom" Font="Arial, 10pt"/>
         </TableRow>
-        <TableRow Name="Row8">
+        <TableRow Name="Row23">
           <TableCell Name="Cell30" Border.Lines="All" Font="Arial, 10pt">
             <TextObject Name="Text88" Left="3" Width="117.18" Height="18.9" Text="SGST %" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 10pt"/>
           </TableCell>
@@ -357,7 +357,7 @@ namespace FastReport
           </TableCell>
           <TableCell Name="Cell32" Border.Lines="Top, Bottom" Font="Arial, 10pt"/>
         </TableRow>
-        <TableRow Name="Row9">
+        <TableRow Name="Row24">
           <TableCell Name="Cell33" Border.Lines="All" Font="Arial, 10pt">
             <TextObject Name="Text89" Left="3" Top="0.89" Width="117.18" Height="18.9" Text="IGST %" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 10pt"/>
           </TableCell>
@@ -368,7 +368,7 @@ namespace FastReport
             <TextObject Name="Text64" Left="0.78" Top="0.89" Width="77.49" Height="18.9" Text="[Sp_Print_LabourInv.TotalIGSTAmount]" Padding="0, 0, 0, 0" HorzAlign="Right" VertAlign="Center" Font="Calibri, 11pt"/>
           </TableCell>
         </TableRow>
-        <TableRow Name="Row10">
+        <TableRow Name="Row25">
           <TableCell Name="Cell36" Border.Lines="All" Font="Arial, 10pt">
             <TextObject Name="Text90" Left="3" Top="0.89" Width="117.18" Height="18.9" Text="Other Charges" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 10pt"/>
           </TableCell>
@@ -409,9 +409,9 @@ namespace FastReport
       <TextObject Name="Text197" Left="1.45" Top="131.65" Width="150.5" Height="14.9" Text="Grand Total in Words" Font="Arial, 10pt, style=Bold"/>
       <TextObject Name="Text198" Left="2.35" Top="148.1" Width="713.9" Height="11.9" Text="[RupeesToWords([Sp_Print_LabourInv.GrandTotal])]&#13;&#10;&#13;&#10;Rupees Nine Hundred Ninety Nine Crore Ninety Nine Lakh Ninety Nine Thousand Nine Hundred Ninety Nine and Ninety Nine Paise Only&#13;&#10;&#13;&#10;&#13;&#10;&#13;&#10;" Format="Currency" Format.UseLocale="true" Format.DecimalDigits="2" Font="Arial, 9pt" Trimming="EllipsisCharacter"/>
       <TextObject Name="Text52" Left="1.46" Top="1.1" Width="206.01" Height="17.01" Text="E-Invoice Details:" Padding="0, 0, 0, 0" Font="Arial, 11pt, style=Bold"/>
-      <BarcodeObject Name="QRCode" Left="345.1" Top="3" Width="126" Height="125" AutoSize="false" Expression="[Sp_Print_LabourInv.SignedInvoiceQrCode]" Text="" ShowText="false" Barcode="QR Code" Barcode.ErrorCorrection="L" Barcode.Encoding="UTF8" Barcode.QuietZone="true" Barcode.ShowMarker="false"/>
+      <BarcodeObject Name="QRCode" Left="346.61" Top="3" Width="126" Height="125" AutoSize="false" Expression="[Sp_Print_LabourInv.SignedInvoiceQrCode]" Text="" ShowText="false" Barcode="QR Code" Barcode.ErrorCorrection="L" Barcode.Encoding="UTF8" Barcode.QuietZone="true" Barcode.ShowMarker="false"/>
       <LineObject Name="Line13" Left="340.2" Height="132.3"/>
-      <ChildBand Name="Child3" Top="670.58" Width="718.2" Height="100.23" PrintOnBottom="true">
+      <ChildBand Name="Child3" Top="681.25" Width="718.2" Height="100.23" PrintOnBottom="true">
         <TextObject Name="Text49" Left="419.34" Top="78.15" Width="295.4" Height="18.9" Text="Authorised Signatory" HorzAlign="Center" VertAlign="Center" Font="Arial, 12pt"/>
         <TextObject Name="txtFor" Left="419.23" Top="2.22" Width="296.29" Height="18.9" Text="[Sp_Print_CompanyDetails.CompanyName]" HorzAlign="Center" VertAlign="Center" Font="Arial, 12pt, style=Bold"/>
         <TableObject Name="Table2" Left="1" Width="258.92" Height="100.23" Border.Lines="Right, Bottom" GrowToBottom="true">
@@ -469,7 +469,7 @@ namespace FastReport
         <TextObject Name="Text51" Left="265.48" Top="80.15" Width="144.75" Height="17.01" Text="Receiver's Signatory" HorzAlign="Center" Font="Arial, 10pt"/>
       </ChildBand>
     </ReportSummaryBand>
-    <PageFooterBand Name="PageFooter1" Top="774.81" Width="718.2" Height="18.9" Border.Lines="Top">
+    <PageFooterBand Name="PageFooter1" Top="786.81" Width="718.2" Height="18.9" Border.Lines="Top">
       <TextObject Name="Text127" Left="-1.89" Top="2.89" Width="250.41" Height="15.12" Text="Subject to BANGALORE Jurisdiction " VertAlign="Center" Font="Arial, 10pt, style=Bold"/>
       <TextObject Name="Text166" Left="595.35" Width="110.5" Height="18.9" Text="[CopyName]" Font="Arial, 10pt"/>
       <TextObject Name="Text213" Left="274.6" Top="4" Width="215" Height="13.9" Text="This is a Computer Generated Invoice" VertAlign="Center" Font="Arial, 7pt, style=Bold"/>

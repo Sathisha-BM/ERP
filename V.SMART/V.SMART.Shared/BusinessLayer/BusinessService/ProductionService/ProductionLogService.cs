@@ -2324,16 +2324,16 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
 
         public async Task<bool> IsMultiMachineEnabledAsync(int procId, int compItemId)
         {
-            //return await (
-            //    from c in _unitOfWork.CompMasters.GetQueryable()
-            //    join p in _unitOfWork.ProcessFlowCharts.GetQueryable()
-            //        on c.Id equals p.Id
-            //    where p.ProcId == procId
-            //       && p.MultiMachineEnable == true
-            //       && p.CompItemId == compItemId
-            //    select p.MultiMachineEnable
-            //).AnyAsync();
-            return false;
+            return await (
+                from c in _unitOfWork.CompMasters.GetQueryable()
+                join p in _unitOfWork.ProcessFlowCharts.GetQueryable()
+                    on c.Id equals p.Id
+                where p.ProcId == procId
+                   && p.MultiMachineEnable == true
+                   && p.CompItemId == compItemId
+                select p.MultiMachineEnable
+            ).AnyAsync();
+            
         }
 
         public async Task<ProcessFlowMultiMachine?> GetMultiMachineTimeAsync(int procId, int compItemId, int machineId)
@@ -2366,5 +2366,80 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
             }
         }
         //----------------
+
+
+        #region for machine status
+        public async Task<List<MachineStatusVM>> GetMachineStatusAsync(int machineId)
+        {
+            try
+            {
+
+                var result = await
+                (from pl in _unitOfWork.ProductionLogs.GetQueryable()
+
+                 join u in _unitOfWork.Users.GetQueryable()
+                     on pl.Operator equals u.UserName
+
+                 join m in _unitOfWork.Machines.GetQueryable()
+                     on pl.MachineId equals m.MachineId
+
+                 join r in _unitOfWork.RouteCards.GetQueryable()
+                     on pl.RCId equals r.RCId
+                 where pl.MachineId == machineId
+                && (pl.AccQty + pl.RejQty + pl.RewQty) == 0
+                 orderby pl.StartTime
+
+                 select new MachineStatusVM
+                 {
+                     LogNo = pl.LogNo + pl.Suffix,
+                     LogDate = pl.LogDate,
+
+                     MachineName = m.MachineName,
+
+                     FromHrs = pl.StartTime.HasValue
+                         ? pl.StartTime.Value.ToString("HH:mm:ss")
+                         : "",
+
+                     ToHrs = pl.EndTime.HasValue
+                         ? pl.EndTime.Value.ToString("HH:mm:ss")
+                         : "",
+
+                     RouteCardNo = $"{r.RCNo}{r.Suffix}",
+                     Operator = u.UserName,
+                     IsStarted = ((pl.AccQty + pl.RejQty + pl.RewQty) == 0)
+                 })
+                .ToListAsync();
+
+                 return result;
+
+            }
+            catch (Exception ex)
+            {
+
+                throw;
+            }
+      
+        }
+        public async Task<bool> IsMachineInUseAsync(int machineId, long currentLogId)
+        {
+            try
+            {
+                return await _unitOfWork.ProductionLogs
+                .GetQueryable()
+                .AnyAsync(x =>
+                    x.MachineId == machineId &&
+                    (x.AccQty + x.RejQty + x.RewQty) == 0 &&
+                    x.LogId != currentLogId);
+
+            }
+            catch (Exception ex)
+            {
+
+                throw;
+            }
+        }
+
+
+        #endregion
     }
 }

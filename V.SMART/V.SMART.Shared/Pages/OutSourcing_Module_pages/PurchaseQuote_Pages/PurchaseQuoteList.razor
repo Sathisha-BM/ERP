@@ -278,7 +278,7 @@ else
                                                             <i class="bi bi-slash-circle me-1"></i> Short Closed
                                                         </span>
                                                     }
-                                                    else if (c.QuotationTally)
+                                                    else if (c.QuotationTally || c.PurchaseQuoteSubVM.Any(q=>q.ItemShortClose==true))
                                                     {
                                                         <span class="badge text-bg-success bg-gradient shadow-sm px-3 py-1 rounded-pill">
                                                             <i class="bi bi-check-circle me-1"></i> Completed

@@ -44,11 +44,13 @@ namespace V.SMART.Shared.ViewModels.InventoryViewModel.StockAddVM
         public decimal TotalQty { get; set; }
         public decimal TotalAmount { get; set; }
         public int AttachmentCount { get; set; }
-        public string? CustomerNames { get; set; }
+        public string? AssignedCustomers { get; set; }
 
         public string? Make { get; set; }
 
-       
+        public string? AssignedVendors { get; set; }
+
+        public decimal? StockCoverage { get; set; }
 
         public Dictionary<int, decimal> StoreQty { get; set; } = new();
         public Dictionary<int, decimal> StoreValue { get; set; } = new();

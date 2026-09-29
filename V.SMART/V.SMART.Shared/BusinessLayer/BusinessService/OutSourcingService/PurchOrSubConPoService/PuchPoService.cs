@@ -72,8 +72,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
             => await _commonService.GetDecimalPlacesAsync();
         public async Task<IEnumerable<VendorVM>> SearchVendorsAsync(string searchText)
             => await _commonService.SearchVendorsAsync(searchText);
-        public async Task<IEnumerable<ItemVM>> SearchItemsAsync(string searchText)
-            => await _commonService.SearchItemsAsync(searchText);
+        public async Task<IEnumerable<ItemVM>> SearchItemsAsync(string searchText, int? customerId = null, int? vendorcode = null)
+            => await _commonService.SearchItemsAsync(searchText, customerId, vendorcode);
 
         public async Task<VendorVM?> GetVendorByIdAsync(int VendorCode)
             => await _commonService.GetVendorByVenerCodeAsync(VendorCode);

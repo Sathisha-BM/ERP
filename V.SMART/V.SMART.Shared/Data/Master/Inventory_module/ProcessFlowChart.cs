@@ -84,8 +84,7 @@ namespace V.SMART.Shared.Data.Master.Inventory_module
         public bool Inspection { get; set; } = false;
         public bool ProcessSkip { get; set; } = false;
 
-
-
+        public bool MultiMachineEnable { get; set; } = false;
 
 
     }

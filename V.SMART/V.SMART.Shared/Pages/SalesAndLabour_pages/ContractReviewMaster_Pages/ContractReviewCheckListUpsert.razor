@@ -20,15 +20,15 @@
 @inject IMfgPoService mfgPoService
 
 <MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="1200px" OnClose="CloseOrderAcceptance">
-    
-    @if(ActiveModal == "OA")
+
+    @if (ActiveModal == "OA")
     {
-        <OrderAccecptance Reviews="ContractReviewVMS" />
+        <OrderAccecptance MfgPoVMs="@MfgPoVMs" />
         <div class="modal-footer">
             <button class="btn btn-primary" @onclick="SaveOrderAcceptance" disabled="@isProcessing">
-                <i class="bi bi-save me-1"></i> @OAbuttonText 
+                <i class="bi bi-save me-1"></i> @OAbuttonText
             </button>
-           
+
             <button class="btn btn-secondary" @onclick="CloseOrderAcceptance" disabled="@isProcessing">
                 <i class="bi bi-x-circle me-1"></i> Close
             </button>
@@ -55,62 +55,62 @@ else
                         TitleIcon="bi bi-person"
                         Breadcrumbs="@ContractreviewCheckListBreadcrumbs" />
             <div class="card-body">
-                 <EditForm Model="ContractReviewVMS" OnValidSubmit="UpsertContractReview">
-                        <ObjectGraphDataAnnotationsValidator />
-                        <ValidationSummary />
-                        <div class="row g-3 mb-2 align-items-center">
+                <EditForm Model="ContractReviewVMS" OnValidSubmit="UpsertContractReview">
+                    <ObjectGraphDataAnnotationsValidator />
+                    <ValidationSummary />
+                    <div class="row g-3 mb-2 align-items-center">
 
-                            <!-- Correspondence Status -->
-                            <div class="col-12 col-md-12 d-flex justify-content-end">
-                                @if (ContractReviewVMS is not null
-                                                        && ContractReviewVMS.Id > 0
-                                                        && !string.IsNullOrWhiteSpace(ContractReviewVMS.ContractNo))
-                                {
-                                    <CorrespondenceStatus ReferenceType="ContractReview"
-                                                          ReferenceId="@ContractReviewVMS.Id"
-                                                          ReferenceTypeName="@ContractReviewVMS.ContractNo" />
-                                }
-                            </div>
-
+                        <!-- Correspondence Status -->
+                        <div class="col-12 col-md-12 d-flex justify-content-end">
+                            @if (ContractReviewVMS is not null
+                                                    && ContractReviewVMS.Id > 0
+                                                    && !string.IsNullOrWhiteSpace(ContractReviewVMS.ContractNo))
+                            {
+                                <CorrespondenceStatus ReferenceType="ContractReview"
+                                                      ReferenceId="@ContractReviewVMS.Id"
+                                                      ReferenceTypeName="@ContractReviewVMS.ContractNo" />
+                            }
                         </div>
-                        <div class="row g-3 mb-2">
 
-                            <div class="col-12 col-lg-6 mb-2">
-                                <div class="card h-100 shadow-sm">
-                                    <!-- Header -->
-                                    <div class="card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
-                                        <span class="fw-bold fs-6">PO Reference  Information</span>
-                                    </div>
-                                    <div class="card-body p-3">
+                    </div>
+                    <div class="row g-3 mb-2">
 
-                                        <!-- PoNo Selection -->
-                                        <div class="row mb-2 align-items-center">
-                                            <label class="col-12 col-sm-3 col-form-label text-dark">
-                                                <small>Ref PoNo.</small>
-                                            </label>
-                                            <div class="col-12 col-sm-9">
-                                                @if (ContractReviewVMS.Id > 0)
-                                                {
-                                                    <input type="text" class="form-control form-control-sm rounded-3 w-100"
-                                                           value="@ContractReviewVMS.PoNo" readonly />
-                                                        
-                                                }
-                                                else
-                                                {
-                                                    <select class="form-select form-select-sm rounded-3 w-100"
-                                                            value="@ContractReviewVMS.PoNo"
-                                                            @onchange="OnPoNoChanged">
-                                                        <option value="" disabled selected>Select PO No.</option>
-                                                        @foreach (var cp in LoadNewmfgPos)
-                                                        {
-                                                            <option value="@cp.PONo">@cp.PONo</option>
-                                                        }
-                                                    </select>
-                                                }
+                        <div class="col-12 col-lg-6 mb-2">
+                            <div class="card h-100 shadow-sm">
+                                <!-- Header -->
+                                <div class="card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
+                                    <span class="fw-bold fs-6">PO Reference  Information</span>
+                                </div>
+                                <div class="card-body p-3">
 
-                                                <ValidationMessage For="@(() => ContractReviewVMS.PoNo)" />
-                                            </div>
+                                    <!-- PoNo Selection -->
+                                    <div class="row mb-2 align-items-center">
+                                        <label class="col-12 col-sm-3 col-form-label text-dark">
+                                            <small>Ref PoNo.</small>
+                                        </label>
+                                        <div class="col-12 col-sm-9">
+                                            @if (ContractReviewVMS.Id > 0)
+                                            {
+                                                <input type="text" class="form-control form-control-sm rounded-3 w-100"
+                                                       value="@ContractReviewVMS.PoNo" readonly />
+
+                                            }
+                                            else
+                                            {
+                                                <select class="form-select form-select-sm rounded-3 w-100"
+                                                        value="@ContractReviewVMS.PoNo"
+                                                        @onchange="OnPoNoChanged">
+                                                    <option value="" disabled selected>Select PO No.</option>
+                                                    @foreach (var cp in LoadNewmfgPos)
+                                                    {
+                                                        <option value="@cp.PONo">@cp.PONo</option>
+                                                    }
+                                                </select>
+                                            }
+
+                                            <ValidationMessage For="@(() => ContractReviewVMS.PoNo)" />
                                         </div>
+                                    </div>
                                     @if (!string.IsNullOrEmpty(ContractReviewVMS.OANo))
                                     {
                                         <div class="row mb-2 align-items-center">
@@ -127,421 +127,421 @@ else
                                             </div>
                                         </div>
 
-                                         <div class="row mb-2 align-items-center">
+                                        <div class="row mb-2 align-items-center">
                                             <label class="col-12 col-sm-3 col-form-label text-dark">
                                                 <small>OA Date :</small>
                                             </label>
                                             <div class="col-12 col-sm-9">
                                                 <InputDate class="form-control form-control-sm rounded-3"
-                                                           @bind-Value="@ContractReviewVMS.OADate"  Format="dd/MM/yyyy" readonly/>
+                                                           @bind-Value="@ContractReviewVMS.OADate" Format="dd/MM/yyyy" readonly />
                                             </div>
                                         </div>
                                     }
-                                    </div>
-
                                 </div>
+
                             </div>
-
-                            <!-- Document Details -->
-                            <div class="col-12 col-lg-6 mb-2">
-                                <div class="card h-100 shadow-sm">
-                                    <div class="card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
-                                        <span class="fw-bold fs-6">Document Details</span>
-                                    </div>
-                                    <div class="card-body p-3">
-
-                                        <div class="row mb-2 align-items-center">
-                                            <label class="col-12 col-sm-3 col-form-label text-dark">
-                                                <small>CheckList No.</small>
-                                            </label>
-                                            <div class="col-12 col-sm-9">
-                                                <div class="input-group input-group-sm w-100 rounded-3">
-                                                    <InputText class="form-control form-control-sm rounded-3"
-                                                            placeholder="Prefix"
-                                                            maxlength="10"
-                                                            @bind-Value="@ContractReviewVMS.Prefix"
-                                                            style="flex:0 0 70px;" />
-
-                                                    <InputText class="form-control form-control-sm rounded-3"
-                                                               placeholder="CheckList No."
-                                                               maxlength="30"
-                                                               @bind-Value="@ContractReviewVMS.ContractNo" readonly />
-                                                    <span class="input-group-text rounded-3">@ContractReviewVMS.Suffix</span>
-                                                </div>
-                                                <ValidationMessage For="@(() => ContractReviewVMS.ContractNo)" />
-                                            </div>
-                                        </div>
-
-                                        <!-- Date -->
-                                        <div class="row mb-2 align-items-center">
-                                            <label class="col-12 col-sm-3 col-form-label text-dark">
-                                                <small> Date :</small>
-                                            </label>
-                                            <div class="col-12 col-sm-9">
-                                                <InputDate class="form-control form-control-sm rounded-3"
-                                                           @bind-Value="@ContractReviewVMS.ContractDate" Format="dd/MM/yyyy"/>
-                                                <ValidationMessage For="@(() => ContractReviewVMS.ContractDate)" />
-                                            </div>
-                                        </div>
-                                       
-                                        <div class="row mb-2 align-items-center">
-                                            <label class="col-12 col-sm-3 col-form-label text-dark">
-                                                <small>ReviewedBy</small>
-                                            </label>
-                                            <div class="col-12 col-sm-9">
-                                                <div class="input-group input-group-sm w-100 rounded-3">
-
-                                                   <select class="form-select form-select-sm rounded-3 w-100"
-                                                            @bind="ContractReviewVMS.RevisedBy">
-                                                        <option value="" disabled selected>Select a reviewed by</option>
-                                                        @foreach (var uname in Reviewed)
-                                                        {
-                                                            <option value="@uname.UserName">@uname.UserName</option>
-                                                        }
-                                                    </select>
-                                                   
-                                                </div>
-                                                <ValidationMessage For="@(() => ContractReviewVMS.RevisedBy)" />
-                                            </div>
-                                        </div>
-
-                                        <div class="row mb-2 align-items-center">
-                                            <label class="col-12 col-sm-3 col-form-label text-dark">
-                                                <small>ApprovedBy</small>
-                                            </label>
-                                            <div class="col-12 col-sm-9">
-                                                <div class="input-group input-group-sm w-100 rounded-3">
-
-                                                   <select class="form-select form-select-sm rounded-3 w-100"
-                                                            @bind="ContractReviewVMS.ApprovedBy">
-                                                        <option value="" disabled selected>Select a ApprovedBy By</option>
-                                                        @foreach (var uname in Approved)
-                                                        {
-                                                            <option value="@uname.UserName">@uname.UserName</option>
-                                                        }
-                                                    </select>
-                                                   
-                                                </div>
-                                                <ValidationMessage For="@(() => ContractReviewVMS.ApprovedBy)" />
-                                            </div>
-                                        </div>
-
-                                        <div class="row mb-2 align-items-center">
-                                            <label class="col-12 col-sm-3 col-form-label text-dark">
-                                                <small>Review Result</small>
-                                            </label>
-
-                                            <div class="col-12 col-sm-9">
-                                                <div class="input-group input-group-sm w-100 rounded-3">
-                                                     <InputSelect class="form-select form-select-sm rounded-3 w-100"
-                                                                     @bind-Value="ContractReviewVMS.ReviewResult"
-                                                                     TValue="bool?">
-
-                                                            <option value="">-- Select Result --</option>
-                                                            <option value="true">Accepted</option>
-                                                            <option value="false">Rejected</option>
-
-                                                     </InputSelect>
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Item Details Table -->
-                            <div class="col-12 mt-2">
-                                <div class="card shadow-sm">
-
-                                    <div class="card-header bg-primary-subtle text-dark">
-                                        <span class="fw-bold fs-6">Contract Review Master Details</span>
-                                    </div>
-
-                                    <div class="card-body p-2">
-
-                                        <div class="table-responsive" style="max-height: 450px; overflow-y: auto;">
-                                            <table class="table table-bordered table-sm text-center align-middle mb-0"
-                                                   style="table-layout: fixed; min-width: 700px;">
-
-                                                <thead class="custom-blue">
-                                                    <tr>
-                                                        <th style="width: 60px;">Sl.No</th>
-                                                        <th style="width: 300px;">Master Description</th>
-                                                        <th style="width: 500px;">Remarks</th>
-                                                    </tr>
-                                                </thead>
-
-                                                <tbody class="custom-size">
-                                                    @if (MasterReview != null && MasterReview.Any())
-                                                    {
-                                                        foreach (var enq in MasterReview)
-                                                        {
-                                                            <tr>
-                                                                <td>@enq.SlNo</td>
-
-                                                                <td>@enq.Description</td>
-
-                                                                <td>
-                                                                    <InputText class="form-control form-control-sm"
-                                                                               @bind-Value="enq.Remarks"
-                                                                               placeholder="Enter remarks" />
-                                                                </td>
-                                                            </tr>
-                                                        }
-                                                    }
-                                                </tbody>
-                                            </table>
-                                        </div>
-                                    </div>
-
-                                </div>
-                            </div>
-
-
-                            <div class="col-12 mt-2">
-                                <div class="card h-100 shadow-sm">
-
-                                    <div class="card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
-                                        <span class="fw-bold fs-6">Item Details</span>
-                                    </div>
-                                     <div class="card-body p-2">
-                                        <div class="table-responsive" style="overflow-x:auto;">
-                                            <table class="table table-bordered table-sm align-middle text-center mb-0" style="table-layout: fixed; min-width: 1800px;">
-                                                <thead class="custom-blue">
-                                                    <tr>
-                                                        <th style="width:60px;">Sl.No</th>
-                                                        <th style="width:150px;">Part No.</th>
-                                                        <th style="width:200px;">Description</th>
-                                                        <th style="width:100px;">UOM</th>
-                                                        <th style="width:100px;">Qty</th>
-                                                        <th style="width:120px;">Unit Price</th>
-                                                        <th style="width:120px;">CGST%</th>
-                                                        <th style="width:120px;">SGST%</th>
-                                                        <th style="width:120px;">IGST%</th>
-                                                        <th style="width:150px;">Issue</th>
-                                                        <th style="width:170px;">Further Revision</th>
-                                                        <th style="width:180px;">Delivery Terms</th>
-                                                        <th style="width:140px;">Lead Time</th>
-                                                        <th style="width:160px;">Mode Of Transp.</th>
-                                                        <th style="width:130px;">Type</th>
-                                                        <th style="width:180px;">Customer Specific</th>
-                                                        <th style="width:220px;">Risk In Order Acceptance</th>
-                                                        <th style="width:200px;">Remarks</th>
-                                                    </tr>
-
-                                                </thead>
-
-                                                <tbody class="custom-size">
-                                                    @if (ContractReviewVMS != null)
-                                                    {
-                                                        @foreach (var enq in ContractReviewVMS.ContractReviewSubVMS)
-                                                        {
-                                                            <tr>
-                                                                <td>@enq.SlNo</td>
-                                                                <td>@enq.ItemCode</td>
-                                                                <td>@enq.ItemName</td>
-                                                                <td>@enq.MeasureUnit</td>
-                                                                <td>@enq.Qty</td>
-                                                                <td>@enq.UnitPrice</td>
-
-                                                                <td>
-                                                                    <InputNumber @bind-Value="enq.LineCGSTRate"
-                                                                                 class="form-control form-control-sm"
-                                                                                 placeholder="Enter CGST"
-                                                                                 title="Enter CGST Percentage"/>
-                                                                    <ValidationMessage For="@(() => enq.LineCGSTRate)" />
-                                                                </td>
-
-                                                                <td>
-                                                                    <InputNumber @bind-Value="enq.LineSGSTRate"
-                                                                                 class="form-control form-control-sm"
-                                                                                 placeholder="Enter SGST"
-                                                                                 title="Enter SGST Percentage" />
-                                                                    <ValidationMessage For="@(() => enq.LineSGSTRate)" />
-                                                                </td>
-
-                                                                <td>
-                                                                    <InputNumber @bind-Value="enq.LineIGSTRate"
-                                                                                 class="form-control form-control-sm"
-                                                                                 placeholder="Enter IGST"
-                                                                                 title="Enter IGST Percentage" />
-                                                                    <ValidationMessage For="@(() => enq.LineIGSTRate)" />
-                                                                </td>
-
-                                                                <td>
-                                                                    <InputText @bind-Value="enq.Issue"
-                                                                               class="form-control form-control-sm"
-                                                                               placeholder="Enter Issue Details"
-                                                                               title="Issue Details" />
-                                                                    <ValidationMessage For="@(() => enq.Issue)" />
-                                                                </td>
-
-                                                                <td>
-                                                                    <InputText @bind-Value="enq.FurtherRevision"
-                                                                               class="form-control form-control-sm"
-                                                                               placeholder="Enter Further Revision"
-                                                                               title="Further Revision"/>
-                                                                    <ValidationMessage For="@(() => enq.FurtherRevision)" />
-                                                                </td>
-
-                                                                <td>
-                                                                    <InputText @bind-Value="enq.DeliveryTerms"
-                                                                               class="form-control form-control-sm"
-                                                                               placeholder="Enter Delivery Terms"
-                                                                               title="Delivery Terms" />
-                                                                    <ValidationMessage For="@(() => enq.DeliveryTerms)" />
-                                                                </td>
-
-                                                                <td>
-                                                                    <InputText @bind-Value="enq.LeadTime"
-                                                                               class="form-control form-control-sm"
-                                                                               placeholder="Enter Lead Time"
-                                                                               title="Lead Time" />
-                                                                    <ValidationMessage For="@(() => enq.LeadTime)" />
-                                                                </td>
-
-                                                                <td>
-                                                                    <InputText @bind-Value="enq.ModeOfTransport"
-                                                                               class="form-control form-control-sm"
-                                                                               placeholder="Enter Mode of Transport"
-                                                                               title="Mode of Transport" />
-                                                                    <ValidationMessage For="@(() => enq.ModeOfTransport)" />
-                                                                </td>
-
-                                                                <td>
-                                                                    <InputText @bind-Value="enq.Type"
-                                                                               class="form-control form-control-sm"
-                                                                               placeholder="Enter Type"
-                                                                               title="Type" />
-                                                                    <ValidationMessage For="@(() => enq.Type)" />
-                                                                </td>
-
-                                                                <td>
-                                                                    <InputText @bind-Value="enq.CustomerSplReq"
-                                                                               class="form-control form-control-sm"
-                                                                               placeholder="Enter Customer Specific Requirement"
-                                                                               title="Customer Specific Requirement" />
-                                                                    <ValidationMessage For="@(() => enq.CustomerSplReq)" />
-                                                                </td>
-
-                                                                <td>
-                                                                    <InputText @bind-Value="enq.RiskOrderAccept"
-                                                                               class="form-control form-control-sm"
-                                                                               placeholder="Enter Risk in Order Acceptance"
-                                                                               title="Risk in Order Acceptance" />
-                                                                    <ValidationMessage For="@(() => enq.RiskOrderAccept)" />
-                                                                </td>
-
-                                                                <td>
-                                                                    <InputText @bind-Value="enq.Remarks"
-                                                                               class="form-control form-control-sm"
-                                                                               placeholder="Enter Remarks"
-                                                                               title="Remarks" />
-                                                                    <ValidationMessage For="@(() => enq.Remarks)" />
-                                                                </td>
-                                                            </tr>
-                                                        }
-                                                    }
-                                                </tbody>
-
-                                            </table>
-                                        </div>
-                                    </div>
-
-                                </div>
-                            </div>
-
                         </div>
 
-                        <hr style="border: 0; height: 1px; background-color: #007bff; margin: 10px 0;" />
+                        <!-- Document Details -->
+                        <div class="col-12 col-lg-6 mb-2">
+                            <div class="card h-100 shadow-sm">
+                                <div class="card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
+                                    <span class="fw-bold fs-6">Document Details</span>
+                                </div>
+                                <div class="card-body p-3">
 
-                        @if (ContractReviewVMS.Id > 0)
+                                    <div class="row mb-2 align-items-center">
+                                        <label class="col-12 col-sm-3 col-form-label text-dark">
+                                            <small>CheckList No.</small>
+                                        </label>
+                                        <div class="col-12 col-sm-9">
+                                            <div class="input-group input-group-sm w-100 rounded-3">
+                                                <InputText class="form-control form-control-sm rounded-3"
+                                                           placeholder="Prefix"
+                                                           maxlength="10"
+                                                           @bind-Value="@ContractReviewVMS.Prefix"
+                                                           style="flex:0 0 70px;" />
+
+                                                <InputText class="form-control form-control-sm rounded-3"
+                                                           placeholder="CheckList No."
+                                                           maxlength="30"
+                                                           @bind-Value="@ContractReviewVMS.ContractNo" readonly />
+                                                <span class="input-group-text rounded-3">@ContractReviewVMS.Suffix</span>
+                                            </div>
+                                            <ValidationMessage For="@(() => ContractReviewVMS.ContractNo)" />
+                                        </div>
+                                    </div>
+
+                                    <!-- Date -->
+                                    <div class="row mb-2 align-items-center">
+                                        <label class="col-12 col-sm-3 col-form-label text-dark">
+                                            <small> Date :</small>
+                                        </label>
+                                        <div class="col-12 col-sm-9">
+                                            <InputDate class="form-control form-control-sm rounded-3"
+                                                       @bind-Value="@ContractReviewVMS.ContractDate" Format="dd/MM/yyyy" />
+                                            <ValidationMessage For="@(() => ContractReviewVMS.ContractDate)" />
+                                        </div>
+                                    </div>
+
+                                    <div class="row mb-2 align-items-center">
+                                        <label class="col-12 col-sm-3 col-form-label text-dark">
+                                            <small>ReviewedBy</small>
+                                        </label>
+                                        <div class="col-12 col-sm-9">
+                                            <div class="input-group input-group-sm w-100 rounded-3">
+
+                                                <select class="form-select form-select-sm rounded-3 w-100"
+                                                        @bind="ContractReviewVMS.RevisedBy">
+                                                    <option value="" disabled selected>Select a reviewed by</option>
+                                                    @foreach (var uname in Reviewed)
+                                                    {
+                                                        <option value="@uname.UserName">@uname.UserName</option>
+                                                    }
+                                                </select>
+
+                                            </div>
+                                            <ValidationMessage For="@(() => ContractReviewVMS.RevisedBy)" />
+                                        </div>
+                                    </div>
+
+                                    <div class="row mb-2 align-items-center">
+                                        <label class="col-12 col-sm-3 col-form-label text-dark">
+                                            <small>ApprovedBy</small>
+                                        </label>
+                                        <div class="col-12 col-sm-9">
+                                            <div class="input-group input-group-sm w-100 rounded-3">
+
+                                                <select class="form-select form-select-sm rounded-3 w-100"
+                                                        @bind="ContractReviewVMS.ApprovedBy">
+                                                    <option value="" disabled selected>Select a ApprovedBy By</option>
+                                                    @foreach (var uname in Approved)
+                                                    {
+                                                        <option value="@uname.UserName">@uname.UserName</option>
+                                                    }
+                                                </select>
+
+                                            </div>
+                                            <ValidationMessage For="@(() => ContractReviewVMS.ApprovedBy)" />
+                                        </div>
+                                    </div>
+
+                                    <div class="row mb-2 align-items-center">
+                                        <label class="col-12 col-sm-3 col-form-label text-dark">
+                                            <small>Review Result</small>
+                                        </label>
+
+                                        <div class="col-12 col-sm-9">
+                                            <div class="input-group input-group-sm w-100 rounded-3">
+                                                <InputSelect class="form-select form-select-sm rounded-3 w-100"
+                                                             @bind-Value="ContractReviewVMS.ReviewResult"
+                                                             TValue="bool?">
+
+                                                    <option value="">-- Select Result --</option>
+                                                    <option value="true">Accepted</option>
+                                                    <option value="false">Rejected</option>
+
+                                                </InputSelect>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Item Details Table -->
+                        <div class="col-12 mt-2">
+                            <div class="card shadow-sm">
+
+                                <div class="card-header bg-primary-subtle text-dark">
+                                    <span class="fw-bold fs-6">Contract Review Master Details</span>
+                                </div>
+
+                                <div class="card-body p-2">
+
+                                    <div class="table-responsive" style="max-height: 450px; overflow-y: auto;">
+                                        <table class="table table-bordered table-sm text-center align-middle mb-0"
+                                               style="table-layout: fixed; min-width: 700px;">
+
+                                            <thead class="custom-blue">
+                                                <tr>
+                                                    <th style="width: 60px;">Sl.No</th>
+                                                    <th style="width: 300px;">Master Description</th>
+                                                    <th style="width: 500px;">Remarks</th>
+                                                </tr>
+                                            </thead>
+
+                                            <tbody class="custom-size">
+                                                @if (MasterReview != null && MasterReview.Any())
+                                                {
+                                                    foreach (var enq in MasterReview)
+                                                    {
+                                                        <tr>
+                                                            <td>@enq.SlNo</td>
+
+                                                            <td>@enq.Description</td>
+
+                                                            <td>
+                                                                <InputText class="form-control form-control-sm"
+                                                                           @bind-Value="enq.Remarks"
+                                                                           placeholder="Enter remarks" />
+                                                            </td>
+                                                        </tr>
+                                                    }
+                                                }
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+
+                            </div>
+                        </div>
+
+
+                        <div class="col-12 mt-2">
+                            <div class="card h-100 shadow-sm">
+
+                                <div class="card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
+                                    <span class="fw-bold fs-6">Item Details</span>
+                                </div>
+                                <div class="card-body p-2">
+                                    <div class="table-responsive" style="overflow-x:auto;">
+                                        <table class="table table-bordered table-sm align-middle text-center mb-0" style="table-layout: fixed; min-width: 1800px;">
+                                            <thead class="custom-blue">
+                                                <tr>
+                                                    <th style="width:60px;">Sl.No</th>
+                                                    <th style="width:150px;">Part No.</th>
+                                                    <th style="width:200px;">Description</th>
+                                                    <th style="width:100px;">UOM</th>
+                                                    <th style="width:100px;">Qty</th>
+                                                    <th style="width:120px;">Unit Price</th>
+                                                    <th style="width:120px;">CGST%</th>
+                                                    <th style="width:120px;">SGST%</th>
+                                                    <th style="width:120px;">IGST%</th>
+                                                    <th style="width:150px;">Issue</th>
+                                                    <th style="width:170px;">Further Revision</th>
+                                                    <th style="width:180px;">Delivery Terms</th>
+                                                    <th style="width:140px;">Lead Time</th>
+                                                    <th style="width:160px;">Mode Of Transp.</th>
+                                                    <th style="width:130px;">Type</th>
+                                                    <th style="width:180px;">Customer Specific</th>
+                                                    <th style="width:220px;">Risk In Order Acceptance</th>
+                                                    <th style="width:200px;">Remarks</th>
+                                                </tr>
+
+                                            </thead>
+
+                                            <tbody class="custom-size">
+                                                @if (ContractReviewVMS != null)
+                                                {
+                                                    @foreach (var enq in ContractReviewVMS.ContractReviewSubVMS)
+                                                    {
+                                                        <tr>
+                                                            <td>@enq.SlNo</td>
+                                                            <td>@enq.ItemCode</td>
+                                                            <td>@enq.ItemName</td>
+                                                            <td>@enq.MeasureUnit</td>
+                                                            <td>@enq.Qty</td>
+                                                            <td>@enq.UnitPrice</td>
+
+                                                            <td>
+                                                                <InputNumber @bind-Value="enq.LineCGSTRate"
+                                                                             class="form-control form-control-sm"
+                                                                             placeholder="Enter CGST"
+                                                                             title="Enter CGST Percentage" />
+                                                                <ValidationMessage For="@(() => enq.LineCGSTRate)" />
+                                                            </td>
+
+                                                            <td>
+                                                                <InputNumber @bind-Value="enq.LineSGSTRate"
+                                                                             class="form-control form-control-sm"
+                                                                             placeholder="Enter SGST"
+                                                                             title="Enter SGST Percentage" />
+                                                                <ValidationMessage For="@(() => enq.LineSGSTRate)" />
+                                                            </td>
+
+                                                            <td>
+                                                                <InputNumber @bind-Value="enq.LineIGSTRate"
+                                                                             class="form-control form-control-sm"
+                                                                             placeholder="Enter IGST"
+                                                                             title="Enter IGST Percentage" />
+                                                                <ValidationMessage For="@(() => enq.LineIGSTRate)" />
+                                                            </td>
+
+                                                            <td>
+                                                                <InputText @bind-Value="enq.Issue"
+                                                                           class="form-control form-control-sm"
+                                                                           placeholder="Enter Issue Details"
+                                                                           title="Issue Details" />
+                                                                <ValidationMessage For="@(() => enq.Issue)" />
+                                                            </td>
+
+                                                            <td>
+                                                                <InputText @bind-Value="enq.FurtherRevision"
+                                                                           class="form-control form-control-sm"
+                                                                           placeholder="Enter Further Revision"
+                                                                           title="Further Revision" />
+                                                                <ValidationMessage For="@(() => enq.FurtherRevision)" />
+                                                            </td>
+
+                                                            <td>
+                                                                <InputText @bind-Value="enq.DeliveryTerms"
+                                                                           class="form-control form-control-sm"
+                                                                           placeholder="Enter Delivery Terms"
+                                                                           title="Delivery Terms" />
+                                                                <ValidationMessage For="@(() => enq.DeliveryTerms)" />
+                                                            </td>
+
+                                                            <td>
+                                                                <InputText @bind-Value="enq.LeadTime"
+                                                                           class="form-control form-control-sm"
+                                                                           placeholder="Enter Lead Time"
+                                                                           title="Lead Time" />
+                                                                <ValidationMessage For="@(() => enq.LeadTime)" />
+                                                            </td>
+
+                                                            <td>
+                                                                <InputText @bind-Value="enq.ModeOfTransport"
+                                                                           class="form-control form-control-sm"
+                                                                           placeholder="Enter Mode of Transport"
+                                                                           title="Mode of Transport" />
+                                                                <ValidationMessage For="@(() => enq.ModeOfTransport)" />
+                                                            </td>
+
+                                                            <td>
+                                                                <InputText @bind-Value="enq.Type"
+                                                                           class="form-control form-control-sm"
+                                                                           placeholder="Enter Type"
+                                                                           title="Type" />
+                                                                <ValidationMessage For="@(() => enq.Type)" />
+                                                            </td>
+
+                                                            <td>
+                                                                <InputText @bind-Value="enq.CustomerSplReq"
+                                                                           class="form-control form-control-sm"
+                                                                           placeholder="Enter Customer Specific Requirement"
+                                                                           title="Customer Specific Requirement" />
+                                                                <ValidationMessage For="@(() => enq.CustomerSplReq)" />
+                                                            </td>
+
+                                                            <td>
+                                                                <InputText @bind-Value="enq.RiskOrderAccept"
+                                                                           class="form-control form-control-sm"
+                                                                           placeholder="Enter Risk in Order Acceptance"
+                                                                           title="Risk in Order Acceptance" />
+                                                                <ValidationMessage For="@(() => enq.RiskOrderAccept)" />
+                                                            </td>
+
+                                                            <td>
+                                                                <InputText @bind-Value="enq.Remarks"
+                                                                           class="form-control form-control-sm"
+                                                                           placeholder="Enter Remarks"
+                                                                           title="Remarks" />
+                                                                <ValidationMessage For="@(() => enq.Remarks)" />
+                                                            </td>
+                                                        </tr>
+                                                    }
+                                                }
+                                            </tbody>
+
+                                        </table>
+                                    </div>
+                                </div>
+
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <hr style="border: 0; height: 1px; background-color: #007bff; margin: 10px 0;" />
+
+                    @if (ContractReviewVMS.Id > 0)
+                    {
+                        <div class="row g-3">
+                            <!-- Created By -->
+                            <div class="col-12 col-lg-3">
+                                <div class="form-floating">
+                                    <InputText @bind-Value="ContractReviewVMS.CreatedBy"
+                                               id="CreatedBy"
+                                               class="form-control"
+                                               placeholder="Created By"
+                                               disabled />
+                                    <label for="CreatedBy">Created By</label>
+                                </div>
+                            </div>
+
+                            <!-- Created Date -->
+                            <div class="col-12 col-lg-3">
+                                <div class="form-floating">
+                                    <input class="form-control"
+                                           id="CreatedDate"
+                                           placeholder="Created Date"
+                                           value="@ContractReviewVMS.CreatedDate"
+                                           disabled />
+                                    <label for="CreatedDate">Created Date</label>
+                                </div>
+                            </div>
+
+                            <!-- Modified By -->
+                            <div class="col-12 col-lg-3">
+                                <div class="form-floating">
+                                    <InputText @bind-Value="ContractReviewVMS.ModifiedBy"
+                                               id="ModifiedBy"
+                                               class="form-control"
+                                               placeholder="Modified By"
+                                               disabled />
+                                    <label for="ModifiedBy">Modified By</label>
+                                </div>
+                            </div>
+
+                            <!-- Modified Date -->
+                            <div class="col-12 col-lg-3">
+                                <div class="form-floating">
+                                    <input class="form-control"
+                                           id="ModifiedDate"
+                                           placeholder="Modified Date"
+                                           value="@ContractReviewVMS.ModifiedDate?.ToString("dd/MM/yyyy hh:mm:ss")"
+                                           disabled />
+                                    <label for="ModifiedDate">Modified Date</label>
+                                </div>
+                            </div>
+                        </div>
+
+                    }
+                    <hr style="border: 0; height: 1px; background-color: #007bff; margin: 10px 0;" />
+
+                    <div class="row mt-3">
+                        @if (CanCreate || CanEdit)
                         {
-                            <div class="row g-3">
-                                <!-- Created By -->
-                                <div class="col-12 col-lg-3">
-                                    <div class="form-floating">
-                                        <InputText @bind-Value="ContractReviewVMS.CreatedBy"
-                                                   id="CreatedBy"
-                                                   class="form-control"
-                                                   placeholder="Created By"
-                                                   disabled />
-                                        <label for="CreatedBy">Created By</label>
-                                    </div>
-                                </div>
-
-                                <!-- Created Date -->
-                                <div class="col-12 col-lg-3">
-                                    <div class="form-floating">
-                                        <input class="form-control"
-                                               id="CreatedDate"
-                                               placeholder="Created Date"
-                                               value="@ContractReviewVMS.CreatedDate"
-                                               disabled />
-                                        <label for="CreatedDate">Created Date</label>
-                                    </div>
-                                </div>
-
-                                <!-- Modified By -->
-                                <div class="col-12 col-lg-3">
-                                    <div class="form-floating">
-                                        <InputText @bind-Value="ContractReviewVMS.ModifiedBy"
-                                                   id="ModifiedBy"
-                                                   class="form-control"
-                                                   placeholder="Modified By"
-                                                   disabled />
-                                        <label for="ModifiedBy">Modified By</label>
-                                    </div>
-                                </div>
-
-                                <!-- Modified Date -->
-                                <div class="col-12 col-lg-3">
-                                    <div class="form-floating">
-                                        <input class="form-control"
-                                               id="ModifiedDate"
-                                               placeholder="Modified Date"
-                                               value="@ContractReviewVMS.ModifiedDate?.ToString("dd/MM/yyyy hh:mm:ss")"
-                                               disabled />
-                                        <label for="ModifiedDate">Modified Date</label>
-                                    </div>
-                                </div>
-                            </div>
-
-                        }
-                        <hr style="border: 0; height: 1px; background-color: #007bff; margin: 10px 0;" />
-
-                        <div class="row mt-3">
-                            @if (CanCreate || CanEdit)
-                            {
-                                <div class="col-xxl-3 col-12">
-                                        <button type="submit" class="btn btn-primary w-100" disabled="@isProcessing">
-                                            <i class="bi bi-floppy2-fill me-1"></i> @(Id == 0 || Id == null ? "Create" : "Update")
-                                        </button>
-                                </div>
-                            }
                             <div class="col-xxl-3 col-12">
-                                <SmartBackButton Url="/contractReviewCheckList" />
+                                <button type="submit" class="btn btn-primary w-100" disabled="@isProcessing">
+                                    <i class="bi bi-floppy2-fill me-1"></i> @(Id == 0 || Id == null ? "Create" : "Update")
+                                </button>
                             </div>
-
-                           @if(refPoId>0 || selectedPoId>0)
-                           {
-                                <div class="col-xxl-3 col-12">
-                                    <a href="@($"MfgPO/update/{(refPoId > 0 ? refPoId : selectedPoId)}")"
-                                       class="btn w-100" title="Back To Enquiry" style="background-color: #28a745;color: #fff;font-weight: 600; 
-                                              font-size: 14px; 
-                                              border-radius: 8px; 
-                                              display: flex; 
-                                              align-items: center; 
-                                              justify-content: center;">
-                                        <i class="bi bi-arrow-left-circle me-2" style="font-size:16px;"></i>
-                                        Back To PO
-                                    </a>
-                                </div>
-                           }
-                           
+                        }
+                        <div class="col-xxl-3 col-12">
+                            <SmartBackButton Url="/contractReviewCheckList" />
                         </div>
-                    </EditForm>
+
+                        @if (refPoId > 0 || selectedPoId > 0)
+                        {
+                            <div class="col-xxl-3 col-12">
+                                <a href="@($"MfgPO/update/{(refPoId > 0 ? refPoId : selectedPoId)}")"
+                                   class="btn w-100" title="Back To Enquiry" style="background-color: #28a745;color: #fff;font-weight: 600;
+                                                      font-size: 14px;
+                                                      border-radius: 8px;
+                                                      display: flex;
+                                                      align-items: center;
+                                                      justify-content: center;">
+                                    <i class="bi bi-arrow-left-circle me-2" style="font-size:16px;"></i>
+                                    Back To PO
+                                </a>
+                            </div>
+                        }
+
+                    </div>
+                </EditForm>
             </div>
         </div>
     </div>
@@ -567,6 +567,7 @@ else
     private Dictionary<int, int> attachmentCounts = new();
 
     private string selectedPoNo = null;
+    private MfgPoVM MfgPoVMs = new();
 
     private List<PageHeader.BreadcrumbItem> ContractreviewCheckListBreadcrumbs = new()
     {
@@ -750,9 +751,9 @@ else
 
             MasterReview = masterList.Select((m, index) => new ContractReviewMasterVM
             {
-                SlNo = index+1,
+                SlNo = index + 1,
                 Description = m.Description,
-                Remarks=string.Empty
+                Remarks = string.Empty
             }).ToList();
         }
         catch (Exception ex)
@@ -776,7 +777,7 @@ else
                 var selectedmfgPo = LoadNewmfgPos.FirstOrDefault(x => x.PONo == selectedPoNo);
                 if (selectedmfgPo != null)
                 {
-                    var existingReview =await _contractReview.GetPoDetailsByPoIdAsync(selectedmfgPo.PoId);
+                    var existingReview = await _contractReview.GetPoDetailsByPoIdAsync(selectedmfgPo.PoId);
                     ContractReviewVMS = existingReview;
 
                     var masterList = await _contractReview.GetMasterAsync();
@@ -800,7 +801,7 @@ else
         }
     }
 
-    private static string? ResolveAutoRemark(string description,ContractReviewVM po)
+    private static string? ResolveAutoRemark(string description, ContractReviewVM po)
     {
         //  description = description.ToLowerInvariant();
 
@@ -823,7 +824,7 @@ else
         if (description.Contains("P.O.No"))
             return po.PoNo;
 
-        return null;                                                                     
+        return null;
     }
 
     // private async Task UpsertContractReview()
@@ -843,7 +844,7 @@ else
     //             await _contractReview.UpsertContractReview(ContractReviewVMS);
     //             if (ContractReviewVMS.ReviewResult == true)
     //             {
-    //                 isModalVisible = true;   
+    //                 isModalVisible = true;
     //             }
     //             if (isModalVisible && ContractReviewVMS.ReviewResult==true)
     //             {
@@ -926,15 +927,14 @@ else
                 }
                 catch (JSDisconnectedException)
                 {
-                    await _js.InvokeVoidAsync("NavigationGuard.clear");
-                }
-                finally
-                {
-                    _navigationManager.NavigateTo("/contractReviewCheckList");
-                     isProcessing = false;
+
                 }
 
-               
+                // _navigationManager.NavigateTo("/contractReviewCheckList");
+                isProcessing = false;
+
+
+
             }
         }
         catch (Exception ex)
@@ -956,7 +956,7 @@ else
         }
         finally
         {
-             
+
             isProcessing = false;
         }
     }
@@ -1012,11 +1012,13 @@ else
                 return;
             }
 
-            if(string.IsNullOrEmpty(ContractReviewVMS.OANo))
+            if (string.IsNullOrEmpty(ContractReviewVMS.OANo))
             {
                 var generatedOANo = await _contractReview.GetNextOANumberAsync(ContractReviewVMS.Suffix);
                 ContractReviewVMS.OANo = generatedOANo;
                 ContractReviewVMS.OADate = DateTime.Now;
+                ContractReviewVMS.OAWONo = generatedOANo;
+                ContractReviewVMS.OAWODate = DateTime.Now;
 
                 OAbuttonText = "Save";
             }
@@ -1024,6 +1026,15 @@ else
             {
                 OAbuttonText = "Update";
             }
+
+            MfgPoVMs = new MfgPoVM
+            {
+                OANo = ContractReviewVMS.OANo,
+                OADate = ContractReviewVMS.OADate??DateAndTime.Now,
+                OAWONO = ContractReviewVMS.OAWONo,
+                OAWODate = ContractReviewVMS.OAWODate ?? DateAndTime.Now,
+            };
+
             ActiveModal = "OA";
             ModalTitle = "Order Accecptance";
             isModalVisible = true;
@@ -1045,15 +1056,15 @@ else
         try
         {
             isProcessing = true;
-            
-            if (ContractReviewVMS.ContractNo!=null)
-            {
-                 
-                 await _contractReview.UpdateOADetails(ContractReviewVMS.ContractNo,ContractReviewVMS.OANo,ContractReviewVMS.OADate,ContractReviewVMS.PoId.Value);
-            }
-           
 
-            if(OAbuttonText == "Save")
+            if (ContractReviewVMS.ContractNo != null)
+            {
+
+                await _contractReview.UpdateOADetails(ContractReviewVMS.ContractNo, ContractReviewVMS.OANo, ContractReviewVMS.OADate, ContractReviewVMS.PoId.Value);
+            }
+
+
+            if (OAbuttonText == "Save")
             {
                 await _js.ToastrSuccess("Order Acceptance saved successfully!");
                 OAbuttonText = "Update";
@@ -1081,5 +1092,5 @@ else
     }
 
     #endregion
-    
+
 }

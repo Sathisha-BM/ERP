@@ -58,6 +58,8 @@ namespace V.SMART.Shared.ViewModels.MfgAndlabourViewModel.FeasibilityVM
 
         public DateTime? ModifiedDate { get; set; }
 
+        public string ReviewJson { get; set; }
+
         [MinLength(1, ErrorMessage = "At least one EnquiryFeasibility item is required.")]
         [ValidateComplexType]
         public List<EnquiryFeasibilitySubVM> EnquiryFeasibilitySubVM { get; set; } = new();

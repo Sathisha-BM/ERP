@@ -1,4 +1,5 @@
 ﻿@page "/bomList"
+@using Microsoft.Extensions.Configuration
 
 
 @inherits BaseUserRightsComponent
@@ -8,7 +9,7 @@
 @inject IJSRuntime _JS
 @inject IColumnPreferenceService PreferenceService
 @inject NavigationManager _navigation
-
+@inject IConfiguration Configuration
 @inject IAssemblyDefService assydefService
 
 <MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="800px" OnClose="CloseModal">
@@ -320,6 +321,8 @@ else
     [SupplyParameterFromQuery] public string? Filter { get; set; }
 
     private Dictionary<string, object>? SearchFilters { get; set; } = new();
+
+    private bool IsDesktop => Configuration["AppEnvironment"] == "Desktop";
 
     private List<PageHeader.BreadcrumbItem> BomBreadcrumbs = new()
     {
@@ -791,22 +794,79 @@ else
         _JS.InvokeVoidAsync("ShowConfirmationModal");
     }
 
+    // private async Task ExportToExcel(bool isConfirm)
+    // {
+    //     try
+    //     {
+    //         await _JS.InvokeVoidAsync("HideConfirmationModal");
+    //         if (!isConfirm) return;
+
+    //        // _navigation.NavigateTo("_content/V.SMART.Shared/templates/Master BOM Upload.xlsx", true);
+
+    //         var wwwroot = await assydefService.GetBasicDirectory();
+
+    //         var filePath = Path.Combine(wwwroot,"_content","V.SMART.Shared","templates","Master BOM Upload.xlsx");
+    //         _navigation.NavigateTo($"{filePath}", true);
+    //     }
+    //     catch (Exception ex)
+    //     {
+
+    //         await LoggingService.LogDeveloperError(ex, "An error occurred while handling the Item Rate Updation ExportToExcel() Method");
+    //         await _JS.ToastrError("Error While ExportToExcel!..");
+
+    //     }
+    // }
+
     private async Task ExportToExcel(bool isConfirm)
     {
         try
         {
             await _JS.InvokeVoidAsync("HideConfirmationModal");
-            if (!isConfirm) return;
 
-            _navigation.NavigateTo("_content/V.SMART.Shared/templates/Master BOM Upload.xlsx", true);
+            if (!isConfirm)
+                return;
 
+            if (IsDesktop)
+            {
+                var wwwroot = await assydefService.GetBasicDirectory();
+
+                var filePath = Path.Combine(
+                    wwwroot,
+                    "_content",
+                    "V.SMART.Shared",
+                    "templates",
+                    "Master BOM Upload.xlsx");
+
+                if (!File.Exists(filePath))
+                {
+                    await _JS.ToastrError(
+                        $"File not found: {filePath}");
+
+                    return;
+                }
+
+                #if WINDOWS
+                            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+                            {
+                                FileName = filePath,
+                                UseShellExecute = true
+                            });
+                #endif
+
+                return;
+            }
+
+            // Web application
+            _navigation.NavigateTo("/_content/V.SMART.Shared/templates/Master%20BOM%20Upload.xlsx",true);
         }
         catch (Exception ex)
         {
+            await LoggingService.LogDeveloperError(
+                ex,
+                "An error occurred while handling the Item Rate Updation ExportToExcel() Method");
 
-            await LoggingService.LogDeveloperError(ex, "An error occurred while handling the Item Rate Updation ExportToExcel() Method");
-            await _JS.ToastrError("Error While ExportToExcel!..");
-
+            await _JS.ToastrError(
+                "Error While ExportToExcel!..");
         }
     }
 

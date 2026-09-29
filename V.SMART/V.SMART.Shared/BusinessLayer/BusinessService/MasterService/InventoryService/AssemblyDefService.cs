@@ -61,7 +61,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
             => await _commonService.GetItemByItemIdAsync(itemId);
 
         public async Task<Companydetails?> GetCompanyDetailsAsync()
-    => await _commonService.GetCompanyDetailsAsync();
+           => await _commonService.GetCompanyDetailsAsync();
+
+        public async Task<string> GetBasicDirectory()
+          => await _commonService.GetBasicDirectory();
 
         public async Task UploadBomAsync(List<BomUploadRowViewModel> bomList)
         {

@@ -1050,7 +1050,7 @@ else
         catch (Exception ex)
         {
             await LoggingService.LogDeveloperError(ex, "OnEnquirySelectedAsync failed.");
-            await _JS.ToastrError("Error processing selected enquiry items.");
+            await _JS.ToastrError(ex+"Error processing selected enquiry items.");
         }
     }
 

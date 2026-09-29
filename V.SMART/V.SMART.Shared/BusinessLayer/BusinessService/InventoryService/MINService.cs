@@ -530,6 +530,15 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InventoryService
 
                     if (rate == 0)
                     {
+                        rate = await (from i in _unitOfWork.StockAdds.GetQueryable()
+                                      where i.ItemId == itemId
+                                      orderby i.AddId descending
+                                      select i.UnitPrice)
+                                        .FirstOrDefaultAsync();
+                    }
+
+                    if (rate == 0)
+                    {
                         rate = await (from i in _unitOfWork.ItemRepositories.GetQueryable()
                                       where i.ItemId == itemId
                                       select i.Rate)
@@ -966,5 +975,22 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InventoryService
             }
         }
 
+        public async Task<bool> BatchNoOption()
+        {
+            try
+            {
+                return await _unitOfWork.ScreenManagements.GetQueryable()
+                    .Where(x => x.Display == "Batch Number" && x.ScreenName == "Labour GRN")
+                    .Select(x => x.Required)
+                    .FirstOrDefaultAsync();
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Error in EinvoiceCancelOption()");
+                return false;
+            }
+        }
+
     }
+
 }

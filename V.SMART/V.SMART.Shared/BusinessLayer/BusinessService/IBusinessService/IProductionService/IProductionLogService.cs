@@ -37,7 +37,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProduct
 
         // 🔹 Production Logs logic
 
-        Task<int?> GetPendingProductionLogIdAsync(string operatorName);
+
         Task<(bool CanDelete, string Message)> CanDeleteProductionLog(long logId, int screenCode);
         Task<bool> DeleteProductionLogByLogId(long logId, int screenCode);
         Task<ProductionLogVM?> GetProductionLogByLogIdAsync(long logId, int screenCode);
@@ -72,10 +72,16 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProduct
         Task<decimal> GetPrevSeqMinNextQtyAsync(int rcId, int prevSeqNo);
         Task<bool> IsRouteCardSubProcessEnableAsync();
 
-
+        //multimachine reltaed
         Task<List<Machine>> GetMultiAssignMachineAsync(int procId, int CompItemId);
         Task<bool> IsMultiMachineEnabledAsync(int procId, int compItemId);
         Task<ProcessFlowMultiMachine?> GetMultiMachineTimeAsync(int procId, int compItemId, int machineId);
+
+
+        //Machine status
+        Task<List<MachineStatusVM>> GetMachineStatusAsync(int machineId);
+        Task<bool> IsMachineInUseAsync(int machineId, long currentLogId);
+        Task<int?> GetPendingProductionLogIdAsync(string operatorName);
 
     }
 }

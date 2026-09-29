@@ -702,13 +702,17 @@ else
                                         </table>
                                     </div>
 
-                                    @if (MINVMs.AssyId == null || MINVMs.AssyId == 0)
+                                    @* Sathish *@
+                                    @if (!isSharada)
                                     {
-                                        <div class="mt-2 text-start">
-                                            <button type="button" class="btn btn-success btn-sm" @onclick="AddRow">
-                                                <i class="bi bi-plus-circle me-1"></i> Add Item
-                                            </button>
-                                        </div>
+                                        @if (MINVMs.AssyId == null || MINVMs.AssyId == 0)
+                                        {
+                                            <div class="mt-2 text-start">
+                                                <button type="button" class="btn btn-success btn-sm" @onclick="AddRow">
+                                                    <i class="bi bi-plus-circle me-1"></i> Add Item
+                                                </button>
+                                            </div>
+                                        }
                                     }
 
                                 </div>
@@ -849,8 +853,11 @@ else
     private bool IsStockRequestModalVisible = false;
     private List<Dictionary<string, object>>? StockReqData;
 
+    private bool isSharada { get; set; } = false;
+
     private List<Staff> StaffList = new();
     private Staff? _selectedStaff;
+
     public Staff? SelectedStaff
     {
         get => _selectedStaff;
@@ -899,6 +906,7 @@ else
 
             StaffList = await _minService.GetAllStaffAsync();
 
+            isSharada = await _minService.BatchNoOption();
             if (MINId.HasValue)
             {
                 await LoadExistingMIN(MINId.Value);

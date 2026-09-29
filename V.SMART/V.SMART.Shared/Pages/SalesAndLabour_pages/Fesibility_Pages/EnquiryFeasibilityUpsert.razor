@@ -5,6 +5,7 @@
 
 @using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesService.IEnquiryFesibility
 @using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel
+@using V.SMART.Shared.ViewModels.MfgAndlabourViewModel
 @using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.FeasibilityVM
 @using MudBlazor
 
@@ -95,15 +96,15 @@ else
                                             </label>
 
                                             <div class="col-12 col-sm-9">
-                                                @if (refEnqId > 0 || FesId>0)
+                                                @if (refEnqId > 0 || FesId > 0)
                                                 {
                                                     <input type="text" class="form-control form-control-sm rounded-3 w-100"
                                                            value="@EnquiryFeasibilityVMs.RefEnqNo" readonly />
-                                                        
+
                                                 }
                                                 else
                                                 {
-                                                    <select class="form-select form-select-sm rounded-3 w-100" 
+                                                    <select class="form-select form-select-sm rounded-3 w-100"
                                                             value="@EnquiryFeasibilityVMs.RefEnqNo"
                                                             @onchange="OnEnquiryNoChanged">
                                                         <option value="" disabled selected>Select a Ref Enquiry No.</option>
@@ -123,7 +124,7 @@ else
                                             </label>
                                             <div class="col-12 col-sm-9">
                                                 <InputDate class="form-control form-control-sm rounded-3"
-                                                           @bind-Value="@EnquiryFeasibilityVMs.RefEnqDate" Format="dd/MM/yyyy" readonly/>
+                                                           @bind-Value="@EnquiryFeasibilityVMs.RefEnqDate" Format="dd/MM/yyyy" readonly />
                                                 <ValidationMessage For="@(() => EnquiryFeasibilityVMs.RefEnqDate)" />
                                             </div>
                                         </div>
@@ -207,11 +208,11 @@ else
                                             </label>
                                             <div class="col-12 col-sm-9">
                                                 <InputDate class="form-control form-control-sm rounded-3"
-                                                           @bind-Value="@EnquiryFeasibilityVMs.FesDate" Format="dd/MM/yyyy"/>
+                                                           @bind-Value="@EnquiryFeasibilityVMs.FesDate" Format="dd/MM/yyyy" />
                                                 <ValidationMessage For="@(() => EnquiryFeasibilityVMs.FesDate)" />
                                             </div>
                                         </div>
-                                       
+
                                         <div class="row mb-2 align-items-center">
                                             <label class="col-12 col-sm-3 col-form-label text-dark">
                                                 <small>Quot Reference No.</small>
@@ -236,7 +237,7 @@ else
                                             <div class="col-12 col-sm-9">
                                                 <div class="input-group input-group-sm w-100 rounded-3">
 
-                                                   <select class="form-select form-select-sm rounded-3 w-100"
+                                                    <select class="form-select form-select-sm rounded-3 w-100"
                                                             @bind="EnquiryFeasibilityVMs.PreparedBy">
                                                         <option value="" disabled selected>Select a Prepared By</option>
                                                         @foreach (var uname in activeUserNames)
@@ -244,12 +245,12 @@ else
                                                             <option value="@uname">@uname</option>
                                                         }
                                                     </select>
-                                                   
+
                                                 </div>
                                                 <ValidationMessage For="@(() => EnquiryFeasibilityVMs.PreparedBy)" />
                                             </div>
                                         </div>
-                                         <div class="row mb-2 align-items-center">
+                                        <div class="row mb-2 align-items-center">
                                             <label class="col-12 col-sm-3 col-form-label text-dark">
                                                 <small>Remark</small>
                                             </label>
@@ -262,6 +263,114 @@ else
                                 </div>
                             </div>
 
+                            <div class="col-12 mt-2">
+                                <div class="card shadow-sm">
+
+                                    <div class="card-header bg-primary-subtle text-dark d-flex justify-content-between align-items-center">
+                                        <span class="fw-bold fs-6">
+                                            Enquiry Feasibility Master Details
+                                        </span>
+
+                                        <button type="button"
+                                                class="btn btn-sm btn-success"
+                                                @onclick="PreviousRecord">
+                                            <i class="bi bi-arrow-left"></i>
+                                            Previous Record
+                                        </button>
+                                    </div>
+
+                                    <div class="card-body p-2">
+
+                                        <div class="table-responsive" style="max-height: 450px; overflow-y: auto;">
+                                            <table class="table table-bordered table-sm text-center align-middle mb-0"
+                                                   style="table-layout: fixed; min-width: 700px;">
+
+                                                <thead class="custom-blue">
+                                                    <tr>
+                                                        <th style="width: 60px;">Sl.No</th>
+
+                                                        @if (ReviewHeaders != null && ReviewHeaders.Any())
+                                                        {
+                                                            @* First header is used for Description column *@
+                                                            <th style="width: 300px;">
+                                                                @ReviewHeaders.First()
+                                                            </th>
+
+                                                            @* Remaining headers are dynamic input columns *@
+                                                            @foreach (var header in ReviewHeaders.Skip(1))
+                                                            {
+                                                                <th>@header</th>
+                                                            }
+                                                        }
+                                                        else
+                                                        {
+                                                            <th style="width: 300px;">Master Description</th>
+                                                        }
+
+                                                        <th style="width: 500px;">Remarks</th>
+                                                    </tr>
+                                                </thead>
+
+                                                <tbody>
+                                                    @if (MasterReview != null && MasterReview.Any())
+                                                    {
+                                                        foreach (var enq in MasterReview)
+                                                        {
+                                                            <tr>
+                                                                <!-- Sl.No -->
+                                                                <td>
+                                                                    @enq.SlNo
+                                                                </td>
+
+                                                                @if (ReviewHeaders != null && ReviewHeaders.Any())
+                                                                {
+                                                                   
+                                                                    <td>
+                                                                        @enq.Description
+                                                                    </td>
+
+                                                                   
+                                                                    @foreach (var header in ReviewHeaders.Skip(1))
+                                                                    {
+                                                                        <td>
+                                                                            <input type="text"
+                                                                                    class="form-control form-control-sm"
+                                                                                    value="@GetReviewHeaderValue(enq, header)"
+                                                                                    @oninput="(ChangeEventArgs e) =>
+                                                                                    SetReviewHeaderValue(
+                                                                                    enq,
+                                                                                    header,
+                                                                                    e.Value?.ToString() ?? string.Empty)"
+                                                                                    placeholder="@($"Enter {header}")" />
+                                                                        </td>
+                                                                    }
+                                                                }
+                                                                else
+                                                                {
+                                                                    @* Default second column *@
+                                                                    <td>
+                                                                        @enq.Description
+                                                                    </td>
+                                                                }
+
+                                                                <!-- Remarks -->
+                                                                <td>
+                                                                    <InputText class="form-control form-control-sm"
+                                                                               @bind-Value="enq.Remarks"
+                                                                               placeholder="Enter remarks" />
+                                                                </td>
+                                                            </tr>
+                                                        }
+                                                    }
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+
+                                </div>
+                            </div>
+
+
                             <!-- Item Details Table -->
                             <div class="col-xxl-12 col-12  mt-3">
                                 <div class="card h-100 shadow-sm">
@@ -270,13 +379,13 @@ else
                                         <span class="fw-bold fs-6">Item Details</span>
                                     </div>
 
-                                   <div class="card-body p-2">
+                                    <div class="card-body p-2">
                                         <div class="table-responsive" style="max-height: 700px; overflow-y: auto; overflow-x: auto;">
-                                            <table class="table table-bordered align-middle text-center mb-0" 
+                                            <table class="table table-bordered align-middle text-center mb-0"
                                                    style="table-layout: fixed; min-width: 1700px;">
                                                 <thead class="custom-blue">
                                                     <tr>
-                                                        
+
                                                         <th style="width:55px; font-size:13px;">Sl.No</th>
                                                         <th style="width:200px;font-size:13px;">Item Code/Part No.</th>
                                                         <th style="width:200px;font-size:13px;">Item Name/Description</th>
@@ -311,19 +420,19 @@ else
                                                                         </div>
 
                                                                         <!-- Attachment column -->
-                                                                      
-                                                                            <div class="col-2 text-center">
-                                                                                @if (enq.ItemId.HasValue && enq.ItemId > 0 && attachmentCounts.TryGetValue(enq.ItemId.Value, out var count) && count > 0)
-                                                                                {
-                                                                                    <MudIconButton Icon="@Icons.Material.Filled.AttachFile"
-                                                                                                    Size="Size.Small"
-                                                                                                    Color="Color.Primary"
-                                                                                                    OnClick="@(async () => await OpenAttachmentButton(enq.ItemId.Value))"
-                                                                                                    Edge="Edge.End"
-                                                                                                    Title=@($"This Item has  attachment(s). Click to view.") />
-                                                                                }
-                                                                            </div>
-                                                                        
+
+                                                                        <div class="col-2 text-center">
+                                                                            @if (enq.ItemId.HasValue && enq.ItemId > 0 && attachmentCounts.TryGetValue(enq.ItemId.Value, out var count) && count > 0)
+                                                                            {
+                                                                                <MudIconButton Icon="@Icons.Material.Filled.AttachFile"
+                                                                                               Size="Size.Small"
+                                                                                               Color="Color.Primary"
+                                                                                               OnClick="@(async () => await OpenAttachmentButton(enq.ItemId.Value))"
+                                                                                               Edge="Edge.End"
+                                                                                               Title=@($"This Item has attachment(s). Click to view.") />
+                                                                            }
+                                                                        </div>
+
                                                                         <ValidationMessage For="@(() => enq.ItemId)" />
                                                                     </div>
                                                                 </td>
@@ -340,7 +449,7 @@ else
                                                                         <option value="Development">Development</option>
                                                                     </select>
                                                                 </td>
-                                                               <td>
+                                                                <td>
                                                                     <select class="form-select rounded-3" @bind="enq.ToolRequired">
                                                                         <option value="" disabled selected>Select Tool Req</option>
                                                                         <option value="Yes">YES</option>
@@ -348,7 +457,7 @@ else
                                                                         <option value="Modify">MODIFY</option>
                                                                     </select>
                                                                 </td>
-                                                                
+
                                                                 <td>
                                                                     <InputText class="form-control rounded-3"
                                                                                @bind-Value="enq.SpclReqOutsource"
@@ -361,21 +470,21 @@ else
                                                                         <option value="" disabled selected>Select Tech. CapaBilities</option>
                                                                         <option value="adequate">Adequate</option>
                                                                         <option value="nonadequate">Non Adequate</option>
-                                                                        
+
                                                                     </select>
                                                                 </td>
 
-                                                                 <td>
+                                                                <td>
                                                                     <select class="form-select rounded-3" @bind="enq.DelvryTrms">
                                                                         <option value="" disabled selected>Select Terms</option>
-                                                                        
+
                                                                     </select>
                                                                 </td>
                                                                 <td>
                                                                     <InputNumber class="form-control rounded-3"
-                                                                               @bind-Value="enq.ManHrReq"
-                                                                               maxlength="250"
-                                                                               placeholder="Man Hr Requirement" />
+                                                                                 @bind-Value="enq.ManHrReq"
+                                                                                 maxlength="250"
+                                                                                 placeholder="Man Hr Requirement" />
                                                                 </td>
                                                                 <td>
                                                                     <select class="form-select rounded-3" @bind="enq.RiskIfAny">
@@ -403,7 +512,7 @@ else
                                                                         <option value="" disabled selected>Select Capability</option>
                                                                         <option value="Capable">Capable</option>
                                                                         <option value="Out Of Scope">Out Of Scope</option>
-                                                                       
+
                                                                     </select>
                                                                 </td>
                                                             </tr>
@@ -477,24 +586,24 @@ else
                             @if (CanCreate || CanEdit)
                             {
                                 <div class="col-xxl-3 col-12">
-                                        <button type="submit" class="btn btn-primary w-100" disabled="@isProcessing">
-                                            <i class="bi bi-floppy2-fill me-1"></i> @(FesId == 0 || FesId == null ? "Create" : "Update")
-                                        </button>
+                                    <button type="submit" class="btn btn-primary w-100" disabled="@isProcessing">
+                                        <i class="bi bi-floppy2-fill me-1"></i> @(FesId == 0 || FesId == null ? "Create" : "Update")
+                                    </button>
                                 </div>
                             }
-                           @*  <div class="col-xxl-3 col-12">
+                            @*  <div class="col-xxl-3 col-12">
                                 <a href="/enquiryfeasibility" class="btn btn-secondary w-100" disabled="@isProcessing">
                                     <i class="bi bi-arrow-bar-left me-1"></i> Back To List
                                 </a>
                             </div> *@
 
-                           @if(refEnqId>0 || selectedEnqId>0)
-                           {
-                               <div class="col-xxl-3 col-12">
+                            @if (refEnqId > 0 || selectedEnqId > 0)
+                            {
+                                <div class="col-xxl-3 col-12">
                                     <SmartBackButton Url="@($"enquirySales/update/{(refEnqId > 0 ? refEnqId : selectedEnqId)}")" />
-                               </div>
-                           }
-                           
+                                </div>
+                            }
+
                         </div>
                     </EditForm>
                 </div>
@@ -522,7 +631,7 @@ else
     private EnquirySalesVM? SelectedRefEnqNo;
     private ItemVM? AttachItemSelected = null;
     private List<EnquirySalesVM> enquiry { get; set; } = new List<EnquirySalesVM>();
-    private string selectedEnquiryNo=null;
+    private string selectedEnquiryNo = null;
 
 
     private IEnumerable<string> activeUserNames = new List<string>();
@@ -536,6 +645,10 @@ else
     private bool isModalVisible = false;
     private string ActiveModal = "";
     private string MasterModalTitle = "";
+
+    private List<string> ReviewHeaders { get; set; } = new();
+    private Dictionary<string, Dictionary<int, string>> HeaderValues { get; set; } = new();
+    private List<FeasibilityStadyMasterVM> MasterReview { get; set; } = new List<FeasibilityStadyMasterVM>();
 
     private Dictionary<int, int> attachmentCounts = new();
 
@@ -561,7 +674,8 @@ else
             {
                 await LoadExistingEnquiryFeasibility(FesId.Value);
 
-            }else if (refEnqId>0)
+            }
+            else if (refEnqId > 0)
             {
 
                 await ToLoadEnquiryData(refEnqId.Value);
@@ -571,7 +685,7 @@ else
             {
                 EnquiryFeasibilityVMs.RefEnqDate = DateTime.Now;
                 await LoadNewEnquiryFeasibility();
-
+                await ToLoadMasterDescription();
             }
             activeUserNames = await _enquiryFeasibility.ToGetActiveUsers();
 
@@ -593,7 +707,7 @@ else
             EnquiryFeasibilityVMs.Suffix = FinancialYearHelper.GetFinancialYearSuffix(DateTime.Now);
             EnquiryFeasibilityVMs.FesNo = await _enquiryFeasibility.GetFeasibilityNumberAsync(EnquiryFeasibilityVMs.Suffix);
         }
-        catch(Exception ex)
+        catch (Exception ex)
         {
             await LoggingService.LogDeveloperError(ex, "LoadExistingEnquiry Feasibility upsert ");
             await _JS.ToastrError("Failed to autoIncreamentNo");
@@ -606,6 +720,25 @@ else
         {
             EnquiryFeasibilityVMs = await _enquiryFeasibility.GetEnquiryFeasibilityDetailsByFesIdAsync(FestId);
             await To_Load_Attachment();
+            if (EnquiryFeasibilityVMs == null)
+            {
+                await _JS.ToastrWarning("ContractReview not found.");
+                return;
+            }
+
+            if (!string.IsNullOrWhiteSpace(EnquiryFeasibilityVMs.ReviewJson))
+            {
+                MasterReview =
+                    JsonSerializer.Deserialize<List<FeasibilityStadyMasterVM>>(
+                        EnquiryFeasibilityVMs.ReviewJson) ?? new();
+
+                LoadReviewHeaders(MasterReview);
+            }
+            else
+            {
+                MasterReview = new();
+                ReviewHeaders = new();
+            }
         }
         catch (Exception ex)
         {
@@ -630,7 +763,7 @@ else
     {
         try
         {
-            
+
             EnquiryFeasibilityVMs = await _enquiryFeasibility.GetEnquiryDetailsByEnqIdAsync(refenqId);
             await autoIncreamentNo();
             await To_Load_Attachment();
@@ -692,16 +825,28 @@ else
     #endregion
 
     #region Upsert / Validation
-    private async Task UpsertEnquiryFeasibility() 
+    private async Task UpsertEnquiryFeasibility()
     {
         isProcessing = true;
         try
         {
-            
+
             if (await toValidateEnuiry())
             {
+                foreach (var row in MasterReview)
+                {
+                    row.ReviewHeaders = JsonSerializer.Serialize(
+                        ReviewHeaders.ToDictionary(x => x, x => true)
+                    );
+                }
+                EnquiryFeasibilityVMs.ReviewJson = JsonSerializer.Serialize(MasterReview, new JsonSerializerOptions
+                {
+                    WriteIndented = false
+                });
+
                 var isNewEnquiry = EnquiryFeasibilityVMs.FesId == 0;
                 await _enquiryFeasibility.UpsertEnquiryFeasibilityAsync(EnquiryFeasibilityVMs);
+
 
                 if (isNewEnquiry)
                     await _JS.ToastrSuccess("Enquiry saved successfully.");
@@ -733,13 +878,15 @@ else
         {
             await _JS.ToastrWarning("EnquiryFeasibility No. should not be empty");
             valid = false;
-        }else if (EnquiryFeasibilityVMs.FesDate == default(DateTime))
+        }
+        else if (EnquiryFeasibilityVMs.FesDate == default(DateTime))
         {
             await _JS.ToastrWarning("Please enter FES Date."); // message matches the field
             valid = false;
-        }else if (string.IsNullOrWhiteSpace(EnquiryFeasibilityVMs.RefEnqNo))
+        }
+        else if (string.IsNullOrWhiteSpace(EnquiryFeasibilityVMs.RefEnqNo))
         {
-             await _JS.ToastrWarning("Ref Enquiry no. should not be empty");
+            await _JS.ToastrWarning("Ref Enquiry no. should not be empty");
             valid = false;
         }
         else if (EnquiryFeasibilityVMs.CustId == 0)
@@ -752,7 +899,7 @@ else
             await _JS.ToastrWarning("At least one row item is required.");
             valid = false;
         }
-        else if(string.IsNullOrWhiteSpace(EnquiryFeasibilityVMs.PreparedBy))
+        else if (string.IsNullOrWhiteSpace(EnquiryFeasibilityVMs.PreparedBy))
         {
             await _JS.ToastrWarning("Please select Prepared By");
             valid = false;
@@ -780,7 +927,7 @@ else
     {
         try
         {
-            
+
             AttachItemSelected = await _enquiryFeasibility.GetItemByItemIdAsync(ItemId);
 
             ModalTitle = "Are you sure you want to Open this Attachments";
@@ -800,7 +947,7 @@ else
             isProcessing = false;
         }
     }
-   
+
     private async Task HandleModalConfirmation(bool isConfirmed)
     {
         await _JS.InvokeVoidAsync("HideConfirmationModal");
@@ -810,7 +957,7 @@ else
             {
                 await OpenModal("Attachments");
             }
-           
+
         }
     }
     private async Task CloseModal()
@@ -821,5 +968,181 @@ else
         isModalVisible = false;
         ActiveModal = "";
     }
-     #endregion
+    #endregion
+
+
+    #region
+    private async Task ToLoadMasterDescription()
+    {
+        try
+        {
+            var masterList = await _enquiryFeasibility.GetMasterAsync();
+
+            MasterReview = masterList.Select((m, index) => new FeasibilityStadyMasterVM
+            {
+                SlNo = index + 1,
+                Description = m.Description,
+                Remarks = string.Empty,
+                ReviewHeaders = m.ReviewHeaders,
+                ReviewHeaderValues = new Dictionary<string, string>()
+            }).ToList();
+
+            // Get all enabled dynamic headers
+            ReviewHeaders = masterList
+                .Where(x => !string.IsNullOrWhiteSpace(x.ReviewHeaders))
+                .SelectMany(x =>
+                {
+                    try
+                    {
+                        var headers =
+                            JsonSerializer.Deserialize<Dictionary<string, bool>>(
+                                x.ReviewHeaders!);
+
+                        return headers?
+                            .Where(h => h.Value)
+                            .Select(h => h.Key)
+                            ?? Enumerable.Empty<string>();
+                    }
+                    catch
+                    {
+                        return Enumerable.Empty<string>();
+                    }
+                })
+                .Where(x => !string.IsNullOrWhiteSpace(x))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            // Create an empty value for every dynamic header
+            foreach (var row in MasterReview)
+            {
+                foreach (var header in ReviewHeaders)
+                {
+                    row.ReviewHeaderValues[header] = string.Empty;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(
+                ex,
+                "ToLoadMasterDescription");
+
+            await _JS.ToastrError(
+                "Error while loading ToLoadMasterDescription.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private void LoadReviewHeaders(IEnumerable<FeasibilityStadyMasterVM> masterList)
+    {
+        ReviewHeaders = masterList.Where(x => !string.IsNullOrWhiteSpace(x.ReviewHeaders))
+            .SelectMany(x =>
+            {
+                try
+                {
+                    var headers =
+                        JsonSerializer.Deserialize<Dictionary<string, bool>>(
+                            x.ReviewHeaders!);
+
+                    return headers?
+                        .Where(h => h.Value)
+                        .Select(h => h.Key)
+                        ?? Enumerable.Empty<string>();
+                }
+                catch (JsonException)
+                {
+                    return Enumerable.Empty<string>();
+                }
+            })
+            .Where(h => !string.IsNullOrWhiteSpace(h))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        HeaderValues.Clear();
+
+        foreach (var header in ReviewHeaders)
+        {
+            HeaderValues[header] = new Dictionary<int, string>();
+
+            foreach (var row in masterList)
+            {
+                HeaderValues[header][row.SlNo] = string.Empty;
+            }
+        }
+    }
+
+    private string GetReviewHeaderValue(FeasibilityStadyMasterVM row, string header)
+    {
+        if (!row.ReviewHeaderValues.ContainsKey(header))
+        {
+            row.ReviewHeaderValues[header] = string.Empty;
+        }
+
+        return row.ReviewHeaderValues[header];
+    }
+
+    private void SetReviewHeaderValue(FeasibilityStadyMasterVM row, string header, string? value)
+    {
+        row.ReviewHeaderValues[header] = value ?? string.Empty;
+    }
+
+    private async Task PreviousRecord()
+    {
+        try
+        {
+            isProcessing = true;
+
+            var previousId = await _enquiryFeasibility.GetPreviousContractReviewIdAsync();
+
+            if (previousId == null)
+            {
+                await _JS.ToastrWarning("This is the first record.");
+                return;
+            }
+            EnquiryFeasibilityVMs.ReviewJson = await _enquiryFeasibility.GetContractReviewjson(previousId.Value);
+
+            if (EnquiryFeasibilityVMs == null)
+            {
+                await _JS.ToastrWarning("Previous record not found.");
+                return;
+            }
+
+            // Load the previous saved ReviewJson
+            if (!string.IsNullOrWhiteSpace(EnquiryFeasibilityVMs.ReviewJson))
+            {
+                MasterReview =
+                    JsonSerializer.Deserialize<List<FeasibilityStadyMasterVM>>(
+                        EnquiryFeasibilityVMs.ReviewJson)
+                    ?? new List<FeasibilityStadyMasterVM>();
+
+                LoadReviewHeaders(MasterReview);
+            }
+            else
+            {
+                MasterReview = new List<FeasibilityStadyMasterVM>();
+                ReviewHeaders = new List<string>();
+                HeaderValues.Clear();
+            }
+
+            var Id = EnquiryFeasibilityVMs.FesId;
+
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(
+                ex,
+                $"PreviousRecord failed for Id: {FesId}");
+
+            await _JS.ToastrError("Failed to load previous record.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+    #endregion
 }

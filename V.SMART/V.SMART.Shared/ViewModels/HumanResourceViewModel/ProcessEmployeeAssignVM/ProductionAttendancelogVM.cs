@@ -19,7 +19,6 @@ namespace V.SMART.Shared.ViewModels.HumanResourceViewModel.ProcessEmployeeAssign
 
         public int Year { get; set; }
         [Required(ErrorMessage = "MonthName is Required...")]
-        [Range(1, 12, ErrorMessage = "Please Select a MonthName")]
 
         public int? WeekNo { get; set; }
 

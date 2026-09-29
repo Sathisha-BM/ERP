@@ -320,7 +320,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService
             }
         }
 
-        public async Task<IEnumerable<ItemVM>> SearchItemsAsync(string searchText, int? customerId = null)
+        public async Task<IEnumerable<ItemVM>> SearchItemsAsync(string searchText, int? customerId = null, int? vendorcode = null)
         {
             if (string.IsNullOrWhiteSpace(searchText))
                 return Enumerable.Empty<ItemVM>();
@@ -329,7 +329,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService
             {
                 searchText = searchText.Trim();
 
-                // Get screen setting
+                // Get screen setting 
                 bool isRestrictionEnabled = await _unitOfWork.ScreenManagements
                     .GetQueryable()
                     .Where(x => x.Display == "Customer-Based Item Restriction"
@@ -347,6 +347,23 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService
                     var assignedQuery = _unitOfWork.ItemCustomerAssigns
                         .GetQueryable()
                         .Where(x => x.CustomerId == customerId.Value);
+
+                    bool hasAssignments = await assignedQuery.AnyAsync();
+
+                    if (hasAssignments)
+                    {
+                        query = from i in query
+                                join ica in assignedQuery
+                                    on i.ItemId equals ica.ItemId
+                                select i;
+                    }
+                }
+
+                if (isRestrictionEnabled && vendorcode.HasValue)
+                {
+                    var assignedQuery = _unitOfWork.ItemCustomerAssigns
+                        .GetQueryable()
+                        .Where(x => x.Vendorcode == vendorcode.Value);
 
                     bool hasAssignments = await assignedQuery.AnyAsync();
 
@@ -2676,6 +2693,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService
                     Qty = inspection.Qty,
                     AcceptQty = inspection.AcceptQty,
                     RejQty = inspection.RejQty,
+                    ReWorkQty=inspection.ReWorkQty,
                     Remarks = inspection.Remarks,
 
                     // Add other properties as required

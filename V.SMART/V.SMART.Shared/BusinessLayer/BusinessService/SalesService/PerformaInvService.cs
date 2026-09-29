@@ -899,7 +899,6 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                                           && !p.ShortClose
                                           && !ps.ItemCancel
                                           && ps.PerformaBalQty > 0
-                                          && p.MfgORLab == true
                                     select new
                                     {
                                         ps.PoSubId,

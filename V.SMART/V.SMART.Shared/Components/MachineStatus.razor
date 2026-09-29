@@ -1,0 +1,423 @@
+﻿
+@using MudBlazor
+@using V.SMART.Shared.ViewModels.ProductionViewModel.ProductionLogViewModel
+@inject IProductionLogService ProductionLogService
+
+
+<style>
+
+    .machine-status-popup {
+        border-radius: 16px !important;
+        overflow: hidden;
+        box-shadow: 0 12px 35px rgba(0,0,0,0.25) !important;
+    }
+
+    .machine-status-dialog-overlay {
+        animation: machineDialogDrop 0.35s ease-out;
+    }
+
+    @@keyframes machineDialogDrop {
+        0%
+
+    {
+        opacity: 0;
+        transform: translateY(-80px) scale(0.96);
+    }
+
+    60% {
+        opacity: 1;
+        transform: translateY(10px) scale(1.01);
+    }
+
+    100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+
+    }
+
+    .machine-status-opening {
+        animation: machineStatusOpen 0.35s ease-out;
+    }
+
+    .machine-status-closing {
+        animation: machineStatusClose 0.35s ease-in forwards;
+    }
+
+    @@keyframes machineStatusOpen {
+
+        0% {
+            opacity: 0;
+            transform: translateY(-60px) scale(0.95);
+        }
+
+        70% {
+            opacity: 1;
+            transform: translateY(8px) scale(1.01);
+        }
+
+        100% {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+    }
+
+    @@keyframes machineStatusClose {
+
+        from {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        to {
+            opacity: 0;
+            transform: translateY(150px);
+        }
+    }
+</style>
+
+@* <MudDialog Class="machine-status-dialog"> *@
+
+    <MudDialog Class="@(IsClosing ? "machine-status-closing" : "machine-status-opening")">
+
+        <DialogContent>
+
+        <!-- HEADER -->
+        <MudPaper Elevation="0"
+                  Class="pa-3 mb-3"
+                  Style="background:linear-gradient(135deg,#1976D2,#42A5F5);
+                         border-radius:12px;
+                         color:white;">
+
+            <div class="d-flex justify-space-between align-center">
+
+                <div>
+
+                    <MudText Typo="Typo.h6"
+                             Style="font-weight:bold;">
+                        Machine Status
+                    </MudText>
+
+                    <MudText Typo="Typo.body2">
+                        Production details
+                    </MudText>
+
+                </div>
+
+                <MudIcon Icon="@Icons.Material.Filled.PrecisionManufacturing"
+                         Size="Size.Large" />
+
+            </div>
+
+        </MudPaper>
+
+
+        @if (MachineId <= 0)
+        {
+            <!-- NO MACHINE SELECTED -->
+
+            <MudPaper Elevation="1"
+                      Class="pa-5 text-center"
+                      Style="border-radius:12px;">
+
+                <MudIcon Icon="@Icons.Material.Filled.PrecisionManufacturing"
+                         Size="Size.Large"
+                         Color="Color.Warning"
+                         Class="mb-2" />
+
+                <MudText Typo="Typo.h6"
+                         Style="font-weight:bold;">
+                    Please select Machine from List
+                </MudText>
+
+                <MudText Typo="Typo.body2"
+                         Color="Color.Secondary">
+                    Select a machine to view its production status.
+                </MudText>
+
+            </MudPaper>
+        }
+        else
+        {
+            <!-- MACHINE INFORMATION -->
+
+            <MudGrid Class="mb-3">
+
+                <MudItem xs="12" sm="4">
+
+                    <MudPaper Elevation="1"
+                              Class="pa-3"
+                              Style="border-radius:10px;">
+
+                        <MudText Typo="Typo.caption"
+                                 Color="Color.Secondary">
+                            Machine
+                        </MudText>
+
+                        <MudText Typo="Typo.body1"
+                                 Style="font-weight:bold;">
+                            @(MachineStatusData.FirstOrDefault()?.MachineName ?? "-")
+                        </MudText>
+
+                    </MudPaper>
+
+                </MudItem>
+
+
+                <MudItem xs="12" sm="4">
+
+                    <MudPaper Elevation="1"
+                              Class="pa-3"
+                              Style="border-radius:10px;">
+
+                        <MudText Typo="Typo.caption"
+                                 Color="Color.Secondary">
+                            Production No
+                        </MudText>
+
+                        <MudText Typo="Typo.body1"
+                                 Style="font-weight:bold;">
+                            @(MachineStatusData.FirstOrDefault()?.LogNo ?? "-")
+                            @* @ProductionNo *@
+                        </MudText>
+
+                    </MudPaper>
+
+                </MudItem>
+
+                <MudItem xs="12" sm="4">
+
+                    <MudPaper Elevation="1"
+                              Class="pa-3"
+                              Style="border-radius:10px;">
+
+                        <MudText Typo="Typo.caption"
+                                 Color="Color.Secondary">
+                            Production Date
+                        </MudText>
+
+                        <MudText Typo="Typo.body1"
+                                 Style="font-weight:bold;">
+                            @(MachineStatusData.FirstOrDefault()?.LogDate)
+                            @* @ProdDate.ToString("dd-MM-yyyy") *@
+                        </MudText>
+
+                    </MudPaper>
+
+                </MudItem>
+
+            </MudGrid>
+
+
+            @if (MachineStatusData.Any())
+            {
+                <!-- TABLE -->
+
+                <MudTable Items="@MachineStatusData"
+                          Dense="true"
+                          Hover="true"
+                          Bordered="true"
+                          Striped="true"
+                          Breakpoint="Breakpoint.None"
+                          Elevation="1">
+
+                    <HeaderContent>
+
+                        <MudTh Style="background:#1976D2 !important;
+                                              color:white !important;
+                                              font-weight:bold;
+                                              text-align:center;">
+                            SL No
+                        </MudTh>
+
+                        <MudTh Style="background:#1976D2 !important;
+                                              color:white !important;
+                                              font-weight:bold;">
+                            Machine Name
+                        </MudTh>
+
+                        <MudTh Style="background:#1976D2 !important;
+                                              color:white !important;
+                                              font-weight:bold;">
+                            From Hrs
+                        </MudTh>
+
+                        <MudTh Style="background:#1976D2 !important;
+                                              color:white !important;
+                                              font-weight:bold;">
+                            To Hrs
+                        </MudTh>
+
+                        <MudTh Style="background:#1976D2 !important;
+                                              color:white !important;
+                                              font-weight:bold;">
+                            Route Card No
+                        </MudTh>
+
+                        <MudTh Style="background:#1976D2 !important;
+                                              color:white !important;
+                                              font-weight:bold;">
+                            Operator
+                        </MudTh>
+
+                    </HeaderContent>
+
+
+                    <RowTemplate>
+
+                        <MudTd DataLabel="SL No">
+                            @(MachineStatusData.IndexOf(context) + 1)
+                        </MudTd>
+
+                        <MudTd DataLabel="Machine Name">
+                            @context.MachineName
+                        </MudTd>
+
+                        <MudTd DataLabel="From Hrs">
+
+                            <MudChip T="string"
+                                     Size="Size.Small"
+                                     Color="Color.Info"
+                                     Variant="Variant.Outlined">
+
+                                @context.FromHrs
+
+                            </MudChip>
+
+                        </MudTd>
+
+                        <MudTd DataLabel="To Hrs">
+
+                            <MudChip T="string"
+                                     Size="Size.Small"
+                                     Color="Color.Success"
+                                     Variant="Variant.Outlined">
+
+                                @context.ToHrs
+
+                            </MudChip>
+
+                        </MudTd>
+
+                        <MudTd DataLabel="Route Card No">
+
+                            <MudText Style="font-weight:bold;">
+                                @($"{context.RouteCardNo}{context.Suffix}")
+                            </MudText>
+
+                        </MudTd>
+
+                        <MudTd DataLabel="Operator">
+
+                            @context.Operator
+
+                        </MudTd>
+
+                    </RowTemplate>
+
+                </MudTable>
+            }
+            else
+            {
+                <!-- NO DATA -->
+
+                <MudPaper Elevation="1"
+                          Class="pa-5 text-center"
+                          Style="border-radius:12px;">
+
+                    <MudIcon Icon="@Icons.Material.Filled.Info"
+                             Size="Size.Large"
+                             Color="Color.Info"
+                             Class="mb-2" />
+
+                    <MudText Typo="Typo.h6">
+                        No Production Data
+                    </MudText>
+
+                    <MudText Typo="Typo.body2"
+                             Color="Color.Secondary">
+                        No machine activity found for the selected date.
+                    </MudText>
+
+                </MudPaper>
+            }
+
+        }
+
+    </DialogContent>
+
+
+    <!-- FOOTER -->
+
+    <DialogActions>
+
+        <MudButton Color="Color.Error"
+                   Variant="Variant.Filled"
+                   StartIcon="@Icons.Material.Filled.Close"
+                   OnClick="Close"
+                   Style="border-radius:8px;">
+
+            Close
+
+        </MudButton>
+
+    </DialogActions>
+
+</MudDialog>
+
+
+@code
+{
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter]
+    public int MachineId { get; set; }
+
+    // [Parameter]
+    // public DateTime ProdDate { get; set; }
+
+    // [Parameter]
+    // public string ProductionNo { get; set; }
+
+    // [Parameter]
+    public List<MachineStatusVM> MachineStatusData { get; set; }
+        = new();
+
+    private bool IsClosing = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (MachineId <= 0)
+        {
+            MachineStatusData = new List<MachineStatusVM>();
+            return;
+        }
+
+        // MachineStatusData =
+        //     await ProductionLogService.GetMachineStatusAsync(
+        //         MachineId,
+        //         ProductionNo,
+        //         ProdDate);
+        MachineStatusData =
+    await ProductionLogService.GetMachineStatusAsync(MachineId);
+    }
+
+
+    //Task<List<MachineStatusVM>> GetMachineStatusAsync(int machineId, string productionNo, DateTime prodDate);
+
+    private async Task Close()
+    {
+        if (IsClosing)
+            return;
+
+        IsClosing = true;
+
+        StateHasChanged();
+
+        await Task.Delay(350);
+
+        MudDialog.Cancel();
+    }
+
+}

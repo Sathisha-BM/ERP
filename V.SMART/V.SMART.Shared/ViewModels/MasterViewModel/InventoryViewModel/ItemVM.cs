@@ -158,8 +158,8 @@ namespace V.SMART.Shared.ViewModels
         [Range(0, 100, ErrorMessage = "IGST must be between 0 and 100%.")]
         public decimal IGST { get; set; }
 
+        public List<VendorVM> SelectedVendors { get; set; } = new();
 
-        
         public string? Rev { get; set; }
         public int? RevItemId { get; set; }
 

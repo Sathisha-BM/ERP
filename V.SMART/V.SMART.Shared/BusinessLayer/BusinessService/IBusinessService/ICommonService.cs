@@ -102,7 +102,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService
         Task<List<ItemVM>> GetAllItemsByCategoryCode(int Id);
         Task<IEnumerable<ItemVM>> SearchRawMaterialItemsAsync(string searchText);
         Task<List<ItemVM>> GetAllActiveItemsByCategooryAsync(string category);
-        Task<IEnumerable<ItemVM>> SearchItemsAsync(string searchText, int? customerId = null);
+        Task<IEnumerable<ItemVM>> SearchItemsAsync(string searchText, int? customerId = null, int? vendorcode = null);
         Task<IEnumerable<ItemVM>> SearchComponentItemsAsync(string searchText);
         Task<List<ItemVM>> GetAllActiveItemsAsync();
         Task<ItemVM?> GetItemByItemIdAsync(int? itemId);

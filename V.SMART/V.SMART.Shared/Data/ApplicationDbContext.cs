@@ -183,7 +183,7 @@ namespace V.SMART.Shared.Data
         public DbSet<CompMaster> CompMaster { get; set; }
         public DbSet<ItemSub> ItemSub { get; set; }
         public DbSet<ProcessFlowChart> ProcessFlowChart { get; set; }
-
+        public DbSet<ProcessFlowMultiMachine> ProcessFlowMultiMachine { get; set; }
         public DbSet<AssemblyDefLabour> AssmblyDefLabour { get; set; }//sns
 
 
@@ -449,6 +449,7 @@ namespace V.SMART.Shared.Data
         public DbSet<ChatConversation> ChatConversation { get; set; }
         public DbSet<ChatMessage> ChatMessage { get; set; }
         public DbSet<ChatMessageAttachment> ChatMessageAttachment { get; set; }
+        public DbSet<FeasibilityStudyMaster> FeasibilityStudyMaster { get; set; }
 
 
 
@@ -1253,6 +1254,35 @@ namespace V.SMART.Shared.Data
                 .HasForeignKey(c => c.UserId)
                 .OnDelete(DeleteBehavior.Restrict);
 
+            builder.Entity<ProcessFlowMultiMachine>(entity =>
+            {
+                // Primary Key
+                entity.HasKey(x => x.Id);
+
+                // CompMaster
+                entity.HasOne(x => x.CompMaster)
+                    .WithMany()
+                    .HasForeignKey(x => x.CompId)
+                    .OnDelete(DeleteBehavior.NoAction);
+
+                // ProcessFlowChart
+                entity.HasOne(x => x.ProcessFlowChart)
+                    .WithMany()
+                    .HasForeignKey(x => x.ProcessFlowChartSubId)
+                    .OnDelete(DeleteBehavior.NoAction);
+
+                // Process
+                entity.HasOne(x => x.Process)
+                    .WithMany()
+                    .HasForeignKey(x => x.ProcId)
+                    .OnDelete(DeleteBehavior.NoAction);
+
+                // Machine
+                entity.HasOne(x => x.Machine)
+                    .WithMany()
+                    .HasForeignKey(x => x.MachineId)
+                    .OnDelete(DeleteBehavior.NoAction);
+            });
 
             builder.Entity<GSTR1VM>(entity =>
             {
@@ -1907,6 +1937,15 @@ namespace V.SMART.Shared.Data
                         Display = "QUATATION Excel Upload - ForgingCal",
                         Topic = "Enable Setting Based on Forging Calculation based upload",
                         Description = "When this setting is enabled, Forging Estimation Sheet based upload to Quatation and Add New Field 'MATL.SPCN'.",
+                        Required = false
+                    },
+                    new ScreenManagement
+                    {
+                        Id = 43,
+                        ScreenName = "Authorization",
+                        Display = "Approval",
+                        Topic = "Approval",
+                        Description = "When enabled, it can be submitted for approval once the next process is completed for PurchasePo.",
                         Required = false
                     }
           );

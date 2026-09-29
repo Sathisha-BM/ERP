@@ -182,28 +182,19 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.HRMasterSer
 
                 if (user != null)
                 {
-                    var rights = await _unitOfWork.UserRights.GetQueryable()
+                    // 1. Delete all User Rights
+                    var rights = await _unitOfWork.UserRights
+                        .GetQueryable()
                         .Where(r => r.UserId == user.UserId)
                         .ToListAsync();
 
-                    foreach (var r in rights)
+                    foreach (var right in rights)
                     {
-                        await _unitOfWork.UserRights.DeleteAsync(r);
+                        await _unitOfWork.UserRights.DeleteAsync(right);
                     }
-                    await _unitOfWork.SaveAsync();
 
-
-                    await _loggingService.LogUserAction(
-                        await _currentUserService.GetUsernameAsync(),
-                        _currentUserService.MachineName,
-                        _currentUserService.IpAddress,
-                        "UserRights",
-                        "Delete",
-                        $"Deleted rights for user {user.UserName}"
-                    );
-
+                    // 2. Delete User
                     await _unitOfWork.Users.DeleteAsync(user);
-                    await _unitOfWork.SaveAsync();
 
                     await _loggingService.LogUserAction(
                         await _currentUserService.GetUsernameAsync(),
@@ -213,13 +204,24 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.HRMasterSer
                         "Delete",
                         $"Deleted user {user.UserName}"
                     );
+
+                    // 3. Keep Staff record but make it inactive
+                    staff.Status = "InActive";
+
+                    await _unitOfWork.Staffs.UpdateAsync(staff);
+                }
+                else
+                {
+                    // 4. No User exists -> completely delete Staff
+                    var deleted = await _unitOfWork.Staffs.DeleteAsync(staffId);
+
+                    if (!deleted)
+                    {
+                        return (false, "Failed to delete employee.");
+                    }
                 }
 
-
-                staff.Status = "InActive";
-                await _unitOfWork.Staffs.UpdateAsync(staff);
-                await _unitOfWork.SaveAsync();
-
+                // 5. Employee log
                 await _loggingService.LogUserAction(
                     await _currentUserService.GetUsernameAsync(),
                     _currentUserService.MachineName,
@@ -229,8 +231,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.HRMasterSer
                     $"Deleted employee {employeeName}"
                 );
 
-                // 5️⃣ Commit
+                // 6. Save everything together
                 await _unitOfWork.SaveAsync();
+
+                // 7. Commit transaction
                 await transaction.CommitAsync();
 
                 return (true, "Employee deleted successfully.");
@@ -259,33 +263,61 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.HRMasterSer
                 bool hasUser = await _unitOfWork.Users
                     .GetQueryable()
                     .AnyAsync(u => u.StaffId == staff.StaffID);
+
                 if (hasUser)
-                    return (false, "Cannot delete this Employee because a linked User exists in User Master.");
+                    return (
+                        false,
+                        "Cannot delete this Employee because a linked User exists in User Master."
+                    );
 
-
-                bool hasLeaveApp = await _unitOfWork.LeaveApplications.GetQueryable()
+                bool hasLeaveApp = await _unitOfWork.LeaveApplications
+                    .GetQueryable()
                     .AnyAsync(u => u.EmployeeID == staff.StaffID);
+
                 if (hasLeaveApp)
-                    return (false, "Cannot delete this Employee because Leave Applications are recorded. Please remove or archive leave records first.");
+                    return (
+                        false,
+                        "Cannot delete this Employee because Leave Applications are recorded. Please remove or archive leave records first."
+                    );
 
-
-                bool hasLeaveBal = await _unitOfWork.EmployeeLeaveBalances.GetQueryable()
+                bool hasLeaveBal = await _unitOfWork.EmployeeLeaveBalances
+                    .GetQueryable()
                     .AnyAsync(u => u.EmployeeID == staff.StaffID);
-                if (hasLeaveBal)
-                    return (false, "Cannot delete this Employee because Leave Balance exists. Clear the employee leave balance before deletion.");
 
+                if (hasLeaveBal)
+                    return (
+                        false,
+                        "Cannot delete this Employee because Leave Balance exists. Clear the employee leave balance before deletion."
+                    );
 
                 var status = staff.Status?.Trim();
 
-                if (string.Equals(status, "InActive", StringComparison.OrdinalIgnoreCase))
-                    return (false, "InActive employee cannot be deleted.");
+                if (string.Equals(
+                        status,
+                        "InActive",
+                        StringComparison.OrdinalIgnoreCase))
+                {
+                    return (
+                        false,
+                        "InActive employee cannot be deleted."
+                    );
+                }
 
-                return (true, "Employee can be safely deleted.");
+                return (
+                    true,
+                    "Employee can be safely deleted."
+                );
             }
             catch (Exception ex)
             {
-                await _loggingService.LogDeveloperError(ex, $"Error in CanDeleteEmployeeAsync for StaffID: {staffId}");
-                throw new Exception("Error while checking Employee delete eligibility.", ex);
+                await _loggingService.LogDeveloperError(
+                    ex,
+                    $"Error in CanDeleteEmployeeAsync for StaffID: {staffId}");
+
+                return (
+                    false,
+                    $"Error while checking Employee delete eligibility: {ex.Message}"
+                );
             }
         }
 

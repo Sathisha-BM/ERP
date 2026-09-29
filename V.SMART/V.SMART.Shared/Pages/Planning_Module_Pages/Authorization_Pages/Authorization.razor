@@ -3,6 +3,10 @@
 @using V.SMART.Shared.Pages.OutSourcing_Module_pages.MaterialRequisition_pages
 @using V.SMART.Shared.Pages.OutSourcing_Module_pages.PurchOrSubConPO_Pages
 @using V.SMART.Shared.Pages.OutSourcing_Module_pages.PurchaseSCN_Pages
+@using V.SMART.Shared.Pages.OutSourcing_Module_pages.SubContractSCN_pages
+@using V.SMART.Shared.Pages.ProductionModule_pages.ProductionAssySCN_Pages
+@using V.SMART.Shared.Pages.ProductionModule_pages.ProductionSCNComp_Pages
+@using V.SMART.Shared.Pages.SalesAndLabour_pages.LabourSCN_Pages
 @using V.SMART.Shared.Pages.SalesAndLabour_pages.MfgQuote_Pages
 @using V.SMART.Shared.Services.ReportViewer
 @inject IApprovalService _approvalService
@@ -58,10 +62,26 @@
                     {
                         <MfgQuoteDetails QuoteId="@SelectedRecord.ID" isOtherScreen="true" />
                     }
-                     else if (SelectedType == "Stock Issue Request")
-                     {
-                         <StockIssueRequestDetails ReqID="@SelectedRecord.ID" isOtherScreen="true" />
-                     }
+                    else if (SelectedType == "Stock Issue Request")
+                    {
+                        <StockIssueRequestDetails ReqID="@SelectedRecord.ID" isOtherScreen="true" />
+                    }
+                    else if (SelectedType == "Labour SCN")
+                    {
+                        <LabourSCNDetails SCNId="@SelectedRecord.ID" isOtherScreen="true" />
+                    }
+                    else if (SelectedType == "Subcontract SCN")
+                    {
+                        <SubConSCNDetails SCNId="@SelectedRecord.ID" isOtherScreen="true" />
+                    }
+                    else if (SelectedType == "Production Assy SCN")
+                    {
+                        <ProductionAssySCNDetails SCNId="@SelectedRecord.ID" isOtherScreen="true" />
+                    }
+                    else if (SelectedType == "Production Comp SCN")
+                    {
+                        <ProductionSCNCompDetails SCNId="@SelectedRecord.ID" isOtherScreen="true" />
+                    }
 
                     @if (IsRejecting)
                     {
@@ -235,6 +255,38 @@ else
                                             <th>No Of items</th>
                                             <th>Requested By</th>
                                         }
+                                        else if (SelectedType == "Labour SCN")
+                                        {
+                                            <th>SCN No</th>
+                                            <th>SCN Date</th>
+                                            <th>Customer</th>
+                                            <th>Total Amount</th>
+                                            <th>Requested By</th>
+                                        }
+                                        else if (SelectedType == "Subcontract SCN")
+                                        {
+                                            <th>SCN No</th>
+                                            <th>SCN Date</th>
+                                            <th>Supplier</th>
+                                            <th>Total Amount</th>
+                                            <th>Requested By</th>
+                                        }
+                                        else if (SelectedType == "Production Assy SCN")
+                                        {
+                                            <th>SCN No</th>
+                                            <th>SCN Date</th>
+                                            <th>Issue To Whom</th>
+                                            <th>Total Amount</th>
+                                            <th>Requested By</th>
+                                        }
+                                        else if (SelectedType == "Production Comp SCN")
+                                        {
+                                            <th>SCN No</th>
+                                            <th>SCN Date</th>
+                                            <th>Issue To Whom</th>
+                                            <th>Total Amount</th>
+                                            <th>Requested By</th>
+                                        }
 
                                         <th>Status</th>
                                     </tr>
@@ -316,6 +368,39 @@ else
                                                 <td>@item.DocDate?.ToString("dd/MM/yyyy")</td>
                                                 <td>@item.Supplier</td>
                                                 <td>@item.NoOfItems</td>
+                                                <td>@item.RequestedBy</td>
+                                            }
+                                            else if (SelectedType == "Labour SCN")
+                                            {
+                                                <td>@item.DocNo</td>
+                                                <td>@item.DocDate?.ToString("dd/MM/yyyy")</td>
+                                                <td>@item.Supplier</td>
+                                                <td>@item.Amount</td>
+                                                <td>@item.RequestedBy</td>
+                                            }
+
+                                            else if (SelectedType == "Subcontract SCN")
+                                            {
+                                                <td>@item.DocNo</td>
+                                                <td>@item.DocDate?.ToString("dd/MM/yyyy")</td>
+                                                <td>@item.Supplier</td>
+                                                <td>@item.Amount</td>
+                                                <td>@item.RequestedBy</td>
+                                            }
+                                            else if (SelectedType == "Production Assy SCN")
+                                            {
+                                                <td>@item.DocNo</td>
+                                                <td>@item.DocDate?.ToString("dd/MM/yyyy")</td>
+                                                <td>@item.Supplier</td>
+                                                <td>@item.Amount</td>
+                                                <td>@item.RequestedBy</td>
+                                            }
+                                            else if (SelectedType == "Production Comp SCN")
+                                            {
+                                                <td>@item.DocNo</td>
+                                                <td>@item.DocDate?.ToString("dd/MM/yyyy")</td>
+                                                <td>@item.Supplier</td>
+                                                <td>@item.Amount</td>
                                                 <td>@item.RequestedBy</td>
                                             }
 
@@ -407,6 +492,36 @@ else
                                             <p><b>No of items::</b> @item.NoOfItems</p>
                                             <p><b>Requested By:</b> @item.RequestedBy</p>
                                         }
+                                        else if (SelectedType == "Labour SCN")
+                                        {
+                                            <p><b>SCN Date:</b> @item.DocDate?.ToString("dd/MM/yyyy")</p>
+                                            <p><b>Customer:</b> @item.Supplier</p>
+                                            <p><b>No of items::</b> @item.NoOfItems</p>
+                                            <p><b>Requested By:</b> @item.RequestedBy</p>
+                                        }
+
+                                        else if (SelectedType == "Subcontract SCN")
+                                        {
+                                            <p><b>SCN Date:</b> @item.DocDate?.ToString("dd/MM/yyyy")</p>
+                                            <p><b>Supplier:</b> @item.Supplier</p>
+                                            <p><b>No of items::</b> @item.NoOfItems</p>
+                                            <p><b>Requested By:</b> @item.RequestedBy</p>
+                                        }
+                                        else if (SelectedType == "Production Assy SCN")
+                                        {
+                                            <p><b>SCN Date:</b> @item.DocDate?.ToString("dd/MM/yyyy")</p>
+                                            <p><b>Issue To Whom:</b> @item.Supplier</p>
+                                            <p><b>No of items::</b> @item.NoOfItems</p>
+                                            <p><b>Requested By:</b> @item.RequestedBy</p>
+                                        }
+                                        else if (SelectedType == "Production Comp SCN")
+                                        {
+                                            <p><b>SCN Date:</b> @item.DocDate?.ToString("dd/MM/yyyy")</p>
+                                            <p><b>Issue To Whom:</b> @item.Supplier</p>
+                                            <p><b>No of items::</b> @item.NoOfItems</p>
+                                            <p><b>Requested By:</b> @item.RequestedBy</p>
+                                        }
+
                                         <span class="badge bg-warning text-dark mb-2">Pending</span>
                                         <button class="btn btn-info btn-sm w-100" @onclick="() => OnViewDetailsClick(item)">
                                             View Details
@@ -483,6 +598,10 @@ else
                 if (UserAuthority.IsSalesPo) AvailableApprovalTypes.Add("Sales Po");
                 if (UserAuthority.IsMfgQuote) AvailableApprovalTypes.Add("Sales Quotation");
                 if (UserAuthority.IsStockReq) AvailableApprovalTypes.Add("Stock Issue Request");
+                if (UserAuthority.IsLabourSCN) AvailableApprovalTypes.Add("Labour SCN");
+                if (UserAuthority.IsLabourSCN) AvailableApprovalTypes.Add("Subcontract SCN");
+                if (UserAuthority.IsLabourSCN) AvailableApprovalTypes.Add("Production Assy SCN");
+                if (UserAuthority.IsLabourSCN) AvailableApprovalTypes.Add("Production Comp SCN");
             }
         }
         catch (Exception ex)
@@ -546,6 +665,11 @@ else
         "Sales Po" => UserAuthority?.IsSalesPoLevel,
         "Sales Quotation" => UserAuthority?.IsMfgQuoteLevel,
         "Stock Issue Request" => UserAuthority?.IsStockReqLevel,
+        "Labour SCN" => UserAuthority?.IsLabourSCNLevel,
+
+        "Subcontract SCN" => UserAuthority?.IsLabourSCNLevel,
+        "Production Assy SCN" => UserAuthority?.IsLabourSCNLevel,
+        "Production Comp SCN" => UserAuthority?.IsLabourSCNLevel,
 
         _ => null
     };

@@ -27,7 +27,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<Companydetails> GetCompanyDetailsAsync();
         Task<int> GetDecimalPlacesAsync();
         Task<IEnumerable<VendorVM>> SearchVendorsAsync(string searchText);
-        Task<IEnumerable<ItemVM>> SearchItemsAsync(string searchText);
+        Task<IEnumerable<ItemVM>> SearchItemsAsync(string searchText, int? customerId = null, int? vendorcode = null);
         Task<VendorVM?> GetVendorByIdAsync(int VendorCode);
         Task<List<Currency>> GetCurrenciesAsync();
         Task<Currency?> GetCurrencyByIdAsync(int currId);

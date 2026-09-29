@@ -66,6 +66,7 @@ namespace V.SMART.Shared.Data.SalesAndLabour.Fesibility
 
         public DateTime? ModifiedDate { get; set; }
 
+        public string ReviewJson { get; set; }
         public virtual ICollection<EnquiryFeasibilitySub> EnquiryFeasibilitySub { get; set; } = new List<EnquiryFeasibilitySub>();
     }
 

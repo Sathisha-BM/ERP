@@ -1711,17 +1711,23 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
             try
             {
                 var lastPo = await _unitOfWork.MfgPos
-                    .GetQueryable()
-                    .Where(q => !string.IsNullOrEmpty(q.OANo) && q.Suffix == suffix)
-                    .OrderByDescending(q => q.PoId)
-                    .FirstOrDefaultAsync();
+                .GetQueryable()
+                .Where(q =>
+                    !string.IsNullOrWhiteSpace(q.OANo) &&
+                    q.OANo != "0" &&
+                    q.OANo != "Nil")
+                .OrderByDescending(q => q.PoId)
+                .FirstOrDefaultAsync();
 
                 int nextNumber = 1;
 
                 if (lastPo != null)
                 {
-                    var parts = lastPo.OANo.Split('/');
-                    if (parts.Length > 0 && int.TryParse(parts[0], out int lastNumber))
+                    var numberPart = lastPo.OANo
+                        .Split("/", StringSplitOptions.None)
+                        .FirstOrDefault();
+
+                    if (int.TryParse(numberPart, out int lastNumber))
                     {
                         nextNumber = lastNumber + 1;
                     }
@@ -1731,8 +1737,13 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex, $"Error generating OA number for suffix: {suffix}");
-                throw new InvalidOperationException("Failed to generate Order Acceptance number.");
+                await _logs.LogDeveloperError(
+                    ex,
+                    $"Error generating OA number for suffix: {suffix}");
+
+                throw new InvalidOperationException(
+                    "Failed to generate Order Acceptance number.",
+                    ex);
             }
         }
         public async Task<string> GetLastOATermsAsync()

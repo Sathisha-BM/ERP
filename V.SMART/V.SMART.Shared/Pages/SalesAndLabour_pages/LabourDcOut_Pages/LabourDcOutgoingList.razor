@@ -349,7 +349,7 @@ else
                                                     {
                                                         <span class="badge bg-secondary">Short Closed</span>
                                                     }
-                                                    else if (c.DcTally || c.ReceivedReturnRM)
+                                                    else if (c.DcTally || c.ReceivedReturnRM || c.LabourDcOutgoingSubVMs.Any(d => string.Equals(d.DcRowRem, "NV", StringComparison.OrdinalIgnoreCase) && d.BalQty>=0))
                                                     {
                                                         <span class="badge bg-success">Completed</span>
                                                     }

@@ -22,37 +22,32 @@ namespace V.SMART.Shared.Data.Master.Inventory_module
         [ForeignKey(nameof(CompId))]
         public CompMaster? CompMaster { get; set; }
 
-
         // ProcessFlowChart.SubId
         [Required]
         public int ProcessFlowChartSubId { get; set; }
 
-        [ForeignKey(nameof(ProcessFlowChartSubId))]
+        // No [ForeignKey] needed here because Fluent API handles it
         public ProcessFlowChart? ProcessFlowChart { get; set; }
 
-
-        // ProcessFlowChart.ProcId
+        // Process.Id
         [Required]
         public int ProcId { get; set; }
 
         [ForeignKey(nameof(ProcId))]
         public Process? Process { get; set; }
 
-
-        // Additional machine
+        // Machine.Id
         [Required]
         public int MachineId { get; set; }
 
         [ForeignKey(nameof(MachineId))]
         public Machine? Machine { get; set; }
 
-
         public string? Program { get; set; }
 
         public TimeSpan CycleTime { get; set; }
 
         public TimeSpan SettingTime { get; set; }
-
 
         [Precision(18, 2)]
         public decimal UnitPrice { get; set; }
@@ -62,5 +57,6 @@ namespace V.SMART.Shared.Data.Master.Inventory_module
         public bool IsActive { get; set; } = true;
 
         public DateTime CreatedDate { get; set; } = DateTime.Now;
+
     }
 }

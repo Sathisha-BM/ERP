@@ -762,17 +762,17 @@ else
                                                               {
                                                                    <td>
                                                                      <select class="form-select form-select-sm"
-                                                                          value="@subitem.MachineId"
-                                                                          @onchange="e => OnMachineChanged(e, subitem)">
-                                                                      <option value="">-- Select Machine --</option>
+                                                                              value="@subitem.MachineId"
+                                                                              @onchange="e => OnMachineChanged(e, subitem)">
+                                                                          <option value="">-- Select Machine --</option>
 
-                                                                      @foreach (var machine in MachineList)
-                                                                      {
-                                                                          <option value="@machine.MachineId">
-                                                                              @machine.MachineName
-                                                                          </option>
-                                                                      }
-                                                                  </select>
+                                                                          @foreach (var machine in MachineList)
+                                                                          {
+                                                                              <option value="@machine.MachineId">
+                                                                                  @machine.MachineName
+                                                                              </option>
+                                                                          }
+                                                                      </select>
                                                                    </td>
 
                                                                   <td>
@@ -790,12 +790,15 @@ else
                                                                          @onchange="@(e => OnEndTimeChanged(e, subitem))" />
                                                                   <ValidationMessage For="@(() => subitem.EndTime)" />
                                                                   </td>
-
                                                                   <td>
-                                                                      <input type="time" class="form-control form-control-sm rounded-3"
-                                                                             value="@subitem.PlatedTime?.ToString(@"hh\:mm")" readonly />
-                                                                      <ValidationMessage For="@(() => subitem.EndTime)" />
-                                                                  </td>
+                                                                        <input type="text"
+                                                                                class="form-control form-control-sm rounded-3"
+                                                                                value="@GetPlatedTime(subitem)"
+                                                                                readonly />
+                                                                        <ValidationMessage For="@(() => subitem.PlatedTime)" />
+                                                                    </td>
+
+
                                                               }
                                                             <td style="width:120px;">
                                                                 <select class="form-select form-select-sm"
@@ -3659,7 +3662,10 @@ else
 
      if (subitem.StartTime.HasValue && subitem.EndTime.HasValue)
      {
-         var duration = subitem.EndTime.Value - subitem.StartTime.Value;
+          var duration = subitem.EndTime.Value - subitem.StartTime.Value;
+
+         if (duration < TimeSpan.Zero)
+             duration += TimeSpan.FromDays(1);
 
          subitem.PlatedTime = TimeOnly.FromTimeSpan(duration);
      }
@@ -3748,4 +3754,17 @@ else
 
         return Task.FromResult(result);
     }
+
+   private string GetPlatedTime(ProductionReturnCompSubVM subitem)
+   {
+       if (!subitem.StartTime.HasValue || !subitem.EndTime.HasValue)
+           return "";
+
+       var duration = subitem.EndTime.Value - subitem.StartTime.Value;
+
+       if (duration < TimeSpan.Zero)
+           duration += TimeSpan.FromDays(1);
+
+       return $"{duration}";
+   }
 }

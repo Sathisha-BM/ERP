@@ -2082,10 +2082,14 @@ else
     private string itemName = string.Empty;
 
     private List<RateComparisonVM> selectedPoItems = new();
-    private List<PageHeader.BreadcrumbItem> PoFormBreadcrumbs = new()
+    private List<PageHeader.BreadcrumbItem> PoFormBreadcrumbs => new()
     {
         new() { Text = "Out Sourcing",Url="purchase-home" },
-        new() { Text = "Purchase Order-Outgoing", IsLast = true }
+        new()
+        {
+            Text = PurchPoVMs.PurchORSubCon ? "Purchase Order" : "Work Order",
+            IsLast = true
+        }
     };
 
     // Modal state
@@ -2719,7 +2723,7 @@ else
 
         try
         {
-            var results = await purchPoSevice.SearchItemsAsync(value);
+            var results = await purchPoSevice.SearchItemsAsync(value, null, PurchPoVMs?.VendorCode);
             return results?.Take(50) ?? Enumerable.Empty<ItemVM>();
         }
         catch (OperationCanceledException)

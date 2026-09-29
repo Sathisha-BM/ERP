@@ -123,6 +123,14 @@ namespace V.SMART.Shared.ViewModels.MasterViewModel.AdminViewmodel
 
         public bool ChangePassword { get; set; } = false;
 
+        public byte[]? SignatureImage { get; set; }
+
+        public string? SignatureImageContentType { get; set; }
+
+        public string? SignatureImageFileName { get; set; }
+
+        public bool IsSignRequired { get; set; } = false;
+
         // ----------------- CUSTOM VALIDATION -----------------
         public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
         {

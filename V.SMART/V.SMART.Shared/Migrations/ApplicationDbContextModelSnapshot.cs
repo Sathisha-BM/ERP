@@ -4697,6 +4697,9 @@ namespace V.SMART.Shared.Migrations
                     b.Property<bool>("IsQrEnabled")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("IsSignRequired")
+                        .HasColumnType("bit");
+
                     b.Property<bool>("IsViewOnly")
                         .HasColumnType("bit");
 
@@ -4740,6 +4743,15 @@ namespace V.SMART.Shared.Migrations
 
                     b.Property<int>("Role")
                         .HasColumnType("int");
+
+                    b.Property<byte[]>("SignatureImage")
+                        .HasColumnType("varbinary(max)");
+
+                    b.Property<string>("SignatureImageContentType")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("SignatureImageFileName")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<int?>("StaffId")
                         .HasColumnType("int");
@@ -4800,6 +4812,7 @@ namespace V.SMART.Shared.Migrations
                             IsMobile = false,
                             IsProductionBased = false,
                             IsQrEnabled = false,
+                            IsSignRequired = false,
                             IsViewOnly = false,
                             LevelAuthorization = false,
                             PhoneNumber = "9999999999",
@@ -5242,6 +5255,9 @@ namespace V.SMART.Shared.Migrations
                     b.Property<string>("EmailId")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
+
+                    b.Property<decimal?>("EwayCeilingAmount")
+                        .HasColumnType("decimal(18,2)");
 
                     b.Property<string>("EwayCommodityCode")
                         .HasMaxLength(30)
@@ -8725,11 +8741,16 @@ namespace V.SMART.Shared.Migrations
                     b.Property<int?>("ItemId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("Vendorcode")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
 
                     b.HasIndex("CustomerId");
 
                     b.HasIndex("ItemId");
+
+                    b.HasIndex("Vendorcode");
 
                     b.ToTable("ItemCustomerAssign");
                 });
@@ -9008,6 +9029,9 @@ namespace V.SMART.Shared.Migrations
                     b.Property<int?>("MachId")
                         .HasColumnType("int");
 
+                    b.Property<bool>("MultiMachineEnable")
+                        .HasColumnType("bit");
+
                     b.Property<int>("ProcId")
                         .HasColumnType("int");
 
@@ -9070,6 +9094,61 @@ namespace V.SMART.Shared.Migrations
                     b.HasIndex("VendorCode");
 
                     b.ToTable("ProcessFlowChart");
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.Data.Master.Inventory_module.ProcessFlowMultiMachine", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CompId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<TimeSpan>("CycleTime")
+                        .HasColumnType("time");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("MachineId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ProcId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ProcessFlowChartSubId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Program")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Remarks")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<TimeSpan>("SettingTime")
+                        .HasColumnType("time");
+
+                    b.Property<decimal>("UnitPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompId");
+
+                    b.HasIndex("MachineId");
+
+                    b.HasIndex("ProcId");
+
+                    b.HasIndex("ProcessFlowChartSubId");
+
+                    b.ToTable("ProcessFlowMultiMachine");
                 });
 
             modelBuilder.Entity("V.SMART.Shared.Data.Master.MasterScreeenManagement.ScreenManagement", b =>
@@ -9479,6 +9558,15 @@ namespace V.SMART.Shared.Migrations
                             Required = false,
                             ScreenName = "Quotation",
                             Topic = "Enable Setting Based on Forging Calculation based upload"
+                        },
+                        new
+                        {
+                            Id = 43,
+                            Description = "When enabled, it can be submitted for approval once the next process is completed for PurchasePo.",
+                            Display = "Approval",
+                            Required = false,
+                            ScreenName = "Authorization",
+                            Topic = "Approval"
                         });
                 });
 
@@ -14482,6 +14570,9 @@ namespace V.SMART.Shared.Migrations
                     b.Property<bool>("IsInspection")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("IsMultiMachineEnable")
+                        .HasColumnType("bit");
+
                     b.Property<bool>("IsProcessSkip")
                         .HasColumnType("bit");
 
@@ -17531,6 +17622,10 @@ namespace V.SMART.Shared.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
+                    b.Property<string>("ReviewJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("Suffix")
                         .HasColumnType("nvarchar(max)");
 
@@ -17603,6 +17698,41 @@ namespace V.SMART.Shared.Migrations
                     b.HasIndex("ItemId");
 
                     b.ToTable("EnquiryFeasibilitySub");
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.Data.SalesAndLabour.Fesibility.FeasibilityStudyMaster", b =>
+                {
+                    b.Property<int>("SlNo")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("SlNo"));
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("CreatedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("ModifiedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ReviewHeaders")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("SlNo");
+
+                    b.ToTable("FeasibilityStudyMaster");
                 });
 
             modelBuilder.Entity("V.SMART.Shared.Data.SalesAndLabour.LabourDC.LabourDcOutgoing", b =>
@@ -20863,6 +20993,12 @@ namespace V.SMART.Shared.Migrations
                     b.Property<string>("AddedBy")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("AssignedCustomers")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("AssignedVendors")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<int>("AttachmentCount")
                         .HasColumnType("int");
 
@@ -20874,9 +21010,6 @@ namespace V.SMART.Shared.Migrations
 
                     b.Property<int>("CategoryCode")
                         .HasColumnType("int");
-
-                    b.Property<string>("CustomerNames")
-                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("HSNCode")
                         .HasColumnType("nvarchar(max)");
@@ -20926,6 +21059,9 @@ namespace V.SMART.Shared.Migrations
 
                     b.Property<string>("Specification")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal?>("StockCoverage")
+                        .HasColumnType("decimal(18,2)");
 
                     b.Property<int>("StoreId")
                         .HasColumnType("int");
@@ -28400,9 +28536,16 @@ namespace V.SMART.Shared.Migrations
                         .HasForeignKey("ItemId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("V.SMART.Shared.Data.Master.General.Vendor", "Vendor")
+                        .WithMany()
+                        .HasForeignKey("Vendorcode")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("Customer");
 
                     b.Navigation("Item");
+
+                    b.Navigation("Vendor");
                 });
 
             modelBuilder.Entity("V.SMART.Shared.Data.Master.Inventory_module.ItemSub", b =>
@@ -28483,6 +28626,41 @@ namespace V.SMART.Shared.Migrations
                     b.Navigation("RawMaterialItem");
 
                     b.Navigation("Vendor");
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.Data.Master.Inventory_module.ProcessFlowMultiMachine", b =>
+                {
+                    b.HasOne("V.SMART.Shared.Data.Master.Inventory_module.CompMaster", "CompMaster")
+                        .WithMany()
+                        .HasForeignKey("CompId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("V.SMART.Shared.Data.Master.Inventory.Machine", "Machine")
+                        .WithMany()
+                        .HasForeignKey("MachineId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("V.SMART.Shared.Data.Master.Inventory.Process", "Process")
+                        .WithMany()
+                        .HasForeignKey("ProcId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("V.SMART.Shared.Data.Master.Inventory_module.ProcessFlowChart", "ProcessFlowChart")
+                        .WithMany()
+                        .HasForeignKey("ProcessFlowChartSubId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("CompMaster");
+
+                    b.Navigation("Machine");
+
+                    b.Navigation("Process");
+
+                    b.Navigation("ProcessFlowChart");
                 });
 
             modelBuilder.Entity("V.SMART.Shared.Data.Master.MasterScreeenManagement_Module.MessengerScreenUserSetting", b =>

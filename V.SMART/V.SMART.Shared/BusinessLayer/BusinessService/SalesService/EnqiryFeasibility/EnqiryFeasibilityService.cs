@@ -1,5 +1,12 @@
 ﻿using AutoMapper;
 using AutoMapper.QueryableExtensions;
+using Microsoft.EntityFrameworkCore;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Text.Json;
+using System.Threading.Tasks;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesService.IEnquiryFesibility;
 using V.SMART.Shared.Data.Master.Company_Module;
@@ -7,14 +14,9 @@ using V.SMART.Shared.Data.SalesAndLabour.Fesibility;
 using V.SMART.Shared.Repository.IRepository;
 using V.SMART.Shared.Services;
 using V.SMART.Shared.ViewModels;
+using V.SMART.Shared.ViewModels.MfgAndlabourViewModel;
 using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.FeasibilityVM;
 using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.SalesEnquiryVM;
-using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService.EnqiryFeasibility
 {
@@ -25,19 +27,20 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService.EnqiryFeasib
         private readonly CurrentUserService _currentUserService;
         private readonly ICommonService _commonService;
         private readonly IMapper _mapper;
-
+        private readonly ILoggingService _logs;
         public EnqiryFeasibilityService(
             IUnitOfWork unitOfWork,
             ILoggingService loggingService,
             CurrentUserService currentUserService,
             ICommonService commonService,
-            IMapper mapper)
+            IMapper mapper, ILoggingService logs)
         {
             _unitOfWork = unitOfWork;
             _loggingService = loggingService;
             _currentUserService = currentUserService;
             _commonService = commonService;
             _mapper = mapper;
+            _logs = logs;
         }
 
         #region Common Services
@@ -541,6 +544,314 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService.EnqiryFeasib
                 action: action,
                 additionalInfo: changes.ToString()
             );
+        }
+        #endregion
+
+
+        #region Feasibility Study Master Operations
+        public async Task<FeasibilityStudyMaster?> GetMasterBySlNoAsync(int slNo)
+        {
+            try
+            {
+                return await _unitOfWork.feasibilitystadyMaster.GetAsync(slNo);
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Error in GetMasterBySlNoAsync() - ContractReviewService");
+                return null;
+            }
+        }
+
+        public async Task<FeasibilityStudyMaster> UpsertContractMasterAsync(FeasibilityStudyMaster master)
+        {
+            var changes = new StringBuilder();
+            using var transaction = await _unitOfWork.BeginTransactionAsync();
+            try
+            {
+                if (master == null)
+                    throw new ArgumentNullException(nameof(master));
+
+                master.Description = master.Description?.Trim();
+
+                var isDuplicate = await _unitOfWork.feasibilitystadyMaster.AnyAsync(x => x.Description == master.Description && x.SlNo != master.SlNo);
+
+                if (isDuplicate)
+                    throw new InvalidOperationException("Description already exists.");
+
+                if (master.SlNo == 0)
+                {
+                    master.CreatedBy = await _currentUserService.GetUsernameAsync();
+                    master.CreatedDate = DateTime.UtcNow;
+                    await _unitOfWork.feasibilitystadyMaster.CreateAsync(master);
+                    await _unitOfWork.SaveAsync();
+
+                    changes.AppendLine($"Description {master.Description}:  set to Slno '{master.SlNo}'");
+                }
+                else
+                {
+
+                    var existing = await _unitOfWork.feasibilitystadyMaster.GetAsync(master.SlNo);
+
+                    if (existing == null)
+                        throw new InvalidOperationException("Record not found.");
+
+                    existing.Description = master.Description.ToString();
+                    existing.ModifiedBy = await _currentUserService.GetUsernameAsync();
+                    existing.ModifiedDate = DateTime.Now;
+
+                    var parentChanges = GetPropertyChanges(existing, master);
+                    if (!string.IsNullOrEmpty(parentChanges))
+                        changes.AppendLine("Parent Changes:\n" + parentChanges);
+                }
+
+                await _unitOfWork.SaveAsync();
+                await transaction.CommitAsync();
+
+                await LogChangesAsync(changes, master.SlNo == 0 ? "Master Description Created" : "Master Description Created");
+
+                return master;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Error in UpsertContractMasterAsync()");
+                throw;
+            }
+        }
+
+        public async Task<bool> ExistsByDescriptionAsync(string description)
+        {
+            description = description?.Trim();
+
+            return await _unitOfWork.feasibilitystadyMaster.AnyAsync(x =>
+                x.Description != null &&
+                x.Description.Trim().ToLower() == description.ToLower());
+        }
+        public async Task<List<FeasibilityStadyMasterVM>> GetMasterAsync()
+        {
+            return await _unitOfWork.feasibilitystadyMaster
+                .GetQueryable()
+                .AsNoTracking()
+                .Select(ua => new FeasibilityStadyMasterVM
+                {
+                    SlNo = ua.SlNo,
+                    Description = ua.Description,
+                    ReviewHeaders = ua.ReviewHeaders,
+                })
+                .Distinct()
+                .OrderBy(x => x.SlNo)
+                .ToListAsync();
+        }
+
+        public async Task<(List<FeasibilityStadyMasterVM> reviewMasterVMs, int TotalCount)>
+                  SearchWithDynamicReviewMasterFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters)
+        {
+            try
+            {
+                var query = _unitOfWork.feasibilitystadyMaster
+                    .GetQueryable()
+                    .AsNoTracking();
+
+                // Apply Filters
+                if (filters != null && filters.Any())
+                {
+                    foreach (var filter in filters)
+                    {
+                        query = FeasibilitystadyFilterBuilder
+                            .ApplyFilter(query, filter.Key, filter.Value);
+                    }
+                }
+
+                var totalCount = await query.CountAsync();
+
+                var list = await query
+                    .OrderByDescending(x => x.SlNo)
+                    .Skip((pageNumber - 1) * pageSize)
+                    .Take(pageSize)
+                    .ToListAsync();
+
+                var vmList = _mapper.Map<List<FeasibilityStadyMasterVM>>(list);
+
+                return (vmList, totalCount);
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Error in SearchWithDynamicFilterAsync (Contract review Master)");
+                throw new InvalidOperationException("Failed to load Contract review Master list.", ex);
+            }
+        }
+
+        public static class FeasibilitystadyFilterBuilder
+        {
+            public static IQueryable<FeasibilityStudyMaster> ApplyFilter(
+                IQueryable<FeasibilityStudyMaster> query,
+                string field,
+                object value)
+            {
+                if (value == null) return query;
+
+                var val = value.ToString()?.Trim();
+                if (string.IsNullOrWhiteSpace(val))
+                    return query;
+
+                switch (field)
+                {
+                    case "Description":
+                        return query.Where(x =>
+                            x.Description != null &&
+                            EF.Functions.Like(x.Description, $"%{val}%"));
+
+                    case "CreatedBy":
+                        return query.Where(x =>
+                            x.CreatedBy != null &&
+                            EF.Functions.Like(x.CreatedBy, $"%{val}%"));
+
+                    case "FromDate":
+                        if (DateTime.TryParse(val, out var fromDate))
+                            return query.Where(x =>
+                                x.CreatedDate >= fromDate.Date);
+                        return query;
+
+                    case "ToDate":
+                        if (DateTime.TryParse(val, out var toDate))
+                            return query.Where(x =>
+                                x.CreatedDate <= toDate.Date
+                                    .AddDays(1)
+                                    .AddTicks(-1));
+                        return query;
+
+                    default:
+                        return query;
+                }
+            }
+        }
+
+
+        public async Task<string?> GetContractReviewjson(int Id)
+        {
+            try
+            {
+                var reviewJson = await _unitOfWork.EnquiryFeasibilities
+                    .GetQueryable()
+                    .AsNoTracking()
+                    .Where(x => x.FesId == Id)
+                    .Select(x => x.ReviewJson)
+                    .FirstOrDefaultAsync();
+
+                return reviewJson;
+            }
+            catch (Exception ex)
+            {
+
+
+                return null;
+            }
+        }
+
+        public async Task<int?> GetPreviousContractReviewIdAsync()
+        {
+            return await _unitOfWork.EnquiryFeasibilities
+                .GetQueryable()
+                .MaxAsync(x => (int?)x.FesId);
+        }
+
+
+        public async Task<bool> DeleteFeasibilityStadyMasterByIdAsync(int slNo)
+        {
+            using var transaction = await _unitOfWork.BeginTransactionAsync();
+
+            try
+            {
+                // 1. Get Contract Review Master
+                var master = await _unitOfWork.feasibilitystadyMaster
+                    .GetQueryable()
+                    .FirstOrDefaultAsync(x => x.SlNo == slNo);
+
+                if (master == null)
+                    return false;
+
+                var description = master.Description?.Trim();
+
+                if (string.IsNullOrWhiteSpace(description))
+                    return false;
+
+                // 2. Get all Contract Reviews
+                var allReviews = await _unitOfWork.EnquiryFeasibilities
+                    .GetQueryable()
+                    .ToListAsync();
+
+                // 3. Check whether this Master is already used
+                var matchingReviews = allReviews
+                    .Where(x =>
+                    {
+                        if (string.IsNullOrWhiteSpace(x.ReviewJson))
+                            return false;
+
+                        try
+                        {
+                            using var document = JsonDocument.Parse(x.ReviewJson);
+
+                            var jsonData = document.RootElement;
+
+                            return jsonData.ValueKind == JsonValueKind.Array &&
+                                   jsonData.EnumerateArray().Any(item =>
+                                   {
+                                       if (!item.TryGetProperty(
+                                               "Description",
+                                               out var descriptionProperty))
+                                           return false;
+
+                                       var jsonDescription =
+                                           descriptionProperty.GetString();
+
+                                       return !string.IsNullOrWhiteSpace(jsonDescription) &&
+                                              string.Equals(
+                                                  jsonDescription.Trim(),
+                                                  description,
+                                                  StringComparison.OrdinalIgnoreCase);
+                                   });
+                        }
+                        catch (JsonException)
+                        {
+                            return false;
+                        }
+                    })
+                    .ToList();
+
+                // 4. Dependency exists - DO NOT DELETE
+                if (matchingReviews.Any())
+                {
+                    await transaction.RollbackAsync();
+
+                    return false;
+                }
+
+                // 5. No dependency - delete Master
+                var masterDeleted = await _unitOfWork.feasibilitystadyMaster
+                    .DeleteAsync(slNo);
+
+                if (!masterDeleted)
+                {
+                    await transaction.RollbackAsync();
+                    return false;
+                }
+
+                // 6. Save deletion
+                await _unitOfWork.SaveAsync();
+
+                // 7. Commit transaction
+                await transaction.CommitAsync();
+
+                // 8. Log successful deletion
+
+
+                return true;
+            }
+            catch (Exception ex)
+            {
+                await transaction.RollbackAsync();
+
+                throw;
+            }
         }
         #endregion
     }

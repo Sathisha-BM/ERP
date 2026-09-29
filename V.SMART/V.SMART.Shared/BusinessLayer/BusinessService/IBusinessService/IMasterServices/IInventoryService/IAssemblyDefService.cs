@@ -26,6 +26,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterS
         Task<ItemVM?> GetItemByItemIdAsync(int? itemId);
         Task<IEnumerable<ItemVM>> SearchOnlyLabourItems(string searchText);
 
+        Task<string> GetBasicDirectory();
         Task<Companydetails?> GetCompanyDetailsAsync();
 
 

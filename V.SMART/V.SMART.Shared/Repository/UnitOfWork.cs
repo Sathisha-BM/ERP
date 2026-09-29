@@ -279,6 +279,8 @@ namespace V.SMART.Shared.Repository
         public IEnquiryFeasibilityRepository EnquiryFeasibilities { get; private set; }
         public IEnquiryFeasibilitySubRepository EnquiryFeasibilitySubs { get; private set; }
 
+        public IFeasibilitystadyMasterRepository feasibilitystadyMaster { get; private set; }
+
         public IMfgQuoteRepository MfgQuotes { get; private set; }
         public IMfgQuoteSubRepository MfgQuoteSubs { get; private set; }
 
@@ -607,6 +609,7 @@ namespace V.SMART.Shared.Repository
 
             EnquiryFeasibilities = new EnquiryFeasibilityRepository(_db, loggingService, currentUserService);
             EnquiryFeasibilitySubs = new EnquiryFeasibilitySubRepository(_db, loggingService, currentUserService);
+            feasibilitystadyMaster = new FeasibilitystadyMasterRepository(_db, loggingService, currentUserService);
 
             MfgQuotes = new MfgQuoteRepository(_db, loggingService, currentUserService);
             MfgQuoteSubs = new MfgQuoteSubRepository(_db, loggingService, currentUserService);

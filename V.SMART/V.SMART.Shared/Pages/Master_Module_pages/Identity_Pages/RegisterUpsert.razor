@@ -358,6 +358,160 @@ else
                                 }
                             </div>
 
+                            <h5 class="text-primary mt-5">
+                                <i class="bi bi-pen-fill me-2"></i>User Signature
+                            </h5>
+                            <hr />
+
+                            <div class="row g-4">
+
+                                <div class="col-12">
+                                    <div class="card border-0 shadow-sm rounded-4">
+                                        <!-- Body -->
+                                        <div class="card-body p-4">
+
+                                            <div class="row g-4 align-items-stretch">
+
+                                                <!-- Upload Section -->
+                                                <div class="col-12 col-lg-6">
+
+                                                    <div class="border rounded-4 p-4 h-100 bg-light">
+
+                                                        <!-- Title -->
+                                                        <div class="d-flex align-items-start justify-content-between mb-4">
+
+                                                            <div class="d-flex align-items-center gap-3">
+
+                                                                <div>
+                                                                    <div class="fw-semibold">
+                                                                        Upload Signature
+                                                                    </div>
+
+                                                                    <small class="text-muted">
+                                                                        Add your handwritten signature
+                                                                    </small>
+                                                                </div>
+
+                                                            </div>
+
+                                                            <!-- Switch -->
+                                                            <div class="form-check form-switch m-0">
+                                                                <InputCheckbox @bind-Value="UserVMs.IsSignRequired"
+                                                                               class="form-check-input fs-5"
+                                                                               id="UploadSign" />
+                                                            </div>
+
+                                                        </div>
+
+
+                                                        <!-- File Upload -->
+                                                        <div class="mb-3">
+
+                                                            <label class="form-label fw-semibold small">
+                                                                Signature Image
+                                                            </label>
+
+                                                            <InputFile OnChange="HandleSignatureUpload"
+                                                                       accept="image/png,image/jpeg,image/jpg"
+                                                                       class="form-control form-control-lg" />
+
+                                                        </div>
+
+
+                                                        <!-- Information -->
+                                                        <div class="d-flex align-items-start gap-2 text-muted">
+
+                                                            <i class="bi bi-info-circle mt-1"></i>
+
+                                                            <small>
+                                                                Supported formats: PNG, JPG, JPEG.
+                                                                Maximum file size: 2 MB.
+                                                            </small>
+
+                                                        </div>
+
+                                                    </div>
+
+                                                </div>
+
+
+                                                <!-- Preview Section -->
+                                                <div class="col-12 col-lg-6">
+
+                                                    <div class="border rounded-4 p-4 h-100">
+
+                                                        <div class="d-flex align-items-center justify-content-between mb-4">
+
+                                                            <div>
+                                                                <div class="fw-semibold">
+                                                                    Signature Preview
+                                                                </div>
+
+                                                                <small class="text-muted">
+                                                                    Preview how your signature will appear
+                                                                </small>
+                                                            </div>
+
+                                                            @if (!string.IsNullOrEmpty(SignaturePreview))
+                                                            {
+                                                                <span class="badge bg-success-subtle text-success rounded-pill px-3 py-2">
+                                                                    <i class="bi bi-check-circle me-1"></i>
+                                                                    Uploaded
+                                                                </span>
+                                                            }
+
+                                                        </div>
+
+
+                                                        @if (!string.IsNullOrEmpty(SignaturePreview))
+                                                        {
+                                                            <!-- Image Preview -->
+                                                            <div class="border rounded-4 bg-light d-flex align-items-center justify-content-center p-4"
+                                                                 style="min-height:180px;">
+
+                                                                <img src="@SignaturePreview"
+                                                                     alt="User Signature"
+                                                                     class="img-fluid"
+                                                                     style="max-width:350px; max-height:130px; object-fit:contain;" />
+
+                                                            </div>
+                                                        }
+                                                        else
+                                                        {
+                                                            <!-- Empty Preview -->
+                                                            <div class="border rounded-4 bg-light d-flex flex-column align-items-center justify-content-center text-center p-4"
+                                                                 style="min-height:180px;">
+
+                                                                <div class="bg-white border rounded-circle p-3 mb-3">
+                                                                    <i class="bi bi-image fs-4 text-muted"></i>
+                                                                </div>
+
+                                                                <div class="fw-semibold text-muted">
+                                                                    No signature uploaded
+                                                                </div>
+
+                                                                <small class="text-muted mt-1">
+                                                                    Your signature preview will appear here
+                                                                </small>
+
+                                                            </div>
+                                                        }
+
+                                                    </div>
+
+                                                </div>
+
+                                            </div>
+
+                                        </div>
+
+                                    </div>
+                                </div>
+
+                            </div>
+
+
+
                             <!-- Email Config -->
                             <h5 class="text-primary mt-5"><i class="bi bi-envelope-fill me-2"></i>E-Mail Configuration</h5>
                             <hr />
@@ -954,6 +1108,7 @@ else
     private bool IsViewOnlyDisabled => UserVMs.UserId > 0 || UserVMs.StaffId > 0;
 
     private string userIcon = "bi bi-person";
+    private string? SignaturePreview;
 
     private void SetTab(string tab) => activeTab = tab;
     //-----------------------------------------------19-06-2026-------------
@@ -1004,6 +1159,17 @@ else
             {
                 UserVMs = await userService.GetNewUserAsync();
                 Staffs = await userService.GetAvailableStaffAsync();
+            }
+
+            if (UserVMs.SignatureImage != null && UserVMs.SignatureImage.Length > 0)
+            {
+                var contentType = string.IsNullOrWhiteSpace(UserVMs.SignatureImageContentType) ? "image/png" : UserVMs.SignatureImageContentType;
+
+                SignaturePreview = $"data:{contentType};base64,{Convert.ToBase64String(UserVMs.SignatureImage)}";
+            }
+            else
+            {
+                SignaturePreview = null;
             }
 
             StateList = await userService.GetStatesAsync();
@@ -1258,6 +1424,57 @@ else
         UserVMs.DesktopDeviceId = null;
         UserVMs.DesktopName = null;
         UserVMs.IpAddress = null;
+    }
+
+    private async Task HandleSignatureUpload(InputFileChangeEventArgs e)
+    {
+        try
+        {
+            var file = e.File;
+
+            if (file == null)
+                return;
+
+            const long maxFileSize = 2 * 1024 * 1024; // 2 MB
+
+            if (file.Size > maxFileSize)
+            {
+                // Show your existing toast here
+                return;
+            }
+
+            var allowedTypes = new[]
+            {
+                "image/png",
+                "image/jpeg",
+                "image/jpg"
+            };
+
+            if (!allowedTypes.Contains(file.ContentType))
+            {
+                // Show your existing toast here
+                return;
+            }
+
+            await using var stream = file.OpenReadStream(maxFileSize);
+
+            using var memoryStream = new MemoryStream();
+
+            await stream.CopyToAsync(memoryStream);
+
+            UserVMs.SignatureImage = memoryStream.ToArray();
+            UserVMs.SignatureImageContentType = file.ContentType;
+            UserVMs.SignatureImageFileName = file.Name;
+
+            SignaturePreview =
+                $"data:{file.ContentType};base64,{Convert.ToBase64String(UserVMs.SignatureImage)}";
+
+        }
+        catch (Exception ex)
+        {
+            
+            throw;
+        }
     }
 }
 

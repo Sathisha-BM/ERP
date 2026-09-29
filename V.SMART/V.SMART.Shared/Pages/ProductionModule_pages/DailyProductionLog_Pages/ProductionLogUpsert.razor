@@ -13,7 +13,7 @@
 
 @inherits BaseUserRightsComponent
 @implements IAsyncDisposable
-
+@inject IDialogService DialogService
 @inject ICalculationService _calculationService
 @inject IProductionLogService productionLogService
 @inject ILoggingService logs
@@ -279,16 +279,38 @@ else
 
                                         <div class="col-12 col-sm-9">
                                             <div class="input-group input-group-sm w-100">
-                                                <select class="form-select form-select-sm"
+                                                <select @key="ProductionLogVMs.MachineId"
+                                                        class="form-select form-select-sm"
                                                         value="@ProductionLogVMs.MachineId"
                                                         @onchange="e => OnMachineChanged(e, ProductionLogVMs)">
                                                     <option value="">-- Select Machine --</option>
 
-                                                    @foreach (var machine in MachineList)
+                                                    @if (!IsMultiMachineEnabled)
                                                     {
-                                                        <option value="@machine.MachineId">
-                                                            @machine.MachineName
-                                                        </option>
+                                                        @foreach (var machine in MachineList)
+                                                        {
+                                                            <option value="@machine.MachineId">
+                                                                @machine.MachineName
+                                                            </option>
+                                                        }
+                                                    }
+                                                    else if (AssignMultiMachineList.Count > 0 && IsMultiMachineEnabled)
+                                                    {
+                                                        @foreach (var machine in AssignMultiMachineList)
+                                                        {
+                                                            <option value="@machine.MachineId">
+                                                                @machine.MachineName
+                                                            </option>
+                                                        }
+                                                    }
+                                                    else
+                                                    {
+                                                        @foreach (var machine in MachineList)
+                                                        {
+                                                            <option value="@machine.MachineId">
+                                                                @machine.MachineName
+                                                            </option>
+                                                        }
                                                     }
                                                 </select>
 
@@ -889,7 +911,7 @@ else
 
             // Consider this as important Flag before changes
             ExistingTxnQty = ProductionLogVMs.AccQty + ProductionLogVMs.RejQty + ProductionLogVMs.RewQty + ProductionLogVMs.ReturnQty;
-           
+
             var inspection = await commonService.GetInspectionById(ProductionLogVMs.InspectId ?? 0);
             if (inspection != null)
             {
@@ -1177,6 +1199,22 @@ else
         {
             isProcessing = true;
 
+            // =====================================================
+            // CHECK MACHINE BEFORE STARTING NEW PRODUCTION LOG
+            // =====================================================
+            
+            if (ProductionLogVMs.LogId == 0 || ProductionLogVMs.LogId == null)
+            {
+                var machineStatusData = await productionLogService.GetMachineStatusAsync(ProductionLogVMs.MachineId ?? 0);
+                if (machineStatusData != null && machineStatusData.Any(x => x.IsStarted))
+                {
+                    await _js.ToastrWarning("This machine is already in use. Please complete the existing assignment first.");
+                    
+                    await ShowMachineStatus(ProductionLogVMs.MachineId ?? 0);
+                    return;
+                }
+            }
+
             var existinglogDetails = await productionLogService.GetProductionLogByLogIdAsync(ProductionLogVMs.LogId, screenCode);
 
 
@@ -1320,8 +1358,12 @@ else
 
     private async Task ShowMachineStatus()
     {
-        // Open popup / load data / call API — anything you want
-        Console.WriteLine("Machine Status Clicked");
+        if (ProductionLogVMs.MachineId == null ||  ProductionLogVMs.MachineId <= 0)
+        {
+            await _js.ToastrWarning("Please select a machine.");
+            return;
+        }
+        await ShowMachineStatus(ProductionLogVMs.MachineId.Value);
     }
 
     #endregion
@@ -1332,15 +1374,31 @@ else
     {
         try
         {
-            if (e.Value == null)
+            if (e.Value == null || string.IsNullOrWhiteSpace(e.Value.ToString()))
                 return;
 
             int machineId = Convert.ToInt32(e.Value);
 
             var machine = MachineList.FirstOrDefault(x => x.MachineId == machineId);
+            if (machine == null)
+            {
+                return;
+            }
 
-            row.MachineId = machineId;
-            row.MachineName = machine?.MachineName;
+            var isValid = await ValidateMachineAsync(machineId,row.LogNo,row.LogDate,row.LogId);
+            if (isValid)
+            {
+                row.MachineId = machineId;
+                row.MachineName = machine.MachineName;
+            }
+            else
+            {
+                row.MachineId = null;
+                row.MachineName = null;
+                return;
+            }
+
+
 
             if (IsMultiMachineEnabled)
             {
@@ -1368,6 +1426,59 @@ else
             throw;
         }
 
+    }
+
+    private async Task<bool> ValidateMachineAsync(int machineId,string productionNo,DateTime prodDate,long currentLogId = 0)
+    {
+        try
+        {
+
+            if (machineId <= 0)
+                return true;
+
+            var isMachineInUse =
+                await productionLogService.IsMachineInUseAsync(machineId,currentLogId);
+
+            if (isMachineInUse)
+            {
+                await _js.ToastrWarning("This machine is already in use. Please complete the existing assignment first.");
+                await ShowMachineStatus(machineId);
+                return false;
+            }
+            return true;
+
+        }
+        catch (Exception ex)
+        {
+            
+            throw;
+        }
+    }
+
+    private async Task ShowMachineStatus(int machineId)
+    {
+        try
+        {
+            var parameters = new DialogParameters
+            {
+                { "MachineId", machineId }
+            };
+
+            await DialogService.ShowAsync<MachineStatus>(
+                "",
+                parameters,
+                new DialogOptions
+                {
+                    FullWidth = true,
+                    MaxWidth = MaxWidth.Medium
+                });
+
+        }
+        catch (Exception)
+        {
+            
+            throw;
+        }
     }
 
     #endregion

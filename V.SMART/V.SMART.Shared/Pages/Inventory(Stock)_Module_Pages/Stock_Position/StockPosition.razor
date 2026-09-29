@@ -155,6 +155,7 @@ else
                                                              ToStringFunc="@(s => Stores.FirstOrDefault(x => x.StoreId == s)?.StoreName ?? "")"
                                                              ResetValueOnEmptyText="true"
                                                              CoerceText="true"
+                                                             MaxItems="100"
                                                              CoerceValue="false"
                                                              Placeholder="Type store name (any part)..."
                                                              Style="width: 100%;">
@@ -428,7 +429,7 @@ else
                                                                         <text>@item.Make</text>
                                                                         break;
                                                                     case "CustomerNames":
-                                                                        <text>@item.CustomerNames</text>
+                                                                        <text>@item.AssignedCustomers</text>
                                                                         break;
                                                                     case "AddedBy":
                                                                         <text>@item.AddedBy</text>
@@ -436,8 +437,17 @@ else
                                                                     case "AddedDate":
                                                                         <text>@item.AddDate.ToString("dd/MM/yyyy")</text>
                                                                         break;
-                                                                            
-                                                                 }
+
+                                                                    @* Sathish *@
+                                                                    case "AssignedVendors":
+                                                                        <text>@item.AssignedVendors</text>
+                                                                        break;
+
+                                                                    case "StockCoverage":
+                                                                        <text>@item.StockCoverage days</text>
+                                                                        break;
+
+                                                                }
                                                             </td>
                                                             
                                                         }
@@ -623,7 +633,10 @@ else
                     (x.RefNo != null && x.RefNo.Contains(_searchText, StringComparison.OrdinalIgnoreCase)) ||
                     (x.AddedBy != null && x.AddedBy.Contains(_searchText, StringComparison.OrdinalIgnoreCase)) ||
                     (x.Make != null && x.Make.Contains(_searchText, StringComparison.OrdinalIgnoreCase)) ||
-                    (x.CustomerNames != null && x.CustomerNames.Contains(_searchText, StringComparison.OrdinalIgnoreCase))
+                    (x.AssignedCustomers != null && x.AssignedCustomers.Contains(_searchText, StringComparison.OrdinalIgnoreCase)) ||
+                    (x.AssignedCustomers != null && x.AssignedCustomers.Contains(_searchText, StringComparison.OrdinalIgnoreCase)) ||
+                    (x.AssignedVendors != null && x.AssignedVendors.Contains(_searchText, StringComparison.OrdinalIgnoreCase)) ||
+                    (x.Remarks != null && x.Remarks.Contains(_searchText, StringComparison.OrdinalIgnoreCase))
                 );
             }
 
@@ -701,9 +714,11 @@ else
                 new() { Title = "Ref. Date",     Field = "RefDate",       IsVisible = true },
                 new() { Title = "Remarks",       Field = "Remarks",       IsVisible = true },
                 new() { Title = "Make",          Field = "Make",          IsVisible = true },
-                new() { Title = "Customer",      Field = "CustomerNames", IsVisible = true },
+                new() { Title = "Assigned Customer",      Field = "CustomerNames", IsVisible = true },
                 new() { Title = "Added By",      Field = "AddedBy",       IsVisible = true },
                 new() { Title = "Added Date",    Field = "AddDate",     IsVisible = true },
+                new() { Title = "Assigned Vendor",Field = "AssignedVendors", IsVisible = Hidden },
+                new() { Title = "Stock Coverage (Days)",Field = "StockCoverage", IsVisible = Hidden }
             };
           
 

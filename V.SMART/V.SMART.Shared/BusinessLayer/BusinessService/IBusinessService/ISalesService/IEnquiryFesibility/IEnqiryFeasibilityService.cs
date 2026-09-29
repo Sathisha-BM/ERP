@@ -8,6 +8,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.ViewModels.MfgAndlabourViewModel;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesService.IEnquiryFesibility
 {
@@ -35,6 +36,24 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
 
 
 
+        #region Feasibility study master
+
+        Task<FeasibilityStudyMaster?> GetMasterBySlNoAsync(int slNo);
+        Task<FeasibilityStudyMaster> UpsertContractMasterAsync(FeasibilityStudyMaster master);
+        Task<bool> ExistsByDescriptionAsync(string description);
+
+        Task<(List<FeasibilityStadyMasterVM> reviewMasterVMs, int TotalCount)>
+            SearchWithDynamicReviewMasterFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters);
+
+        Task<List<FeasibilityStadyMasterVM>> GetMasterAsync();
+        Task<int?> GetPreviousContractReviewIdAsync();
+        Task<string?> GetContractReviewjson(int Id);
+
+
+        //jeevan
+        Task<bool> DeleteFeasibilityStadyMasterByIdAsync(int Id);
+
+        #endregion
 
     }
 }

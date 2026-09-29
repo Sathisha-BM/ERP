@@ -588,17 +588,17 @@ else
                     $"<b>{emailSettings.SenderName}</b>",
 
 
-                AttachmentName = $"{Subject}.pdf"
+                //AttachmentName = $"{Subject}.pdf"
             };
 
 
             var parameters = new DialogParameters
-         {
              {
-                 nameof(EmailComposeDialog.Model),
-                 model
-             }
-         };
+                 {
+                     nameof(EmailComposeDialog.Model),
+                     model
+                 }
+             };
 
             var options = new DialogOptions
             {

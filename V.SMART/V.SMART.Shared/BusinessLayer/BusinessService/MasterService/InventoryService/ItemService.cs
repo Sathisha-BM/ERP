@@ -66,6 +66,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
         public async Task<List<Process>> GetAllProcessAsync()
             => (await _commonService.GetAllProcessAsync()).ToList();
 
+       public async Task<IEnumerable<VendorVM>> SearchVendorsAsync(string searchText)
+            => await _commonService.SearchVendorsAsync(searchText);
         public async Task<IEnumerable<Process>> GetAllProcessDetailsAsync()
           => await _commonService.GetAllProcessDetailsAsync();
 
@@ -791,6 +793,20 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
                     }
                 }
 
+                if (vm.SelectedVendors != null && vm.SelectedVendors.Any())
+                {
+                    foreach (var vendor in vm.SelectedVendors)
+                    {
+                        await _unitOfWork
+                            .ItemCustomerAssigns
+                            .CreateAsync(new ItemCustomerAssign
+                            {
+                                ItemId = entity.ItemId,
+                                Vendorcode = vendor.VendorCode
+                            });
+                    }
+                }
+
                 await _unitOfWork.SaveAsync();
 
                 // ===============================
@@ -1350,6 +1366,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
                     .Include(x => x.Category)
                     .Include(x => x.ItemCustomerAssigns)
                         .ThenInclude(x => x.Customer)
+                    .Include(x => x.ItemCustomerAssigns)
+                        .ThenInclude(x => x.Vendor)
                     .FirstOrDefaultAsync();
 
                 if (entity == null)
@@ -1361,6 +1379,12 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
                     .Where(x => x.Customer != null)
                     .Select(x => _mapper.Map<CustomerVM>(x.Customer))
                     .ToList();
+
+                //Sathish
+                vm.SelectedVendors = entity.ItemCustomerAssigns
+                                    .Where(x => x.Vendor != null)
+                                    .Select(x => _mapper.Map<VendorVM>(x.Vendor))
+                                    .ToList();
 
                 return vm;
             }

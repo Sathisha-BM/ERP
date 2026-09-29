@@ -50,6 +50,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterS
         Task<List<ProcessFlowChartVM>> DeleteAndRecalculateProcessFlowAsync(int processFlowId, int compMasterId);
         Task<CompMasterVM> GetCompMasterByIdAsync(int id);
         Task<List<Process>> GetAllProcessAsync();
+
+        Task<IEnumerable<VendorVM>> SearchVendorsAsync(string searchText);
         Task<List<Machine>> GetAllMachineAsync();
         Task<int> GetCompMasterCountAsync(int itemId);
         Task<List<CompMasterVM>> GetCompMastersByItemIdAsync(int itemId);

@@ -2754,7 +2754,8 @@ else
                         IsProcessSkip = p.ProcessSkip,
 
                         IsFinalProcess = (p.SlNo == finalSlNo),
-                        ProcessStatus = 0
+                        ProcessStatus = 0,
+                        IsMultiMachineEnable=p.MultiMachineEnable
                     };
                 })
                 .ToList();

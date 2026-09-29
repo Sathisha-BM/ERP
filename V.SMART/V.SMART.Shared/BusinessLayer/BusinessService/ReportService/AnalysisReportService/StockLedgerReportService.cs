@@ -63,7 +63,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ReportService.AnalysisRep
         }
 
         public async Task<IEnumerable<Store>> GetAllActiveStoresAsync()
-            => await _commonService.GetAllActiveStoresAsync();
+            => await _commonService.GetAllActiveStoreForStoreMapAsync();
 
         public async Task<ItemVM?> GetItemByItemIdAsync(int? itemId)
           => await _commonService.GetItemByItemIdAsync(itemId);

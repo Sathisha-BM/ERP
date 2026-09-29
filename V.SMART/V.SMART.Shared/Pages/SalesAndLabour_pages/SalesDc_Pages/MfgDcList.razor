@@ -345,7 +345,7 @@ else
                                                     {
                                                         <span class="badge bg-danger">Canceled</span>
                                                     }
-                                                    else if (c.DcTally)
+                                                    else if (c.DcTally || c.MfgDcSubVMs.Any(d => string.Equals(d.Remark, "NV", StringComparison.OrdinalIgnoreCase) && d.BalQty >= 0))
                                                     {
                                                         <span class="badge bg-success">Completed</span>
                                                     }
