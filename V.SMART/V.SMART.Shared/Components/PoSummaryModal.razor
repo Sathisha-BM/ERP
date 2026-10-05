@@ -1,0 +1,747 @@
+﻿@using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.IProductionSummaryService
+@* PoSummaryModal.razor *@
+
+@inject IJSRuntime _JS
+@inject ExcelExportService ExcelExportService
+@inject ISupplierPoTrackerService _SupplierPoTrackerService
+
+<div class="modal fade @(IsVisible ? "show" : "")" tabindex="-1"
+     role="dialog"
+     data-bs-backdrop="static"
+     data-bs-keyboard="false"
+     style="display:@(IsVisible ? "block" : "none"); background-color: rgba(0,0,0,0.5);">
+
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-xl mx-auto" role="document">
+
+        <div class="modal-content">
+
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title">@Title</h5>
+                <button type="button" class="btn-close" @onclick="Close"></button>
+            </div>
+
+            <div class="modal-body p-2 d-flex flex-column">
+
+                <input type="text" class="form-control mb-2" placeholder="Search..."
+                       @bind="SearchTerm" @bind:event="oninput" />
+
+                @if (HeaderContent is not null)
+                {
+                    <div class="p-2 border-bottom">
+                        @HeaderContent
+                    </div>
+                }
+                <!-- Table wrapper for both horizontal and vertical scroll -->
+                <div class="table-responsive" style="max-height:60vh;">
+                    <table class="table table-bordered table-hover mb-0" style="min-width:800px;">
+                        <thead class="custom-blue">
+                            <tr>
+                                
+                                @foreach (var col in Columns.Where(c => HiddenColumns == null || !HiddenColumns.Contains(c)))
+                                {
+                                    <th style="min-width:120px;">@col</th>
+                                }
+                            </tr>
+                        </thead>
+                        <tbody class="custom-size">
+                            @if (FilteredData != null && FilteredData.Any())
+                            {
+                                @foreach (var row in FilteredData)
+                                {
+                                    <tr>
+                                        @foreach (var field in ColumnFields.Where(f =>
+                                                                        {
+                                                                            var index = ColumnFields.IndexOf(f);
+
+                                                                            return HiddenColumns == null ||
+                                                                    !HiddenColumns.Contains(Columns[index]);
+                                                                        }))
+                                        {
+                                            @* <td style="@GetCellStyleWithStatus(row.Data, field)">
+                                                @(row.Data.ContainsKey(field) ? row.Data[field] : "")
+                                            </td> *@
+                                            <td style="@GetCellStyleWithStatus(row.Data, field)">
+                                                @if (field == "No Of Line Items")
+                                                {
+                                                    <button type="button"
+                                                            class="btn btn-link p-0"
+                                                            @onclick="() => LineItemClick(row.Data)">
+                                                        @(row.Data.ContainsKey(field) ? row.Data[field] : "")
+                                                    </button>
+                                                }
+                                                else
+                                                {
+                                                    @(row.Data.ContainsKey(field) ? row.Data[field] : "")
+                                                }
+                                            </td>
+                                        }
+                                    </tr>
+                                }
+                            }
+                            else
+                            {
+                                <tr>
+                                    <td colspan="@((Columns?.Count(c => HiddenColumns == null || !HiddenColumns.Contains(c)) ?? 0) + 1)">
+                                        <div class="d-flex justify-content-center align-items-center py-3 text-muted">
+                                            No data found.
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+            </div>
+
+            <div class="modal-footer">
+                @if (Title == "Supplier Details")
+                {
+                    @if (Title == "Supplier Details")
+                    {
+                        <button type="button"
+                                class="btn btn-secondary"
+                                @onclick="LineNoItemClick">
+                            Total Line No Item : @TotalLineItems
+                        </button>
+                    }
+                }
+
+              @*   <button class="btn btn-primary" @onclick="ConfirmSelection">Update</button> *@
+                <button class="btn btn-primary" @onclick="ExportFilteredDataToExcel">Print</button>
+
+                <button class="btn btn-secondary" @onclick="Close">Close</button>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter] public string Title { get; set; } = "Details";
+    [Parameter] public bool IsVisible { get; set; }
+    [Parameter] public EventCallback<bool> IsVisibleChanged { get; set; }
+
+    [Parameter] public List<string> Columns { get; set; } = new();
+    [Parameter] public List<string> ColumnFields { get; set; } = new();
+    [Parameter] public List<string>? HiddenColumns { get; set; }
+
+    [Parameter]public string SelectedVendorName { get; set; } = "";
+
+    // [Parameter] public List<Dictionary<string, object>>? Data { get; set; }
+    private List<Dictionary<string, object>> _data = new();
+    [Parameter]
+    public List<Dictionary<string, object>>? Data
+    {
+        get => _data;
+        set
+        {
+            _data = value;
+
+            WrappedData = _data?.Select(d => new DictionaryRow
+            {
+                Data = d,
+                Selected = d.ContainsKey("Selected")
+                           && d["Selected"] is bool b
+                           && b
+            }).ToList() ?? new();
+        }
+    }
+
+    [Parameter] public EventCallback<List<Dictionary<string, object>>> OnSelectedItems { get; set; }
+
+    [Parameter] public RenderFragment? HeaderContent { get; set; }
+    [Parameter] public SelectionValidationType SelectionValidation { get; set; }
+    [Parameter]public EventCallback<string> OnCloseLineItem { get; set; }
+
+
+    [Parameter]
+    public EventCallback OnBackToPrevious { get; set; }
+
+    [Parameter]
+    public EventCallback OnBack { get; set; }
+
+
+    private List<DictionaryRow> WrappedData { get; set; } = new();
+    private string SearchTerm { get; set; } = string.Empty;
+    private int selectionCounter = 0;
+    //private string selectedVendorName = "";
+
+    private string vendorNames = "";
+
+    private IEnumerable<DictionaryRow> FilteredData =>
+        string.IsNullOrWhiteSpace(SearchTerm)
+            ? WrappedData
+            : WrappedData.Where(r => ColumnFields.Any(f => r.Data.ContainsKey(f) &&
+                                                          r.Data[f]?.ToString()?.Contains(SearchTerm, StringComparison.OrdinalIgnoreCase) == true));
+
+
+
+    private int TotalLineItems;
+
+    protected override void OnParametersSet()
+    {
+
+
+        if (Data != null)
+        {
+            WrappedData = Data.Select(d => new DictionaryRow
+            {
+                Data = d,
+                Selected = d.ContainsKey("Selected") && d["Selected"] is bool b && b
+           
+            }).ToList();
+        }
+        if (Title == "Supplier Details")
+        {
+            TotalLineItems = Data?.Sum(row =>
+            {
+                if (row.TryGetValue("No Of Line Items", out var value) &&
+                    int.TryParse(value?.ToString(), out int count))
+                {
+                    return count;
+                }
+
+                return 0;
+            }) ?? 0;
+        }
+    }
+
+    private async  void Close()
+    {
+
+        if (Title == "Line Item Details")
+        {
+            await OnBack.InvokeAsync();
+            return;
+        }
+
+        IsVisible = false;
+        await IsVisibleChanged.InvokeAsync(false);
+
+
+//         if (Title == "Line Item Details")
+//         {
+//             await OnBackToPrevious.InvokeAsync();
+//             Columns = new(){"SrNo", "Vendor Name","Item Code","Item Name", "PONo",
+//     "PODate",
+//     "Qty",
+//     "Rate",
+//     "Amount",
+//     "Purchase Value",
+//     "Created By",
+//     "Created Date",
+//     "Authorised",
+//     "Is Purch"
+// };
+
+//             ColumnFields = new()
+// {
+//     "SrNo",
+//     "Vendor Name",
+//     "Item Code",
+//     "Item Name",
+//     "PONo",
+//     "PODate",
+//     "Qty",
+//     "Rate",
+//     "Amount",
+//     "Purchase Value",
+//     "Created By",
+//     "Created Date",
+//     "Authorised",
+//     "Is Purch"
+// };
+//             //  HiddenColumns = new();
+
+//             Title = "Supplier Details";
+//             var vendorName = FilteredData
+//             .FirstOrDefault()?.Data["Vendor Name"]?.ToString() ?? "";
+//             Data = await _SupplierPoTrackerService.GetVendorDetails(vendorName);
+
+
+
+
+//             StateHasChanged();
+            // return;
+        // }
+        // else
+        // {
+        //     //return;
+        //     IsVisible = false;
+        //     await IsVisibleChanged.InvokeAsync(false);
+        // }
+
+    }
+
+    private async Task ConfirmSelection()
+    {
+        try
+        {
+            if (WrappedData != null)
+            {
+                var selectedItems = WrappedData
+                    .Where(w => w.Selected)
+                    .Select(w => w.Data)
+                    .ToList();
+
+                if (selectedItems == null)
+                    throw new InvalidOperationException("Please select  Dc from the list."); ;
+
+                await OnSelectedItems.InvokeAsync(selectedItems);
+            }
+
+            Close();
+
+        }
+        catch (InvalidOperationException ex)
+        {
+            throw;
+        }
+    }
+
+    private class DictionaryRow
+    {
+        public Dictionary<string, object> Data { get; set; } = new();
+        public bool Selected { get; set; } = false;
+
+    }
+
+    // ------------------ Select All logic (Filtered Rows Only) ------------------
+    private bool IsAllSelected => FilteredData.Any() && FilteredData.All(r => r.Selected);
+
+    private int? SelectedCustId { get; set; }
+    private int? SelectedVendorId { get; set; }
+    private Dictionary<string, object> CurrentVendorData;
+
+    //private string selectedVendorName = "";
+
+
+    private void ToggleSelectAll(ChangeEventArgs e)
+    {
+        bool value = (bool)e.Value;
+
+        if (!value)
+        {
+            // Unselect all
+            foreach (var row in FilteredData)
+            {
+                row.Selected = false;
+
+            }
+
+            // Reset validation
+            SelectedCustId = null;
+            SelectedVendorId = null;
+
+            StateHasChanged();
+            return;
+        }
+
+        // Select All based on validation
+        if (SelectionValidation == SelectionValidationType.Customer)
+        {
+            // Find first valid customer
+            int? customerId = FilteredData
+                .Select(x => GetCustId(x))
+                .FirstOrDefault(x => x.HasValue);
+
+            if (customerId.HasValue)
+            {
+                SelectedCustId = customerId;
+
+                foreach (var row in FilteredData)
+                {
+                    if (GetCustId(row) == SelectedCustId)
+                    {
+                        row.Selected = true;
+
+                        selectionCounter++;
+
+                    }
+                    else
+                    {
+                        row.Selected = false;
+                    }
+                }
+            }
+        }
+        else if (SelectionValidation == SelectionValidationType.Vendor)
+        {
+            // Find first valid vendor
+            int? vendorId = FilteredData
+                            .Select(x => GetVendorCode(x))
+                            .FirstOrDefault(x => x.HasValue);
+
+            if (vendorId.HasValue)
+            {
+                SelectedVendorId = vendorId;
+
+                foreach (var row in FilteredData)
+                {
+                    if (GetVendorCode(row) == SelectedVendorId)
+                    {
+                        row.Selected = true;
+
+                        selectionCounter++;
+
+                    }
+                }
+            }
+        }
+        else
+        {
+            // No validation: select all
+            foreach (var row in FilteredData)
+            {
+                row.Selected = true;
+
+                selectionCounter++;
+
+            }
+        }
+
+        StateHasChanged();
+    }
+    private int? GetCustId(DictionaryRow row)
+    {
+        if (row.Data.TryGetValue("CustId", out var value) &&
+            value != null)
+        {
+            return Convert.ToInt32(value);
+        }
+
+        return null;
+    }
+    private int? GetVendorCode(DictionaryRow row)
+    {
+        if (row.Data.TryGetValue("VendorCode", out var value) &&
+            value != null)
+        {
+            return Convert.ToInt32(value);
+        }
+
+        return null;
+    }
+    private void OnRowSelectionChanged(DictionaryRow row, ChangeEventArgs e)
+    {
+        bool isChecked = (bool)e.Value;
+        row.Selected = isChecked;
+
+        if (isChecked)
+        {
+            if (SelectionValidation == SelectionValidationType.Customer)
+            {
+                int? rowCustId = GetCustId(row);
+
+                // First selected row determines the customer
+                if (SelectedCustId == null)
+                {
+                    SelectedCustId = rowCustId;
+                }
+
+                // Different customer cannot be selected
+                if (rowCustId != SelectedCustId)
+                {
+                    row.Selected = false;
+                    return;
+                }
+            }
+            else if (SelectionValidation == SelectionValidationType.Vendor)
+            {
+                int? rowVendorCode = GetVendorCode(row);
+                if (SelectedVendorId == null)
+                {
+                    SelectedVendorId = rowVendorCode;
+                }
+
+                // Different vendor cannot be selected
+                if (rowVendorCode != SelectedVendorId)
+                {
+                    row.Selected = false;
+                    return;
+                }
+            }
+
+            selectionCounter++;
+
+
+        }
+        else
+        {
+
+            if (SelectionValidation == SelectionValidationType.Customer)
+            {
+                int? rowCustId = GetCustId(row);
+
+                // Check whether any other row of same customer is selected
+                bool otherSelected = FilteredData.Any(x =>
+                    x.Selected &&
+                    GetCustId(x) == rowCustId);
+
+                if (!otherSelected)
+                {
+                    SelectedCustId = null;
+                }
+            }
+            else if (SelectionValidation == SelectionValidationType.Vendor)
+            {
+                int? rowVendorCode = GetVendorCode(row);
+                // Check whether any other row of same vendor is selected
+                bool otherSelected = FilteredData.Any(x =>
+                    x.Selected &&
+                    GetVendorCode(x) == rowVendorCode);
+
+                if (!otherSelected)
+                {
+                    SelectedVendorId = null;
+                }
+            }
+        }
+
+        StateHasChanged();
+    }
+
+    private string GetCellStyle(Dictionary<string, object> data, string field)
+    {
+        bool isNew = data.ContainsKey("IsNewItem") && (bool)data["IsNewItem"];
+        bool isQtyChanged = data.ContainsKey("IsQtyChanged") && (bool)data["IsQtyChanged"];
+
+        if (field == "ItemCode" && isNew)
+            return "background-color:yellow; font-weight:bold;";
+
+        if (field == "UtilQty" && isQtyChanged)
+            return "background-color:#ff7b7b; font-weight:bold;";
+
+        return "";
+    }
+    public enum SelectionValidationType
+    {
+        None,
+        Customer,
+        Vendor
+    }
+    private bool IsSelectionDisabled(DictionaryRow row)
+    {
+        if (SelectionValidation == SelectionValidationType.Customer)
+        {
+            int? rowCustId = GetCustId(row);
+
+            return SelectedCustId.HasValue &&
+                   rowCustId != SelectedCustId &&
+                   !row.Selected;
+        }
+
+        if (SelectionValidation == SelectionValidationType.Vendor)
+        {
+            int? rowVendorCode = GetVendorCode(row);
+
+            return SelectedVendorId.HasValue &&
+                   rowVendorCode != SelectedVendorId &&
+                   !row.Selected;
+        }
+
+        return false;
+    }
+
+    private async Task ExportFilteredDataToExcel()
+    {
+        try
+        {
+
+            //await _JS.InvokeVoidAsync("HideConfirmationModal");
+
+
+            List<Dictionary<string, object>> exportData = new();
+
+
+            if (FilteredData != null
+                    && FilteredData.Any())
+            {
+                exportData = GetExportData(
+                FilteredData.ToList());
+            }
+
+
+
+            if (!exportData.Any())
+                return;
+
+            var bytes = await ExcelExportService.ExportPendingListToExcel(exportData, Title, Title + "Report");
+
+            var base64 = Convert.ToBase64String(bytes);
+
+            await _JS.DownloadExcelAsync(base64, Title+".xlsx");
+
+        }
+        catch (Exception ex)
+        {
+            
+            await _JS.ToastrError("Error while exporting Purchase_Sales_Track!");
+        }
+        
+    }
+    private List<Dictionary<string, object>> GetExportData(
+     List<DictionaryRow> data)
+    {
+        return data
+            .Select(row => row.Data)
+            .ToList();
+    }
+
+   
+
+    private string GetCellStyleWithStatus(
+    Dictionary<string, object> data,
+    string field)
+    {
+        string style = GetCellStyle(data, field);
+
+        if (data.TryGetValue("Status", out var statusValue))
+        {
+            string status = statusValue?.ToString()?.Trim() ?? "";
+
+            if (status.Equals("Pending", StringComparison.OrdinalIgnoreCase))
+            {
+                style += "background-color:#FFAAB8 !important;";
+            }
+            else if (status.Equals("Completed", StringComparison.OrdinalIgnoreCase))
+            {
+                style += "background-color:#88BDA4 !important;";
+            }
+        }
+
+        return style;
+    }
+
+
+    private async Task LineItemClick(Dictionary<string, object> row)
+    {
+        try
+        {
+
+            if (row == null)
+                return;
+
+            CurrentVendorData = row;
+
+
+            string poids = row.ContainsKey("Purchase PO Ids") ? row["Purchase PO Ids"]?.ToString() ?? "" : "";
+
+            string vendorName = row.ContainsKey("Vendor Name")? row["Vendor Name"]?.ToString() ?? "": "";
+
+            vendorNames = vendorName;
+
+            if (string.IsNullOrWhiteSpace(poids))
+                return;
+
+            Data = await _SupplierPoTrackerService.GetLineItemDetails(poids, vendorName);
+
+            Title = "Line Item Details";
+
+            Columns = new()
+{
+    "SrNo",
+    "Vendor Name",
+    "Item Code",
+    "Item Name",
+    "PONo",
+    "PODate",
+    "Qty",
+    "Rate",
+    "Amount",
+    "Purchase Value",
+    "Created By",
+    "Created Date",
+    "Authorised",
+    "Is Purch"
+};
+
+            ColumnFields = new()
+{
+    "SrNo",
+    "Vendor Name",
+    "Item Code",
+    "Item Name",
+    "PONo",
+    "PODate",
+    "Qty",
+    "Rate",
+    "Amount",
+    "Purchase Value",
+    "Created By",
+    "Created Date",
+    "Authorised",
+    "Is Purch"
+};
+          //  HiddenColumns = new();
+
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await _JS.ToastrError($"Error loading line item details: {ex.Message}");
+        }
+    }
+
+    private async Task LineNoItemClick()
+    {
+
+        try
+        {
+            if (string.IsNullOrWhiteSpace(SelectedVendorName))
+                return;
+
+            Data = await _SupplierPoTrackerService.GetVendorDetailsOfTotalNoOfLineItems(SelectedVendorName);
+
+            Title = "LineNoItemDetails";
+            Columns = new()
+        {
+            "slno",
+            "Vendor Name",
+            "Project No",
+            "Purchase PO No",
+            "Purchase PO Date",
+            "Purch OR SubCon",
+            "PoCancl",
+            "ItemwiseCancel",
+            "ItemCode",
+            "ItemName",
+            "Quantity",
+            "Rate",
+            "Amount",
+            "Purchase PO Id"
+        };
+
+            ColumnFields = new()
+        {
+            "slno",
+            "Vendor Name",
+            "Project No",
+            "Purchase PO No",
+            "Purchase PO Date",
+            "Purch OR SubCon",
+            "PoCancl",
+            "ItemwiseCancel",
+            "ItemCode",
+            "ItemName",
+            "Quantity",
+            "Rate",
+            "Amount",
+            "Purchase PO Id"
+        };
+
+            StateHasChanged();
+
+        }
+        catch (Exception)
+        {
+            
+            throw;
+        }
+    }
+
+    
+
+}
+

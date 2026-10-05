@@ -81,6 +81,9 @@ namespace V.SMART.Shared.Data.SalesAndLabour.SalesEnquiry
 
         public DateTime? ExpectedReplyDate { get; set; }
 
+        [MaxLength(50, ErrorMessage = "Customer Ref No cannot exceed 50 characters.")]
+        public string? CustomerRefNo { get; set; }
+
         public virtual ICollection<EnquirySalesSub> EnquirySalesSub { get; set; } = new List<EnquirySalesSub>();
     }
 

@@ -478,14 +478,15 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.HumanResourceService.Payr
 
             if (vm.IsESI && esiEligible)
             {
-                esi = Math.Round(esiWage * hr.EmpESI / 100, 2, MidpointRounding.AwayFromZero);
+                esi = Math.Round((esiWage * hr.EmpESI / 100) * vm.PayableDays / vm.WorkingDays, 2, MidpointRounding.AwayFromZero);
             }
 
             //Sathish
             //=============== PT =====================
             if (vm.IsPT)
             {
-                if (vm.Basic >= 25000)
+                //Sathish
+                if (vm.TotalEarnings >= 25000)
                 {
                     vm.PT = 200;
                 }

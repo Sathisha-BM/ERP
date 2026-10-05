@@ -7,7 +7,7 @@
 @inject IUserRepository UserRepository
 @inject AuthenticationStateProvider AuthStateProvider
 @inject IUserService UserService
-@inject IJSRuntime JSRuntime
+@inject IJSRuntime _js
 @inject IProductionLogService ProductionLogService
 @inject UserSession session
 @inject IConfiguration Configuration
@@ -43,7 +43,7 @@
 
             if (user == null)
             {
-                await JSRuntime.ToastrError("Invalid QR Code");
+                await _js.ToastrError("Invalid QR Code");
                 Nav.NavigateTo("/login");
                 return;
             }
@@ -51,21 +51,45 @@
             //11072026----------------------------------------------------------
             if (!IsDesktop && user.UserId > 1 && user != null && user.TrialDays > 0 && user.ExpiryDate.HasValue && DateTime.Today > user.ExpiryDate.Value.Date)
             {
-                await JSRuntime.ToastrWarning("Your trial period has expired. Please contact Administrator.");
+                await _js.ToastrWarning("Your trial period has expired. Please contact Administrator.");
                 return;
             }
 
 
             if (user.UserId > 1 && (user.IsMobile || user.IsDesktop))
             {
-                var deviceId = await JSRuntime.InvokeAsync<string>("deviceHelper.getDeviceId");
-                var isMobile = await JSRuntime.InvokeAsync<bool>("deviceHelper.isMobile");
+                // var deviceId = await JSRuntime.InvokeAsync<string>("deviceHelper.getDeviceId");
+                // var isMobile = await JSRuntime.InvokeAsync<bool>("deviceHelper.isMobile");
+
+                string deviceId = string.Empty;
+                bool isMobile = false;
+
+                try
+                {
+                    deviceId = await _js.InvokeAsync<string>(
+                        "deviceHelper.getDeviceId");
+
+                    isMobile = await _js.InvokeAsync<bool>(
+                        "deviceHelper.isMobile");
+                }
+                catch (TaskCanceledException)
+                {
+                    return;
+                }
+                catch (JSDisconnectedException)
+                {
+                    return;
+                }
+                catch (InvalidOperationException)
+                {
+                    return;
+                }
 
                 if (isMobile)
                 {
                     if (!user.IsMobile)
                     {
-                        await JSRuntime.ToastrError("Mobile login is not allowed.");
+                        await _js.ToastrError("Mobile login is not allowed.");
                         return;
                     }
 
@@ -77,7 +101,7 @@
                     // Existing Device Validation
                     else if (user.MobileDeviceId != deviceId)
                     {
-                        await JSRuntime.ToastrError("This account is already registered on another mobile device.");
+                        await _js.ToastrError("This account is already registered on another mobile device.");
                         return;
                     }
                 }
@@ -85,7 +109,7 @@
                 {
                     if (!user.IsDesktop)
                     {
-                        await JSRuntime.ToastrError("Desktop login is not allowed.");
+                        await _js.ToastrError("Desktop login is not allowed.");
                         return;
                     }
 
@@ -97,7 +121,7 @@
                     // Existing Device Validation
                     else if (user.DesktopDeviceId != deviceId)
                     {
-                        await JSRuntime.ToastrError("This account is already registered on another desktop.");
+                        await _js.ToastrError("This account is already registered on another desktop.");
                         return;
                     }
                 }
@@ -116,7 +140,7 @@
 
             if (!user.IsQrEnabled)
             {
-                await JSRuntime.ToastrError("QR Login Disabled");
+                await _js.ToastrError("QR Login Disabled");
                 Nav.NavigateTo("/login");
                 return;
             }
@@ -124,7 +148,7 @@
             if (user.QrExpiryDate.HasValue &&
                 user.QrExpiryDate.Value < DateTime.Now)
             {
-                await JSRuntime.ToastrError("QR Code Expired");
+                await _js.ToastrError("QR Code Expired");
                 Nav.NavigateTo("/login");
                 return;
             }
@@ -145,7 +169,7 @@
                     isProductionLog);
             }
 
-            await JSRuntime.ToastrSuccess("Login Successful");
+            await _js.ToastrSuccess("Login Successful");
 
             if (isProductionLog)
             {
@@ -176,7 +200,7 @@
         {
             Console.WriteLine(ex);
 
-            await JSRuntime.ToastrError(
+            await _js.ToastrError(
                 $"Unable to login using QR. {ex.Message}");
 
             Nav.NavigateTo("/login");
@@ -200,7 +224,7 @@
 
             if (Version.TryParse(databaseVersion, out var latest) && Version.TryParse(currentVersion, out var current) && latest > current)
             {
-                bool updateNow = await JSRuntime.InvokeAsync<bool>(
+                bool updateNow = await _js.InvokeAsync<bool>(
                     "confirm",
                     $"A new application update is available.\n\n" +
                     $"Current Version: {currentVersion}\n" +
@@ -216,7 +240,7 @@
 
                         if (!File.Exists(setupPath))
                         {
-                            await JSRuntime.ToastrError("Setup file not found.");
+                            await _js.ToastrError("Setup file not found.");
                             return false;
                         }
 
@@ -231,7 +255,7 @@
                     }
                     catch (Exception ex)
                     {
-                        await JSRuntime.ToastrError($"Unable to start installer.\n{ex.Message}");
+                        await _js.ToastrError($"Unable to start installer.\n{ex.Message}");
                     }
 
                     // Stop login/navigation

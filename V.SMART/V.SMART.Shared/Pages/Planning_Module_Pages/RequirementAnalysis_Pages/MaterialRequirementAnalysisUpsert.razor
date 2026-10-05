@@ -11,6 +11,8 @@
 @inject NavigationManager _navigationManager
 @inject IJSRuntime _js
 @inject IExcelTemplateService excelTemplateService
+@inject ICostingService _CostingService
+
 
 
 <BsModal OnModalConfirmation="HandleModalConfirmation"
@@ -440,9 +442,17 @@ else
 
                         <!-- Action Buttons -->
                         <div class="d-flex flex-wrap gap-2">
+
                             <button class="btn btn-primary" id="btnAutoIndent" @onclick="AutoIndentAsync">
                                 <i class="bi bi-diagram-3"></i> Auto Indent
                             </button>
+
+                            @if (IsLabourCost)
+                            {
+                                <button class="btn btn-info" id="btnPrint" @onclick="ExportBOMPOPendingToExcel">
+                                    <i class="bi bi-printer"></i> PR-PO Pending Print
+                                </button>
+                            }
 
                             <button class="btn btn-success" id="btnPRPrint" @onclick="ExportBOMToExcel">
                                 <i class="bi bi-printer"></i> Print
@@ -498,6 +508,9 @@ else
         new() { Text = "Material Requirement Analysis", IsLast = true }
     };
 
+    //SNS
+    private bool IsLabourCost { get; set; } = false;
+
     #region === Modal State ===
 
     private bool isModalVisible = false;
@@ -530,6 +543,7 @@ else
                 return;
             }
             CustomerList = await _mraService.GetAllActiveCustomersAsync();
+            IsLabourCost = await _CostingService.IsLabourChargesDisplayEnabledAsync();
         }
         catch (Exception ex)
         {
@@ -1657,6 +1671,198 @@ else
         }
     }
 
+    private async Task ExportBOMPOPendingToExcel()
+    {
+        try
+        {
+            if (mrapoSubItems == null || !mrapoSubItems.Any())
+            {
+                await _js.ToastrWarning("No BOM items available to export.");
+                return;
+            }
+
+            var childItems = mrapoSubItems
+            .GroupBy(x => new
+            {
+                x.CustName,
+                x.RefPoNo,
+                x.AssyCompReqQty,
+                x.RMReqQty,
+                x.AssyCompUtilityQty,
+                x.RMUtilityQty
+
+            })
+            .Select(g => new
+            {
+                CustName = g.Key.CustName,
+
+                RefPoNo = g.Key.RefPoNo,
+
+                // Keep each item separately inside the customer and PO group
+                Items = g.Select(x => new
+                {
+                    ItemId = x.RMItemId.HasValue && x.RMItemId.Value > 0
+                        ? x.RMItemId.Value
+                        : x.AssyCompItemId,
+
+                    UtilityQty = x.RMItemId.HasValue && x.RMItemId.Value > 0
+                        ? x.RMUtilityQty.Value
+                        : x.AssyCompUtilityQty,
+
+                    ReqQty = x.RMItemId.HasValue && x.RMItemId.Value > 0
+                        ? x.RMReqQty.Value
+                        : x.AssyCompReqQty,
+
+
+                    ItemCode = !string.IsNullOrWhiteSpace(x.AssyCompCode)
+                        ? x.AssyCompCode
+                        : x.RMItemCode,
+
+                    Desc = !string.IsNullOrWhiteSpace(x.AssyCompName)
+                        ? x.AssyCompName
+                        : x.RMItemCode,
+
+                    AssyCompStokQty = x.AssyCompStokQty,
+
+                    RMStockQty = x.RMStockQty,
+
+                    AssyCompDiffQty = x.AssyCompDiffQty ?? 0,
+
+                    RMDiffQty = x.RMDiffQty ?? 0,
+                    MaterialType = x.MaterialType
+                }).ToList()
+            })
+            .ToList();
+
+            var itemIds = childItems
+              .SelectMany(g => g.Items)
+              .Select(x => x.ItemId)
+              .Distinct()
+              .ToList();
+
+            var pendingPOs =
+                await _mraService.GetPendingPRPurchPOByItemidsAsync(itemIds);
+            var finalData = childItems
+                .SelectMany(group => group.Items
+                    .Where(item =>
+                        selectedFilter != "In-House" ||
+                        item.MaterialType == "In-House")
+                    .SelectMany(item =>
+                    {
+                        var pendingItems = pendingPOs
+                            .Where(p => p.ItemId == item.ItemId)
+                            .ToList();
+
+                        if (pendingItems.Any())
+                        {
+                            return pendingItems.Select(po => new MRAndPOPendVM
+                            {
+                                ItemId = item.ItemId,
+                                CustName = group.CustName,
+                                RefPoNo = group.RefPoNo,
+                                UtilityQty = item.UtilityQty,
+                                ReqQty = item.ReqQty,
+                                ItemCode = item.ItemCode,
+                                Desc = item.Desc,
+
+                                AssyCompStokQty = item.AssyCompStokQty ?? 0,
+                                RMStockQty = item.RMStockQty ?? 0,
+
+                                AssyCompDiffQty = item.AssyCompDiffQty,
+                                RMDiffQty = item.RMDiffQty,
+
+                                MReqNo = po.MReqNo ?? "",
+                                MReqQty = po.MReqQty,
+                                MReqBalQty = po.MReqBalQty,
+
+                                PONo = po.PONo ?? "",
+                                POQty = po.POQty,
+                                POBalQty = po.POBalQty,
+
+                                MaterialType = item.MaterialType
+                            });
+                        }
+
+                        return new[]
+                        {
+                             new MRAndPOPendVM
+                             {
+                                 ItemId = item.ItemId,
+                                 CustName = group.CustName,
+                                 RefPoNo = group.RefPoNo,
+                                 UtilityQty = item.UtilityQty,
+                                 ReqQty = item.ReqQty,
+                                 ItemCode = item.ItemCode,
+                                 Desc = item.Desc,
+
+                                 AssyCompStokQty = item.AssyCompStokQty ?? 0,
+                                 RMStockQty = item.RMStockQty ?? 0,
+
+                                 AssyCompDiffQty = item.AssyCompDiffQty,
+                                 RMDiffQty = item.RMDiffQty,
+
+                                 MReqNo = "",
+                                 MReqQty = 0,
+                                 MReqBalQty = 0,
+
+                                 PONo = "",
+                                 POQty = 0,
+                                 POBalQty = 0,
+
+                                 MaterialType = item.MaterialType
+                             }
+                        };
+                    }))
+                .ToList();
+
+            
+
+            if (!finalData.Any())
+            {
+                await _js.ToastrWarning("No records available to export.");
+                return;
+            }
+
+            // Export to Excel
+            await ExportBOMPOPendingExcel(finalData);
+        }
+        catch (Exception ex)
+        {
+            await _js.ToastrError($"Export failed: {ex.Message}");
+        }
+    }
+    private async Task ExportBOMPOPendingExcel(List<MRAndPOPendVM> data)
+    {
+        try
+        {
+            if (data == null || !data.Any())
+                return;
+
+            var headers = data.First().GetType()
+                             .GetProperties()
+                             .Select(p => p.Name)
+                             .ToArray();
+
+            // Call your service
+            var fileBytes = await excelTemplateService.CreateTemplateAsync(
+                sheetName: "PRPOPendingData",
+                headers: headers,
+                sampleData: data
+            );
+
+            var base64 = Convert.ToBase64String(fileBytes);
+            await _js.InvokeVoidAsync("downloadExcelFile", base64, "PendingPRPOData.xlsx");
+
+        }
+        catch (Exception ex)
+        {
+            await _js.ToastrError(
+                $"Error while exporting BOM PO Pending: {ex.Message}");
+        }
+    }
+
+
+
 
     private class PreloadedData
     {
@@ -1664,4 +1870,7 @@ else
         public Dictionary<int, List<BOMItem>> BOMByParentId { get; set; }
         public Dictionary<int, List<CompMasterVM>> RawMaterialsByComponentId { get; set; }
     }
+
+
+
 }

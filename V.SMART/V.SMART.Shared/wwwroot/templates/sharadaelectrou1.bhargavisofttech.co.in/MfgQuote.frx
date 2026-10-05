@@ -1,5 +1,5 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<Report ScriptLanguage="CSharp" DoublePass="true" ReportInfo.Created="01/12/2026 17:47:30" ReportInfo.Modified="09/18/2026 18:12:56" ReportInfo.CreatorVersion="2026.1.4.0">
+<Report ScriptLanguage="CSharp" DoublePass="true" ReportInfo.Created="01/12/2026 17:47:30" ReportInfo.Modified="09/28/2026 18:27:23" ReportInfo.CreatorVersion="2026.1.4.0">
   <ScriptText>using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -72,7 +72,7 @@ namespace FastReport
 }
 </ScriptText>
   <Dictionary>
-    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlq2C5rfBekhIxQouaddX4EjwAuvpzuVmLRp+80E8RE0yTkKI0fWgP2Pm+sp6F6gh3UFbtHHaCtxsB6PV9V34e+z3pwr/z2la/Hjq6RAaCWvajZu14f1xPzg9l8S5aErK5JyuGwCeHhTT9QNf12nghKIdgAlwmp8/wpka6UJbwvHFUNIf0NRPvaNH9dg70ttm1d352zK1xkq7SRrf/2zTtnuw==">
+    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlq2C5rfBekhIxQouaddX4EjwAuvpzuVmLRp+80E8RE0yTkKI0fWgP2Pm+sp6F6gh3UFbtHHaCtxsB6PV9V34e+z3pwr/z2la/Hjq6RAaCWvajZu14f1xPzg9l8S5aErK5JyuGwCeHhTT9QNf12nghKIdgAlwmp8/wpka6UJbwvHFUNIf0NRPvaNH9dg70ttm1dxER490cXT/vRfBpk1SH7mQ==">
       <ProcedureDataSource Name="Sp_Print_CompanyDetails" DataType="System.Int32" Enabled="true" TableName="Sp_Print_CompanyDetails" SelectCommand="Sp_Print_CompanyDetails">
         <Column Name="CompanyName" DataType="System.String"/>
         <Column Name="RegisteredAddress" DataType="System.String"/>
@@ -224,7 +224,7 @@ namespace FastReport
       <TextObject Name="Text242" Left="421.7" Top="0.67" Width="73.5" Height="23.9" Border.Lines="Right" Text="[Sp_Print_MfgQuote.ItemUnits]" HorzAlign="Center" VertAlign="Center" Font="Arial, 8pt, style=Bold"/>
       <TextObject Name="Text244" Left="265.6" Top="0.67" Width="154.5" Height="23.9" Border.Lines="Right" Text="Process" HorzAlign="Center" VertAlign="Center" Font="Arial, 8pt, style=Bold"/>
     </ColumnHeaderBand>
-    <DataBand Name="Data1" Top="386.69" Width="718.2" Height="20.9" Border.Lines="Bottom" CanGrow="true" CanShrink="true" CanBreak="true" KeepTogether="true" KeepDetail="true">
+    <DataBand Name="Data1" Top="386.69" Width="718.2" Height="20.9" Border.Lines="Bottom" CanGrow="true" CanShrink="true" CanBreak="true" DataSource="Sp_Print_MfgQuote" KeepTogether="true" KeepDetail="true">
       <TextObject Name="Text228" Width="75.5" Height="20.9" Border.Lines="Right" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_MfgQuote.SlNo]" HorzAlign="Center" VertAlign="Center" Font="Arial, 8pt"/>
       <TextObject Name="Text229" Left="73.95" Width="192.5" Height="20.9" Border.Lines="Right" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_MfgQuote.ItemCode]" VertAlign="Center" Font="Arial, 8pt"/>
       <TextObject Name="Text230" Left="494.6" Width="109.5" Height="20.9" Border.Lines="Left, Right" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_MfgQuote.UnitPrice]" Format="Currency" Format.UseLocale="true" Format.DecimalDigits="2" HorzAlign="Right" VertAlign="Center" Font="Arial, 8pt" Trimming="EllipsisCharacter"/>
@@ -236,13 +236,13 @@ namespace FastReport
       <TextObject Name="Text255" Left="2" Top="100.3" Width="704.5" Height="18.9" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_MfgQuote.Details]" Font="Arial, 10pt"/>
       <TextObject Name="Text256" Left="2" Top="127.65" Width="705.5" Height="27.9" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_MfgQuote.Regards]" Font="Arial, 10pt"/>
       <TextObject Name="Text257" Left="4" Top="168.8" Width="118.5" Height="18.9" Text="Thanking you" Font="Arial, 10pt"/>
-      <TextObject Name="Text258" Left="4" Top="200.25" Width="118.5" Height="18.9" Text="Yours faithfully " Font="Arial, 10pt"/>
-      <TextObject Name="Text259" Left="4.45" Top="220.85" Width="195.5" Height="18.9" Text="SHARADA ELECTRO CHEM" Font="Arial, 10pt, style=Bold"/>
+      <TextObject Name="Text258" Left="5" Top="200.25" Width="118.5" Height="18.9" Text="Yours faithfully " Font="Arial, 10pt"/>
+      <TextObject Name="Text259" Left="5.45" Top="220.85" Width="195.5" Height="18.9" Text="SHARADA ELECTRO CHEM" Font="Arial, 10pt, style=Bold"/>
       <TextObject Name="Text261" Top="80.05" Width="191.5" Height="13.9" Text="TERMS AND CONDITIONS :" VertAlign="Center" Font="Arial, 10pt, style=Bold"/>
       <TextObject Name="Text262" Left="19" Top="31.7" Width="684.5" Height="39.9" CanGrow="true" CanShrink="true" Text="[Sp_Print_MfgQuote.Mainremark]" Font="Arial, 10pt"/>
       <TextObject Name="Text263" Top="9.45" Width="48.5" Height="18.9" Text="Note : " VertAlign="Center" Font="Arial, 10pt, style=Bold"/>
-      <TextObject Name="Text260" Left="7" Top="318.55" Width="235.5" Height="18.9" Text="Authorised Signature" HorzAlign="Center" VertAlign="Bottom" Font="Arial, 10pt, style=Bold"/>
-      <PictureObject Name="Picture4" Left="4.64" Top="270.91" Width="238.64" Height="46.47" DataColumn="Sp_Print_MfgQuote.SignatureImage"/>
+      <TextObject Name="Text260" Left="7" Top="318.55" Width="235.5" Height="18.9" Text="Authorised Signature" VertAlign="Bottom" Font="Arial, 10pt, style=Bold"/>
+      <PictureObject Name="Picture4" Left="4.64" Top="270.91" Width="141.64" Height="46.47" DataColumn="Sp_Print_MfgQuote.SignatureImage"/>
     </ReportSummaryBand>
     <PageFooterBand Name="PageFooter1" Top="756.05" Width="718.2" Height="23.9" Border.Lines="Top">
       <TextObject Name="Text166" Left="595.35" Top="5" Width="110.5" Height="18.9" Text="[CopyName]" Font="Arial, 10pt"/>

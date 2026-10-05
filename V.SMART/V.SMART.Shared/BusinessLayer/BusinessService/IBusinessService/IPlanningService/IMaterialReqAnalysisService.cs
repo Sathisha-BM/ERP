@@ -33,5 +33,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPlannin
         Task<List<BOMItem>> GetDirectBOMItemsAsync(int assyId);
 
         Task<string?> GetByItemProductAssignAsync(int custId, int itemId);
+
+        Task<List<MRAndPOPendVM>> GetPendingPRPurchPOByItemidsAsync(List<int> itemids);
     }
 }

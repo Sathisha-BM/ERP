@@ -98,12 +98,15 @@ else
                                             else
                                             {
                                                 <select class="form-select form-select-sm rounded-3 w-100"
-                                                        value="@ContractReviewVMS.PoNo"
+                                                        value="@($"{ContractReviewVMS.PoNo}{ContractReviewVMS.Suffix}")"
                                                         @onchange="OnPoNoChanged">
                                                     <option value="" disabled selected>Select PO No.</option>
                                                     @foreach (var cp in LoadNewmfgPos)
                                                     {
-                                                        <option value="@cp.PONo">@cp.PONo</option>
+                                                       @*  <option value="@cp.PONo">@cp.PONo </option> *@
+                                                        <option value="@($"{cp.PONo}{cp.Suffix}")">
+                                                            @($"{cp.PONo}{cp.Suffix}")
+                                                        </option>
                                                     }
                                                 </select>
                                             }
@@ -256,7 +259,16 @@ else
 
                                 <div class="card-header bg-primary-subtle text-dark">
                                     <span class="fw-bold fs-6">Contract Review Master Details</span>
+
+                                    <button type="button"
+                                            class="btn btn-sm btn-success"
+                                            @onclick="PreviousRecord">
+                                        <i class="bi bi-arrow-left"></i>
+                                        Previous Record
+                                    </button>
                                 </div>
+
+
 
                                 <div class="card-body p-2">
 
@@ -267,26 +279,78 @@ else
                                             <thead class="custom-blue">
                                                 <tr>
                                                     <th style="width: 60px;">Sl.No</th>
-                                                    <th style="width: 300px;">Master Description</th>
-                                                    <th style="width: 500px;">Remarks</th>
+
+                                                    @if (ReviewHeaders != null && ReviewHeaders.Any())
+                                                    {
+                                                        
+                                                        <th style="width: 300px;">
+                                                            @ReviewHeaders.First()
+                                                        </th>
+
+                                                        
+                                                        @foreach (var header in ReviewHeaders.Skip(1))
+                                                        {
+                                                            <th>@header</th>
+                                                        }
+                                                    }
+                                                    else
+                                                    {
+                                                        <th style="width: 300px;">Master Description</th>
+                                                        <th style="width: 500px;">Remarks</th>
+                                                    }
                                                 </tr>
                                             </thead>
 
-                                            <tbody class="custom-size">
+
+
+
+                                            <tbody>
                                                 @if (MasterReview != null && MasterReview.Any())
                                                 {
                                                     foreach (var enq in MasterReview)
                                                     {
                                                         <tr>
-                                                            <td>@enq.SlNo</td>
-
-                                                            <td>@enq.Description</td>
-
+                                                            
                                                             <td>
-                                                                <InputText class="form-control form-control-sm"
-                                                                           @bind-Value="enq.Remarks"
-                                                                           placeholder="Enter remarks" />
+                                                                @enq.SlNo
                                                             </td>
+
+                                                            @if (ReviewHeaders != null && ReviewHeaders.Any())
+                                                            {
+                                                                
+                                                                <td>
+                                                                    @enq.Description
+                                                                </td>
+
+                                                                @foreach (var header in ReviewHeaders.Skip(1))
+                                                                {
+                                                                    <td>
+                                                                        <input type="text"
+                                                                               class="form-control form-control-sm"
+                                                                               value="@GetReviewHeaderValue(enq, header)"
+                                                                               @oninput="@(e => SetReviewHeaderValue(
+                                                                               enq,
+                                                                            header,
+                                                                            e.Value?.ToString() ?? string.Empty))"
+                                                                            placeholder="@($"Enter {header}")" />
+                                                                    </td>
+                                                                }
+                                                            }
+                                                            else
+                                                            {
+                                                                
+                                                                <td>
+                                                                    @enq.Description
+                                                                </td>
+
+
+                                                                
+                                                                <td>
+                                                                    <InputText class="form-control form-control-sm"
+                                                                               @bind-Value="enq.Remarks"
+                                                                               placeholder="Enter remarks" />
+                                                                </td>
+                                                            }
                                                         </tr>
                                                     }
                                                 }
@@ -582,6 +646,9 @@ else
 
     private string OAbuttonText = "Save";
 
+    private List<string> ReviewHeaders { get; set; } = new();
+    private Dictionary<string, Dictionary<int, string>> HeaderValues { get; set; } = new();
+
     protected override async Task OnInitializedAsync()
     {
         try
@@ -656,10 +723,14 @@ else
                 MasterReview =
                     JsonSerializer.Deserialize<List<ContractReviewMasterVM>>(
                         ContractReviewVMS.ReviewJson) ?? new();
+
+                LoadReviewHeaders(MasterReview);
+
             }
             else
             {
                 MasterReview = new();
+                ReviewHeaders = new();
             }
 
             foreach (var dcSub in ContractReviewVMS.ContractReviewSubVMS.Where(q => q.ItemId > 0))
@@ -753,13 +824,53 @@ else
             {
                 SlNo = index + 1,
                 Description = m.Description,
-                Remarks = string.Empty
+                Remarks = string.Empty,
+                ReviewHeaders = m.ReviewHeaders,
+                ReviewHeaderValues = new Dictionary<string, string>()
             }).ToList();
+
+            // Get all enabled dynamic headers
+            ReviewHeaders = masterList
+                .Where(x => !string.IsNullOrWhiteSpace(x.ReviewHeaders))
+                .SelectMany(x =>
+                {
+                    try
+                    {
+                        var headers =
+                            JsonSerializer.Deserialize<Dictionary<string, bool>>(
+                                x.ReviewHeaders!);
+
+                        return headers?
+                            .Where(h => h.Value)
+                            .Select(h => h.Key)
+                            ?? Enumerable.Empty<string>();
+                    }
+                    catch
+                    {
+                        return Enumerable.Empty<string>();
+                    }
+                })
+                .Where(x => !string.IsNullOrWhiteSpace(x))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            // Create an empty value for every dynamic header
+            foreach (var row in MasterReview)
+            {
+                foreach (var header in ReviewHeaders)
+                {
+                    row.ReviewHeaderValues[header] = string.Empty;
+                }
+            }
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, "ToLoadMasterDescription");
-            await _js.ToastrError("Error while loading ToLoadMasterDescription.");
+            await LoggingService.LogDeveloperError(
+                ex,
+                "ToLoadMasterDescription");
+
+            await _js.ToastrError(
+                "Error while loading ToLoadMasterDescription.");
         }
         finally
         {
@@ -774,7 +885,7 @@ else
             selectedPoNo = e.Value?.ToString();
             if (!string.IsNullOrEmpty(selectedPoNo))
             {
-                var selectedmfgPo = LoadNewmfgPos.FirstOrDefault(x => x.PONo == selectedPoNo);
+                var selectedmfgPo = LoadNewmfgPos.FirstOrDefault(x => x.PONo + x.Suffix == selectedPoNo);
                 if (selectedmfgPo != null)
                 {
                     var existingReview = await _contractReview.GetPoDetailsByPoIdAsync(selectedmfgPo.PoId);
@@ -889,13 +1000,17 @@ else
         {
             if (await toValidateContractReview())
             {
-                ContractReviewVMS.ReviewJson =
-                    JsonSerializer.Serialize(
-                        MasterReview,
-                        new JsonSerializerOptions
-                        {
-                            WriteIndented = false
-                        });
+                foreach (var row in MasterReview)
+                {
+                    row.ReviewHeaders = JsonSerializer.Serialize(
+                        ReviewHeaders.ToDictionary(x => x, x => true)
+                    );
+                }
+
+                ContractReviewVMS.ReviewJson =JsonSerializer.Serialize(MasterReview,new JsonSerializerOptions
+                {
+                    WriteIndented = false
+                });
 
                 var isNewContractReview = ContractReviewVMS.Id == 0;
 
@@ -1092,5 +1207,114 @@ else
     }
 
     #endregion
+
+        #region
+    private async Task PreviousRecord()
+    {
+        try
+        {
+            isProcessing = true;
+
+            var previousId = await _contractReview.GetPreviousContractReviewIdAsync();
+
+            if (previousId == null)
+            {
+                await _js.ToastrWarning("This is the first record.");
+                return;
+            }
+            ContractReviewVMS.ReviewJson = await _contractReview.GetContractReviewjson(previousId.Value);
+
+            if (ContractReviewVMS == null)
+            {
+                await _js.ToastrWarning("Previous record not found.");
+                return;
+            }
+
+            // Load the previous saved ReviewJson
+            if (!string.IsNullOrWhiteSpace(ContractReviewVMS.ReviewJson))
+            {
+                MasterReview =
+                    JsonSerializer.Deserialize<List<ContractReviewMasterVM>>(
+                        ContractReviewVMS.ReviewJson)
+                    ?? new List<ContractReviewMasterVM>();
+
+                LoadReviewHeaders(MasterReview);
+            }
+            else
+            {
+                MasterReview = new List<ContractReviewMasterVM>();
+                ReviewHeaders = new List<string>();
+                HeaderValues.Clear();
+            }
+
+            Id = ContractReviewVMS.Id;
+
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(
+                ex,
+                $"PreviousRecord failed for Id: {Id}");
+
+            await _js.ToastrError("Failed to load previous record.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private void LoadReviewHeaders(IEnumerable<ContractReviewMasterVM> masterList)
+    {
+        ReviewHeaders = masterList.Where(x => !string.IsNullOrWhiteSpace(x.ReviewHeaders))
+            .SelectMany(x =>
+            {
+                try
+                {
+                    var headers = JsonSerializer.Deserialize<Dictionary<string, bool>>(
+                        x.ReviewHeaders!);
+
+                    return headers?
+                        .Where(x => x.Value)
+                        .Select(x => x.Key)
+                        ?? Enumerable.Empty<string>();
+                }
+                catch
+                {
+                    return Enumerable.Empty<string>();
+                }
+            })
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        HeaderValues.Clear();
+
+        foreach (var header in ReviewHeaders)
+        {
+            HeaderValues[header] = new Dictionary<int, string>();
+
+            foreach (var row in masterList)
+            {
+                HeaderValues[header][row.SlNo] = string.Empty;
+            }
+        }
+    }
+    #endregion
+
+    private string GetReviewHeaderValue(ContractReviewMasterVM row,string header)
+    {
+        if (!row.ReviewHeaderValues.ContainsKey(header))
+        {
+            row.ReviewHeaderValues[header] = string.Empty;
+        }
+
+        return row.ReviewHeaderValues[header];
+    }
+
+    private void SetReviewHeaderValue(ContractReviewMasterVM row,string header,string? value)
+    {
+        row.ReviewHeaderValues[header] = value ?? string.Empty;
+    }
 
 }

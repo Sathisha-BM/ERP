@@ -324,7 +324,14 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                     if (!string.IsNullOrEmpty(parentChanges))
                         changes.AppendLine("Parent Changes:\n" + parentChanges);
 
+                    var existingSignedQrcode = entity.SignedInvoiceQrCode;
+
                     _mapper.Map(labourInvVM, entity);
+
+                    // Restore existing signed QR code
+                    entity.SignedInvoiceQrCode = existingSignedQrcode;
+
+
                     entity.ModifiedBy = currentUser;
                     entity.ModifiedDate = now;
                     entity.Balance = labourInvVM.GrandTotal;

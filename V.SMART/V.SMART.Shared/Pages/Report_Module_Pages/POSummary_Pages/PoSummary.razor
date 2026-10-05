@@ -1,0 +1,1206 @@
+﻿@page "/PoSummaryReport"
+@using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.IPOSummaryservice
+@using V.SMART.Shared.ViewModels.ReportViewModel.POSummaryVM
+
+@inherits BaseUserRightsComponent
+@inject ILoggingService LoggingService
+@inject CurrentUserService CurrentUserService
+@inject IJSRuntime _JS
+@inject IColumnPreferenceService PreferenceService
+@inject NavigationManager _navigation
+@inject IExcelTemplateService excelTemplateService
+@inject IPOSummaryService _POSummaryService
+@inject ExcelExportService ExcelExportService
+@inject IColumnPreferenceService PreferenceService
+@inject IUnitOfWork _unitOfWork
+
+
+<BsModal OnModalConfirmation="confirmation_Click"
+         ButtonBootstrapStyle="@(confirmation != "Export" ? "btn-danger" : btnColor)"
+         ButtonText="@(confirmation != "Export" ? "Delete" : btnText)"
+         Title="@(confirmation != "Export"
+                           ? "Are you sure you want to delete this Purchase Sales Track?"
+                           : ModalTitle)">
+</BsModal>
+
+<PoSummaryModal Title="@Tital"
+              Columns="@Columns"
+              ColumnFields="@Fields"
+              HiddenColumns="@HiddenColumns"
+              Data="@Data"
+              IsVisible="@IsModalVisible"
+              IsVisibleChanged="@((val) => IsModalVisible = val)">
+</PoSummaryModal>
+<style>
+    .table th {
+        white-space: normal !important;
+        word-wrap: break-word;
+        overflow-wrap: break-word;
+        text-align: center;
+        vertical-align: middle;
+    }
+
+    .line-item-header {
+        width: 150px;
+        white-space: normal !important;
+        word-break: break-word;
+        text-align: center;
+        vertical-align: middle;
+    }
+
+    .popup-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0, 0, 0, 0.5);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        z-index: 1050;
+    }
+
+    .popup-panel {
+        width: 80%;
+        max-width: 900px;
+        max-height: 90vh;
+        background-color: white;
+        border-radius: 8px;
+        box-shadow: 0 5px 25px rgba(0, 0, 0, 0.3);
+        overflow: hidden;
+    }
+
+    .popup-header {
+        display: flex;
+        align-items: center;
+        padding: 10px 15px;
+        background-color: #0d6efd;
+        color: white;
+    }
+
+    .popup-close {
+        margin-left: auto;
+        border: none;
+        background: transparent;
+        color: red;
+        font-size: 28px;
+        font-weight: bold;
+        cursor: pointer;
+        line-height: 1;
+    }
+
+    .popup-body {
+        padding: 10px;
+    }
+
+    .summary-card {
+        min-width: 140px;
+        border-radius: 8px;
+        border-left: 4px solid;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+    }
+
+    .total-card {
+        border-left-color: #6c757d;
+        background-color: #f8f9fa;
+    }
+
+    .completed-card {
+        border-left-color: #198754;
+        background-color: #eaf7ef;
+        color: #198754;
+    }
+
+    .pending-card {
+        border-left-color: #dc3545;
+        background-color: #fdecec;
+        color: #dc3545;
+    }
+    </style>
+
+@if (isProcessing)
+{ 
+    <ProcessingOverlay Visible="@isProcessing" Message="Please wait..." />
+}
+else if (!CanView)
+{
+    <RedirectToLogin />
+    return;
+}
+else
+{
+    <div class="container-fluid px-2 px-md-5 mt-4">
+        <div class="card shadow-sm border-1" style="z-index:3;">
+            <PageHeader TitleText="Purchase Sales Track Report "
+                        TitleIcon="bi bi-receipt-cutoff"
+                        Breadcrumbs="@PurchaseSalesTrackReport" />
+            <div class="card-body  bg-light">
+                @if (IsDispatchitemModalVisible == false)
+                {
+                   
+                    <!-- Date Section -->
+                    <div class="row g-3 mb-4 align-items-end">
+                        <div class="col-md-3">
+                            <label class="form-label fw-semibold">From Date</label>
+                            <input type="date" class="form-control shadow-sm" @bind="FromDate" @bind:after="OnDateChanged" />
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label fw-semibold">To Date</label>
+                            <input type="date" class="form-control shadow-sm" @bind="ToDate" @bind:after="OnDateChanged" />
+                        </div>
+                        <div class="col-md-3 d-flex align-items-center gap-4">
+
+                            <!-- Total -->
+                            <div class=" col-6 col-md-2 card summary-card total-card">
+                                <div class="card-body py-2 px-3">
+                                    <div class="small">Total Project</div>
+                                    <h4 class="mb-0 fw-bold">@Total</h4>
+                                </div>
+                            </div>
+
+                            <!-- Completed -->
+                            <div class=" col-6 col-md-2 card summary-card completed-card">
+                                <div class="card-body py-2 px-3">
+                                    <div class="small">Closed Project</div>
+                                    <h4 class="mb-0 fw-bold">@TotalCompleted</h4>
+                                </div>
+                            </div>
+
+                            <!-- Pending -->
+                            <div class=" col-6 col-md-2 card summary-card pending-card">
+                                <div class="card-body py-2 px-3">
+                                    <div class="small">Pending Project</div>
+                                    <h4 class="mb-0 fw-bold">@TotalPending</h4>
+                                </div>
+                            </div>
+
+                        </div>
+
+
+                    </div>
+
+
+                    @if (PoSummaryList.Any())
+                    {
+                        <div class="col-12 mt-3 mb-2">
+
+                            <div class="card shadow-sm border-1" style="background: linear-gradient(135deg, #f9f9f9, #ffffff); border: 1px solid #e0e6ed;">
+
+                                <div class="card-header bg-primary-subtle text-dark">
+
+                                    <div class="row g-3 align-items-center mb-3">
+
+                                        <!-- Title -->
+                                        <div class="col-6 col-md-2">
+                                            <span class="fw-bold fs-6">
+                                                PO Summary
+                                            </span>
+                                        </div>
+
+                                        <div class="col-6 col-md-2">
+                                            <div class="dropdown position-relative" style="z-index:1;">
+                                                <ColumnMenu Columns="@GridColumns"
+                                                            ScreenName="@ScreenName"
+                                                            UserId="@UserName"
+                                                            MaxVisible="@int.MaxValue"
+                                                            OnChanged="HandleColumnChange" />
+                                            </div>
+                                        </div>
+
+
+
+                                        <!-- Search -->
+                                        <div class="col-6 col-md-2">
+                                            <div class="input-group w-100">
+                                                <span class="input-group-text bg-white">
+                                                    <i class="bi bi-search text-muted"></i>
+                                                </span>
+
+                                                <input type="text"
+                                                       class="form-control"
+                                                       placeholder="Search here..."
+                                                       value="@searchText"
+                                                       @oninput="OnInputChanged" />
+                                            </div>
+                                        </div>
+                                        <div class="col-6 col-md-2">
+                                            <select class="form-select form-select-sm shadow-sm"
+                                                    value="@selectedStatus"
+                                                    @onchange="OnStatusChanged"
+                                                    title="Select item status">
+
+                                                <option value="">All</option>
+                                                <option value="Completed">Completed</option>
+                                                <option value="Pending">Pending</option>
+                                            </select>
+                                        </div>
+
+                                        <!-- Print -->
+                                        <div class="col-6 col-md-2">
+                                            <button class="btn btn-outline-primary w-100 text-nowrap"
+                                                    @onclick="HandleExport"
+                                                    title="Export Report to Excel">
+                                                <i class="bi bi-printer me-1"></i> Print
+                                            </button>
+                                        </div>
+
+                                    </div>
+
+                                </div>
+
+                                <div class="card-body p-2">
+
+
+                                    <div class="table-responsive border rounded" style="max-height:600px; overflow-x:auto; overflow-y:auto;">
+
+                                        <table class="table table-bordered table-sm mb-0 align-middle" style="min-width:1900px; white-space:nowrap;">
+
+                                            <thead class="custom-blue text-center align-middle sticky-top" style="z-index:0;">
+
+                                                <tr>
+
+                                                    @foreach (var col in GridColumns.Where(x => x.IsVisible))
+                                                    {
+                                                        <th style="min-width:@col.Width;background-color:#1B2CC1  !important; color:white !important;" class="text-center">
+                                                            @col.Title
+                                                        </th>
+                                                    }
+
+
+
+
+                                                </tr>
+
+                                            </thead>
+                                            <tbody class="custom-size">
+
+
+                                                @foreach (var row in FilteredPoSummaryList)
+                                                {
+
+                                                    <tr>
+
+                                                        @foreach (var col in GridColumns.Where(x => x.IsVisible))
+                                                        {
+
+
+                                                            <td class="@col.Align"
+                                                                style="font-family:'Segoe UI', Arial, sans-serif;
+                                                                   font-size:13px;
+                                                                   font-weight:500;
+                                                                   font-style:normal;
+                                                                   vertical-align:middle">
+                                                          
+
+                                                                @switch (col.Field)
+                                                                {
+
+                                                                    case "SlNo":
+                                                                        @row.SlNo
+                                                                        break;
+                                                                    case "CustomerName":
+                                                                        <span class="text-primary"
+                                                                              style="cursor:pointer; text-decoration:underline;"
+                                                                              @onclick="() => LoadPODetails(row)">
+                                                                            @row.CustomerName
+                                                                        </span>
+                                                                        break;
+
+                                                                    case "QuoteId":
+                                                                        @row.QuoteId
+                                                                        break;
+
+                                                                    case "ProjectNo":
+                                                                        <span class="text-primary"
+                                                                              style="cursor:pointer; text-decoration:underline;"
+                                                                              @onclick="() => LoadQuoteDetails(row)">
+                                                                            @row.ProjectNo
+                                                                        </span>
+                                                                        break;
+                                                                    case "POId":
+                                                                        @row.POId
+                                                                        break;
+                                                                    case "PONo":
+                                                                        @* @row.PONo *@
+                                                                        <span class="text-primary"
+                                                                              style="cursor:pointer; text-decoration:underline;"
+                                                                              @onclick="() => SalesPODetails(row)">
+                                                                            @row.PONo
+                                                                        </span>
+                                                                        break;
+
+                                                                    case "Project_Initiated_Date":
+
+                                                                        @row.Project_Initiated_Date
+
+                                                                        break;
+
+                                                                    case "Project_FinalShippedDate":
+                                                                        @row.Project_FinalShippedDate
+                                                                        break;
+
+                                                                    case "OverdueDays":
+                                                                        @row.OverdueDays
+                                                                        break;
+
+                                                                    case "Priority":
+                                                                        @row.Priority
+                                                                        break;
+
+                                                                    case "No_of_Line_Items":
+                                                                        @row.No_of_Line_Items
+                                                                        break;
+
+                                                                    case "TotalQty":
+                                                                        @row.TotalQty
+                                                                        break;
+                                                                    case "Dispatched_Line_item":
+                                                                        @row.Dispatched_Line_item
+
+                                                                        break;
+
+                                                                    case "Dispatched_Total_Qty":
+                                                                        @row.Dispatched_Total_Qty
+                                                                        break;
+
+                                                                    case "Balance_Line_Item_to_Dispatch":
+                                                                        @*  @row.Balance_Line_Item_to_Dispatch *@
+                                                                        <span class="text-primary"
+                                                                              style="cursor:pointer; text-decoration:underline;"
+                                                                              @onclick="() => LoadDispatchLineDetails(row)">
+                                                                            @row.Balance_Line_Item_to_Dispatch
+                                                                        </span>
+                                                                        break;
+
+                                                                    case "Balance_Line_Qty":
+                                                                        @row.Balance_Line_Qty
+                                                                        break;
+
+                                                                    case "Status":
+                                                                        
+                                                                            @* @row.Status *@
+                                                                        <span style="
+                                                                        display:inline-block;
+                                                                        padding:5px 12px;
+                                                                        border-radius:5px;
+                                                                        font-weight:600;
+                                                                        background-color:@(row.Status?.Equals("Pending", StringComparison.OrdinalIgnoreCase) == true
+                                                                                          ? "#f8d7da"
+                                                                                          : row.Status?.Equals("Completed", StringComparison.OrdinalIgnoreCase) == true
+                                                                                              ? "#d1e7dd"
+                                                                                              : "#e2e3e5");
+                                                                             color:@(row.Status?.Equals("Pending", StringComparison.OrdinalIgnoreCase) == true
+                                                                                  ? "#842029"
+                                                                                  : row.Status?.Equals("Completed", StringComparison.OrdinalIgnoreCase) == true
+                                                                                      ? "#0f5132"
+                                                                                      : "#41464b");">
+                                                                                    @row.Status
+                                                                                </span>
+                                                                       
+                                                                        
+                                                                        break;
+
+                                                                    case "ProjectDispatchDate":
+                                                                        @row.ProjectDispatchDate
+                                                                        break;
+
+
+
+                                                                }
+
+                                                            </td>
+                                                        }
+
+
+                                                    </tr>
+                                                }
+
+
+
+
+                                            </tbody>
+
+
+                                        </table>
+
+                                    </div>
+
+                                </div>
+
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="alert alert-warning mt-3">
+                            No records found.
+                        </div>
+                    }
+
+                }
+                else
+                {
+
+                    <div class="popup-overlay">
+
+                        <div class="popup-panel">
+
+                            <!-- Header -->
+                            <div class="popup-header">
+                                <h5 class="mb-0">Balance Dispatch Details</h5>
+
+                                <button type="button"
+                                        class="popup-close"
+                                        @onclick="OnDateChanged"
+                                        aria-label="Close">
+                                    ×
+                                </button>
+                            </div>
+                            @if (BalanceDispacthItems.Any())
+                            {
+                                <!-- Body -->
+                                <div class="popup-body">
+
+                                    <div class="table-responsive"
+                                         style="max-height:600px; overflow:auto;">
+
+                                        <table class="table table-bordered table-sm mb-0">
+
+                                            <thead class="custom-blue text-center sticky-top">
+                                                <tr>
+                                                    <th style="min-width:150px;">
+                                                        Vendor Name
+                                                    </th>
+
+                                                    <th style="min-width:120px;">
+                                                        No Of<br />
+                                                        Line Items
+                                                    </th>
+
+                                                    <th style="min-width:200px;">
+                                                        PO Numbers
+                                                    </th>
+                                                </tr>
+                                            </thead>
+
+                                            <tbody>
+                                                @foreach (var row1 in BalanceDispacthItems)
+                                                {
+                                                    <tr>
+                                                        <td>
+                                                            <span class="text-primary"
+                                                                  style="cursor:pointer; text-decoration:underline;"
+                                                                  @onclick="() => BalanceDispacthVendorWiseChanged(row1)">
+                                                                @row1.VendorName
+                                                            </span>
+
+                                                        </td>
+
+                                                        <td class="text-center">
+                                                            @row1.NoOfLineItems
+                                                        </td>
+
+                                                        <td>@row1.PONumbers</td>
+                                                    </tr>
+                                                }
+                                            </tbody>
+
+                                        </table>
+
+                                    </div>
+
+                                </div>
+                                <div class="d-flex justify-content-center mb-2">
+                                    <button type="button" class="btn btn-success" @onclick="BalanceDispacthChanged">
+                                        Total Line Items:
+                                        <strong>@BalanceDispacthItems.Sum(x => x.NoOfLineItems)</strong>
+                                    </button>
+                                </div>
+                            }
+
+                           
+                        </div>
+
+                    </div>
+                    
+                }
+            </div>
+        </div>
+    </div>
+}
+
+
+
+
+@code {
+
+    #region === Screen Configuration ===
+    private bool isProcessing = true;
+    protected override string ScreenName => "PO Summary Report";
+
+
+    private bool preferencesLoaded = false;
+
+    private DateTime FromDate = DateTime.Today.AddDays(-7);
+    private DateTime ToDate = DateTime.Today;
+
+
+
+    private string ModalTitle = string.Empty;
+    private string btnText = string.Empty;
+    private string confirmation = "";
+    private string btnColor = string.Empty;
+    private bool showCancelReasonBox = false;
+    public string? cancelReason { get; set; }
+    public List<GridColumn> GridColumns { get; set; } = new();
+    public List<POSummaryVM> PoSummaryList { get; set; } = new();
+
+    public List<QuotationDeatilsVM> QuotationDeatils{ get; set; } = new();
+
+    public List<BalanceDispacthItemVM> BalanceDispacthItems { get; set; } = new();
+
+    public List<string> itemnames = new List<string>();
+    private string? UserName;
+    private string searchText = string.Empty;
+    private string SelectedItemCode = string.Empty;
+
+    private string? SelectedPONo;
+    private int SelectedQuoteid=0;
+
+    private string Tital = "";
+    private List<string> Columns = new();
+    private List<string> Fields = new();
+    private List<string> HiddenColumns = new();
+    private bool IsModalVisible = false;
+    private List<Dictionary<string, object>>? Data;
+
+    private bool IsDispatchitemModalVisible = false;
+    private string selectedStatus = "";
+
+    int TotalCompleted = 0;
+    int TotalPending = 0;
+    int Total = 0;
+
+
+    private List<PageHeader.BreadcrumbItem> PurchaseSalesTrackReport = new()
+        {
+            new PageHeader.BreadcrumbItem { Text = "Reports" },
+            new PageHeader.BreadcrumbItem { Text = "Summary Reports" },
+            new PageHeader.BreadcrumbItem { Text = "PO Summary Report", IsLast = true }
+        };
+
+
+
+    #endregion
+
+    IEnumerable<POSummaryVM> FilteredPoSummaryList =>
+     PoSummaryList?
+         .Where(s =>
+
+             // STATUS FILTER
+             (
+                 string.IsNullOrWhiteSpace(selectedStatus) ||
+                 selectedStatus == "All" ||
+                 string.Equals(
+                     s.Status,
+                     selectedStatus,
+                     StringComparison.OrdinalIgnoreCase
+                 )
+             )
+
+             &&
+
+             // SEARCH FILTER
+             (
+                 string.IsNullOrWhiteSpace(searchText) ||
+
+                 (!string.IsNullOrEmpty(s.CustomerName) &&
+                  s.CustomerName.Contains(
+                      searchText,
+                      StringComparison.OrdinalIgnoreCase)) ||
+
+                 (!string.IsNullOrEmpty(s.PONo) &&
+                  s.PONo.Contains(
+                      searchText,
+                      StringComparison.OrdinalIgnoreCase)) ||
+
+                 (!string.IsNullOrEmpty(s.ProjectNo) &&
+                  s.ProjectNo.Contains(
+                      searchText,
+                      StringComparison.OrdinalIgnoreCase)) ||
+
+                 (!string.IsNullOrEmpty(s.Status) &&
+                  s.Status.Contains(
+                      searchText,
+                      StringComparison.OrdinalIgnoreCase)) ||
+
+                 (!string.IsNullOrEmpty(s.Priority) &&
+                  s.Priority.Contains(
+                      searchText,
+                      StringComparison.OrdinalIgnoreCase))
+             )
+         )
+          .Select((s, index) =>
+        {
+            s.SlNo = index + 1;
+            return s;
+        })
+        ?? Enumerable.Empty<POSummaryVM>();
+    protected override async Task OnInitializedAsync()
+    {
+        try
+
+        {
+            await LoadRightsAsync();
+
+            if (!CanView)
+            {
+                _navigation.NavigateTo("/access-denied");
+                return;
+            }
+
+
+            await InitializeColumns(IsHidden);
+            UserName = await CurrentUserService.GetUsernameAsync();
+            await LoadColumnPreferences(UserName);
+
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error in Purchase Sales Track OnInitializedAsync");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+    public async Task InitializeColumns(bool Hidden)
+    {
+        try
+        {
+            GridColumns = new List<GridColumn>
+            {
+                    new() { Title="SlNo", Field="SlNo", Width="60px", IsVisible = true },
+
+                    new() { Title="CustomerName", Field="CustomerName", Width="150px", Align="text-center", IsVisible = true },
+
+                    new() { Title="QuoteId", Field="QuoteId", Width="50px",Align="text-center", IsVisible = true },
+
+                    new() { Title="ProjectNo", Field="ProjectNo", Width="100 px",Align="text-center", IsVisible = true },
+
+                     new() { Title="POId", Field="POId", Width="50px",Align="text-center", IsVisible = true },
+
+                    new() { Title="PONo", Field="PONo", Width="80px", Align="text-center", IsVisible = true },
+
+                    new() { Title="Project Initiated Date", Field="Project_Initiated_Date", Width="50px", Align="text-center", IsVisible = true },
+
+                     new() { Title="Project FinalShippedDate", Field="Project_FinalShippedDate", Width="50px" ,Align="text-center", IsVisible = true},
+
+                    new() { Title="OverdueDays", Field="OverdueDays", Width="50px", Align="text-center", IsVisible = true },
+
+                    new() { Title="Priority", Field="Priority", Width="100px", Align="text-center", IsVisible = true },
+
+                    new() { Title="No of Line Items", Field="No_of_Line_Items", Width="50px", Align="text-center", IsVisible = true },
+
+                    new() { Title="TotalQty", Field="TotalQty", Width="50px" ,Align="text-center", IsVisible = true},
+
+
+                    new() { Title="Dispatched Line item", Field="Dispatched_Line_item", Width="50px", Align="text-center", IsVisible = true },
+
+                    new() { Title="Dispatched Total Qty", Field="Dispatched_Total_Qty", Width="80px", Align="text-center", IsVisible = true },
+
+
+                    new() { Title="Balance Line Item to Dispatch", Field="Balance_Line_Item_to_Dispatch", Width="80px", Align="text-center", IsVisible = true },
+
+                    new() { Title="Balance Line Qty", Field="Balance_Line_Qty", Width="80px", Align="text-center", IsVisible = true },
+
+                    new() { Title="Status", Field="Status", Width="100px", Align="text-center", IsVisible = true },
+
+                    new() { Title="ProjectDispatchDate", Field="ProjectDispatchDate", Width="100px", Align="text-center", IsVisible = true },
+
+
+
+
+            };
+
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "An error occurred while handling the Export Purchase Sales Track confirmation_Click() method");
+            await _JS.ToastrError("An error occurred while handling the Purchase Sales Track  confirmation_Click() method");
+        }
+    }
+    private async Task LoadColumnPreferences(string UserName)
+    {
+        try
+        {
+            var saved = await PreferenceService.LoadPreferencesAsync(ScreenName, UserName);
+
+            if (saved != null && saved.Any())
+            {
+                foreach (var col in GridColumns)
+                {
+                    var match = saved.FirstOrDefault(x => x.Field == col.Field);
+                    if (match != null)
+                        col.IsVisible = match.IsVisible;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error loading column preferences for Customer List");
+            await _JS.ToastrError("Failed to load column preferences.");
+        }
+    }
+    private async Task OnDateChanged()
+    {
+        try
+        {
+            PoSummaryList = await _POSummaryService.GetPOSummaryDetails(FromDate, ToDate);
+            TotalPending = PoSummaryList.Count(x => x.Status == "Pending");
+            TotalCompleted = PoSummaryList.Count(x => x.Status == "Completed");
+            Total = PoSummaryList.Count();
+
+            await LoadColumnPreferences(UserName);
+            IsDispatchitemModalVisible = false;
+            StateHasChanged();
+
+        }
+        catch (Exception ex)
+        {
+
+            await LoggingService.LogDeveloperError(ex, "Error loading OnDateChanged");
+            await _JS.ToastrError("Failed to OnDateChanged.");
+        }
+
+
+    }
+    private async Task confirmation_Click(bool isConfirmed)
+    {
+        try
+        {
+            await _JS.InvokeVoidAsync("HideConfirmationModal");
+
+            if (isConfirmed && confirmation == "Export")
+            {
+                await ExportToExcel(isConfirmed);
+                confirmation = "";
+            }
+
+        }
+        catch (Exception ex)
+        {
+
+            await LoggingService.LogDeveloperError(ex, "An error occurred while handling the Export Purchase Sales Track Data confirmation_Click() method");
+            await _JS.ToastrError("An error occurred while handling the Purchase Sales Track confirmation_Click() method");
+        }
+    }
+    private async Task ExportToExcel(bool isConfirm)
+    {
+        try
+        {
+            isProcessing = true;
+            await _JS.InvokeVoidAsync("HideConfirmationModal");
+            if (!isConfirm) return;
+
+            List<Dictionary<string, object>> exportData = new();
+
+
+            if (FilteredPoSummaryList != null
+                    && FilteredPoSummaryList.Any())
+            {
+                exportData = GetExportData(
+                FilteredPoSummaryList.ToList());
+            }
+
+
+
+            if (!exportData.Any())
+                return;
+
+            var bytes = await ExcelExportService.ExportPendingListToExcel(exportData, "PO_Summary", "PO_Summary Report");
+
+            var base64 = Convert.ToBase64String(bytes);
+
+            await _JS.DownloadExcelAsync(base64, "PO_Summary.xlsx");
+
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex,
+                "Error in PO Summary");
+            await _JS.ToastrError("Error while exporting PO Summary!");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+    private List<Dictionary<string, object>> GetExportData<T>(List<T> data)
+    {
+        return data
+        .Select(row =>
+        {
+            var dict = new Dictionary<string, object>();
+
+
+            foreach (var col in GridColumns.Where(x => x.IsVisible))
+            {
+                var prop = typeof(T).GetProperty(col.Field);
+
+                if (prop != null)
+                {
+                    dict[col.Title] = prop.GetValue(row);
+                }
+            }
+
+
+
+            return dict;
+        })
+        .ToList();
+    }
+    private async Task HandleExport()
+    {
+
+
+        ModalTitle = "Are you sure you want to export data to Excel?";
+        btnColor = "btn-success";
+        btnText = "Yes";
+        confirmation = "Export";
+        await _JS.InvokeVoidAsync("ShowConfirmationModal");
+    }
+    private async Task OnInputChanged(ChangeEventArgs e)
+    {
+        searchText = e.Value?.ToString() ?? "";
+
+        if (string.IsNullOrWhiteSpace(searchText))
+            return;
+
+        if (PoSummaryList is null || !PoSummaryList.Any())
+        {
+            await _JS.ToastrWarning("No data available to search.");
+            return;
+        }
+
+    }
+    private async Task HandleColumnChange(List<GridColumn> updated)
+    {
+        try
+        {
+            GridColumns = updated;
+            await LoadColumnPreferences(UserName);
+
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "An error occurred while handling the Purchase Sales Track HandleColumnChange() Method");
+        }
+    }
+
+    private async Task LoadPODetails(POSummaryVM row)
+    {
+        if (row == null || string.IsNullOrWhiteSpace(row.PONo))
+            return;
+
+        try
+        {
+            Tital = "Po Details";
+            Columns = new() { "SlNo","SalesPono.", "ProjectNo", "SalesQty", "SalesRate", "SalesAmount", "ItemName", "ComponentItemid", "AssignRawMaterial", "RawMaterialItemid", "PurchacePo", "PurchaceItemid", "PendingQty", "qty", "UnitPrice", "Amount", "VendorName", "Status" };
+            Fields = new() { "SlNo", "SalesPono.", "ProjectNo", "SalesQty", "SalesRate", "SalesAmount", "ItemName", "ComponentItemid", "AssignRawMaterial", "RawMaterialItemid", "PurchacePo", "PurchaceItemid", "PendingQty", "qty", "UnitPrice", "Amount", "VendorName", "Status" };
+            HiddenColumns = new() { "SalesRate", "SalesAmount", "ComponentItemid", "RawMaterialItemid", "PurchaceItemid", "UnitPrice", "Amount" };
+
+            int SelectedPOID = row.POId ?? 0;
+
+            if (SelectedPOID !=0 )
+            {
+                try
+                {
+                    isProcessing = true;
+                    Data = await _POSummaryService.GetPoDetailsByCustomer(SelectedPOID);
+
+                    IsModalVisible = true;
+                }
+                catch (Exception ex)
+                {
+                    await LoggingService.LogDeveloperError(ex, "ShowEnquiryDetails failed.");
+                    await _JS.ToastrError("Error fetching enquiry details.");
+                }
+                finally
+                {
+                    isProcessing = false;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            await _JS.ToastrError($"Error loading PO details: {ex.Message}");
+        }
+        finally
+        {
+            //
+        }
+    }
+
+    private async Task LoadQuoteDetails(POSummaryVM row)
+    {
+        if (row == null || string.IsNullOrWhiteSpace(row.PONo))
+            return;
+
+        try
+        {
+            Tital = " Quotation Details";
+            Columns = new() { "SlNo.", "QuoteNo", "QuoteQty", "CustomerName", "ItemName", "SalesItemCancel", "ItemId", "Specification", "BtOtorMfg", "AssignRawMaterial", "AssignRawMaterialshape", "RMShape", "PrNo", "BalQty", "PurchQty", "MreqApprovedDate", "ApprovedBy", "PONo", "ItemCancel", "VendorName", "PoApprovedBy", "PoQty", "GRNNo", "SCNNo", "SupplierName", "SubConDC", "SubConGrn", "SubConScn", "RouteCardNo", "Mfgpo", "Qty", "MgInvNo", "ACKNO", "IRNNo", "Status" };
+            Fields = new() { "SlNo.", "QuoteNo", "QuoteQty", "CustomerName", "ItemName", "SalesItemCancel", "ItemId", "Specification", "BtOtorMfg", "AssignRawMaterial", "AssignRawMaterialshape", "RMShape", "PrNo", "BalQty", "PurchQty", "MreqApprovedDate", "ApprovedBy", "PONo", "ItemCancel", "VendorName", "PoApprovedBy", "PoQty", "GRNNo", "SCNNo", "SupplierName", "SubConDC", "SubConGrn", "SubConScn", "RouteCardNo", "Mfgpo", "Qty", "MgInvNo", "ACKNO", "IRNNo", "Status" };
+            HiddenColumns = new() {};
+
+            SelectedQuoteid = row.QuoteId ?? 0;
+
+
+            try
+            {
+                isProcessing = true;
+               
+                QuotationDeatils = await _POSummaryService.GetQuotationDetails(SelectedQuoteid);
+                Data = QuotationDeatils.Select(x => new Dictionary<string, object>
+                  {
+                    ["SlNo."] = x.SlNo,
+                    ["QuoteNo"] = x.QuoteNo ?? "",
+                    ["QuoteQty"] = x.QuoteQty,
+                    ["CustomerName"] = x.CustomerName ?? "",
+                    ["ItemName"] = x.ItemName ?? "",
+                    ["SalesItemCancel"] = x.SalesItemCancel,
+                    ["ItemId"] = x.ItemId,
+                    ["Specification"] = x.Specification ?? "",
+                    ["BtOtorMfg"] = x.BtOtorMfg,
+                    ["AssignRawMaterial"] = x.AssignRawMaterial ?? "",
+                    ["AssignRawMaterialshape"] = x.AssignRawMaterialshape ?? "",
+                    ["RMShape"] = x.RMShape ?? "",
+                    ["PrNo"] = x.PrNo ?? "",
+                    ["BalQty"] = x.BalQty,
+                    ["PurchQty"] = x.PurchQty,
+                    ["MreqApprovedDate"] = x.MreqApprovedDate,
+                    ["ApprovedBy"] = x.ApprovedBy ?? "",
+                    ["PONo"] = x.PONo ?? "",
+                    ["ItemCancel"] = x.ItemCancel,
+                    ["VendorName"] = x.VendorName ?? "",
+                    ["PoApprovedBy"] = x.PoApprovedBy ?? "",
+                    ["PoQty"] = x.PoQty,
+                    ["GRNNo"] = x.GRNNo ?? "",
+                    ["SCNNo"] = x.SCNNo ?? "",
+                    ["SupplierName"] = x.SupplierName ?? "",
+                    ["SubConDC"] = x.SubConDC ?? "",
+                    ["SubConGrn"] = x.SubConGrn ?? "",
+                    ["SubConScn"] = x.SubConScn ?? "",
+                    ["RouteCardNo"] = x.RouteCardNo ?? "",
+                    ["Mfgpo"] = x.Mfgpo ?? "",
+                    ["Qty"] = x.Qty,
+                    ["MgInvNo"] = x.MgInvNo ?? "",
+                    ["ACKNO"] = x.ACKNO ?? "",
+                    ["IRNNo"] = x.IRNNo ?? "",
+                    ["Status"] = x.Status ?? ""
+                }).ToList();
+
+                IsModalVisible = true;
+            }
+            catch (Exception ex)
+            {
+                await LoggingService.LogDeveloperError(ex, "ShowEnquiryDetails failed.");
+                await _JS.ToastrError("Error fetching enquiry details.");
+            }
+            finally
+            {
+
+                isProcessing = false;
+            }
+
+
+        }
+
+        catch (Exception ex)
+        {
+            
+            await _JS.ToastrError($"Error loading PO details: {ex.Message}");
+        }
+        finally
+        {
+           
+        }
+    }
+
+    private async Task OnStatusChanged(ChangeEventArgs e)
+    {
+        try
+        {
+            selectedStatus = e.Value?.ToString() ?? "";
+
+            
+
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(
+                ex,
+                "Error OnStatusChanged in Purchase Quotation List");
+
+            await _JS.ToastrError(
+                "Failed to Load Purchase Quotation List filters.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task LoadDispatchLineDetails(POSummaryVM row)
+    {
+        if (row == null || string.IsNullOrWhiteSpace(row.ProjectNo))
+            return;
+
+        try
+        {
+
+            SelectedQuoteid = row.QuoteId ?? 0;
+
+
+            BalanceDispacthItems = await _POSummaryService.GetDispatchItemDetails(SelectedQuoteid);
+            IsDispatchitemModalVisible = true;
+            StateHasChanged();
+
+
+        }
+
+        catch (Exception ex)
+        {
+            
+            await _JS.ToastrError($"Error loading PO details: {ex.Message}");
+        }
+        finally
+        {
+           
+        }
+    }
+
+    private async Task BalanceDispacthChanged()
+    {
+        try
+        {
+            var poList = BalanceDispacthItems
+             .Where(x => !string.IsNullOrWhiteSpace(x.PONumbers))
+             .SelectMany(x => x.PONumbers!.Split(','))
+             .Select(x => x.Trim())
+             .Where(x => !string.IsNullOrEmpty(x))
+             .Distinct()
+             .ToList();
+
+            var poIds = await (
+                from p in _unitOfWork.PurchPos.GetQueryable()
+                where poList.Contains(p.PONo)
+                select p.PoId
+            )
+            .Distinct()
+            .ToListAsync();
+
+            string poids = string.Join(",", poIds);
+
+            Tital = "Balance Dispacth Po Details ";
+            Columns = new() { "SlNo", "PONo.", "PODate", "Qty", "ItemCode", "ItemId","CreatedBy", "Level1Sign", "IsPurch", "Cancl" };
+            Fields = new() { "SlNo", "PONo.", "PODate", "Qty", "ItemCode", "ItemId","CreatedBy", "Level1Sign", "IsPurch", "Cancl" };
+            HiddenColumns = new() { "ItemId" };
+
+            isProcessing = true;
+            Data = await _POSummaryService.GetDispatchLinePODetails(poids);
+
+            IsModalVisible = true;
+
+
+
+
+        }
+        catch (Exception ex)
+        {
+
+            await LoggingService.LogDeveloperError(ex, "Error loading OnDateChanged");
+            await _JS.ToastrError("Failed to OnDateChanged.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+
+    }
+    private async Task SalesPODetails(POSummaryVM row)
+    {
+        if (row == null || string.IsNullOrWhiteSpace(row.PONo))
+            return;
+
+        try
+        {
+            
+            int selectedPOID = row.POId ?? 0;
+
+            if (selectedPOID != 0)
+            {
+                _navigation.NavigateTo($"/mfgPO/details/{selectedPOID}");
+            }
+        }
+        catch (Exception ex)
+        {
+            await _JS.ToastrError($"Error loading PO details: {ex.Message}");
+        }
+        finally
+        {
+            
+        }
+    }
+
+    private async Task BalanceDispacthVendorWiseChanged(BalanceDispacthItemVM row)
+    {
+        try
+        {
+            if (row == null || string.IsNullOrWhiteSpace(row.PONumbers))
+                return;
+            var poList = row.PONumbers.Split(',').Select(x => x.Trim()).Where(x => !string.IsNullOrEmpty(x)).Distinct().ToList();
+
+            var poIds = await (
+                from p in _unitOfWork.PurchPos.GetQueryable()
+                where poList.Contains(p.PONo)
+                select p.PoId
+            )
+            .Distinct()
+            .ToListAsync();
+
+            string poids = string.Join(",", poIds);
+
+            Tital = "Balance Dispacth Po Details ";
+            Columns = new() { "SlNo", "PONo.", "PODate", "Qty", "ItemCode", "ItemId", "CreatedBy", "Level1Sign", "IsPurch", "Cancl" };
+            Fields = new() { "SlNo", "PONo.", "PODate", "Qty", "ItemCode", "ItemId", "CreatedBy", "Level1Sign", "IsPurch", "Cancl" };
+            HiddenColumns = new() { "ItemId" };
+
+            isProcessing = true;
+            Data = await _POSummaryService.GetDispatchLinePODetails(poids);
+
+            IsModalVisible = true;
+
+
+
+
+        }
+        catch (Exception ex)
+        {
+
+            await LoggingService.LogDeveloperError(ex, "Error loading OnDateChanged");
+            await _JS.ToastrError("Failed to OnDateChanged.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+
+    }
+   
+}

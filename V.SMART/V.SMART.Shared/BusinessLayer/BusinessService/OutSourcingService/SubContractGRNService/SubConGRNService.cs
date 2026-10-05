@@ -515,6 +515,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
         {
             try
             {
+                bool IsMasterRate = await _commonService.GetScreenPermissionsAsync("OutSource", "Unit Price From Item Master");
+
                 var dcData = await (
 
                     from p in _unitOfWork.SubConDCOuts.GetQueryable()
@@ -565,7 +567,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
 
                         ps.RefPoSubId,
                         ps.BalQty,
-                        ps.UnitPrice,
+                        //ps.UnitPrice,
+                        UnitPrice = IsMasterRate ? i.Rate : ps.UnitPrice,
 
                         CostCenterId = ps.CostId == 0
                             ? (int?)null

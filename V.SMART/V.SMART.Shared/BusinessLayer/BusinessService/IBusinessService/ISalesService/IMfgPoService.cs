@@ -95,5 +95,6 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
         Task<string> GetPoNumberAsync(string suffix);
         Task<List<Dictionary<string, object>>> GetPendingQuotationDetailsAsync(DateTime? fromDate, DateTime? toDate);
 
+        Task<bool> IsSalesPo();
     }
 }

@@ -139,6 +139,7 @@ else
                                 <th>HSN</th>
                                 <th class="text-end">Qty</th>
                                 <th class="text-end">Bal. Qty</th>
+                                <th class="text-end">Unit Price</th>
                                 <th>Remarks</th>
                             </tr>
                         </thead>
@@ -155,6 +156,7 @@ else
                                         <td class="text-center">@(!string.IsNullOrEmpty(item.HSNCode) ? item.HSNCode : "—")</td>
                                         <td class="text-end">@item.Qty</td>
                                         <td class="text-end">@item.BalQty</td>
+                                        <td class="text-end">@item.UnitPrice</td>
                                         <td>@(item.Remark ?? "—")</td>
                                     </tr>
                                 }

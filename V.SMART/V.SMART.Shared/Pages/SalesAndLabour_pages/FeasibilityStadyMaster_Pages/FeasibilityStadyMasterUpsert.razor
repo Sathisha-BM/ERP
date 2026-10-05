@@ -48,51 +48,50 @@ else
                                     Review Headers
                                 </label>
 
-                                <div class="input-group mb-3">
-                                    <input type="text"
-                                           class="form-control"
-                                           placeholder="Enter header name"
-                                           @bind="NewHeader"
-                                           @onkeydown="HandleHeaderKeyDown" />
+                                <!-- Four manual header boxes -->
+                                <div class="row g-2 mb-3">
 
-                                    <button type="button"
-                                            class="btn btn-primary"
-                                            @onclick="AddHeader">
-                                        <i class="bi bi-plus-lg me-1"></i>
-                                        Add Header
-                                    </button>
+                                    <div class="col-12 col-md-3">
+                                        <input type="text"
+                                               class="form-control"
+                                               placeholder="Header 1"
+                                               @bind="Header1"
+                                               readonly="@IsHeaderFixed" />
+                                    </div>
+
+                                    <div class="col-12 col-md-3">
+                                        <input type="text"
+                                               class="form-control"
+                                               placeholder="Header 2"
+                                               @bind="Header2"
+                                               readonly="@IsHeaderFixed" />
+                                    </div>
+
+                                    <div class="col-12 col-md-3">
+                                        <input type="text"
+                                               class="form-control"
+                                               placeholder="Header 3"
+                                               @bind="Header3"
+                                               readonly="@IsHeaderFixed" />
+                                    </div>
+
+                                    <div class="col-12 col-md-3">
+                                        <input type="text"
+                                               class="form-control"
+                                               placeholder="Header 4"
+                                               @bind="Header4"
+                                               readonly="@IsHeaderFixed" />
+                                    </div>
+
+
                                 </div>
 
-                                @if (AvailableHeaders.Any())
-                                {
-                                    <div class="border rounded p-3 bg-light">
-                                        <div class="row g-2">
 
-                                            @foreach (var header in AvailableHeaders.Keys.ToList())
-                                            {
-                                                <div class="col-12 col-md-6 col-lg-4">
-                                                    <div class="d-flex align-items-center gap-2">
 
-                                                        <input class="form-check-input"
-                                                               type="checkbox"
-                                                               @bind="AvailableHeaders[header]" />
 
-                                                        <span>@header</span>
-
-                                                        <button type="button"
-                                                                class="btn btn-sm btn-outline-danger ms-auto"
-                                                                @onclick="() => RemoveHeader(header)">
-                                                            <i class="bi bi-trash"></i>
-                                                        </button>
-
-                                                    </div>
-                                                </div>
-                                            }
-
-                                        </div>
-                                    </div>
-                                }
                             </div>
+
+
 
                             <div class="col-12">
                                 <div class="form-floating">
@@ -147,49 +146,28 @@ else
     private bool isProcessing = true;
 
     private List<string> ReviewHeaders { get; set; } = new();
+
     private FeasibilityStudyMaster ReviewMaster { get; set; } = new();
 
     private List<PageHeader.BreadcrumbItem> ContractReviewMasterBreadcrumbs = new()
     {
         new PageHeader.BreadcrumbItem { Text = "Master" },
-        new PageHeader.BreadcrumbItem { Text = "General Master" },
+        new PageHeader.BreadcrumbItem { Text = "General Master",Url="general-master" },
         new PageHeader.BreadcrumbItem { Text = "Feasibility Study Master", IsLast = true }
     };
     private string ProcessTitle => (SlNo == 0 || SlNo == null ? "Create" : "Update") + "Feasibility Study";
 
-   
-    
-    
-    
-    // protected override async Task OnInitializedAsync()
-    // {
-    //     try
-    //     {
-    //         isProcessing = true;
-    //         await LoadRightsAsync();
 
-    //         if (!CanView)
-    //         {
-    //             _navigationManager.NavigateTo("/access-denied");
-    //             return;
-    //         }
-    //         if (SlNo.Value > 0)
-    //         {
-    //             ReviewMaster = await fiasibilityStadyService.GetMasterBySlNoAsync(SlNo.Value);
-    //         }
-    //         isProcessing = false;
+    private string Header1 { get; set; } = "";
+    private string Header2 { get; set; } = "";
+    private string Header3 { get; set; } = "";
+    private string Header4 { get; set; } = "";
 
-    //     }
-    //     catch (Exception ex)
-    //     {
+    private Dictionary<string, bool> AvailableHeaders = new();
 
-    //         await LoggingService.LogDeveloperError(ex, " OnInitializedAsync in ContractReviewMaster failed.");
-    //     }
-    //     finally
-    //     {
-    //         isProcessing = false;
-    //     }
-    // }
+    private bool IsHeaderFixed = false;
+
+
 
     protected override async Task OnInitializedAsync()
     {
@@ -205,25 +183,69 @@ else
                 return;
             }
 
+            // =========================================================
+            // UPDATE EXISTING MASTER
+            // =========================================================
             if (SlNo.HasValue && SlNo.Value > 0)
             {
-                ReviewMaster = await fiasibilityStadyService
-                    .GetMasterBySlNoAsync(SlNo.Value);
+                ReviewMaster =
+                    await fiasibilityStadyService
+                        .GetMasterBySlNoAsync(SlNo.Value);
 
-                // Load saved headers from JSON
-                if (!string.IsNullOrWhiteSpace(ReviewMaster.ReviewHeaders))
+                if (ReviewMaster != null &&
+                    !string.IsNullOrWhiteSpace(ReviewMaster.ReviewHeaders))
                 {
-                    try
-                    {
-                        AvailableHeaders =
-                            JsonSerializer.Deserialize<Dictionary<string, bool>>(
-                                ReviewMaster.ReviewHeaders
-                            ) ?? new Dictionary<string, bool>();
-                    }
-                    catch
-                    {
-                        AvailableHeaders = new Dictionary<string, bool>();
-                    }
+                    // Headers already exist
+                    IsHeaderFixed = true;
+
+                    LoadHeadersFromJson(
+                        ReviewMaster.ReviewHeaders);
+                }
+                else
+                {
+                    // No headers available
+                    IsHeaderFixed = false;
+
+                    Header1 = string.Empty;
+                    Header2 = string.Empty;
+                    Header3 = string.Empty;
+                    Header4 = string.Empty;
+                }
+            }
+
+            // =========================================================
+            // CREATE NEW MASTER
+            // =========================================================
+            else
+            {
+                var latestMaster =
+                    await fiasibilityStadyService
+                        .GetLatestMasterAsync();
+
+                // -----------------------------------------------------
+                // Headers already created
+                // -----------------------------------------------------
+                if (latestMaster != null &&
+                    !string.IsNullOrWhiteSpace(
+                        latestMaster.ReviewHeaders))
+                {
+                    IsHeaderFixed = true;
+
+                    LoadHeadersFromJson(
+                        latestMaster.ReviewHeaders);
+                }
+
+                // -----------------------------------------------------
+                // First master - headers can be entered
+                // -----------------------------------------------------
+                else
+                {
+                    IsHeaderFixed = false;
+
+                    Header1 = string.Empty;
+                    Header2 = string.Empty;
+                    Header3 = string.Empty;
+                    Header4 = string.Empty;
                 }
             }
         }
@@ -231,101 +253,174 @@ else
         {
             await LoggingService.LogDeveloperError(
                 ex,
-                "OnInitializedAsync in ContractReviewMaster failed.");
+                "OnInitializedAsync in FeasibilityStudyMaster failed.");
+
+            await _js.ToastrError(
+                "Unable to load Feasibility Study Master.");
         }
         finally
         {
             isProcessing = false;
         }
     }
-
-    // private async Task UpsertContractReviewMaster()
-    // {
-    //     try
-    //     {
-    //         isProcessing = true;
-    //         bool isDuplicate = await fiasibilityStadyService.ExistsByDescriptionAsync(ReviewMaster.Description.Trim());
-    //         if (isDuplicate)
-    //         {
-    //             await _js.ToastrError("Description name already exists.");
-    //             isProcessing = false;
-    //             return;
-    //         }
-    //         bool isNewMaster = ReviewMaster.SlNo == 0;
-    //         try
-    //         {
-    //             await fiasibilityStadyService.UpsertContractMasterAsync(ReviewMaster);
-    //         }
-    //         catch (Exception ex)
-    //         {
-    //             await _js.ToastrError(ex.Message);
-    //             return;
-    //         }
-
-    //         if (isNewMaster)
-    //             await _js.ToastrSuccess("MasterDescription saved successfully.");
-    //         else
-    //             await _js.ToastrSuccess("MasterDescription updated successfully.");
-
-    //         _navigationManager.NavigateTo("/contractReviewMasterList");
-    //     }
-    //     catch (Exception ex)
-    //     {
-    //         await LoggingService.LogDeveloperError(ex, "An error occurred while handling the UpsertContractReviewMaster() event for ContractReviewMaaster");
-    //     }
-    //     finally
-    //     {
-    //         isProcessing = false;
-    //     }
-    // }
-
 
     private async Task UpsertFeasibilitystadyMaster()
     {
         try
         {
             isProcessing = true;
-            bool isDuplicate = await fiasibilityStadyService.ExistsByDescriptionAsync(ReviewMaster.Description.Trim());
+
+            ReviewMaster.Description = ReviewMaster.Description?.Trim();
+
+            if (string.IsNullOrWhiteSpace(ReviewMaster.Description))
+            {
+                await _js.ToastrError("Description is required.");
+                return;
+            }
+
             bool isNewMaster = ReviewMaster.SlNo == 0;
+
+            // =========================================================
+            // CHECK DUPLICATE DESCRIPTION
+            // =========================================================
 
             if (isNewMaster)
             {
-                isDuplicate = await fiasibilityStadyService
-                    .ExistsByDescriptionAsync(ReviewMaster.Description.Trim());
+                bool isDuplicate =
+                    await fiasibilityStadyService
+                        .ExistsByDescriptionAsync(ReviewMaster.Description);
 
                 if (isDuplicate)
                 {
                     await _js.ToastrError("Description name already exists.");
-                    isProcessing = false;
                     return;
                 }
             }
-           
-            //jeevan
-            ReviewMaster.ReviewHeaders = AvailableHeaders.Any()
-               ? JsonSerializer.Serialize(AvailableHeaders)
-               : null;
-            try
-            {
 
-                await fiasibilityStadyService.UpsertContractMasterAsync(ReviewMaster);
-            }
-            catch (Exception ex)
+            // =========================================================
+            // CREATE HEADER LIST
+            // =========================================================
+
+            var enteredHeaders = new List<string>();
+
+            if (!string.IsNullOrWhiteSpace(Header1))
+                enteredHeaders.Add(Header1.Trim());
+
+            if (!string.IsNullOrWhiteSpace(Header2))
+                enteredHeaders.Add(Header2.Trim());
+
+            if (!string.IsNullOrWhiteSpace(Header3))
+                enteredHeaders.Add(Header3.Trim());
+
+            if (!string.IsNullOrWhiteSpace(Header4))
+                enteredHeaders.Add(Header4.Trim());
+
+
+
+
+
+            // =========================================================
+            // CHECK DUPLICATE HEADERS - CASE INSENSITIVE
+            // =========================================================
+
+            var duplicateHeader = enteredHeaders
+                .GroupBy(
+                    x => x,
+                    StringComparer.OrdinalIgnoreCase)
+                .FirstOrDefault(g => g.Count() > 1);
+
+            if (duplicateHeader != null)
             {
-                await _js.ToastrError(ex.Message);
+                await _js.ToastrError(
+                    $"Header '{duplicateHeader.Key}' already exists. Please use unique headers.");
+
                 return;
             }
 
-            if (isNewMaster)
-                await _js.ToastrSuccess("MasterDescription saved successfully.");
-            else
-                await _js.ToastrSuccess("MasterDescription updated successfully.");
+            // =========================================================
+            // CREATE HEADER DICTIONARY
+            // =========================================================
 
-            _navigationManager.NavigateTo("/FeasibilityStadyMasterList");
+            var headers = new Dictionary<string, bool>(
+                StringComparer.OrdinalIgnoreCase);
+
+            foreach (var header in enteredHeaders)
+            {
+                headers[header] = true;
+            }
+
+            string? newReviewHeaders = headers.Any()
+                ? JsonSerializer.Serialize(headers)
+                : null;
+
+            // =========================================================
+            // GET EXISTING HEADER CONFIGURATION
+            // =========================================================
+
+            var latestMaster =
+                await fiasibilityStadyService.GetLatestMasterAsync();
+
+            string? existingReviewHeaders =
+                latestMaster?.ReviewHeaders;
+
+
+            if (string.IsNullOrWhiteSpace(existingReviewHeaders))
+            {
+                // First time
+                ReviewMaster.ReviewHeaders = newReviewHeaders;
+            }
+            else
+            {
+                // Header already exists
+                if (newReviewHeaders != existingReviewHeaders)
+                {
+                    // Save new value to current record
+                    ReviewMaster.ReviewHeaders = newReviewHeaders;
+
+                    // IMPORTANT:
+                    // This will execute even when newReviewHeaders == null
+                    await fiasibilityStadyService
+                        .UpdateReviewHeadersForAllAsync(newReviewHeaders);
+                }
+                else
+                {
+                    // No change
+                    ReviewMaster.ReviewHeaders = existingReviewHeaders;
+                }
+            }
+
+
+            // =========================================================
+            // SAVE
+            // =========================================================
+
+            await fiasibilityStadyService
+                .UpsertContractMasterAsync(ReviewMaster);
+
+            // =========================================================
+            // SUCCESS
+            // =========================================================
+
+            if (isNewMaster)
+            {
+                await _js.ToastrSuccess(
+                    "Master Description saved successfully.");
+            }
+            else
+            {
+                await _js.ToastrSuccess(
+                    "Master Description updated successfully.");
+            }
+
+            _navigationManager.NavigateTo("/FeasibilityStudyMasterList");
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, "An error occurred while handling the UpsertContractReviewMaster() event for ContractReviewMaaster");
+            await _js.ToastrError(ex.Message);
+
+            await LoggingService.LogDeveloperError(
+                ex,
+                "Error in UpsertFeasibilitystadyMaster().");
         }
         finally
         {
@@ -333,48 +428,55 @@ else
         }
     }
 
-    // jeevan
-    private Dictionary<string, bool> AvailableHeaders = new();
 
-    private string NewHeader = string.Empty;
 
-    private void AddHeader()
+    private bool GetHeaderValue(string header)
     {
-        var header = NewHeader?.Trim();
+        if (string.IsNullOrWhiteSpace(header))
+            return false;
 
+        return AvailableHeaders.TryGetValue(header, out bool value)
+            ? value
+            : false;
+    }
+
+    private void SetHeaderValue(string header, bool value)
+    {
         if (string.IsNullOrWhiteSpace(header))
             return;
 
+        AvailableHeaders[header] = value;
+    }
 
-        //jeevan
-       
+    private void LoadHeadersFromJson(string? reviewHeaders)
+    {
+        Header1 = "";
+        Header2 = "";
+        Header3 = "";
+        Header4 = "";
 
-        if (AvailableHeaders.Keys.Any(x =>
-        x.Equals(header, StringComparison.OrdinalIgnoreCase)))
-        {
-            NewHeader = string.Empty;
+        if (string.IsNullOrWhiteSpace(reviewHeaders))
             return;
-        }
 
-        AvailableHeaders.Add(header, true);
-
-        NewHeader = string.Empty;
-    }
-
-    private void RemoveHeader(string header)
-    {
-        if (AvailableHeaders.ContainsKey(header))
+        try
         {
-            AvailableHeaders.Remove(header);
+            var savedHeaders =
+                JsonSerializer.Deserialize<Dictionary<string, bool>>(
+                    reviewHeaders
+                ) ?? new Dictionary<string, bool>();
+
+            var headerNames = savedHeaders.Keys.ToList();
+
+            Header1 = headerNames.Count > 0 ? headerNames[0] : "";
+            Header2 = headerNames.Count > 1 ? headerNames[1] : "";
+            Header3 = headerNames.Count > 2 ? headerNames[2] : "";
+            Header4 = headerNames.Count > 3 ? headerNames[3] : "";
+        }
+        catch (JsonException)
+        {
+            // Leave headers empty if JSON is invalid
         }
     }
 
-    private void HandleHeaderKeyDown(KeyboardEventArgs e)
-    {
-        if (e.Key == "Enter")
-        {
-            AddHeader();
-        }
-    }
 }
 

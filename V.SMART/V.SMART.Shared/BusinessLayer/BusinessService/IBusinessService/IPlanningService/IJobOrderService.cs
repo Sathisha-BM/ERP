@@ -30,6 +30,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPlannin
         Task<Companydetails?> GetCompanyDetailsAsync();
         Task<decimal> GetAvailableStockByItemIdAsync(int itemId, int? storeId);
 
+        Task<List<CustomerVM>> GetAllActiveCustomersAsync();
 
 
         // Job Order-specific logic

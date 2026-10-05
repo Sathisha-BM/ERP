@@ -1,7 +1,7 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<Report ScriptLanguage="CSharp" DoublePass="true" ReportInfo.Created="01/12/2026 17:47:30" ReportInfo.Modified="09/21/2026 14:58:08" ReportInfo.CreatorVersion="2026.2.0.0">
+<Report ScriptLanguage="CSharp" DoublePass="true" ReportInfo.Created="01/12/2026 17:47:30" ReportInfo.Modified="10/02/2026 15:03:32" ReportInfo.CreatorVersion="2026.2.0.0">
   <Dictionary>
-    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlq2jCPgMCWS43ol1bwV7cIFyRP+DzwUQuEZV/D6eh7ZVixMewZKw27dV03aPzA+kahTVoBtYJcC0XKvGJAchSPTwQrIKFNpCvsxa3RSi97vyNOFeJquVOWKhTsn23PyUT2zUDqFVt5l0lfPruPqtYa2AkdVmC4dlf/l23LmjoY6yi7LN2xi6ZerCzlVcGTyfUxkGGibwHq1a94+lEggC4rxxnaj2ZdVoU5cO+qUc5yXbg=">
+    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlq2jCPgMCWS43ol1bwV7cIFyRP+DzwUQuEZV/D6eh7ZVixMewZKw27dV03aPzA+kahTVoBtYJcC0XKvGJAchSPTwQrIKFNpCvsxa3RSi97vyNOFeJquVOWKhTsn23PyUT2zUDqFVt5l0lfPruPqtYa2AkdVmC4dlf/l23LmjoY6yi7LN2xi6ZerCzlVcGTyfUxkGGibwHq1a94+lEggC4rxwM/eaO+OO1I2s2bRBUBefg=">
       <ProcedureDataSource Name="Sp_Print_CompanyDetails" DataType="System.Int32" Enabled="true" TableName="Sp_Print_CompanyDetails" SelectCommand="Sp_Print_CompanyDetails">
         <Column Name="CompanyName" DataType="System.String"/>
         <Column Name="RegisteredAddress" DataType="System.String"/>
@@ -66,6 +66,7 @@
         <Column Name="SlNo" DataType="System.Int64"/>
         <Column Name="VehicleNo" DataType="System.String"/>
         <Column Name="EwayBillNumber" DataType="System.String"/>
+        <Column Name="EwayBillDate" DataType="System.String"/>
         <Column Name="VendorName" DataType="System.String"/>
         <Column Name="VendorAddress" DataType="System.String"/>
         <Column Name="VendorCode" DataType="System.Int32"/>
@@ -76,7 +77,7 @@
         <Column Name="RCNo" DataType="System.String"/>
         <Column Name="RCDate" DataType="System.String"/>
         <Column Name="DcNo" DataType="System.String"/>
-        <Column Name="DcDate" DataType="System.String"/>
+        <Column Name="DcDate" DataType="System.DateTime"/>
         <Column Name="PONo" DataType="System.String"/>
         <Column Name="PODate" DataType="System.String"/>
         <Column Name="DueDate" DataType="System.String"/>
@@ -84,7 +85,7 @@
         <Column Name="TransMode" DataType="System.String"/>
         <Column Name="OutHSNCode" DataType="System.String"/>
         <Column Name="OutItem" DataType="System.String"/>
-        <Column Name="MeasureUnit" DataType="System.String"/>
+        <Column Name="OutMeasureUnit" DataType="System.String"/>
         <Column Name="OutQty" DataType="System.Decimal"/>
         <Column Name="OutAmount" DataType="System.Decimal"/>
         <Column Name="OutProcessId" DataType="System.Int32"/>
@@ -92,12 +93,13 @@
         <Column Name="OutWeightKgs" DataType="System.Decimal"/>
         <Column Name="InItem" DataType="System.String"/>
         <Column Name="InHSNCode" DataType="System.String"/>
+        <Column Name="InMeasureUnit" DataType="System.String"/>
         <Column Name="InQty" DataType="System.Decimal"/>
         <Column Name="InAmount" DataType="System.Decimal"/>
         <Column Name="InProcessId" DataType="System.Int32"/>
         <Column Name="InProcessName" DataType="System.String"/>
         <Column Name="InWeightKgs" DataType="System.Decimal"/>
-        <ProcedureParameter Name="@DcId" DataType="8" DefaultValue="6" Direction="Input"/>
+        <ProcedureParameter Name="@DcId" DataType="8" DefaultValue="11" Direction="Input"/>
       </ProcedureDataSource>
     </MsSqlDataConnection>
     <Parameter Name="CopyName" DataType="System.String" AsString=""/>
@@ -142,8 +144,8 @@
       <LineObject Name="Line4" Left="0.88" Top="-1" Width="718.2"/>
       <TextObject Name="Text37" Left="0.78" Top="-0.38" Width="30.25" Height="34.4" Border.Lines="Right" Text="Sl. No." Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>
       <TextObject Name="Text55" Left="631.59" Top="-0.76" Width="86.48" Height="35.16" Border.Lines="Right" Text="Due Date" Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>
-      <TextObject Name="Text43" Left="413.25" Top="-0.38" Width="176.26" Height="34.78" Border.Lines="Right" Text="Items to be Received" Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>
-      <TextObject Name="Text40" Left="352.61" Top="-0.38" Width="60.43" Height="34.4" Border.Lines="Right" Text="HSN / SAC" Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>
+      <TextObject Name="Text43" Left="424.56" Top="-0.38" Width="164.95" Height="34.78" Border.Lines="Right" Text="Items to be Received" Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>
+      <TextObject Name="Text40" Left="352.61" Top="-0.38" Width="71.03" Height="34.4" Border.Lines="Right" Text="HSN / SAC" Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>
       <TextObject Name="Text38" Left="31.8" Top="-0.38" Width="63.74" Height="34.4" Border.Lines="Right" Text="HSN/SAC" Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>
       <TextObject Name="Text39" Left="96.18" Top="-0.38" Width="169.39" Height="34.4" Border.Lines="Right" Text="Item Sent" Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>
       <TextObject Name="Text130" Left="266.15" Top="-0.04" Width="40.54" Height="34.1" Border.Lines="Right" Text="Qty" HorzAlign="Center" VertAlign="Center" Font="Calibri, 11pt, style=Bold"/>
@@ -155,11 +157,11 @@
       <TextObject Name="Text119" Left="2.05" Top="0.72" Width="29.14" Height="22.7" Border.Lines="Right" CanGrow="true" GrowToBottom="true" CanBreak="false" Text="[Sp_Print_SubConDcOut.SlNo]" HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt"/>
       <TextObject Name="Text120" Left="31" Top="0.76" Width="64.73" Height="22.7" Border.Lines="Right" CanGrow="true" GrowToBottom="true" CanBreak="false" Text="[Sp_Print_SubConDcOut.OutHSNCode]" HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt"/>
       <TextObject Name="Text121" Left="95.3" Top="0.76" Width="170.43" Height="22.69" Border.Lines="Right" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_SubConDcOut.OutItem]" Font="Calibri, 10pt"/>
-      <TextObject Name="Text122" Left="352.29" Width="60.83" Height="23.45" Border.Lines="Right" CanGrow="true" GrowToBottom="true" CanBreak="false" Text="[Sp_Print_SubConDcOut.InHSNCode]" HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt"/>
-      <TextObject Name="Text125" Left="413.37" Width="176.56" Height="23.46" Border.Lines="Right" CanGrow="true" GrowToBottom="true" CanBreak="false" Text="[Sp_Print_SubConDcOut.InItem]" Format="Currency" Format.UseLocale="false" Format.DecimalDigits="2" Format.DecimalSeparator="." Format.GroupSeparator="," Format.CurrencySymbol="₹" Format.PositivePattern="0" Format.NegativePattern="0" Font="Calibri, 10pt" Trimming="EllipsisCharacter"/>
+      <TextObject Name="Text122" Left="352.29" Width="71.43" Height="23.45" Border.Lines="Right" CanGrow="true" GrowToBottom="true" CanBreak="false" Text="[Sp_Print_SubConDcOut.InHSNCode]" HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt"/>
+      <TextObject Name="Text125" Left="424.68" Width="165.25" Height="23.46" Border.Lines="Right" CanGrow="true" GrowToBottom="true" CanBreak="false" Text="[Sp_Print_SubConDcOut.InItem]" Format="Currency" Format.UseLocale="false" Format.DecimalDigits="2" Format.DecimalSeparator="." Format.GroupSeparator="," Format.CurrencySymbol="₹" Format.PositivePattern="0" Format.NegativePattern="0" Font="Calibri, 10pt" Trimming="EllipsisCharacter"/>
       <TextObject Name="Text126" Left="631.29" Top="0.76" Width="86.57" Height="22.7" CanGrow="true" GrowToBottom="true" CanBreak="false" Text="[Sp_Print_SubConDcOut.DueDate]" Format="Currency" Format.UseLocale="false" Format.DecimalDigits="2" Format.DecimalSeparator="." Format.GroupSeparator="," Format.CurrencySymbol="₹" Format.PositivePattern="0" Format.NegativePattern="0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt" Trimming="EllipsisCharacter"/>
       <TextObject Name="Text123" Left="590.57" Top="0.47" Width="39.99" Height="22.7" Border.Lines="Right" CanGrow="true" GrowToBottom="true" CanBreak="false" Text="[Sp_Print_SubConDcOut.InQty]" Format="Number" Format.UseLocale="true" Format.DecimalDigits="0" HorzAlign="Right" VertAlign="Center" Font="Calibri, 10pt" Trimming="EllipsisCharacter"/>
-      <TextObject Name="Text159" Left="306.17" Top="0.68" Width="45.6" Height="22.7" Border.Lines="Right" CanGrow="true" GrowToBottom="true" CanBreak="false" Text="[Sp_Print_SubConDcOut.InWeightKgs]" Format="Number" Format.UseLocale="true" Format.DecimalDigits="0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt"/>
+      <TextObject Name="Text159" Left="306.17" Top="0.68" Width="45.6" Height="22.7" Border.Lines="Right" CanGrow="true" GrowToBottom="true" CanBreak="false" Text="[Sp_Print_SubConDcOut.OutWeightKgs]" Format="Number" Format.UseLocale="true" Format.DecimalDigits="0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt"/>
       <TextObject Name="Text158" Left="266.04" Top="0.64" Width="40.74" Height="22.7" Border.Lines="Right" CanGrow="true" GrowToBottom="true" CanBreak="false" Text="[Sp_Print_SubConDcOut.OutQty]" Format="Number" Format.UseLocale="true" Format.DecimalDigits="0" HorzAlign="Right" VertAlign="Center" WordWrap="false" Font="Calibri, 10pt"/>
     </DataBand>
     <ReportSummaryBand Name="ReportSummary1" Top="336.68" Width="718.2" Height="92.16" Border.Lines="Top, Bottom" CanGrow="true" PrintOnBottom="true" KeepWithData="true">
@@ -175,6 +177,8 @@
       <TextObject Name="Text163" Left="571.83" Top="19.92" Width="143.14" Height="18.9" Text="[Sp_Print_SubConDcOut.DcDate]" Font="Calibri, 10pt"/>
       <LineObject Name="Line65" Left="-0.82" Top="58.08" Width="718.04"/>
       <TextObject Name="Text164" Left="0.03" Top="59.2" Width="716.13" Height="32.96" Text="Please arrange to return the material back to us before 90 days and while returning the material please quote this challan reference on your delivery challan invariably,failing which payment will be delayed." Font="Calibri, 10pt"/>
+      <TextObject Name="Text172" Left="305.79" Top="1.89" Width="36.74" Height="16.24" Text="[Sp_Print_SubConDcOut.InMeasureUnit]" Font="Calibri, 10pt"/>
+      <TextObject Name="Text173" Left="635.04" Top="0.39" Width="36.74" Height="15.86" Text="[Sp_Print_SubConDcOut.OutMeasureUnit]" Font="Calibri, 10pt"/>
       <ChildBand Name="Child3" Top="431.5" Width="718.2" Height="90.39" Border.Lines="Bottom" CanGrow="true">
         <TextObject Name="Text49" Left="453.93" Top="71.08" Width="262.71" Height="18.9" Text="Authorised Signatory" HorzAlign="Center" VertAlign="Center" Font="Calibri, 12pt, style=Bold"/>
         <TextObject Name="Text51" Left="242.31" Top="53.89" Width="206.19" Height="36.38" Text="Received the above materials in good condition" HorzAlign="Center" VertAlign="Center" Font="Calibri, 11pt, style=Bold"/>
@@ -202,10 +206,10 @@
           <TextObject Name="Text137" Left="277.5" Top="12.9" Width="59.5" Height="18.9" Text="PART ||" Font="Calibri, 10pt, style=Bold"/>
           <TextObject Name="Text138" Left="481.95" Top="9.1" Width="178.8" Height="18.9" Text="(to be filled by the supplier)" Font="Calibri, 10pt, style=Bold"/>
           <TextObject Name="Text139" Left="2.45" Top="41.27" Width="103.5" Height="14.34" Text="E-WAY Bill No. :" Font="Calibri, 10pt, style=Bold"/>
-          <TextObject Name="Text140" Left="2.45" Top="58.33" Width="103.5" Height="13.58" Text="Remarks :" Font="Calibri, 10pt, style=Bold"/>
-          <TextObject Name="Text141" Left="108.7" Top="41.27" Width="128.5" Height="14.34" Font="Calibri, 10pt"/>
-          <TextObject Name="Text142" Left="108.9" Top="58.88" Width="128.5" Height="12.82" Font="Calibri, 10pt"/>
-          <TextObject Name="Text143" Left="291.95" Top="49.82" Width="87.5" Height="15.86" Text="Sent By :-" Font="Calibri, 10pt, style=Bold"/>
+          <TextObject Name="Text140" Left="2.45" Top="58.33" Width="103.5" Height="13.58" Text="E-WAY Date. :" Font="Calibri, 10pt, style=Bold"/>
+          <TextObject Name="Text141" Left="108.7" Top="41.27" Width="159.91" Height="14.34" Text="[Sp_Print_SubConDcOut.EwayBillNumber]" Font="Calibri, 10pt"/>
+          <TextObject Name="Text142" Left="108.9" Top="58.12" Width="159.91" Height="12.82" Text="[Sp_Print_SubConDcOut.EwayBillDate]" Font="Calibri, 10pt"/>
+          <TextObject Name="Text143" Left="326.15" Top="49.82" Width="87.5" Height="15.86" Text="Sent By :-" Font="Calibri, 10pt, style=Bold"/>
           <TextObject Name="Text144" Left="479.23" Top="46.82" Width="86.5" Height="15.1" Text="Contact No." Font="Calibri, 10pt, style=Bold"/>
           <LineObject Name="Line58" Top="73.22" Width="718.2"/>
           <LineObject Name="Line59" Top="92.12" Width="718.2"/>

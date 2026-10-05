@@ -1,0 +1,2454 @@
+﻿@page "/ProductionAnalysis"
+
+@inherits BaseUserRightsComponent
+@inject IProductionAnalysisService _productionAnalysisservice
+@inject ILoggingService LoggingService
+@inject NavigationManager _navigation
+
+@using MudBlazor
+@using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.IProductionSummaryService
+@using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.ProductionSummaryService
+@using V.SMART.Shared.Data.Production.DailyProductionLog
+@using V.SMART.Shared.ViewModels.ReportViewModel.ProductionSummaryVM
+
+@inject IJSRuntime _JS
+
+
+<style>
+
+    .aa {
+        background-color: #3D065A !important;
+        color: #E1D0B3 !important;
+    }
+
+    .cc {
+        background-color: #4382DF !important;
+        color: #E1D0B3 !important;
+    }
+
+
+
+    /* ============================================================
+           EYE BUTTON
+           ============================================================ */
+
+    .eye-button {
+        border: none !important;
+        background: transparent !important;
+        color: white !important;
+        padding: 0px 5px !important;
+        margin-left: 3px;
+        font-size: 15px;
+        line-height: 1;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        vertical-align: middle;
+    }
+
+        .eye-button:hover {
+            color: #FFD966 !important;
+            transform: scale(1.20);
+        }
+
+        .eye-button:focus {
+            outline: none !important;
+            box-shadow: none !important;
+        }
+
+        .eye-button:active {
+            transform: scale(1.05);
+        }
+
+    /* ============================================================
+           DATE HEADER
+           ============================================================ */
+
+    .date-header {
+        background-color: #133458 !important;
+        color: white !important;
+        text-align: center;
+        font-size: 12px;
+        min-width: 65px;
+    }
+
+    .date-value {
+        text-align: right;
+        font-size: 12px;
+        min-width: 65px;
+    }
+    /* ==========================================
+       DATE COLUMNS
+       ========================================== */
+
+    .date-value {
+        text-align: right !important;
+        white-space: nowrap !important;
+    }
+
+
+    /* ==========================================
+       TOTAL COLUMN
+       ========================================== */
+
+    .total-column {
+        min-width: 110px !important;
+        width: 110px !important;
+        max-width: 110px !important;
+        text-align: right !important;
+        white-space: nowrap !important;
+        display: table-cell !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+        color: #000 !important;
+    }
+
+
+    /* ==========================================
+       TOTAL HEADER
+       ========================================== */
+
+    th.total-column {
+        min-width: 110px !important;
+        width: 110px !important;
+        max-width: 110px !important;
+        text-align: center !important;
+        white-space: nowrap !important;
+    }
+
+    
+    .date-value-highlight {
+        background-color: red !important;
+        color: white !important;
+        font-weight: bold !important;
+    }
+
+
+</style>
+
+
+@if (isProcessing)
+{
+    <ProcessingOverlay Visible="@isProcessing"
+                       Message="Please wait..." />
+}
+else
+{
+    <div class="container-fluid px-2 px-md-4">
+
+        <div class="card shadow-sm">
+
+            <!-- ================================================= -->
+            <!-- PAGE HEADER -->
+            <!-- ================================================= -->
+
+            <PageHeader TitleText="Production_Analysis Report"
+                        TitleIcon="bi bi-receipt-cutoff"
+                        Breadcrumbs="@Production_AnalysisBreadcrumbs" />
+
+
+            <!-- ================================================= -->
+            <!-- FILTER SECTION -->
+            <!-- ================================================= -->
+
+            <div class="card-body p-4">
+
+                <div class="row g-3 align-items-end mb-4">
+
+                    <!-- FROM DATE -->
+
+                    <div class="col-xl-2 col-lg-3 col-md-4">
+
+                        <label class="form-label fw-bold text-dark">
+                            From Date
+                        </label>
+
+                        <InputDate class="form-control shadow-sm"
+                                   @bind-Value="fromDate" />
+
+                    </div>
+
+
+                    <!-- TO DATE -->
+
+                    <div class="col-xl-2 col-lg-3 col-md-4">
+
+                        <label class="form-label fw-bold text-dark">
+                            To Date
+                        </label>
+
+                        <InputDate class="form-control shadow-sm"
+                                   @bind-Value="toDate" />
+
+                    </div>
+
+
+                    <!-- ANALYSIS TYPE -->
+
+                    <div class="col-xl-4 col-lg-5 col-md-6">
+
+                        <label class="form-label fw-bold text-dark">
+                            Select from List
+                        </label>
+
+                        <MudSelect T="int?"
+                                   Value="_selectedState"
+                                   ValueChanged="OnStateChanged">
+
+                            @foreach (var state in _states)
+                            {
+                                <MudSelectItem Value="@((int?)state.Key)">
+                                    @state.Value
+                                </MudSelectItem>
+                            }
+
+                        </MudSelect>
+
+                    </div>
+
+
+
+
+
+
+
+
+
+
+
+
+                    <div class="col-xl-4 col-lg-5 col-md-6">
+                        <div class="input-group w-100">
+
+                            <label class="form-label fw-bold text-dark w-100">
+                                Search Data
+                            </label>
+
+                            <span class="input-group-text bg-white">
+                                <i class="bi bi-search text-muted"></i>
+                            </span>
+
+                            <input type="text"
+                                   class="form-control"
+                                   placeholder="Search Process/Name/ItemCode"
+                                   value="@searchText"
+                                   @oninput="OnInputChanged" />
+
+                        </div>
+                    </div>
+
+
+
+
+
+
+
+
+
+                </div>
+
+            </div>
+
+
+            <!-- ================================================= -->
+            <!-- LOADING -->
+            <!-- ================================================= -->
+            @if (IsLoading)
+            {
+                <div class="alert alert-info m-2">
+                    Loading...
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive border rounded"
+                     style="max-height:600px;
+                                    margin-top:5px;
+                                    overflow-x:auto;
+                                    overflow-y:auto;
+                                    font-family:Arial;">
+
+                    @if (_reportData.Any())
+                    {
+                        <!-- ================================================= -->
+                        <!-- MONTH-WISE GRID -->
+                        <!-- ================================================= -->
+
+                        <div class="col-12 mt-3 mb-2">
+
+                            <div class="card shadow-sm border-1">
+
+                                <!-- MONTH HEADER -->
+
+                                <div class="card-header aa">
+
+                                    <div class="row g-3 align-items-center">
+
+                                        <div class="col-12">
+
+                                            <span class="fw-bold fs-6">
+
+                                                <i class="fas fa-chart-bar me-2"></i>
+
+                                                Production Analysis - Month Wise
+
+                                            </span>
+
+                                        </div>
+
+                                    </div>
+
+                                </div>
+
+
+                                <!-- MONTH BODY -->
+
+                                <div class="card-body p-2">
+
+                                    <div class="table-responsive border rounded"
+                                         style="max-height:600px;
+                                                            overflow-x:auto;
+                                                            overflow-y:auto;">
+
+                                        <table class="table table-bordered table-sm mb-0 align-middle"
+                                               style="min-width:1900px;
+                                                                  white-space:nowrap;">
+
+
+                                            <!-- ================================================= -->
+                                            <!-- MONTH HEADER -->
+                                            <!-- ================================================= -->
+
+                                            <thead class="custom-blue text-center align-middle sticky-top"
+                                                   style="z-index:0;">
+
+                                                <tr>
+
+                                                    @foreach (var col in Columns.Where(x => x.IsVisible))
+                                                    {
+                                                        <th style="width:@col.Width;"
+                                                            class="text-center">
+
+                                                            @if (IsMonthColumn(col.Field))
+                                                            {
+                                                                <div class="d-flex justify-content-center align-items-center gap-1">
+
+                                                                    <!-- MONTH NAME -->
+
+                                                                    <span>
+                                                                        @col.Title
+                                                                    </span>
+
+
+                                                                    <!-- ================================================= -->
+                                                                    <!-- EYE BUTTON -->
+                                                                    <!-- ================================================= -->
+                                                                    @if (_selectedState is not 15)
+                                                                    {
+                                                                        <button type="button"
+                                                                        class="eye-button"
+                                                                        title="View date-wise details"
+                                                                        @onclick="() => ShowDateWise(col.Field, col.Title)">
+
+                                                                            👁
+
+                                                                        </button>
+                                                                    }
+                                                                </div>
+                                                            }
+                                                            else
+                                                            {
+                                                                @col.Title
+                                                            }
+
+                                                        </th>
+                                                    }
+
+
+                                                    <!-- ================================================= -->
+                                                    <!-- TOTAL HEADER -->
+                                                    <!-- ================================================= -->
+                                                    @foreach (var col in TotalColumn.Where(x => x.IsVisible))
+                                                    {
+                                                        <th style="width:@col.Width;"
+                                                            class="text-center">
+
+                                                            @col.Title
+
+                                                        </th>
+                                                    }
+
+                                                </tr>
+
+                                            </thead>
+
+
+                                            <!-- ================================================= -->
+                                            <!-- MONTH BODY -->
+                                            <!-- ================================================= -->
+
+                                            <tbody class="custom-size">
+
+                                                @{
+                                                    int slNo = 1;
+                                                }
+
+
+                                                @foreach (var row in _reportData)
+                                                {
+                                                    <tr>
+
+                                                        @foreach (var col in Columns.Where(x => x.IsVisible))
+                                                        {
+                                                            <td class="@col.Align"
+                                                                style="font-size:12px;
+                                                                        text-align:right !important;">
+
+                                                                @switch (col.Field)
+                                                                {
+                                                                    <!-- SL NO -->
+                                                                    case "SLNo":
+
+                                                                        @slNo
+
+                                                                        break;
+
+
+                                                                    <!-- NAME -->
+
+
+                                                                    case "Name":
+
+                                                                     @if (
+                                                                         _selectedState == 7 ||
+                                                                         _selectedState == 8 ||
+                                                                         _selectedState == 5 ||
+                                                                         _selectedState == 6 ||
+                                                                         _selectedState == 9 ||
+                                                                         _selectedState == 10 ||
+                                                                         _selectedState == 15)
+                                                                        {
+                                                                          @row.Name
+                                                                        }
+
+                                                                        break;
+
+
+                                                                    <!-- PROCESS -->
+                                                                    case "Process":
+
+                                                                        @if (_selectedState == 9 ||
+                                                                         _selectedState == 10 ||
+                                                                         _selectedState == 7 ||
+                                                                         _selectedState == 8 ||
+                                                                         _selectedState == 5 ||
+                                                                         _selectedState == 6 ||
+                                                                         _selectedState == 13||
+                                                                         _selectedState == 14)
+                                                                        {
+                                                                            @row.Process
+                                                                        }
+
+                                                                        break;
+
+
+                                                                    <!-- ITEM CODE -->
+                                                                    case "ItemCode":
+                                                                    @if (
+                                                                         _selectedState == 13 || _selectedState == 14)
+                                                                        {
+                                                                            @row.ItemCode
+                                                                        }
+                                                                        break;
+
+
+                                                                    <!-- MONTH DATA -->
+                                                                    default:
+
+                                                                        var value = row.MonthData.TryGetValue(
+                                                                        col.Field,
+                                                                        out var monthValue)
+                                                                        ? monthValue
+                                                                        : 0;
+
+                                                                        @* <span style="@(value > 0
+                                                                                                          ? "font-weight:bold; padding:3px 6px; border-radius:3px;"
+                                                                                                          : "")">@value.ToString("0.000")
+
+                                                                        </span> *@
+                                                                        <span style="display:block;text-align:right;
+                                                                        @(value > 0 ? "font-weight:bold;" : "")">
+                                                                        @value.ToString("0.000")
+                                                                        </span>
+
+                                                                                        break;
+                                                                }
+
+                                                            </td>
+                                                        }
+
+
+                                                        <!-- ================================================= -->
+                                                        <!-- ROW TOTAL -->
+                                                        <!-- ================================================= -->
+                                                        
+                                                            @foreach (var cols in TotalColumn.Where(x => x.IsVisible))
+                                                            {
+                                                                    <td class="@cols.Align"                                                                
+                                                                    style="font-size:12px;
+                                                                            text-align:right !important;">
+
+                                                                    @if (cols.Field == "Total")
+                                                                    {
+                                                                        @row.Total.ToString("0.000")
+                                                                    }
+
+                                                                </td>
+                                                            }
+
+                                                    </tr>
+
+                                                    slNo++;
+                                                }
+
+
+                                                <!-- ================================================= -->
+                                                <!-- MONTH TOTAL ROW -->
+                                                <!-- ================================================= -->
+                                                @if (_selectedState is not 15)
+                                                {
+                                                    <tr style="font-weight:bold;
+                                                                            background-color:#FFD966;">
+
+                                                        @foreach (var col in Columns.Where(x => x.IsVisible))
+                                                        {
+                                                            <td class="@col.Align"
+                                                            
+                                                                style="font-size:12px;
+                                                                                        background-color:#FFD966 !important;
+                                                                                        text-align:right !important;">
+
+                                                                @if (col.Field == "SLNo")
+                                                                {
+                                                                    <span>Total</span>
+                                                                }
+                                                                else if (col.Field == "Name")
+                                                                {
+                                                                    <span></span>
+                                                                }
+                                                                else if (col.Field == "Process")
+                                                                {
+                                                                    <span></span>
+                                                                }
+                                                                else if (col.Field == "ItemCode")
+                                                                {
+                                                                    <span></span>
+                                                                }
+                                                                else
+                                                                {
+                                                                    decimal columnTotal =
+                                                                    _reportData.Sum(x =>
+                                                                    x.MonthData.TryGetValue(
+                                                                    col.Field,
+                                                                    out var value)
+                                                                    ? value
+                                                                    : 0m);
+
+                                                                    @columnTotal.ToString("0.000")
+                                                                }
+
+                                                            </td>
+                                                        }
+
+
+                                                        <!-- ================================================= -->
+                                                        <!-- GRAND TOTAL -->
+                                                        <!-- ================================================= -->
+
+                                                        <td style="font-size:12px;
+                                                                   background-color:#FFD966 !important;
+                                                                   text-align:right !important;">
+
+                                                            <span style="display:block; width:100%; text-align:right !important;">
+                                                                @GrandTotal.ToString("0.000")
+                                                            </span>
+
+                                                        </td>
+                                                    
+                                                    </tr>
+                                                }
+                                            </tbody>
+
+                                        </table>
+
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+
+                            <!-- ================================================= -->
+                            <!-- DATE-WISE GRID -->
+                            <!-- ================================================= -->
+                            @if (_showDateWise)
+                            {
+                                <div class="card shadow-sm border-1 mt-4 mb-3">
+
+                                    <!-- ================================================= -->
+                                    <!-- DATE-WISE HEADER -->
+                                    <!-- ================================================= -->
+
+                                    <div class="card-header cc">
+
+                                        <div class="d-flex justify-content-between align-items-center">
+
+                                            <span class="fw-bold fs-6">
+
+                                                <span style="font-size:16px;">
+                                                    📅
+                                                </span>
+
+                                                Date-wise Details :
+                                                @_selectedMonthTitle
+
+                                            </span>
+
+
+                                            <!-- CLOSE -->
+
+                                            <button type="button"
+                                                    class="btn btn-sm"
+                                                    style="background-color:red; color:white; border:none;"
+                                                    @onclick="CloseDateWise">
+
+                                                ✕ Close
+
+                                            </button>
+
+                                        </div>
+
+                                    </div>
+
+
+                                    <!-- ================================================= -->
+                                    <!-- DATE-WISE BODY -->
+                                    <!-- ================================================= -->
+
+                                    <div class="card-body p-2">
+
+                                        @if (IsDateWiseLoading)
+                                        {
+                                            <div class="alert alert-info">
+                                                Loading date-wise data...
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <div class="table-responsive border rounded"
+                                                 style="max-height:500px;
+                                        overflow-x:auto;
+                                        overflow-y:auto;">
+
+                                              
+                                            </div>
+                                        }
+
+                                        <style>
+                                            .date-wise-grid-container {
+                                                width: 100%;
+                                                max-width: 100%;
+                                                max-height: 500px;
+                                                overflow-x: auto;
+                                                overflow-y: auto;
+                                                border: 1px solid #dee2e6;
+                                            }
+
+                                                .date-wise-grid-container table {
+                                                    min-width: max-content;
+                                                    margin-bottom: 0 !important;
+                                                }
+
+                                                .date-wise-grid-container thead th {
+                                                    position: sticky;
+                                                    top: 0;
+                                                    z-index: 10;
+                                                }
+
+                                            .date-value-highlight {
+                                                background-color: red !important;
+                                                color: white !important;
+                                                font-weight: bold !important;
+                                            }
+                                        </style>
+
+
+                                        @if (_dateWiseData.Any())
+                                        {
+                                            <!-- ================================================= -->
+                                            <!-- DATE WISE GRID SCROLL CONTAINER -->
+                                            <!-- ================================================= -->
+
+                                            <div class="date-wise-grid-container">
+
+                                                <table class="table table-bordered table-sm mb-0 align-middle"
+                                                       style="
+                                        white-space:nowrap;
+                                        font-family:Arial, sans-serif;
+                                        font-size:12px;
+                                   ">
+
+                                                    <!-- ================================================= -->
+                                                    <!-- HEADER -->
+                                                    <!-- ================================================= -->
+
+                                                    <thead class="sticky-top">
+
+                                                        <tr>
+
+                                                            <th class="date-header">
+                                                                SL No
+                                                            </th>
+
+                                                            <th class="date-header">
+                                                                Machine/Operator/Item
+                                                            </th>
+
+                                                            <th class="date-header">
+                                                                Log No
+                                                            </th>
+
+                                                            <th class="date-header">
+                                                                RC No
+                                                            </th>
+
+                                                            <th class="date-header">
+                                                                Process
+                                                            </th>
+
+                                                            @foreach (var date in DateColumns)
+                                                            {
+                                                                <th class="date-header">
+                                                                    @date.ToString("dd-MM-yyyy")
+                                                                </th>
+                                                            }
+
+                                                            <th class="date-header"
+                                                                style="min-width:110px;">
+                                                                Total
+                                                            </th>
+
+                                                        </tr>
+
+                                                    </thead>
+
+
+                                                    <!-- ================================================= -->
+                                                    <!-- BODY -->
+                                                    <!-- ================================================= -->
+
+                                                    <tbody>
+
+                                                        @{
+                                                            int dateSlNo = 1;
+                                                        }
+
+                                                        @foreach (var group in _dateWiseData
+                                                                                            .GroupBy(x => new
+                                                                                            {
+                                                                                                x.MachineId,
+                                                                                                x.ProcessId,
+                                                                                                x.ItemIdIn,x.Operator
+                                                                                            }))
+                                                        {
+                                                            <tr>
+
+                                                                <!-- ========================================= -->
+                                                                <!-- SL NO -->
+                                                                <!-- ========================================= -->
+
+                                                                <td class="text-center">
+                                                                    @dateSlNo
+                                                                </td>
+
+
+                                                                <!-- ========================================= -->
+                                                                <!-- MACHINE -->
+                                                                <!-- ========================================= -->
+
+                                                                <td>
+                                                                    @* @group.First().Machine?.MachineName *@
+                                                                    @(_selectedState switch
+                                                                    {
+                                                                        5 or 6 or 7 or 8 or 15 => group.First().Machine?.MachineName,
+                                                                        9 or 10 => group.First().Operator,
+                                                                        13 or 14 => group.First().ItemIn?.ItemCode,
+                                                                        _ => ""
+                                                                    })
+                                                                </td>
+
+
+                                                                <!-- ========================================= -->
+                                                                <!-- LOG NO -->
+                                                                <!-- ========================================= -->
+
+                                                                @* <td>
+                                                                    @group.First().LogNo
+                                                                </td> *@
+                                                                <td>
+                                                                    @($"{group.First().LogNo}{group.First().Suffix}")
+                                                                </td>
+
+                                                                <!-- ========================================= -->
+                                                                <!-- RC NO -->
+                                                                <!-- ========================================= -->
+
+                                                                <td>
+                                                                    @* @group.First().RouteCard?.RCNo *@
+                                                                    @($"{group.First().RouteCard?.RCNo}{group.First().RouteCard?.Suffix}")
+                                                                </td>
+
+
+                                                                <!-- ========================================= -->
+                                                                <!-- PROCESS -->
+                                                                <!-- ========================================= -->
+
+                                                                <td>
+                                                                    @group.First().Process?.ProcessName
+                                                                </td>
+
+
+                                                                <!-- ========================================= -->
+                                                                <!-- ROW TOTAL -->
+                                                                <!-- ========================================= -->
+                                                                @{
+                                                                    decimal rowTotal = 0m;
+                                                                }
+
+
+                                                                <!-- ========================================= -->
+                                                                <!-- DATE COLUMNS -->
+                                                                <!-- ========================================= -->
+                                                                @foreach (var date in DateColumns)
+                                                                {
+                                                                    decimal value = 0m;
+
+                                                                    var dayRecords = group
+                                                                    .Where(x =>
+                                                                    x.LogDate.Date == date.Date);
+
+
+                                                                    // ======================================
+                                                                    // STATE 7
+                                                                    // PRODUCTION QTY COST
+                                                                    // ======================================
+
+                                                                    if (_selectedState == 7)
+                                                                    {
+                                                                        value = dayRecords.Sum(x =>
+                                                                        Math.Round(
+                                                                        x.ProcessCost * x.AccQty,
+                                                                        2));
+                                                                    }
+
+
+                                                                    // ======================================
+                                                                    // STATE 8
+                                                                    // REJECTION QTY COST
+                                                                    // ======================================
+
+                                                                    else if (_selectedState == 8)
+                                                                    {
+                                                                        value = dayRecords.Sum(x =>
+                                                                        Math.Round(
+                                                                        x.ProcessCost * x.RejQty,
+                                                                        2));
+                                                                    }
+
+
+                                                                    // ======================================
+                                                                    // STATE 6, 10, 14
+                                                                    // REJECTION QTY
+                                                                    // ======================================
+
+                                                                    else if (_selectedState == 6 ||
+                                                                    _selectedState == 10 ||
+                                                                    _selectedState == 14)
+                                                                    {
+                                                                        value = dayRecords.Sum(x =>
+                                                                        x.RejQty);
+                                                                    }
+
+
+                                                                    // ======================================
+                                                                    // STATE 9
+                                                                    // PRODUCTION QTY
+                                                                    // ======================================
+
+                                                                    else if (_selectedState == 9)
+                                                                    {
+                                                                        value = dayRecords.Sum(x =>
+                                                                        x.AccQty);
+                                                                    }
+
+
+                                                                    // ======================================
+                                                                    // OTHER STATES
+                                                                    // PRODUCTION QTY
+                                                                    // ======================================
+
+                                                                    else
+                                                                    {
+                                                                        value = dayRecords.Sum(x =>
+                                                                        x.AccQty);
+                                                                    }
+
+
+                                                                    // ======================================
+                                                                    // ADD TO ROW TOTAL
+                                                                    // ======================================
+
+                                                                    rowTotal += value;
+
+
+                                                                    // ======================================
+                                                                    // DATE VALUE CELL
+                                                                    // HIGHLIGHT ONLY WHEN VALUE > 0
+                                                                    // ======================================
+
+                                                                    <td class="date-value @(value > 0 ? "date-value-highlight" : "")"
+                                                                        style="
+                                                                                text-align:right;
+                                                                                white-space:nowrap;
+                                                            ">
+
+                                                                        @if (_selectedState == 7 ||
+                                                                                                                    _selectedState == 8)
+                                                                        {
+                                                                            @value.ToString("0.00")
+                                                                        }
+                                                                        else
+                                                                        {
+                                                                            @value.ToString("0.000")
+                                                                        }
+
+                                                                    </td>
+                                                                }
+
+
+                                                                <!-- ========================================= -->
+                                                                <!-- FINAL ROW TOTAL -->
+                                                                <!-- ========================================= -->
+
+                                                                <td class="total-column"
+                                                                    style="
+                                                                        min-width:110px !important;
+                                                                        width:110px !important;
+                                                                        max-width:110px !important;
+                                                                        text-align:right !important;
+                                                                        white-space:nowrap !important;
+                                                                        background-color:#D9EAF7 !important;
+                                                                        color:#000000 !important;
+                                                                        display:table-cell !important;
+                                                                        visibility:visible !important;
+                                                                        opacity:1 !important;
+                                                                    ">
+
+                                                                    @if (_selectedState == 7 ||
+                                                                                                                _selectedState == 8)
+                                                                    {
+                                                                        @rowTotal.ToString("0.00")
+                                                                    }
+                                                                    else
+                                                                    {
+                                                                        @rowTotal.ToString("0.000")
+                                                                    }
+
+                                                                </td>
+
+                                                            </tr>
+
+                                                            dateSlNo++;
+                                                        }
+
+
+                                                        <!-- ================================================= -->
+                                                        <!-- GRAND TOTAL ROW -->
+                                                        <!-- ================================================= -->
+
+                                                        <tr style="
+                                                                font-weight:bold;
+                                                                background-color:#FFD966;
+                                                            ">
+
+                                                            <!-- SL NO -->
+
+                                                            <td></td>
+
+
+                                                            <!-- MACHINE -->
+
+                                                            <td>
+                                                                Total
+                                                            </td>
+
+
+                                                            <!-- LOG NO -->
+
+                                                            <td></td>
+
+
+                                                            <!-- RC NO -->
+
+                                                            <td></td>
+
+
+                                                            <!-- PROCESS -->
+
+                                                            <td></td>
+
+
+                                                            <!-- ============================================== -->
+                                                            <!-- DATE-WISE GRAND TOTAL -->
+                                                            <!-- ============================================== -->
+                                                            @foreach (var date in DateColumns)
+                                                            {
+                                                                decimal total = 0m;
+
+                                                                var dayRecords = _dateWiseData
+                                                                .Where(x =>
+                                                                x.LogDate.Date == date.Date);
+
+
+                                                                // ==========================================
+                                                                // STATE 7
+                                                                // PRODUCTION QTY COST
+                                                                // ==========================================
+
+                                                                if (_selectedState == 7)
+                                                                {
+                                                                    total = dayRecords.Sum(x =>
+                                                                    Math.Round(
+                                                                    x.ProcessCost * x.AccQty,
+                                                                    2));
+                                                                }
+
+
+                                                                // ==========================================
+                                                                // STATE 8
+                                                                // REJECTION QTY COST
+                                                                // ==========================================
+
+                                                                else if (_selectedState == 8)
+                                                                {
+                                                                    total = dayRecords.Sum(x =>
+                                                                    Math.Round(
+                                                                    x.ProcessCost * x.RejQty,
+                                                                    2));
+                                                                }
+
+
+                                                                // ==========================================
+                                                                // STATE 6
+                                                                // REJECTION QTY
+                                                                // ==========================================
+
+                                                                else if (_selectedState == 6)
+                                                                {
+                                                                    total = dayRecords.Sum(x =>
+                                                                    x.RejQty);
+                                                                }
+
+
+                                                                // ==========================================
+                                                                // STATE 9
+                                                                // PRODUCTION QTY
+                                                                // ==========================================
+
+                                                                else if (_selectedState == 9)
+                                                                {
+                                                                    total = dayRecords.Sum(x =>
+                                                                    x.AccQty);
+                                                                }
+
+
+                                                                // ==========================================
+                                                                // STATE 10, 14
+                                                                // REJECTION QTY
+                                                                // ==========================================
+
+                                                                else if (_selectedState == 10 ||
+                                                                _selectedState == 14)
+                                                                {
+                                                                    total = dayRecords.Sum(x =>
+                                                                    x.RejQty);
+                                                                }
+
+
+                                                                // ==========================================
+                                                                // OTHER STATES
+                                                                // PRODUCTION QTY
+                                                                // ==========================================
+
+                                                                else
+                                                                {
+                                                                    total = dayRecords.Sum(x =>
+                                                                    x.AccQty);
+                                                                }
+
+
+                                                                <!-- ========================================== -->
+                                                                <!-- DATE GRAND TOTAL -->
+                                                                <!-- ========================================== -->
+
+                                                                <td class="date-value"
+                                                                    style="
+                                                        text-align:right !important;
+                                                        white-space:nowrap !important;
+                                                        background-color:#FFD966 !important;
+                                                        color:#000000 !important;
+                                                    ">
+
+                                                                    @if (_selectedState == 7 ||
+                                                                                                                _selectedState == 8)
+                                                                    {
+                                                                        @total.ToString("0.00")
+                                                                    }
+                                                                    else
+                                                                    {
+                                                                        @total.ToString("0.000")
+                                                                    }
+
+                                                                </td>
+                                                            }
+
+
+                                                            <!-- ============================================== -->
+                                                            <!-- FINAL GRAND TOTAL -->
+                                                            <!-- ============================================== -->
+                                                            @{
+                                                                decimal grandTotal = 0m;
+
+
+                                                                // ==========================================
+                                                                // STATE 7
+                                                                // ==========================================
+
+                                                                if (_selectedState == 7)
+                                                                {
+                                                                    grandTotal = _dateWiseData.Sum(x =>
+                                                                    Math.Round(
+                                                                    x.ProcessCost * x.AccQty,
+                                                                    2));
+                                                                }
+
+
+                                                                // ==========================================
+                                                                // STATE 8
+                                                                // ==========================================
+
+                                                                else if (_selectedState == 8)
+                                                                {
+                                                                    grandTotal = _dateWiseData.Sum(x =>
+                                                                    Math.Round(
+                                                                    x.ProcessCost * x.RejQty,
+                                                                    2));
+                                                                }
+
+
+                                                                // ==========================================
+                                                                // STATE 6
+                                                                // ==========================================
+
+                                                                else if (_selectedState == 6)
+                                                                {
+                                                                    grandTotal = _dateWiseData.Sum(x =>
+                                                                    x.RejQty);
+                                                                }
+
+
+                                                                // ==========================================
+                                                                // STATE 10, 14
+                                                                // ==========================================
+
+                                                                else if (_selectedState == 10 ||
+                                                                _selectedState == 14)
+                                                                {
+                                                                    grandTotal = _dateWiseData.Sum(x =>
+                                                                    x.RejQty);
+                                                                }
+
+
+                                                                // ==========================================
+                                                                // STATE 9
+                                                                // ==========================================
+
+                                                                else if (_selectedState == 9)
+                                                                {
+                                                                    grandTotal = _dateWiseData.Sum(x =>
+                                                                    x.AccQty);
+                                                                }
+
+
+                                                                // ==========================================
+                                                                // OTHER STATES
+                                                                // ==========================================
+
+                                                                else
+                                                                {
+                                                                    grandTotal = _dateWiseData.Sum(x =>
+                                                                    x.AccQty);
+                                                                }
+                                                            }
+
+
+                                                            <!-- ============================================== -->
+                                                            <!-- FINAL GRAND TOTAL CELL -->
+                                                            <!-- ============================================== -->
+
+                                                            <td class="total-column"
+                                                                style="
+                                                                        min-width:110px !important;
+                                                                        width:110px !important;
+                                                                        max-width:110px !important;
+                                                                        text-align:right !important;
+                                                                        white-space:nowrap !important;
+                                                                        background-color:#FFD966 !important;
+                                                                        color:#000000 !important;
+                                                                        display:table-cell !important;
+                                                                        visibility:visible !important;
+                                                                        opacity:1 !important;
+                                            ">
+
+                                                                @if (_selectedState == 7 ||
+                                                                                                            _selectedState == 8)
+                                                                {
+                                                                    @grandTotal.ToString("0.00")
+                                                                }
+                                                                else
+                                                                {
+                                                                    @grandTotal.ToString("0.000")
+                                                                }
+
+                                                            </td>
+
+                                                        </tr>
+
+                                                    </tbody>
+
+                                                </table>
+
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <div class="text-center text-muted py-4">
+                                                No date-wise data found for @_selectedMonthTitle.
+                                            </div>
+                                        }
+
+
+                                        
+                                    </div>
+
+
+                                </div>
+                            }
+
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="text-center text-muted py-4">
+
+                            No records found
+
+                        </div>
+                    }
+
+                </div>
+            }
+
+        </div>
+
+    </div>
+}
+
+
+@code {
+
+    protected override string ScreenName => "ProductionAnalysis";
+    private List<ProductionLog> _dateWiseData = new();
+
+
+    // ============================================================
+    // GENERAL VARIABLES
+    // ============================================================
+
+    private bool isProcessing = true;
+
+    private bool IsLoading = false;
+
+    private bool IsDateWiseLoading = false;
+
+    private string searchText = string.Empty;
+
+
+    private DateTime fromDate =
+        DateTime.Today.AddMonths(-1);
+
+    private DateTime toDate =
+        DateTime.Today;
+
+
+    private string? UserName;
+
+
+    // ============================================================
+    // GRID VARIABLES
+    // ============================================================
+
+    public List<GridColumn> Columns { get; set; } =
+        new();
+
+    public List<GridColumn> TotalColumn { get; set; } =
+        new();
+
+    private List<string> Months =
+        new();
+
+
+    private int? _selectedState = null;
+
+
+    // private List<ProductionAnalysisVM> _reportData =new();
+
+
+    // ============================================================
+    // DATE-WISE VARIABLES
+    // ============================================================
+
+    private bool _showDateWise = false;
+
+    private string _selectedMonthField = "";
+
+    private string _selectedMonthTitle = "";
+
+
+    private List<DateWiseRow> _dateWiseRows =
+        new();
+
+
+    private List<DateTime> DateColumns =
+        new();
+
+
+    // ============================================================
+    // BREADCRUMBS
+    // ============================================================
+
+    private List<PageHeader.BreadcrumbItem>
+        Production_AnalysisBreadcrumbs
+    { get; set; } =
+        new()
+        {
+            new PageHeader.BreadcrumbItem
+            {
+                Text = "Reports"
+            },
+
+            new PageHeader.BreadcrumbItem
+            {
+                Text = "Production"
+            },
+
+            new PageHeader.BreadcrumbItem
+            {
+                Text = "Production_Analysis Report",
+                IsLast = true
+            }
+        };
+
+
+    // ============================================================
+    // STATES
+    // ============================================================
+
+    private readonly Dictionary<int, string> _states =
+        new()
+        {
+            { 5, "Machinewise - Prod.Qty" },
+            { 6, "Machinewise - Rej.Qty" },
+            { 7, "Machinewise - Prod.Qty Cost" },
+            { 8, "Machinewise - Rej.Qty Cost" },
+            { 9, "Staffwise - Prod.Qty" },
+            { 10, "Staffwise - Rej.Qty" },
+            { 13, "ItemWise - Prod.Qty" },
+            { 14, "ItemWise - Rej.Qty" },
+            { 15, "Machinewise -Efficiency(%)" }
+        };
+
+
+    // ============================================================
+    // GRAND TOTAL
+    // ============================================================
+
+    private decimal GrandTotal
+    {
+        get
+        {
+            if (_reportData == null ||
+                !_reportData.Any())
+            {
+                return 0m;
+            }
+
+            return _reportData.Sum(x =>
+                x.MonthData != null
+                    ? x.MonthData.Values.Sum()
+                    : 0m);
+        }
+    }
+
+
+    // ============================================================
+    // DATE-WISE GRAND TOTAL
+    // ============================================================
+
+    private decimal DateWiseGrandTotal
+    {
+        get
+        {
+            if (_dateWiseRows == null ||
+                !_dateWiseRows.Any())
+            {
+                return 0m;
+            }
+
+            return _dateWiseRows.Sum(x =>
+                x.Total);
+        }
+    }
+
+
+    // ============================================================
+    // INITIALIZE
+    // ============================================================
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            await InitializeColumns(IsHidden);
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(
+                ex,
+                "OnInitializedAsync in ProductionAnalysis");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+
+    // ============================================================
+    // STATE CHANGE
+    // ============================================================
+
+    private async Task OnStateChanged(int? value)
+    {
+        _selectedState = value;
+
+
+        // ========================================================
+        // CLEAR OLD DATA
+        // ========================================================
+
+        _allReportData = new();
+
+        _showDateWise = false;
+
+        _selectedMonthField = "";
+
+        _selectedMonthTitle = "";
+
+        _dateWiseRows = new();
+
+        DateColumns = new();
+
+
+        if (!_selectedState.HasValue)
+        {
+            return;
+        }
+
+
+        IsLoading = true;
+
+
+        try
+        {
+            // ====================================================
+            // GET MONTH-WISE DATA
+            // ====================================================
+            List<ProductionAnalysisVM> data;
+
+
+            data =
+            await _productionAnalysisservice.GetProductionAnalysis(
+                fromDate,
+                toDate,
+                _selectedState.Value);            
+
+
+            if (data == null ||
+                !data.Any())
+            {
+                _allReportData = new();
+                return;
+            }
+
+
+
+            // ====================================================
+            // CREATE MONTH LIST
+            // ====================================================
+
+            int monthCount =
+                ((toDate.Year - fromDate.Year) * 12)
+                + toDate.Month
+                - fromDate.Month
+                + 1;
+
+
+            Months =
+                Enumerable.Range(0, monthCount)
+                    .Select(x =>
+                        fromDate
+                            .AddMonths(x)
+                            .ToString("MMM-yyyy"))
+                    .ToList();
+
+
+            // ====================================================
+            // GROUP DATA
+            // ====================================================
+
+            IEnumerable<IGrouping<object, ProductionAnalysisVM>>
+                groups;
+
+
+
+            // ====================================================
+            // GROUP DATA
+            // ====================================================
+
+
+
+            if (_selectedState == 5 ||
+                _selectedState == 6 ||
+                _selectedState == 7 ||
+                _selectedState == 8)
+            {
+                groups =
+                    data.GroupBy(x => (object)new
+                    {
+                        x.MachineId,
+                        x.Name,
+                        x.Process,
+                        x.ProcessId
+                    });
+            }
+
+            else if (_selectedState == 13 || _selectedState == 14)
+            {
+                groups =
+                   data.GroupBy(x => (object)new
+                   {
+                       x.ItemCode,
+                       x.Name,
+                       x.Process,
+                       x.ProcessId
+                   });
+            }
+
+            else if (_selectedState == 9 || _selectedState == 10)
+            {
+                groups =
+                    data.GroupBy(x => (object)new
+                    {
+                        x.StaffId,
+                        x.Name,
+                        x.ProcessId,
+                        x.Process
+                    });
+            }
+
+            else
+            {
+                groups =
+                    data.GroupBy(x => (object)new
+                    {
+                        x.MachineId,
+                        x.Name
+
+                    });
+            }
+
+
+            // ====================================================
+            // CREATE FINAL ROWS
+            // ====================================================
+
+            var finalData =
+                new List<ProductionAnalysisVM>();
+
+
+            foreach (var group in groups)
+            {
+                finalData.Add(
+                    CreateRow(group));
+            }
+
+
+            _allReportData = finalData;
+
+
+            // ====================================================
+            // INITIALIZE COLUMNS
+            // ====================================================
+
+            await InitializeColumns(IsHidden);
+
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(
+                ex,
+                "OnStateChanged in ProductionAnalysis");
+
+            await _JS.ToastrError(
+                "Error while loading Production Analysis.");
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+
+
+        await InvokeAsync(
+            StateHasChanged);
+    }
+
+
+    // ============================================================
+    // CREATE MONTH-WISE ROW
+    // ============================================================
+
+    private ProductionAnalysisVM CreateRow<TKey>(
+        IGrouping<TKey, ProductionAnalysisVM> group)
+    {
+        var first =
+            group.First();
+
+
+        var row =
+            new ProductionAnalysisVM
+            {
+                GroupColumns =
+                    GetGroupColumns(group.Key)
+            };
+
+
+        // ========================================================
+        // COPY NORMAL PROPERTIES
+        // ========================================================
+
+        foreach (var prop in
+                 typeof(ProductionAnalysisVM).GetProperties())
+        {
+            if (!prop.CanWrite)
+            {
+                continue;
+            }
+
+
+            if (prop.Name ==
+                    nameof(ProductionAnalysisVM.GroupColumns) ||
+                prop.Name ==
+                    nameof(ProductionAnalysisVM.MonthData) ||
+                prop.Name ==
+                    nameof(ProductionAnalysisVM.Total))
+            {
+                continue;
+            }
+
+
+            prop.SetValue(
+                row,
+                prop.GetValue(first));
+        }
+
+
+        // ========================================================
+        // INITIALIZE ALL MONTHS
+        // ========================================================
+
+        foreach (var month in Months)
+        {
+            row.MonthData[month] = 0m;
+        }
+
+
+        // ========================================================
+        // ADD MONTH DATA
+        // ========================================================
+
+        foreach (var item in group)
+        {
+            string monthKey =
+                new DateTime(
+                    item.LogYear,
+                    item.LogMonth,
+                    1)
+                .ToString("MMM-yyyy");
+
+
+            if (row.MonthData.ContainsKey(monthKey))
+            {
+                row.MonthData[monthKey] +=
+                    item.Qty;
+            }
+            else
+            {
+                row.MonthData[monthKey] =
+                    item.Qty;
+            }
+        }
+
+
+        // ========================================================
+        // ROW TOTAL
+        // ========================================================
+        if (_selectedState == 15)
+        {
+            row.Total =
+            row.MonthData.Values.Average();
+        }
+        else
+        {
+            row.Total =
+            row.MonthData.Values.Sum();
+
+        }
+        return row;
+    }
+
+
+    // ============================================================
+    // GROUP COLUMNS
+    // ============================================================
+
+    private Dictionary<string, object?>
+        GetGroupColumns(object key)
+    {
+        var groupColumns =
+            new Dictionary<string, object?>();
+
+
+        if (key == null)
+        {
+            return groupColumns;
+        }
+
+
+        foreach (var prop in
+                 key.GetType().GetProperties())
+        {
+            groupColumns[prop.Name] =
+                prop.GetValue(key);
+        }
+
+
+        return groupColumns;
+    }
+
+
+    // ============================================================
+    // INITIALIZE COLUMNS
+    // ============================================================
+
+    public async Task InitializeColumns(
+        bool Hidden)
+    {
+        try
+        {
+            @* Columns =
+               new List<GridColumn>
+                {
+                    new()
+                    {
+                        Title = "SLNo",
+                        Field = "SLNo",
+                        Width = "5px",
+                        IsVisible = true
+                    },
+
+
+                    new()
+                    {
+                        Title = "Name",
+                        Field = "Name",
+                        Width = "5px",
+                        Align = "text-center",
+                        IsVisible = true
+                    },
+
+                    new()
+                    {
+                        Title = "Process",
+                        Field = "Process",
+                        Width = "5px",
+                        Align = "text-center",
+                        IsVisible = true
+                    },
+
+                    new()
+                    {
+                        Title = "ItemCode",
+                        Field = "ItemCode",
+                        Width = "5px",
+                        Align = "text-center",
+                        IsVisible = true
+                    }
+                }; *@
+
+            Columns = new List<GridColumn>
+            {
+                new()
+                {
+                    Title = "SLNo",
+                    Field = "SLNo",
+                    Width = "5px",
+                    IsVisible = true
+                }
+            };
+
+            if (_selectedState is 5 or 6 or 7 or 8 or 15 or 9 or 10)
+            {
+                Columns.Add(new GridColumn
+                {
+                    Title = "Name",
+                    Field = "Name",
+                    Width = "5px",
+                    Align = "text-center",
+                    IsVisible = true
+                });
+            }
+
+            if (_selectedState is 5 or 6 or 7 or 8 or 9 or 10 or 13 or 14)
+            {
+                Columns.Add(new GridColumn
+                {
+                    Title = "Process",
+                    Field = "Process",
+                    Width = "5px",
+                    Align = "text-center",
+                    IsVisible = true
+                });
+            }
+
+            if (_selectedState is not (15 or 9 or 10 or 5 or 6 or 7 or 8))
+            {
+
+                Columns.Add(new GridColumn
+
+                    {
+                        Title = "ItemCode",
+                        Field = "ItemCode",
+                        Width = "5px",
+                        Align = "text-center",
+                        IsVisible = true
+                    });
+            }
+            // ====================================================
+            // TOTAL COLUMN
+            // ====================================================
+
+
+            TotalColumn =
+                new List<GridColumn>
+                {
+                    new()
+                    {
+                        Title = _selectedState == 15 ? "Avg. Efficiency (%)": "Total",
+                        Field = "Total",
+                        Width = "5px",
+                        Align = "text-center",
+                        IsVisible = true
+                    }
+                };
+
+
+            // ====================================================
+            // MONTH COLUMNS
+            // ====================================================
+
+            foreach (var month in Months)
+            {
+                Columns.Add(
+                    new GridColumn
+                    {
+                        Title = month,
+                        Field = month,
+                        Width = "5px",
+                        Align = "text-center",
+                        IsVisible = true
+                    });
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(
+                ex,
+                "Error in InitializeColumns");
+
+            await _JS.ToastrError(
+                "Error while initializing columns.");
+        }
+    }
+
+
+    // ============================================================
+    // CHECK MONTH COLUMN
+    // ============================================================
+
+    private bool IsMonthColumn(
+        string field)
+    {
+        return Months.Contains(field);
+    }
+
+
+    // ============================================================
+    // SHOW DATE-WISE
+    // ============================================================
+
+  @*   private async Task ShowDateWise(
+        string monthField,
+        string monthTitle)
+    {
+        _selectedMonthField =
+            monthField;
+
+        _selectedMonthTitle =
+            monthTitle;
+
+
+        _showDateWise =
+            true;
+
+
+        _dateWiseRows =
+            new();
+
+
+        DateColumns =
+            new();
+
+
+        IsDateWiseLoading =
+            true;
+
+
+        await InvokeAsync(
+            StateHasChanged);
+
+
+        try
+        {
+            // ====================================================
+            // GET SELECTED MONTH
+            // ====================================================
+
+            if (!DateTime.TryParseExact(
+                    monthTitle,
+                    "MMM-yyyy",
+                    System.Globalization.CultureInfo.InvariantCulture,
+                    System.Globalization.DateTimeStyles.None,
+                    out DateTime selectedMonth))
+            {
+                return;
+            }
+
+
+            // ====================================================
+            // CREATE DAYS
+            // ====================================================
+
+            int days =
+                DateTime.DaysInMonth(
+                    selectedMonth.Year,
+                    selectedMonth.Month);
+
+
+            DateColumns =
+                Enumerable.Range(1, days)
+                    .Select(day =>
+                        new DateTime(
+                            selectedMonth.Year,
+                            selectedMonth.Month,
+                            day))
+                    .ToList();
+
+
+            // ====================================================
+            // TEMPORARY DATA
+            //
+            // IMPORTANT:
+            // Later you can replace this section with
+            // your separate DATE-WISE QUERY.
+            // ====================================================
+            var data = await _productionAnalysisservice.GetDateWiseProductionAnalysis(
+                        startDate,
+                        endDate,
+                        _selectedState ?? 0);
+
+            // =====================================================
+            // CREATE DATE COLUMNS
+            // =====================================================
+
+            int days = DateTime.DaysInMonth(
+                selectedMonth.Year,
+                selectedMonth.Month);
+
+            DateColumns = Enumerable.Range(1, days)
+                .Select(day => new DateTime(
+                    selectedMonth.Year,
+                    selectedMonth.Month,
+                    day))
+                .ToList();
+
+            if (data == null ||
+                !data.Any())
+            {
+                return;
+            }
+
+
+            // ====================================================
+            // FILTER SELECTED MONTH
+            // ====================================================
+
+            var monthData =
+                data.Where(x =>
+                    x.LogYear == selectedMonth.Year &&
+                    x.LogMonth == selectedMonth.Month)
+                    .ToList();
+
+
+            if (!monthData.Any())
+            {
+                return;
+            }
+
+
+            // ====================================================
+            // GROUP DATE-WISE
+            // ====================================================
+
+            IEnumerable<IGrouping<object, ProductionAnalysisVM>>
+                groups;
+
+
+            if (_selectedState == 15 ||
+                _selectedState == 5 ||
+                _selectedState == 6 ||
+                _selectedState == 7 ||
+                _selectedState == 8 ||
+                _selectedState == 13 ||
+                _selectedState == 14)
+            {
+                groups =
+                    monthData.GroupBy(x => (object)new
+                    {
+                        x.MachineId,
+                        x.Name,
+                        x.Process,
+                        x.ProcessId,
+                        x.ItemCode
+                    });
+            }
+            else
+            {
+                groups =
+                    monthData.GroupBy(x => (object)new
+                    {
+                        x.StaffId,
+                        x.Name,
+                        x.Process,
+                        x.ProcessId,
+                        x.ItemCode
+                    });
+            }
+
+
+            // ====================================================
+            // CREATE DATE-WISE ROWS
+            // ====================================================
+
+            foreach (var group in groups)
+            {
+                var first =
+                    group.First();
+
+
+                var dateRow =
+                    new DateWiseRow
+                    {
+                        Name = first.Name,
+                        Process = first.Process,
+                        ItemCode = first.ItemCode
+                    };
+
+
+                // =================================================
+                // INITIALIZE ALL DATES
+                // =================================================
+
+                foreach (var date in DateColumns)
+                {
+                    dateRow.DateData[
+                        date.ToString("yyyy-MM-dd")] = 0m;
+                }
+
+
+                // =================================================
+                // ADD DATE DATA
+                // =================================================
+
+                foreach (var item in group)
+                {
+                    DateTime? productionDate =
+                        GetProductionDate(item);
+
+
+                    if (!productionDate.HasValue)
+                    {
+                        continue;
+                    }
+
+
+                    DateTime date =
+                        productionDate.Value.Date;
+
+
+                    if (date.Year != selectedMonth.Year ||
+                        date.Month != selectedMonth.Month)
+                    {
+                        continue;
+                    }
+
+
+                    string dateKey =
+                        date.ToString("yyyy-MM-dd");
+
+
+                    if (dateRow.DateData.ContainsKey(dateKey))
+                    {
+                        dateRow.DateData[dateKey] +=
+                            item.Qty;
+                    }
+                    else
+                    {
+                        dateRow.DateData[dateKey] =
+                            item.Qty;
+                    }
+                }
+
+
+                // =================================================
+                // DATE ROW TOTAL
+                // =================================================
+
+                dateRow.Total =
+                    dateRow.DateData.Values.Sum();
+
+
+                _dateWiseRows.Add(
+                    dateRow);
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(
+                ex,
+                "Error while loading date-wise Production Analysis");
+
+            await _JS.ToastrError(
+                "Error while loading date-wise data.");
+        }
+        finally
+        {
+            IsDateWiseLoading =
+                false;
+        }
+
+
+        await InvokeAsync(
+            StateHasChanged);
+    } *@
+    private async Task ShowDateWise(
+    string monthField,
+    string monthTitle)
+    {
+        _selectedMonthField = monthField;
+        _selectedMonthTitle = monthTitle;
+
+        _showDateWise = true;
+        IsDateWiseLoading = true;
+
+        _dateWiseRows = new();
+        DateColumns = new();
+
+        try
+        {
+            // =====================================================
+            // GET SELECTED MONTH
+            // =====================================================
+
+            if (!DateTime.TryParseExact(
+                monthTitle,
+                "MMM-yyyy",
+                System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.None,
+                out DateTime selectedMonth))
+            {
+                return;
+            }
+
+            // =====================================================
+            // FIRST DATE OF SELECTED MONTH
+            // =====================================================
+
+            DateTime startDate = new DateTime(
+                selectedMonth.Year,
+                selectedMonth.Month,
+                1);
+
+            // =====================================================
+            // LAST DATE OF SELECTED MONTH
+            // =====================================================
+
+            DateTime endDate = startDate
+                .AddMonths(1)
+                .AddDays(-1);
+
+            // =====================================================
+            // CREATE DATE COLUMNS
+            // =====================================================
+
+            int daysInMonth = DateTime.DaysInMonth(
+                selectedMonth.Year,
+                selectedMonth.Month);
+
+            DateColumns = Enumerable.Range(1, daysInMonth)
+                .Select(day => new DateTime(
+                    selectedMonth.Year,
+                    selectedMonth.Month,
+                    day))
+                .ToList();
+
+            // =====================================================
+            // CALL SERVICE
+            // =====================================================
+
+            var data =
+                await _productionAnalysisservice.GetDateWiseProductionAnalysis(startDate,endDate,_selectedState.Value);
+
+            _dateWiseData = data ?? new List<ProductionLog>();
+
+            // =====================================================
+            // DATA WILL BE PROCESSED NEXT
+            // =====================================================
+
+            if (_dateWiseData == null || !_dateWiseData.Any())
+            {
+                return;
+            }
+
+            // Next step:
+            // We will convert this data into
+            //
+            // 01 | 02 | 03 | 04 | 05 | ... | 31
+            // 10 |  0 | 20 |  0 |  5 | ... |  0
+            //
+            // depending on LogDate.
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(
+                ex,
+                "Error while loading date-wise Production Analysis");
+
+            await _JS.ToastrError(
+                "Error while loading date-wise data.");
+        }
+        finally
+        {
+            IsDateWiseLoading = false;
+        }
+
+        await InvokeAsync(StateHasChanged);
+    }
+
+
+    // ============================================================
+    // GET PRODUCTION DATE
+    // ============================================================
+
+    private DateTime? GetProductionDate(
+        ProductionAnalysisVM item)
+    {
+        /*
+         * ========================================================
+         * TEMPORARY METHOD
+         * ========================================================
+         *
+         * Your VM must contain:
+         *
+         * public DateTime LogDate { get; set; }
+         *
+         * OR change "LogDate" below to your actual date property.
+         *
+         * Once you create your separate date-wise SQL query,
+         * we can remove this method and directly use that query's
+         * date field.
+         */
+
+        var property =
+            typeof(ProductionAnalysisVM)
+                .GetProperty("LogDate");
+
+
+        if (property == null)
+        {
+            return null;
+        }
+
+
+        var value =
+            property.GetValue(item);
+
+
+        if (value == null)
+        {
+            return null;
+        }
+
+
+        if (value is DateTime dt)
+        {
+            return dt;
+        }
+
+
+        if (DateTime.TryParse(
+                value.ToString(),
+                out DateTime parsed))
+        {
+            return parsed;
+        }
+
+
+        return null;
+    }
+
+
+    // ============================================================
+    // CLOSE DATE-WISE
+    // ============================================================
+
+    private void CloseDateWise()
+    {
+        _showDateWise =
+            false;
+
+        _selectedMonthField =
+            "";
+
+        _selectedMonthTitle =
+            "";
+
+        _dateWiseRows =
+            new();
+
+        DateColumns =
+            new();
+
+
+        StateHasChanged();
+    }
+
+
+    // ============================================================
+    // DATE-WISE ROW CLASS
+    // ============================================================
+
+    private class DateWiseRow
+    {
+        public string? Name { get; set; }
+
+        public string? Process { get; set; }
+
+        public string? ItemCode { get; set; }
+
+
+        public Dictionary<string, decimal> DateData
+        {
+            get;
+            set;
+        } = new();
+
+
+        public decimal Total { get; set; }
+    }
+
+    private async Task OnInputChanged(ChangeEventArgs e)
+    {
+        searchText = e.Value?.ToString() ?? "";
+
+        if (string.IsNullOrWhiteSpace(searchText))
+        {
+            return;
+        }
+
+        if (_allReportData == null || !_allReportData.Any())
+        {
+            await _JS.ToastrWarning("No data available to search.");
+            return;
+        }
+
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private List<ProductionAnalysisVM> _allReportData = new();
+
+    private IEnumerable<ProductionAnalysisVM> _reportData =>
+        (string.IsNullOrWhiteSpace(searchText)
+            ? _allReportData
+            : _allReportData.Where(x =>
+                (x.Name?.Contains(searchText, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                (x.Process?.Contains(searchText, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                (x.ItemCode?.Contains(searchText, StringComparison.OrdinalIgnoreCase) ?? false)
+            ))
+        .Select((x, index) =>
+        {
+            x.SLNo = index + 1;
+            return x;
+        });
+}

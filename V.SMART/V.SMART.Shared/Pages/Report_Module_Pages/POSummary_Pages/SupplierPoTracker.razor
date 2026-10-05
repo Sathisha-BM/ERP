@@ -1,0 +1,553 @@
+﻿@page "/SupplierPoTracker"
+@using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.IProductionSummaryService
+@using V.SMART.Shared.ViewModels.ReportViewModel.ProductionSummaryVM
+
+@inherits BaseUserRightsComponent
+@inject IJSRuntime _JS
+@inject ILoggingService LoggingService
+@inject NavigationManager _navigation
+
+@inject ISupplierPoTrackerService _SupplierPoTrackerService
+
+@inject CurrentUserService CurrentUserService
+@inject IColumnPreferenceService PreferenceService
+@inject ExcelExportService ExcelExportService
+
+
+
+<PoSummaryModal Title="@Tital"
+                Columns="@Columns"
+                ColumnFields="@Fields"
+                HiddenColumns="@HiddenColumns"
+                Data="@Data"
+                IsVisible="@IsModalVisible"
+                IsVisibleChanged="@((val) => IsModalVisible = val)"
+                SelectedVendorName="@selectedVendorName"
+                OnBack="BackToSupplierDetails">         
+</PoSummaryModal>
+
+<BsModal OnModalConfirmation="confirmation_Click"
+         ButtonBootstrapStyle="@(confirmation != "Export" ? "btn-danger" : btnColor)"
+         ButtonText="@(confirmation != "Export" ? "Delete" : btnText)"
+         Title="@(confirmation != "Export"
+                                             ? "Are you sure you want to delete this Purchase Sales Track?"
+                                             : ModalTitle)">
+</BsModal>
+
+
+
+@if (isProcessing)
+{
+    <ProcessingOverlay Visible="@isProcessing" Message="Please wait..." />
+}
+else if (!CanView)
+{
+    <RedirectToLogin />
+    return;
+}
+else
+{
+
+    <div class="container-fluid px-2 px-md-4 ">
+
+        <div class="card shadow-sm">
+
+            <PageHeader TitleText="Supplier PO Tracker"
+                        TitleIcon="bi bi-receipt-cutoff"
+                        Breadcrumbs="@PoBreadcrumbs" />
+
+            <div class="card-body p-4 ">
+
+                <!-- REPORT TABLE -->
+              
+
+                @if (SupplierPoTrackerList.Any())
+                {
+                    <div class="col-12 mt-3 mb-2">
+                        <div class="card shadow-sm border-1" style="background: linear-gradient(135deg, #f9f9f9, #ffffff); border: 1px solid #e0e6ed;">
+                            <div class="card-header bg-primary-subtle text-dark">
+                                <div class="row g-3 align-items-center mb-3">
+                                    <!-- Title -->
+                                    <div class="col-6 col-md-2">
+                                        <span class="fw-bold fs-6">
+                                            Supplier Po Tracker
+                                        </span>
+                                    </div>
+                                    <div class="col-6 col-md-2  d-none">
+                                        <div class="dropdown position-relative" style="z-index:1;">
+                                            <ColumnMenu Columns="@GridColumns"
+                                                        ScreenName="@ScreenName"
+                                                        UserId="@UserName"
+                                                        MaxVisible="@int.MaxValue"
+                                                        OnChanged="HandleColumnChange" />
+                                        </div>
+                                    </div>
+                                    <div class="col-6 col-md-2">
+                                        <div class="input-group w-100">
+                                            <span class="input-group-text bg-white">
+                                                <i class="bi bi-search text-muted"></i>
+                                            </span>
+
+                                            <input type="text"
+                                                   class="form-control"
+                                                   placeholder="Search here..."
+                                                   value="@searchText"
+                                                   @oninput="OnInputChanged" />
+                                        </div>
+                                    </div>
+                                    <button class="btn btn-danger" @onclick="RejectionAnalysis">
+                                        Rejection Analysis
+                                    </button>
+                                    <!-- Print -->
+                                    <div class="col-6 col-md-2">
+                                        <button class="btn btn-outline-primary w-100 text-nowrap"
+                                                @onclick="HandleExport"
+                                                title="Export Report to Excel">
+                                            <i class="bi bi-printer me-1"></i> Print
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="card-body p-2">
+                                <div class="table-responsive border rounded" style="max-height:600px; overflow-x:auto; overflow-y:auto;">
+
+                                    <table class="table table-bordered table-sm mb-0 align-middle" style="min-width:1900px; white-space:nowrap;">
+
+                                        <thead class="custom-blue text-center align-middle sticky-top">
+
+                                            <tr>
+                                                <th>Sl No.</th>
+                                                <th>VendorName</th>
+                                                <th>Scope</th>
+                                                <th>NoOfProjects</th>
+                                                <th>NoOfLineItems</th>
+                                                <th>TotalQuantity</th>
+                                                <th>ProjectNos</th>
+                                            </tr>
+
+                                        </thead>
+
+                                        <tbody class="custom-size">
+
+                                            @foreach (var row in FilteredReportList)
+                                            {
+
+                                                <tr>
+
+                                                    @foreach (var col in GridColumns.Where(x => x.IsVisible))
+                                                    {
+                                                        <td class="@col.Align">
+                                                            @switch (col.Field)
+                                                            {
+                                                                case "SlNo":
+                                                                    @row.SlNo
+                                                                    break;
+
+                                                                case "VendorName":
+
+                                                                    <span @onclick="() => VendorDetails(row)">
+                                                                        @row.VendorName
+                                                                    </span>
+                                                                    break;
+                                                                case "Scope ":
+                                                                    @row.Scope
+                                                                    break;
+                                                                case "NoOfProjects":
+                                                                    @row.NoOfProjects
+                                                                    break;
+                                                                case "NoOfLineItems":
+                                                                    @row.NoOfLineItems
+                                                                    break;
+                                                                case "TotalQuantity":
+                                                                    @row.TotalQuantity
+                                                                    break;
+                                                                case "ProjectNos":
+                                                                    @row.ProjectNos
+                                                                    break;
+
+
+                                                            }
+
+                                                        </td>
+                                                    }
+                                                </tr>
+                                            }
+
+                                        </tbody>
+                                    </table>
+
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <div class="alert alert-warning mt-3">
+                        No records found.
+                    </div>
+                }
+
+            </div>
+
+        </div>
+
+    </div>
+
+}
+
+
+
+
+@code {
+    protected override string ScreenName => "SupplierPoTracker";
+    private bool isProcessing = true;
+    //Abhishek
+    public List<SupplierPoTrackerVM> SupplierPoTrackerList { get; set; } = new();
+
+    private string selectedVendorName = "";
+
+
+
+
+    private string searchText = string.Empty;
+    public List<GridColumn> GridColumns { get; set; } = new();
+    private string? UserName;
+    private bool IsLoading;
+    private List<PageHeader.BreadcrumbItem> PoBreadcrumbs = new()
+    {
+        new PageHeader.BreadcrumbItem{Text = "Report",Url="reports-home"},
+        new PageHeader.BreadcrumbItem{Text = "PoSummary",Url="reports-home"},
+        new PageHeader.BreadcrumbItem{Text = "Supplier PO Tracker",IsLast = true}
+    };
+    //For Component 
+    private string Tital = "";
+    private List<string> Columns = new();
+    private List<string> Fields = new();
+    private List<string> HiddenColumns = new();
+    private bool IsModalVisible = false;
+    private List<Dictionary<string, object>>? Data;
+    private string ModalTitle = string.Empty;
+    private string btnText = string.Empty;
+    private string confirmation = "";
+    private string btnColor = string.Empty;
+    private bool showCancelReasonBox = false;
+    public string? cancelReason { get; set; }
+
+
+
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            await LoadRightsAsync();
+            if (!CanView)
+            {
+                _navigation.NavigateTo("/access-denied");
+                return;
+            }
+            await InitializeColumns(IsHidden);
+            await LoadData();
+            
+
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "OnInitializedAsync in Stock Positions");
+
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private IEnumerable<SupplierPoTrackerVM> FilteredReportList =>
+    (string.IsNullOrWhiteSpace(searchText)
+        ? SupplierPoTrackerList
+        : SupplierPoTrackerList.Where(x =>
+            (x.VendorName?.Contains(searchText, StringComparison.OrdinalIgnoreCase) ?? false) ||
+            (x.ProjectNos?.Contains(searchText, StringComparison.OrdinalIgnoreCase) ?? false) ||
+            x.TotalQuantity.ToString().Contains(searchText, StringComparison.OrdinalIgnoreCase)
+        ))
+    .Select((x, index) =>
+    {
+        x.SlNo = index + 1;
+        return x;
+    });
+
+    private async Task OnInputChanged(ChangeEventArgs e)
+    {
+        searchText = e.Value?.ToString() ?? "";
+
+        if (string.IsNullOrWhiteSpace(searchText))
+            return;
+
+        if (SupplierPoTrackerList is null || !SupplierPoTrackerList.Any())
+        {
+            await _JS.ToastrWarning("No data available to search.");
+            return;
+        }
+
+    }
+
+    private async Task LoadData()
+    {
+        try
+        {
+            SupplierPoTrackerList = await _SupplierPoTrackerService.GetSupplierTrack();
+
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine(ex.Message);
+        }
+    }
+
+
+    //Abhishek
+    public async Task InitializeColumns(bool Hidden)
+    {
+        try
+        {
+            GridColumns = new List<GridColumn>
+          {
+                  new() { Title="SlNo ", Field="SlNo", Width="5px", IsVisible = true },
+
+                  new() { Title="VendorName ", Field="VendorName", Width="30px", Align="text-center", IsVisible = true },
+
+                  new() { Title="Scope ", Field="Scope", Width="30px",Align="text-center", IsVisible = true },
+
+                  new() { Title="NoOfProjects ", Field="NoOfProjects", Width="30px",Align="text-center", IsVisible = true },
+
+                  new() { Title="NoOfLineItems ", Field="NoOfLineItems", Width="30px", Align="text-center", IsVisible = true },
+
+                  new() { Title="TotalQuantity ", Field="TotalQuantity", Width="30px", Align="text-center", IsVisible = true },
+
+                   new() { Title="ProjectNos ", Field="ProjectNos", Width="5px" ,Align="text-start", IsVisible = true},
+
+          };
+
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "An error occurred while handling the Export Purchase Sales Track confirmation_Click() method");
+            await _JS.ToastrError("An error occurred while handling the Purchase Sales Track  confirmation_Click() method");
+        }
+    }
+
+    private List<Dictionary<string, object>> SupplierDetailsData = new();
+
+    private async Task VendorDetails(SupplierPoTrackerVM row)
+    {
+
+        try
+        {
+            Tital = "Supplier Details";
+            Columns = new() {"slno", "Vendor Name", "Project No", "Purchase PO Nos", "Purchase PO Ids", "No Of Line Items", "Total Quantity"};
+            Fields = new() { "slno", "Vendor Name", "Project No", "Purchase PO Nos", "Purchase PO Ids", "No Of Line Items", "Total Quantity" };
+            HiddenColumns = new() { };
+
+
+            if (row == null || string.IsNullOrWhiteSpace(row.VendorName)) return;
+            string vendorname = row.VendorName;
+
+             selectedVendorName = vendorname;
+
+            SupplierDetailsData = await _SupplierPoTrackerService.GetVendorDetails(vendorname);
+
+            
+            Data = SupplierDetailsData;
+
+            IsModalVisible = true;
+
+
+            }
+         catch (Exception ex)
+        {
+            await _JS.ToastrError($"Error loading PO details: {ex.Message}");
+        }
+        finally
+        {
+
+        }
+
+
+    }
+    private void BackToSupplierDetails()
+    {
+        Data = SupplierDetailsData;
+        Tital = "Supplier Details";
+       
+    }
+    private async Task RejectionAnalysis()
+    {
+        try
+        {
+
+            Tital = "Rejections Details";
+            Columns = new() { "SlNo", "VendorName", "DcNos", "No Of Projects", "ProjectNos", "PoNos" };
+            Fields = new() { "SlNo", "VendorName", "DcNos", "No Of Projects", "ProjectNos", "PoNos" };
+            HiddenColumns = new() { };
+            isProcessing = true;
+
+            Data = await _SupplierPoTrackerService.GetRejectionAnalysis();
+
+            // Use the data here
+            //_data = data;
+
+            // Open your modal/report
+            IsModalVisible = true;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine(ex.Message);
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task HandleColumnChange(List<GridColumn> updated)
+    {
+        try
+        {
+            GridColumns = updated;
+            await LoadColumnPreferences(UserName);
+
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "An error occurred while handling the Purchase Sales Track HandleColumnChange() Method");
+        }
+    }
+    private async Task LoadColumnPreferences(string UserName)
+    {
+        try
+        {
+            var saved = await PreferenceService.LoadPreferencesAsync(ScreenName, UserName);
+
+            if (saved != null && saved.Any())
+            {
+                foreach (var col in GridColumns)
+                {
+                    var match = saved.FirstOrDefault(x => x.Field == col.Field);
+                    if (match != null)
+                        col.IsVisible = match.IsVisible;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error loading column preferences for Customer List");
+            await _JS.ToastrError("Failed to load column preferences.");
+        }
+    }
+
+    private async Task HandleExport()
+    {
+
+
+        ModalTitle = "Are you sure you want to export data to Excel?";
+        btnColor = "btn-success";
+        btnText = "Yes";
+        confirmation = "Export";
+        await _JS.InvokeVoidAsync("ShowConfirmationModal");
+    }
+
+    private async Task confirmation_Click(bool isConfirmed)
+    {
+        try
+        {
+            await _JS.InvokeVoidAsync("HideConfirmationModal");
+
+            if (isConfirmed && confirmation == "Export")
+            {
+                await ExportToExcel(isConfirmed);
+                confirmation = "";
+            }
+
+        }
+        catch (Exception ex)
+        {
+
+            await LoggingService.LogDeveloperError(ex, "An error occurred while handling the Export Purchase Sales Track Data confirmation_Click() method");
+            await _JS.ToastrError("An error occurred while handling the Purchase Sales Track confirmation_Click() method");
+        }
+    }
+
+    private async Task ExportToExcel(bool isConfirm)
+    {
+        try
+        {
+            isProcessing = true;
+            await _JS.InvokeVoidAsync("HideConfirmationModal");
+            if (!isConfirm) return;
+
+            List<Dictionary<string, object>> exportData = new();
+
+
+            if (FilteredReportList != null
+                    && FilteredReportList.Any())
+            {
+                exportData = GetExportData(
+                FilteredReportList.ToList());
+            }
+
+
+
+            if (!exportData.Any())
+                return;
+
+            var bytes = await ExcelExportService.ExportPendingListToExcel(exportData, "SupplierPoTracker", "SupplierPoTracker Report");
+
+            var base64 = Convert.ToBase64String(bytes);
+
+            await _JS.DownloadExcelAsync(base64, "SupplierPoTracker.xlsx");
+
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex,
+                "Error in SupplierPoTracker");
+            await _JS.ToastrError("Error while exporting SupplierPoTracker!");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private List<Dictionary<string, object>> GetExportData<T>(List<T> data)
+    {
+        return data
+        .Select(row =>
+        {
+            var dict = new Dictionary<string, object>();
+
+
+            foreach (var col in GridColumns.Where(x => x.IsVisible))
+            {
+                var prop = typeof(T).GetProperty(col.Field);
+
+                if (prop != null)
+                {
+                    dict[col.Title] = prop.GetValue(row);
+                }
+            }
+
+
+
+            return dict;
+        })
+        .ToList();
+    }
+
+
+
+
+}

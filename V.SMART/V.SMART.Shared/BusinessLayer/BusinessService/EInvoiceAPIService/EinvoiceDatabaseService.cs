@@ -508,7 +508,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
 
                 decimal PandF = r["PandF"].ToString().ValueConverter<decimal>();
                 decimal packAmt= r["PackingCharges"].ToString().ValueConverter<decimal>();
-               
+                PandF = PandF > 0 ? PandF : packAmt;
 
                 decimal Insurance = r["Insurance"].ToString().ValueConverter<decimal>();
                 decimal InsuAmt = r["Insurancecharges"].ToString().ValueConverter<decimal>();
@@ -668,11 +668,13 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                 {
                     var PandAmtorPer = r["PandFAmtOrPer"].ToString();
                    // PandFAmt = Math.Round(PandAmtorPer == "True" ? (totalBasicAmt + FreightAmt) * PandF / 100 : totalBasicAmt + FreightAmt + PandF, 2).ToString().ValueConverter<decimal>();
-                    PandFAmt = Math.Round(PandAmtorPer == "True" ? (totalBasicAmt ) * PandF / 100 : totalBasicAmt + PandF, 2).ToString().ValueConverter<decimal>();
+                    PandFAmt = Math.Round(PandAmtorPer == "True" ? (totalBasicAmt+ FreightAmt) * PandF / 100 : (totalBasicAmt + FreightAmt + PandF), 2).ToString().ValueConverter<decimal>();
+
                     PandFIgstAmt = mainTaxCalculation.GetTaxAmt(PandFAmt, Igst);
                     PandFCgstAmt = mainTaxCalculation.GetTaxAmt(PandFAmt, Cgst);
                     PandFSgstAmt = mainTaxCalculation.GetTaxAmt(PandFAmt, Sgst);
                     PandFTotVal = mainTaxCalculation.GetTotalTaxAmt(PandFAmt, PandFIgstAmt, PandFCgstAmt, PandFSgstAmt);
+                    
                 }
 
                 //calculation of Insurance
@@ -681,7 +683,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                     var InsAmtorPer = r["InsuranceAmtOrPer"].ToString();
                    // InsAmt = Math.Round(InsAmtorPer == "True" ? (totalBasicAmt + FreightAmt + PandFAmt) * Insurance / 100 : InsAmtorPer == "False" ? totalBasicAmt + FreightAmt + PandFAmt + Insurance : 0, 2).ToString().ValueConverter<decimal>();
 
-                    InsAmt = Math.Round(InsAmtorPer == "True" ? (totalBasicAmt) * Insurance / 100 : InsAmtorPer == "False" ? totalBasicAmt  + Insurance : 0, 2).ToString().ValueConverter<decimal>();
+                    InsAmt = Math.Round(InsAmtorPer == "True" ? (totalBasicAmt + FreightAmt + PandFAmt) * Insurance / 100 : InsAmtorPer == "False" ? (totalBasicAmt + FreightAmt + PandFAmt + Insurance) : 0, 2).ToString().ValueConverter<decimal>();
                     InsIgstAmt = mainTaxCalculation.GetTaxAmt(InsAmt, Igst);
                     InsCgstAmt = mainTaxCalculation.GetTaxAmt(InsAmt, Cgst);
                     InsSgstAmt = mainTaxCalculation.GetTaxAmt(InsAmt, Sgst);

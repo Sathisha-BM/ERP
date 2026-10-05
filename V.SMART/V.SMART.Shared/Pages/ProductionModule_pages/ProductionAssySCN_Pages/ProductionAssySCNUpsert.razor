@@ -202,6 +202,12 @@ else
                                             <ValidationMessage For="@(() => ProductionSCNAssyVMs.AddStoreId)" />
                                         </div>
                                     </div>
+
+                                    <!-- Same store validation message -->
+                                    @if (ProductionSCNAssyVMs.IssueStoreId == ProductionSCNAssyVMs.AddStoreId && ProductionSCNAssyVMs.AddStoreId > 0)
+                                    {
+                                        <div class="text-danger mb-2"><strong>Both stores cannot be the same.</strong></div>
+                                    }
                                     
                                     <!-- Remarks -->
                                     <div class="mb-2 row">
@@ -1471,6 +1477,12 @@ else
                         line.BalQty = Math.Max(0m, origBalQty + difference);
                     }
                 }
+            }
+
+            if (ProductionSCNAssyVMs.IssueStoreId == ProductionSCNAssyVMs.AddStoreId)
+            {
+                await _js.ToastrWarning($"Add Store and Issue Store should not be the same.");
+                return false;
             }
 
             return true;

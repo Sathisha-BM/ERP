@@ -23,5 +23,7 @@ namespace V.SMART.Shared.Data.SalesAndLabour.ContractReview
         public string? ModifiedBy { get; set; }
         public DateTime? ModifiedDate { get; set; }
 
+        public string? ReviewHeaders { get; set; }
+
     }
 }

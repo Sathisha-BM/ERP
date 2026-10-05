@@ -85,6 +85,7 @@ using V.SMART.Shared.Data.SalesAndLabour_Module;
 using V.SMART.Shared.Data.SalesAndLabour_Module.SalesQuotation;
 using V.SMART.Shared.Data.Utilities;
 using V.SMART.Shared.Data.Utilities.Correspondence;
+using V.SMART.Shared.Pages.Report_Module_Pages.POSummary_Pages;
 using V.SMART.Shared.Pages.Report_Module_Pages.TrackReports_Pages;
 using V.SMART.Shared.ViewModels;
 using V.SMART.Shared.ViewModels.InventoryViewModel.StockAddVM;
@@ -108,6 +109,7 @@ using V.SMART.Shared.ViewModels.ReportViewModel.MaterialStockLeftVM;
 using V.SMART.Shared.ViewModels.ReportViewModel.NewFolder;
 using V.SMART.Shared.ViewModels.ReportViewModel.OutSourcingRptVM;
 using V.SMART.Shared.ViewModels.ReportViewModel.PoPendingModel;
+using V.SMART.Shared.ViewModels.ReportViewModel.POSummaryVM;
 using V.SMART.Shared.ViewModels.ReportViewModel.POTrackVM;
 using V.SMART.Shared.ViewModels.ReportViewModel.ProdAssStatusVM;
 using V.SMART.Shared.ViewModels.ReportViewModel.ProdCompStatusVM;
@@ -116,6 +118,7 @@ using V.SMART.Shared.ViewModels.ReportViewModel.ProductionWorkOrder;
 using V.SMART.Shared.ViewModels.ReportViewModel.PurchaseGRNStatusViewModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.PurchaseSCNStatusViewModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.PurchaseStatusVM;
+using V.SMART.Shared.ViewModels.ReportViewModel.RateCompareVM;
 using V.SMART.Shared.ViewModels.ReportViewModel.Ratings;
 using V.SMART.Shared.ViewModels.ReportViewModel.RatingsVM;
 using V.SMART.Shared.ViewModels.ReportViewModel.SalesStatusVM;
@@ -1290,6 +1293,35 @@ namespace V.SMART.Shared.Data
                 entity.ToView(null);
             });
 
+            builder.Entity<ProductionAnalysisVM>(entity =>
+            {
+                entity.HasNoKey();
+                entity.ToView(null);
+            });
+            builder.Entity<POSummaryVM>(entity =>
+            {
+                entity.HasNoKey();
+                entity.ToView(null);
+            });
+
+            //Abhishek
+            builder.Entity<SupplierPoTrackerVM>(entity =>
+            {
+                entity.HasNoKey();
+                entity.ToView(null);
+            });
+
+
+            builder.Entity<QuotationDeatilsVM>(entity =>
+            {
+                entity.HasNoKey();
+                entity.ToView(null);
+            });
+            builder.Entity<RateComparisonRptVM>(entity =>
+            {
+                entity.HasNoKey();
+                entity.ToView(null);
+            });
             // Avoid cascade
 
             // --- Global Restrict for all FKs unless explicitly set ---
@@ -1515,7 +1547,11 @@ namespace V.SMART.Shared.Data
                 new Screens { Id = 167, ScreenCode = 167, ScreenName = "Production Live View", IsPrintRequired = false, Navigation = "live-dashboard" },
                 new Screens { Id = 168, ScreenCode = 168, ScreenName = "MessengerScreenUserSetting", IsPrintRequired = false, Navigation = "MessengerScreenUserSetting" },
                 new Screens { Id = 169, ScreenCode = 169, ScreenName = "ERPScreenChatNotification", IsPrintRequired = false, Navigation = "messenger" },
-                new Screens { Id = 170, ScreenCode = 170, ScreenName = "GSTR1", IsPrintRequired = false, Navigation = "gstr1" }
+                new Screens { Id = 170, ScreenCode = 170, ScreenName = "GSTR1", IsPrintRequired = false, Navigation = "gstr1" },
+                new Screens { Id = 171, ScreenCode = 171, ScreenName = "ProductionAnalysis", IsPrintRequired = false, Navigation = "ProductionAnalysis" },
+                new Screens { Id = 172, ScreenCode = 172, ScreenName = "PO Summary Report", IsPrintRequired = false, Navigation = "PoSummaryReport" },
+                new Screens { Id = 173, ScreenCode = 173, ScreenName = "SupplierPoTracker", IsPrintRequired = false , Navigation = "SupplierPoTracker" },
+                new Screens { Id = 174, ScreenCode = 174, ScreenName = "Unit Price Comparison Report", IsPrintRequired = false , Navigation = "ratecomparisonRpt" }
             );
 
 
@@ -1947,7 +1983,25 @@ namespace V.SMART.Shared.Data
                         Topic = "Approval",
                         Description = "When enabled, it can be submitted for approval once the next process is completed for PurchasePo.",
                         Required = false
-                    }
+                    },
+                     new ScreenManagement
+                     {
+                         Id = 44,
+                         ScreenName = "OutSource",
+                         Display = "Unit Price From Item Master",
+                         Topic = "Unit Price",
+                         Description = "Automatically takes the Unit Price from the Item Master when the item is selected in the  Purchase PO,Purchase GRN,Subcon DcOut,Subcon GRN.",
+                         Required = false
+                     },
+                     new ScreenManagement
+                     {
+                         Id = 45,
+                         ScreenName = "Sales-Order",
+                         Display = "Allow PO Qty Increase Against Quote",
+                         Topic = "PO Quantity Increase Against Quote",
+                         Description = "When enabled, the PO quantity can be manually increased beyond the quoted quantity.",
+                         Required = false
+                     }
           );
 
 
@@ -1974,10 +2028,10 @@ namespace V.SMART.Shared.Data
             builder.Entity<Store>().ToTable("Stores");
             builder.Entity<Store>().HasData(
             new Store { StoreId = 1, StoreName = "MAIN STORE", StoreDesc = "Central store for all incoming and outgoing materials.", CanIssue = true, CanAdd = true, IsSystemDefined = true },
-            new Store { StoreId = 2, StoreName = "PURCHASE STORE", StoreDesc = "Stores all materials received directly from vendors.", CanIssue = true, CanAdd = true, IsSystemDefined = true },
-            new Store { StoreId = 3, StoreName = "SUB-CONTRACT STORE", StoreDesc = "Used for storing items related to subcontract operations.", CanIssue = true, CanAdd = true, IsSystemDefined = true },
-            new Store { StoreId = 4, StoreName = "LABOUR STORE", StoreDesc = "Used for managing labour-related tools and materials.", CanIssue = true, CanAdd = true, IsSystemDefined = true },
-            new Store { StoreId = 5, StoreName = "PRODUCTION STORE", StoreDesc = "Holds raw materials and components for internal production use.", CanIssue = true, CanAdd = true, IsSystemDefined = true },
+            new Store { StoreId = 2, StoreName = "PURCHASE STORE", StoreDesc = "Stores all materials received directly from vendors.", CanIssue = false, CanAdd = true, IsSystemDefined = true },
+            new Store { StoreId = 3, StoreName = "SUB-CONTRACT STORE", StoreDesc = "Used for storing items related to subcontract operations.", CanIssue = false, CanAdd = true, IsSystemDefined = true },
+            new Store { StoreId = 4, StoreName = "LABOUR STORE", StoreDesc = "Used for managing labour-related tools and materials.", CanIssue = false, CanAdd = true, IsSystemDefined = true },
+            new Store { StoreId = 5, StoreName = "PRODUCTION STORE", StoreDesc = "Holds raw materials and components for internal production use.", CanIssue = false, CanAdd = true, IsSystemDefined = true },
             new Store { StoreId = 6, StoreName = "REJECTION STORE", StoreDesc = "Stores all rejected or defective materials after quality checks.", CanIssue = true, CanAdd = true, IsSystemDefined = true },
             new Store { StoreId = 7, StoreName = "REWORK STORE", StoreDesc = "Stores items that need rework or correction before reuse.", CanIssue = true, CanAdd = true, IsSystemDefined = true },
             new Store { StoreId = 8, StoreName = "FINISH GOODS (FG) STORE", StoreDesc = "Stores finished products ready for dispatch or delivery.", CanIssue = true, CanAdd = true, IsSystemDefined = true },

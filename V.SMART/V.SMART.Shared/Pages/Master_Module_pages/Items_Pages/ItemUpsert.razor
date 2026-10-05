@@ -1420,7 +1420,7 @@ else
                                                 }
                                                 else
                                                 {
-                                                    <div class="col-12 col-md-6">
+                                                    <div class="col-12 col-md-5">
                                                         <MudAutocomplete T="ItemVM"
                                                                          Value="compMaster.SelectedRawMaterialVM"
                                                                          ValueChanged="@(async item => await OnItemChanged(compMaster, item))"
@@ -1433,6 +1433,12 @@ else
                                                                          Class="w-100 autocomplete-sm"
                                                                          MaxItems="50" />
                                                         <ValidationMessage For="@(() => compMaster.RMId)" />
+                                                    </div>
+                                                    <div class="col-12 col-md-1 ">
+                                                        <input type="text"
+                                                               class="form-control mt-2"
+                                                               value="@compMaster.MeasureUnit"
+                                                               readonly />
                                                     </div>
                                                 }
 
@@ -2214,7 +2220,7 @@ else
                                                                                                 @onclick="async () =>
                                                                                                 await SaveMultiMachineRow(row)" disabled="@row.IsProdDaily">
 
-                                                            <i class="bi bi-check-lg"></i>
+                                                                                             <i class="bi bi-check-lg"></i>
 
                                                                                         </button>
 
@@ -2224,10 +2230,10 @@ else
                                                                                                 title="Cancel"
                                                                                                 @onclick="async () =>
                                                                                                                                                                 await CancelMultiMachineEdit(row)" disabled="@row.IsProdDaily">
-                                                            <i class="bi bi-x-lg"></i>
+                                                                                             <i class="bi bi-x-lg"></i>
 
                                                                                         </button>
-                                                                                                                }
+                                                                                    }
                                                                                     else
                                                                                     {
                                                                                         <!-- EDIT -->
@@ -2237,7 +2243,7 @@ else
                                                                                                 @onclick="() =>
                                                                                                 EditMultiMachineRow(row)" disabled="@row.IsProdDaily">
 
-                                                            <i class="bi bi-pencil"></i>
+                                                                                               <i class="bi bi-pencil"></i>
 
                                                                                         </button>
 
@@ -2246,11 +2252,11 @@ else
                                                                                                 class="btn btn-danger btn-icon btn-sm"
                                                                                                 title="Delete"
                                                                                                 @onclick="() =>
-                                                                                                                                                                 OpenDelete(row)" disabled="@row.IsProdDaily">
-                                                            <i class="bi bi-trash"></i>
+                                                                                                OpenDelete(row)" disabled="@row.IsProdDaily">
+                                                                                                <i class="bi bi-trash"></i>
 
                                                                                         </button>
-                                                                                                                }
+                                                                                    }
 
                                                                                 </td>
 
@@ -3553,6 +3559,7 @@ else
                     vm.RMCode = itemvm.ItemCode;
                     vm.RMName = itemvm.ItemName;
                     vm.MeasureUnit = itemvm.MeasureUnit;
+                    compMaster.MeasureUnit = itemvm.MeasureUnit;
 
                     await _js.ToastrInfo("Component Raw Material already linked with existing Component Master. Loaded existing details.");
                     return;
@@ -3566,6 +3573,8 @@ else
 
                     vm.Weight = Items.Weight;
                     vm.CompItemId = Items.ItemId;
+
+                    compMaster.MeasureUnit = itemvm.MeasureUnit;
                 }
             }
             else

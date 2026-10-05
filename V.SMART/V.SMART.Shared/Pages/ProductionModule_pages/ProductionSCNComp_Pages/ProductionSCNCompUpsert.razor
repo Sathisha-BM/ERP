@@ -220,6 +220,12 @@ else
                                             <ValidationMessage For="@(() => ProductionSCNCompVMs.AddStoreId)" />
                                         </div>
                                     </div>
+
+                                    <!-- Same store validation message -->
+                                    @if (ProductionSCNCompVMs.IssueStoreId == ProductionSCNCompVMs.AddStoreId && ProductionSCNCompVMs.AddStoreId > 0)
+                                    {
+                                        <div class="text-danger mb-2"><strong>Both stores cannot be the same.</strong></div>
+                                    }
                                     
                                     <!-- Remarks -->
                                     <div class="mb-2 row">
@@ -1592,6 +1598,13 @@ else
                     }
                 }
             }
+
+            if (ProductionSCNCompVMs.IssueStoreId == ProductionSCNCompVMs.AddStoreId)
+            {
+                await _js.ToastrWarning($"Add Store and Issue Store should not be the same.");
+                return false;
+            }
+
 
             //Sathish
             if (line.IsQcRequired)

@@ -853,6 +853,46 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService.EnqiryFeasib
                 throw;
             }
         }
+
+
+        public async Task<FeasibilityStudyMaster?> GetLatestMasterAsync()
+        {
+            try
+            {
+                var masters = await _unitOfWork.feasibilitystadyMaster.GetAllAsync();
+
+                return masters
+                    .OrderByDescending(x => x.SlNo)
+                    .FirstOrDefault();
+            }
+            catch (Exception ex)
+            {
+
+                throw;
+            }
+        }
+
+        public async Task UpdateReviewHeadersForAllAsync(string? reviewHeaders)
+        {
+            try
+            {
+                var masters = await _unitOfWork.feasibilitystadyMaster.GetAllAsync();
+
+                foreach (var master in masters)
+                {
+                    master.ReviewHeaders = reviewHeaders;
+                }
+
+                await _unitOfWork.SaveAsync();
+
+            }
+            catch (Exception ex)
+            {
+
+                throw;
+            }
+        }
+
         #endregion
     }
 

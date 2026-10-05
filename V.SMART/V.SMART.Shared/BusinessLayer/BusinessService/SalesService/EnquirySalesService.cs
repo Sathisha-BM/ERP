@@ -383,6 +383,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                     // INSERT
                     entity = _mapper.Map<EnquirySales>(vm);
 
+                    // 🔹 Get last number with locking from repository
+                    var NextNumber = await _unitOfWork.EnquirySaless.GetLastEnquiryNoAsync(entity.Suffix);
+                    entity.EnquiryNo = NextNumber;
+
                     entity.CreatedBy = currentUser;
                     entity.CreatedDate = now;
 
@@ -996,6 +1000,33 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
             catch (Exception ex)
             {
 
+                throw;
+            }
+        }
+
+
+        public async Task<string> GetNextEnquiryNoAsync(string suffix)
+        {
+            try
+            {
+                var existing = await _unitOfWork.EnquirySaless
+                    .GetQueryable()
+                    .AsNoTracking()
+                    .Where(x =>x.Suffix == suffix)
+                    .Select(x => x.EnquiryNo)
+                    .ToListAsync();
+
+                // Ignore non-numeric values from older manual entries
+                var max = existing
+                    .Select(n => int.TryParse(n, out var v) ? v : 0)
+                    .DefaultIfEmpty(0)
+                    .Max();
+
+                return (max + 1).ToString();
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, "Error in GetNextEnquiryNoAsync()");
                 throw;
             }
         }

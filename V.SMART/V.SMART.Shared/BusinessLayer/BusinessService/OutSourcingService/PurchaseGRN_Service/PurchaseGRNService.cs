@@ -469,16 +469,30 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
 
             try
             {
+                bool IsMasterRate = await _commonService.GetScreenPermissionsAsync("OutSource", "Unit Price From Item Master");
+
                 foreach (var itemId in itemIds.Distinct())
                 {
                     decimal rate = 0;
 
-                    rate = await (from qs in _unitOfWork.PurchPoSubs.GetQueryable()
-                                  join q in _unitOfWork.PurchPos.GetQueryable() on qs.PoId equals q.PoId
-                                  where qs.ItemId == itemId && q.VendorCode == VendorCode
-                                  orderby q.PoId descending
-                                  select qs.UnitPrice)
-                                    .FirstOrDefaultAsync();
+                    if (IsMasterRate)
+                    {
+                        rate = await (from i in _unitOfWork.ItemRepositories.GetQueryable()
+                                      where i.ItemId == itemId
+                                      select i.Rate)
+                                        .FirstOrDefaultAsync();
+                    }
+                    else if(!IsMasterRate)
+                    {
+                        rate = await (from qs in _unitOfWork.PurchPoSubs.GetQueryable()
+                                      join q in _unitOfWork.PurchPos.GetQueryable() on qs.PoId equals q.PoId
+                                      where qs.ItemId == itemId && q.VendorCode == VendorCode
+                                      orderby q.PoId descending
+                                      select qs.UnitPrice)
+                                       .FirstOrDefaultAsync();
+                    }
+
+                       
 
                     if (rate == 0)
                     {

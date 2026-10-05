@@ -219,6 +219,7 @@ else
                                                     Clearable="true"
                                                     Required="true"
                                                     Disabled="@IsSomeItemsTransMade"/>
+
                                             </div>
                                         </div>
 
@@ -1202,6 +1203,7 @@ else
 
     private ItemVM? AttachItemSelected = null;
     private Dictionary<int, int> attachmentCounts = new();
+    private List<CustomerVM> CustomerList = new();
 
     private List<PageHeader.BreadcrumbItem> JobOrderFormBreadcrumbs = new()
     {
@@ -1251,7 +1253,7 @@ else
 
             IsAssignJobOrderDepartment = await jobOrderService.IsAssignJobOrderDepartmenWise();
             ManuallyJobButton = await jobOrderService.IsManualyJobOrderHiden();
-
+            CustomerList = await jobOrderService.GetAllActiveCustomersAsync();
             if(IsAssignJobOrderDepartment)
             {
                 staffVMs = await jobOrderService.GetStaffOnlyProductionDepartment();
@@ -1379,6 +1381,9 @@ else
             await _js.ToastrError("Failed to search customers. Please try again.");
             return Enumerable.Empty<CustomerVM>();
         }
+
+       
+
     }
 
     private async Task OnCustomerChanged(CustomerVM? customer)
@@ -1396,6 +1401,7 @@ else
             {
                 CustomerPendingPOs = new List<MfgPoVM>();
             }
+
         }
         catch (Exception ex)
         {
@@ -1403,6 +1409,7 @@ else
             await _js.ToastrError("Error while selecting customer.");
         }
     }
+    
 
     private async Task ApplyCustomerSelectionAsync(CustomerVM? customer)
     {

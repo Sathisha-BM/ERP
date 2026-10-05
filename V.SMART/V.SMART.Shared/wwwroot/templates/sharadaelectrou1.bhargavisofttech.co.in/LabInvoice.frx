@@ -1,5 +1,5 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<Report ScriptLanguage="CSharp" DoublePass="true" ReportInfo.Created="01/12/2026 17:47:30" ReportInfo.Modified="09/22/2026 11:06:36" ReportInfo.CreatorVersion="2026.1.4.0">
+<Report ScriptLanguage="CSharp" DoublePass="true" ReportInfo.Created="01/12/2026 17:47:30" ReportInfo.Modified="09/30/2026 17:15:02" ReportInfo.CreatorVersion="2026.1.4.0">
   <ScriptText>using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -72,7 +72,7 @@ namespace FastReport
 }
 </ScriptText>
   <Dictionary>
-    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlq2C5rfBekhIxQouaddX4EjwAuvpzuVmLRp+80E8RE0yTkKI0fWgP2Pm+sp6F6gh3UFbtHHaCtxsB6PV9V34e+z3pwr/z2la/Hjq6RAaCWvajZu14f1xPzg9l8S5aErK5JyuGwCeHhTT9QNf12nghKIU+FRx3O5V/0mIifRVJMDIoIfJZXrZcmYslagYhBO6cJ6AoyTOiU36I6l6nKfG7y3A==">
+    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlq2C5rfBekhIxQouaddX4EjwAuvpzuVmLRp+80E8RE0yTkKI0fWgP2Pm+sp6F6gh3UFbtHHaCtxsB6PV9V34e+z3pwr/z2la/Hjq6RAaCWvajZu14f1xPzg9l8S5aErK5JyuGwCeHhTT9QNf12nghKIU+FRx3O5V/0mIifRVJMDIoIfJZXrZcmYslagYhBO6cJLItJNcCu33cWL4PvvgbRHg==">
       <ProcedureDataSource Name="Sp_Print_CompanyDetails" DataType="System.Int32" Enabled="true" TableName="Sp_Print_CompanyDetails" SelectCommand="Sp_Print_CompanyDetails">
         <Column Name="CompanyName" DataType="System.String"/>
         <Column Name="RegisteredAddress" DataType="System.String"/>
@@ -303,7 +303,7 @@ namespace FastReport
       <TextObject Name="Text187" Left="362.5" Top="0.45" Width="64.5" Height="23.45" Border.Lines="Right" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_LabourInv.MeasureUnit]" Font="Arial, 8pt"/>
       <TextObject Name="Text188" Left="428.2" Width="73.5" Height="22.45" Border.Lines="Right" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_LabourInv.HSNCode]" Font="Arial, 8pt"/>
       <TextObject Name="Text190" Left="506.05" Top="0.45" Width="58.5" Height="11.45" Border.Lines="Right" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_LabourInv.Qty]" Format="Number" Format.UseLocale="true" Format.DecimalDigits="2" HorzAlign="Right" WordWrap="false" Font="Arial, 8pt" Trimming="EllipsisCharacter"/>
-      <TextObject Name="Text191" Left="567.3" Top="1" Width="64.6" Height="22.45" Border.Lines="Right" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_LabourInv.UnitPrice]" Format="Currency" Format.UseLocale="true" Format.DecimalDigits="2" HorzAlign="Right" WordWrap="false" Font="Arial, 8pt" Trimming="EllipsisCharacter"/>
+      <TextObject Name="Text191" Left="567.3" Top="1" Width="64.6" Height="22.45" Border.Lines="Right" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_LabourInv.UnitPrice]" Format="Currency" Format.UseLocale="true" Format.DecimalDigits="4" HorzAlign="Right" WordWrap="false" Font="Arial, 8pt" Trimming="EllipsisCharacter"/>
       <TextObject Name="Text193" Left="635.15" Top="0.45" Width="79.5" Height="23.45" CanGrow="true" Text="[Sp_Print_LabourInv.LineBasicAmount]" Format="Currency" Format.UseLocale="true" Format.DecimalDigits="2" HorzAlign="Right" WordWrap="false" Font="Arial, 8pt" Trimming="EllipsisCharacter"/>
       <TextObject Name="Text208" Left="39.8" Top="15.12" Width="238.85" Height="12.9" Fill.Color="White" CanGrow="true" Text="[Sp_Print_LabourInv.RefDcDetails]" Font="Arial, 7pt, style=Bold"/>
       <TextObject Name="Text211" Left="282.5" Top="14.67" Width="75.85" Height="12.9" Fill.Color="White" CanGrow="true" Text="[Sp_Print_LabourInv.RefBatchDetails]" Font="Arial, 7pt, style=Bold"/>

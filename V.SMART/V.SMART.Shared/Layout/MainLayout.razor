@@ -248,9 +248,11 @@
     private Task? _idleMonitorTask;
 
     // Prevent overlapping message refreshes
+    private bool _isExpiredNotificationProcessing;
+
     private int _isRefreshingMessages;
-    private bool _isExpiredNotificationProcessing = false;
-    
+
+    private readonly SemaphoreSlim _userDataLock = new(1, 1);
     protected override async Task OnInitializedAsync()
     {
         NavigationManager.LocationChanged += OnLocationChanged;
@@ -356,27 +358,19 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        // =========================================================
-        // FIRST RENDER
-        // =========================================================
+       
         if (firstRender)
         {
             try
             {
-                // Navigation guard
+                
                 await _js.InvokeVoidAsync("NavigationGuard.initialize");
 
-                // -------------------------------------------------
-                // Load local theme
-                // -------------------------------------------------
-                _isDark = await UserThemePreferenceService
-                    .LoadLocalThemeAsync();
+                _isDark =await UserThemePreferenceService.LoadLocalThemeAsync();
 
                 ThemeStateService.SetTheme(_isDark);
 
-                // -------------------------------------------------
-                // Sync theme from database
-                // -------------------------------------------------
+               
                 await UserThemePreferenceService
                     .SyncThemeFromDatabaseAsync(v =>
                     {
@@ -394,68 +388,67 @@
             }
         }
 
-        // =========================================================
-        // CHECK AUTH STATE
-        // =========================================================
         if (AuthStateProvider is not CustomAuthStateProvider auth)
             return;
 
-        // No expired notification pending
+       
         if (!auth.ExpiredNotificationShown)
             return;
 
-        // Another notification operation is already running
         if (_isExpiredNotificationProcessing)
             return;
 
-        // =========================================================
-        // START PROCESSING
-        // =========================================================
         _isExpiredNotificationProcessing = true;
 
-        // Consume the notification immediately.
-        // This prevents another render from processing the same event.
+      
         auth.ExpiredNotificationShown = false;
 
         try
         {
-            // =====================================================
-            // LOAD USER DATA AND RIGHTS
-            // =====================================================
+           
             if (!_userDataLoaded)
             {
+                await _userDataLock.WaitAsync();
+
                 try
                 {
-                    // Set this before starting async operations
-                    // so another render does not start the same work.
-                    _userDataLoaded = true;
+                    // -------------------------------------------------
+                    // IMPORTANT:
+                    // Check again after acquiring the lock.
+                    // Another render may have completed the operation
+                    // while this render was waiting.
+                    // -------------------------------------------------
+                    if (!_userDataLoaded)
+                    {
+                        // Get current user
+                        loginuser = await _currentUserService.GetUserIdAsync();
 
-                    loginuser = await _currentUserService
-                        .GetUserIdAsync();
-
-                    await LoadRightsAsync();
+                        // Load user rights
+                        await LoadRightsAsync();
+                        _userDataLoaded = true;
+                    }
                 }
                 catch
                 {
-                    // Allow retry if user/rights loading fails
+                    
                     _userDataLoaded = false;
 
                     throw;
                 }
+                finally
+                {
+                    _userDataLock.Release();
+                }
             }
 
-            // =====================================================
-            // LOAD EXPIRED DOCUMENTS
-            // =====================================================
-            var docs = await QimsService
-                .GetExpiredDocuments5daysAsync();
+           
+            var docs =await QimsService.GetExpiredDocuments5daysAsync();
 
+            // Nothing to show
             if (docs == null || !docs.Any())
                 return;
 
-            // =====================================================
-            // SHOW DIALOG
-            // =====================================================
+           
             var parameters = new DialogParameters
             {
                 ["Documents"] = docs
@@ -468,15 +461,11 @@
                 MaxWidth = MaxWidth.Medium
             };
 
-            await DialogService.ShowAsync<ExpiredDocumentsDialog>(
-                "",
-                parameters,
-                options);
+            await DialogService.ShowAsync<ExpiredDocumentsDialog>("",parameters,options);
         }
         catch (Exception ex)
         {
-            Console.WriteLine(
-                $"MainLayout expired notification error: {ex}");
+            Console.WriteLine($"MainLayout expired notification error: {ex}");
         }
         finally
         {
@@ -696,8 +685,7 @@
                        cancellationToken))
             {
                 // Prevent overlapping refreshes
-                if (Interlocked.Exchange(
-                        ref _isRefreshingMessages,
+                if (Interlocked.Exchange(ref _isRefreshingMessages,
                         1) == 1)
                 {
                     continue;
@@ -712,9 +700,7 @@
                 }
                 finally
                 {
-                    Interlocked.Exchange(
-                        ref _isRefreshingMessages,
-                        0);
+                    Interlocked.Exchange(ref _isRefreshingMessages,0);
                 }
             }
         }

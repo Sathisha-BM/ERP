@@ -22,6 +22,7 @@ namespace V.SMART.Shared.Mappings.MasterMapping
                 
                 .ForMember(dest => dest.RMCode, opt => opt.MapFrom(src => src.RawMaterial != null ? src.RawMaterial.ItemCode : string.Empty))
                 .ForMember(dest => dest.RMName, opt => opt.MapFrom(src => src.RawMaterial != null ? src.RawMaterial.ItemName : string.Empty))
+                .ForMember(dest => dest.MeasureUnit, opt => opt.MapFrom(src => src.RawMaterial != null ? src.RawMaterial.MeasureUnit : string.Empty))
 
                 // Child Collection
                 .ForMember(dest => dest.ProcessFlowCharts, opt => opt.MapFrom(src => src.ProcessFlowCharts));

@@ -27,5 +27,9 @@ namespace V.SMART.Shared.ViewModels.MfgAndlabourViewModel
         public string? ModifiedBy { get; set; }
 
         public DateTime? ModifiedDate { get; set; }
+
+        public string? ReviewHeaders { get; set; }
+
+        public Dictionary<string, string> ReviewHeaderValues { get; set; } = new();
     }
 }

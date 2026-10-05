@@ -53,6 +53,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
         //jeevan
         Task<bool> DeleteFeasibilityStadyMasterByIdAsync(int Id);
 
+        Task<FeasibilityStudyMaster?> GetLatestMasterAsync();
+
+        Task UpdateReviewHeadersForAllAsync(string? reviewHeaders);
+
         #endregion
 
     }

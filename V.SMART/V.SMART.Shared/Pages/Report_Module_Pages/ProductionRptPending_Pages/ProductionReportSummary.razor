@@ -1,0 +1,450 @@
+﻿@page "/productionsummary"
+
+@using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.IProductionReportService
+@using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService
+@using V.SMART.Shared.ViewModels.ReportViewModel.AccountsVM
+@using System.Dynamic;
+@using System.Reflection;
+
+@inherits BaseUserRightsComponent
+
+@inject IJSRuntime _JS
+@inject IExcelTemplateService excelTemplateService
+@inject IProductionSummaryService Productionservice
+@inject ILoggingService LoggingService
+@inject IColumnPreferenceService PreferenceService
+@inject CurrentUserService currentUserService
+@inject ExcelExportService ExcelExportService
+
+
+
+@inject NavigationManager _navigation
+
+<style>
+    .custom-blue {
+        background-color: #0d6efd;
+        color: white;
+    }
+    .custom-blue th {
+        color: white;
+    }
+    .sticky-top {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+    }
+
+    .table th,
+    .table td {
+        white-space: nowrap;
+        vertical-align: middle;
+    }
+</style>
+
+@if (isProcessing)
+{
+    <ProcessingOverlay Visible="@isProcessing" Message="Please wait..." />
+}
+else if (!CanView)
+{
+    <RedirectToLogin />
+    return;
+}
+else
+{
+    <div class="container-fluid px-2 px-md-4 mt-4">
+
+        <div class="card shadow-sm border-1">
+
+            <PageHeader TitleText="Labour Pending"
+                        TitleIcon="bi bi-receipt-cutoff"
+                        Breadcrumbs="@LabourPendingBreadcrumbs" />
+
+            <div class="card-body p-4">
+
+                <div class="row g-3 mb-3 align-items-end">
+
+                    <!-- FROM DATE -->
+                    <div class="col-md-2">
+                        <label class="fw-bold mb-2">From Date</label>
+                        <InputDate class="form-control" @bind-Value="FromDate" />
+                    </div>
+
+                    <!-- TO DATE -->
+                    <div class="col-md-2">
+                        <label class="fw-bold mb-2">To Date</label>
+                        <InputDate class="form-control" @bind-Value="ToDate" />
+                    </div>
+
+                    <!-- DOC TYPE -->
+                    <div class="col-md-2">
+                        <label class="fw-bold mb-2">Choose Doc Type</label>
+                        <select class="form-select"
+                                @onchange="OnTypeChanged"
+                                value="@selectedType">
+                            <option value="">--Select--</option>
+                            <option value="Component">Production-Component</option>
+                        </select>
+                    </div>
+
+                    <!-- SEARCH -->
+                    <div class="col-md-4">
+                        <label class="fw-bold mb-2">Search</label>
+
+                        <div class="input-group">
+                            <span class="input-group-text">
+                                <i class="bi bi-search"></i>
+                            </span>
+
+                            @* <InputText class="form-control"
+                                       placeholder="Search here..."
+                                       @bind-Value="searchText"
+                                       @oninput="e => searchText = e.Value?.ToString()" /> *@
+
+                            <input type="text"
+                                   class="form-control border-start-0"
+                                   placeholder="Search DCNo.,Customer,GRNNo.,ItemCode..."
+                                   @bind="searchText"
+                                   @bind:event="oninput" />
+                        </div>
+                    </div>
+                    <div class="row mt-3 g-3">
+
+                        <div class="col-md-4">
+                            <div class="card border-0 shadow-sm h-100">
+                                <div class="card-body text-center">
+                                    <h6 class="text-muted mb-1">Total Produced Qty</h6>
+                                    <h4 class="fw-bold text-success mb-0">
+                                        @TotalProducedQty
+                                    </h4>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-4">
+                            <div class="card border-0 shadow-sm h-100">
+                                <div class="card-body text-center">
+                                    <h6 class="text-muted mb-1">Total Reworked Qty</h6>
+                                    <h4 class="fw-bold text-primary mb-0">
+                                        @TotalReworkedQty
+                                    </h4>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-4">
+                            <div class="card border-0 shadow-sm h-100">
+                                <div class="card-body text-center">
+                                    <h6 class="text-muted mb-1">Total Rejected Qty</h6>
+                                    <h4 class="fw-bold text-danger mb-0">
+                                        @TotalRejectedQty
+                                    </h4>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+
+                </div>
+
+                <!-- TABLE -->
+                @if (productionSummaryDataTable != null && productionSummaryDataTable.Columns.Count > 0)
+                {
+                    <div class="table-responsive border rounded" style="max-height:500px; overflow-x:auto; overflow-y:auto;">
+
+                        <table class="table table-bordered table-sm" style="min-width:3500px;">
+
+                            <thead class="custom-blue text-center align-middle sticky-top">
+                                <tr>
+                                    @foreach (DataColumn col in productionSummaryDataTable.Columns)
+                                    {
+                                        <th style="@GetColumnStyle(col.ColumnName)">
+                                            @col.ColumnName
+                                        </th>
+                                    }
+                                </tr>
+                            </thead>
+
+                            <tbody>
+                                @foreach (DataRow row in FilteredProductionSummary)
+                                {
+                                    <tr>
+                                        @foreach (DataColumn col in productionSummaryDataTable.Columns)
+                                        {
+                                            <td style="@GetColumnStyle(col.ColumnName)">
+                                                @row[col]
+                                            </td>
+                                        }
+                                    </tr>
+                                }
+                            </tbody>
+
+                        </table>
+
+                    </div>
+               
+
+                    <!-- EXPORT -->
+                    <div class=" col-12 d-flex justify-content-md-end mt-3">
+
+                        <button class="btn btn-primary  text-center "
+                               @onclick="ExportExcel"
+                                disabled="@isProcessing">
+
+                            @if (isProcessing)
+                            {
+                                <span>
+                                    <span class="spinner-border spinner-border-sm me-1"></span>
+                                    Exporting...
+                                </span>
+                            }
+                            else
+                            {
+                                <span>
+                                    <i class="bi bi-printer-fill me-1"></i>
+                                    Export
+                                </span>
+                            }
+
+                        </button>
+
+
+                    </div>
+                }
+                else
+                {
+                    <div class="alert alert-warning mt-4 rounded-4 shadow-sm">
+                        <i class="bi bi-exclamation-triangle me-2"></i>
+                        No records found.
+                    </div>
+                }
+
+            </div>
+
+        </div>
+
+    </div>
+}
+
+
+
+@code
+{
+    protected override string ScreenName => "Production Issue WO Component";
+
+    private bool isProcessing = true;
+
+    private DateTime? FromDate = new DateTime(2026, 4, 1);
+
+    private DateTime? ToDate = DateTime.Today;
+
+    private string? selectedType;
+
+    private long slno { get; set; } = 0;
+
+    private int SelectedId = 0;
+
+    private string searchText = string.Empty;
+
+    private string UserName { get; set; } = "";
+
+    private long TotalProducedQty { get; set; } = 0;
+    private long TotalReworkedQty { get; set; } = 0;
+    private long TotalRejectedQty { get; set; } = 0;
+
+    private List<PageHeader.BreadcrumbItem> LabourPendingBreadcrumbs = new()
+    {
+        new PageHeader.BreadcrumbItem { Text = "Reports" },
+        new PageHeader.BreadcrumbItem { Text = "Production Reports" },
+        new PageHeader.BreadcrumbItem { Text = "Production Summary", IsLast = true }
+    };
+
+    private DataTable? productionSummaryDataTable { get; set; }
+
+    private IEnumerable<DataRow> FilteredProductionSummary
+{
+    get
+    {
+        if (productionSummaryDataTable == null ||
+            productionSummaryDataTable.Rows.Count == 0)
+        {
+            return Enumerable.Empty<DataRow>();
+        }
+
+        if (string.IsNullOrWhiteSpace(searchText))
+        {
+            return productionSummaryDataTable.AsEnumerable();
+        }
+
+        var search = searchText.Trim();
+
+        return productionSummaryDataTable.AsEnumerable()
+            .Where(row =>
+                ContainsValue(row, "ReturnNo", search) ||
+                ContainsValue(row, "RefDcNo", search) ||
+                ContainsValue(row, "CustName", search) ||
+                ContainsValue(row, "BatchNo", search) ||
+                ContainsValue(row, "createdBy", search) ||
+                ContainsValue(row, "ItemCode", search) ||
+                ContainsValue(row, "ItemName", search) ||
+                ContainsValue(row, "SCNNo", search) ||
+                ContainsValue(row, "ReturnNo", search) ||
+                ContainsValue(row, "IssueNo", search) ||
+                ContainsValue(row, "GrnNo", search) ||
+                ContainsValue(row, "PONo", search) ||
+                ContainsValue(row, "Remarks", search) ||
+                ContainsValue(row, "MachineName", search) ||
+                ContainsValue(row, "IssueToWhom", search) ||
+                ContainsValue(row, "ReturnNo", search) ||
+                ContainsValue(row, "ShiftName", search)
+            );
+    }
+}
+
+private bool ContainsValue(DataRow row, string columnName, string search)
+{
+    if (!productionSummaryDataTable!.Columns.Contains(columnName))
+        return false;
+
+    var value = row[columnName];
+
+    if (value == null || value == DBNull.Value)
+        return false;
+
+    return value.ToString()?
+        .Contains(search, StringComparison.OrdinalIgnoreCase) == true;
+}
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            await LoadRightsAsync();
+
+            if (!CanView)
+            {
+                _navigation.NavigateTo("/access-denied");
+                return;
+            }
+            UserName = await currentUserService.GetUsernameAsync();
+
+            await LoadColumnPreferences();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error during initialization in ProductionReportSummary");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private string GetColumnStyle(string columnName)
+    {
+        return columnName switch
+        {
+            "ShiftName" => "min-width:120px;width:120px;",
+            "CustName" => "min-width:300px;width:300px;",
+            "MachineName" => "min-width:180px;width:180px;",
+            "ItemCode" => "min-width:150px;width:150px;",
+            "TotalArea" => "min-width:120px;width:120px;text-align:right;",
+            "Process" => "min-width:250px;width:250px;",
+            "ProducedQty" => "min-width:120px;width:120px;text-align:right;",
+            "AcceptedQty" => "min-width:120px;width:120px;text-align:right;",
+            "RejQty" => "min-width:120px;width:120px;text-align:right;",
+            "RewQty" => "min-width:120px;width:120px;text-align:right;",
+            "inTime" => "min-width:120px;width:120px;",
+            "OutTime" => "min-width:120px;width:120px;",
+            "Timetaken" => "min-width:120px;width:120px;",
+            "InpectedBy" => "min-width:180px;width:180px;",
+            "SCNNo" => "min-width:180px;width:180px;",
+            "ReturnNo" => "min-width:180px;width:180px;",
+            "IssueNo" => "min-width:180px;width:180px;",
+            "LabGRNo" => "min-width:180px;width:180px;",
+            "RefDcNo" => "min-width:180px;width:180px;",
+            "RefDcDate" => "min-width:140px;width:140px;",
+            "PONo" => "min-width:180px;width:180px;",
+            _ => "min-width:120px;width:120px;"
+        };
+    }
+
+    // TYPE CHANGE
+    private async Task OnTypeChanged(ChangeEventArgs e)
+    {
+        try
+        {
+            isProcessing = true;
+            selectedType = e.Value.ToString() ?? string.Empty;
+            productionSummaryDataTable = await Productionservice.Getproduction(selectedType, FromDate, ToDate);
+
+            TotalProducedQty = productionSummaryDataTable.Rows.Cast<DataRow>().Sum(row => Convert.ToInt64(row["ProducedQty"]));
+            TotalReworkedQty = productionSummaryDataTable.Rows.Cast<DataRow>().Sum(row => Convert.ToInt64(row["RewQty"]));
+            TotalRejectedQty = productionSummaryDataTable.Rows.Cast<DataRow>().Sum(row => Convert.ToInt64(row["RejQty"]));
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            throw;
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    //EXPORT
+    private async Task ExportExcel()
+    {
+        try
+        {
+            if (productionSummaryDataTable.Rows.Count == 0)
+            {
+                await _JS.ToastrWarning("No records found");
+                return;
+            }
+
+            using var workbook = new XLWorkbook();
+
+            workbook.Worksheets.Add(productionSummaryDataTable, "Summary");
+
+            using var stream = new MemoryStream();
+
+            workbook.SaveAs(stream);
+
+            var bytes = stream.ToArray();
+
+            var base64 = Convert.ToBase64String(bytes);
+
+            await _JS.InvokeVoidAsync("downloadExcelFile",base64,"ProductionSummary.xlsx");
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Excel Export Error");
+        }
+    }
+
+    private async Task LoadColumnPreferences()
+    {
+        try
+        {
+            var user = await currentUserService.GetUsernameAsync();
+            var saved = await PreferenceService.LoadPreferencesAsync(ScreenName, user);
+
+            if (saved != null && saved.Any())
+            {
+                foreach (var col in Columns)
+                {
+                    var match = saved.FirstOrDefault(x => x.Field == col.Field);
+                    if (match != null)
+                        col.IsVisible = match.IsVisible;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error loading column preferences for ItemList");
+            await _JS.ToastrError("Failed to load column preferences.");
+        }
+    }
+}

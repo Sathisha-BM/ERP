@@ -1353,6 +1353,13 @@ else
                 return false;
             }
 
+            if (StoreInterTransVMs.StoreIdFrom == StoreInterTransVMs.StoreIdTo)
+            {
+                await _js.ToastrWarning($"Add Store and Issue Store should not be the same.");
+                return false;
+            }
+
+
             return true;
         }
         catch (Exception ex)

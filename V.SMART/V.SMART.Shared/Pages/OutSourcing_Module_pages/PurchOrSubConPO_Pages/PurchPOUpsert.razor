@@ -1288,7 +1288,8 @@ else
                                                                                                     ValueChanged="@(async (int? value) => await OnProcessChanged(value, subitem))"
                                                                                                     ValueExpression="@(() => subitem.ProcessId)"
 
-                                                                                                    disabled="@(subitem.RCId == null || subitem.RCId <= 0)"
+                                                                                                    
+                                                                                                    disabled="@((subitem.RCId == null || subitem.RCId <= 0) && !ProcessFlowChartVMs.Any())"
                                                                                                     required="@(subitem.RCId > 0)"
                                                                                                     title="@(subitem.RCId > 0 && !(subitem.ProcessId > 0)
                                                                                                             ? "Process is mandatory"
@@ -2797,6 +2798,11 @@ else
 
                     attachmentCounts[itemId] = count;
                 }
+                 var RCDetails =  await  purchPoSevice.GetRcdetailsByCompIdAsync(item.ItemId);
+                    if (!RCDetails.Any() && item.CategoryCode==2)
+                    {
+                        ProcessFlowChartVMs = await purchPoSevice.GetProcessByCompAsync(item.ItemId);
+                    }
             }
             else
             {
@@ -4530,6 +4536,11 @@ else
                           subitem.ItemId ?? 0,
                           selectedId.Value,subitem.RCId ?? 0);
               }
+              else if((subitem.ItemId ?? 0) > 0 &&
+                    (subitem.RCId ?? 0) <= 0)
+                {
+                    subitem.UnitPrice = selectedProcess.UnitPrice;
+}
 
               if (subitem.RefRcSubId.HasValue &&  subitem.RefRcSubId.Value > 0)
               {

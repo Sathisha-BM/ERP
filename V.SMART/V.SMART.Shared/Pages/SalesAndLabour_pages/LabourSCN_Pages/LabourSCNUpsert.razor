@@ -338,6 +338,12 @@ else
                                          </div> 
                                     </div>
 
+                                     <!-- Same store validation message -->
+                                    @if (LabourSCNVMs.StoreIssId == LabourSCNVMs.AddStoreId && LabourSCNVMs.AddStoreId > 0)
+                                    {
+                                        <div class="text-danger mb-2"><strong>Both stores cannot be the same.</strong></div>
+                                    }
+
                                     <!-- Remarks -->
                                     <div class="mb-2 row">
                                         <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">

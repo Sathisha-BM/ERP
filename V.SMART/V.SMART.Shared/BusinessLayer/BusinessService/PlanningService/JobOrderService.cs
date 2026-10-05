@@ -90,7 +90,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
         public async Task<bool> IsLabourMaterialValidateEnabledAsync()
            => await _commonService.GetScreenPermissionsAsync("BOM", "Customer Material Validation");
 
-
+        public async Task<List<CustomerVM>> GetAllActiveCustomersAsync()
+                => await _commonService.GetAllActiveCustomersAsync();
 
         // 🔹 Job-Order operations
 

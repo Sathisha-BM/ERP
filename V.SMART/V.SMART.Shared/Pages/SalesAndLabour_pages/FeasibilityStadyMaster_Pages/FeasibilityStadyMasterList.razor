@@ -236,7 +236,7 @@ else
 
     #region === Screen Configuration ===
 
-    protected override string ScreenName => "Contract Review";
+    protected override string ScreenName => "Enquiry Feasibility";
 
     private bool isProcessing = true;
     private bool preferencesLoaded = false;
@@ -276,7 +276,7 @@ else
     private List<PageHeader.BreadcrumbItem> ContractReviewBreadcrumbs = new()
     {
         new PageHeader.BreadcrumbItem { Text = "Master" },
-        new PageHeader.BreadcrumbItem { Text = "General Master" },
+        new PageHeader.BreadcrumbItem { Text = "General Master",Url="general-master" },
         new PageHeader.BreadcrumbItem { Text = "Feasibility Study Master", IsLast = true }
     };
 

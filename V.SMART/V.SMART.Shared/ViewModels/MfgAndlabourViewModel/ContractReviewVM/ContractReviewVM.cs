@@ -65,6 +65,8 @@ namespace V.SMART.Shared.ViewModels.MfgAndlabourViewModel.ContractReviewVM
         public string? ModifiedBy { get; set; }
         public DateTime? ModifiedDate { get; set; }
 
+       
+
         [ValidateComplexType]
 
         public List<ContractReviewSubVM> ContractReviewSubVMS { get; set; } = new List<ContractReviewSubVM>();

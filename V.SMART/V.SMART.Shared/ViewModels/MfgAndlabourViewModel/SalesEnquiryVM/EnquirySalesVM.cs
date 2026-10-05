@@ -78,7 +78,8 @@ namespace V.SMART.Shared.ViewModels.MfgAndlabourViewModel.SalesEnquiryVM
         public string? ModifiedBy { get; set; }
         public DateTime? ModifiedDate { get; set; }
 
-
+        [MaxLength(50, ErrorMessage = "Customer Ref No cannot exceed 50 characters.")]
+        public string? CustomerRefNo { get; set; }
 
         [MinLength(1, ErrorMessage = "At least one Enquiry item is required.")]
         [ValidateComplexType]

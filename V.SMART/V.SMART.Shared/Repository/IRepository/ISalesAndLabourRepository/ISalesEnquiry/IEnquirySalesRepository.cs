@@ -9,6 +9,6 @@ namespace V.SMART.Shared.Repository.IRepository.ISalesAndLabourRepository.ISales
 {
     public interface IEnquirySalesRepository : IRepository<EnquirySales>
     {
-
+        Task<string> GetLastEnquiryNoAsync(string suffix);
     }
 }

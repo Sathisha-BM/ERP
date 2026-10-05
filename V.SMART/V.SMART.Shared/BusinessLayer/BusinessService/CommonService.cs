@@ -472,6 +472,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService
                         ItemId = i.ItemId,
                         ItemCode = i.ItemCode,
                         ItemName = i.ItemName,
+                        MeasureUnit = i.MeasureUnit,
                         IsLabourItem = i.IsLabourItem,
                         AssemblyPrice = i.AssemblyPrice
                     });
@@ -2404,6 +2405,16 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService
                                  .FirstOrDefaultAsync();
             return IsEway;
         }
+        //EwayCeilingAmount
+        public async Task<decimal> GetEwayCeilingAmountAsync()
+        {
+            return await _unitOfWork.Companies
+                .GetQueryable()
+                .Where(x => !string.IsNullOrEmpty(x.CompanyName))
+                .Select(x => x.EwayCeilingAmount ?? 0m)
+                .FirstOrDefaultAsync();
+        }
+
         #endregion
         public async Task<string> GetBasicDirectory()
         {

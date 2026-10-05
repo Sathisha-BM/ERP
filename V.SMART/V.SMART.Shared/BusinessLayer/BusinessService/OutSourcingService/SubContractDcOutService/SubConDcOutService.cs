@@ -1761,6 +1761,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
             try
             {
                 var distinctItemIds = itemIds.Distinct().ToList();
+                bool IsMasterRate = await _commonService.GetScreenPermissionsAsync("OutSource", "Unit Price From Item Master");
 
                 foreach (var itemId in distinctItemIds)
                 {
@@ -1776,11 +1777,21 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
 
                     if (custId.HasValue)
                         issueQuery = issueQuery.Where(x => x.VendorCode == custId);
-
-                    rate = await issueQuery
+                    if (IsMasterRate)
+                    {
+                        rate = await _unitOfWork.ItemRepositories.GetQueryable()
+                            .Where(x => x.ItemId == itemId)
+                            .Select(x => x.Rate)
+                            .FirstOrDefaultAsync();
+                    }
+                    else if(IsMasterRate)
+                    {
+                        rate = await issueQuery
                         .OrderByDescending(x => x.DcId)
                         .Select(x => x.UnitPrice)
                         .FirstOrDefaultAsync();
+                    }
+                    
 
                     // 2️⃣ Last Issue price (ANY customer)
                     if (rate == 0)

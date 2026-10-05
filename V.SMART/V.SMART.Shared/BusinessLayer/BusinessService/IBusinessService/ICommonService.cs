@@ -277,5 +277,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService
 
 
         Task<bool> IsEnabledAsync(string topic);
+
+        Task<decimal> GetEwayCeilingAmountAsync();
     }
 }

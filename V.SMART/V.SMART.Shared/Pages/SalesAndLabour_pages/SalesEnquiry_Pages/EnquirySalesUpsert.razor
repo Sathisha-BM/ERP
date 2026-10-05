@@ -316,7 +316,7 @@ else
                                                     <InputText class="form-control form-control-sm rounded-3"
                                                                placeholder="Enquiry No."
                                                                maxlength="30"
-                                                               @bind-Value="@EnquirySalesVM.EnquiryNo" />
+                                                               @bind-Value="@EnquirySalesVM.EnquiryNo" readonly/>
                                                     <span class="input-group-text rounded-3">@EnquirySalesVM.Suffix</span>
                                                 </div>
                                                 <ValidationMessage For="@(() => EnquirySalesVM.Prefix)" />
@@ -335,6 +335,21 @@ else
                                                 <ValidationMessage For="@(() => EnquirySalesVM.EnquiryDate)" />
                                             </div>
                                         </div>
+
+                                        <!-- Customer Ref No -->
+                                        <div class="row mb-2 align-items-center">
+                                            <label class="col-12 col-sm-3 col-form-label text-dark">
+                                                <small>Customer Ref No.</small>
+                                            </label>
+                                            <div class="col-12 col-sm-9">
+                                                <InputText class="form-control form-control-sm rounded-3 w-100"
+                                                           placeholder="Customer Ref No. (optional)"
+                                                           maxlength="50"
+                                                           @bind-Value="@EnquirySalesVM.CustomerRefNo" />
+                                                <ValidationMessage For="@(() => EnquirySalesVM.CustomerRefNo)" />
+                                            </div>
+                                        </div>
+
 
                                         <!-- POC Name -->
                                         <div class="row mb-2 align-items-center">
@@ -925,6 +940,7 @@ else
 
             EnquirySalesVM.Prefix = await enquiryService.GetPrefixFromDbAsync();
             EnquirySalesVM.Suffix = FinancialYearHelper.GetFinancialYearSuffix(DateTime.Now);
+            EnquirySalesVM.EnquiryNo = await enquiryService.GetNextEnquiryNoAsync(EnquirySalesVM.Suffix);
         }
         catch (Exception ex)
         {

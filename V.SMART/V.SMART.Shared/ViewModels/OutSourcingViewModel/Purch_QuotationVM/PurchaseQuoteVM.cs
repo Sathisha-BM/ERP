@@ -149,6 +149,12 @@ namespace V.SMART.Shared.ViewModels.PurchAndSubConViewModel.Purch_QuotationVM
         public string? ModifiedBy { get; set; }
         public DateTime? ModifiedDate { get; set; }
 
+        [StringLength(500, ErrorMessage = "Payment Terms cannot exceed 500 characters.")]
+        public string? PayTerms { get; set; }
+
+        [StringLength(500, ErrorMessage = "Delivery Terms cannot exceed 500 characters.")]
+        public string? DeliveryTerms { get; set; }
+
         [ValidateComplexType]
         [MinLength(1, ErrorMessage = "At least one quote item is required.")]
         public List<PurchaseQuoteSubVM> PurchaseQuoteSubVM { get; set; } = new();

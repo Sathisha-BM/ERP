@@ -67,8 +67,11 @@ using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportServi
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.IIncomingInspectionService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.IIssueSummaryService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.IMatIssueNoteSumService;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.IPOSummaryservice;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.IPOTrack_Service;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.IProductionReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.IProductionSummaryService;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.IRateComparison_Service;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.IRatingService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITaxDetailsReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService;
@@ -114,8 +117,11 @@ using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.GSTITCService;
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.IncomingInspectionService;
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.IssueSummaryService;
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.MatIssueNoteSumService;
+using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.POSummaryService;
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.POTrack_Service;
+using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.ProductionReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.ProductionSummaryService;
+using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.RateComparison_Service;
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.RatingService;
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.TaxDeatilsReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.TrackReportService;
@@ -658,6 +664,9 @@ namespace V.SMART
             builder.Services.AddScoped<EmailService>();
             builder.Services.AddScoped<IProductionWorkOrderIssueAssemblyComponentService, ProductionWorkOrderIssueAssemblyComponentService>();
             builder.Services.AddScoped<IProductionReportService, ProductionReportService>();
+            builder.Services.AddScoped<IProductionSummaryService, ProductionSummaryService>();
+            builder.Services.AddScoped<IProductionAnalysisService, ProductionAnalysisService>();
+
             builder.Services.AddScoped<IProcessEmployeeAssignService, ProcessEmployeeAssignService>();
 
             builder.Services.AddScoped<IProductionAttendancelogService, ProductionAttendancelogService>();
@@ -669,9 +678,13 @@ namespace V.SMART
             builder.Services.AddScoped<IChatConversationRepository, ChatConversationRepository>();
             builder.Services.AddScoped<IChatMessageRepository, ChatMessageRepository>();
             builder.Services.AddScoped<IChatMessageAttachmentRepository, ChatMessageAttachmentRepository>();
+            builder.Services.AddScoped<IRateComparisonRptService, RateComparisonRptService>();
             builder.Services.AddScoped<IMessengerService, MessengerService>();
             builder.Services.AddScoped<ErpDashboardService>();
             builder.Services.AddScoped<DigitalSignatureService>();
+
+            builder.Services.AddScoped<IPOSummaryService, POSummaryService>();
+            builder.Services.AddScoped<ISupplierPoTrackerService, SupplierPoTrackerService>();
 
             //CustomScreenSetting Service
             builder.Services.AddScoped<ICustomScreenSettingService, CustomScreenSettingService>();

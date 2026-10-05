@@ -992,7 +992,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
             }
         }
 
-        private async Task SetPoAuthorizationStatusAsync(PurchPo entity, string currentUser)
+        private async Task  SetPoAuthorizationStatusAsync(PurchPo entity, string currentUser)
         {
             var PoAuthorityExists = await _unitOfWork.UserAuthorities
                 .AnyAsync(x => x.IsPO == true);
@@ -2237,71 +2237,79 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
             List<int> refQuoteSubId, List<int> refMreqSubId)
         {
             var result = new Dictionary<int, decimal>();
-
+            bool IsMasterRate = await _commonService.GetScreenPermissionsAsync("OutSource", "Unit Price From Item Master");
             try
             {
                 foreach (var itemId in itemIds.Distinct())
                 {
                     decimal rate = 0;
-                    if (refQuoteSubId.Count>0)
-                    {
-                        rate = await (
-                           from m in _unitOfWork.PurchaseQuotes.GetQueryable()
-                           join ms in _unitOfWork.PurchaseQuotesSubs.GetQueryable()
-                           on m.QuoteId equals ms.QuoteId
-                           where ms.ItemId == itemId && m.VendorCode == VendorCode
-                           orderby m.QuoteId descending
-                           select ms.UnitPrice).FirstOrDefaultAsync();
-                    }
-                    else if(refMreqSubId.Count> 0)
-                    {
-                        rate = await (
-                           from m in _unitOfWork.MaterialReqs.GetQueryable()
-                           join ms in _unitOfWork.MaterialReqSubs.GetQueryable()
-                               on m.MreqId equals ms.MreqId
-                           join ps in _unitOfWork.PurchPoSubs.GetQueryable()
-                               on ms.ItemId equals ps.ItemId into psGroup
-                           from ps in psGroup.DefaultIfEmpty()
-                           where ms.ItemId == itemId
-                           orderby m.MreqId descending
-                           select ms.UnitPrice
-                       ).FirstOrDefaultAsync();
-
-                    }
-
-                    if (rate==0)
-                    {
-                        rate = await (from qs in _unitOfWork.PurchPoSubs.GetQueryable()
-                                      join q in _unitOfWork.PurchPos.GetQueryable() on qs.PoId equals q.PoId
-                                      where qs.ItemId == itemId && q.VendorCode == VendorCode
-                                      orderby q.PoId descending
-                                      select qs.UnitPrice).FirstOrDefaultAsync(); 
-                    }
-
-                    if (rate == 0)
-                    {
-                        rate = await (from qs in _unitOfWork.PurchPoSubs.GetQueryable()
-                                      where qs.ItemId == itemId
-                                      orderby qs.PoSubId descending
-                                      select qs.UnitPrice)
-                                     .FirstOrDefaultAsync();
-                    }
-
-                    if (rate == 0)
-                    {
-                        rate = await (from isub in _unitOfWork.ItemSubs.GetQueryable()
-                                      where isub.ItemId == itemId && isub.VendorId == VendorCode
-                                      select isub.Rate)
-                                     .FirstOrDefaultAsync();
-                    }
-
-                    if (rate == 0)
-                    {
-                        rate = await (from i in _unitOfWork.ItemRepositories.GetQueryable()
+                        if (IsMasterRate)
+                        {
+                              rate = await (from i in _unitOfWork.ItemRepositories.GetQueryable()
                                       where i.ItemId == itemId
                                       select i.Rate)
-                                     .FirstOrDefaultAsync();
-                    }
+                                       .FirstOrDefaultAsync();
+                        }
+                        else if (refQuoteSubId.Count > 0)
+                        {
+                            rate = await (
+                               from m in _unitOfWork.PurchaseQuotes.GetQueryable()
+                               join ms in _unitOfWork.PurchaseQuotesSubs.GetQueryable()
+                               on m.QuoteId equals ms.QuoteId
+                               where ms.ItemId == itemId && m.VendorCode == VendorCode
+                               orderby m.QuoteId descending
+                               select ms.UnitPrice).FirstOrDefaultAsync();
+                        }
+                        else if (refMreqSubId.Count > 0)
+                        {
+                            rate = await (
+                               from m in _unitOfWork.MaterialReqs.GetQueryable()
+                               join ms in _unitOfWork.MaterialReqSubs.GetQueryable()
+                                   on m.MreqId equals ms.MreqId
+                               join ps in _unitOfWork.PurchPoSubs.GetQueryable()
+                                   on ms.ItemId equals ps.ItemId into psGroup
+                               from ps in psGroup.DefaultIfEmpty()
+                               where ms.ItemId == itemId
+                               orderby m.MreqId descending
+                               select ms.UnitPrice
+                           ).FirstOrDefaultAsync();
+
+                        }
+
+                        if (rate == 0)
+                        {
+                            rate = await (from qs in _unitOfWork.PurchPoSubs.GetQueryable()
+                                          join q in _unitOfWork.PurchPos.GetQueryable() on qs.PoId equals q.PoId
+                                          where qs.ItemId == itemId && q.VendorCode == VendorCode
+                                          orderby q.PoId descending
+                                          select qs.UnitPrice).FirstOrDefaultAsync();
+                        }
+
+                        if (rate == 0)
+                        {
+                            rate = await (from qs in _unitOfWork.PurchPoSubs.GetQueryable()
+                                          where qs.ItemId == itemId
+                                          orderby qs.PoSubId descending
+                                          select qs.UnitPrice)
+                                         .FirstOrDefaultAsync();
+                        }
+
+                        if (rate == 0)
+                        {
+                            rate = await (from isub in _unitOfWork.ItemSubs.GetQueryable()
+                                          where isub.ItemId == itemId && isub.VendorId == VendorCode
+                                          select isub.Rate)
+                                         .FirstOrDefaultAsync();
+                        }
+
+                        if (rate == 0)
+                        {
+                            rate = await (from i in _unitOfWork.ItemRepositories.GetQueryable()
+                                          where i.ItemId == itemId
+                                          select i.Rate)
+                                         .FirstOrDefaultAsync();
+                        }
+                    
 
                     result[itemId] = rate;
                 }
@@ -2361,7 +2369,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                         Suffix = sub.EnquiryPurchaseVendorAssign.EnquiryPurchaseSub.EnquiryPurchase.Suffix,
                         ExpectedDate = sub.EnquiryPurchaseVendorAssign.EnquiryPurchaseSub.EnquiryPurchase.ExpactedReplayDate,
 
-                        VendorAssignId = sub.EnquiryPurchaseVendorAssign.EnqPurchVendorId
+                        VendorAssignId = sub.EnquiryPurchaseVendorAssign.EnqPurchVendorId,
+                        pq.DeliveryTerms,
+                        pq.PayTerms
                     })
                 )
                 .Where(x => x.VendorCode.HasValue)
@@ -2399,7 +2409,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                         VendorCode = row.VendorCode.Value,
                         VendorName = row.VendorName,
                         Rate = row.UnitPrice,
-                        Qty = row.Qty
+                        Qty = row.Qty,
+                        DeliveryTerms = row.DeliveryTerms,
+                        PayTerms = row.PayTerms
                     });
                 }
             }
@@ -2656,7 +2668,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                         Id = x.ProcId, // IMPORTANT
                         ProcId = x.ProcId,
                         ProcessName = x.Process.ProcessName,
-                        CompItemId = x.CompItemId
+                        CompItemId = x.CompItemId,
+                        UnitPrice=x.UnitPrice
                     })
                     .ToListAsync();
             }
@@ -2706,7 +2719,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
             {
                 var routeCards = await _unitOfWork.RouteCards.GetQueryable()
                    .AsNoTracking()
-                   .Where(r => r.CompItemId == itemId && r.RcStatus == 1 && r.RouteCardSubs.Any(x => x.BalQty > 0))
+                   //.Where(r => r.CompItemId == itemId && r.RcStatus == 1 && r.RouteCardSubs.Any(x => x.BalQty > 0))
+                   .Where(r => r.CompItemId == itemId  && r.RouteCardSubs.Any(x => x.BalQty > 0))
                    .Select(r => new RouteCardVM
                    {
                        RCId = r.RCId,

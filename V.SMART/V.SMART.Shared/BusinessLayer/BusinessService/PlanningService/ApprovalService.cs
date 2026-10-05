@@ -12,6 +12,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using static V.SMART.Shared.Pages.Planning_Module_Pages.Authorization_Pages.Authorization;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
 {
@@ -19,11 +20,13 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
     {
         private readonly IUnitOfWork _unitOfWork;
         private readonly ILoggingService _loggingService;
+        private readonly ICommonService _commonService;
 
-        public ApprovalService(IUnitOfWork unitOfWork, ILoggingService loggingService)
+        public ApprovalService(IUnitOfWork unitOfWork, ILoggingService loggingService, ICommonService commonService)
         {
             _unitOfWork = unitOfWork;
             _loggingService = loggingService;
+            _commonService = commonService;
         }
 
         #region Get Pending
@@ -272,9 +275,18 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
         {
             try
             {
+                bool Approval = await _commonService.GetScreenPermissionsAsync("Authorization", "Approval");
+
+                //var query = _unitOfWork.PurchPos.GetQueryable()
+                //     .Include(l => l.Vendor)
+                //    .Where(l => l.Authorized == false && l.IsRejected == false && !l.PoCancl && !l.PoTally);
                 var query = _unitOfWork.PurchPos.GetQueryable()
                      .Include(l => l.Vendor)
-                    .Where(l => l.Authorized == false && l.IsRejected == false && !l.PoCancl && !l.PoTally);
+                    .Where(l => l.Authorized == false && l.IsRejected == false && !l.PoCancl);
+                if (!Approval)
+                {
+                    query = query.Where(l => !l.PoTally);
+                }
                 query = level switch
                 {
                     1 => query.Where(l => !l.IsLevel1),

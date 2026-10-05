@@ -67,5 +67,13 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
         Task<List<UserAuthorityVM>> GetApprovedByUsersAsync();
 
         #endregion
+
+
+
+        Task<int?> GetPreviousContractReviewIdAsync();
+        Task<ContractReviewMaster?> GetLatestMasterAsync();
+        System.Threading.Tasks.Task UpdateReviewHeadersForAllAsync(string? reviewHeaders);
+
+        Task<string?> GetContractReviewjson(int Id);
     }
 }

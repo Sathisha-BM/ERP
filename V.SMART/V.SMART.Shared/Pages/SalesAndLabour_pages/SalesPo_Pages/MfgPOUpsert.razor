@@ -894,10 +894,20 @@ else
                                                     {
                                                         <th style="width:110px;">Ref Quote Dt.</th>
                                                     }
+                                                    @if (IsLabourCost)
+                                                    {
+                                                        @if (ShowColumn(nameof(MfgPoSubVM.PriceCompare)))
+                                                        {
+                                                            <th style="width:100px;">PriceCompare</th>
+                                                        }
+                                                    }
                                                     @if (ShowColumn(nameof(MfgPoSubVM.ProjectNo)))
                                                     {
                                                         <th style="width:150px;">Cost-Center</th>
                                                     }
+                                                   
+
+
                                                     @if (!MfgPoVMs.PoCancl && (PoId.HasValue || PoId > 0))
                                                     {
                                                         @if (ShowColumn(nameof(MfgPoSubVM.ItemCancel)))
@@ -1319,6 +1329,13 @@ else
                                                         {
                                                             <td>@subitem.RefQuoteDate?.ToString("dd/MM/yyyy")</td>
                                                         }
+                                                        @if (IsLabourCost)
+                                                        {
+                                                            @if (ShowColumn(nameof(MfgPoSubVM.PriceCompare)))
+                                                            {
+                                                                <td>@subitem.PriceCompare</td>
+                                                            }
+                                                        }
                                                         @if (ShowColumn(nameof(MfgPoSubVM.ProjectNo)))
                                                         {
 
@@ -1343,6 +1360,8 @@ else
                                                                 }
                                                             </td>
                                                         }
+
+                                                       
 
                                                         @if (!MfgPoVMs.PoCancl && (PoId.HasValue || PoId > 0))
                                                         {
@@ -2087,6 +2106,8 @@ else
     //SNS
     private bool IsLabourCost { get; set; } = false;
     private bool IsAllEditable;
+    //Acucom
+    private bool IsAcucom { get; set; } = false;
 
     #endregion
 
@@ -2114,6 +2135,7 @@ else
 
             emailSettings = await EmailService.GetCurrentUserEmailSettingsAsync();
 
+            IsAcucom = await mfgPoService.IsSalesPo();
 
             if(await mfgPoService.IsLabourPoByDefault())
             {
@@ -2611,8 +2633,11 @@ else
                     var quoteBalQty = await mfgPoService.GetQuoteItemBalQtyFromQuoteSubId(SubVM.RefQuoteSubId.Value);
                     if (newQty > quoteBalQty)
                     {
-                        newQty = quoteBalQty;
-                        await _js.ToastrWarning($"Quantity cannot be greater than Quotation Balance Qty ({quoteBalQty}).");
+                        if (!IsAcucom)
+                        {
+                            newQty = quoteBalQty;
+                            await _js.ToastrWarning($"Quantity cannot be greater than Quotation Balance Qty ({quoteBalQty}).");
+                        }
                     }
                 }
                 UpdateQuantities(SubVM, newQty);
@@ -2638,8 +2663,11 @@ else
 
                     if (newQty > maxAllowedQty)
                     {
-                        newQty = maxAllowedQty.GetValueOrDefault();
-                        await _js.ToastrWarning($"Quantity cannot be greater than {maxAllowedQty}.");
+                        if (!IsAcucom)
+                        {
+                            newQty = maxAllowedQty.GetValueOrDefault();
+                            await _js.ToastrWarning($"Quantity cannot be greater than {maxAllowedQty}.");
+                        }
                     }
                 }
 
@@ -4071,6 +4099,7 @@ else
                     HSNCode = item.ContainsKey("HSNCode") ? item["HSNCode"]?.ToString() : "",
 
                     Qty = balQty,
+                    PoExtraQty = balQty,
                     BalQty = balQty,
                     IndentBalQty = balQty,
                     WOBalQty = balQty,

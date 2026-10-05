@@ -339,6 +339,11 @@ else
                                              <ValidationMessage For="@(() => PurchaseSCNVMs.AddStoreId)" /> 
                                          </div> 
                                     </div>
+                                    <!-- Same store validation message -->
+                                    @if (PurchaseSCNVMs.StoreIssId == PurchaseSCNVMs.AddStoreId && PurchaseSCNVMs.AddStoreId > 0)
+                                    {
+                                        <div class="text-danger mb-2"><strong>Both stores cannot be the same.</strong></div>
+                                    }
 
                                     <!-- Remarks -->
                                     <div class="mb-2 row">

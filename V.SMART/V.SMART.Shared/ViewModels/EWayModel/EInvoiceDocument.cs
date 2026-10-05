@@ -32,6 +32,7 @@ namespace V.SMART.Shared.ViewModels.EWayModel
 
         public decimal TotVal { get; set; }
         public decimal MainDiscount { get; set; }
+        public decimal DiscountAmount { get; set; }
         public bool MainDiscAmtOrPer { get; set; }
 
         public decimal FreightCharges { get; set; }

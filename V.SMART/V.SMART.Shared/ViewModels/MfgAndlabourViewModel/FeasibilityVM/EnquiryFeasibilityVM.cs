@@ -40,7 +40,7 @@ namespace V.SMART.Shared.ViewModels.MfgAndlabourViewModel.FeasibilityVM
 
         public string? Remark { get; set; }
 
-        public bool CompatibilityConfm { get; set; }
+        public string CompatibilityConfm { get; set; }
 
 
         public string? QuotRefNo { get; set; }

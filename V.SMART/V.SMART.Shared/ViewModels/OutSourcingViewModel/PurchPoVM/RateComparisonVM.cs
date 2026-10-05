@@ -35,6 +35,10 @@ namespace V.SMART.Shared.ViewModels.OutSourcingViewModel.PurchPoVM
 
         public bool IsDisabled { get; set; }   // <--- ADD THIS
 
+        public string? PayTerms { get; set; }
+
+        public string? DeliveryTerms { get; set; }
+
 
     }
 }

@@ -841,6 +841,11 @@ else
     private List<CustomScreenSettingVM> NavigationMenus = new();
     private List<CustomScreenSettingVM> CurrentCards = new();
     private int UserId;
+
+    private bool _navbarInitialized;
+    private bool _companyLogoLoaded;
+    private bool _isLoadingCompanyLogo;
+
     protected override async Task OnInitializedAsync()
     {
         try
@@ -848,11 +853,11 @@ else
             isProcessing = true;
             isDark = ThemeStateService.IsDarkMode;
             ThemeStateService.OnChange += ThemeChanged;
-
+            await LoadCompanyLogoAsync();
             NavigationMenus = await _CustomScreenService.GetNavigationMenuAsync();
             UserId = await _currentUserService.GetUserIdAsync();
             CurrentCards = NavigationMenus;
-
+           
             await Task.CompletedTask;
         }
         catch (Exception ex)
@@ -866,12 +871,73 @@ else
         }
     }
 
+    // protected override async Task OnAfterRenderAsync(bool firstRender)
+    // {
+    //     if (firstRender)
+    //     {
+    //         await JS.InvokeVoidAsync("erpNavbarInit", DotNetObjectReference.Create(this));
+    //         await LoadCompanyLogoAsync();
+    //     }
+
+       
+    // }
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender)
+        if (!firstRender)
+            return;
+
+        // =========================================================
+        // NAVBAR INITIALIZATION
+        // =========================================================
+        if (!_navbarInitialized)
         {
-            await JS.InvokeVoidAsync("erpNavbarInit", DotNetObjectReference.Create(this));
-            await LoadCompanyLogoAsync();
+            try
+            {
+                _navbarInitialized = true;
+
+                await JS.InvokeVoidAsync("erpNavbarInit",DotNetObjectReference.Create(this));
+            }
+            catch (JSDisconnectedException)
+            {
+                _navbarInitialized = false;
+            }
+            catch (InvalidOperationException)
+            {
+                _navbarInitialized = false;
+            }
+            catch (JSException ex)
+            {
+                _navbarInitialized = false;
+
+                Console.WriteLine($"Navbar initialization failed: {ex.Message}");
+            }
+        }
+
+        // =========================================================
+        // LOAD COMPANY LOGO
+        // =========================================================
+        if (!_companyLogoLoaded && !_isLoadingCompanyLogo)
+        {
+            _isLoadingCompanyLogo = true;
+
+            try
+            {
+                await LoadCompanyLogoAsync();
+
+                // Set only after successful completion
+                _companyLogoLoaded = true;
+            }
+            catch (Exception ex)
+            {
+                _companyLogoLoaded = false;
+
+                Console.WriteLine($"Company logo loading failed: {ex}");
+            }
+            finally
+            {
+                _isLoadingCompanyLogo = false;
+            }
         }
     }
 

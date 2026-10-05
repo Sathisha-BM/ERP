@@ -1,0 +1,600 @@
+﻿@page "/ratecomparisonRpt"
+
+@using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.IRateComparison_Service
+@using V.SMART.Shared.ViewModels.ReportViewModel.RateCompareVM
+@using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService
+
+@inject IRateComparisonRptService RateComparisonService
+@inject IExcelTemplateService excelTemplateService
+@inject IJSRuntime _JS
+@inject NavigationManager _navigation
+@inject ILoggingService LoggingService
+@inherits BaseUserRightsComponent
+
+
+<PageTitle>Vendor Rate Comparison</PageTitle>
+
+@if (isProcessing)
+{
+    <ProcessingOverlay Visible="@isProcessing" Message="Please wait..." />
+}
+else if (!CanView)
+{
+    <RedirectToLogin />
+}
+else
+{
+    <div class="container-fluid px-2 px-md-4 mt-4">
+
+       <div class="card shadow-sm border-1">
+
+        <PageHeader TitleText="Vendor Rate Comparison"
+                    TitleIcon="bi bi-bar-chart-steps"
+                    Breadcrumbs="@RateBreadcrumbs" />
+
+        <div class="card-body p-4">
+
+            <!-- ================= FILTERS ================= -->
+            <div class="row g-3 mb-4">
+
+                <!-- FROM DATE -->
+                <div class="col-6 col-md-3 col-xl-2">
+                    <div class="section-box h-100">
+                        <label class="fw-bold mb-2">From Date</label>
+                        <InputDate class="form-control"
+                                   @bind-Value="FromDate"
+                                   @bind-Value:after="OnDateChanged" />
+                    </div>
+                </div>
+
+                <!-- TO DATE -->
+                <div class="col-6 col-md-3 col-xl-2">
+                    <div class="section-box h-100">
+                        <label class="fw-bold mb-2">To Date</label>
+                        <InputDate class="form-control"
+                                   @bind-Value="ToDate"
+                                   @bind-Value:after="OnDateChanged" />
+                    </div>
+                </div>
+
+                <!-- ITEM -->
+                <div class="col-12 col-md-6 col-xl-3">
+                    <div class="section-box h-100">
+                        <label class="fw-bold mb-2">Item</label>
+                        <select class="form-select" @bind="SelectedItemCode">
+                            <option value="">All Items</option>
+                            @foreach (var item in Items)
+                            {
+                                <option value="@item.Code">@item.Code - @item.Name</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+
+                <!-- VENDOR -->
+                <div class="col-12 col-md-6 col-xl-3">
+                    <div class="section-box h-100">
+                        <label class="fw-bold mb-2">Vendor</label>
+                        <select class="form-select" @bind="SelectedVendor">
+                            <option value="">All Vendors</option>
+                            @foreach (var vendor in Vendors)
+                            {
+                                <option value="@vendor">@vendor</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+
+                <!-- STATUS -->
+                <div class="col-12 col-md-6 col-xl-2">
+                    <div class="section-box h-100">
+                        <label class="fw-bold mb-2">Status</label>
+                        <select class="form-select" @bind="SelectedStatus">
+                            <option value="">All Status</option>
+                            <option value="PO Created">PO Created</option>
+                            <option value="Quoted">Quoted</option>
+                            <option value="Quoted / Short Closed">Quoted / Short Closed</option>
+                            <option value="Not Quoted">Not Quoted</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- SEARCH -->
+                <div class="col-12 col-md-6 col-xl-4">
+                    <div class="section-box h-100">
+                        <label class="fw-bold mb-2">Search</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="bi bi-search"></i></span>
+                            <input class="form-control"
+                                   placeholder="Enquiry / Item / Vendor / Quote / PO..."
+                                   @bind="SearchText"
+                                   @bind:event="oninput" />
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CLEAR -->
+                <div class="col-12 col-md-6 col-xl-2 d-flex align-items-end">
+                    <button class="btn btn-outline-secondary w-100" @onclick="Clear">
+                        <i class="bi bi-arrow-clockwise me-1"></i> Clear Filters
+                    </button>
+                </div>
+
+            </div>
+
+            <!-- ERROR -->
+            @if (!string.IsNullOrWhiteSpace(ErrorMessage))
+            {
+                <div class="alert alert-danger rounded-4 shadow-sm">
+                    <i class="bi bi-x-octagon me-2"></i>@ErrorMessage
+                </div>
+            }
+
+            @{
+                var rows = FilteredData;
+                var lowest = GetLowestRates(rows);
+            }
+
+            @if (rows.Any())
+            {
+                <!-- ================= SUMMARY ================= -->
+                <div class="row g-3 mb-4">
+
+                    <div class="col-6 col-md-3">
+                        <div class="section-box h-100 text-center">
+                            <div class="text-muted small">Enquiries</div>
+                            <h4 class="mb-0 text-primary">@rows.Select(x => x.EnquiryNo).Distinct().Count()</h4>
+                        </div>
+                    </div>
+
+                    <div class="col-6 col-md-3">
+                        <div class="section-box h-100 text-center">
+                            <div class="text-muted small">Items</div>
+                            <h4 class="mb-0 text-primary">@rows.Select(x => x.ItemCode).Distinct().Count()</h4>
+                        </div>
+                    </div>
+
+                    <div class="col-6 col-md-3">
+                        <div class="section-box h-100 text-center">
+                            <div class="text-muted small">Vendors</div>
+                            <h4 class="mb-0 text-primary">@rows.Select(x => x.Vendor).Distinct().Count()</h4>
+                        </div>
+                    </div>
+
+                    <div class="col-6 col-md-3">
+                        <div class="section-box h-100 text-center">
+                            <div class="text-muted small">PO Created</div>
+                            <h4 class="mb-0 text-success">
+                                @rows.Where(x => !string.IsNullOrWhiteSpace(x.PONo)).Select(x => x.PONo).Distinct().Count()
+                            </h4>
+                        </div>
+                    </div>
+
+                </div>
+
+                <div class="small text-muted mb-2">
+                    <span class="badge bg-success me-1">&nbsp;</span> Green rate = lowest quoted rate for that item in the enquiry
+                </div>
+
+                <!-- ================= TABLE ================= -->
+                <div class="table-responsive border rounded" style="max-height:600px; overflow-x:auto; overflow-y:auto;">
+
+                    <table class="table table-bordered table-sm mb-0 align-middle" style="min-width:2000px; white-space:nowrap;">
+
+                        <thead class="custom-blue text-center align-middle sticky-top">
+                            <tr>
+                                <th style="width:60px;">Sl No.</th>
+                                <th style="width:130px;">Enquiry No</th>
+                                <th style="width:120px;">Enquiry Date</th>
+                                <th style="width:130px;">Item Code</th>
+                                <th style="width:250px;">Item Name</th>
+                                <th class="text-end" style="width:110px;">Enquiry Qty</th>
+                                <th style="width:220px;">Vendor</th>
+                                <th style="width:130px;">Quote No</th>
+                                <th style="width:120px;">Quote Date</th>
+                                <th class="text-end" style="width:110px;">Quote Qty</th>
+                                <th class="text-end" style="width:120px;">Unit Rate</th>
+                                <th style="width:130px;">PO No</th>
+                                <th style="width:120px;">PO Date</th>
+                                <th class="text-end" style="width:100px;">PO Qty</th>
+                                <th class="text-end" style="width:110px;">PO Rate</th>
+                                <th style="width:160px;">Delivery Terms</th>
+                                <th style="width:160px;">Payment Terms</th>
+                                <th style="width:170px;">Status</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            @{
+                                int rowNo = 1;
+                            }
+
+                            @foreach (var row in rows)
+                            {
+                                <tr>
+                                    <td class="text-center">@rowNo</td>
+
+                                    <td class="fw-semibold">@row.EnquiryNo</td>
+
+                                    <td>@(row.EnquiryDate?.ToString("dd-MM-yyyy") ?? "-")</td>
+
+                                    <td>@row.ItemCode</td>
+
+                                    <td>@row.ItemName</td>
+
+                                    <td class="text-end">@row.EnquiryQty.ToString("0.###")</td>
+
+                                    <td class="fw-semibold">@row.Vendor</td>
+
+                                    <td>
+                                        @if (!string.IsNullOrWhiteSpace(row.QuoteNo))
+                                        {
+                                            <span class="badge bg-info text-dark">@row.QuoteNo</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted">-</span>
+                                        }
+                                    </td>
+
+                                    <td>@(row.QuoteDate?.ToString("dd-MM-yyyy") ?? "-")</td>
+
+                                    <td class="text-end">
+                                        @(row.QuoteQty.HasValue? row.QuoteQty.Value.ToString("0.###") : "-")
+                                    </td>
+
+                                    <td class="text-end @GetRateClass(row, lowest)">
+                                        @(row.UnitPrice.HasValue? row.UnitPrice.Value.ToString("0.00") : "-")
+                                    </td>
+
+                                    <td>
+                                        @if (!string.IsNullOrWhiteSpace(row.PONo))
+                                        {
+                                            <span class="badge bg-success">@row.PONo</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted">-</span>
+                                        }
+                                    </td>
+
+                                    <td>@(row.PODate?.ToString("dd-MM-yyyy") ?? "-")</td>
+
+                                    <td class="text-end">
+                                        @(row.POQty.HasValue? row.POQty.Value.ToString("0.###") : "-")
+                                    </td>
+
+                                    <td class="text-end">
+                                        @(row.PORate.HasValue? row.PORate.Value.ToString("0.00") : "-")
+                                    </td>
+
+                                    <td>@(string.IsNullOrWhiteSpace(row.DeliveryTerms) ? "-" : row.DeliveryTerms)</td>
+
+                                    <td>@(string.IsNullOrWhiteSpace(row.PaymentTerms) ? "-" : row.PaymentTerms)</td>
+
+                                    <td class="text-center">
+                                        <span class="badge @GetStatusClass(row.Status)">
+                                            @(string.IsNullOrWhiteSpace(row.Status) ? "Not Quoted" : row.Status)
+                                        </span>
+                                    </td>
+                                </tr>
+
+                                rowNo++;
+                            }
+                        </tbody>
+
+                        <tfoot class="table-warning fw-bold">
+                            <tr>
+                                <td colspan="18" class="text-end">
+                                    Total Records : <span class="text-danger">@rows.Count</span>
+                                </td>
+                            </tr>
+                        </tfoot>
+
+                    </table>
+
+                </div>
+
+                <!-- EXPORT -->
+                <div class="col-12 d-flex justify-content-md-end mt-3">
+                    <button class="btn btn-primary text-center"
+                            @onclick="OnExport"
+                            disabled="@isProcessing">
+                        @if (isProcessing)
+                        {
+                            <span>
+                                <span class="spinner-border spinner-border-sm me-1"></span>
+                                Exporting...
+                            </span>
+                        }
+                        else
+                        {
+                            <span>
+                                <i class="bi bi-printer-fill me-1"></i>
+                                Export
+                            </span>
+                        }
+                    </button>
+                </div>
+            }
+            else if (!isProcessing)
+            {
+                <div class="alert alert-warning mt-4 rounded-4 shadow-sm">
+                    <i class="bi bi-exclamation-triangle me-2"></i>
+                    No records found.
+                </div>
+            }
+
+        </div>
+
+    </div>
+
+    </div>
+}
+
+
+
+
+@code {
+
+    protected override string ScreenName => "Unit Price Comparison Report";
+    private bool isProcessing = true;
+
+    private DateTime FromDate = DateTime.Today.AddDays(-30);
+    private DateTime ToDate = DateTime.Today;
+
+
+    private string SelectedItemCode = string.Empty;
+    private string SelectedVendor = string.Empty;
+    private string SelectedStatus = string.Empty;
+    private string SearchText = string.Empty;
+
+    private string? ErrorMessage;
+
+    private List<RateComparisonRptVM> ReportData = new();
+
+    private List<(string Code, string Name)> Items = new();
+    private List<string> Vendors = new();
+
+    private List<PageHeader.BreadcrumbItem> RateBreadcrumbs = new()
+    {
+        new PageHeader.BreadcrumbItem { Text = "Report", Url = "reports-home" },
+        new PageHeader.BreadcrumbItem { Text = "Vendor Rate Comparison", IsLast = true }
+    };
+
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+             isProcessing = true;
+
+            await LoadRightsAsync();
+
+            if (!CanView)
+            {
+                _navigation.NavigateTo("/access-denied");
+                return;
+            }
+            await LoadData();
+
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex,"Error loading OnInitializedAsync  page");
+        }finally
+        {
+            isProcessing = false;
+        }
+        
+    }
+
+
+    // ================= LOAD =================
+    private async Task LoadData()
+    {
+        try
+        {
+            isProcessing = true;
+            ErrorMessage = null;
+
+            // Validate date range
+            if (FromDate.Date > ToDate.Date)
+            {
+                ErrorMessage = "From Date cannot be greater than To Date.";
+                ReportData = new();
+                return;
+            }
+
+            // Call stored procedure
+            ReportData = await RateComparisonService.GetRateComparisonAsync(
+                FromDate.Date,
+                ToDate.Date
+            ) ?? new List<RateComparisonRptVM>();
+
+            // Build dropdowns after data is loaded
+            BuildDropdowns();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine(ex);
+
+            ErrorMessage = $"Unable to load rate comparison report. {ex.Message}";
+
+            ReportData = new();
+            Items = new();
+            Vendors = new();
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+
+    private void BuildDropdowns()
+    {
+        Items = ReportData
+            .Where(x => !string.IsNullOrWhiteSpace(x.ItemCode))
+            .GroupBy(x => x.ItemCode!)
+            .Select(g => (g.Key, g.First().ItemName ?? string.Empty))
+            .OrderBy(x => x.Item1)
+            .ToList();
+
+        Vendors = ReportData
+            .Where(x => !string.IsNullOrWhiteSpace(x.Vendor))
+            .Select(x => x.Vendor!)
+            .Distinct()
+            .OrderBy(x => x)
+            .ToList();
+
+        // reset selections that are no longer valid
+        if (!Items.Any(i => i.Code == SelectedItemCode)) SelectedItemCode = string.Empty;
+        if (!Vendors.Contains(SelectedVendor)) SelectedVendor = string.Empty;
+    }
+
+
+    private async Task OnDateChanged()
+    {
+        if (isProcessing) return;
+        await LoadData();
+    }
+
+
+    private async Task Clear()
+    {
+        FromDate = DateTime.Today.AddDays(-30);
+        ToDate = DateTime.Today;
+
+        SelectedItemCode = string.Empty;
+        SelectedVendor = string.Empty;
+        SelectedStatus = string.Empty;
+        SearchText = string.Empty;
+
+        await LoadData();
+    }
+
+
+    // ================= FILTER =================
+    private List<RateComparisonRptVM> FilteredData
+    {
+        get
+        {
+            IEnumerable<RateComparisonRptVM> q = ReportData;
+
+            if (!string.IsNullOrEmpty(SelectedItemCode))
+                q = q.Where(x => x.ItemCode == SelectedItemCode);
+
+            if (!string.IsNullOrEmpty(SelectedVendor))
+                q = q.Where(x => x.Vendor == SelectedVendor);
+
+            if (!string.IsNullOrEmpty(SelectedStatus))
+                q = q.Where(x => (string.IsNullOrWhiteSpace(x.Status) ? "Not Quoted" : x.Status) == SelectedStatus);
+
+            if (!string.IsNullOrWhiteSpace(SearchText))
+            {
+                q = q.Where(x =>
+                    Has(x.EnquiryNo) || Has(x.ItemCode) || Has(x.ItemName) ||
+                    Has(x.Vendor) || Has(x.QuoteNo) || Has(x.PONo));
+
+                bool Has(string? v) =>
+                    !string.IsNullOrEmpty(v) &&
+                    v.Contains(SearchText, StringComparison.OrdinalIgnoreCase);
+            }
+
+            return q.ToList();
+        }
+    }
+
+
+    // ================= LOWEST RATE =================
+    private static Dictionary<(string, string), decimal> GetLowestRates(List<RateComparisonRptVM> rows)
+    {
+        return rows
+            .Where(x => x.UnitPrice.HasValue && x.UnitPrice.Value > 0)
+            .GroupBy(x => (x.EnquiryNo ?? string.Empty, x.ItemCode ?? string.Empty))
+            .Where(g => g.Count() > 1)   // only highlight when there is something to compare
+            .ToDictionary(g => g.Key, g => (decimal)g.Min(x => x.UnitPrice!.Value));
+    }
+
+    private static string GetRateClass(RateComparisonRptVM row, Dictionary<(string, string), decimal> lowest)
+    {
+        if (!row.UnitPrice.HasValue) return "text-muted";
+
+        var key = (row.EnquiryNo ?? string.Empty, row.ItemCode ?? string.Empty);
+
+        return lowest.TryGetValue(key, out var min) && (decimal)row.UnitPrice.Value == min
+            ? "bg-success text-white fw-bold"
+            : "fw-semibold";
+    }
+
+    private static string GetStatusClass(string? status) => status switch
+    {
+        "PO Created" => "bg-success",
+        "Quoted / Short Closed" => "bg-warning text-dark",
+        "Quoted" => "bg-primary",
+        _ => "bg-secondary"
+    };
+
+
+    // ================= EXPORT =================
+    private async Task OnExport()
+    {
+        try
+        {
+            isProcessing = true;
+
+            var rows = FilteredData;
+
+            if (!rows.Any())
+            {
+                await _JS.ToastrWarning("No records available to export.");
+                return;
+            }
+
+            string[] headers =
+            {
+                "Sl No.", "Enquiry No", "Enquiry Date", "Item Code", "Item Name",
+                "Enquiry Qty", "Vendor", "Quote No", "Quote Date", "Quote Qty",
+                "Unit Rate", "PO No", "PO Date", "PO Qty", "PO Rate",
+                "Delivery Terms", "Payment Terms", "Status"
+            };
+
+            var exportData = rows
+                .Select((x, index) => new
+                {
+                    SlNo = index + 1,
+                    x.EnquiryNo,
+                    EnquiryDate = x.EnquiryDate?.ToString("dd-MM-yyyy") ?? "-",
+                    x.ItemCode,
+                    x.ItemName,
+                    x.EnquiryQty,
+                    x.Vendor,
+                    x.QuoteNo,
+                    QuoteDate = x.QuoteDate?.ToString("dd-MM-yyyy") ?? "-",
+                    x.QuoteQty,
+                    x.UnitPrice,
+                    x.PONo,
+                    PODate = x.PODate?.ToString("dd-MM-yyyy") ?? "-",
+                    x.POQty,
+                    x.PORate,
+                    x.DeliveryTerms,
+                    x.PaymentTerms,
+                    x.Status
+                }).ToList<object>();
+
+            var fileBytes = await excelTemplateService.CreateTemplateAsync(
+                sheetName: "Rate Comparison",
+                headers: headers,
+                sampleData: exportData);
+
+            var base64 = Convert.ToBase64String(fileBytes);
+
+            await _JS.InvokeVoidAsync("downloadExcelFile", base64, "VendorRateComparison.xlsx");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+}

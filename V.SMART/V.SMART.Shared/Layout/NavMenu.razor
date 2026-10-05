@@ -482,6 +482,7 @@
                                             <MudNavLink Href="po-tally">View Po Track </MudNavLink>
                                             <MudNavLink Href="Purchase-Sales_Track"> Purchase vs Sales Track</MudNavLink>
                                             <MudNavLink Href="joborderAnalysis">Joborder Track</MudNavLink>
+                                            <MudNavLink Href="ratecomparisonRpt">Rate-Comparison</MudNavLink>
                                         </MudNavGroup>
 
                                         <MudNavGroup Title="Analysis Reports" Icon="@Icons.Material.Filled.EventNote" Expanded="false">
@@ -511,6 +512,8 @@
                                             <MudNavLink Href="OperatorSummary">Production Operator Summary</MudNavLink>
                                             <MudNavLink Href="ProductionWorkOrderIssueAssemblyComponent">Production WorkOrder Issue</MudNavLink>
                                             <MudNavLink Href="ProductionReport">Daily Production Summary</MudNavLink>
+                                            <MudNavLink Href="ProductionAnalysis">Production Analysis</MudNavLink>
+                                            <MudNavLink Href="productionsummary">Production Summary</MudNavLink>
                                         </MudNavGroup>
 
                                         <MudNavGroup Title="Inspection" Icon="@Icons.Material.Filled.FactCheck" Expanded="false">
@@ -521,6 +524,12 @@
                                             <MudNavLink Href="Daybook">Day Book</MudNavLink>
                                             <MudNavLink Href="ItemWiseReport">Item Usage Tracking</MudNavLink>
                                             <MudNavLink Href="ItemModificationReport">Item Modification</MudNavLink>
+                                            
+                                        </MudNavGroup>
+                                        <MudNavGroup Title="POSummary" Icon="@Icons.Material.Filled.Summarize" Expanded="false">
+                                            <MudNavLink Href="PoSummaryReport">PoSummary Report</MudNavLink>
+                                            <MudNavLink Href="SupplierPoTracker">Supplier Po Tracker</MudNavLink>
+
                                         </MudNavGroup>
 
                                     </MudNavGroup>
@@ -881,9 +890,9 @@
             new("View Po Track",                  "po-tally"),
             new("Purchase vs Sales Track",           "Purchase-Sales_Track"),
             new("Joborder Track",           "joborderAnalysis"),
+            new("Rate-Comparison",           "ratecomparisonRpt"),
 
-
-
+           
             // Analysis
             new("Stock Ledger",                   "StockLedger"),
             new("Stock Analysis",                 "StockAnalysis"),
@@ -911,18 +920,22 @@
             new("Production Operator Summary",  "OperatorSummary"),
             new("Production WorkOrder Issue",   "ProductionWorkOrderIssueAssemblyComponent"),
             new("Daily Production Summary",         "ProductionReport"),
-
-
+            new("Production Analysis",         "ProductionAnalysis"),
+            new("Production Summary",         "productionsummary"),
 
             //Inspection
             new("Incoming Inspection Report",  "incomingInspectionReport"),
 
+            new("PoSummary Report",  "PoSummaryReport"),
+            new("Supplier Po Tracker",  "SupplierPoTracker"),
 
+            
 
             //History
             new("Day Book",                       "Daybook"),
             new("Item Usage Tracking",               "ItemWiseReport"),
             new("Item Modification",                 "ItemModificationReport"),
+
         }),
 
         // ═══════════════════════════════════════
@@ -994,9 +1007,7 @@
         }
         catch (Exception ex)
         {
-            Console.WriteLine(
-                $"Navigation loading failed: {ex}");
-
+            Console.WriteLine($"Navigation loading failed: {ex}");
             return;
         }
         finally
@@ -1011,13 +1022,9 @@
 
             _dotNetHelper = DotNetObjectReference.Create(this);
 
-            await JS.InvokeVoidAsync(
-                "registerNavOutsideClick",
-                _dotNetHelper);
+            await JS.InvokeVoidAsync("registerNavOutsideClick",_dotNetHelper);
 
-            await JS.InvokeVoidAsync(
-                "registerScrollHandler",
-                _dotNetHelper);
+            await JS.InvokeVoidAsync("registerScrollHandler",_dotNetHelper);
         }
         catch (JSDisconnectedException)
         {

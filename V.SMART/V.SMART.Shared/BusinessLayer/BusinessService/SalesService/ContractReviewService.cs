@@ -315,19 +315,18 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
         {
             try
             {
-                //var contractReviewMaster = await _unitOfWork.ContractReviewMasters
-                //    .GetQueryable()
-                //    .FirstOrDefaultAsync(s => s.SlNo == reviewId);
 
-                //if (contractReviewMaster == null)
-                //    return (false, "Contract Review Master not found or already removed.");
+                var contractReviewMaster = await _unitOfWork.ContractReviewMasters.GetQueryable().FirstOrDefaultAsync(s => s.SlNo == reviewId);
 
-                //var usedIn = await _fkChecker.GetUsageTableAsync<ContractReviewMaster>(reviewId);
+                if (contractReviewMaster == null)
+                    return (false, "Contract Review Master not found or already removed.");
 
-                //if (usedIn != null)
-                //    return (false, $"Cannot delete Contract Review Master '{contractReviewMaster.Description}' because it is used in {usedIn} Screen.");
+                var usedIn = await _fkChecker.GetUsageTableAsync<ContractReviewMaster>(reviewId);
 
-                return (true, $"Contract Review  '{reviewId}' can be safely deleted.");
+                if (usedIn != null)
+                    return (false, $"Cannot delete Contract Review Master '{contractReviewMaster.Description}' because it is used in {usedIn} Screen.");
+
+                return (true, $"Contract Review Master '{contractReviewMaster.SlNo}' can be safely deleted.");
             }
             catch (Exception ex)
             {
@@ -752,6 +751,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                 {
                     SlNo=ua.SlNo,
                     Description = ua.Description,
+                    ReviewHeaders = ua.ReviewHeaders,
                 })
                 .Distinct()
                 .OrderBy(x => x.SlNo)
@@ -762,24 +762,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
         {
             try
             {
-                //var lastOA = await _unitOfWork.ContractReviews
-                //    .GetQueryable()
-                //    .Where(x => !string.IsNullOrEmpty(x.OANo) && x.OANo.EndsWith(suffix))
-                //    .OrderByDescending(x => x.Id) // or CreatedOn
-                //    .Select(x => x.OANo)
-                //    .FirstOrDefaultAsync();
-
-                //int nextNumber = 1;
-
-                //if (!string.IsNullOrWhiteSpace(lastOA))
-                //{
-                //    var numberPart = lastOA.Split('/')[0];
-
-                //    if (int.TryParse(numberPart, out int lastNumber))
-                //    {
-                //        nextNumber = lastNumber + 1;
-                //    }
-                //}
+                
 
                 //return $"{nextNumber} {suffix}";
                 var lastPo = await _unitOfWork.MfgPos
@@ -931,5 +914,56 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
 
 
         #endregion
+
+
+        public async Task<ContractReviewMaster?> GetLatestMasterAsync()
+        {
+            var masters = await _unitOfWork.ContractReviewMasters.GetAllAsync();
+
+            return masters
+                .OrderByDescending(x => x.SlNo)
+                .FirstOrDefault();
+        }
+
+        public async System.Threading.Tasks.Task UpdateReviewHeadersForAllAsync(string? reviewHeaders)
+        {
+            var masters =await _unitOfWork.ContractReviewMasters.GetAllAsync();
+
+            foreach (var master in masters)
+            {
+                master.ReviewHeaders = reviewHeaders;
+            }
+
+            await _unitOfWork.SaveAsync();
+        }
+        public async Task<int?> GetPreviousContractReviewIdAsync()
+        {
+            return await _unitOfWork.ContractReviews
+                .GetQueryable()
+                .MaxAsync(x => (int?)x.Id);
+        }
+
+        public async Task<string?> GetContractReviewjson(int Id)
+        {
+            try
+            {
+                var reviewJson = await _unitOfWork.ContractReviews
+                    .GetQueryable()
+                    .AsNoTracking()
+                    .Where(x => x.Id == Id)
+                    .Select(x => x.ReviewJson)
+                    .FirstOrDefaultAsync();
+
+                return reviewJson;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(
+                    ex,
+                    $"GetContractReviewjson Id:({Id})");
+
+                return null;
+            }
+        }
     }
 }

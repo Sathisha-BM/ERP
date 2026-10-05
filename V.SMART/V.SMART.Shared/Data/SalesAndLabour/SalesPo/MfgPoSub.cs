@@ -110,6 +110,7 @@ namespace V.SMART.Shared.Data.SalesAndLabour.SalesPo
         [ForeignKey(nameof(CostId))]
         public virtual CostCenter CostCenter { get; set; }
 
+        public decimal PoExtraQty { get; set; }
 
 
         [StringLength(500)]

@@ -24,6 +24,31 @@ namespace V.SMART.Shared.Repository.SalesAndLabourRepository.SalesEnquiry
             _currentUserService = currentUserService;
         }
 
+        public async Task<string> GetLastEnquiryNoAsync(string suffix)
+        {
+            // Safely fetch the latest QuoteNo with locking to prevent concurrency issues
+            var lastNumberStr = await _db.EnquirySales
+                .FromSqlRaw(@"
+            SELECT TOP 1 * 
+            FROM EnquirySales WITH (UPDLOCK, ROWLOCK)
+            WHERE Suffix = {0}
+            ORDER BY TRY_CAST(EnquiryNo AS INT) DESC", suffix)
+                .Select(q => q.EnquiryNo)
+                .FirstOrDefaultAsync();
+
+            int nextNumber = 1;
+
+            // Ensure null safety before parsing
+            if (!string.IsNullOrWhiteSpace(lastNumberStr) &&
+                int.TryParse(lastNumberStr, out int lastNumber))
+            {
+                nextNumber = lastNumber + 1;
+            }
+
+            return nextNumber.ToString();
+        }
+
+
     }
 
 }

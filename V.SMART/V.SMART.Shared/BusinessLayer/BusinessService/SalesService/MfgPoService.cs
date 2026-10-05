@@ -811,7 +811,14 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                 {
                     if (sub.RefQuoteSubId > 0)
                     {
-                        await AdjustQuoteBalanceAsync(sub.RefQuoteSubId, sub.Qty, 0, "PO Deletion");
+                        if (!await IsSalesPo())
+                        {
+                            await AdjustQuoteBalanceAsync(sub.RefQuoteSubId, sub.Qty, 0, "PO Deletion");
+                        }
+                        else
+                        {
+                            await AdjustQuoteBalanceAsync(sub.RefQuoteSubId, sub.PoExtraQty, 0, "PO Deletion");
+                        }
                     }
                     else
                     {
@@ -1224,7 +1231,21 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                     quoteSub.BalQty += oldQty;
 
                 if (newQty > quoteSub.BalQty)
-                    throw new InvalidOperationException($"{context}: Qty cannot exceed Quote BalQty.");
+                {
+                    if (!await IsSalesPo())
+                    {
+                        throw new InvalidOperationException($"{context}: Qty cannot exceed Quote BalQty.");
+                    }
+                    else
+                    {
+                        //Bharath
+                        newQty = quoteSub.BalQty;
+                    }
+
+                }
+
+                    
+
 
                 if (newQty > 0)
                     quoteSub.BalQty -= newQty;
@@ -1958,6 +1979,24 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                 throw new InvalidOperationException("Failed to retrieve Quotation details. Please try again.");
             }
         }
+
+
+        public async Task<bool> IsSalesPo()
+        {
+            try
+            {
+                return await _unitOfWork.ScreenManagements.GetQueryable()
+                    .Where(x => x.Display == "Allow PO Qty Increase Against Quote" && x.ScreenName == "Sales-Order")
+                    .Select(x => x.Required)
+                    .FirstOrDefaultAsync();
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Error in MultiPO()");
+                return false;
+            }
+        }
+
     }
 
 }

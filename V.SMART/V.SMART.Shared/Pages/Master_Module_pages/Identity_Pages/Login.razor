@@ -164,7 +164,7 @@ else
                                 Username
                             </label>
                             <div class="login-input-wrap">
-                                <InputText class="login-input" @bind-Value="LoginModel.UserName" placeholder="Enter your username" />
+                                <InputText class="login-input" @bind-Value="LoginModel.UserName" placeholder="Enter your username" autocomplete="@(IsDesktop ? "off" : "username")" />
                                 <div class="login-input-glow"></div>
                             </div>
                             <ValidationMessage For="@(() => LoginModel.UserName)" class="login-val-msg" />
@@ -176,7 +176,7 @@ else
                                 Password
                             </label>
                             <div class="login-input-wrap">
-                                <InputText type="@(showPass ? "text" : "password")" class="login-input login-input-pass" @bind-Value="LoginModel.Password" placeholder="Enter your password" />
+                                <InputText type="@(showPass ? "text" : "password")" class="login-input login-input-pass" @bind-Value="LoginModel.Password" placeholder="Enter your password" autocomplete="@(IsDesktop ? "off" : "current-password")" />
                                 <button type="button" class="login-pass-toggle" @onclick="TogglePassword" tabindex="-1">
                                     <i class="bi @(showPass ? "bi-eye-slash-fill" : "bi-eye-fill")"></i>
                                 </button>
@@ -461,8 +461,29 @@ AuthenticationStateProvider as CustomAuthStateProvider;
 
             if (user.UserId > 1 && (user.IsMobile || user.IsDesktop))
             {
-                var deviceId = await _js.InvokeAsync<string>("deviceHelper.getDeviceId");
-                var isMobile = await _js.InvokeAsync<bool>("deviceHelper.isMobile");
+                string deviceId = string.Empty;
+                bool isMobile = false;
+
+                try
+                {
+                    deviceId = await _js.InvokeAsync<string>(
+                        "deviceHelper.getDeviceId");
+
+                    isMobile = await _js.InvokeAsync<bool>(
+                        "deviceHelper.isMobile");
+                }
+                catch (TaskCanceledException)
+                {
+                    return;
+                }
+                catch (JSDisconnectedException)
+                {
+                    return;
+                }
+                catch (InvalidOperationException)
+                {
+                    return;
+                }
 
                 if (isMobile)
                 {

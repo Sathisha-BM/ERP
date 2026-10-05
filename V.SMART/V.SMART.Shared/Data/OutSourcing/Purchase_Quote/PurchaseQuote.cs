@@ -155,6 +155,12 @@ namespace V.SMART.Shared.Data.PurchaseAndSubcontract.Purchase_Quote
         public string? ModifiedBy { get; set; }
         public DateTime? ModifiedDate { get; set; }
 
+        [StringLength(500, ErrorMessage = "Payment Terms cannot exceed 500 characters.")]
+        public string? PayTerms { get; set; }
+
+        [StringLength(500, ErrorMessage = "Delivery Terms cannot exceed 500 characters.")]
+        public string? DeliveryTerms { get; set; }
+
         public virtual ICollection<PurchaseQuoteSub> PurchaseQuoteSub { get; set; } = new List<PurchaseQuoteSub>();
     }
 }

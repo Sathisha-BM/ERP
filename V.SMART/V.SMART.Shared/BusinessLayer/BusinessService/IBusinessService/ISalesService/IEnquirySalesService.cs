@@ -63,6 +63,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
         Task<byte[]?> GenerateAndOpenPdf(int RefId, string refTemplatefrx, string ParamName, bool Cancel, string ScreenName, string ProcedureName);
 
         Task<DataTable> GetSalesandLabeourEnquiryPendingList(string status);
+
+        Task<string> GetNextEnquiryNoAsync(string suffix);
     }
 
 }
