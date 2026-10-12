@@ -12,6 +12,7 @@ using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IQimsIsoServ
 using V.SMART.Shared.Data.QMSISO;
 using V.SMART.Shared.Repository.IRepository;
 using V.SMART.Shared.Services;
+using V.SMART.Shared.Services.LockingInfo;
 using V.SMART.Shared.ViewModels.QIMSViewModel;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.QimsIsoService
@@ -23,7 +24,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.QimsIsoService
         private readonly CurrentUserService _currentUserService;
         private readonly ILoggingService _logs;
         private readonly IMapper _mapper;
-      
+        private readonly IDbContextLock _dbContextLock;
+
         private readonly IExcelTemplateService _excelTemplateService;
 
 
@@ -34,7 +36,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.QimsIsoService
           
             ILoggingService logs,
             IMapper mapper,
-            IExcelTemplateService excelTemplateService)
+            IExcelTemplateService excelTemplateService, IDbContextLock dbContextLock)
         {
             _unitOfWork = unitOfWork;
             _commonService = commonService;
@@ -42,6 +44,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.QimsIsoService
             _logs = logs;
             _mapper = mapper;
             _excelTemplateService = excelTemplateService;
+            _dbContextLock = dbContextLock;
 
         }
 
@@ -254,16 +257,31 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.QimsIsoService
         }
         public async Task<List<QmsDocumentVM>> GetExpiredDocuments5daysAsync()
         {
-            var today = DateTime.Today;
-            var warningDate = today.AddDays(5);
+            try
+            {
+                await _dbContextLock.WaitAsync();
+                var today = DateTime.Today;
+                var warningDate = today.AddDays(5);
 
-            var documents = await _unitOfWork.QmsDocuments.GetQueryable()
-                .Where(x => x.ExpiryDate.HasValue &&
-                            x.ExpiryDate.Value.Date <= warningDate)
-                .OrderBy(x => x.ExpiryDate)
-                .ToListAsync();
+                var documents = await _unitOfWork.QmsDocuments.GetQueryable()
+                    .Where(x => x.ExpiryDate.HasValue &&
+                                x.ExpiryDate.Value.Date <= warningDate)
+                    .OrderBy(x => x.ExpiryDate)
+                    .ToListAsync();
 
-            return _mapper.Map<List<QmsDocumentVM>>(documents);
+                return _mapper.Map<List<QmsDocumentVM>>(documents);
+
+            }
+            catch (Exception ex)
+            {
+
+                throw;
+            }
+            finally
+            {
+                _dbContextLock.Release();
+            }
+            
         }
 
         public async Task DeleteAndResequenceAsync(QmsDocumentVM subitem, int screenCode)

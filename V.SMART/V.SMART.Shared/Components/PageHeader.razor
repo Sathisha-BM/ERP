@@ -45,7 +45,7 @@
                     {
                         <li class="breadcrumb-item d-flex align-items-center">
 
-                            @if (!string.IsNullOrEmpty(crumb.Icon))
+                            @if (!string.IsNullOrWhiteSpace(crumb.Icon))
                             {
                                 <i class="@crumb.Icon me-1 text-warning"></i>
                             }
@@ -55,36 +55,26 @@
                                 <SmartBackButton Url="@crumb.Url"
                                                  RenderAsLink="true"
                                                  CssClass="text-white text-decoration-none fw-semibold">
-
                                     <ChildContent>
-
                                         @crumb.Text
-
                                     </ChildContent>
-
                                 </SmartBackButton>
                             }
                             else
                             {
                                 <span class="fw-bold text-warning">
-
                                     @crumb.Text
-
                                 </span>
                             }
-
                         </li>
 
                         @if (!crumb.IsLast)
                         {
                             <li class="px-2 text-warning">
-
                                 <i class="bi bi-arrow-right"></i>
-
                             </li>
                         }
                     }
-
                 </ol>
 
                @*  <span>@SearchedFields</span> *@

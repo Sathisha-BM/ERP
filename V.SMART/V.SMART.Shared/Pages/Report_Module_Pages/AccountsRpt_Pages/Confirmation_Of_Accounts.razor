@@ -761,6 +761,11 @@ else
             {
                 OpeningBalance = await AccountReportService.GetCustOpeningBalance(SelectedCustomer.CustId, FromDate ?? DateTime.Now);
             }
+            //Sathish
+            else if (selectedType == "SERVICE BILL(OUT)")
+            {
+                OpeningBalance = await AccountReportService.GetCustServiceBillsBalance(SelectedCustomer.CustId, FromDate ?? DateTime.Now);
+            }
 
             Transactions = await AccountReportService.GetAccountsAsync("Income", selectedType, FromDate, ToDate, SelectedCustomer.CustId);
             TotalInflow = Transactions.Sum(t => t.Inflow ?? 0);
@@ -796,6 +801,11 @@ else
             else if (selectedType == "SUBCONTRACT")
             {
                 OpeningBalance = await AccountReportService.GetSubcontractOpeningBalance(SelectedVendor.VendorCode, FromDate ?? DateTime.Now);
+            }
+            //Sathish
+            else if (selectedType == "SERVICE BILL(IN)")
+            {
+                OpeningBalance = await AccountReportService.GetVendorServicesOpeningBalance(SelectedVendor.VendorCode, FromDate ?? DateTime.Now);
             }
 
             Transactions = await AccountReportService.GetAccountsAsync("Expense", selectedType, FromDate, ToDate, SelectedVendor.VendorCode);

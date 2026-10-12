@@ -12,6 +12,7 @@ using V.SMART.Shared.Data.Master.Company_Module;
 using V.SMART.Shared.Data.Master.General;
 using V.SMART.Shared.Repository.IRepository;
 using V.SMART.Shared.Services;
+using V.SMART.Shared.Services.LockingInfo;
 using V.SMART.Shared.ViewModels;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService
@@ -23,32 +24,62 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService
         private readonly ILoggingService _loggingService;
         private readonly IFileUploadService _fileUploadService;
         private readonly HttpClient _httpClient;
-
-        public CompanyService(IUnitOfWork unitOfWork, CurrentUserService userService, ILoggingService loggingService, IFileUploadService fileUploadService, HttpClient httpClient)
+        private readonly IDbContextLock _dbContextLock;
+        public CompanyService(IUnitOfWork unitOfWork, CurrentUserService userService, 
+            ILoggingService loggingService, IFileUploadService fileUploadService, 
+            HttpClient httpClient, IDbContextLock dbContextLock)
         {
             _unitOfWork = unitOfWork;
             _userService = userService;
             _loggingService = loggingService;
             _fileUploadService = fileUploadService;
             _httpClient = httpClient;
+            _dbContextLock = dbContextLock;
         }
 
         public async Task<string?> GetCompanyLogoUrlAsync()
         {
-            var logo = await _unitOfWork.Companies.GetQueryable()
-                                        .Select(c => c.LogoUrl)
-                                        .FirstOrDefaultAsync();
+            try
+            {
+                await _dbContextLock.WaitAsync();
 
-            return string.IsNullOrWhiteSpace(logo) ? null : logo;
+                var logo = await _unitOfWork.Companies.GetQueryable()
+                                       .Select(c => c.LogoUrl)
+                                       .FirstOrDefaultAsync();
+
+                return string.IsNullOrWhiteSpace(logo) ? null : logo;
+
+            }
+            catch (Exception ex)
+            {
+
+                throw;
+            }
+            finally
+            {
+                _dbContextLock.Release();
+            }
+           
         }
 
         public async Task<string?> GetCompanyLogoPathAsync()
         {
-            var logo = await _unitOfWork.Companies.GetQueryable()
-                                        .Select(c => c.LogoPath)
-                                        .FirstOrDefaultAsync();
-
-            return string.IsNullOrWhiteSpace(logo) ? null : logo;
+            try
+            {
+                await _dbContextLock.WaitAsync();
+                var logoPath = await _unitOfWork.Companies.GetQueryable()
+                                       .Select(c => c.LogoPath)
+                                       .FirstOrDefaultAsync();
+                return string.IsNullOrWhiteSpace(logoPath) ? null : logoPath;
+            }
+            catch (Exception ex)
+            {
+                throw;
+            }
+            finally
+            {
+                _dbContextLock.Release();
+            }
         }
 
         // New methods to load data

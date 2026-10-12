@@ -101,9 +101,12 @@ namespace V.SMART.Shared.ViewModels.MfgAndlabourViewModel.ManufacturingPoVM
 
 
         public string? PriceCompare =>
-                 UnitPrice < LabourCost
-               ? $"UnitPrice {UnitPrice:0.00} is less than LabourCost {LabourCost:0.00}"
-               : $"UnitPrice {UnitPrice:0.00} is greater than LabourCost {LabourCost:0.00}";
+            UnitPrice < LabourCost
+            ? $"UnitPrice {UnitPrice:0.00} is less than LabourCost {LabourCost:0.00}"
+            : UnitPrice > LabourCost
+            ? $"UnitPrice {UnitPrice:0.00} is greater than LabourCost {LabourCost:0.00}"
+            : $"UnitPrice {UnitPrice:0.00} is equal to LabourCost {LabourCost:0.00}";
+
         public decimal PoExtraQty { get; set; }
 
         public bool CanEditItem => (BalQty ?? 0) == (Qty ?? 0) &&

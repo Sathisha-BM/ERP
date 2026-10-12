@@ -1,18 +1,7 @@
 ﻿using DocumentFormat.OpenXml.InkML;
-using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IEInvoiceAPI;
-using V.SMART.Shared.Data.Master.Company_Module;
-using V.SMART.Shared.E_Invoice;
-using V.SMART.Shared.E_Invoice.E_InvoiceHelper;
-using V.SMART.Shared.Pages.Master_Module_pages.Items_Pages;
-using V.SMART.Shared.Repository.IRepository;
-using V.SMART.Shared.Repository.IRepository.IMasterRepository.IMasterSettings;
-using V.SMART.Shared.Services;
-using V.SMART.Shared.Services.MultiCompanyService;
-using V.SMART.Shared.ViewModels.EWayModel;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
-
 using System;
 using System.Collections.Generic;
 using System.Data;
@@ -20,6 +9,16 @@ using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IEInvoiceAPI;
+using V.SMART.Shared.Data.Master.Company_Module;
+using V.SMART.Shared.E_Invoice;
+using V.SMART.Shared.E_Invoice.E_InvoiceHelper;
+using V.SMART.Shared.Repository.IRepository;
+using V.SMART.Shared.Repository.IRepository.IMasterRepository.IMasterSettings;
+using V.SMART.Shared.Services;
+using V.SMART.Shared.Services.MultiCompanyService;
+using V.SMART.Shared.ViewModels.EWayModel;
+using static System.Runtime.InteropServices.JavaScript.JSType;
 using static V.SMART.Shared.E_Invoice.Enums;
 using ItemList = V.SMART.Shared.E_Invoice.E_InvoiceHelper.ItemList;
 
@@ -498,9 +497,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                 decimal Igst = r["Igst"].ToString().ValueConverter<decimal>();
                 decimal Cgst = r["Cgst"].ToString().ValueConverter<decimal>();
                 decimal Sgst = r["Sgst"].ToString().ValueConverter<decimal>();
-                decimal ItemDiscAmt = r["ItemDiscAmt"].ToString().ValueConverter<decimal>();
+
+                decimal DiscAmt = r["DiscountAmount"].ToString().ValueConverter<decimal>();
                 decimal MainDisc = r["MainDiscount"].ToString().ValueConverter<decimal>();
                 var MainDiscAmtorPer = r["MaindiscAmtorPer"].ToString();
+
                 decimal GST = Math.Round((Igst > 0 ? Igst : Cgst + Sgst).ToString().ValueConverter<decimal>(),2);
                 decimal totalAmt = dInvoiceDet.Tables[1].AsEnumerable().Sum(rw => Math.Round(rw["TotalAmount"].ToString().ValueConverter<decimal>(), 2));
 
@@ -508,7 +509,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
 
                 decimal PandF = r["PandF"].ToString().ValueConverter<decimal>();
                 decimal packAmt= r["PackingCharges"].ToString().ValueConverter<decimal>();
-                PandF = PandF > 0 ? PandF : packAmt;
+                
 
                 decimal Insurance = r["Insurance"].ToString().ValueConverter<decimal>();
                 decimal InsuAmt = r["Insurancecharges"].ToString().ValueConverter<decimal>();
@@ -527,6 +528,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                 if (InvType.Equals(Enums.InvType.Export) || InvType.Equals(Enums.InvType.CreditNote) && IsExportCred)//Export Invoice Calculations
                 {
                     todayval = r["TodayVal"].ToString().ValueConverter<decimal>();
+
                     slno = await ExportInvCalculations(dInvoiceDet, mainTaxCalculation, JsonSerializer, itemLists, slno, MainDisc, FreightAmt, PandF, packAmt, Insurance, InsuAmt, TCS, TCSAmt, OtherCharges, todayval,Cgst,Sgst,Igst);
                 }
                 else if (mainTax || MainDisc > 0 || FreightAmt > 0 || PandF > 0 || Insurance > 0 || TCS > 0)//Main Tax Calculations
@@ -541,10 +543,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                         decimal Rate =Math.Round( row["UnitPrice"].ToString().ValueConverter<decimal>(),2);
                         decimal TotalAmount = Math.Round(row["TotalAmount"].ToString().ValueConverter<decimal>(), 2);
                         decimal itemDiscVal = Math.Round(row["ItemDiscAmt"].ToString().ValueConverter<decimal>(), 2);// if ItemDiscount
+                                                             
                         if (itemDiscVal == 0)
                         {
                             // itemDiscVal = Math.Round(MainDiscAmtorPer == "True" ? TotalAmount * MainDisc / 100 : MainDisc, 2);
-                            itemDiscVal = Math.Round(MainDiscAmtorPer == "True"? (TotalAmount * MainDisc) / 100: totalAmt > 0? Math.Floor(((Qty * Rate * MainDisc) / totalAmt) * 100) / 100.0m : 0m,2);
+                            itemDiscVal = Math.Round(MainDiscAmtorPer == "True"? (TotalAmount * MainDisc) / 100: totalAmt > 0? Math.Floor(((Qty * Rate * DiscAmt) / totalAmt) * 100) / 100.0m : 0m,2);
                         }
                         decimal AssAmt = Math.Round(TotalAmount - itemDiscVal, 2).ToString().ValueConverter<decimal>();
                         decimal ItemIgst = mainTaxCalculation.GetTaxAmt(AssAmt, Igst);
@@ -560,7 +563,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                     decimal totalBasicAmt = 0;
                     totalBasicAmt = totItemAssAmt;
 
-                    Calculations(mainTaxCalculation, r, RoffSales, RoffLabour, Igst, Cgst, Sgst, FreightAmt, PandF, Insurance, TCS, OtherCharges, totalBasicAmt, out FrgtIgstAmt, out FrgtCgstAmt, out FrgtSgstAmt, out FrgtTotVal, out PandFAmt, out PandFIgstAmt, out PandFCgstAmt, out PandFSgstAmt, out PandFTotVal, out InsAmt, out InsIgstAmt, out InsCgstAmt, out InsSgstAmt, out InsTotVal, out TotAssVal, out TaxIgstAmt, out TaxCgstAmt, out TaxSgstAmt, out TaxTotVal, out TCSOThers, totQty, totItemAssAmt);
+                    Calculations(mainTaxCalculation, r, RoffSales, RoffLabour, Igst, Cgst, Sgst, FreightAmt, packAmt, InsuAmt, TCS, OtherCharges, totalBasicAmt, out FrgtIgstAmt, out FrgtCgstAmt, out FrgtSgstAmt, out FrgtTotVal, out PandFAmt, out PandFIgstAmt, out PandFCgstAmt, out PandFSgstAmt, out PandFTotVal, out InsAmt, out InsIgstAmt, out InsCgstAmt, out InsSgstAmt, out InsTotVal, out TotAssVal, out TaxIgstAmt, out TaxCgstAmt, out TaxSgstAmt, out TaxTotVal, out TCSOThers, totQty, totItemAssAmt);
 
 
                     //CalCulation of Freight Charges
@@ -572,7 +575,22 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                     //CalCulation of Insurance Charges. This also Calculation for Kamal bell Amartization charges
                     AddInsuranceCharges(itemLists, ref slno, GST, Insurance, InsAmt, InsIgstAmt, InsCgstAmt, InsSgstAmt, InsTotVal);
 
-                    ValDtls ValDtls = GetValueDtls(TotAssVal, TaxIgstAmt, TaxCgstAmt, TaxSgstAmt, TaxTotVal, TCSOThers);
+                    bool.TryParse(r["RoffSales"]?.ToString(), out bool isRound);
+                    decimal roundoff = Math.Round(r["RoundOff"].ToString().ValueConverter<decimal>(), 2);
+                    decimal beforeRoundOff = Math.Round(TaxTotVal, 2);
+
+                    if (isRound && roundoff != 0m)
+                    {
+
+                        roundoff = Math.Round(roundoff, 2);
+                        TaxTotVal = Math.Round(beforeRoundOff + roundoff, 2);
+                    }
+                    else
+                    {
+                        roundoff = 0m;
+                    }
+
+                    ValDtls ValDtls = GetValueDtls(TotAssVal, TaxIgstAmt, TaxCgstAmt, TaxSgstAmt, TaxTotVal, TCSOThers, roundoff);
                     JsonSerializer.ValDtls = ValDtls;
                 }
                 else //ItemWise Tax Calculations
@@ -667,9 +685,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                 if (PandF > 0)
                 {
                     var PandAmtorPer = r["PandFAmtOrPer"].ToString();
-                   // PandFAmt = Math.Round(PandAmtorPer == "True" ? (totalBasicAmt + FreightAmt) * PandF / 100 : totalBasicAmt + FreightAmt + PandF, 2).ToString().ValueConverter<decimal>();
-                    PandFAmt = Math.Round(PandAmtorPer == "True" ? (totalBasicAmt+ FreightAmt) * PandF / 100 : (totalBasicAmt + FreightAmt + PandF), 2).ToString().ValueConverter<decimal>();
-
+                    // PandFAmt = Math.Round(PandAmtorPer == "True" ? (totalBasicAmt + FreightAmt) * PandF / 100 : totalBasicAmt + FreightAmt + PandF, 2).ToString().ValueConverter<decimal>();
+                    //03/10/2026  PandFAmt = Math.Round(PandAmtorPer == "True" ? (totalBasicAmt+ FreightAmt) * PandF / 100 : (totalBasicAmt + FreightAmt + PandF), 2).ToString().ValueConverter<decimal>();
+                    PandFAmt = PandF;
                     PandFIgstAmt = mainTaxCalculation.GetTaxAmt(PandFAmt, Igst);
                     PandFCgstAmt = mainTaxCalculation.GetTaxAmt(PandFAmt, Cgst);
                     PandFSgstAmt = mainTaxCalculation.GetTaxAmt(PandFAmt, Sgst);
@@ -683,7 +701,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                     var InsAmtorPer = r["InsuranceAmtOrPer"].ToString();
                    // InsAmt = Math.Round(InsAmtorPer == "True" ? (totalBasicAmt + FreightAmt + PandFAmt) * Insurance / 100 : InsAmtorPer == "False" ? totalBasicAmt + FreightAmt + PandFAmt + Insurance : 0, 2).ToString().ValueConverter<decimal>();
 
-                    InsAmt = Math.Round(InsAmtorPer == "True" ? (totalBasicAmt + FreightAmt + PandFAmt) * Insurance / 100 : InsAmtorPer == "False" ? (totalBasicAmt + FreightAmt + PandFAmt + Insurance) : 0, 2).ToString().ValueConverter<decimal>();
+                   //03/10/2026 InsAmt = Math.Round(InsAmtorPer == "True" ? (totalBasicAmt + FreightAmt + PandFAmt) * Insurance / 100 : InsAmtorPer == "False" ? (totalBasicAmt + FreightAmt + PandFAmt + Insurance) : 0, 2).ToString().ValueConverter<decimal>();
+
+                    InsAmt = Insurance;
                     InsIgstAmt = mainTaxCalculation.GetTaxAmt(InsAmt, Igst);
                     InsCgstAmt = mainTaxCalculation.GetTaxAmt(InsAmt, Cgst);
                     InsSgstAmt = mainTaxCalculation.GetTaxAmt(InsAmt, Sgst);
@@ -709,108 +729,373 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
             }
         }
 
-        private async Task<int> ExportInvCalculations(DataSet dInvoiceDet, IMainTaxCalculation mainTaxCalculation, JsonSerializer JsonSerializer, List<ItemList> itemLists, int slno, decimal disc, decimal freight, decimal PandF, decimal packfamt, decimal insurance, decimal insamt, decimal TCS, decimal tcsamt, decimal OtherChrg, decimal todayval, decimal Cgst, decimal Sgst, decimal Igst)
+        //private async Task<int> ExportInvCalculations(DataSet dInvoiceDet, IMainTaxCalculation mainTaxCalculation, JsonSerializer JsonSerializer, List<ItemList> itemLists, int slno, decimal disc, decimal freight, decimal PandF, decimal packfamt, decimal insurance, decimal insamt, decimal TCS, decimal tcsamt, decimal OtherChrg, decimal todayval, decimal Cgst, decimal Sgst, decimal Igst)
+        //{
+        //    decimal TotAssVal = 0;
+        //    decimal FrgtIgstAmt = 0;
+        //    decimal FrgtCgstAmt = 0;
+        //    decimal FrgtSgstAmt = 0;
+        //    decimal FrgtTotVal = 0;
+
+        //    decimal PandFAmt = 0;
+        //    decimal PandFIgstAmt = 0;
+        //    decimal PandFCgstAmt = 0;
+        //    decimal PandFSgstAmt = 0;
+        //    decimal PandFTotVal = 0;
+
+        //    decimal InsAmt = 0;
+        //    decimal InsIgstAmt = 0;
+        //    decimal InsCgstAmt = 0;
+        //    decimal InsSgstAmt = 0;
+        //    decimal InsTotVal = 0;
+
+        //    foreach (DataRow row in dInvoiceDet.Tables[1].Rows)
+        //    {
+        //        slno++;
+        //        todayval= row["TodayVal"].ToString().ValueConverter<decimal>();
+        //        decimal Qty = row["Qty"].ToString().ValueConverter<decimal>();
+        //        decimal.TryParse(row["UnitPrice"].ToString(), out decimal rate);
+        //        decimal Rate = row["UnitPrice"].ToString().ValueConverter<decimal>();
+        //        decimal totalAmt = dInvoiceDet.Tables[1].AsEnumerable().Sum(rw => Math.Round(rw["TotalAmount"].ToString().ValueConverter<decimal>(), 2));
+        //        decimal DiscAmt = row["DiscountAmount"].ToString().ValueConverter<decimal>();
+        //        decimal MainDisc = row["MainDiscount"].ToString().ValueConverter<decimal>();
+        //        var MainDiscAmtorPer = row["MaindiscAmtorPer"].ToString();
+        //        decimal itemDiscVal = Math.Round(row["ItemDiscAmt"].ToString().ValueConverter<decimal>(), 2);
+
+        //        decimal TotalAmount = Math.Round(Qty * Rate * todayval, 5).ToString().ValueConverter<decimal>();
+
+        //        // decimal itemDiscVal = (TotalAmount * disc / 100).ToString().ValueConverter<decimal>();
+        //        if (itemDiscVal == 0)
+        //        {
+        //            // itemDiscVal = Math.Round(MainDiscAmtorPer == "True" ? TotalAmount * MainDisc / 100 : MainDisc, 2);
+        //            itemDiscVal = Math.Round(MainDiscAmtorPer == "True" ? (TotalAmount * todayval * MainDisc) / 100 : totalAmt > 0 ? Math.Floor(((Qty * Rate * todayval * DiscAmt) / totalAmt) * 100) / 100.0m : 0m, 2);
+        //        }
+        //        decimal AssAmt = (TotalAmount - itemDiscVal).ToString().ValueConverter<decimal>();
+
+        //        decimal TotItemVal = Math.Round(AssAmt, 2);
+        //        await AddNewItem(itemLists, slno, 0, row, Qty, Math.Round(rate * todayval, 2), TotalAmount, Math.Round(itemDiscVal, 2), Math.Round(AssAmt, 2), 0, 0, 0, TotItemVal);
+        //        TotAssVal = Math.Round(TotAssVal + AssAmt, 5).ToString().ValueConverter<decimal>();
+
+        //    }
+        //    //18032026 vivek commited
+        //    //decimal freightamt = Math.Round(TotAssVal * freight / 100, 2).ToString().ValueConverter<decimal>();
+        //    //decimal pandfamt = Math.Round((TotAssVal + freightamt) * PandF / 100, 2).ToString().ValueConverter<decimal>();
+        //    DataRow r = dInvoiceDet.Tables[1].Rows[0];
+
+        //    if (freight > 0)
+        //    {
+        //        freight = (freight * todayval);
+        //        FrgtIgstAmt = mainTaxCalculation.GetTaxAmt(freight, Igst);
+        //        FrgtCgstAmt = mainTaxCalculation.GetTaxAmt(freight, Cgst);
+        //        FrgtSgstAmt = mainTaxCalculation.GetTaxAmt(freight, Sgst);
+        //        FrgtTotVal = mainTaxCalculation.GetTotalTaxAmt(freight, FrgtIgstAmt, FrgtSgstAmt, FrgtCgstAmt);
+        //    }
+
+
+        //    if (packfamt > 0)
+        //    {
+        //        var PandAmtorPer = r["PandFAmtOrPer"].ToString();
+
+        //        // PandFAmt = Math.Round(PandAmtorPer == "True" ? (TotAssVal) * PandF / 100 : packfamt, 2).ToString().ValueConverter<decimal>();
+        //        PandFAmt = packfamt;
+        //        PandFIgstAmt = mainTaxCalculation.GetTaxAmt(PandFAmt, Igst);
+        //        PandFCgstAmt = mainTaxCalculation.GetTaxAmt(PandFAmt, Cgst);
+        //        PandFSgstAmt = mainTaxCalculation.GetTaxAmt(PandFAmt, Sgst);
+        //        PandFTotVal = mainTaxCalculation.GetTotalTaxAmt(PandFAmt, PandFIgstAmt, PandFCgstAmt, PandFSgstAmt);
+        //    }
+
+
+        //    if (insamt > 0)
+        //    {
+        //        var InsAmtorPer = r["InsuranceAmtOrPer"].ToString();
+
+        //        // InsAmt = Math.Round(InsAmtorPer == "True" ? (TotAssVal) * insurance / 100 : insamt, 2).ToString().ValueConverter<decimal>();
+        //        InsAmt = insamt;
+        //        InsIgstAmt = mainTaxCalculation.GetTaxAmt(InsAmt, Igst);
+        //        InsCgstAmt = mainTaxCalculation.GetTaxAmt(InsAmt, Cgst);
+        //        InsSgstAmt = mainTaxCalculation.GetTaxAmt(InsAmt, Sgst);
+        //        InsTotVal = mainTaxCalculation.GetTotalTaxAmt(InsAmt, InsIgstAmt, InsCgstAmt, InsSgstAmt);
+        //    }
+
+
+        //    AddFreightChargesForExport(itemLists, ref slno, 0, freight, FrgtTotVal, FrgtIgstAmt, FrgtCgstAmt, FrgtSgstAmt, FrgtTotVal);
+
+        //    AddPackForwardingChargesForExport(itemLists, ref slno, 0, PandF, PandFTotVal, PandFIgstAmt, PandFCgstAmt, PandFSgstAmt, PandFTotVal);
+
+        //    AddInsuranceChargesForExport(itemLists, ref slno, 0, insurance, InsTotVal, InsIgstAmt, InsCgstAmt, InsSgstAmt, InsTotVal);
+
+        //    TotAssVal = (TotAssVal + FrgtTotVal + PandFTotVal + InsTotVal).ToString().ValueConverter<decimal>();
+        //    decimal TaxIgstAmt = mainTaxCalculation.GetTaxAmt(TotAssVal, Igst);
+        //    decimal TaxCgstAmt = mainTaxCalculation.GetTaxAmt(TotAssVal, Cgst);
+        //    decimal TaxSgstAmt = mainTaxCalculation.GetTaxAmt(TotAssVal, Sgst);
+
+        //    decimal TaxTotVal = mainTaxCalculation.GetTotalTaxAmt(TotAssVal, TaxIgstAmt, TaxCgstAmt, TaxSgstAmt);
+
+        //    var TCSAmt = Math.Round(TCS > 0 ? TaxTotVal * TCS / 100 : 0, 2).ToString().ValueConverter<decimal>();
+
+        //    bool.TryParse(r["RoffSales"].ToString(), out bool isRound);
+
+        //    decimal TCSOThers = (TCSAmt + OtherChrg).ToString().ValueConverter<decimal>();
+
+        //    //TaxTotVal = (isRound ? (int)Math.Round(TaxTotVal + TCSOThers, MidpointRounding.AwayFromZero) : TaxTotVal + TCSOThers).ToString().ValueConverter<decimal>();
+
+        //    var totval = (TaxTotVal + Math.Round(TCSOThers * todayval, 2)).ToString().ValueConverter<decimal>();
+
+        //    ValDtls ValDtls = GetValueDtls(Math.Round(TotAssVal, 2), TaxIgstAmt, TaxCgstAmt, TaxSgstAmt, totval, Math.Round(TCSOThers * todayval, 2));
+        //    JsonSerializer.ValDtls = ValDtls;
+        //    return slno;
+        //}
+
+        private async Task<int> ExportInvCalculations(DataSet dInvoiceDet,IMainTaxCalculation mainTaxCalculation,JsonSerializer JsonSerializer,
+            List<ItemList> itemLists,
+            int slno,
+            decimal disc,
+            decimal freight,
+            decimal PandF,
+            decimal packfamt,
+            decimal insurance,
+            decimal insamt,
+            decimal TCS,
+            decimal tcsamt,
+            decimal OtherChrg,
+            decimal todayval,
+            decimal Cgst,
+            decimal Sgst,
+            decimal Igst)
         {
-            decimal TotAssVal = 0;
-            decimal FrgtIgstAmt = 0;
-            decimal FrgtCgstAmt = 0;
-            decimal FrgtSgstAmt = 0;
-            decimal FrgtTotVal = 0;
+            decimal TotAssVal = 0m;
 
-            decimal PandFAmt = 0;
-            decimal PandFIgstAmt = 0;
-            decimal PandFCgstAmt = 0;
-            decimal PandFSgstAmt = 0;
-            decimal PandFTotVal = 0;
+            // Freight
+            decimal FrgtAmt = 0m;
+            decimal FrgtIgstAmt = 0m;
+            decimal FrgtCgstAmt = 0m;
+            decimal FrgtSgstAmt = 0m;
+            decimal FrgtTotVal = 0m;
 
-            decimal InsAmt = 0;
-            decimal InsIgstAmt = 0;
-            decimal InsCgstAmt = 0;
-            decimal InsSgstAmt = 0;
-            decimal InsTotVal = 0;
+            // Packing & Forwarding
+            decimal PandFAmt = 0m;
+            decimal PandFIgstAmt = 0m;
+            decimal PandFCgstAmt = 0m;
+            decimal PandFSgstAmt = 0m;
+            decimal PandFTotVal = 0m;
 
-            foreach (DataRow row in dInvoiceDet.Tables[1].Rows)
+            // Insurance
+            decimal InsAmt = 0m;
+            decimal InsIgstAmt = 0m;
+            decimal InsCgstAmt = 0m;
+            decimal InsSgstAmt = 0m;
+            decimal InsTotVal = 0m;
+
+            if (dInvoiceDet == null || dInvoiceDet.Tables.Count <= 1 || dInvoiceDet.Tables[1].Rows.Count == 0)
             {
+                return slno;
+            }
+
+            DataTable invoiceDetails = dInvoiceDet.Tables[1];
+
+            // ---------------------------------------------------------
+            // Get TodayVal only once.
+            // Do NOT overwrite the method parameter inside the loop.
+            // ---------------------------------------------------------
+            decimal conversionValue = todayval;
+
+            if (conversionValue <= 0)
+            {
+                conversionValue = invoiceDetails.Rows[0]["TodayVal"].ToString().ValueConverter<decimal>();
+            }
+
+            if (conversionValue <= 0)
+            {
+                conversionValue = 1m;
+            }
+
+            DataRow firstRow = invoiceDetails.Rows[0];
+
+            
+            decimal totalInvoiceAmount = invoiceDetails.AsEnumerable()
+            .Sum(row =>
+            {
+                decimal qty = row["Qty"].ToString().ValueConverter<decimal>();
+                decimal rate = row["UnitPrice"].ToString().ValueConverter<decimal>();
+                return Math.Round(qty * rate * conversionValue,2);
+            });
+
+
+            decimal totalInvoiceDiscount = 0m;
+
+            if (invoiceDetails.Rows.Count > 0)
+            {
+                totalInvoiceDiscount = Math.Round(invoiceDetails.Rows[0]["DiscountAmount"].ToString().ValueConverter<decimal>() * conversionValue,2);
+            }
+
+            decimal totalAllocatedDiscount = 0m;
+            for (int rowIndex = 0; rowIndex < invoiceDetails.Rows.Count; rowIndex++)
+            {
+                DataRow row = invoiceDetails.Rows[rowIndex];
+
                 slno++;
-                decimal Qty = row["Qty"].ToString().ValueConverter<decimal>();
-                decimal.TryParse(row["UnitPrice"].ToString(), out decimal rate);
-                decimal Rate = row["UnitPrice"].ToString().ValueConverter<decimal>();
+                decimal qty = row["Qty"].ToString().ValueConverter<decimal>();
 
-                decimal TotalAmount = Math.Round(Qty * Rate, 5).ToString().ValueConverter<decimal>();
-                decimal itemDiscVal = (TotalAmount * disc / 100).ToString().ValueConverter<decimal>();
-                decimal AssAmt = (TotalAmount - itemDiscVal).ToString().ValueConverter<decimal>();
+                decimal rate = row["UnitPrice"].ToString().ValueConverter<decimal>();
 
-                decimal TotItemVal = Math.Round(AssAmt, 2);
-                await AddNewItem(itemLists, slno, 0, row, Qty, Math.Round(rate, 2), TotalAmount, Math.Round(itemDiscVal, 2), Math.Round(AssAmt, 2), 0, 0, 0, TotItemVal);
-                TotAssVal = Math.Round(TotAssVal + AssAmt, 5).ToString().ValueConverter<decimal>();
+                decimal mainDisc = row["MainDiscount"].ToString().ValueConverter<decimal>();
 
+                string mainDiscAmtOrPer = row["MaindiscAmtorPer"]?.ToString() ?? string.Empty;
+
+                decimal totalAmount = Math.Round(qty * rate * conversionValue,2);
+
+                decimal itemDiscVal = Math.Round(row["ItemDiscAmt"].ToString().ValueConverter<decimal>() * conversionValue,2);
+
+                if (itemDiscVal == 0m)
+                {
+                    
+                    if (mainDiscAmtOrPer.Equals("True",StringComparison.OrdinalIgnoreCase))
+                    {
+                        itemDiscVal = Math.Round(totalAmount * mainDisc / 100m,2);
+                    }
+                    else if (totalInvoiceAmount > 0m && totalInvoiceDiscount > 0m)
+                    {
+                        if (rowIndex == invoiceDetails.Rows.Count - 1)
+                        {
+                            itemDiscVal = Math.Round(totalInvoiceDiscount - totalAllocatedDiscount,2);
+                        }
+                        else
+                        {
+                            itemDiscVal = Math.Round(totalInvoiceDiscount * totalAmount /totalInvoiceAmount,2);
+                        }
+                    }
+                }
+                if (itemDiscVal < 0m)
+                {
+                    itemDiscVal = 0m;
+                }
+
+                // Discount cannot exceed item amount
+                if (itemDiscVal > totalAmount)
+                {
+                    itemDiscVal = totalAmount;
+                }
+
+                itemDiscVal = Math.Round(itemDiscVal,2);
+
+                totalAllocatedDiscount = Math.Round(totalAllocatedDiscount + itemDiscVal,2);
+
+                decimal assAmt = Math.Round(totalAmount - itemDiscVal,2);
+
+                decimal totItemVal = assAmt;
+
+                await AddNewItem(itemLists,slno,0,row,qty,Math.Round(rate * conversionValue,2),totalAmount,itemDiscVal,assAmt, 0,0,0,totItemVal);
+
+                TotAssVal = Math.Round(TotAssVal + assAmt,2);
             }
-            //18032026 vivek commited
-            //decimal freightamt = Math.Round(TotAssVal * freight / 100, 2).ToString().ValueConverter<decimal>();
-            //decimal pandfamt = Math.Round((TotAssVal + freightamt) * PandF / 100, 2).ToString().ValueConverter<decimal>();
-            DataRow r = dInvoiceDet.Tables[1].Rows[0];
 
-            if (freight > 0)
+            if (freight > 0m)
             {
-                freight = (freight * todayval);
-                FrgtIgstAmt = mainTaxCalculation.GetTaxAmt(freight, Igst);
-                FrgtCgstAmt = mainTaxCalculation.GetTaxAmt(freight, Cgst);
-                FrgtSgstAmt = mainTaxCalculation.GetTaxAmt(freight, Sgst);
-                FrgtTotVal = mainTaxCalculation.GetTotalTaxAmt(freight, FrgtIgstAmt, FrgtSgstAmt, FrgtCgstAmt);
+                FrgtAmt = Math.Round(freight * conversionValue,2);
+
+                FrgtIgstAmt = Math.Round(mainTaxCalculation.GetTaxAmt(FrgtAmt, Igst),2);
+
+                FrgtCgstAmt = Math.Round(mainTaxCalculation.GetTaxAmt(FrgtAmt, Cgst),2);
+
+                FrgtSgstAmt = Math.Round(mainTaxCalculation.GetTaxAmt(FrgtAmt, Sgst),2);
+
+                FrgtTotVal = Math.Round(mainTaxCalculation.GetTotalTaxAmt(FrgtAmt,FrgtIgstAmt,FrgtSgstAmt,FrgtCgstAmt),2);
             }
 
-            PandF = PandF > 0 ? PandF : packfamt;
-            if (PandF > 0)
+            // =========================================================
+            // PACKING & FORWARDING
+            // =========================================================
+            if (packfamt > 0m)
             {
-                var PandAmtorPer = r["PandFAmtOrPer"].ToString();
+                PandFAmt = Math.Round(packfamt * conversionValue,2);
 
-                PandFAmt = Math.Round(PandAmtorPer == "True" ? (TotAssVal) * PandF / 100 : packfamt, 2).ToString().ValueConverter<decimal>();
+                PandFIgstAmt = Math.Round(mainTaxCalculation.GetTaxAmt(PandFAmt, Igst),2);
 
-                PandFIgstAmt = mainTaxCalculation.GetTaxAmt(PandFAmt, Igst);
-                PandFCgstAmt = mainTaxCalculation.GetTaxAmt(PandFAmt, Cgst);
-                PandFSgstAmt = mainTaxCalculation.GetTaxAmt(PandFAmt, Sgst);
-                PandFTotVal = mainTaxCalculation.GetTotalTaxAmt(PandFAmt, PandFIgstAmt, PandFCgstAmt, PandFSgstAmt);
+                PandFCgstAmt = Math.Round(mainTaxCalculation.GetTaxAmt(PandFAmt, Cgst),2);
+
+                PandFSgstAmt = Math.Round(mainTaxCalculation.GetTaxAmt(PandFAmt, Sgst),2);
+
+                PandFTotVal = Math.Round(mainTaxCalculation.GetTotalTaxAmt(PandFAmt,PandFIgstAmt,PandFSgstAmt,PandFCgstAmt),2);
             }
 
-            insurance = insurance > 0 ? insurance : insamt;
-            if (insurance > 0)
+            // =========================================================
+            // INSURANCE
+            // =========================================================
+            if (insamt > 0m)
             {
-                var InsAmtorPer = r["InsuranceAmtOrPer"].ToString();
+                InsAmt = Math.Round(insamt * conversionValue,2);
 
-                InsAmt = Math.Round(InsAmtorPer == "True" ? (TotAssVal) * insurance / 100 : insamt, 2).ToString().ValueConverter<decimal>();
+                InsIgstAmt = Math.Round(mainTaxCalculation.GetTaxAmt(InsAmt, Igst),2);
 
-                InsIgstAmt = mainTaxCalculation.GetTaxAmt(InsAmt, Igst);
-                InsCgstAmt = mainTaxCalculation.GetTaxAmt(InsAmt, Cgst);
-                InsSgstAmt = mainTaxCalculation.GetTaxAmt(InsAmt, Sgst);
-                InsTotVal = mainTaxCalculation.GetTotalTaxAmt(InsAmt, InsIgstAmt, InsCgstAmt, InsSgstAmt);
+                InsCgstAmt = Math.Round(mainTaxCalculation.GetTaxAmt(InsAmt, Cgst),2);
+
+                InsSgstAmt = Math.Round(mainTaxCalculation.GetTaxAmt(InsAmt, Sgst),2);
+
+                InsTotVal = Math.Round(mainTaxCalculation.GetTotalTaxAmt(InsAmt,InsIgstAmt,InsSgstAmt,InsCgstAmt),2);
             }
 
+            // =========================================================
+            // ADD EXTRA CHARGES TO ITEM LIST
+            // =========================================================
+            AddFreightChargesForExport(itemLists,ref slno,0,FrgtAmt,FrgtTotVal,FrgtIgstAmt,FrgtCgstAmt,FrgtSgstAmt,FrgtTotVal);
 
-            AddFreightChargesForExport(itemLists, ref slno, 0, freight, FrgtTotVal, FrgtIgstAmt, FrgtCgstAmt, FrgtSgstAmt, FrgtTotVal);
+            AddPackForwardingChargesForExport(itemLists,ref slno,0,PandFAmt,PandFTotVal,PandFIgstAmt,PandFCgstAmt,PandFSgstAmt,PandFTotVal);
 
-            AddPackForwardingChargesForExport(itemLists, ref slno, 0, PandF, PandFTotVal, PandFIgstAmt, PandFCgstAmt, PandFSgstAmt, PandFTotVal);
+            AddInsuranceChargesForExport(itemLists,ref slno,0,InsAmt,InsTotVal,InsIgstAmt,InsCgstAmt,InsSgstAmt,InsTotVal);
 
-            AddInsuranceChargesForExport(itemLists, ref slno, 0, insurance, InsTotVal, InsIgstAmt, InsCgstAmt, InsSgstAmt, InsTotVal);
+            decimal TaxableValue = Math.Round(TotAssVal +  FrgtAmt + PandFAmt + InsAmt, 2);
 
-            TotAssVal = (TotAssVal + FrgtTotVal + PandFTotVal + InsTotVal).ToString().ValueConverter<decimal>();
-            decimal TaxIgstAmt = mainTaxCalculation.GetTaxAmt(TotAssVal, Igst);
-            decimal TaxCgstAmt = mainTaxCalculation.GetTaxAmt(TotAssVal, Cgst);
-            decimal TaxSgstAmt = mainTaxCalculation.GetTaxAmt(TotAssVal, Sgst);
+            // =========================================================
+            // GST CALCULATION
+            // =========================================================
+            decimal TaxIgstAmt = Math.Round(mainTaxCalculation.GetTaxAmt(TaxableValue,Igst),2);
 
-            decimal TaxTotVal = mainTaxCalculation.GetTotalTaxAmt(TotAssVal, TaxIgstAmt, TaxCgstAmt, TaxSgstAmt);
+            decimal TaxCgstAmt = Math.Round(mainTaxCalculation.GetTaxAmt(TaxableValue,Cgst),2);
 
-            var TCSAmt = Math.Round(TCS > 0 ? TaxTotVal * TCS / 100 : 0, 2).ToString().ValueConverter<decimal>();
+            decimal TaxSgstAmt = Math.Round(mainTaxCalculation.GetTaxAmt( TaxableValue, Sgst),2);
 
-            bool.TryParse(r["RoffSales"].ToString(), out bool isRound);
+            decimal TaxTotVal = Math.Round( mainTaxCalculation.GetTotalTaxAmt(TaxableValue,TaxIgstAmt,TaxSgstAmt,TaxCgstAmt),2);
 
-            decimal TCSOThers = (TCSAmt + OtherChrg).ToString().ValueConverter<decimal>();
+            // =========================================================
+            // TCS
+            // =========================================================
+            decimal TCSAmt = 0m;
 
-            //TaxTotVal = (isRound ? (int)Math.Round(TaxTotVal + TCSOThers, MidpointRounding.AwayFromZero) : TaxTotVal + TCSOThers).ToString().ValueConverter<decimal>();
+            if (TCS > 0m)
+            {
+                TCSAmt = Math.Round(TaxTotVal * TCS / 100m,2);
+            }
 
-            var totval = (TaxTotVal + Math.Round(TCSOThers * todayval, 2)).ToString().ValueConverter<decimal>();
+           
+            decimal OtherCharges = Math.Round(OtherChrg * conversionValue,2);
 
-            ValDtls ValDtls = GetValueDtls(Math.Round(TotAssVal, 2), TaxIgstAmt, TaxCgstAmt, TaxSgstAmt, totval, Math.Round(TCSOThers * todayval, 2));
-            JsonSerializer.ValDtls = ValDtls;
+            decimal TCSAndOtherCharges = Math.Round(TCSAmt + OtherCharges,2);
+
+            decimal totval = Math.Round( TaxTotVal + TCSAndOtherCharges,2);
+
+           
+            bool.TryParse(firstRow["RoffSales"]?.ToString(),out bool isRound);
+            decimal roundoff = Math.Round(firstRow["RoundOff"].ToString().ValueConverter<decimal>(),2);
+            decimal beforeRoundOff = Math.Round(totval, 2);
+
+            if (isRound && roundoff != 0m)
+            {
+                
+                roundoff = Math.Round(roundoff * conversionValue,2);
+                totval = Math.Round(beforeRoundOff + roundoff,2);
+            }
+            else
+            {
+                roundoff = 0m;
+            }
+
+            // =========================================================
+            // VALUE DETAILS
+            // =========================================================
+            ValDtls valDtls = GetValueDtls(Math.Round(TaxableValue, 2),TaxIgstAmt,TaxCgstAmt,TaxSgstAmt,totval,TCSAndOtherCharges, Math.Round(roundoff, 2));
+
+            JsonSerializer.ValDtls = valDtls;
+
             return slno;
         }
 
@@ -852,7 +1137,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                 var TCSOThers = (TCSAmt + OtherCharges).ToString().ValueConverter<decimal>();
                 decimal TotAssVal1 = (roffsales || rofflab ? (int)Math.Round(TotAssVal + TotIgst + TotCgst + TotSgst + TCSOThers, MidpointRounding.AwayFromZero) : TotAssVal + TotIgst + TotCgst + TotSgst + TCSOThers).ToString().ValueConverter<decimal>();
 
-                ValDtls ValDtls = GetValueDtls(Math.Round(TotAssVal,2),Math.Round(TotIgst,2), TotCgst, TotSgst, Math.Round(TotAssVal1,2), Math.Round(TCSOThers,2));
+                ValDtls ValDtls = GetValueDtls(Math.Round(TotAssVal,2),Math.Round(TotIgst,2), TotCgst, TotSgst, Math.Round(TotAssVal1,2), Math.Round(TCSOThers,2),0);
                 JsonSerializer.ValDtls = ValDtls;
             }
             catch (Exception ex)
@@ -862,7 +1147,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
         }
 
 
-        private static ValDtls GetValueDtls(decimal TotAssVal, decimal TaxIgstAmt, decimal TaxCgstAmt, decimal TaxSgstAmt, decimal TaxTotVal, decimal TcsOth)
+        private static ValDtls GetValueDtls(decimal TotAssVal, decimal TaxIgstAmt, decimal TaxCgstAmt, decimal TaxSgstAmt, decimal TaxTotVal, decimal TcsOth, decimal RndOffAmt)
         {
             try
             {
@@ -876,7 +1161,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                     StCesVal = 0,
                     Discount = 0,
                     OthChrg = TcsOth,
-                    RndOffAmt = 0,
+                    RndOffAmt = RndOffAmt,
                     TotInvVal = Math.Round(TaxTotVal,2),
                     //TotInvValFc = 0.0
                 };
@@ -944,11 +1229,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                         Qty = 1,
                         FreeQty = 0,
                         Unit = "NOS",
-                        UnitPrice = InsAmt,
-                        TotAmt = InsAmt,
+                        UnitPrice =Math.Round(InsAmt,2),
+                        TotAmt = Math.Round(InsAmt, 2),
                         Discount = 0,
                         PreTaxVal = 0,
-                        AssAmt = InsAmt,
+                        AssAmt = Math.Round(InsAmt,2),
                         GstRt = GST,
                         IgstAmt = InsIgstAmt,
                         CgstAmt = InsCgstAmt,
@@ -974,7 +1259,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
         {
             try
             {
-                if (PandF > 0)
+                if (PandFAmt > 0)
                 {
                     slno++;
                     itemLists.Add(
@@ -987,11 +1272,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                         Qty = 1,
                         FreeQty = 0,
                         Unit = "NOS",
-                        UnitPrice = PandFAmt,
-                        TotAmt = PandFAmt,
+                        UnitPrice =Math.Round(PandFAmt,2),
+                        TotAmt = Math.Round(PandFAmt, 2),
                         Discount = 0,
                         PreTaxVal = 0,
-                        AssAmt = PandFAmt,
+                        AssAmt = Math.Round(PandFAmt, 2),
                         GstRt = GST,
                         IgstAmt = PandFIgstAmt,
                         CgstAmt = PandFCgstAmt,
@@ -1072,10 +1357,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                     FreeQty = 0,
                     Unit = "NOS",
                     UnitPrice = Math.Round(FreightAmt,2),
-                    TotAmt = FreightAmt,
+                    TotAmt = Math.Round(FreightAmt, 2),
                     Discount = 0,
                     PreTaxVal = 0,
-                    AssAmt = FreightAmt,
+                    AssAmt = Math.Round(FreightAmt, 2),
                     GstRt = Math.Round(GST,2),
                     IgstAmt = FrgtIgstAmt,
                     CgstAmt = FrgtCgstAmt,
@@ -1108,10 +1393,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                     FreeQty = 0,
                     Unit = "NOS",
                     UnitPrice = Math.Round(PandFAmt,2),
-                    TotAmt = PandFAmt,
+                    TotAmt = Math.Round(PandFAmt, 2),
                     Discount = 0,
                     PreTaxVal = 0,
-                    AssAmt = PandFAmt,
+                    AssAmt = Math.Round(PandFAmt, 2),
                     GstRt = Math.Round(GST,2),
                     IgstAmt = PandFIgstAmt,
                     CgstAmt = PandFCgstAmt,
@@ -1144,10 +1429,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                     FreeQty = 0,
                     Unit = "NOS",
                     UnitPrice = Math.Round(InsuranceAmt, 2),
-                    TotAmt = InsuranceAmt,
+                    TotAmt = Math.Round(InsuranceAmt, 2),
                     Discount = 0,
                     PreTaxVal = 0,
-                    AssAmt = InsuranceAmt,
+                    AssAmt = Math.Round(InsuranceAmt, 2),
                     GstRt = Math.Round(GST, 2),
                     IgstAmt = PandFIgstAmt,
                     CgstAmt = PandFCgstAmt,
@@ -1595,6 +1880,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
 
                          TotVal = Math.Round(d.GrandTotal, 2),
                          MainDiscount = d.DiscountPercent,
+                         DiscountAmount=d.DiscountAmount,
                          MainDiscAmtOrPer = d.DiscAmtOrPer == true ? false : true,
 
                          FreightCharges = d.FreightCharges,
@@ -1623,13 +1909,14 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                          EwayTransDocNo = d.TransDocNo,
 
                          RoffSales = d.IsRoundOffEnabled,
+                         RoundOff = d.RoundOff,
 
                          // ================= ITEM =================
                          InvSubId = s.InvSubId,
                          Qty = Math.Round(s.Qty, 2),
                          UnitPrice = Math.Round(s.UnitPrice, 2),
                          TotalAmount = Math.Round(s.Qty * s.UnitPrice, 2),
-                         ItemDiscAmt = Math.Round(d.DiscountAmount, 2),
+                         ItemDiscAmt = Math.Round(s.LineDiscountAmount.GetValueOrDefault(), 2),
                          ItemWiseCgst = s.LineCGSTRate,
                          ItemWiseSgst = s.LineSGSTRate,
                          ItemWiseIgst = s.LineIGSTRate,
@@ -1717,6 +2004,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
 
                         TotVal = Math.Round(d.GrandTotal, 2),
                         MainDiscount = d.DiscountPercent,
+                        DiscountAmount = d.DiscountAmount,
                         MainDiscAmtOrPer = d.DiscAmtOrPer == true ? false : true,
 
                         FreightCharges = d.FreightCharges,
@@ -1739,6 +2027,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                         TCSCharges = d.TCSAmount,
 
                         RoffSales = d.IsRoundOffEnabled,
+                        RoundOff = d.RoundOff,
 
                         // ================= ITEM =================
                         InvSubId = s.LabInvSubId,
@@ -1746,7 +2035,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                         UnitPrice = Math.Round(s.UnitPrice,2),
                         TotalAmount = Math.Round(s.Qty * s.UnitPrice, 2),
 
-                        ItemDiscAmt = Math.Round(d.DiscountAmount, 2),
+                       // ItemDiscAmt = Math.Round(d.DiscountAmount, 2),
+                        ItemDiscAmt = Math.Round(s.LineDiscountAmount.GetValueOrDefault(), 2),
 
                         ItemWiseCgst = s.LineCGSTRate,
                         ItemWiseSgst=s.LineSGSTRate,
@@ -1836,6 +2126,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
 
                          TotVal = Math.Round(d.GrandTotal, 2),
                          MainDiscount = d.DiscountPercent,
+                         DiscountAmount = d.DiscountAmount,
                          MainDiscAmtOrPer = d.DiscAmtOrPer == true ? false : true,
 
                          FreightCharges = d.FreightCharges,
@@ -1864,13 +2155,14 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                          EwayTransDocNo = d.TransDocNo,
 
                          RoffSales = d.IsRoundOffEnabled,
-
+                         RoundOff=d.RoundOff,
                          // ================= ITEM =================
                          InvSubId = s.ExpInvSubId,
                          Qty = Math.Round(s.Qty, 2),
                          UnitPrice = Math.Round(s.UnitPrice, 2),
                          TotalAmount = Math.Round(s.Qty * s.UnitPrice, 2),
-                         ItemDiscAmt = Math.Round(d.DiscountAmount, 2),
+                        // ItemDiscAmt = Math.Round(d.DiscountAmount, 2),
+                         ItemDiscAmt = Math.Round(s.LineDiscountAmount.GetValueOrDefault(), 2),
                          ItemWiseCgst = s.LineCGSTRate,
                          ItemWiseSgst = s.LineSGSTRate,
                          ItemWiseIgst = s.LineIGSTRate,
@@ -1954,6 +2246,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
 
                          TotVal = Math.Round(d.GrandTotal, 2),
                          MainDiscount = d.DiscountPercent,
+                         DiscountAmount = d.DiscountAmount,
                          MainDiscAmtOrPer = d.DiscAmtOrPer == true ? false : true,
 
                          FreightCharges = d.FreightCharges,
@@ -1982,13 +2275,15 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                          //EwayTransDocNo = d.TransDocNo,
 
                          RoffSales = d.IsRoundOffEnabled,
+                         RoundOff = d.RoundOff,
 
                          // ================= ITEM =================
                          InvSubId = s.ExpInvSubId,
                          Qty = Math.Round(s.Qty, 2),
                          UnitPrice =d.RateDifference.HasValue? Math.Round(s.CrDrUnitPrice, 2): Math.Round(s.UnitPrice, 2),
                          TotalAmount =Math.Round(s.LineBasicAmount,2), //Math.Round(s.Qty * s.UnitPrice, 2),
-                         ItemDiscAmt = Math.Round(d.DiscountAmount, 2),
+                        // ItemDiscAmt = Math.Round(d.DiscountAmount, 2),
+                         ItemDiscAmt = Math.Round(s.LineDiscountAmount.GetValueOrDefault(), 2),
                          ItemWiseCgst = s.LineCGSTRate,
                          ItemWiseSgst = s.LineSGSTRate,
                          ItemWiseIgst = s.LineIGSTRate,
@@ -2071,6 +2366,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
 
                          TotVal = Math.Round(d.GrandTotal, 2),
                          MainDiscount = d.DiscountPercent,
+                         DiscountAmount = d.DiscountAmount,
                          MainDiscAmtOrPer = d.DiscAmtOrPer == true ? false : true,
 
                          FreightCharges = d.FreightCharges,
@@ -2099,13 +2395,15 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService
                          //EwayTransDocNo = d.TransDocNo,
 
                          RoffSales = d.IsRoundOffEnabled,
+                         RoundOff = d.RoundOff,
 
                          // ================= ITEM =================
                          InvSubId = s.DbSubId,
                          Qty = Math.Round(s.Qty, 2),
                          UnitPrice = d.RateDifference.HasValue ? Math.Round(s.CrDrUnitPrice, 2) : Math.Round(s.UnitPrice, 2),//Math.Round(s.UnitPrice, 2),
                          TotalAmount = Math.Round(s.LineBasicAmount, 2),
-                         ItemDiscAmt = Math.Round(d.DiscountAmount, 2),
+                        // ItemDiscAmt = Math.Round(d.DiscountAmount, 2),
+                         ItemDiscAmt = Math.Round(s.LineDiscountAmount.GetValueOrDefault(), 2),
                          ItemWiseCgst = s.LineCGSTRate,
                          ItemWiseSgst = s.LineSGSTRate,
                          ItemWiseIgst = s.LineIGSTRate,

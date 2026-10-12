@@ -10,6 +10,7 @@ using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISettingsSer
 using V.SMART.Shared.Data.Master.MasterScreeenManagement_Module;
 using V.SMART.Shared.Repository.IRepository;
 using V.SMART.Shared.Services;
+using V.SMART.Shared.Services.LockingInfo;
 using V.SMART.Shared.ViewModels;
 using V.SMART.Shared.ViewModels.CustomScreenViewModel;
 
@@ -24,7 +25,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SettingsService
         private readonly IMapper _mapper;
 
         private readonly IExcelTemplateService _excelTemplateService;
-        public CustomScreenSettingService(IUnitOfWork unitOfWork,ICommonService commonService, CurrentUserService userService,ILoggingService logs,IMapper mapper,IExcelTemplateService excelTemplateService)
+        private readonly IDbContextLock _dbContextLock;
+        public CustomScreenSettingService(IUnitOfWork unitOfWork,ICommonService commonService, 
+            CurrentUserService userService,ILoggingService logs,IMapper mapper,
+            IExcelTemplateService excelTemplateService,IDbContextLock dbContextLock)
         {
             _unitOfWork = unitOfWork;
             _commonService = commonService;
@@ -32,6 +36,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SettingsService
             _logs = logs;
             _mapper = mapper;
             _excelTemplateService = excelTemplateService;
+            _dbContextLock = dbContextLock;
 
         }
 
@@ -320,8 +325,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SettingsService
 
         public async Task<List<CustomScreenSettingVM>> GetNavigationMenuAsync()
         {
+            await _dbContextLock.WaitAsync();
             try
             {
+                
+
                 var customSettings = await _unitOfWork.CustomScreenSettings.GetAllAsync();
 
                 var screens = (await _unitOfWork.Screens.GetAllAsync())
@@ -335,10 +343,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SettingsService
                     Header = x.Header,
                     Icon = x.Icon,
                     Color = x.Color,
+
                     Navigation = x.ScreenId > 0 &&
-                                 screens.ContainsKey(x.ScreenId)
-                                    ? screens[x.ScreenId].Navigation
-                                    : null
+                 screens.ContainsKey(x.ScreenId)
+                    ? screens[x.ScreenId].Navigation
+                    : null
                 }).ToList();
 
                 //Create Tree
@@ -358,13 +367,18 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SettingsService
             catch (Exception ex)
             {
 
-               await  _logs.LogDeveloperError(ex, $"Failed to DeleteHeaderAsync in QIMS Documnet");
+                await _logs.LogDeveloperError(ex, $"Failed to DeleteHeaderAsync in QIMS Documnet");
                 return new List<CustomScreenSettingVM>();
+            }
+            finally
+            {
+                _dbContextLock.Release();
             }
         }
 
         public async Task<bool> IsCustomNavigationRequiredAsync()
         {
+            await _dbContextLock.WaitAsync();
             try
             {
                 return await _unitOfWork.ScreenManagements
@@ -379,6 +393,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SettingsService
             {
 
                 throw;
+            }
+            finally 
+            { 
+                _dbContextLock.Release(); 
             }
         }
 

@@ -206,6 +206,7 @@ namespace V.SMART.Shared.Data.SalesAndLabour.SalesPo
         public string? ModifiedBy { get; set; }
         public DateTime? ModifiedDate { get; set; }
 
+        public string? Information { get; set; }
 
         public virtual ICollection<MfgPoSub> MfgPoSubs { get; set; } = new List<MfgPoSub>();
         public virtual ICollection<AssemblyPoComponentTracker> AssemblyPoComponentTrackers { get; set; } = new List<AssemblyPoComponentTracker>();

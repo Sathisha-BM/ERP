@@ -441,6 +441,59 @@ else
                                     }
 
                                 </div>
+                                @* SAthish *@
+                                @if (ServiceBillVM.ServiceId > 0)
+                                {
+                                    <div class="accordion mb-3" id="transportAccordion">
+                                        <div class="accordion-item border-0 shadow-sm rounded-3">
+                                            <h2 class="accordion-header" id="headingTransport">
+                                                <button class="accordion-button collapsed fw-semibold text-primary"
+                                                        type="button"
+                                                        data-bs-toggle="collapse"
+                                                        data-bs-target="#collapseTransport"
+                                                        aria-expanded="false"
+                                                        aria-controls="collapseTransport">
+                                                    TDS Details
+                                                </button>
+                                            </h2>
+                                            <div id="collapseTransport"
+                                                 class="accordion-collapse collapse"
+                                                 aria-labelledby="headingTransport"
+                                                 data-bs-parent="#transportAccordion">
+                                                <div class="accordion-body">
+
+                                                    <!-- Transport ID -->
+                                                    <div class="mb-2 row">
+                                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                                            <small>TDS Amount (In ₹) </small>
+                                                        </label>
+                                                        <div class="col-12 col-sm-9">
+                                                            <div class="d-flex align-items-center">
+                                                                <input type="number" step="any"
+                                                                       class="form-control form-control-sm rounded-3"
+                                                                       @bind="ServiceBillVM.TDSAmount" />
+                                                            </div>
+                                                        </div>
+                                                    </div>
+
+                                                </div>
+                                                <div class="d-flex justify-content-between align-items-center mt-1">
+
+                                                    <!-- Center Button Wrapper -->
+                                                    <div class="flex-grow-1 d-flex justify-content-center">
+                                                        <button type="button" class="btn btn-sm fw-semibold"
+                                                                style="background-color:#ffca2c; color:black; border-radius:8px;" @onclick="TDS">
+                                                            <span class="me-2"> <i class="bi bi-currency-rupee"></i></span>
+                                                            <span class="me-2"> <i class="bi bi-dash-circle"></i> </span>
+                                                            Deduct TDS
+                                                        </button>
+                                                    </div>
+
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                }
                             </div>
                         </div>
 
@@ -2130,6 +2183,9 @@ else
                 case "ShortClose":
                     await ShortClosePo();
                     break;
+                case "TDS":
+                    await UpdateTDS();
+                    break;
 
                 default:
                     await _js.ToastrWarning("Unknown confirmation action.");
@@ -2875,5 +2931,42 @@ else
         }
     }
     #endregion
+
+    private async Task TDS()
+    {
+        try
+        {
+
+            if (ServiceBillVM.IsCancel)
+            {
+                await _js.ToastrWarning("You cannot be update TDS amount, This Invoice is already cancelled.");
+                return;
+            }
+
+            ModalTitle = "Are you sure you want to update this Invoice TDS?";
+            btnColor = "btn-success";
+            btnText = "Yes! Update";
+            confirmation = "TDS";
+
+            await _js.InvokeVoidAsync("ShowConfirmationModal");
+        }
+        catch (Exception ex)
+        {
+            await _js.ToastrError("An error occurred while processing the Service Bill update TDS method");
+            await _logs.LogDeveloperError(ex, "Error in Service Bill TDS() method");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task UpdateTDS()
+    {
+        if (ServiceBillVM == null)
+            return;
+        await ServiceBillsService.UpdateTDSAmountAsync(ServiceBillVM);
+        await _js.ToastrSuccess($" TDS Amount {ServiceBillVM.TDSAmount} ₹ Updated successfully.");
+    }
 
 }

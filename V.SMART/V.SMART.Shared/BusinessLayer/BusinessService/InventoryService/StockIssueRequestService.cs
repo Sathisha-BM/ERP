@@ -734,7 +734,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InventoryService
                     entity = _mapper.Map<StockIssueRequest>(minVM);
 
                     // 🔹 Get last number with locking from repository
-                    var NextNumber = await _unitOfWork.MINs.GetLastMINNoAsync(entity.Suffix);
+                    var NextNumber = await _unitOfWork.StockRequestIssues.GetLastReqNoAsync(entity.Suffix);
+
                     entity.RequestNo = NextNumber;
 
                     entity.CreatedBy = currentUser;

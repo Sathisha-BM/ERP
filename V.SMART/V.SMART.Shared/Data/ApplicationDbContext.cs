@@ -77,6 +77,7 @@ using V.SMART.Shared.Data.SalesAndLabour.LabourDC;
 using V.SMART.Shared.Data.SalesAndLabour.LabourGRN;
 using V.SMART.Shared.Data.SalesAndLabour.Leads;
 using V.SMART.Shared.Data.SalesAndLabour.PerformaInvoice;
+using V.SMART.Shared.Data.SalesAndLabour.RiskAnalysisReport;
 using V.SMART.Shared.Data.SalesAndLabour.SalesDC;
 using V.SMART.Shared.Data.SalesAndLabour.SalesEnquiry;
 using V.SMART.Shared.Data.SalesAndLabour.SalesInvoice;
@@ -454,6 +455,10 @@ namespace V.SMART.Shared.Data
         public DbSet<ChatMessageAttachment> ChatMessageAttachment { get; set; }
         public DbSet<FeasibilityStudyMaster> FeasibilityStudyMaster { get; set; }
 
+        public DbSet<RiskAnalysisMaster> RiskAnalysisMaster { get; set; }
+
+        public DbSet<RiskAnalysisReportSub> RiskAnalysisReportSub { get; set; }
+        public DbSet<RiskAnalysisReport> RiskAnalysisReport { get; set; }
 
 
         protected override void OnModelCreating(ModelBuilder builder)
@@ -1551,7 +1556,9 @@ namespace V.SMART.Shared.Data
                 new Screens { Id = 171, ScreenCode = 171, ScreenName = "ProductionAnalysis", IsPrintRequired = false, Navigation = "ProductionAnalysis" },
                 new Screens { Id = 172, ScreenCode = 172, ScreenName = "PO Summary Report", IsPrintRequired = false, Navigation = "PoSummaryReport" },
                 new Screens { Id = 173, ScreenCode = 173, ScreenName = "SupplierPoTracker", IsPrintRequired = false , Navigation = "SupplierPoTracker" },
-                new Screens { Id = 174, ScreenCode = 174, ScreenName = "Unit Price Comparison Report", IsPrintRequired = false , Navigation = "ratecomparisonRpt" }
+                new Screens { Id = 174, ScreenCode = 174, ScreenName = "Unit Price Comparison Report", IsPrintRequired = false , Navigation = "ratecomparisonRpt" },
+                new Screens { Id = 175, ScreenCode = 175, ScreenName = "RiskAnalysisMaster", IsPrintRequired = false, Navigation = "riskAnalysisMasterList", },
+                new Screens { Id = 176, ScreenCode = 176, ScreenName = "RiskAnalysisReport", IsPrintRequired = false, Navigation = "riskAnalysisReportList" }
             );
 
 

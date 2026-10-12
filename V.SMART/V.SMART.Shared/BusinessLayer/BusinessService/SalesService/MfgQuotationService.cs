@@ -30,6 +30,7 @@ using System.Threading.Tasks;
 using System.Data;
 using Microsoft.Data.SqlClient;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService;
+using V.SMART.Shared.Services.LockingInfo;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
 {
@@ -42,13 +43,14 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
         private readonly IMapper _mapper;
         private readonly IExcelTemplateService _excelTemplateService;
         private readonly IReportExecutor _report;
+        private readonly IDbContextLock _dbContextLock;
         public MfgQuotationService(
             IUnitOfWork unitOfWork,
             ICommonService commonService,
             CurrentUserService userService,
             ILoggingService logs,
             IMapper mapper,
-            IExcelTemplateService excelTemplateService, IReportExecutor report)
+            IExcelTemplateService excelTemplateService, IReportExecutor report, IDbContextLock dbContextLock)
         {
             _unitOfWork = unitOfWork;
             _commonService = commonService;
@@ -57,6 +59,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
             _mapper = mapper;
             _excelTemplateService = excelTemplateService;
             _report = report;
+            _dbContextLock = dbContextLock;
+            _dbContextLock= dbContextLock;
         }
 
 
@@ -1663,6 +1667,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
         {
             try
             {
+                await _dbContextLock.WaitAsync();
+
                 return await _unitOfWork.ScreenManagements.GetQueryable()
                     .Where(x => x.Display == "Batch Number" && x.ScreenName == "Labour GRN")
                     .Select(x => x.Required)
@@ -1672,6 +1678,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
             {
                 await _logs.LogDeveloperError(ex, "Error in EinvoiceCancelOption()");
                 return false;
+            }
+            finally
+            {
+                _dbContextLock.Release();
             }
         }
         public async Task<bool> GetExcelUploadSettingAsync()

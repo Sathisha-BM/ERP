@@ -153,6 +153,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
             => await _commonService.CheckEwayRequired(ScreenName);
         //-------------------------------------------------------
 
+        public async Task<string> GetBasicDirectory()
+         => await _commonService.GetBasicDirectory();
 
         // 🔹 Export Invoice operations
 

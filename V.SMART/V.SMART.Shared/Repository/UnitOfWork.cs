@@ -105,6 +105,7 @@ using V.SMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IMfgInvoic
 using V.SMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IMfgLeads;
 using V.SMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IMfgQuotation;
 using V.SMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IPerformaInvoiceRepository;
+using V.SMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IRiskAnalysisReportRepository;
 using V.SMART.Shared.Repository.IRepository.ISalesAndLabourRepository.ISalesDCRepoditory;
 using V.SMART.Shared.Repository.IRepository.ISalesAndLabourRepository.ISalesEnquiry;
 using V.SMART.Shared.Repository.IRepository.ISalesAndLabourRepository.ISalesFesiblityRepoSitory;
@@ -163,6 +164,7 @@ using V.SMART.Shared.Repository.SalesAndLabourRepository.MfgInvoice;
 using V.SMART.Shared.Repository.SalesAndLabourRepository.MfgLeads;
 using V.SMART.Shared.Repository.SalesAndLabourRepository.MfgQuotation;
 using V.SMART.Shared.Repository.SalesAndLabourRepository.PerformaInvoiceRepository;
+using V.SMART.Shared.Repository.SalesAndLabourRepository.RiskAnalysisReport_Reposotory;
 using V.SMART.Shared.Repository.SalesAndLabourRepository.SalesDCRepository;
 using V.SMART.Shared.Repository.SalesAndLabourRepository.SalesEnquiry;
 using V.SMART.Shared.Repository.SalesAndLabourRepository.SalesFesibilityRepository;
@@ -506,6 +508,11 @@ namespace V.SMART.Shared.Repository
         public IChatMessageRepository ChatMessages { get; private set; }
         public IChatMessageAttachmentRepository ChatMessageAttachments { get; private set; }
 
+        public IRiskAnalysisMasterRepository RiskAnalysisMasters { get; private set; }
+
+        public IRiskAnalysisReportRepository RiskAnalysisReport { get; private set; }
+        public IRiskAnalysisReportSubRepository RiskAnalysisReportSub { get; private set; }
+
         // Reports 
         #region Track Reports
 
@@ -838,6 +845,10 @@ namespace V.SMART.Shared.Repository
             ChatConversations = new ChatConversationRepository(_db, loggingService, currentUserService);
             ChatMessages = new ChatMessageRepository(_db, loggingService, currentUserService);
             ChatMessageAttachments = new ChatMessageAttachmentRepository(_db, loggingService, currentUserService);
+
+            RiskAnalysisMasters = new RiskAnalysisMasterRepository(_db, loggingService, currentUserService);
+            RiskAnalysisReport = new RiskAnalysisReportRepository(_db, loggingService, currentUserService);
+            RiskAnalysisReportSub = new RiskAnalysisReportSubRepository(_db, loggingService, currentUserService);
 
         }
 

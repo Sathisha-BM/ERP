@@ -173,6 +173,8 @@ namespace V.SMART.Shared.ViewModels.CashFlowViewModel.ServiceBillViewModel
         [Column(TypeName = "decimal(18,4)")]
         public decimal Debit { get; set; }
 
+        //Sathish
+        public decimal TDSAmount { get; set; }
 
         // -------------------- Round Off --------------------
         public bool IsRoundOffEnabled { get; set; }

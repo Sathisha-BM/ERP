@@ -67,7 +67,7 @@ else
 
                                     <tr>
                                         <td class="text-secondary"><strong>Ref PO Dt.</strong></td>
-                                        <td>@(JobOrderVMs?.RefPODate)</td>
+                                            <td>@(JobOrderVMs?.RefPODate?.ToString("dd/MM/yyyy") ?? string.Empty)</td>
                                     </tr>
                                 }
 
@@ -119,7 +119,9 @@ else
 
                                 <tr>
                                      <td class="text-secondary"><strong>JobOrder Date</strong></td>
-                                    <td>@(JobOrderVMs?.JobDate.ToString("dd/MM/yyyy") ?? "N/A")</td>
+                                <td>
+                                    @(JobOrderVMs != null ? JobOrderVMs.JobDate.ToString("dd/MM/yyyy") : "N/A")
+                                </td>
                                 </tr>
 
                                 <tr>

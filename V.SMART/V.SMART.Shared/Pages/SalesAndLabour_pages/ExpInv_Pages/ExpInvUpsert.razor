@@ -18,6 +18,7 @@
 
 @inject NavigationManager _navigationManager
 @inject IJSRuntime _js
+@inject UserSession session
 
 <BsModal OnModalConfirmation="HandleModalConfirmation"
          Title="@ModalTitle"
@@ -976,9 +977,12 @@ else
 
                                                     <th style="width:150px;">Weight/Piece</th>
                                                     <th style="width:150px;">Packing Details</th>
-
-                                                    <th style="width:150px;">CreditNote No.</th>
-                                                    <th style="width:150px;">CreditNote Date</th>
+                                                    @if (ExpInvVMs?.ExpSubInvVMs?.Any(x=>x?.CreditNos!=null && x.CreditNos.Count>0)==true)
+                                                    {
+                                                        <th style="width:150px;">CreditNote No.</th>
+                                                        <th style="width:150px;">CreditNote Date</th>
+                                                    }
+                                                    
 
 
                                                    @*  @if (!ExpInvVMs.IsCancel)
@@ -1354,7 +1358,7 @@ else
                                                         <td>@FormatDecimal(ExpInvVMs.TotalLineBasicAmount)</td>
                                                        @if(ExpInvVMs?.ExpSubInvVMs?.Any(x=>x?.CreditNos!=null && x.CreditNos.Count>0)==true)
                                                         {
-                                                             <td colspan="9"></td>
+                                                             <td colspan="11"></td>
 
                                                         }else{
                                                              <td colspan="7"></td>
@@ -1465,7 +1469,12 @@ else
                                 <!-- Freight Charges -->
                                 <div class="row mb-2 gx-2">
                                     <label class="col-5 col-md-4 col-form-label text-dark"><small>Freight Charges</small></label>
-                                    <div class="col-7 col-md-8">
+                                    <div class="col-4 col-md-3">
+                                        <div class="btn-group btn-group-sm w-100" readonly>
+                                            <label class="btn btn-outline-primary"><small>@ExpInvVMs.Symbol</small></label>
+                                        </div>
+                                    </div>
+                                    <div class="col-3 col-md-5">
                                         <input class="form-control form-control-sm rounded-3 text-end"  step="any"
                                                type="number" @bind="ExpInvVMs.FreightCharges"
                                                @bind:after='() => _calculationService.UpdateTotalsAsync(ExpInvVMs)' />
@@ -1784,7 +1793,7 @@ else
                         {
                             @if(!ExpInvVMs.IsCancel)
                             {
-                                 <div class="col-4 col-md-3 mt-3">
+                                 <div class="col-2 col-md-3 mt-3">
                                     <button type="submit" class="btn btn-primary w-100 rounded-3" disabled="@isProcessing">
                                         <i class="bi bi-floppy2-fill me-1"></i> @(ExpInvVMs.ExpInvId > 0 ? "Update" : "Create")
                                     </button>
@@ -1793,11 +1802,21 @@ else
                            
                         }
 
+                        @if(ExpInvVMs.ExpInvId>0 && string.IsNullOrEmpty(ExpInvVMs.ACKNO) && string.IsNullOrEmpty(ExpInvVMs.IRNNo) 
+                        && !ExpInvVMs.IsCancel && !ExpInvVMs.InvShortClose)
+                        {
+                                <div class="col-2 col-md-3 mt-3">
+                                <button type="button" class="btn  w-100 rounded-3 rounded-3"  style="background-color:#800000; color:white;" @onclick='() => GetPreviewInvoiceAsyn()'>
+                                    <i class="bi bi-check-circle me-1"></i> E-Invoice Preview
+                                </button>
+                            
+                                </div>
+                        }
                         
                         @if(ExpInvVMs.ExpInvId>0 && string.IsNullOrEmpty(ExpInvVMs.ACKNO) && string.IsNullOrEmpty(ExpInvVMs.IRNNo) 
                         && !ExpInvVMs.IsCancel && !ExpInvVMs.InvShortClose)
                         {
-                                <div class="col-3 col-md-3 mt-3">
+                                <div class="col-2 col-md-3 mt-3">
                                 <button type="button" class="btn  btn-success w-100 rounded-3 rounded-3" @onclick='() => ConfirmEinvoice()'>
                                     <i class="bi bi-person-add me-1"></i> E-Invoice
                                 </button>
@@ -1806,12 +1825,12 @@ else
                         }
 
 
-                        <div class="col-4 col-md-3 mt-3">
+                        <div class="col-2 col-md-3 mt-3">
                             <SmartBackButton Url="@($"/expInvList?currentPage={currentPage}")" />
                         </div>
-                        @if(ExpInvVMs.ExpInvId>0)
+                        @if((CanCreate || CanEdit) && ExpInvVMs.ExpInvId>0)
                         {
-                             <div class="col-4 col-md-3 mt-3">
+                             <div class="col-12 col-md-3 mt-3">
                                 <button type="button" class="btn btn-sm btn-success w-100 rounded-3 rounded-3" @onclick='() => OpenModal("ExpDetails")'>
                                     <i class="bi bi-person-add me-1"></i> Print
                                 </button>
@@ -1891,7 +1910,7 @@ else
     private List<PageHeader.BreadcrumbItem> ExportFormBreadcrumbs = new()
     {
         new() { Text = "Sales",Url="sales-home" },
-        new() { Text = "ExportInvoice Invoice", IsLast = true }
+        new() { Text = "ExportInvoice", IsLast = true }
     };
 
     // Modal state
@@ -3088,7 +3107,9 @@ else
                 case "EInvoice":
                     await GenerateEInvoice();
                     break;
-
+                case "Preview":
+                    await GenerateEInvoicePreview();
+                    break;
                 default:
                     await _js.ToastrWarning("Unknown confirmation action.");
                     break;
@@ -4104,6 +4125,65 @@ else
         }
     }
 
+    private async Task GetPreviewInvoiceAsyn()
+    {
+        ModalTitle = "Are you sure you want to Preview this Invoice?";
+        btnColor = "btn-danger";
+        btnText = "Yes!Preview";
+        confirmation = "Preview";
+        showCancelReasonBox = false;
 
+        await _js.InvokeVoidAsync("ShowConfirmationModal");
+    }
+
+    private async Task GenerateEInvoicePreview()
+    {
+        try
+        {
+            await _einvoiceService.GetRequiredDetailsFromDb(ExpInvVMs.ExpInvId, "Export", true);
+
+            string filePath = await _expInvService.GetBasicDirectory();
+
+            string hostName = string.IsNullOrWhiteSpace(session.HostName)
+                ? "localhost"
+                : session.HostName;
+
+            string fullPath = Path.Combine(filePath,"uploads",hostName,"json","EInv.json");
+
+            if (File.Exists(fullPath))
+            {
+                if (string.IsNullOrWhiteSpace(session.HostName))
+                {
+                    System.Diagnostics.Process.Start(
+                        new System.Diagnostics.ProcessStartInfo
+                        {
+                            FileName = fullPath,
+                            UseShellExecute = true
+                        });
+                }
+                else
+                {
+                    // Web: open through wwwroot/static files
+                    string url = $"/uploads/{session.HostName}/json/EInv.json";
+
+                    await _js.InvokeVoidAsync("open", url, "_blank");
+                }
+            }
+            else
+            {
+                await _js.ToastrWarning("Preview file not found.");
+            }
+         
+        }
+        catch (InvalidOperationException ex)
+        {
+            await _js.ToastrWarning(ex.Message);
+        }
+        catch (Exception ex)
+        {
+        
+             await _js.ToastrError("Something went wrong: " + ex.Message);
+        }
+    }
 
 }

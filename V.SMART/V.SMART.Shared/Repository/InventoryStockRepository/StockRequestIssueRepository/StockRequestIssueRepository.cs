@@ -25,12 +25,9 @@ namespace V.SMART.Shared.Repository.InventoryStockRepository.StockRequestIssueRe
         public async Task<string> GetLastReqNoAsync(string suffix)
         {
             var lastNumberStr = await _db.StockIssueRequest
-                .FromSqlRaw(@"
-            SELECT TOP 1 * 
-            FROM StockIssueRequest WITH (UPDLOCK, ROWLOCK)
-            WHERE Suffix = {0}
-            ORDER BY TRY_CAST(IssueNo AS INT) DESC", suffix)
-                .Select(q => q.RequestNo)
+                .Where(x => x.Suffix == suffix)
+                .OrderByDescending(x => string.IsNullOrEmpty(x.RequestNo) ? 0 : Convert.ToInt32(x.RequestNo))
+                .Select(x => x.RequestNo)
                 .FirstOrDefaultAsync();
 
             int nextNumber = 1;

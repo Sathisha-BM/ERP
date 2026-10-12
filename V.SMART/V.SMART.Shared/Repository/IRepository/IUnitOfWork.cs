@@ -75,6 +75,7 @@ using V.SMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IMfgInvoic
 using V.SMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IMfgLeads;
 using V.SMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IMfgQuotation;
 using V.SMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IPerformaInvoiceRepository;
+using V.SMART.Shared.Repository.IRepository.ISalesAndLabourRepository.IRiskAnalysisReportRepository;
 using V.SMART.Shared.Repository.IRepository.ISalesAndLabourRepository.ISalesDCRepoditory;
 using V.SMART.Shared.Repository.IRepository.ISalesAndLabourRepository.ISalesEnquiry;
 using V.SMART.Shared.Repository.IRepository.ISalesAndLabourRepository.ISalesFesiblityRepoSitory;
@@ -404,6 +405,10 @@ namespace V.SMART.Shared.Repository.IRepository
         IChatMessageRepository ChatMessages { get; }
         IChatMessageAttachmentRepository ChatMessageAttachments { get; }
 
+        IRiskAnalysisMasterRepository RiskAnalysisMasters { get; }
+
+        IRiskAnalysisReportRepository RiskAnalysisReport { get; }
+        IRiskAnalysisReportSubRepository RiskAnalysisReportSub { get; }
 
     }
 }

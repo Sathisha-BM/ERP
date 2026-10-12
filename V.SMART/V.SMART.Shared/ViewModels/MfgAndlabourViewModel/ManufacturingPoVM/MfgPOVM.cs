@@ -206,6 +206,7 @@ namespace V.SMART.Shared.ViewModels.MfgAndlabourViewModel.ManufacturingPoVM
         public string? ApprovedBy { get; set; }
         public DateTime? ApprovalDate { get; set; }
 
+        public string? Information { get; set; }
 
         // 🔹 Audit
         [StringLength(50)]

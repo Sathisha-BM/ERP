@@ -45,7 +45,7 @@ else
                         <div class="card-body small">
 
                             <p><strong>Customer Name:</strong> @(!string.IsNullOrEmpty(EstimateVM?.Custname) ? EstimateVM.Custname : "N/A")</p>
-                            <p><strong>Enquiry No:</strong> @(!string.IsNullOrEmpty(EstimateVM?.EnquiryNo) ? EstimateVM?.EnquiryNo : "N/A")</p>
+                            <p><strong>Enquiry No:</strong> @(!string.IsNullOrEmpty(EstimateVM?.EnquiryNo) ? $"{EstimateVM?.EnquiryNo}{EstimateVM.Suffix}" : "N/A")</p>
                             <p><strong>Item Code/Part No.:</strong> @(!string.IsNullOrEmpty(EstimateVM?.ItemCode) ? EstimateVM.ItemCode : "N/A")</p>
                             <p><strong>Part Name:</strong> @(!string.IsNullOrEmpty(EstimateVM?.ItemName) ? EstimateVM.ItemName : "N/A")</p>
 
@@ -59,8 +59,9 @@ else
                             Document Details
                         </div>
                         <div class="card-body small">
-                            <p><strong>Estimate No:</strong> @(EstimateVM?.EstiamateNo)</p>
-                            <p><strong>Date:</strong> @(EstimateVM?.EstimateDate)</p>
+                            
+                            <p><strong>Estimate No:</strong> @(EstimateVM?.EstiamateNo != null ? $"{EstimateVM?.EstiamateNo}{EstimateVM.Suffix}" : "N/A")</p>
+                            <p><strong>Date:</strong> @(EstimateVM?.EstimateDate.ToString("dd/MM/yyyy"))</p>
                             <p><strong>Type:</strong> @(EstimateVM?.TypeofWork)</p>
                             <p><strong>Quantity:</strong>  @(EstimateVM?.Qty)</p>
                             <p><strong>Kind Attention:</strong> @(!string.IsNullOrEmpty(EstimateVM?.ContactPerson) ? EstimateVM.ContactPerson : "N/A")</p>

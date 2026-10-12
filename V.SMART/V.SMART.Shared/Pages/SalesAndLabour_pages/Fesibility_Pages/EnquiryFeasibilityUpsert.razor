@@ -98,8 +98,10 @@ else
                                             <div class="col-12 col-sm-9">
                                                 @if (refEnqId > 0 || FesId > 0)
                                                 {
-                                                    <input type="text" class="form-control form-control-sm rounded-3 w-100"
-                                                           value="@EnquiryFeasibilityVMs.RefEnqNo" readonly />
+                                                    <input type="text"
+                                                           class="form-control form-control-sm rounded-3 w-100"
+                                                           value="@($"{EnquiryFeasibilityVMs.RefEnqNo}{EnquiryFeasibilityVMs.Suffix}")"
+                                                           readonly />
 
                                                 }
                                                 else
@@ -591,11 +593,11 @@ else
                                     </button>
                                 </div>
                             }
-                            @*  <div class="col-xxl-3 col-12">
+                             <div class="col-xxl-3 col-12">
                                 <a href="/enquiryfeasibility" class="btn btn-secondary w-100" disabled="@isProcessing">
                                     <i class="bi bi-arrow-bar-left me-1"></i> Back To List
                                 </a>
-                            </div> *@
+                            </div>
 
                             @if (refEnqId > 0 || selectedEnqId > 0)
                             {

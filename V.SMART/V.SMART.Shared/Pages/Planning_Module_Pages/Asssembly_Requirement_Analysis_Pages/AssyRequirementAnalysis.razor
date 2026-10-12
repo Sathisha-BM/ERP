@@ -8,13 +8,11 @@
 @inject IAssemblyRequirementService _assyReqService
 @inject NavigationManager _navigationManager
 @inject IJSRuntime _js
+@inject ExcelExportService ExcelExportService
 
 @if (isProcessing)
 {
-    <div class="position-fixed top-50 start-50 translate-middle d-flex align-items-center justify-content-center"
-         style="width: 100vw; height: 100vh; background-color: rgba(255,255,255,0.5); z-index: 1050;">
-        <img src="/_content/V.SMART.Shared/images/loading.gif" alt="Loading..." />
-    </div>
+    <ProcessingOverlay Visible="@isProcessing" Message="Please wait..." />
 }
 else if (!CanView)
 {
@@ -38,28 +36,6 @@ else
                                 <label class="form-label fw-semibold mb-1">Assembly</label>
                             </div>
 
-                            @*  <div class="col-lg-4">
-                                <select class="form-select form-select-sm border-secondary" @onchange="GetSubAssembliesAsync">
-                                    <option value="">-- Select Assembly --</option>
-                                    @foreach (var a in Assemblies)
-                                    {
-                                        <option value="@a.ItemId">@a.ItemCode</option>
-                                    }
-                                </select>
-                            </div>
-
-                            <!-- Sub Assembly Checkbox -->
-                            <div class="col-lg-3 d-flex align-items-center mb-2">
-                                <div class="form-check form-switch text-success">
-                                    <input class="form-check-input"
-                                           type="checkbox"
-                                           @onchange="OnSubAssemblyChanged"/>
-                                    <label class="form-check-label fw-semibold">
-                                        Sub Assembly
-                                    </label>
-                                </div>
-                            </div> *@
-                            
                            <div class="col-lg-4">
 
                             <MudAutocomplete T="ItemVM"
@@ -228,7 +204,17 @@ else
                     </div>
                     <!-- ACTIONS -->
                     <div class="mt-2 text-end">
-                        <button class="btn btn-outline-success me-2 mb-2">Export Excel</button>
+                        @if (RequirementRows != null && RequirementRows.Any())
+                        {
+                            <button class="btn btn-success btn-sm  me-2 mb-2" @onclick="ExportToExcel">
+                                <i class="bi bi-download me-1"></i>
+                                Export Assembly's
+
+                            </button>
+                            
+                        }
+                        
+
                     </div>
                 </div>
             </div>
@@ -251,7 +237,7 @@ else
     public int RequiredQty = 1;
     public bool IsDetails = false;
     public TreeNode SelectedNode;
-
+    public List<GridColumn> Columns { get; set; } = new();
     public List<ItemVM> Assemblies = new List<ItemVM>();
     private List<AssemblyDefVM> allAssemblyRows = new List<AssemblyDefVM>();
     private List<TreeNode> Tree=new List<TreeNode>();
@@ -646,17 +632,17 @@ else
                 2);
 
             Tree = new List<TreeNode>
-      {
-          new TreeNode
-          {
-              Id = parentItemId,
-              ItemCode = selectedAssembly.ItemCode,
-              ItemName = selectedAssembly.ItemName,
-              Level = 1,
-              IsExpanded = false,
-              Children = children
-          }
-      };
+            {
+                new TreeNode
+                {
+                    Id = parentItemId,
+                    ItemCode = selectedAssembly.ItemCode,
+                    ItemName = selectedAssembly.ItemName,
+                    Level = 1,
+                    IsExpanded = false,
+                    Children = children
+                }
+            };
         }
         catch (Exception ex)
         {
@@ -670,5 +656,53 @@ else
         }
     }
 
+   
+
+    private async Task ExportToExcel()
+    {
+        try
+        {
+            isProcessing = true;
+            
+            
+            var exportData = RequirementRows.ToList();
+            var bytes = await ExcelExportService.ExportPendingListToExcel(exportData, "AssemblyRequirement", "Assembly Requirement List");
+
+            var base64 = Convert.ToBase64String(bytes);
+            await _js.DownloadExcelAsync(base64, "AssemblyRequirement.xlsx");
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex,
+                "Error in ExportToExcel (AssemblyRequirement Analysis)");
+            await _js.ToastrError("Error while exporting AssemblyRequirement Analysis!");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+    private List<Dictionary<string, object>> GetExportData<T>(List<T> data)
+    {
+        return data
+        .Select(row =>
+        {
+            var dict = new Dictionary<string, object>();
+
+            foreach (var col in Columns.Where(x => x.IsVisible))
+            {
+                var prop = typeof(T).GetProperty(col.Field);
+
+                if (prop != null)
+                {
+                    dict[col.Title] = prop.GetValue(row);
+                }
+            }
+
+            return dict;
+        })
+        .ToList();
+    }
+   
 }
 

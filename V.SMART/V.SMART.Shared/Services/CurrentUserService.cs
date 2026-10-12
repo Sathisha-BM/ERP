@@ -1,21 +1,23 @@
 ﻿using Microsoft.AspNetCore.Components.Authorization;
 using System.Net;
+using V.SMART.Shared.Services.LockingInfo;
 
 namespace V.SMART.Shared.Services
 {
     public class CurrentUserService
     {
         private readonly AuthenticationStateProvider _authProvider;
-
+        private readonly IDbContextLock _dbContextLock;
         private string? _username;
         private int? _userId;
 
         public string MachineName { get; private set; }
         public string IpAddress { get; private set; }
 
-        public CurrentUserService(AuthenticationStateProvider authProvider)
+        public CurrentUserService(AuthenticationStateProvider authProvider,IDbContextLock dbContextLock)
         {
             _authProvider = authProvider;
+            _dbContextLock = dbContextLock;
 
             MachineName = Environment.MachineName;
 
@@ -49,20 +51,36 @@ namespace V.SMART.Shared.Services
 
         public async Task<int> GetUserIdAsync()
         {
-            // Only return cached value if it's greater than 0
-            if (_userId.HasValue && _userId.Value > 0)
-                return _userId.Value;
+            try
+            {
+                await _dbContextLock.WaitAsync();
 
-            var authState = await _authProvider.GetAuthenticationStateAsync();
-            var user = authState.User;
+                // Only return cached value if it's greater than 0
+                if (_userId.HasValue && _userId.Value > 0)
+                    return _userId.Value;
 
-            var userIdClaim = user.Claims.FirstOrDefault(c => c.Type == "UserId");
+                var authState = await _authProvider.GetAuthenticationStateAsync();
+                var user = authState.User;
 
-            _userId = userIdClaim != null && int.TryParse(userIdClaim.Value, out int id)
-                ? id
-                : 0;
+                var userIdClaim = user.Claims.FirstOrDefault(c => c.Type == "UserId");
 
-            return _userId ?? 0;
+                _userId = userIdClaim != null && int.TryParse(userIdClaim.Value, out int id)
+                    ? id
+                    : 0;
+
+                return _userId ?? 0;
+
+            }
+            catch (Exception ex)
+            {
+
+                throw;
+            }
+            finally
+            {
+                _dbContextLock.Release();
+            }
+            
         }
 
         public async Task<string> GetUserRoleAsync()

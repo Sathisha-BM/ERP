@@ -168,12 +168,12 @@ else
                     <!-- Filter -->
                     <div class="d-flex flex-wrap gap-2 mb-3 align-items-center">
                         <label class="form-label mb-0">Select Approval Type:</label>
-                        <select @bind="SelectedType" class="form-select w-auto">
+                        <select @bind="SelectedType" @bind:after="OnTypeChanged" class="form-select w-auto"> 
                             @foreach (var type in AvailableApprovalTypes)
                             {
-                                <option value="@type">@type</option>
+                                    <option value="@type">@type</option>
                             }
-                        </select>
+                         </select>
                         <button class="btn btn-primary ms-2" @onclick="OnViewClick">
                             <i class="bi bi-eye"></i> View Pending
                         </button>
@@ -613,6 +613,10 @@ else
         {
             isProcessing = false;
         }
+    }
+    private void OnTypeChanged()
+    {
+        PendingData = new List<ApprovalVM>();
     }
 
     private async Task OnViewClick()

@@ -198,10 +198,12 @@ using V.SMART.Shared.Repository.SettingsRepository;
 using V.SMART.Shared.Repository.UtilitiesRepository;
 using V.SMART.Shared.Services;
 using V.SMART.Shared.Services.Database_Backup;
+using V.SMART.Shared.Services.LockingInfo;
 using V.SMART.Shared.Services.MultiCompanyService;
 using V.SMART.Shared.Services.ReportViewer;
 using V.SMART.Shared.Shared;
 using V.SMART.Shared.ViewModels;
+using V.SMART.Shared.ViewModels.CustomScreenViewModel;
 using V.SMART.Shared.ViewModels.OutSourcingViewModel.PurchPoVM;
 using V.SMART.Shared.ViewModels.ReportViewModel.InspectionViewModel;
 using V.SMARTV.Shared.BusinessLayer.BusinessService.IBusinessService.IAccountsService;
@@ -682,7 +684,8 @@ namespace V.SMART
             builder.Services.AddScoped<IMessengerService, MessengerService>();
             builder.Services.AddScoped<ErpDashboardService>();
             builder.Services.AddScoped<DigitalSignatureService>();
-
+            builder.Services.AddScoped<IRiskAnalysisMasterService, RiskAnalysisMasterService>();
+            builder.Services.AddScoped<IRiskAnalysisReportService, RiskAnalysisReportService>();
             builder.Services.AddScoped<IPOSummaryService, POSummaryService>();
             builder.Services.AddScoped<ISupplierPoTrackerService, SupplierPoTrackerService>();
 
@@ -700,7 +703,8 @@ namespace V.SMART
             builder.Services.Configure<DatabaseBackupOptions>(builder.Configuration.GetSection("DatabaseBackup"));
             builder.Services.AddScoped<IDatabaseBackupService, DatabaseBackupService>();
             builder.Services.AddScoped<IDBBackupSettingService, DBBackupSettingService>();
-          
+            builder.Services.AddScoped<IDbContextLock, DbContextLock>();
+            
             //----------------------------------------------------------------------------
             //13082026
             builder.Services.AddScoped<IInternetStatusService, InternetStatusService>();

@@ -85,6 +85,7 @@ namespace V.SMART.Shared.ViewModels.EWayModel
        
 
         public bool RoffSales { get; set; }
+        public decimal? RoundOff { get; set; }
 
         public string? AltPincode { get; set; }
         public string? AltCustAddr1 { get; set; }

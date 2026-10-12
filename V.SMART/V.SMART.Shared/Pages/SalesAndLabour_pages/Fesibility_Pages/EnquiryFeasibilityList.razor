@@ -141,7 +141,7 @@ else
 
                                             case "FesNo":
                                                 <PropertyColumn Title="Feasibility No"
-                                                                Property="@(x => x.FesNo)"
+                                                                Property="@(c => $"{c.FesNo}{c.Suffix}")"
                                                                 Sortable="true" />
                                                 break;
 
@@ -159,7 +159,7 @@ else
 
                                             case "RefEnqNo":
                                                 <PropertyColumn Title="Ref Enquiry No"
-                                                                Property="@(x => x.RefEnqNo)"
+                                                                Property="@(c => $"{c.RefEnqNo}{c.Suffix}")"
                                                                 Sortable="true" />
                                                 break;
 

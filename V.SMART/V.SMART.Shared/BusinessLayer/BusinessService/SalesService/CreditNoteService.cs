@@ -517,6 +517,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                     .Include(q => q.CreditNoteSubs).ThenInclude(s => s.Item)
                     .Include(q => q.CreditNoteSubs).ThenInclude(s => s.CostCenter)
                     .Include(q => q.CreditNoteSubs).ThenInclude(s => s.MfgInvSub).ThenInclude(m => m.MfgInv)
+                    .Include(q => q.CreditNoteSubs).ThenInclude(s => s.LabInvSub).ThenInclude(m => m.LabInv)
+                    .Include(q => q.CreditNoteSubs).ThenInclude(s => s.ExpInvSub).ThenInclude(m => m.ExpInv)
                     .Include(q => q.Customer).ThenInclude(c => c.CustomerIndirects)
                     .Include(q => q.Currency)
                     .FirstOrDefaultAsync(q => q.CrId == CrId);

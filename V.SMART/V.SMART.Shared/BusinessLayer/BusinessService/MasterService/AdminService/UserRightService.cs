@@ -10,6 +10,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using V.SMART.Shared.ViewModels.MasterViewModel.AdminViewmodel;
+using V.SMART.Shared.Services.LockingInfo;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.AdminService
 {
@@ -19,14 +20,15 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.AdminServic
         private readonly ILoggingService _loggingService;
         private readonly CurrentUserService _currentUserService;
         private readonly ICommonService _commonService;
-
+        private readonly IDbContextLock _dbContextLock;
         public UserRightService(IUnitOfWork unitOfWork, ILoggingService loggingService, 
-                                CurrentUserService currentUserService,ICommonService commonService)
+                                CurrentUserService currentUserService,ICommonService commonService, IDbContextLock dbContextLock)
         {
             _unitOfWork = unitOfWork;
             _loggingService = loggingService;
             _currentUserService = currentUserService;
             _commonService = commonService;
+            _dbContextLock = dbContextLock;
         }
 
 
@@ -89,13 +91,26 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.AdminServic
 
         public async Task<List<UserRight>> GetUserRightsByUserIdAsync(int userId)
         {
-            return await _unitOfWork.UserRights
+            try
+            {
+                await _dbContextLock.WaitAsync();
+
+                return await _unitOfWork.UserRights
                 .GetQueryable()
-                .AsNoTracking().Include(r=>r.Screens)
+                .AsNoTracking().Include(r => r.Screens)
                 .Where(u => u.UserId == userId)
                 .ToListAsync();
+            }
+            catch (Exception ex)
+            {
 
-           
+                throw;
+            }
+            finally
+            {
+                _dbContextLock.Release();
+            }
+            
         }
 
 
@@ -103,6 +118,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.AdminServic
         {
             try
             {
+                await _dbContextLock.WaitAsync();
+
                 return await _unitOfWork.Users
                      .GetQueryable()
                      .AsNoTracking()
@@ -121,6 +138,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.AdminServic
             {
 
                 throw;
+            }
+            finally
+            {
+                _dbContextLock.Release();
             }
         }
 

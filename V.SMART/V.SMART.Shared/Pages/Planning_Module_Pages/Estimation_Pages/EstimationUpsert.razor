@@ -101,7 +101,10 @@ else
                                                     <td>
                                                         @if (EstimateVM.IsManualEstimate || EstiamateId > 0 || enqnocome)
                                                         {
-                                                            <InputText class="form-control" maxlength="30" @bind-Value="EstimateVM.EnquiryNo" readonly="@(EstiamateId > 0)" />
+                                                            <input class="form-control"
+                                                                       maxlength="30"
+                                                                       value="@($"{EstimateVM.EnquiryNo}{EstimateVM.Suffix}")"
+                                                                       readonly="@(EstiamateId > 0)" />
                                                         }
                                                         else
                                                         {

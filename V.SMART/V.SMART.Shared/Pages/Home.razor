@@ -532,6 +532,7 @@ else
 
                     <div class="erp-section-eyebrow mb-2">Business Modules</div>
                     <h3 class="erp-section-heading mb-4">Select a Module</h3>
+                   
 
                     <div class="row g-4">
 
@@ -653,7 +654,17 @@ else
                                         color: #334155;
                                     }
                                 </style>
-
+                                @if (CanGoBack)
+                                {
+                                    <div class="col-12 mb-2">
+                                        <a class="erp-bc-link"
+                                           href="javascript:void(0)"
+                                           @onclick="GoBack">
+                                            <i class="bi bi-arrow-left me-1"></i>
+                                            Home
+                                        </a>
+                                    </div>
+                                }
                                 @foreach (var module in CurrentCards.OrderBy(x => x.CustomId))
                                 {
                                     <div class="col-6 col-md-4 col-lg-3 col-xl-2">
@@ -682,6 +693,10 @@ else
                                                 }
                                             </p>
 
+                                           @*  <a class="erp-bc-link" @onclick="GoBack">
+                                                <i class="bi bi-arrow-left me-1"></i> Back
+                                            </a> *@
+                                           
                                             <div class="erp-module-arrow">
                                                 <i class="bi bi-arrow-right-short"></i>
                                             </div>
@@ -841,10 +856,51 @@ else
     private List<CustomScreenSettingVM> NavigationMenus = new();
     private List<CustomScreenSettingVM> CurrentCards = new();
     private int UserId;
-
+    private bool isCustomNavigationRequired = false;
     private bool _navbarInitialized;
     private bool _companyLogoLoaded;
     private bool _isLoadingCompanyLogo;
+
+
+     //---------------------------------------------------------------------------------
+    private sealed class ModuleNavigationState
+    {
+        public List<CustomScreenSettingVM> Cards { get; set; } = new();
+        public string? Title { get; set; }
+    }
+
+    private readonly Stack<ModuleNavigationState> _moduleHistory = new();
+
+    private bool CanGoBack => _moduleHistory.Count > 0;
+
+    private string CurrentModuleTitle = string.Empty;
+
+    private void NavigateToModuleLevel(
+        List<CustomScreenSettingVM> nextCards,
+        string? title = null)
+    {
+        _moduleHistory.Push(new ModuleNavigationState
+        {
+            Cards = CurrentCards.ToList(),
+            Title = CurrentModuleTitle
+        });
+
+        CurrentCards = nextCards;
+        CurrentModuleTitle = title ?? string.Empty;
+    }
+
+    private void GoBack()
+    {
+        if (_moduleHistory.Count == 0)
+            return;
+
+        var previous = _moduleHistory.Pop();
+
+        CurrentCards = previous.Cards;
+        CurrentModuleTitle = previous.Title ?? string.Empty;
+    }
+   //------------------------------------------------------------------------------------------
+   
 
     protected override async Task OnInitializedAsync()
     {
@@ -854,6 +910,7 @@ else
             isDark = ThemeStateService.IsDarkMode;
             ThemeStateService.OnChange += ThemeChanged;
             await LoadCompanyLogoAsync();
+            isCustomNavigationRequired = await _CustomScreenService.IsCustomNavigationRequiredAsync();
             NavigationMenus = await _CustomScreenService.GetNavigationMenuAsync();
             UserId = await _currentUserService.GetUserIdAsync();
             CurrentCards = NavigationMenus;

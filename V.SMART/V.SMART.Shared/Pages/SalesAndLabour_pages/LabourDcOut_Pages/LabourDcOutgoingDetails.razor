@@ -308,13 +308,13 @@ else
                                     <td>@FormatDecimal(item.UnitPrice)</td>
                                     <td>@FormatDecimal(item.Qty * item.UnitPrice)</td>
 
-                                    <td>@item.RefPoNo</td>
+                                    <td>@item.RefPoNo @LabourDcOutgoingVMs.Suffix</td>
                                     <td>@item.RefPoDate?.ToString("dd/MM/yyyy")</td>
 
                                     <td>@item.RefGRNNo</td>
                                     <td>@item.RefGRNDate?.ToString("dd/MM/yyyy")</td>
 
-                                    <td>@item.RefDcNo</td>
+                                    <td>@item.RefDcNo @LabourDcOutgoingVMs.Suffix</td>
                                     <td>@item.RefDcDate?.ToString("dd/MM/yyyy")</td>
 
                                     <td>@item.DcRowRem</td>

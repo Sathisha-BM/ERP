@@ -219,6 +219,7 @@ namespace V.SMART.Shared.ViewModels.MfgAndlabourViewModel.MfgInvVM
         public string? InvType { get; set; } = "INV";
         //--------------------------------------------
 
+       
 
 
 

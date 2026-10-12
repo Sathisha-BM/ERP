@@ -1630,7 +1630,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                     ["Selected"] = false,
                     ["QuoteSubId"] = r.QuoteSubId,
                     ["QuoteNo"] = $"{r.QuoteNo}{r.Suffix}",
-                    ["QuoteDate"] = r.QuoteDate,
+                    ["QuoteDate"] = r.QuoteDate.ToString("dd/MM/yyyy"),
                     ["ItemId"] = r.ItemId,
                     ["ItemCode"] = r.ItemCode ?? string.Empty,
                     ["ItemName"] = r.ItemName ?? string.Empty,

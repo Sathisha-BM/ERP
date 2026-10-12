@@ -166,8 +166,9 @@ else
 
                                             case "SCNNo":
                                                 <PropertyColumn Title="SCN No"
-                                                                Property="@(c => c.SCNNo)"
+                                                                Property="@(c => $"{c.SCNNo}{c.Suffix ?? string.Empty}")"
                                                                 Sortable="true" />
+                                                
                                                 break;
 
                                             case "SCNDate":

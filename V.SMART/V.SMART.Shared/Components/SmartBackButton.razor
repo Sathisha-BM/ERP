@@ -4,15 +4,36 @@
 @inject ThemeStateService ThemeStateService
 
 <div class="clann-guard-root @(_isDark ? "theme-dark" : "theme-light")">
-    @if (RenderAsLink)
+    @* @if (RenderAsLink)
     {
         <a href="javascript:void(0)" class="@CssClass" @onclick="GoBack">
+            @ChildContent
+        </a>
+    } *@
+    
+   @*  else
+    {
+        <button type="button" class="glass-back-btn" @onclick="GoBack">
+            <span class="btn-shimmer"></span>
+            <span class="btn-top-edge"></span>
+            <i class="bi bi-arrow-left-circle-fill btn-icon"></i>
+            <span class="btn-label">Back To List</span>
+        </button>
+    } *@
+    @if (RenderAsLink)
+    {
+        <a href="@Url"
+           class="@CssClass"
+           @onclick="GoBack"
+           @onclick:preventDefault="true">
             @ChildContent
         </a>
     }
     else
     {
-        <button type="button" class="glass-back-btn" @onclick="GoBack">
+        <button type="button"
+                class="glass-back-btn"
+                @onclick="GoBack">
             <span class="btn-shimmer"></span>
             <span class="btn-top-edge"></span>
             <i class="bi bi-arrow-left-circle-fill btn-icon"></i>
@@ -89,12 +110,25 @@
             await NavigateInternal();
     }
 
+    // private async Task NavigateInternal()
+    // {
+    //     if (OnNavigate.HasDelegate)
+    //         await OnNavigate.InvokeAsync();
+    //     else if (!string.IsNullOrWhiteSpace(Url))
+    //         Nav.NavigateTo(Url);
+    // }
     private async Task NavigateInternal()
     {
         if (OnNavigate.HasDelegate)
+        {
             await OnNavigate.InvokeAsync();
-        else if (!string.IsNullOrWhiteSpace(Url))
+            return;
+        }
+
+        if (!string.IsNullOrWhiteSpace(Url) && Url != "#")
+        {
             Nav.NavigateTo(Url);
+        }
     }
 
     public void Dispose() => ThemeStateService.OnChange -= ThemeChanged;

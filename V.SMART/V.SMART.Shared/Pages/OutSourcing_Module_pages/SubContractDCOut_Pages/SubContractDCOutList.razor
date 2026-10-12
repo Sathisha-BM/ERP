@@ -293,7 +293,7 @@ else
                                                 break;
 
                                             // 🔹 Status (🔥 IMPORTANT CHANGE)
-                                            case "DcTally":
+                                            case "Status":
                                                 <TemplateColumn Title="DC Status" Context="c">
                                                     @if (c.Cancel)
                                                     {
@@ -679,7 +679,7 @@ else
                 new() { Title = "DC Value", Field = "DcVal", IsVisible = false },
 
                 // ===== Status =====
-                new() { Title = "DC Status", Field = "DcTally", IsVisible = true },
+                new() { Title = "DC Status", Field = "Status", IsVisible = true },
 
                 // ===== Remarks =====
                 new() { Title = "Remarks", Field = "MainRemarks", IsVisible = false },

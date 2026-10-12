@@ -30,5 +30,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportS
         Task<List<CustomerVM>> GetAllCustomersAsync(string type, DateTime fromdate, DateTime todate);
 
         Task<List<VendorVM>> GetAllVendorsAsync(string type, DateTime fromdate, DateTime todate);
+
+        Task<decimal> GetVendorServicesOpeningBalance(int vendorId, DateTime fromDate);
+
+        Task<decimal> GetCustServiceBillsBalance(int custId, DateTime fromDate);
     }
 }

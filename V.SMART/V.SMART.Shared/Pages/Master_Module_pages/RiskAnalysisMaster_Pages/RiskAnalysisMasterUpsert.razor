@@ -1,0 +1,520 @@
+﻿@page "/riskAnalysisMaster/create"
+@page "/riskAnalysisMaster/update/{RiskMasterId:int}"
+
+@inherits BaseUserRightsComponent
+
+
+@inject ILoggingService LoggingService
+@inject CurrentUserService _userService
+@inject NavigationManager _navigationManager
+@inject IJSRuntime _js
+
+@inject IRiskAnalysisMasterService riskAnalysisMasterService
+
+@if (isProcessing)
+{
+    <ProcessingOverlay Visible="@isProcessing" Message="Please wait..." />
+}
+else
+{
+    @if (!CanView)
+    {
+        <RedirectToLogin />
+    }
+    else
+    {
+        <div class="container-fluid px-2 px-md-5 mt-4">
+            <div class="card shadow-sm border-1">
+
+                <PageHeader TitleText="@ProcessTitle"
+                TitleIcon="bi bi-arrow-repeat"
+                Breadcrumbs="@RiskAnalysisMasterBreadcrumbs" />
+
+
+                <div class="card-body">
+                    <EditForm Model="RiskMaster" OnValidSubmit="UpsertRiskAnalysisMaster">
+                        <DataAnnotationsValidator />
+                        <ValidationSummary />
+
+                        <div class="row g-3">
+
+                            <div class="col-12">
+                                <div class="form-floating">
+
+
+                                    <!-- Four manual header boxes -->
+                                    <div class="row g-2 mb-3">
+
+                                        <div class="col-12 col-md-3">
+                                            <input type="text"
+                                            class="form-control"
+                                            placeholder="Header 1"
+                                                   @bind="Header1" disabled="@IsLocked(Header1)" />
+                                        </div>
+
+                                        <div class="col-12 col-md-3">
+                                            <input type="text"
+                                            class="form-control"
+                                            placeholder="Header 2"
+                                                   @bind="Header2" disabled="@IsLocked(Header2)" />
+                                        </div>
+
+                                        <div class="col-12 col-md-3">
+                                            <input type="text"
+                                            class="form-control"
+                                            placeholder="Header 3"
+                                            @bind="Header3" disabled="@IsLocked(Header3)" />
+                                        </div>
+
+                                        <div class="col-12 col-md-3">
+                                            <input type="text"
+                                            class="form-control"
+                                            placeholder="Header 4"
+                                                   @bind="Header4" disabled="@IsLocked(Header4)" />
+                                        </div>
+
+                                    </div>
+                                </div>
+
+                                <div class="col-12">
+                                    <div class="form-floating">
+                                        <TrimmedInputText @bind-Value="RiskMaster.Description"
+                                        Id="Description"
+                                        Placeholder="Process Name"
+                                        CssClass="form-control" />
+                                        <label for="ProcessName">Description</label>
+                                        <ValidationMessage For="@(() => RiskMaster.Description)" />
+                                    </div>
+                                </div>
+
+                            </div>
+
+
+
+                            @if (CanCreate || CanEdit)
+                            {
+                                <div class="col-6 col-md-3 mt-3">
+                                    <button type="submit" class="btn btn-primary w-100" disabled="@isProcessing">
+                                        <i class="bi bi-floppy2-fill me-1"></i> @(RiskMasterId == 0 || RiskMasterId == null ? "Create" : "Update")
+                                    </button>
+                                </div>
+                            }
+                            <div class="col-6 col-md-3 mt-3">
+                                <a href="/riskAnalysisMasterList" class="btn btn-secondary w-100" disabled="@isProcessing">
+                                    <i class="bi bi-arrow-bar-left me-1"></i> Back To List
+                                </a>
+                            </div>
+                        </div>
+
+                        @if (RiskMasterId > 0)
+                        {
+                            <div class="mt-4 small text-muted">
+                                <p><strong>Created By:</strong> @RiskMaster.CreatedBy</p>
+                                <p><strong>Created Date:</strong> @RiskMaster.CreatedDate?.ToString("g")</p>
+                                <p><strong>Modified By:</strong> @RiskMaster.ModifiedBy</p>
+                                <p><strong>Modified Date:</strong> @RiskMaster.ModifiedDate?.ToString("g")</p>
+                            </div>
+                        }
+                    </EditForm>
+                </div>
+            </div>
+        </div>
+    }
+}
+
+
+@code {
+
+    protected override string ScreenName => "RiskAnalysisMaster";
+
+    [Parameter] public int? RiskMasterId { get; set; }
+
+    private bool isProcessing = true;
+
+    private List<string> ReviewHeaders { get; set; } = new();
+
+    private RiskAnalysisMaster RiskMaster { get; set; } = new();
+
+
+    private string Header1 { get; set; } = "";
+    private string Header2 { get; set; } = "";
+    private string Header3 { get; set; } = "";
+    private string Header4 { get; set; } = "";
+
+    private Dictionary<string, bool> AvailableHeaders = new();
+
+    List<string> LockedHeaders = new();
+
+    bool IsLocked(string header)
+    {
+        return !string.IsNullOrWhiteSpace(header) &&
+               LockedHeaders.Contains(header.Trim(), StringComparer.OrdinalIgnoreCase);
+    }
+
+
+
+    private List<PageHeader.BreadcrumbItem> RiskAnalysisMasterBreadcrumbs = new()
+    {
+        new PageHeader.BreadcrumbItem { Text = "Master" },
+        new PageHeader.BreadcrumbItem { Text = "General Master" },
+        new PageHeader.BreadcrumbItem { Text = "RiskAnalysisMaster", IsLast = true }
+    };
+    private string ProcessTitle => (RiskMasterId == 0 || RiskMasterId == null ? "Create" : "Update") + "RiskAnalysisMaster";
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            isProcessing = true;
+            await LoadRightsAsync();
+
+            if (!CanView)
+            {
+                _navigationManager.NavigateTo("/access-denied");
+                return;
+            }
+            // if (RiskMasterId.Value > 0)
+            // {
+            //     //RiskMaster = await riskAnalysisMasterService.GetMasterBySlNoAsync(RiskMasterId.Value);
+            // }
+
+
+            await LoadLockedHeadersAsync();
+            //UPDATE
+            if (RiskMasterId.HasValue && RiskMasterId.Value > 0)
+            {
+                
+
+                RiskMaster = await riskAnalysisMasterService.GetMasterBySlNoAsync(RiskMasterId.Value);
+                
+
+                LoadHeadersFromJson(RiskMaster.ReviewHeaders);
+            }
+            else
+            {
+                // CREATE
+                // Load headers from the most recently saved master
+                var latestMaster = await riskAnalysisMasterService.GetLatestMasterAsync();
+
+
+                if (latestMaster != null &&
+                    !string.IsNullOrWhiteSpace(latestMaster.ReviewHeaders))
+                {
+                    LoadHeadersFromJson(latestMaster.ReviewHeaders);
+                }
+                else
+                {
+                    // Always start empty
+                    Header1 = string.Empty;
+                    Header2 = string.Empty;
+                    Header3 = string.Empty;
+                    Header4 = string.Empty;
+                }
+            }
+
+            isProcessing = false;
+
+        }
+        catch (Exception ex)
+        {
+
+            await LoggingService.LogDeveloperError(ex, " OnInitializedAsync in ContractReviewMaster failed.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+    private async Task LoadLockedHeadersAsync()
+    {
+        LockedHeaders = await riskAnalysisMasterService.GetLockedHeadersAsync();
+    }
+
+    private async Task UpsertRiskAnalysisMaster()
+    {
+        try
+        {
+            isProcessing = true;
+
+            RiskMaster.Description = RiskMaster.Description?.Trim();
+
+            if (string.IsNullOrWhiteSpace(RiskMaster.Description))
+            {
+                await _js.ToastrError("Description is required.");
+                return;
+            }
+
+            bool isNewMaster = RiskMaster.RiskMasterId == 0;
+
+            // =========================================================
+            // CHECK DUPLICATE DESCRIPTION
+            // =========================================================
+
+            if (isNewMaster)
+            {
+                bool isDuplicate = await riskAnalysisMasterService.ExistsByDescriptionAsync(RiskMaster.Description);
+                  
+                if (isDuplicate)
+                {
+                    await _js.ToastrError("Description name already exists.");
+                    return;
+                }
+            }
+
+            // =========================================================
+            // CREATE HEADER LIST
+            // =========================================================
+
+            var enteredHeaders = new List<string>();
+
+            if (!string.IsNullOrWhiteSpace(Header1))
+                enteredHeaders.Add(Header1.Trim());
+
+            if (!string.IsNullOrWhiteSpace(Header2))
+                enteredHeaders.Add(Header2.Trim());
+
+            if (!string.IsNullOrWhiteSpace(Header3))
+                enteredHeaders.Add(Header3.Trim());
+
+            if (!string.IsNullOrWhiteSpace(Header4))
+                enteredHeaders.Add(Header4.Trim());
+
+
+
+
+
+            // =========================================================
+            // CHECK DUPLICATE HEADERS - CASE INSENSITIVE
+            // =========================================================
+
+            var duplicateHeader = enteredHeaders
+                .GroupBy(
+                    x => x,
+                    StringComparer.OrdinalIgnoreCase)
+                .FirstOrDefault(g => g.Count() > 1);
+
+            if (duplicateHeader != null)
+            {
+                await _js.ToastrError(
+                    $"Header '{duplicateHeader.Key}' already exists. Please use unique headers.");
+
+                return;
+            }
+
+            // =========================================================
+            // CREATE HEADER DICTIONARY
+            // =========================================================
+
+            var headers = new Dictionary<string, bool>(
+                StringComparer.OrdinalIgnoreCase);
+
+            foreach (var header in enteredHeaders)
+            {
+                headers[header] = true;
+            }
+
+            string? newReviewHeaders = headers.Any()
+                ? JsonSerializer.Serialize(headers)
+                : null;
+
+            // =========================================================
+            // GET EXISTING HEADER CONFIGURATION
+            // =========================================================
+
+            var latestMaster =
+                await riskAnalysisMasterService.GetLatestMasterAsync();
+
+            string? existingReviewHeaders =
+                latestMaster?.ReviewHeaders;
+
+
+
+
+            // =========================================================
+            // FIRST TIME HEADER CREATION
+            // =========================================================
+
+            // if (string.IsNullOrWhiteSpace(existingReviewHeaders))
+            // {
+            //     ReviewMaster.ReviewHeaders = newReviewHeaders;
+            // }
+            // else
+            // {
+            //     // =====================================================
+            //     // HEADER ALREADY EXISTS
+            //     // =====================================================
+
+            //     if (newReviewHeaders != existingReviewHeaders)
+            //     {
+            //         ReviewMaster.ReviewHeaders = newReviewHeaders;
+
+            //         // Update all existing records
+            //         if (!string.IsNullOrWhiteSpace(newReviewHeaders))
+            //         {
+            //             await fiasibilityStadyService
+            //                 .UpdateReviewHeadersForAllAsync(newReviewHeaders);
+            //         }
+            //     }
+            //     else
+            //     {
+            //         ReviewMaster.ReviewHeaders = existingReviewHeaders;
+            //     }
+            // }
+
+
+            if (string.IsNullOrWhiteSpace(existingReviewHeaders))
+            {
+                // First time
+                RiskMaster.ReviewHeaders = newReviewHeaders;
+            }
+            else
+            {
+                // Header already exists
+                if (newReviewHeaders != existingReviewHeaders)
+                {
+                    // Save new value to current record
+                    RiskMaster.ReviewHeaders = newReviewHeaders;
+
+                    // IMPORTANT:
+                    // This will execute even when newReviewHeaders == null
+                    await riskAnalysisMasterService.UpdateReviewHeadersForAllAsync(newReviewHeaders);
+                        
+                }
+                else
+                {
+                    // No change
+                    RiskMaster.ReviewHeaders = existingReviewHeaders;
+                }
+            }
+
+
+            // =========================================================
+            // SAVE
+            // =========================================================
+
+            await riskAnalysisMasterService.UpsertContractMasterAsync(RiskMaster);
+                
+
+            // =========================================================
+            // SUCCESS
+            // =========================================================
+
+            if (isNewMaster)
+            {
+                await _js.ToastrSuccess(
+                    "Master Description saved successfully.");
+            }
+            else
+            {
+                await _js.ToastrSuccess(
+                    "Master Description updated successfully.");
+            }
+
+            _navigationManager.NavigateTo(
+                "/riskAnalysisMasterList");
+        }
+        catch (Exception ex)
+        {
+            await _js.ToastrError(ex.Message);
+
+            await LoggingService.LogDeveloperError(
+                ex,
+                "Error in UpsertRisk Analysis Master().");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+
+
+
+
+
+
+        // try
+        // {
+        //     isProcessing = true;
+        //     bool isDuplicate = await riskAnalysisMasterService.ExistsByDescriptionAsync(RiskMaster.RiskData.Trim());
+        //     if (isDuplicate)
+        //     {
+        //         await _js.ToastrError("Description name already exists.");
+        //         isProcessing = false;
+        //         return;
+        //     }
+        //     bool isNewMaster = RiskMaster.RiskMasterId == 0;
+        //     try
+        //     {
+        //         await riskAnalysisMasterService.UpsertRiskAnalysisMasterAsync(RiskMaster);
+        //     }
+        //     catch (Exception ex)
+        //     {
+        //         await _js.ToastrError(ex.Message);
+        //         return;
+        //     }
+
+        //     if (isNewMaster)
+        //         await _js.ToastrSuccess("MasterDescription saved successfully.");
+        //     else
+        //         await _js.ToastrSuccess("MasterDescription updated successfully.");
+
+        //     _navigationManager.NavigateTo("/contractReviewMasterList");
+        // }
+        // catch (Exception ex)
+        // {
+        //     await LoggingService.LogDeveloperError(ex, "An error occurred while handling the UpsertContractReviewMaster() event for ContractReviewMaaster");
+        // }
+        // finally
+        // {
+        //     isProcessing = false;
+        // }
+    }
+
+    private bool GetHeaderValue(string header)
+    {
+        if (string.IsNullOrWhiteSpace(header))
+            return false;
+
+        return AvailableHeaders.TryGetValue(header, out bool value)
+            ? value
+            : false;
+    }
+
+    private void SetHeaderValue(string header, bool value)
+    {
+        if (string.IsNullOrWhiteSpace(header))
+            return;
+
+        AvailableHeaders[header] = value;
+    }
+
+    private void LoadHeadersFromJson(string? reviewHeaders)
+    {
+        Header1 = "";
+        Header2 = "";
+        Header3 = "";
+        Header4 = "";
+
+        if (string.IsNullOrWhiteSpace(reviewHeaders))
+            return;
+
+        try
+        {
+            var savedHeaders =
+                JsonSerializer.Deserialize<Dictionary<string, bool>>(
+                    reviewHeaders
+                ) ?? new Dictionary<string, bool>();
+
+            var headerNames = savedHeaders.Keys.ToList();
+
+            Header1 = headerNames.Count > 0 ? headerNames[0] : "";
+            Header2 = headerNames.Count > 1 ? headerNames[1] : "";
+            Header3 = headerNames.Count > 2 ? headerNames[2] : "";
+            Header4 = headerNames.Count > 3 ? headerNames[3] : "";
+        }
+        catch (JsonException)
+        {
+            // Leave headers empty if JSON is invalid
+        }
+    }
+
+}

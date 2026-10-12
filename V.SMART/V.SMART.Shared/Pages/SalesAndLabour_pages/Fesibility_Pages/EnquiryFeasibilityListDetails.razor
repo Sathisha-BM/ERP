@@ -48,7 +48,7 @@ else
                     <div class="card-body p-2 small">
                         <table class="table table-sm table-borderless mb-0">
                             <tbody>
-                                <tr><td class="text-secondary" style="width: 40%;"><strong>Reference Enquiry No.:</strong></td><td>@(!string.IsNullOrEmpty(EnquiryFeasibilityVM?.RefEnqNo) ? EnquiryFeasibilityVM.RefEnqNo : "N/A")</td></tr>
+                                    <tr><td class="text-secondary" style="width: 40%;"><strong>Reference Enquiry No.:</strong></td><td>@(!string.IsNullOrEmpty(EnquiryFeasibilityVM?.RefEnqNo) ? $"{EnquiryFeasibilityVM.RefEnqNo}{EnquiryFeasibilityVM.Suffix}" : "N/A")</td></tr>
                                 <tr><td class="text-secondary" style="width: 40%;"><strong>Reference Enquiry Date.:</strong></td><td>@(EnquiryFeasibilityVM?.RefEnqDate != null ? EnquiryFeasibilityVM.RefEnqDate.ToString("dd/MM/yyyy") : "N/A")</td></tr>
                                 <tr><td class="text-secondary" style="width: 40%;"><strong>Name:</strong></td><td>@(!string.IsNullOrEmpty(EnquiryFeasibilityVM?.CustomerName) ? EnquiryFeasibilityVM.CustomerName : "N/A")</td></tr>
                                 <tr><td class="text-secondary" style="width: 40%;"><strong>Address:</strong></td><td>@(!string.IsNullOrEmpty(EnquiryFeasibilityVM?.CustomerAddress) ? EnquiryFeasibilityVM.CustomerAddress : "N/A")</td></tr>

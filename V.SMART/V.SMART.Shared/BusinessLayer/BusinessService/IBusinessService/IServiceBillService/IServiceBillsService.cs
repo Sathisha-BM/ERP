@@ -71,5 +71,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ICashFlo
         Task UpdatedCancelStatusAndAddOrRevertQty(ServiceBillsVM servicebills);
 
         Task<List<ServiceBillsSubVM>> GetDistinctRefPoByServiceIdAsync(int serviceId);
+
+        Task<bool> UpdateTDSAmountAsync(ServiceBillsVM ServVM);
     }
 }

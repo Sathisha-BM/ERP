@@ -253,6 +253,7 @@
     private int _isRefreshingMessages;
 
     private readonly SemaphoreSlim _userDataLock = new(1, 1);
+
     protected override async Task OnInitializedAsync()
     {
         NavigationManager.LocationChanged += OnLocationChanged;
@@ -412,18 +413,11 @@
 
                 try
                 {
-                    // -------------------------------------------------
-                    // IMPORTANT:
-                    // Check again after acquiring the lock.
-                    // Another render may have completed the operation
-                    // while this render was waiting.
-                    // -------------------------------------------------
+                    
                     if (!_userDataLoaded)
                     {
-                        // Get current user
+                        
                         loginuser = await _currentUserService.GetUserIdAsync();
-
-                        // Load user rights
                         await LoadRightsAsync();
                         _userDataLoaded = true;
                     }
@@ -671,9 +665,21 @@
         }
     }
 
-    private void OpenChatNotification()
+    private async Task OpenChatNotification()
     {
-        NavigationManager.NavigateTo("/messenger");
+        try
+        {
+            loginuser = await _currentUserService.GetUserIdAsync();
+            await LoadRightsAsync();
+             NavigationManager.NavigateTo("/messenger");
+        }
+        catch (Exception)
+        {
+            
+            throw;
+        }
+
+       
     }
 
     private async Task RefreshMessagesCount(CancellationToken cancellationToken)

@@ -274,6 +274,20 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ReportService.AccountRepo
                             .Select(x => x.Customer);
                 }
 
+                else if (type == "SERVICE BILL(OUT)")
+                {
+                    query = from sb in _unitOfWork.ServiceBills.GetQueryable()
+                            join c in _unitOfWork.Customers.GetQueryable()
+                                on sb.CustVendorId equals c.CustId
+                            where sb.InvDate >= fromdate.Date
+                               && sb.InvDate < todate.Date.AddDays(1)
+                            select new Customer
+                            {
+                                CustId = sb.CustVendorId,
+                                CustName = c.CustName
+                            };
+                }
+
                 if (query == null)
                     return new List<CustomerVM>();
 
@@ -308,6 +322,19 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ReportService.AccountRepo
                             .Where(x => x.InvDate.Date >= fromdate.Date && x.InvDate.Date <= todate.Date)
                             .Select(x => x.Vendor);
                 }
+                else if (type == "SERVICE BILL(IN)")
+                {
+                    query = from sb in _unitOfWork.ServiceBills.GetQueryable()
+                            join v in _unitOfWork.Vendors.GetQueryable()
+                                on sb.CustVendorId equals v.VendorCode
+                            where sb.InvDate >= fromdate.Date
+                               && sb.InvDate < todate.Date.AddDays(1)
+                            select new Vendor
+                            {
+                                VendorCode = sb.CustVendorId,
+                                VendorName = v.VendorName
+                            };
+                }
 
                 if (query == null)
                     return new List<VendorVM>();
@@ -322,6 +349,64 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ReportService.AccountRepo
             {
                 await _logs.LogDeveloperError(ex, "Error executing GetAllVendorsAsync");
                 return new List<VendorVM>();
+            }
+        }
+
+        //Sathish
+        public async Task<decimal> GetCustServiceBillsBalance(int custId, DateTime fromDate)
+        {
+            try
+            {
+                var totalInv = await _unitOfWork.ServiceBills.GetQueryable()
+                                .Where(i =>
+                                    i.CustVendorId == custId &&
+                                    i.InvDate < fromDate && i.IncomingServics == false)
+                                .SumAsync(i => (decimal?)i.GrandTotal) ?? 0;
+
+                var totalPayments = await _unitOfWork.Receiptss.GetQueryable()
+                                .Where(i =>
+                                    i.PayFromRefCode == custId && i.IncomeCode == 3 &&
+                                    i.ReceiptDate < fromDate)
+                                .SumAsync(i => (decimal?)i.Amount) ?? 0;
+
+                decimal openingBalance = totalInv - totalPayments;
+
+                return openingBalance;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Error executing GetOpeningBalance");
+
+                return 0;
+            }
+        }
+
+        //Sathish
+        public async Task<decimal> GetVendorServicesOpeningBalance(int vendorId, DateTime fromDate)
+        {
+            try
+            {
+                var totalInv = await _unitOfWork.ServiceBills.GetQueryable()
+                                .Where(i =>
+                                    i.CustVendorId == vendorId &&
+                                    i.InvDate < fromDate && i.IncomingServics == true)
+                                .SumAsync(i => (decimal?)i.GrandTotal) ?? 0;
+
+
+                var totalPayments = await _unitOfWork.Payments.GetQueryable()
+                                .Where(i =>
+                                    i.PayToRefCode == vendorId &&
+                                    i.PaymentDate < fromDate && i.ExpenseCode == 5)
+                                .SumAsync(i => (decimal?)i.Amount) ?? 0;
+
+                decimal openingBalance = totalInv - totalPayments;
+
+                return openingBalance;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Error executing GetOpeningBalance");
+                return 0;
             }
         }
     }

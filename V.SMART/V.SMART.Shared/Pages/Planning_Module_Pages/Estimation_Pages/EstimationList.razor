@@ -133,7 +133,7 @@ else
                                         @switch (col.Field)
                                         {
                                             case "EstiamateId":
-                                                <PropertyColumn Title="EstiamateId" Property="@(c => c.EstiamateId)" />
+                                                <PropertyColumn Title="Estimate Id" Property="@(c => c.EstiamateId)" />
                                                 break;
 
                                             @* case "Prefix":
@@ -141,7 +141,7 @@ else
                                                 break; *@
 
                                             case "EstiamateNo":
-                                                <PropertyColumn Title="Estiamate No"
+                                                <PropertyColumn Title="Estimate No"
                                                 Property="@(c => $"{c.EstiamateNo}{c.Suffix ?? string.Empty}")"
                                                 Sortable="true" />
                                                 break;
@@ -194,7 +194,7 @@ else
                                                 break;
                                             case "EnquiryNo":
                                                 <PropertyColumn Title="Enquiry No"
-                                                Property="@(c => c.EnquiryNo)"
+                                                 Property="@(c => $"{c.EnquiryNo}{c.Suffix ?? string.Empty}")"
                                                 Sortable="true" />
                                                 break;
                                             case "CreatedBy":

@@ -26,6 +26,14 @@
             <i class="bi bi-chevron-right"></i>
         </span>
 
+        <a class="erp-bc-link" @onclick='() => Nav.NavigateTo("/master-home")'>
+            Master
+        </a>
+
+        <span class="erp-bc-sep">
+            <i class="bi bi-chevron-right"></i>
+        </span>
+
         <span class="erp-bc-active">
             General Master
         </span>
@@ -210,8 +218,15 @@
             "Manage  FeasibilityStudy and approval process",
             "bi bi-journal-check",
             "ic-cyan"
+        ),
+        (
+            "riskAnalysisMasterList",
+            "riskAnalysisMaster/create",
+            "Risk Analysis Master",
+            "Manage  Risk Analysis Master",
+             "bi bi-cloud-arrow-up-fill",
+            "ic-pink"
         )
 
-         
     };
 }

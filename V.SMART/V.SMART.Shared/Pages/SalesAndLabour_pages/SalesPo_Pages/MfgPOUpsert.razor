@@ -643,6 +643,19 @@ else
                                         </div>
                                     </div>
 
+                                    @* Project Name *@
+                                    <div class="mb-2 row">
+                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                            <small>Project Name</small>
+                                        </label>
+                                        <div class="col-12 col-sm-9">
+                                            <textarea class="form-control form-control-sm rounded-3 w-100"
+                                                      rows="1"
+                                                      @bind="MfgPoVMs.Information"></textarea>
+                                            <ValidationMessage For="@(() => MfgPoVMs.Information)" />
+                                        </div>
+                                    </div>
+
                                     @if (MfgPoVMs.PoCancl)
                                     {
                                         <div class="mb-2 row">
@@ -1960,68 +1973,7 @@ else
                             </div>
 
                         </div>
-                  @*       <div class="row g-3">
-                            <!-- Action Buttons -->
-                            @if (CanCreate || CanEdit)
-                            {
-                                @if (!MfgPoVMs.PoCancl && !MfgPoVMs.ShortClose)
-                                {
-                                    <div class="col-6 col-md-3 mt-3">
-                                        <button type="submit" class="btn btn-primary w-100 rounded-3" disabled="@isProcessing">
-                                            <i class="bi bi-floppy2-fill me-1"></i> @(MfgPoVMs.PoId > 0 ? "Update" : "Create")
-                                        </button>
-                                    </div>
-
-                                    <!-- Order Acceptance Button -->
-                                    @if (MfgPoVMs.PoId > 0)
-                                    {
-                                        <div class="col-6 col-md-3 mt-3">
-                                            <button type="button" class="btn btn-success w-100 rounded-3"
-                                                    disabled="@isProcessing"
-                                                    @onclick="OrderAcceptance">
-                                                <i class="bi bi-check2-circle me-1"></i> Order Acceptance
-                                            </button>
-                                        </div>
-                                    }
-                                }
-                            }
-
-                            <div class="col-6 col-md-3 mt-3">
-                                <a href="/mfgPOList" class="btn btn-secondary w-100 rounded-3" disabled="@isProcessing">
-                                    <i class="bi bi-arrow-bar-left me-1"></i> Back To List
-                                </a>
-                            </div>
-
-                            @if (PoId == 0 || PoId == null)
-                            {
-                                <!-- Download Template -->
-                                <div class="col-12 col-md-3">
-                                    <button type="button"
-                                            class="btn btn-primary w-100 rounded-3 d-flex align-items-center justify-content-center"
-                                            @onclick="DownloadTemplate" disabled="@isProcessing">
-                                        @if (isProcessing)
-                                        {
-                                            <span class="spinner-border spinner-border-sm me-2" role="status"></span>
-                                            <span>Preparing Template...</span>
-                                        }
-                                        else
-                                        {
-                                            <i class="bi bi-download me-2"></i>
-                                            <span>Download Template</span>
-                                        }
-                                    </button>
-                                </div>
-
-                                <!-- Upload Excel -->
-                                <div class="col-12 col-md-3">
-                                    <button type="button" class="btn btn-sm btn-outline-success rounded-pill px-3 w-100" @onclick='() => OpenModal("ExcelUpload")'>
-                                        <i class="bi bi-upload me-1"></i> Import
-                                    </button>
-                                </div>
-                            }
-
-                        </div> *@
-
+                  
                     </div>
 
                 </EditForm>

@@ -23,6 +23,14 @@ namespace V.SMART.Shared.Mappings.SalesMapping.CreditNote_Profile
                         src.MfgInvSub != null ? src.MfgInvSub.MfgInv.InvNo + "" + src.MfgInvSub.MfgInv.Suffix : string.Empty))
                 .ForMember(dest => dest.RefInvDate, opt => opt.MapFrom(src => src.MfgInvSub != null ? src.MfgInvSub.MfgInv.InvDate : (DateTime?)null))
 
+                 .ForMember(dest => dest.RefLabInvNo, opt => opt.MapFrom(src =>
+                        src.LabInvSub != null ? src.LabInvSub.LabInv.LabInvNo + "" + src.LabInvSub.LabInv.Suffix : string.Empty))
+                .ForMember(dest => dest.RefLabInvDate, opt => opt.MapFrom(src => src.LabInvSub != null ? src.LabInvSub.LabInv.LabInvDate : (DateTime?)null))
+
+                 .ForMember(dest => dest.RefExpInvNo, opt => opt.MapFrom(src =>
+                        src.ExpInvSub != null ? src.ExpInvSub.ExpInv.ExpInvNo + "" + src.ExpInvSub.ExpInv.Suffix : string.Empty))
+                .ForMember(dest => dest.RefExpInvDate, opt => opt.MapFrom(src => src.ExpInvSub != null ? src.ExpInvSub.ExpInv.ExpInvDate : (DateTime?)null))
+
 
                 // Item
                 .ForMember(dest => dest.ItemCode, opt => opt.MapFrom(src => src.Item != null ? src.Item.ItemCode : string.Empty))
@@ -48,6 +56,8 @@ namespace V.SMART.Shared.Mappings.SalesMapping.CreditNote_Profile
                 .ForMember(dest => dest.Item, opt => opt.Ignore())
                 .ForMember(dest => dest.CreditNote, opt => opt.Ignore())
                 .ForMember(dest => dest.MfgInvSub, opt => opt.Ignore())
+                .ForMember(dest => dest.LabInvSub, opt => opt.Ignore())
+                .ForMember(dest => dest.ExpInvSub, opt => opt.Ignore())
                 .ForMember(dest => dest.CostCenter, opt => opt.Ignore());
         }
     }

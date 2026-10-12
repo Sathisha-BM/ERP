@@ -26,10 +26,10 @@ namespace V.SMART.Shared.Repository.InventoryStockRepository.MaterialIssueNoteRe
         {
             var lastNumberStr = await _db.MaterialIssNote
                 .FromSqlRaw(@"
-            SELECT TOP 1 * 
-            FROM MaterialIssNote WITH (UPDLOCK, ROWLOCK)
-            WHERE Suffix = {0}
-            ORDER BY TRY_CAST(IssueNo AS INT) DESC", suffix)
+                 SELECT TOP 1 * 
+                 FROM MaterialIssNote WITH (UPDLOCK, ROWLOCK)
+                 WHERE Suffix = {0}
+                 ORDER BY TRY_CAST(IssueNo AS INT) DESC", suffix)
                 .Select(q => q.IssueNo)
                 .FirstOrDefaultAsync();
 

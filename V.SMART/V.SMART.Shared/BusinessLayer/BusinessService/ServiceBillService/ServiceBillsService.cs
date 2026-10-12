@@ -14,6 +14,7 @@ using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInventorySe
 using V.SMART.Shared.Data.CashFlow.ServiceBills;
 using V.SMART.Shared.Data.Master.Accounts;
 using V.SMART.Shared.Data.Master.Company_Module;
+using V.SMART.Shared.Data.Master.General;
 using V.SMART.Shared.Repository.IRepository;
 using V.SMART.Shared.Services;
 using V.SMART.Shared.ViewModels;
@@ -266,12 +267,15 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.CashFlowService
                     .Include(s => s.ServiceBillSub)   // 🔥 Direct include instead of separate query
                     .AsQueryable();
 
+                var customers = _unitOfWork.Customers.GetQueryable();
+                var vendors = _unitOfWork.Vendors.GetQueryable();
+
                 // ✅ Dynamic Filters
                 if (filters != null)
                 {
                     foreach (var filter in filters)
                     {
-                        query = ServiceBillFilterBuilder.ApplyFilter(query, filter.Key, filter.Value);
+                        query = await ServiceBillFilterBuilder.ApplyFilter(query, filter.Key, filter.Value, customers, vendors);
                     }
                 }
 
@@ -298,10 +302,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.CashFlowService
         }
         public static class ServiceBillFilterBuilder
         {
-            public static IQueryable<ServiceBills> ApplyFilter(
+            public static async Task<IQueryable<ServiceBills>> ApplyFilter(
                 IQueryable<ServiceBills> query,
                 string field,
-                object value)
+                object value, IQueryable<Customer> customers, IQueryable<Vendor> vendors)
             {
                 try
                 {
@@ -310,18 +314,83 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.CashFlowService
 
                     string val = value.ToString()!.Trim();
 
+
                     switch (field)
                     {
+                        case "BillNo":
+                            return query.Where(x =>
+                                x.InvNo != null &&
+                                x.InvNo.Contains(val));
+
+                        case "CustName":
+                            return query.Where(x =>
+                                x.IncomingServics == false &&
+                                customers.Any(c =>
+                                    c.CustId == x.CustVendorId &&
+                                    c.CustName != null &&
+                                    c.CustName.Contains(val)));
+
+                        case "VendorName":
+                            return query.Where(x =>
+                                x.IncomingServics == true &&
+                                vendors.Any(c =>
+                                    c.VendorCode == x.CustVendorId &&
+                                    c.VendorName != null &&
+                                    c.VendorName.Contains(val)));
+
+                        case "ItemCode":
+                            return query.Where(x =>
+                                x.ServiceBillSub != null &&
+                                x.ServiceBillSub.Any(sb =>
+                                    sb.Item != null &&
+                                    sb.Item.ItemCode != null &&
+                                    sb.Item.ItemCode.Contains(val)));
+
+                        case "ItemName":
+                            return query.Where(x =>
+                                x.ServiceBillSub != null &&
+                                x.ServiceBillSub.Any(sb =>
+                                    sb.Item != null &&
+                                    sb.Item.ItemName != null &&
+                                    sb.Item.ItemName.Contains(val)));
+
+                        case "ServiceType":
+                            {
+                                if (val.Equals(
+                                    "Incoming Service",
+                                    StringComparison.OrdinalIgnoreCase))
+                                {
+                                    return query.Where(x => x.IncomingServics == true);
+                                }
+
+                                if (val.Equals(
+                                    "Outgoing Service",
+                                    StringComparison.OrdinalIgnoreCase))
+                                {
+                                    return query.Where(x => x.IncomingServics == false);
+                                }
+
+                                return query;
+                            }
+
+                        // Existing filters
                         case "InOrOut":
                             {
-                                if(val== "Service Incoming")
+                                if (val.Equals(
+                                    "Service Incoming",
+                                    StringComparison.OrdinalIgnoreCase))
                                 {
-                                    return query.Where(i=>i.IncomingServics==true);
+                                    return query.Where(x => x.IncomingServics == true);
                                 }
-                                else
+
+                                if (val.Equals(
+                                    "Service Outgoing",
+                                    StringComparison.OrdinalIgnoreCase))
                                 {
-                                    return query.Where(i => i.IncomingServics == false);
+                                    return query.Where(x => x.IncomingServics == false);
                                 }
+
+                                return query;
                             }
 
                         case "InvNo":
@@ -330,42 +399,39 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.CashFlowService
                                 string part2 = string.Empty;
 
                                 int slashIndex = val.IndexOf('/');
+
                                 if (slashIndex > -1)
                                 {
                                     part1 = val[..slashIndex].Trim();
                                     part2 = val[(slashIndex + 1)..].Trim();
                                 }
 
-                                return query.Where(x => (string.IsNullOrEmpty(part1) || x.InvNo.StartsWith(part1)) &&
-                                    (string.IsNullOrEmpty(part2) || (x.Suffix != null && x.Suffix.Contains(part2)))
+                                return query.Where(x =>
+                                    (string.IsNullOrEmpty(part1) ||
+                                     (x.InvNo != null &&
+                                      x.InvNo.StartsWith(part1))) &&
+
+                                    (string.IsNullOrEmpty(part2) ||
+                                     (x.Suffix != null &&
+                                      x.Suffix.Contains(part2)))
                                 );
                             }
 
                         case "DCNO":
                             {
                                 string part1 = val;
-                                string part2 = string.Empty;
 
                                 int slashIndex = val.IndexOf('/');
+
                                 if (slashIndex > -1)
                                 {
                                     part1 = val[..slashIndex].Trim();
-                                    part2 = val[(slashIndex + 1)..].Trim();
                                 }
-                                return query.Where(x => (string.IsNullOrEmpty(part1) || x.DcNo.StartsWith(part1))
-                                );
+
+                                return query.Where(x =>
+                                    x.DcNo != null &&
+                                    x.DcNo.StartsWith(part1));
                             }
-
-                        //case "Customer":
-                        //    return query.Where(x =>
-                        //        x.Customer != null &&
-                        //        x.Customer.CustName.Contains(val));
-
-                        //case "Vendor":
-                        //    return query.Where(x =>
-                        //        x.Customer != null &&
-                        //        x.Customer.CustName.Contains(val));
-
 
                         case "CreatedBy":
                             return query.Where(x =>
@@ -374,13 +440,20 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.CashFlowService
 
                         case "FromDate":
                             if (DateTime.TryParse(val, out var fromDate))
-                                return query.Where(x => x.InvDate >= fromDate.Date);
+                            {
+                                return query.Where(x =>
+                                    x.InvDate >= fromDate.Date);
+                            }
+
                             return query;
 
                         case "ToDate":
                             if (DateTime.TryParse(val, out var toDate))
+                            {
                                 return query.Where(x =>
-                                    x.InvDate <= toDate.Date.AddDays(1).AddTicks(-1));
+                                    x.InvDate < toDate.Date.AddDays(1));
+                            }
+
                             return query;
                     }
 
@@ -715,6 +788,26 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.CashFlowService
                     await HandleChildUpdatesAsync(entity, serviceVM.ServiceBillsSub, changes);
 
                     changes.AppendLine("ServiceBills Updated.");
+                }
+
+                //Service bills
+                if (serviceVM.IncomingServics == false)
+                {
+                    var tdsInfo = await _unitOfWork.Customers.GetQueryable()
+                                   .Where(v => v.CustId == entity.CustVendorId).Select(v => new { v.TdsDeduct, }).FirstOrDefaultAsync();
+                    if (tdsInfo.TdsDeduct)
+                    {
+                        await AutoDeductTDSForCustomerAsync(entity);
+                    }
+                }
+                else
+                {
+                    var tdsInfo = await _unitOfWork.Vendors.GetQueryable()
+                                  .Where(v => v.VendorCode == entity.CustVendorId).Select(v => new { v.TdsDeduct, }).FirstOrDefaultAsync();
+                    if (tdsInfo.TdsDeduct)
+                    {
+                        await AutoDeductTDSForVendorAsync(entity);
+                    }
                 }
 
                 await _unitOfWork.SaveAsync();
@@ -1250,6 +1343,176 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.CashFlowService
                 await _logs.LogDeveloperError(ex, $"Error Occured While fetching Vedor by VendorCode");
                 return new VendorVM();
             }
+        }
+
+        //-------TDS----------------
+        public async Task<bool> UpdateTDSAmountAsync(ServiceBillsVM ServVM)
+        {
+            try
+            {
+                var changes = new StringBuilder();
+
+                ServiceBills entity;
+
+                entity = await _unitOfWork.ServiceBills.GetQueryable().FirstOrDefaultAsync(x => x.ServiceId == ServVM.ServiceId && x.InvNo == ServVM.InvNo && x.Suffix == ServVM.Suffix);
+
+                if (entity == null)
+                    return false;
+
+                var parentChanges = GetPropertyChanges(entity, ServVM);
+                if (!string.IsNullOrEmpty(parentChanges))
+                    changes.AppendLine("Parent Changes:\n" + parentChanges);
+
+                entity.TDSAmount = ServVM.TDSAmount;
+                entity.Balance = (entity.Balance) - ServVM.TDSAmount;
+
+                if (entity.Balance < 0)
+                    entity.Balance = 0;
+
+                await _unitOfWork.ServiceBills.UpdateAsync(entity);
+                await _unitOfWork.SaveAsync();
+
+                await LogChangesAsync(changes, ServVM.ServiceId == 0 ? "Service Bill Created" : "Service Bill TDS  Updated");
+
+                return true;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Error Updating TDS Amount");
+                return false;
+            }
+        }
+
+        public async Task<bool> AutoDeductTDSForCustomerAsync(ServiceBills ServInv)
+        {
+            try
+            {
+                var customer = await _unitOfWork.Customers.GetQueryable()
+                    .FirstOrDefaultAsync(v => v.CustId == ServInv.CustVendorId);
+
+                if (customer == null || !customer.TdsDeduct)
+                    return false;
+
+                decimal exemptAmt = customer.TDSExmptdAmt;
+                decimal tdsRate = customer.TDSDeductper;
+                decimal maxBill = customer.TDSBillval;
+
+                if (tdsRate <= 0)
+                    return false;
+
+                // 🔹 Check if any previous invoice already deducted TDS
+                bool hasPreviousTDS = await _unitOfWork.ServiceBills.GetQueryable()
+                    .AnyAsync(x => x.CustVendorId == ServInv.CustVendorId && x.TDSAmount > 0);
+
+                if (hasPreviousTDS)
+                {
+                    ApplyTDS(ServInv, tdsRate);
+                    await _unitOfWork.ServiceBills.UpdateAsync(ServInv);
+                    await _unitOfWork.SaveAsync();
+                    return true;
+                }
+
+                // 🔹 Calculate total purchase INCLUDING current invoice
+                decimal totalPurchase = await _unitOfWork.ServiceBills.GetQueryable()
+                    .Where(x => x.CustVendorId == ServInv.CustVendorId)
+                    .SumAsync(x => x.TotalTaxable);
+
+                bool thresholdCrossed = totalPurchase >= exemptAmt || (maxBill > 0 && ServInv.TotalTaxable >= maxBill);
+
+                if (!thresholdCrossed)
+                    return true;
+
+                // 🔹 Apply TDS to ALL vendor invoices
+                var invoices = await _unitOfWork.ServiceBills.GetQueryable()
+                    .Where(x => x.CustVendorId == ServInv.CustVendorId)
+                    .ToListAsync();
+
+                foreach (var inv in invoices)
+                {
+                    ApplyTDS(inv, tdsRate);
+                    await _unitOfWork.ServiceBills.UpdateAsync(inv);
+                }
+
+                await _unitOfWork.SaveAsync();
+                return true;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Error in AutoDeductTDSForVendorAsync");
+                return false;
+            }
+        }
+
+        public async Task<bool> AutoDeductTDSForVendorAsync(ServiceBills ServInv)
+        {
+            try
+            {
+                var vendor = await _unitOfWork.Vendors.GetQueryable()
+                    .FirstOrDefaultAsync(v => v.VendorCode == ServInv.CustVendorId);
+
+                if (vendor == null || !vendor.TdsDeduct)
+                    return false;
+
+                decimal exemptAmt = vendor.TDSExmptdAmt;
+                decimal tdsRate = vendor.TDSDeductper;
+                decimal maxBill = vendor.TDSBillval;
+
+                if (tdsRate <= 0)
+                    return false;
+
+                // 🔹 Check if any previous invoice already deducted TDS
+                bool hasPreviousTDS = await _unitOfWork.ServiceBills.GetQueryable()
+                    .AnyAsync(x => x.CustVendorId == ServInv.CustVendorId && x.TDSAmount > 0);
+
+                if (hasPreviousTDS)
+                {
+                    ApplyTDS(ServInv, tdsRate);
+                    await _unitOfWork.ServiceBills.UpdateAsync(ServInv);
+                    await _unitOfWork.SaveAsync();
+                    return true;
+                }
+
+                // 🔹 Calculate total purchase INCLUDING current invoice
+                decimal totalPurchase = await _unitOfWork.ServiceBills.GetQueryable()
+                    .Where(x => x.CustVendorId == ServInv.CustVendorId)
+                    .SumAsync(x => x.TotalTaxable);
+
+                bool thresholdCrossed = totalPurchase >= exemptAmt || (maxBill > 0 && ServInv.TotalTaxable >= maxBill);
+
+                if (!thresholdCrossed)
+                    return true;
+
+                // 🔹 Apply TDS to ALL vendor invoices
+                var invoices = await _unitOfWork.ServiceBills.GetQueryable()
+                    .Where(x => x.CustVendorId == ServInv.CustVendorId)
+                    .ToListAsync();
+
+                foreach (var inv in invoices)
+                {
+                    ApplyTDS(inv, tdsRate);
+                    await _unitOfWork.ServiceBills.UpdateAsync(inv);
+                }
+
+                await _unitOfWork.SaveAsync();
+                return true;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Error in AutoDeductTDSForVendorAsync");
+                return false;
+            }
+        }
+
+        private void ApplyTDS(ServiceBills invoice, decimal tdsRate)
+        {
+            if (invoice == null || tdsRate <= 0)
+                return;
+
+            invoice.TDSAmount = Math.Round(invoice.TotalTaxable * tdsRate / 100, 2);
+            invoice.Balance = invoice.GrandTotal - invoice.TDSAmount;
+
+            if (invoice.Balance < 0)
+                invoice.Balance = 0;
         }
 
 

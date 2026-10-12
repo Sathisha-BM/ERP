@@ -772,7 +772,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
             {
                 var entity = await _unitOfWork.Estimates.GetQueryable()
                     .Include(q => q.EstimateSub).ThenInclude(i => i.Process)
-                    .Include(q => q.EnquirySalesSub)
+                    .Include(q => q.EnquirySalesSub).ThenInclude(e=>e.EnquirySales)
                     .Include(q => q.Customer)
                     .Include(x => x.Item)
                     .FirstOrDefaultAsync(q => q.EstiamateId == EstimateId);
@@ -921,7 +921,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
                     ["RefEnqSubId"] = r.EnquirySubId,
                     ["EnquiryId"] = r.EnquiryId,
                     ["EnquiryNo"] = $"{r.EnquiryNo}{r.Suffix}",
-                    ["EnquiryDate"] = r.EnquiryDate,
+                    ["EnquiryDate"] = r.EnquiryDate.ToString("dd/MM/yyyy") ?? string.Empty,
                     ["ItemId"] = r.ItemId,
                     ["ItemCode"] = r.ItemCode ?? string.Empty,
                     ["ItemName"] = r.ItemName ?? string.Empty,

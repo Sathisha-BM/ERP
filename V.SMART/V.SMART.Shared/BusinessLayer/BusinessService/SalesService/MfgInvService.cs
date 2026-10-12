@@ -1191,6 +1191,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
 
                                          PoLineIGSTRate = es.LineIGSTRate,
                                          e.Customer,
+                                         e.Information,
                                      }).ToListAsync();
 
                 if (!poLines.Any())
@@ -1288,6 +1289,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                         ["PoLineSGSTRate"] = po.PoLineSGSTRate,
                         ["PoLineIGSTRate"] = po.PoLineIGSTRate,
                         ["Customer"] = po.Customer.CustName ?? string.Empty,
+                        ["Information"] = po.Information ?? string.Empty,
                     });
                 }
 

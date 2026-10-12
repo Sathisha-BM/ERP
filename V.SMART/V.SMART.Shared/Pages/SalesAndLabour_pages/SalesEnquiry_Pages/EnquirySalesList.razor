@@ -314,8 +314,8 @@ else
                         }
 
                             
-                            <TemplateColumn Title="Actions" Context="c">
-                                <div class="d-flex gap-2">
+                            <TemplateColumn Title="Actions" Context="c" >
+                                <div class="d-flex gap-2 freeze-last-col">
                                     @if (CanEdit)
                                     {
                                         <a href="@($"enquirySales/update/{c.EnquiryId}")"

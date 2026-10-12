@@ -52,7 +52,7 @@ namespace V.SMART.Shared.Mappings.LabourDc_profile
                     o => o.MapFrom(s => s.MfgPoSub != null ? s.MfgPoSub.PoSubId : (int?)null))
 
                 .ForMember(d => d.RefPoNo,
-                    o => o.MapFrom(s => s.MfgPoSub != null ? s.MfgPoSub.MfgPo.PONo : string.Empty))
+                    o => o.MapFrom(s => s.MfgPoSub != null ? s.MfgPoSub.MfgPo.PONo + s.MfgPoSub.MfgPo.Suffix : string.Empty))
 
                 .ForMember(d => d.RefPoDate,
                     o => o.MapFrom(s => s.MfgPoSub != null ? s.MfgPoSub.MfgPo.PODate : (DateTime?)null))

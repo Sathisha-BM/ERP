@@ -12,5 +12,7 @@ namespace V.SMART.Shared.ViewModels
         public int UserId { get; set; }
         public string DatabaseName { get; set; }
         public string HostName { get; set; }
+
+        public int LoadId { get; set; } = 0;
     }
 }

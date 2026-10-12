@@ -33,6 +33,12 @@ namespace V.SMART.Shared.Mappings.MfgInvoice_Profile
                             ? src.MfgPoSub.MfgPo.PODate
                             : (DateTime?)null))
 
+                .ForMember(dest => dest.Information,
+                    opt => opt.MapFrom(src =>
+                        src.MfgPoSub != null && src.MfgPoSub.MfgPo != null
+                            ? src.MfgPoSub.MfgPo.Information
+                            : string.Empty))
+
                 .ForMember(dest => dest.PoBalQty,
                     opt => opt.MapFrom(src =>
                         src.MfgPoSub != null
@@ -57,6 +63,11 @@ namespace V.SMART.Shared.Mappings.MfgInvoice_Profile
                         src.MfgDcSub != null
                             ? src.MfgDcSub.BalQty
                             : 0))
+                 .ForMember(dest => dest.EWayNo,
+                    opt => opt.MapFrom(src =>
+                        src.MfgDcSub != null && src.MfgDcSub.MfgDc != null
+                            ? $"{src.MfgDcSub.MfgDc.EwayBillNo}"
+                            : string.Empty))
 
                 // Item Details
                 .ForMember(dest => dest.ItemCode,

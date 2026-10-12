@@ -139,7 +139,8 @@ else
                                                 break;
 
                                             case "ISTNo":
-                                                <PropertyColumn Title="IST No" Property="@(c => c.ISTNo)" Sortable="true" />
+                                                <PropertyColumn Title="IST No" Property="@(c => $"{c.ISTNo}{c.Suffix}")" Sortable="true" />
+
                                                 break;
 
                                             case "Suffix":

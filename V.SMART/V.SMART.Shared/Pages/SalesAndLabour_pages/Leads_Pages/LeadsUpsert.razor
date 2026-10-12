@@ -931,7 +931,9 @@ else
         {
             var existing = await LeadService.GetAllStatesAsync();
             if (existing != null)
-                state = existing.ToList();
+                state = existing
+                .OrderBy(x => x.StateName, StringComparer.OrdinalIgnoreCase)
+                .ToList();
 
             
 

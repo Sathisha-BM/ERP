@@ -59,28 +59,33 @@
                         }
                         else
                         {
+
                             <!-- Groups -->
                             @foreach (var group in NavGroups)
                             {
                                 var g = group;
 
                                 <div class="vs-mini-item">
-
-                                    <button class="vs-mini-btn
-                                       @(_activeFlyout == g.Key
-                                                                       ? "vs-mini-btn--open"
-                                                                       : "")
-                                       @(g.Value.Items.Any(x => IsActive(x.Href))
-                                                                       ? "vs-mini-btn--active"
-                                                                       : "")"
+                                    @if (!isCustomNavigationRequired)
+                                    {
+                                        <button class="vs-mini-btn
+                                           @(_activeFlyout == g.Key
+                                            ? "vs-mini-btn--open"
+                                            : "")
+                                           @(g.Value.Items.Any(x => IsActive(x.Href))
+                                            ? "vs-mini-btn--active"
+                                            : "")"
                                             title="@g.Key"
                                             @onclick="() => ToggleFlyout(g.Key)"
                                             @onclick:stopPropagation>
 
-                                        <MudIcon Icon="@g.Value.MudIcon"
-                                                 Size="Size.Small" />
+                                            <MudIcon Icon="@g.Value.MudIcon"
+                                                     Size="Size.Small" />
 
-                                    </button>
+                                        </button>
+                                    }
+                                    
+
 
                                     @if (_activeFlyout == g.Key)
                                     {
@@ -96,7 +101,7 @@
                                                 var i = item;
 
                                                 <a class="vs-flyout-item
-                                                      @(IsActive(i.Href)
+                                                  @(IsActive(i.Href)
                                                     ? "vs-flyout-item--active"
                                                     : "")"
                                                    @onclick:preventDefault
@@ -115,7 +120,7 @@
 
                         }
                     }
-                   
+
 
                 </Authorized>
 
@@ -163,7 +168,7 @@
             <div class="vs-nav-scroll">
                 @if (ShowProductionMenu)
                 {
-                   
+
                     <MudNavMenu>
                         <MudNavLink Href="@(ShowProductionMenu ? "productionLogList/true" : "productionLogList")">
                             Daily Production Log
@@ -176,6 +181,7 @@
                     //CustomSetting07082026
                     @if (NavigationMenus != null && NavigationMenus.Any())
                     {
+
                         <MudNavMenu Class="vs-nav-menu">
 
                             <MudNavLink Href="/" Match="NavLinkMatch.All"
@@ -230,8 +236,10 @@
                         </MudNavMenu>
 
                     }
-                    else//Default Menu
+                    else  //Default Menu
                     {
+
+
                         <MudNavMenu Class="vs-nav-menu">
 
                             <MudNavLink Href="/" Match="NavLinkMatch.All"
@@ -248,9 +256,9 @@
                                                 Icon="@Icons.Material.Filled.Dashboard">
                                         Dashboard
                                     </MudNavLink>
-                         
+
                                     <MudNavLink Href="live-dashboard"
-                                                 Match="NavLinkMatch.Prefix"
+                                                Match="NavLinkMatch.Prefix"
                                                 Icon="@Icons.Material.Filled.Dashboard">
                                         Production Dashboard
                                     </MudNavLink>
@@ -288,6 +296,7 @@
                                             <MudNavLink Href="contractReviewMasterList">Contract Review Master</MudNavLink>
                                             <MudNavLink Href="FeasibilityStudyMasterList">FeasibilityStudyMasterList</MudNavLink>
                                             <MudNavLink Href="RejectionMaster">RejectionMaster</MudNavLink>
+                                            <MudNavLink Href="riskAnalysisMasterList">Risk Analysis Master</MudNavLink>
                                         </MudNavGroup>
                                         <MudNavGroup Title="Account Master" Icon="@Icons.Material.Filled.AccountBalance" Expanded="false">
                                             <MudNavLink Href="expense">Expense Master</MudNavLink>
@@ -333,6 +342,7 @@
                                         <MudNavLink Href="mfgQuoteList">Quotation</MudNavLink>
                                         <MudNavLink Href="mfgPOList">Customer Sales Order</MudNavLink>
                                         <MudNavLink Href="contractReviewCheckList">Contract Review Check</MudNavLink>
+                                        <MudNavLink Href="riskAnalysisReportList">Risk Analysis Report</MudNavLink>
                                         <MudNavLink Href="PerformaInvList">Proforma Invoice</MudNavLink>
                                         <MudNavGroup Title="Manufacturing Work" Expanded="false">
                                             <MudNavLink Href="mfgDcList">Delivery Challan</MudNavLink>
@@ -517,14 +527,14 @@
                                         </MudNavGroup>
 
                                         <MudNavGroup Title="Inspection" Icon="@Icons.Material.Filled.FactCheck" Expanded="false">
-                                            <MudNavLink Href="incomingInspectionReport">Incoming Inspection Report</MudNavLink> 
+                                            <MudNavLink Href="incomingInspectionReport">Incoming Inspection Report</MudNavLink>
                                         </MudNavGroup>
 
                                         <MudNavGroup Title="History" Icon="@Icons.Material.Filled.ManageHistory" Expanded="false">
                                             <MudNavLink Href="Daybook">Day Book</MudNavLink>
                                             <MudNavLink Href="ItemWiseReport">Item Usage Tracking</MudNavLink>
                                             <MudNavLink Href="ItemModificationReport">Item Modification</MudNavLink>
-                                            
+
                                         </MudNavGroup>
                                         <MudNavGroup Title="POSummary" Icon="@Icons.Material.Filled.Summarize" Expanded="false">
                                             <MudNavLink Href="PoSummaryReport">PoSummary Report</MudNavLink>
@@ -556,7 +566,7 @@
 
                         </MudNavMenu>
                     }
-                    
+
                 }
 
 
@@ -577,32 +587,29 @@
 
 @code {
 
-        [Parameter] public bool DrawerOpen { get; set; }
-        [Parameter] public EventCallback ToggleDrawer { get; set; }
+    [Parameter] public bool DrawerOpen { get; set; }
+    [Parameter] public EventCallback ToggleDrawer { get; set; }
 
     private List<CustomScreenSettingVM> NavigationMenus = new();
     private bool isCustomNavigationRequired = false;
     private bool IsRequired { get; set; } = false;
 
-    private CustomAuthStateProvider? CustomAuth =>
-        AuthenticationStateProvider as CustomAuthStateProvider;
 
-    private bool ShowProductionMenu =>
-        CustomAuth?.IsQrLogin == true &&
-        CustomAuth?.IsProductionUser == true;
+
+    private CustomAuthStateProvider? CustomAuth => AuthenticationStateProvider as CustomAuthStateProvider;
+
+    private bool ShowProductionMenu => CustomAuth?.IsQrLogin == true && CustomAuth?.IsProductionUser == true;
 
 
     // ── Active route ─────────────────────────────────────────────────────
-    private string ActiveHref =>
-        "/" + NavigationManager.ToBaseRelativePath(NavigationManager.Uri).TrimEnd('/');
+    private string ActiveHref => "/" + NavigationManager.ToBaseRelativePath(NavigationManager.Uri).TrimEnd('/');
 
     private bool IsActive(string href)
     {
         var rel = href.TrimStart('/').TrimEnd('/');
         var cur = NavigationManager.ToBaseRelativePath(NavigationManager.Uri).TrimEnd('/');
         if (string.IsNullOrEmpty(rel)) return string.IsNullOrEmpty(cur);
-        return cur.Equals(rel, StringComparison.OrdinalIgnoreCase) ||
-               cur.StartsWith(rel + "/", StringComparison.OrdinalIgnoreCase);
+        return cur.Equals(rel, StringComparison.OrdinalIgnoreCase) || cur.StartsWith(rel + "/", StringComparison.OrdinalIgnoreCase);
     }
 
     // ── Flyout state ─────────────────────────────────────────────────────
@@ -661,7 +668,10 @@
             new("Master Upload",                  "master-upload"),
             new("Contract Review Master",         "contractReviewMasterList"),
             new("FeasibilityStudy MasterList",    "FeasibilityStudyMasterList"),
-            new("RejectionMaster",         "RejectionMaster"),
+            new("RejectionMaster",                "RejectionMaster"),
+            new("Risk Analysis Master",                "riskAnalysisMasterList"),
+
+
 
 
 
@@ -708,7 +718,9 @@
             new("Quotation",                      "mfgQuoteList"),
             new("Customer Sales Order",           "mfgPOList"),
             new("Contract Review Check",          "contractReviewCheckList"),
+            new("Risk Analysis Report",          "riskAnalysisReportList"),
             new("Proforma Invoice",               "PerformaInvList"),
+
 
             // Manufacturing
             new("Delivery Challan",               "mfgDcList"),
@@ -790,7 +802,7 @@
         ["Inventory"] = new(Icons.Material.Filled.Warehouse, new()
         {
             new("Stock Issue-Request",            "stockIssReqList"),
-            new("Stock Position",                 "stockPosition"), 
+            new("Stock Position",                 "stockPosition"),
             new("Stock Position With WIP",        "stockPositionInternalExternal"),
             new("Stock Transfer Note",            "scnGenList"),
             new("Consumable Issue Note",          "minIssList"),
@@ -892,7 +904,7 @@
             new("Joborder Track",           "joborderAnalysis"),
             new("Rate-Comparison",           "ratecomparisonRpt"),
 
-           
+
             // Analysis
             new("Stock Ledger",                   "StockLedger"),
             new("Stock Analysis",                 "StockAnalysis"),
@@ -929,7 +941,7 @@
             new("PoSummary Report",  "PoSummaryReport"),
             new("Supplier Po Tracker",  "SupplierPoTracker"),
 
-            
+
 
             //History
             new("Day Book",                       "Daybook"),
@@ -951,11 +963,11 @@
             new("Messenger", "messenger"),
         }),
 
-                ["DocumentControl"] = new(Icons.Material.Filled.FolderOpen, new()
+        ["DocumentControl"] = new(Icons.Material.Filled.FolderOpen, new()
         {
             new("Document Control", "qmsdocuments"),
         }),
-        
+
     };
 
     // ── Flyout show/hide ──────────────────────────────────────────────────
@@ -966,10 +978,12 @@
         else
             _activeFlyout = key;
     }
-   
+
     private void Navigate(string href)
     {
-        NavigationManager.NavigateTo(href);
+       
+         NavigationManager.NavigateTo(href);
+       
     }
 
     private void NavigateAndClose(string href)
@@ -1000,8 +1014,8 @@
                 return;
 
 
-            IsRequired = await MfgQuotationService.BatchNoOption();
-            NavigationMenus =await _CustomScreenService.GetNavigationMenuAsync();
+             IsRequired = await MfgQuotationService.BatchNoOption();
+            // NavigationMenus =await _CustomScreenService.GetNavigationMenuAsync();
 
             _navigationLoaded = true;
         }
@@ -1022,9 +1036,9 @@
 
             _dotNetHelper = DotNetObjectReference.Create(this);
 
-            await JS.InvokeVoidAsync("registerNavOutsideClick",_dotNetHelper);
+            await JS.InvokeVoidAsync("registerNavOutsideClick", _dotNetHelper);
 
-            await JS.InvokeVoidAsync("registerScrollHandler",_dotNetHelper);
+            await JS.InvokeVoidAsync("registerScrollHandler", _dotNetHelper);
         }
         catch (JSDisconnectedException)
         {
@@ -1098,9 +1112,9 @@
     {
         try
         {
-            //isCustomNavigationRequired = await _CustomScreenService.IsCustomNavigationRequiredAsync();
+            isCustomNavigationRequired = await _CustomScreenService.IsCustomNavigationRequiredAsync();
             // IsRequired = await MfgQuotationService.BatchNoOption();
-            // NavigationMenus = await _CustomScreenService.GetNavigationMenuAsync();
+            NavigationMenus = await _CustomScreenService.GetNavigationMenuAsync();
 
 
         }

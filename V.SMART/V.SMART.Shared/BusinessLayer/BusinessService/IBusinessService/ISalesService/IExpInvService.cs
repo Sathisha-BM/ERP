@@ -59,6 +59,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
 
         Task<IEnumerable<Store>> GetAllActiveStoresAsync();
 
+        Task<string> GetBasicDirectory();
+
         //-------------------ExpInvoice operation -----------------------------
 
         Task<(List<ExpInvVM> expInvVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize,

@@ -705,6 +705,9 @@ namespace V.SMART.Shared.Migrations
                     b.Property<decimal>("TCSPercent")
                         .HasColumnType("decimal(18,4)");
 
+                    b.Property<decimal>("TDSAmount")
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<decimal>("TodayVal")
                         .HasColumnType("decimal(18,2)");
 
@@ -6205,6 +6208,43 @@ namespace V.SMART.Shared.Migrations
                     b.ToTable("Vendor");
                 });
 
+            modelBuilder.Entity("V.SMART.Shared.Data.Master.General_Module.RiskAnalysisMaster", b =>
+                {
+                    b.Property<int>("RiskMasterId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("RiskMasterId"));
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("CreatedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("ModifiedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ReviewHeaders")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("RiskData")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("RiskMasterId");
+
+                    b.ToTable("RiskAnalysisMaster");
+                });
+
             modelBuilder.Entity("V.SMART.Shared.Data.Master.General_Module.VendorContact", b =>
                 {
                     b.Property<int>("Id")
@@ -11006,6 +11046,22 @@ namespace V.SMART.Shared.Migrations
                             Navigation = "ratecomparisonRpt",
                             ScreenCode = 174,
                             ScreenName = "Unit Price Comparison Report"
+                        },
+                        new
+                        {
+                            Id = 175,
+                            IsPrintRequired = false,
+                            Navigation = "riskAnalysisMasterList",
+                            ScreenCode = 175,
+                            ScreenName = "RiskAnalysisMaster"
+                        },
+                        new
+                        {
+                            Id = 176,
+                            IsPrintRequired = false,
+                            Navigation = "riskAnalysisReportList",
+                            ScreenCode = 176,
+                            ScreenName = "RiskAnalysisReport"
                         });
                 });
 
@@ -18985,6 +19041,89 @@ namespace V.SMART.Shared.Migrations
                     b.ToTable("PerformaInvSub");
                 });
 
+            modelBuilder.Entity("V.SMART.Shared.Data.SalesAndLabour.RiskAnalysisReport.RiskAnalysisReport", b =>
+                {
+                    b.Property<int>("RiskId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("RiskId"));
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("CreatedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("CustId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("ModifiedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("RevieJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("RiskDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("RiskNo")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("RiskId");
+
+                    b.HasIndex("CustId");
+
+                    b.ToTable("RiskAnalysisReport");
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.Data.SalesAndLabour.RiskAnalysisReport.RiskAnalysisReportSub", b =>
+                {
+                    b.Property<int>("RiskSubId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("RiskSubId"));
+
+                    b.Property<int>("ItemId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("Qty")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<int?>("RefEnquirySubId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("RefPoSubId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("RiskId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SlNo")
+                        .HasColumnType("int");
+
+                    b.HasKey("RiskSubId");
+
+                    b.HasIndex("ItemId");
+
+                    b.HasIndex("RefEnquirySubId");
+
+                    b.HasIndex("RefPoSubId");
+
+                    b.HasIndex("RiskId");
+
+                    b.ToTable("RiskAnalysisReportSub");
+                });
+
             modelBuilder.Entity("V.SMART.Shared.Data.SalesAndLabour.SalesDC.MfgDc", b =>
                 {
                     b.Property<int>("DcId")
@@ -19910,6 +20049,9 @@ namespace V.SMART.Shared.Migrations
                     b.Property<decimal>("IGstRate")
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)");
+
+                    b.Property<string>("Information")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<bool>("InsuranceAmtOrPer")
                         .HasColumnType("bit");
@@ -31465,6 +31607,50 @@ namespace V.SMART.Shared.Migrations
                     b.Navigation("PerformaInv");
                 });
 
+            modelBuilder.Entity("V.SMART.Shared.Data.SalesAndLabour.RiskAnalysisReport.RiskAnalysisReport", b =>
+                {
+                    b.HasOne("V.SMART.Shared.Data.Master.General.Customer", "Customer")
+                        .WithMany()
+                        .HasForeignKey("CustId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Customer");
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.Data.SalesAndLabour.RiskAnalysisReport.RiskAnalysisReportSub", b =>
+                {
+                    b.HasOne("V.SMART.Shared.Data.Master.Inventory.Item", "Item")
+                        .WithMany()
+                        .HasForeignKey("ItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("V.SMART.Shared.Data.SalesAndLabour.SalesEnquiry.EnquirySalesSub", "EnquirySalesSub")
+                        .WithMany()
+                        .HasForeignKey("RefEnquirySubId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("V.SMART.Shared.Data.SalesAndLabour.SalesPo.MfgPoSub", "MfgPoSub")
+                        .WithMany()
+                        .HasForeignKey("RefPoSubId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("V.SMART.Shared.Data.SalesAndLabour.RiskAnalysisReport.RiskAnalysisReport", "RiskAnalysisReport")
+                        .WithMany("RiskAnalysisReportSub")
+                        .HasForeignKey("RiskId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("EnquirySalesSub");
+
+                    b.Navigation("Item");
+
+                    b.Navigation("MfgPoSub");
+
+                    b.Navigation("RiskAnalysisReport");
+                });
+
             modelBuilder.Entity("V.SMART.Shared.Data.SalesAndLabour.SalesDC.MfgDc", b =>
                 {
                     b.HasOne("V.SMART.Shared.Data.Master.General.Customer", "Customer")
@@ -32223,6 +32409,11 @@ namespace V.SMART.Shared.Migrations
             modelBuilder.Entity("V.SMART.Shared.Data.SalesAndLabour.PerformaInvoice.PerformaInv", b =>
                 {
                     b.Navigation("PerformaInvSubs");
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.Data.SalesAndLabour.RiskAnalysisReport.RiskAnalysisReport", b =>
+                {
+                    b.Navigation("RiskAnalysisReportSub");
                 });
 
             modelBuilder.Entity("V.SMART.Shared.Data.SalesAndLabour.SalesDC.MfgDc", b =>
