@@ -1001,21 +1001,28 @@
 
     private DotNetObjectReference<NavMenu>? _dotNetHelper;
 
+    private bool _disposed;
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!firstRender)
+        if (!firstRender || _disposed)
             return;
 
         await _navigationLock.WaitAsync();
 
         try
         {
-            if (_navigationLoaded)
+            if (_disposed || _navigationLoaded)
                 return;
 
+            isCustomNavigationRequired =
+                await _CustomScreenService.IsCustomNavigationRequiredAsync();
+            session.isCustomNavigationRequired = isCustomNavigationRequired;
 
-             IsRequired = await MfgQuotationService.BatchNoOption();
-            // NavigationMenus =await _CustomScreenService.GetNavigationMenuAsync();
+            IsRequired =await MfgQuotationService.BatchNoOption();
+
+            NavigationMenus =
+                await _CustomScreenService.GetNavigationMenuAsync();
 
             _navigationLoaded = true;
         }
@@ -1029,78 +1036,121 @@
             _navigationLock.Release();
         }
 
+        if (_disposed)
+            return;
 
         try
         {
             await InvokeAsync(StateHasChanged);
 
-            _dotNetHelper = DotNetObjectReference.Create(this);
+            if (_disposed)
+                return;
 
-            await JS.InvokeVoidAsync("registerNavOutsideClick", _dotNetHelper);
+            _dotNetHelper ??= DotNetObjectReference.Create(this);
 
-            await JS.InvokeVoidAsync("registerScrollHandler", _dotNetHelper);
+            await JS.InvokeVoidAsync(
+                "registerNavOutsideClick",
+                _dotNetHelper);
+
+            if (_disposed)
+                return;
+
+            await JS.InvokeVoidAsync(
+                "registerScrollHandler",
+                _dotNetHelper);
         }
         catch (JSDisconnectedException)
         {
-            // Blazor circuit disconnected
+            // The Blazor Server circuit is disconnected.
         }
-        catch (InvalidOperationException)
+        catch (InvalidOperationException ex)
         {
-            // JS interop unavailable
+            Console.WriteLine(
+                $"Navigation interop is unavailable: {ex.Message}");
         }
         catch (JSException ex)
         {
-            Console.WriteLine($"Navigation JavaScript initialization failed: {ex.Message}");
+            Console.WriteLine(
+                $"Navigation JavaScript initialization failed: {ex.Message}");
         }
     }
 
     [JSInvokable]
     public async Task CloseFlyout()
     {
-        if (_activeFlyout == null)
+        if (_disposed || _activeFlyout == null)
             return;
 
         _activeFlyout = null;
 
-        await InvokeAsync(StateHasChanged);
+        if (_disposed)
+            return;
+
+        try
+        {
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (ObjectDisposedException)
+        {
+            // Component was disposed during the callback.
+        }
     }
 
     [JSInvokable]
     public async Task OnScroll()
     {
-        if (_activeFlyout == null)
+        if (_disposed || _activeFlyout == null)
             return;
 
         _activeFlyout = null;
 
-        await InvokeAsync(StateHasChanged);
+        if (_disposed)
+            return;
+
+        try
+        {
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (ObjectDisposedException)
+        {
+            // Component was disposed during the callback.
+        }
     }
 
     public async ValueTask DisposeAsync()
     {
+        if (_disposed)
+            return;
+
+        _disposed = true;
+
         try
         {
             await JS.InvokeVoidAsync(
                 "unregisterNavOutsideClick");
-        }
-        catch
-        {
-            // Ignore - circuit/JS may already be unavailable
-        }
 
-        try
-        {
             await JS.InvokeVoidAsync(
                 "unregisterScrollHandler");
         }
-        catch
+        catch (JSDisconnectedException)
         {
-            // Ignore - circuit/JS may already be unavailable
+            // Circuit disconnected; JS cleanup may be unavailable.
         }
-
-        _dotNetHelper?.Dispose();
-        _dotNetHelper = null;
+        catch (InvalidOperationException)
+        {
+            // JS runtime is unavailable during disposal.
+        }
+        catch (JSException)
+        {
+            // JavaScript runtime or page is already unavailable.
+        }
+        finally
+        {
+            _dotNetHelper?.Dispose();
+            _dotNetHelper = null;
+        }
     }
+
     //---------------------------------------
 
 
@@ -1112,9 +1162,9 @@
     {
         try
         {
-            isCustomNavigationRequired = await _CustomScreenService.IsCustomNavigationRequiredAsync();
+           // isCustomNavigationRequired = await _CustomScreenService.IsCustomNavigationRequiredAsync();
             // IsRequired = await MfgQuotationService.BatchNoOption();
-            NavigationMenus = await _CustomScreenService.GetNavigationMenuAsync();
+           // NavigationMenus = await _CustomScreenService.GetNavigationMenuAsync();
 
 
         }

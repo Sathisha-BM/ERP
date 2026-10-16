@@ -13,6 +13,7 @@ namespace V.SMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel
         public string Name { get; set; }
         public string PoNo { get; set; }
         public DateTime PoDate { get; set; }
+
         public string ItemCode { get; set; }
         public string ItemName { get; set; }
         public decimal Qty { get; set; }
@@ -29,5 +30,6 @@ namespace V.SMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel
         public string Type { get; set; }
         public string Specification { get; set; }
         public string UOM { get; set; }
+        public int? LineNo { get; set; }
     }
 }

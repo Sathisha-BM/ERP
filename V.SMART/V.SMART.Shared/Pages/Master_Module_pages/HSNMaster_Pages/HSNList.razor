@@ -1,6 +1,7 @@
 ﻿@page "/hsnMaster"
 
 @using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices.IAdminService
+@using V.SMART.Shared.Services.Helper
 @using V.SMART.Shared.ViewModels.MasterViewModel.AdminViewmodel
 @using V.SMART.Shared.ViewModels.MasterViewModel.InventoryViewModel
 
@@ -51,7 +52,10 @@ else
 
             <PageHeader TitleText="HSN/SAC List"
                         TitleIcon="bi bi-receipt-cutoff"
-                        Breadcrumbs="@HsnBreadcrumbs" />
+                        Breadcrumbs="@HsnBreadcrumbs"
+                        CustomPath="@CustomPath"
+                        CustomId="@CustomId" />
+
 
             <div class="card-body p-4">
 
@@ -95,13 +99,12 @@ else
 
                     @if (CanCreate)
                     {
-                       <div class="col-6 col-md-2 ms-md-auto text-end">
-                            <button class="btn btn-success btn-sm shadow-sm d-block d-md-inline-block w-100 w-md-auto"
-                                    @onclick="AddNewHsn">
-                                <i class="bi bi-plus-square me-1"></i> Add New
-                            </button>
-                       </div>
-                    }
+                        <div class="col-6 col-md">
+                            <a href="@CustomNavigationHelper.BuildUrl("/hsn/create",CustomId,CustomPath)" class="btn btn-success btn-sm w-100 shadow-sm">
+                                <i class="bi bi-plus-square"></i> Add New
+                            </a>
+                        </div>
+                     }
 
                 </div>
 
@@ -164,11 +167,12 @@ else
 
                                     @if (CanEdit)
                                     {
-                                        <a href="@($"hsn/update/{s.Slno}")"
-                                           class="btn btn-sm btn-outline-primary"
-                                           title="Edit Store">
+                                        <a href="@CustomNavigationHelper.BuildUrl($"hsn/update/{s.Slno}", CustomId, CustomPath)"
+                                            class="btn btn-sm btn-outline-primary" title="Edit">
                                             <i class="bi bi-pencil-square"></i>
                                         </a>
+                                        
+
                                     }
 
                                     @if (CanDelete)
@@ -265,12 +269,45 @@ else
     [Parameter,SupplyParameterFromQuery] public string? Filter { get; set; }
     private Dictionary<string, object>? SearchFilters { get; set; } = new();
 
-    private List<PageHeader.BreadcrumbItem> HsnBreadcrumbs = new()
+    [SupplyParameterFromQuery(Name = "customId")]
+    public string? CustomId { get; set; }
+
+    [SupplyParameterFromQuery(Name = "customPath")]
+    public string? CustomPath { get; set; }
+
+    private List<PageHeader.BreadcrumbItem> HsnBreadcrumbs => new()
     {
-        new PageHeader.BreadcrumbItem { Text = "Master",Url="master-home"},
-        new PageHeader.BreadcrumbItem { Text = "Inventory Master",Url="inventory-master"},
-        new PageHeader.BreadcrumbItem { Text = "HSN/SAC Master", IsLast = true }
+        new PageHeader.BreadcrumbItem
+        {
+            Text = "Master",
+            Url = "/master-home",
+            CustomPath = string.IsNullOrWhiteSpace(CustomPath)
+                ? null
+                : CustomPath
+        },
+        new PageHeader.BreadcrumbItem
+        {
+            Text = "Inventory Master",
+            Url = "/inventory-master",
+            CustomPath = string.IsNullOrWhiteSpace(CustomPath)
+                ? null
+                : CustomPath
+        },
+        new PageHeader.BreadcrumbItem
+        {
+            Text = "HSN/SAC Master",
+            IsLast = true
+        }
     };
+
+
+
+    // private List<PageHeader.BreadcrumbItem> HsnBreadcrumbs = new()
+    // {
+    //     new PageHeader.BreadcrumbItem { Text = "Master",Url="master-home"},
+    //     new PageHeader.BreadcrumbItem { Text = "Inventory Master",Url="inventory-master"},
+    //     new PageHeader.BreadcrumbItem { Text = "HSN/SAC Master", IsLast = true }
+    // };
 
     #endregion
 

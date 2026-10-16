@@ -1,6 +1,7 @@
 ﻿@page "/category/create"
 @page "/category/update/{CategoryCode:int}"
 @using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices.IInventoryService
+@using V.SMART.Shared.Services.Helper
 @using V.SMART.Shared.ViewModels.MasterViewModel.InventoryViewModel
 
 @inherits BaseUserRightsComponent
@@ -23,9 +24,13 @@ else
 {
     <div class="container-fluid px-2 px-md-5 mt-4">
         <div class="card shadow-sm border-1">
+
             <PageHeader TitleText="@(CategoryVMs.CategoryCode > 0 ? "Update Category" : "Create Category")"
                         TitleIcon="bi bi-tag"
-                        Breadcrumbs="@categoryFormBreadcrumbs" />
+                        Breadcrumbs="@categoryFormBreadcrumbs"
+                        CustomPath="@CustomPath"
+                        CustomId="@CustomId" />
+
 
             <div class="card-body">
                 <EditForm Model="CategoryVMs" OnValidSubmit="SaveCategory">
@@ -69,10 +74,10 @@ else
                         }
 
                         <div class="col-6 col-md-3 mt-3">
-                            <SmartBackButton Url="/category" />
+                           @*  <SmartBackButton Url="/category" /> *@
+                            <SmartBackButton Url="@CustomNavigationHelper.BuildUrl($"/category",CustomId,CustomPath)" />
                         </div>
-
-
+                        
                     </div>
 
                     @if (CategoryVMs.CategoryCode > 0)
@@ -101,12 +106,52 @@ else
     private bool isProcessing = true;
     private string currentUser = "";
 
-    private List<PageHeader.BreadcrumbItem> categoryFormBreadcrumbs = new()
+
+    //--------------------------------------------------------------
+    [SupplyParameterFromQuery(Name = "customPath")]
+    public string? CustomPath { get; set; }
+    [SupplyParameterFromQuery(Name = "customId")]
+    public string? CustomId { get; set; }
+    private List<PageHeader.BreadcrumbItem> categoryFormBreadcrumbs = new();
+
+    protected override void OnParametersSet()
     {
-        new() { Text = "Master",Url="master-home"},
-        new() { Text = "Inventory Master",Url="inventory-master"},
-        new() { Text = "Category Master", IsLast = true }
-    };
+        
+        categoryFormBreadcrumbs = new()
+        {
+            new PageHeader.BreadcrumbItem
+            {
+                Text = "Master",
+                Url = "/master-home",
+                CustomPath = string.IsNullOrWhiteSpace(CustomPath)
+                    ? null
+                    : CustomPath
+            },
+            new PageHeader.BreadcrumbItem
+            {
+                Text = "Inventory Master",
+                Url = "/inventory-master",
+               CustomPath = string.IsNullOrWhiteSpace(CustomPath)
+                    ? null
+                    : CustomPath
+            },
+            new PageHeader.BreadcrumbItem
+            {
+                Text = "Category Master",
+                IsLast = true
+            }
+        };
+    }
+
+    //---------------------------------------------------------------
+
+    // private List<PageHeader.BreadcrumbItem> categoryFormBreadcrumbs = new()
+    // {
+    //     new() { Text = "Master",Url="master-home"},
+    //     new() { Text = "Inventory Master",Url="inventory-master"},
+    //     new() { Text = "Category Master", IsLast = true }
+    // };
+
 
     protected override async Task OnInitializedAsync()
     {
@@ -177,7 +222,9 @@ else
             // Discard popup Clear
             await _js.InvokeVoidAsync("NavigationGuard.clear");
 
-            _navigationManager.NavigateTo("/category");
+           // _navigationManager.NavigateTo("/category");
+            _navigationManager.NavigateTo(CustomNavigationHelper.BuildUrl("/category", CustomId, CustomPath));
+
         }
         catch (InvalidOperationException ex)
         {

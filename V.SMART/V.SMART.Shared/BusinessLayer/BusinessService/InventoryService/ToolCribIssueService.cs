@@ -219,12 +219,34 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InventoryService
 
                     case "ToDate":
                         return query.Where(x => x.TCIssueDate <= DateTime.Parse(value.ToString()));
-
+                    case "Status":
+                        return ApplyStatusFilter(query, val);
                 }
 
                 return query;
             }
+            private static IQueryable<ToolCribIssue> ApplyStatusFilter(
+               IQueryable<ToolCribIssue> query,
+               string status)
+            {
+                try
+                {
+                    return status switch
+                    {
+                        "Completed" =>
+                            query.Where(x => x.TCIssueTally),
 
+                        "Pending" =>
+                            query.Where(x =>!x.TCIssueTally),
+                                
+                        _ => query
+                    };
+                }
+                catch
+                {
+                    return query;
+                }
+            }
 
         }
 

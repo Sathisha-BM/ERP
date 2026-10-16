@@ -1032,39 +1032,54 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
         {
             try
             {
-                var result = await (from e in _unitOfWork.EnquirySaless.GetQueryable()
-                                    join es in _unitOfWork.EnquirySalesSubs.GetQueryable()
-                                        on e.EnquiryId equals es.EnquiryId
-                                  
-                                        // Left Join Estimate Header
-                                    join et in _unitOfWork.Estimates.GetQueryable()
-                                        on es.EnquirySubId equals et.RefEnqSubId into estimates
-                                    from et in estimates.DefaultIfEmpty()
+                var result = await (
+                            from e in _unitOfWork.EnquirySaless.GetQueryable()
+                            join es in _unitOfWork.EnquirySalesSubs.GetQueryable()
+                                on e.EnquiryId equals es.EnquiryId
 
-                                    where e.CustId == custId && !e.EnquiryTally && !e.Cancel  && !e.ShortClose && es.BalQty > 0 && !es.ItemCancel && e.MfgORLab == mfgOrLab
-                                    select new
-                                    {
-                                        es.EnquirySubId,
-                                        e.EnquiryNo,
-                                        e.Suffix,
-                                        e.EnquiryDate,
-                                        es.ItemId,
-                                        es.Item.ItemCode,
-                                        es.Item.ItemName,
-                                        es.Item.HSNCode,
-                                        es.Item.MeasureUnit,
-                                        es.Qty,
-                                        es.BalQty,
-                                        es.UnitPrice,
-                                        CostCenterId = es.CostCenterId == 0 ? (int?)null : es.CostCenterId,
-                                        es.CostCenter.ProjectNo,
-                                        e.Customer,
-                                        EstiamateNo = et != null ? et.EstiamateNo : null,
-                                        EstimateDate = et != null ? (DateTime?)et.EstimateDate : null,
-                                        Grand = et != null ? et.Grand : (decimal?)null,
-                                        EstiamateId = et != null ? et.EstiamateId : 0
+                            // Left Join Estimate Header
+                            join et in _unitOfWork.Estimates.GetQueryable()
+                                on es.EnquirySubId equals et.RefEnqSubId into estimates
+                            from et in estimates.DefaultIfEmpty()
 
-                                    }).ToListAsync();
+                            where e.CustId == custId
+                                && !e.EnquiryTally
+                                && !e.Cancel
+                                && !e.ShortClose
+                                && es.BalQty > 0
+                                && !es.ItemCancel
+                                && e.MfgORLab == mfgOrLab
+                                && (!_unitOfWork.EnquiryFeasibilities.GetQueryable().Any(f => f.RefEnqId == e.EnquiryId)
+                                || _unitOfWork.EnquiryFeasibilities.GetQueryable()
+                                        .Any(f =>f.RefEnqId == e.EnquiryId && _unitOfWork.EnquiryFeasibilitySubs.GetQueryable()
+                                        .Any(s =>s.FesId == f.FesId && s.CompbltyConfm == "Capable")))
+                            select new
+                            {
+                                es.EnquirySubId,
+                                e.EnquiryNo,
+                                e.Suffix,
+                                e.EnquiryDate,
+                                es.ItemId,
+                                es.Item.ItemCode,
+                                es.Item.ItemName,
+                                es.Item.HSNCode,
+                                es.Item.MeasureUnit,
+                                es.Qty,
+                                es.BalQty,
+                                es.UnitPrice,
+                                CostCenterId = es.CostCenterId == 0
+                                    ? (int?)null
+                                    : es.CostCenterId,
+                                es.CostCenter.ProjectNo,
+                                e.Customer,
+                                EstiamateNo = et != null ? et.EstiamateNo : null,
+                                EstimateDate = et != null
+                                    ? (DateTime?)et.EstimateDate
+                                    : null,
+                                Grand = et != null ? et.Grand : (decimal?)null,
+                                EstiamateId = et != null ? et.EstiamateId : 0
+                            }
+                        ).ToListAsync();
 
                 return result.Select(r => new Dictionary<string, object>
                 {

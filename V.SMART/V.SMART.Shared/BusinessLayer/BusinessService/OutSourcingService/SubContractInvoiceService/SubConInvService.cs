@@ -155,6 +155,13 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                                             p.SCNNo,
                                             p.Suffix,
                                             p.SCNDate,
+                                            GRNNo = _unitOfWork.SubConGRNSubs.GetQueryable()
+                                             .Where(gs => gs.GRNSubId == ps.RefGRNSubId)
+                                             .Select(gs => _unitOfWork.SubConGRNs.GetQueryable()
+                                                 .Where(g => g.GRNId == gs.GRNId)
+                                                 .Select(g => g.GRNNo + g.Suffix)
+                                                 .FirstOrDefault())
+                                             .FirstOrDefault(),
                                             ps.ItemId,
                                             ps.Item.ItemCode,
                                             ps.Item.ItemName,
@@ -180,7 +187,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                         ["SCNNo"] = r.SCNNo,
                         ["Suffix"] = r.Suffix,
                         ["SCNDate"] = r.SCNDate,
-
+                        ["GRNNo"] = r.GRNNo ?? string.Empty,
                         ["ItemId"] = r.ItemId,
                         ["ItemCode"] = r.ItemCode ?? string.Empty,
                         ["ItemName"] = r.ItemName ?? string.Empty,
@@ -218,6 +225,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                         .Include(q => q.Vendor)
                         .Include(q => q.Currency)
                         .Include(j => j.SubConInvSubs).ThenInclude(ps => ps.DebitNoteSubs).ThenInclude(p => p.DebitNote)
+                        .Include(q => q.SubConInvSubs).ThenInclude(s=>s.SubConSCNSub).ThenInclude(s => s.SubConSCN)
                         .FirstOrDefaultAsync(q => q.InvId == InvId);
 
                     return _mapper.Map<SubConInvVM?>(entity);

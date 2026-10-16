@@ -1,5 +1,6 @@
 ﻿@page "/rawMaterialList"
 @using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices.IAdminService
+@using V.SMART.Shared.Services.Helper
 @using V.SMART.Shared.ViewModels.MasterViewModel.AdminViewmodel
 @using V.SMART.Shared.ViewModels.MasterViewModel.InventoryViewModel
 
@@ -50,7 +51,10 @@ else
 
             <PageHeader TitleText="Raw Material List"
                         TitleIcon="bi bi-receipt-cutoff"
-                        Breadcrumbs="@MaterialBreadcrumbs" />
+                        Breadcrumbs="@MaterialBreadcrumbs"
+                        CustomPath="@CustomPath"
+                        CustomId="@CustomId" />
+
 
             <div class="card-body p-4">
 
@@ -103,13 +107,15 @@ else
 
                     @if (CanCreate)
                     {
-                       <div class="col-6 col-md-2 ms-md-auto text-end">
-                            <button class="btn btn-success btn-sm shadow-sm d-block d-md-inline-block w-100 w-md-auto"
-                                    @onclick="AddNewRM">
-                                <i class="bi bi-plus-square me-1"></i> Add New
-                            </button>
-                       </div>
-                    }
+                        <div class="col-6 col-md-2 ms-md-auto text-end">
+                            <a href="@CustomNavigationHelper.BuildUrl("/rawMaterial/create", CustomId, CustomPath)"
+                               class="btn btn-success btn-sm w-100 shadow-sm">
+                                <i class="bi bi-plus-square"></i> Add New
+                            </a>
+                        </div>
+                     }
+
+
 
                 </div>
 
@@ -184,11 +190,11 @@ else
 
                                     @if (CanEdit)
                                     {
-                                        <a href="@($"rawmaterial/update/{c.RMId}")"
-                                           class="btn btn-sm btn-outline-primary"
-                                           title="Edit Raw Material">
+                                        <a href="@CustomNavigationHelper.BuildUrl($"rawmaterial/update/{c.RMId}", CustomId, CustomPath)"
+                                            class="btn btn-success btn-sm w-100 shadow-sm" title="Edit">
                                             <i class="bi bi-pencil-square"></i>
                                         </a>
+
                                     }
 
                                     @if (CanDelete)
@@ -285,12 +291,49 @@ else
     [Parameter,SupplyParameterFromQuery] public string? Filter { get; set; }
     private Dictionary<string, object>? SearchFilters { get; set; } = new();
 
-    private List<PageHeader.BreadcrumbItem> MaterialBreadcrumbs = new()
-    {
-        new PageHeader.BreadcrumbItem { Text = "Master",Url="master-home"},
-        new PageHeader.BreadcrumbItem { Text = "Inventory Master",Url="inventory-master"},
-        new PageHeader.BreadcrumbItem { Text = "Material Master", IsLast = true }
+    [SupplyParameterFromQuery(Name = "customId")]
+    public string? CustomId { get; set; }
+
+    [SupplyParameterFromQuery(Name = "customPath")]
+    public string? CustomPath { get; set; }
+
+
+    private List<PageHeader.BreadcrumbItem> MaterialBreadcrumbs =>
+        new()
+        {
+         new PageHeader.BreadcrumbItem
+         {
+             Text = "Master",
+             Url = "/master-home",
+             CustomPath = GetParentPath()
+         },
+         new PageHeader.BreadcrumbItem
+         {
+             Text = "Inventory Master",
+             Url = "/inventory-master",
+             CustomPath = GetParentPath()
+         },
+         new PageHeader.BreadcrumbItem
+         {
+             Text = "Material Master",
+             IsLast = true
+         }
     };
+
+    private string? GetParentPath()
+    {
+        return string.IsNullOrWhiteSpace(CustomPath)
+            ? null
+            : CustomPath;
+    }
+
+
+    // private List<PageHeader.BreadcrumbItem> MaterialBreadcrumbs = new()
+    // {
+    //     new PageHeader.BreadcrumbItem { Text = "Master",Url="master-home"},
+    //     new PageHeader.BreadcrumbItem { Text = "Inventory Master",Url="inventory-master"},
+    //     new PageHeader.BreadcrumbItem { Text = "Material Master", IsLast = true }
+    // };
 
     #endregion
 

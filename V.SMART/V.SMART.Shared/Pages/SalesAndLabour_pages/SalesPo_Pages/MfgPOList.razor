@@ -172,6 +172,14 @@ else
                                                                 Sortable="true" />
                                                 break;
 
+                                            case "FinalShipmentDate":
+                                                <PropertyColumn Title="Final Shipment Date"
+                                                                Property="@(x => x.FinalShipmentDate)"
+                                                                Format="dd/MM/yyyy"
+                                                                Sortable="true" />
+                                                break;
+
+
                                             case "MfgORLab":
                                                 <TemplateColumn Title="Manufacturing / Labour" Context="x">
                                                     @if (x.IsServiceBill ?? false)
@@ -817,6 +825,7 @@ else
 
                 new() { Title = "PO No", Field = "PONo", IsVisible = true },
                 new() { Title = "PO Date", Field = "PODate", IsVisible = true },
+                new() { Title = "Final Shipment Date", Field = "FinalShipmentDate", IsVisible = false },
                 new() { Title = "Manufacturing / Labour", Field = "MfgORLab", IsVisible = true },
 
                 new() { Title = "Customer ID", Field = "CustId", IsVisible = false },

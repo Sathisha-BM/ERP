@@ -79,6 +79,7 @@ using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesServic
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesService.IEnquiryFesibility;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISettingsService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IStockAddIss_Position;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISupplierDashBoardService;
 using V.SMART.Shared.BusinessLayer.BusinessService.InspectionService;
 using V.SMART.Shared.BusinessLayer.BusinessService.InternetStatus_Service;
 using V.SMART.Shared.BusinessLayer.BusinessService.InventoryService;
@@ -128,6 +129,7 @@ using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.TrackReportServ
 using V.SMART.Shared.BusinessLayer.BusinessService.SalesService;
 using V.SMART.Shared.BusinessLayer.BusinessService.SalesService.EnqiryFeasibility;
 using V.SMART.Shared.BusinessLayer.BusinessService.SettingsService;
+using V.SMART.Shared.BusinessLayer.BusinessService.SuppilerDashBoardService;
 using V.SMART.Shared.Data;
 using V.SMART.Shared.Data.Master.Admin;
 using V.SMART.Shared.Mappings;
@@ -688,6 +690,7 @@ namespace V.SMART
             builder.Services.AddScoped<IRiskAnalysisReportService, RiskAnalysisReportService>();
             builder.Services.AddScoped<IPOSummaryService, POSummaryService>();
             builder.Services.AddScoped<ISupplierPoTrackerService, SupplierPoTrackerService>();
+            builder.Services.AddScoped<ISuppilerDashBoardService, SuppilerDashBoardService>();
 
             //CustomScreenSetting Service
             builder.Services.AddScoped<ICustomScreenSettingService, CustomScreenSettingService>();

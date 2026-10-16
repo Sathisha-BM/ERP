@@ -883,33 +883,46 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
         {
             try
             {
-                var result = await (from e in _unitOfWork.EnquirySaless.GetQueryable()
-                                    join es in _unitOfWork.EnquirySalesSubs.GetQueryable()
-                                        on e.EnquiryId equals es.EnquiryId
-                                    join c in _unitOfWork.Customers.GetQueryable()
-                                          on e.CustId equals c.CustId
-                                    where (custId == 0 || e.CustId == custId)  && !e.Cancel && !e.ShortClose && es.BalQty > 0 && !es.ItemCancel && !es.IsEstiItemTally  /*&& e.MfgORLab == mfgOrLab*/
-                                    select new
-                                    {
-                                        e.CustId,
-                                        c.CustName,
+                var result = await (
+                        from e in _unitOfWork.EnquirySaless.GetQueryable()
+                        join es in _unitOfWork.EnquirySalesSubs.GetQueryable()
+                            on e.EnquiryId equals es.EnquiryId
+                        join c in _unitOfWork.Customers.GetQueryable()
+                            on e.CustId equals c.CustId
 
-                                        es.EnquirySubId,
-                                        es.EnquiryId,
-                                        e.EnquiryNo,
-                                        e.Suffix,
-                                        e.EnquiryDate,
-                                        es.ItemId,
-                                        es.Item.ItemCode,
-                                        es.Item.ItemName,
-                                        es.Item.HSNCode,
-                                        es.Item.MeasureUnit,
-                                        es.Qty,
-                                        es.BalQty,
-                                        es.UnitPrice,
-                                        CostCenterId = es.CostCenterId == 0 ? (int?)null : es.CostCenterId,
-                                        es.CostCenter.ProjectNo
-                                    }).ToListAsync();
+                        where (custId == 0 || e.CustId == custId)
+                            && !e.Cancel
+                            && !e.ShortClose
+                            && es.BalQty > 0
+                            && !es.ItemCancel
+                            && !es.IsEstiItemTally
+                            && (!_unitOfWork.EnquiryFeasibilities.GetQueryable().Any(f => f.RefEnqId == e.EnquiryId)
+                            || _unitOfWork.EnquiryFeasibilities.GetQueryable().Any(f => f.RefEnqId == e.EnquiryId
+                            && _unitOfWork.EnquiryFeasibilitySubs.GetQueryable().Any(s =>s.FesId == f.FesId && s.CompbltyConfm == "Capable")))
+                        select new
+                        {
+                            e.CustId,
+                            c.CustName,
+
+                            es.EnquirySubId,
+                            es.EnquiryId,
+                            e.EnquiryNo,
+                            e.Suffix,
+                            e.EnquiryDate,
+                            es.ItemId,
+                            es.Item.ItemCode,
+                            es.Item.ItemName,
+                            es.Item.HSNCode,
+                            es.Item.MeasureUnit,
+                            es.Qty,
+                            es.BalQty,
+                            es.UnitPrice,
+                            CostCenterId = es.CostCenterId == 0
+                                ? (int?)null
+                                : es.CostCenterId,
+                            es.CostCenter.ProjectNo
+                        }
+                    ).ToListAsync();
 
                 return result.Select(r => new Dictionary<string, object>
                 {

@@ -1,4 +1,5 @@
-﻿using DocumentFormat.OpenXml.Spreadsheet;
+﻿using DocumentFormat.OpenXml.InkML;
+using DocumentFormat.OpenXml.Spreadsheet;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
@@ -10,11 +11,12 @@ using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportServi
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService;
 using V.SMART.Shared.Repository.IRepository;
 using V.SMART.Shared.Services;
+using V.SMART.Shared.ViewModels.DashboadrViewModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.ProductionSummaryVM;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.ReportService.ProductionSummaryService
 {
-	public  class SupplierPoTrackerService : ISupplierPoTrackerService
+	public class SupplierPoTrackerService : ISupplierPoTrackerService
 	{
 
 		private readonly IReportExecutor _report;
@@ -32,7 +34,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ReportService.ProductionS
 		}
 
 		public async Task<List<Dictionary<string, object>>> GetLineItemDetails(string poids, string vendorName)
-		
+
 		{
 			if (string.IsNullOrWhiteSpace(poids))
 				return new List<Dictionary<string, object>>();
@@ -118,7 +120,144 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ReportService.ProductionS
 			}).ToList();
 		}
 
-		public async  Task<List<SupplierPoTrackerVM>> GetSupplierTrack()
+		public async Task<List<Dictionary<string, object>>> GetRejectionAnalysis()
+		{
+			try
+			{
+				var vendorData = await (
+						from q in _unitOfWork.MfgQuotes.GetQueryable()
+						join qs in _unitOfWork.MfgQuoteSubs.GetQueryable()
+							on q.QuoteId equals qs.QuoteId
+
+						join ps in _unitOfWork.PurchPoSubs.GetQueryable()
+							on qs.ItemId equals ps.ItemId into psGroup
+						from ps in psGroup.DefaultIfEmpty()
+
+						join p in _unitOfWork.PurchPos.GetQueryable()
+							on ps.PoId equals p.PoId into pGroup
+						from p in pGroup.DefaultIfEmpty()
+
+						join v in _unitOfWork.Vendors.GetQueryable()
+							on p.VendorCode equals v.VendorCode into vGroup
+						from v in vGroup.DefaultIfEmpty()
+
+						join ds in _unitOfWork.SubConDCOutSubs.GetQueryable()
+							on qs.ItemId equals ds.ItemId into dsGroup
+						from ds in dsGroup.DefaultIfEmpty()
+
+						join d in _unitOfWork.SubConDCOuts.GetQueryable()
+							on ds.DcId equals d.DcId into dGroup
+						from d in dGroup.DefaultIfEmpty()
+
+						join v1 in _unitOfWork.Vendors.GetQueryable()
+							on d.VendorCode equals v1.VendorCode into v1Group
+						from v1 in v1Group.DefaultIfEmpty()
+
+						join mfs in _unitOfWork.MfgPoSubs.GetQueryable()
+							on qs.ItemId equals mfs.ItemId into mfsGroup
+						from mfs in mfsGroup.DefaultIfEmpty()
+
+						where mfs.BalQty > 0
+						  && (ds.ProcessId == 6 || ds.ProcessId == 7)
+						  && (
+								(p != null && p.PurchORSubCon)
+								|| (ds != null && ds.DcId != null)
+							 )
+
+						select new
+						{
+							VendorName = v.VendorName ?? v1.VendorName,
+							ProjectNo = q.MainRemark,
+							ItemId = qs.ItemId
+						}
+					).ToListAsync();
+
+				var validData = vendorData
+					.Where(x => !string.IsNullOrWhiteSpace(x.VendorName))
+					.ToList();
+
+				var result = new List<Dictionary<string, object>>();
+
+				var vendors = validData
+					.Select(x => x.VendorName)
+					.Distinct()
+					.OrderBy(x => x)
+					.ToList();
+
+				int slNo = 1;
+
+				foreach (var vendorName in vendors)
+				{
+					var vendorRows = validData
+						.Where(x => x.VendorName == vendorName)
+						.ToList();
+
+					var projectNos = vendorRows
+						.Select(x => x.ProjectNo)
+						.Where(x => !string.IsNullOrWhiteSpace(x))
+						.Distinct()
+						.ToList();
+
+					var dcNos = await (
+						from d in _unitOfWork.SubConDCOuts.GetQueryable()
+						join ds in _unitOfWork.SubConDCOutSubs.GetQueryable()
+							on d.DcId equals ds.DcId
+						join v in _unitOfWork.Vendors.GetQueryable()
+							on d.VendorCode equals v.VendorCode
+						join mfs in _unitOfWork.MfgPoSubs.GetQueryable()
+							on ds.ItemId equals mfs.ItemId
+
+						where v.VendorName == vendorName
+						&& (ds.ProcessId == 5 || ds.ProcessId == 20)
+						&& mfs.BalQty > 0
+
+						select d.DcNo
+					)
+					.Distinct()
+					.ToListAsync();
+
+					var poNos = await (
+						from p in _unitOfWork.PurchPos.GetQueryable()
+						join ps in _unitOfWork.PurchPoSubs.GetQueryable()
+							on p.PoId equals ps.PoId
+						join ds in _unitOfWork.SubConDCOutSubs.GetQueryable()
+							on ps.ItemId equals ds.ItemId
+						join v in _unitOfWork.Vendors.GetQueryable()
+							on p.VendorCode equals v.VendorCode
+						join mfs in _unitOfWork.MfgPoSubs.GetQueryable()
+							on ps.ItemId equals mfs.ItemId
+
+						where v.VendorName == vendorName
+						  && (ds.ProcessId == 6 || ds.ProcessId == 7)
+						  && p.PurchORSubCon
+						  && mfs.BalQty > 0
+
+						select p.PONo
+					)
+					.Distinct()
+					.ToListAsync();
+
+					result.Add(new Dictionary<string, object>
+					{
+						["SlNo"] = slNo++,
+						["VendorName"] = vendorName,
+						["DcNos"] = string.Join(", ", dcNos),
+						["No Of Projects"] = projectNos.Count,
+						["ProjectNos"] = string.Join(", ", projectNos),
+						["PoNos"] = string.Join(", ", poNos)
+					});
+				}
+
+				return result;
+			}
+			catch (Exception)
+			{
+
+				throw;
+			}
+		}
+
+		public async Task<List<SupplierPoTrackerVM>> GetSupplierTrack()
 		{
 
 			//var result = await _report.ExecuteAsync<PotrackerVM>("SP_POTraker");
@@ -422,143 +561,985 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ReportService.ProductionS
 		}
 
 
-        public async Task<List<Dictionary<string, object>>> GetRejectionAnalysis()
-        {
-            try
-            {
-                var vendorData = await (
-                        from q in _unitOfWork.MfgQuotes.GetQueryable()
-                        join qs in _unitOfWork.MfgQuoteSubs.GetQueryable()
-                            on q.QuoteId equals qs.QuoteId
+		public async Task<List<string>> GetMainRemarksAsync()
+		{
+			return await _unitOfWork.MfgQuotes.GetQueryable()
+				 .Where(x => !string.IsNullOrEmpty(x.MainRemark))
+					.Select(x => x.MainRemark)
+					  .Distinct()
+					.ToListAsync();
+		}
 
-                        join ps in _unitOfWork.PurchPoSubs.GetQueryable()
-                            on qs.ItemId equals ps.ItemId into psGroup
-                        from ps in psGroup.DefaultIfEmpty()
+		public async Task<IEnumerable<string>> GetMainRemarksAsyncByDate(DateTime? fromDate, DateTime? toDate)
+		{
+			if (!fromDate.HasValue || !toDate.HasValue)
+				return Enumerable.Empty<string>();
 
-                        join p in _unitOfWork.PurchPos.GetQueryable()
-                            on ps.PoId equals p.PoId into pGroup
-                        from p in pGroup.DefaultIfEmpty()
+			var from = fromDate.Value.Date;
+			var to = toDate.Value.Date.AddDays(1);
 
-                        join v in _unitOfWork.Vendors.GetQueryable()
-                            on p.VendorCode equals v.VendorCode into vGroup
-                        from v in vGroup.DefaultIfEmpty()
+			return await _unitOfWork.MfgQuotes
+				.GetQueryable()
+				.Where(x => x.QuoteDate >= from &&
+							x.QuoteDate < to &&
+							x.MainRemark != null)
+				.Select(x => x.MainRemark!)
+				.Distinct()
+				.ToListAsync();
+		}
 
-                        join ds in _unitOfWork.SubConDCOutSubs.GetQueryable()
-                            on qs.ItemId equals ds.ItemId into dsGroup
-                        from ds in dsGroup.DefaultIfEmpty()
+		public async Task<IEnumerable<PurchaseValueChartVM>> GetPurchaseValueChartAsync(string mainRemark,DateTime fromDate,DateTime toDate)
+		{
+			var from = fromDate.Date;
+			var to = toDate.Date.AddDays(1);
 
-                        join d in _unitOfWork.SubConDCOuts.GetQueryable()
-                            on ds.DcId equals d.DcId into dGroup
-                        from d in dGroup.DefaultIfEmpty()
+			var result = await _unitOfWork.PurchPos
+				.GetQueryable()
+				.Where(p =>
+					p.PurchORSubCon == true)
+				.Join(
+					_unitOfWork.PurchPoSubs.GetQueryable(),
+					p => p.PoId,
+					ps => ps.PoId,
+					(p, ps) => new
+					{
+						p,
+						ps
+					})
+				.Join(
+					_unitOfWork.MfgQuoteSubs.GetQueryable(),
+					x => x.ps.ItemId,
+					qs => qs.ItemId,
+					(x, qs) => new
+					{
+						x.p,
+						qs
+					})
+				.Join(
+					_unitOfWork.MfgQuotes.GetQueryable(),
+					x => x.qs.QuoteId,
+					q => q.QuoteId,
+					(x, q) => new
+					{
+						x.p,
+						q
+					})
+				.Where(x =>
+					x.q.MainRemark == mainRemark &&
+					x.q.QuoteDate >= from &&
+					x.q.QuoteDate < to)
+				.Select(x => new
+				{
+					x.p.PoId,
+					x.p.GrandTotal,
+					x.q.QuoteDate
+				})
+				.Distinct()
+				.GroupBy(x => new
+				{
+					x.QuoteDate.Year,
+					x.QuoteDate.Month
+				})
+				.Select(g => new PurchaseValueChartVM
+				{
+					Year = g.Key.Year,
+					Month = g.Key.Month,
+					MonthName = new DateTime(
+						g.Key.Year,
+						g.Key.Month,
+						1).ToString("MMM"),
+					PurchaseValue = g.Sum(x => x.GrandTotal)
+				})
+				.OrderBy(x => x.Year)
+				.ThenBy(x => x.Month)
+				.ToListAsync();
 
-                        join v1 in _unitOfWork.Vendors.GetQueryable()
-                            on d.VendorCode equals v1.VendorCode into v1Group
-                        from v1 in v1Group.DefaultIfEmpty()
+			return result;
+		}
 
-                        join mfs in _unitOfWork.MfgPoSubs.GetQueryable()
-                            on qs.ItemId equals mfs.ItemId into mfsGroup
-                        from mfs in mfsGroup.DefaultIfEmpty()
+		
+		public async Task<IEnumerable<PurchaseValueChartVM>> GetAllPurchaseValueChartAsync(
+		DateTime fromDate,
+		DateTime toDate)
+		{
+			var from = fromDate.Date;
+			var to = toDate.Date.AddDays(1);
 
-                        where mfs.BalQty > 0
-                          && (ds.ProcessId == 6 || ds.ProcessId == 7)
-                          && (
-                                (p != null && p.PurchORSubCon)
-                                || (ds != null && ds.DcId != null)
-                             )
+			var result = await _unitOfWork.PurchPos
+				.GetQueryable()
+				.Where(p => p.PurchORSubCon == true)
+				.Join(
+					_unitOfWork.PurchPoSubs.GetQueryable(),
+					p => p.PoId,
+					ps => ps.PoId,
+					(p, ps) => new
+					{
+						p,
+						ps
+					})
+				.Join(
+					_unitOfWork.MfgQuoteSubs.GetQueryable(),
+					x => x.ps.ItemId,
+					qs => qs.ItemId,
+					(x, qs) => new
+					{
+						x.p,
+						qs
+					})
+				.Join(
+					_unitOfWork.MfgQuotes.GetQueryable(),
+					x => x.qs.QuoteId,
+					q => q.QuoteId,
+					(x, q) => new
+					{
+						x.p,
+						q
+					})
+				.Where(x =>
+					x.q.QuoteDate >= from &&
+					x.q.QuoteDate < to)
+				.Select(x => new
+				{
+					MainRemark = x.q.MainRemark,
+					PoId = x.p.PoId,
+					QuoteDate = x.q.QuoteDate,
+					GrandTotal = x.p.GrandTotal
+				})
+				.Distinct()
+				.GroupBy(x => new
+				{
+					Year = x.QuoteDate.Year,
+					Month = x.QuoteDate.Month
+				})
+				.Select(g => new PurchaseValueChartVM
+				{
+					Year = g.Key.Year,
+					Month = g.Key.Month,
 
-                        select new
-                        {
-                            VendorName = v.VendorName ?? v1.VendorName,
-                            ProjectNo = q.MainRemark,
-                            ItemId = qs.ItemId
-                        }
-                    ).ToListAsync();
+					MonthName = new DateTime(
+						g.Key.Year,
+						g.Key.Month,
+						1)
+						.ToString("MMMM"),
 
-                var validData = vendorData
-                    .Where(x => !string.IsNullOrWhiteSpace(x.VendorName))
-                    .ToList();
+					PurchaseValue = g.Sum(x => x.GrandTotal)
+				})
+				.OrderBy(x => x.Year)
+				.ThenBy(x => x.Month)
+				.ToListAsync();
 
-                var result = new List<Dictionary<string, object>>();
+			return result;
+		}
 
-                var vendors = validData
-                    .Select(x => x.VendorName)
-                    .Distinct()
-                    .OrderBy(x => x)
-                    .ToList();
 
-                int slNo = 1;
 
-                foreach (var vendorName in vendors)
-                {
-                    var vendorRows = validData
-                        .Where(x => x.VendorName == vendorName)
-                        .ToList();
+		public async Task<IEnumerable<ProjectDashboardChartVM>> GetProjectDashboardAsync(
+			DateTime fromDate,
+			DateTime toDate)
+		{
+			// ============================================================
+			// DATE RANGE
+			// ============================================================
 
-                    var projectNos = vendorRows
-                        .Select(x => x.ProjectNo)
-                        .Where(x => !string.IsNullOrWhiteSpace(x))
-                        .Distinct()
-                        .ToList();
+			var from = new DateTime(
+				fromDate.Year,
+				fromDate.Month,
+				1);
 
-                    var dcNos = await (
-                        from d in _unitOfWork.SubConDCOuts.GetQueryable()
-                        join ds in _unitOfWork.SubConDCOutSubs.GetQueryable()
-                            on d.DcId equals ds.DcId
-                        join v in _unitOfWork.Vendors.GetQueryable()
-                            on d.VendorCode equals v.VendorCode
-                        join mfs in _unitOfWork.MfgPoSubs.GetQueryable()
-                            on ds.ItemId equals mfs.ItemId
+			var to = new DateTime(
+				toDate.Year,
+				toDate.Month,
+				1)
+				.AddMonths(1);
 
-                        where v.VendorName == vendorName
-                        && (ds.ProcessId == 5 || ds.ProcessId == 20)
-                        && mfs.BalQty > 0
 
-                        select d.DcNo
-                    )
-                    .Distinct()
-                    .ToListAsync();
+			// ============================================================
+			// PROJECTS RELEASED - MONTH WISE
+			// ============================================================
 
-                    var poNos = await (
-                        from p in _unitOfWork.PurchPos.GetQueryable()
-                        join ps in _unitOfWork.PurchPoSubs.GetQueryable()
-                            on p.PoId equals ps.PoId
-                        join ds in _unitOfWork.SubConDCOutSubs.GetQueryable()
-                            on ps.ItemId equals ds.ItemId
-                        join v in _unitOfWork.Vendors.GetQueryable()
-                            on p.VendorCode equals v.VendorCode
-                        join mfs in _unitOfWork.MfgPoSubs.GetQueryable()
-                            on ps.ItemId equals mfs.ItemId
+			var projectsReleased =
+				await _unitOfWork.MfgQuotes
+					.GetQueryable()
+					.Where(q =>
+						q.QuoteDate >= from &&
+						q.QuoteDate < to)
+					.GroupBy(q => new
+					{
+						q.QuoteDate.Year,
+						q.QuoteDate.Month
+					})
+					.Select(g => new
+					{
+						Year = g.Key.Year,
+						Month = g.Key.Month,
 
-                        where v.VendorName == vendorName
-                          && (ds.ProcessId == 6 || ds.ProcessId == 7)
-                          && p.PurchORSubCon
-                          && mfs.BalQty > 0
+						Count = g
+							.Select(x => x.QuoteId)
+							.Distinct()
+							.Count()
+					})
+					.ToListAsync();
 
-                        select p.PONo
-                    )
-                    .Distinct()
-                    .ToListAsync();
 
-                    result.Add(new Dictionary<string, object>
-                    {
-                        ["SlNo"] = slNo++,
-                        ["VendorName"] = vendorName,
-                        ["DcNos"] = string.Join(", ", dcNos),
-                        ["No Of Projects"] = projectNos.Count,
-                        ["ProjectNos"] = string.Join(", ", projectNos),
-                        ["PoNos"] = string.Join(", ", poNos)
-                    });
-                }
+			// ============================================================
+			// PROJECTS USED IN PURCHASE PO - MONTH WISE
+			//
+			// MfgQuote
+			//      ↓ QuoteId
+			// MfgQuoteSub
+			//      ↓ ItemId
+			// PurchPoSub
+			//      ↓ PoId
+			// PurchPo
+			//
+			// Only Purchase PO:
+			// PurchORSubCon = true
+			// ============================================================
 
-                return result;
-            }
-            catch (Exception)
-            {
+			var projectsUsed =
+				await _unitOfWork.MfgQuotes
+					.GetQueryable()
 
-                throw;
-            }
-        }
-    }
-	
+					// ----------------------------------------------------
+					// MfgQuote date filter
+					// ----------------------------------------------------
+
+					.Where(q =>
+						q.QuoteDate >= from &&
+						q.QuoteDate < to)
+
+					// ----------------------------------------------------
+					// MfgQuote → MfgQuoteSub
+					// ----------------------------------------------------
+
+					.Join(
+						_unitOfWork.MfgQuoteSubs.GetQueryable(),
+
+						q => q.QuoteId,
+
+						qs => qs.QuoteId,
+
+						(q, qs) => new
+						{
+							q.QuoteId,
+							q.QuoteDate,
+							qs.ItemId
+						})
+
+					// ----------------------------------------------------
+					// MfgQuoteSub → PurchPoSub
+					// ----------------------------------------------------
+
+					.Join(
+						_unitOfWork.PurchPoSubs.GetQueryable(),
+
+						x => x.ItemId,
+
+						ps => ps.ItemId,
+
+						(x, ps) => new
+						{
+							x.QuoteId,
+							x.QuoteDate,
+							ps.PoId
+						})
+
+					// ----------------------------------------------------
+					// PurchPoSub → PurchPo
+					// ----------------------------------------------------
+
+					.Join(
+						_unitOfWork.PurchPos.GetQueryable(),
+
+						x => x.PoId,
+
+						p => p.PoId,
+
+						(x, p) => new
+						{
+							x.QuoteId,
+							x.QuoteDate,
+
+							PurchORSubCon = p.PurchORSubCon
+						})
+
+					// ----------------------------------------------------
+					// ONLY PURCHASE PO
+					//
+					// PurchORSubCon is bool
+					// true = Purchase
+					// false = Subcontract
+					// ----------------------------------------------------
+
+					.Where(x => x.PurchORSubCon)
+
+					// ----------------------------------------------------
+					// GROUP BY YEAR + MONTH
+					// ----------------------------------------------------
+
+					.GroupBy(x => new
+					{
+						x.QuoteDate.Year,
+						x.QuoteDate.Month
+					})
+
+					// ----------------------------------------------------
+					// COUNT DISTINCT PROJECTS
+					// ----------------------------------------------------
+
+					.Select(g => new
+					{
+						Year = g.Key.Year,
+						Month = g.Key.Month,
+
+						Count = g
+							.Select(x => x.QuoteId)
+							.Distinct()
+							.Count()
+					})
+
+					.ToListAsync();
+
+
+			// ============================================================
+			// BUILD COMPLETE MONTH-WISE RESULT
+			//
+			// This is important:
+			//
+			// If a month has no data, we still return that month
+			// with value 0.
+			// ============================================================
+
+			var result =
+				new List<ProjectDashboardChartVM>();
+
+
+			var currentMonth = from;
+
+
+			while (currentMonth < to)
+			{
+				// --------------------------------------------------------
+				// Find released projects for current month
+				// --------------------------------------------------------
+
+				var released =
+					projectsReleased
+						.FirstOrDefault(x =>
+							x.Year == currentMonth.Year &&
+							x.Month == currentMonth.Month);
+
+
+				// --------------------------------------------------------
+				// Find projects used in Purchase PO for current month
+				// --------------------------------------------------------
+
+				var used =
+					projectsUsed
+						.FirstOrDefault(x =>
+							x.Year == currentMonth.Year &&
+							x.Month == currentMonth.Month);
+
+
+				// --------------------------------------------------------
+				// Add month to chart
+				// --------------------------------------------------------
+
+				result.Add(
+					new ProjectDashboardChartVM
+					{
+						Category =
+							currentMonth.ToString("MMM"),
+
+						MonthName =
+							currentMonth.ToString("MMM"),
+
+						ReleasedCount =
+							released?.Count ?? 0,
+
+						UsedCount =
+							used?.Count ?? 0
+					});
+
+
+				// --------------------------------------------------------
+				// Next month
+				// --------------------------------------------------------
+
+				currentMonth =
+					currentMonth.AddMonths(1);
+			}
+
+
+			return result;
+		}
+
+
+		public async Task<IEnumerable<QuantityDashboardChartVM>> GetQuantityDashboardAsync(
+			DateTime fromDate,
+			DateTime toDate)
+		{
+			// ============================================================
+			// DATE RANGE
+			// ============================================================
+
+			var from = new DateTime(
+				fromDate.Year,
+				fromDate.Month,
+				1);
+
+			var to = new DateTime(
+				toDate.Year,
+				toDate.Month,
+				1)
+				.AddMonths(1);
+
+
+			// ============================================================
+			// PURCHASE QTY - MONTH WISE
+			// ============================================================
+
+			var purchaseQty =
+				await _unitOfWork.MfgQuotes
+					.GetQueryable()
+					.Where(q =>
+						q.QuoteDate >= from &&
+						q.QuoteDate < to)
+
+					.Join(
+						_unitOfWork.MfgQuoteSubs.GetQueryable(),
+						q => q.QuoteId,
+						ms => ms.QuoteId,
+						(q, ms) => new
+						{
+							q.QuoteDate,
+							ms.ItemId
+						})
+
+					.Join(
+						_unitOfWork.PurchPoSubs.GetQueryable(),
+						x => x.ItemId,
+						ps => ps.ItemId,
+						(x, ps) => new
+						{
+							x.QuoteDate,
+							ps.PoId,
+							ps.Qty
+						})
+
+					.Join(
+						_unitOfWork.PurchPos.GetQueryable(),
+						x => x.PoId,
+						p => p.PoId,
+						(x, p) => new
+						{
+							x.QuoteDate,
+							x.Qty,
+							p.PurchORSubCon
+						})
+
+					// Purchase PO only
+					.Where(x => x.PurchORSubCon)
+
+					.GroupBy(x => new
+					{
+						Year = x.QuoteDate.Year,
+						Month = x.QuoteDate.Month
+					})
+
+					.Select(g => new
+					{
+						Year = g.Key.Year,
+						Month = g.Key.Month,
+
+						PurchaseQty = g.Sum(x => x.Qty)
+					})
+
+					.ToListAsync();
+
+
+			// ============================================================
+			// RELEASED QTY - MONTH WISE
+			// ============================================================
+
+			var releasedQty =
+				await _unitOfWork.MfgQuotes
+					.GetQueryable()
+					.Where(q =>
+						q.QuoteDate >= from &&
+						q.QuoteDate < to)
+
+					.Join(
+						_unitOfWork.MfgQuoteSubs.GetQueryable(),
+						q => q.QuoteId,
+						ms => ms.QuoteId,
+						(q, ms) => new
+						{
+							q.QuoteDate,
+							ms.Qty
+						})
+
+					.GroupBy(x => new
+					{
+						Year = x.QuoteDate.Year,
+						Month = x.QuoteDate.Month
+					})
+
+					.Select(g => new
+					{
+						Year = g.Key.Year,
+						Month = g.Key.Month,
+
+						ReleasedQty = g.Sum(x => x.Qty)
+					})
+
+					.ToListAsync();
+
+
+			// ============================================================
+			// BUILD MONTHS
+			// ============================================================
+
+			var result =
+				new List<QuantityDashboardChartVM>();
+
+
+			var currentMonth = from;
+
+
+			while (currentMonth < to)
+			{
+				// --------------------------------------------------------
+				// PURCHASE
+				// --------------------------------------------------------
+
+				var purchase =
+					purchaseQty.FirstOrDefault(x =>
+						x.Year == currentMonth.Year &&
+						x.Month == currentMonth.Month);
+
+
+				// --------------------------------------------------------
+				// RELEASED
+				// --------------------------------------------------------
+
+				var released =
+					releasedQty.FirstOrDefault(x =>
+						x.Year == currentMonth.Year &&
+						x.Month == currentMonth.Month);
+
+
+				// --------------------------------------------------------
+				// ADD MONTH
+				// --------------------------------------------------------
+
+				result.Add(
+					new QuantityDashboardChartVM
+					{
+						Category =
+							currentMonth.ToString("MMM"),
+
+						MonthName =
+							currentMonth.ToString("MMM"),
+
+						PurchaseQty =
+							purchase?.PurchaseQty ?? 0,
+
+						ReleasedQty =
+							released?.ReleasedQty ?? 0
+					});
+
+
+				// --------------------------------------------------------
+				// NEXT MONTH
+				// --------------------------------------------------------
+
+				currentMonth =
+					currentMonth.AddMonths(1);
+			}
+
+
+			return result;
+		}
+
+		public async Task<IEnumerable<LineItemDashboardChartVM>> GetLineItemDashboardAsync(
+	DateTime fromDate,
+	DateTime toDate)
+		{
+			// ============================================================
+			// DATE RANGE
+			// ============================================================
+
+			var from = new DateTime(
+				fromDate.Year,
+				fromDate.Month,
+				1);
+
+			var to = new DateTime(
+				toDate.Year,
+				toDate.Month,
+				1)
+				.AddMonths(1);
+
+
+			// ============================================================
+			// RELEASED LINE ITEMS - MONTH WISE
+			//
+			// Count MfgQuoteSub rows
+			// ============================================================
+
+			var releasedLineItems =
+				await _unitOfWork.MfgQuotes
+					.GetQueryable()
+					.Where(q =>
+						q.QuoteDate >= from &&
+						q.QuoteDate < to)
+					.Join(
+						_unitOfWork.MfgQuoteSubs.GetQueryable(),
+
+						q => q.QuoteId,
+
+						qs => qs.QuoteId,
+
+						(q, qs) => new
+						{
+							q.QuoteDate,
+							qs.ItemId
+						})
+					.GroupBy(x => new
+					{
+						x.QuoteDate.Year,
+						x.QuoteDate.Month
+					})
+					.Select(g => new
+					{
+						Year = g.Key.Year,
+						Month = g.Key.Month,
+
+						Count = g.Count()
+					})
+					.ToListAsync();
+
+
+			// ============================================================
+			// PURCHASE PO LINE ITEMS - MONTH WISE
+			//
+			// Count PurchPoSub rows
+			//
+			// MfgQuote
+			//      ↓ QuoteId
+			// MfgQuoteSub
+			//      ↓ ItemId
+			// PurchPoSub
+			//      ↓ PoId
+			// PurchPo
+			//
+			// Only Purchase PO:
+			// PurchOrSubCon = true
+			// ============================================================
+
+			var purchaseLineItems =
+				await _unitOfWork.MfgQuotes
+					.GetQueryable()
+					.Where(q =>
+						q.QuoteDate >= from &&
+						q.QuoteDate < to)
+
+					// ----------------------------------------------------
+					// MfgQuote → MfgQuoteSub
+					// ----------------------------------------------------
+
+					.Join(
+						_unitOfWork.MfgQuoteSubs.GetQueryable(),
+
+						q => q.QuoteId,
+
+						qs => qs.QuoteId,
+
+						(q, qs) => new
+						{
+							q.QuoteDate,
+							qs.ItemId
+						})
+
+					// ----------------------------------------------------
+					// MfgQuoteSub → PurchPoSub
+					// ----------------------------------------------------
+
+					.Join(
+						_unitOfWork.PurchPoSubs.GetQueryable(),
+
+						x => x.ItemId,
+
+						ps => ps.ItemId,
+
+						(x, ps) => new
+						{
+							x.QuoteDate,
+							ps.PoId
+						})
+
+					// ----------------------------------------------------
+					// PurchPoSub → PurchPo
+					// ----------------------------------------------------
+
+					.Join(
+						_unitOfWork.PurchPos.GetQueryable(),
+
+						x => x.PoId,
+
+						p => p.PoId,
+
+						(x, p) => new
+						{
+							x.QuoteDate,
+							p.PurchORSubCon
+						})
+
+					// ----------------------------------------------------
+					// ONLY PURCHASE PO
+					// ----------------------------------------------------
+					
+					.Where(x => x.PurchORSubCon)
+
+					// ----------------------------------------------------
+					// GROUP BY YEAR + MONTH
+					// ----------------------------------------------------
+
+					.GroupBy(x => new
+					{
+						x.QuoteDate.Year,
+						x.QuoteDate.Month
+					})
+
+					.Select(g => new
+					{
+						Year = g.Key.Year,
+						Month = g.Key.Month,
+
+						Count = g.Count()
+					})
+					.ToListAsync();
+
+
+			// ============================================================
+			// BUILD COMPLETE MONTH-WISE RESULT
+			// ============================================================
+
+			var result =
+				new List<LineItemDashboardChartVM>();
+
+
+			var currentMonth = from;
+
+
+			while (currentMonth < to)
+			{
+				// --------------------------------------------------------
+				// Released line items
+				// --------------------------------------------------------
+
+				var released =
+					releasedLineItems
+						.FirstOrDefault(x =>
+							x.Year == currentMonth.Year &&
+							x.Month == currentMonth.Month);
+
+
+				// --------------------------------------------------------
+				// Purchase PO line items
+				// --------------------------------------------------------
+
+				var purchase =
+					purchaseLineItems
+						.FirstOrDefault(x =>
+							x.Year == currentMonth.Year &&
+							x.Month == currentMonth.Month);
+
+
+				// --------------------------------------------------------
+				// Add month
+				// --------------------------------------------------------
+
+				result.Add(
+					new LineItemDashboardChartVM
+					{
+						Category =
+							currentMonth.ToString("MMM"),
+
+						MonthName =
+							currentMonth.ToString("MMM"),
+
+						ReleasedLineItems =
+							released?.Count ?? 0,
+
+						PurchaseLineItems =
+							purchase?.Count ?? 0
+					});
+
+
+				// --------------------------------------------------------
+				// Next month
+				// --------------------------------------------------------
+
+				currentMonth =
+					currentMonth.AddMonths(1);
+			}
+
+
+			return result;
+		}
+
+		public async Task<IEnumerable<RejectionReworkDashboardChartVM>> GetRejectionReworkDashboardAsync(
+			DateTime fromDate,
+			DateTime toDate)
+		{
+			// ============================================================
+			// DATE RANGE
+			// ============================================================
+
+			var from = new DateTime(
+				fromDate.Year,
+				fromDate.Month,
+				1);
+
+			var to = new DateTime(
+				toDate.Year,
+				toDate.Month,
+				1)
+				.AddMonths(1);
+
+
+			// ============================================================
+			// REJECTION & REWORK - MONTH WISE
+			//
+			// PurchaseSCN
+			//      ↓ SCNId
+			// PurchaseSCNSub
+			//
+			// SCDate    → PurchaseSCN
+			// RejectQty → PurchaseSCNSub
+			// ReworkQty → PurchaseSCNSub
+			// ============================================================
+
+			var rejectionReworkData =
+				await _unitOfWork.PurchaseSCNs
+					.GetQueryable()
+					.Where(x =>
+						x.SCNDate >= from &&
+						x.SCNDate < to)
+
+					.Join(
+						_unitOfWork.PurchaseSCNSubs.GetQueryable(),
+
+						x => x.SCNId,
+
+						sub => sub.SCNId,
+
+						(x, sub) => new
+						{
+							x.SCNDate,
+
+							sub.RejectQty,
+
+							sub.ReworkQty
+						})
+
+					.Where(x =>
+						x.RejectQty > 0 ||
+						x.ReworkQty > 0)
+
+					// ====================================================
+					// GROUP BY YEAR + MONTH
+					// ====================================================
+
+					.GroupBy(x => new
+					{
+						x.SCNDate.Year,
+						x.SCNDate.Month
+					})
+
+					.Select(g => new
+					{
+						Year = g.Key.Year,
+
+						Month = g.Key.Month,
+
+						RejectQty =
+							g.Sum(x => x.RejectQty),
+
+						ReworkQty =
+							g.Sum(x => x.ReworkQty)
+					})
+
+					.OrderBy(x => x.Year)
+					.ThenBy(x => x.Month)
+
+					.ToListAsync();
+
+
+			// ============================================================
+			// BUILD COMPLETE MONTH-WISE RESULT
+			// ============================================================
+
+			var result =
+				new List<RejectionReworkDashboardChartVM>();
+
+
+			var currentMonth = from;
+
+
+			while (currentMonth < to)
+			{
+				// --------------------------------------------------------
+				// Find month data
+				// --------------------------------------------------------
+
+				var monthData =
+					rejectionReworkData
+						.FirstOrDefault(x =>
+							x.Year == currentMonth.Year &&
+							x.Month == currentMonth.Month);
+
+
+				// --------------------------------------------------------
+				// Add month
+				// --------------------------------------------------------
+
+				result.Add(
+					new RejectionReworkDashboardChartVM
+					{
+						MonthName =
+							currentMonth.ToString("MMM"),
+
+						RejectQty =
+							monthData?.RejectQty ?? 0,
+
+						ReworkQty =
+							monthData?.ReworkQty ?? 0
+					});
+
+
+				// --------------------------------------------------------
+				// Next month
+				// --------------------------------------------------------
+
+				currentMonth =
+					currentMonth.AddMonths(1);
+			}
+
+
+			return result;
+		}
+
+	}
+
 }
+
+
+
+
+
+
+
 

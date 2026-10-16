@@ -1,6 +1,7 @@
 ﻿@page "/process/create"
 @page "/process/update/{ProcessId:int}"
 @using V.SMART.Shared.Data.Master.Inventory
+@using V.SMART.Shared.Services.Helper
 
 @inherits BaseUserRightsComponent
 
@@ -29,7 +30,11 @@ else
 
                 <PageHeader TitleText="@ProcessTitle"
                             TitleIcon="bi bi-arrow-repeat"
-                            Breadcrumbs="@processBreadcrumbs" />
+                            Breadcrumbs="@processBreadcrumbs"
+                            CustomPath="@CustomPath"
+                            CustomId="@CustomId" />
+
+
 
 
                 <div class="card-body">
@@ -148,7 +153,9 @@ else
                                 </div>
                             }
                             <div class="col-6 col-md-3 mt-3">
-                                <SmartBackButton Url="/processList" />
+                                @* <SmartBackButton Url="/processList" /> *@
+                                <SmartBackButton Url="@CustomNavigationHelper.BuildUrl($"/processList", CustomId, CustomPath)" />
+
                             </div>
                         </div>
 
@@ -184,12 +191,48 @@ else
     private bool IsSpecial => Process.ProcessType == "Special";
     private bool ProcessTypeOption = false;
 
-    private List<PageHeader.BreadcrumbItem> processBreadcrumbs = new()
+    [SupplyParameterFromQuery(Name = "customPath")]
+    public string? CustomPath { get; set; }
+    [SupplyParameterFromQuery(Name = "customId")]
+    public string? CustomId { get; set; }
+    private List<PageHeader.BreadcrumbItem> processBreadcrumbs = new();
+
+    protected override void OnParametersSet()
     {
-        new PageHeader.BreadcrumbItem { Text = "Master",Url="master-home"},
-        new PageHeader.BreadcrumbItem { Text = "Inventory Master",Url="inventory-master"},
-        new PageHeader.BreadcrumbItem { Text = "Process Master", IsLast = true }
-    };
+
+        processBreadcrumbs = new()
+        {
+            new PageHeader.BreadcrumbItem
+            {
+                Text = "Master",
+                Url = "/master-home",
+                CustomPath = string.IsNullOrWhiteSpace(CustomPath)
+                    ? null
+                    : CustomPath
+            },
+            new PageHeader.BreadcrumbItem
+            {
+                Text = "Inventory Master",
+                Url = "/inventory-master",
+               CustomPath = string.IsNullOrWhiteSpace(CustomPath)
+                    ? null
+                    : CustomPath
+            },
+            new PageHeader.BreadcrumbItem
+            {
+                Text = "Process Master",
+                IsLast = true
+            }
+        };
+    }
+
+
+    // private List<PageHeader.BreadcrumbItem> processBreadcrumbs = new()
+    // {
+    //     new PageHeader.BreadcrumbItem { Text = "Master",Url="master-home"},
+    //     new PageHeader.BreadcrumbItem { Text = "Inventory Master",Url="inventory-master"},
+    //     new PageHeader.BreadcrumbItem { Text = "Process Master", IsLast = true }
+    // };
 
     private string ProcessTitle => (ProcessId == 0 || ProcessId == null ? "Create" : "Update") + " Process";
 
@@ -295,7 +338,8 @@ else
             // Discard popup Clear
             await _js.InvokeVoidAsync("NavigationGuard.clear");
 
-            _navigationManager.NavigateTo("/processList");
+            // _navigationManager.NavigateTo("/processList");
+            _navigationManager.NavigateTo(CustomNavigationHelper.BuildUrl($"/processList", CustomId, CustomPath));  
 
         }
         catch (Exception ex)

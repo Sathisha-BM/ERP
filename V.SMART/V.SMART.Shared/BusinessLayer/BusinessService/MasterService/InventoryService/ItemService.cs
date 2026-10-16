@@ -925,6 +925,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
             {
                 var data = await _unitOfWork.GroupingSubs.GetQueryable()
                     .Where(gs => gs.GroupingId == groupingId)
+                    .OrderBy(gs => gs.SlNo)
                     .Select(gs => new
                     {
                         gs.Process.ProcessId,
@@ -1765,6 +1766,51 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
         }
         //-----------------------------------------------
 
+        public async Task<List<Item>> SearchItemsByCodeAsync(string searchText)
+        {
+            try
+            {
+                return await _unitOfWork.ItemRepositories.GetQueryable()
+                        .Where(x => x.ItemCode != null &&
+                                    x.ItemCode.Contains(searchText))
+                        .OrderBy(x => x.ItemCode)
+                        .Take(10)
+                        .ToListAsync();
+            }
+            catch (Exception ex)
+            {
 
+                throw;
+            }
+        }
+
+        public async Task<List<ProcessFlowChartVM>> GetPrevProcessFlowChartAsync()
+        {
+            try
+            {
+                var query = _unitOfWork.ProcessFlowCharts.GetQueryable();
+
+                var maxId = await query
+                    .MaxAsync(p => (int?)p.Id);
+
+                if (maxId == null)
+                    return new List<ProcessFlowChartVM>();
+
+                var data = await query
+                    .Where(p => p.Id == maxId)
+                    .OrderBy(p => p.SlNo)
+                    .ToListAsync();
+
+                return _mapper.Map<List<ProcessFlowChartVM>>(data);
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(
+                    ex,
+                    "Error fetching ProcessFlowChart for previous record");
+
+                return new List<ProcessFlowChartVM>();
+            }
+        }
     }
 }

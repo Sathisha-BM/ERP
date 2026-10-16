@@ -612,7 +612,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                                   .Include(x => x.PurchPoSubs)
                                   .Where(x =>
                                       x.PurchORSubCon == false &&
-                                      x.VendorCode == vendorcode &&
+                                      x.VendorCode == vendorcode && 
+                                      x.Authorized &&
                                       x.PurchPoSubs.Any(p =>
                                           p.ProcessId == s.ProcessId && p.RefRcSubId == s.RCSubId &&
                                           p.ItemId == s.ItemIdIn && p.RCId == s.RCId && p.BalQty > 0 &&
@@ -939,6 +940,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                 if (subConDcVM.DcId == 0)
                 {
                     entity = _mapper.Map<SubConDcOut>(subConDcVM);
+                   // entity.IsSameItemPlusForWPo = subConDcVM.IsSameItemPlusForWPo;
 
                     // entity.DcNo = await _unitOfWork.SubConDCOuts.GetLastDcNoAsync(entity.Suffix);
                     entity.DcNo = await _commonService.GenerateAutoRunningNoAsync("SUBCONDCOUT", entity.Suffix);
@@ -1001,6 +1003,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                     _mapper.Map(subConDcVM, entity);
                     entity.ModifiedBy = currentUser;
                     entity.ModifiedDate = now;
+
+                   // entity.IsSameItemPlusForWPo = subConDcVM.IsSameItemPlusForWPo;
 
                     await _unitOfWork.SaveAsync();
 
@@ -1857,7 +1861,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                           && !p.PoTally
                           && !p.PoCancl
                           && !ps.ItemCancel
-                          && ps.BalQty > 0 && ps.RCId == null
+                          && ps.BalQty > 0 && ps.RCId == null && p.Authorized
                     select new
                     {
                         ps.PoSubId,
@@ -3111,5 +3115,22 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
             }
         }
 
+        public async Task<bool> GetExcelUploadSettingAsync()
+        {
+            try
+            {
+                var screenSettingforExcel = await _unitOfWork.ScreenManagements.GetQueryable()
+                  .Where(s => s.ScreenName == "Quotation" && s.Display == "ExcelUploadSheet2")
+                  .Select(s => s.Required)
+                  .FirstOrDefaultAsync();
+
+                return screenSettingforExcel;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "GetAutoGenerateSalesOrderFlagAsync");
+                return false;
+            }
+        }
     }
 }

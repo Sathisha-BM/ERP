@@ -71,6 +71,8 @@ namespace V.SMART.Shared.ViewModels.ReportViewModel.ProductionWorkOrder
 
         public string? IssueToWhom { get; set; }
 
+        public string? IssueStore { get; set; }
+
         public decimal? NoOfItems { get; set; }
 
         public string? CreatedBy { get; set; }

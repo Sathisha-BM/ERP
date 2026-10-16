@@ -220,57 +220,6 @@
         await IsVisibleChanged.InvokeAsync(false);
 
 
-//         if (Title == "Line Item Details")
-//         {
-//             await OnBackToPrevious.InvokeAsync();
-//             Columns = new(){"SrNo", "Vendor Name","Item Code","Item Name", "PONo",
-//     "PODate",
-//     "Qty",
-//     "Rate",
-//     "Amount",
-//     "Purchase Value",
-//     "Created By",
-//     "Created Date",
-//     "Authorised",
-//     "Is Purch"
-// };
-
-//             ColumnFields = new()
-// {
-//     "SrNo",
-//     "Vendor Name",
-//     "Item Code",
-//     "Item Name",
-//     "PONo",
-//     "PODate",
-//     "Qty",
-//     "Rate",
-//     "Amount",
-//     "Purchase Value",
-//     "Created By",
-//     "Created Date",
-//     "Authorised",
-//     "Is Purch"
-// };
-//             //  HiddenColumns = new();
-
-//             Title = "Supplier Details";
-//             var vendorName = FilteredData
-//             .FirstOrDefault()?.Data["Vendor Name"]?.ToString() ?? "";
-//             Data = await _SupplierPoTrackerService.GetVendorDetails(vendorName);
-
-
-
-
-//             StateHasChanged();
-            // return;
-        // }
-        // else
-        // {
-        //     //return;
-        //     IsVisible = false;
-        //     await IsVisibleChanged.InvokeAsync(false);
-        // }
 
     }
 
@@ -608,6 +557,19 @@
             else if (status.Equals("Completed", StringComparison.OrdinalIgnoreCase))
             {
                 style += "background-color:#88BDA4 !important;";
+            }
+        }
+        else if (data.TryGetValue("Type", out var typeValue) && Title == "Balance Dispacth Details")
+        {
+            string type = typeValue?.ToString()?.Trim() ?? "";
+
+            if (type.Equals("OutSource", StringComparison.OrdinalIgnoreCase))
+            {
+                style += "background-color:#FFF9C4 !important;";
+            }
+            else if (type.Equals("In-House", StringComparison.OrdinalIgnoreCase))
+            {
+                style += "background-color:#FFCCCC !important;";
             }
         }
 

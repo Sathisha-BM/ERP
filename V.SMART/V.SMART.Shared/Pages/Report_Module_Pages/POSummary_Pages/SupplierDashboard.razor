@@ -1,0 +1,636 @@
+﻿@page "/Suppdashboard"
+
+@using ApexCharts
+@using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IDashboardService
+@using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISupplierDashBoardService
+@using static V.SMART.Shared.ViewModels.SupplierDashboardViewModel.SupplierDashboardVM
+
+
+
+@inject ThemeStateService ThemeStateService
+@inject ISuppilerDashBoardService SupDashboardService
+@inject NavigationManager Nav
+@inject ILoggingService LoggingService
+ <style>
+    .supplier-panel {
+        width: 230px;
+        height: 320px;
+        padding: 6px;
+        overflow: hidden; /* important */
+    }
+
+    /* Supplier heading stays fixed */
+    .supplier-title {
+        height: 25px;
+        display: flex;
+        align-items: center;
+        font-size: 12px;
+        font-weight: 600;
+        color: #334155;
+        margin-bottom: 4px;
+    }
+
+    /* ONLY THIS AREA SCROLLS */
+    .supplier-list {
+        height: calc(100% - 30px);
+        overflow-y: auto;
+        overflow-x: hidden;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        padding-right: 5px;
+    }
+
+    /* Supplier */
+    .supplier-item {
+        flex-shrink: 0;
+        width: 100%;
+        min-height: 25px;
+        display: flex;
+        align-items: center;
+        padding: 3px 5px;
+        border: none;
+        background: transparent;
+        color: #475569;
+        font-size: 11px;
+        text-align: left;
+        cursor: pointer;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        border-radius: 4px;
+    }
+
+        .supplier-item:hover {
+            background: #e0edff;
+            color: #2563eb;
+        }
+
+        .supplier-item.selected {
+            background: #dbeafe;
+            color: #2563eb;
+        }
+
+
+    /* =========================
+       VERTICAL SCROLLBAR
+       ========================= */
+
+    .supplier-list::-webkit-scrollbar {
+        width: 6px;
+    }
+
+    .supplier-list::-webkit-scrollbar-track {
+        background: transparent;
+    }
+
+    .supplier-list::-webkit-scrollbar-thumb {
+        background: #aeb8c5;
+        border-radius: 10px;
+    }
+
+        .supplier-list::-webkit-scrollbar-thumb:hover {
+            background: #64748b;
+        }
+
+    .supplier-panel {
+        height: 320px;
+        overflow: hidden;
+    }
+
+    .supplier-list {
+        height: calc(100% - 30px);
+        overflow-y: auto;
+    }
+ </style>
+
+<PageTitle>ERP Dashboard</PageTitle>
+<div class="@($"erp-root {(isDark ? "dark" : "light")}")">
+    <!-- Background Orbs -->
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+    <div class="container-fluid py-3 px-3 px-xl-4 position-relative">
+        <div class="row g-3">
+            <div class="col-12">
+                <nav class="glass-nav d-flex align-items-center gap-1 px-2 px-md-3 flex-wrap">
+                    @foreach (var tab in topTabs)
+                    {
+                        <a href="#"
+                           class="@($"erp-tab{(activeTopTab == tab ? " active" : "")}")"
+                           @onclick="() => SetActiveTab(tab)"
+                           @onclick:preventDefault>
+                            <i class="@($"bi {GetTabIcon(tab)} me-1")"></i>@tab
+                        </a>
+                    }
+                    <div class="ms-auto d-flex align-items-center gap-2">
+                        <button class="glass-icon-btn pos-rel" title="Notifications">
+                            <i class="bi bi-bell"></i>
+                            <span class="notif-dot"></span>
+                        </button>
+                        <button class="theme-toggle glass-icon-btn" @onclick="ToggleTheme" title="Toggle Theme">
+                            <i class="@($"bi {(isDark ? "bi-sun-fill" : "bi-moon-stars-fill")}")"></i>
+                        </button>
+                    </div>
+                </nav>
+            </div>
+            @if (activeTopTab == "Overview")
+            {
+                <div class="col-12">
+                    <div class="glass-hero d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-3">
+                        <div>
+                            <div class="hero-eyebrow"><i class="bi bi-building me-1"></i>Supplier Dashboard</div>
+                            <h1 class="hero-title mb-1">Welcome Back, Admin</h1>
+                            <p class="hero-sub mb-0">
+                                <i class="bi bi-clock me-1 opacity-50"></i>
+                                Real-time overview &mdash;
+                                <span class="hero-date">@DateTime.Now.ToString("dddd, MMMM d, yyyy")</span>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            }
+            <!-- ── PERIOD FILTER ───────────────────────────────────── -->
+            <div class="col-12">
+                <div class="glass-pill-bar d-flex align-items-center flex-wrap gap-2">
+                    <span class="period-label"><i class="bi bi-calendar3 me-1"></i>Period:</span>
+                    @foreach (var p in periods)
+                    {
+                        <button class="@($"period-pill {(activePeriod == p ? "active" : "")}")"
+                                @onclick="() => SetPeriod(p)">
+                            @if (activePeriod == p)
+                            {
+                                <i class="bi bi-check2-circle me-1"></i>
+                            }
+                            @p
+                        </button>
+                    }
+                    <div class="custom-range-wrap d-flex align-items-center gap-2 flex-wrap">
+                        <div class="date-box">
+                            <i class="bi bi-calendar-event"></i>
+                            <input type="date" class="glass-date" @bind="fromDate" />
+                        </div>
+                        <span class="range-separator">to</span>
+                        <div class="date-box">
+                            <i class="bi bi-calendar-event"></i>
+                            <input type="date" class="glass-date" @bind="toDate" />
+                        </div>
+                        <button class="btn btn-sm btn-glass-primary" @onclick="ApplyCustomRange">
+                            <i class="bi bi-check2 me-1"></i>Apply
+                        </button>
+                    </div>
+                </div>
+            </div>
+       
+             @if (activeTopTab == "Overview")
+            {
+                <!-- Summary Cards -->
+                <div class="col-12">
+                    @if (isLoadingSummary)
+                    {
+                        <div class="summary-track">
+                            @for (int i = 0; i < 8; i++)
+                            {
+                                <div class="glass-summary-card skeleton-card">
+                                    <div class="skeleton-line w-50 mb-2"></div>
+                                    <div class="skeleton-line w-75"></div>
+                                    <div class="skeleton-line w-60"></div>
+                                </div>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="summary-track">
+                            @foreach (var card in summaryCards)
+                            {
+                                <div class="glass-summary-card" style="--acc:@card.Accent">
+                                    <div class="gsc-head">
+                                        <div class="gsc-icon"><i class="@($"bi {card.Icon}")"></i></div>
+                                        <h6 class="gsc-title">@card.Title</h6>
+                                    </div>
+                                    @foreach (var row in card.Rows)
+                                    {
+                                        <div class="@($"gsc-row{(row.IsTotal ? " total" : "")}")">
+                                            <span>@row.Label</span>
+                                            <strong>@GetSummaryValue(card.Title, row.Key, row.FallbackValue)</strong>
+                                        </div>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="supplier-panel">
+
+                    <div class="supplier-title">
+                        <i class="bi bi-building me-1"></i>
+                        Suppliers
+                    </div>
+
+                    <div class="supplier-list">
+
+                        @foreach (var supplier in supplierList.Where(s =>
+                                            string.IsNullOrWhiteSpace(supplierSearch) ||
+                                            s.VendorName.Contains(
+                                            supplierSearch,
+                                            StringComparison.OrdinalIgnoreCase)))
+                        {
+                            <div class="supplier-item @(selectedSupplierId == supplier.VendorCode ? "selected" : "")"
+                                 @onclick="() => SelectSupplier(supplier.VendorCode)">
+
+                                <i class="bi bi-person-fill me-1"></i>
+
+                                @supplier.VendorName
+
+                            </div>
+                        }
+
+                    </div>
+
+                </div>
+
+                <div class="col-lg-8">
+                    <div class="glass-card h-100">
+                        <div class="d-flex justify-content-between align-items-start mb-3 flex-wrap gap-2">
+                            <div>
+                                <h5 class="gc-title mb-0">Business Trend</h5>
+                                <small class="gc-sub">
+                                    @activePeriod — @GetGroupByLabel()
+                                    &nbsp;·&nbsp; @activeTopTab
+                                    &nbsp;·&nbsp; @(supplierList.FirstOrDefault(s => s.VendorCode == selectedSupplierId)?.VendorName ?? "")
+                                </small>
+                            </div>
+                            <div class="d-flex flex-column gap-2 align-items-end">
+                                <div class="d-flex gap-1 flex-wrap justify-content-end">
+                                    @foreach (var gb in availableGroupBys)
+                                    {
+                                        <button class="btn btn-sm @(activeGroupBy == gb.Key ? "btn-glass-primary" : "btn-glass-outline")"
+                                                @onclick="() => SetGroupBy(gb.Key)">
+                                            @gb.Label
+                                        </button>
+                                    }
+                                </div>
+                                <div class="chart-type-bar d-flex gap-1">
+                                    @foreach (var ct in chartTypes)
+                                    {
+                                        <button class="chart-type-btn @(trendChartType == ct.Key ? "active" : "")"
+                                                title="@ct.Label" @onclick="() => SetTrendChartType(ct.Key)">
+                                            <i class="bi @ct.Icon"></i>
+                                        </button>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+
+                        @if (overviewData.SalesTrend.Any())
+                        {
+                            @if (trendChartType == "bar")
+                            {
+                                <ApexChart TItem="ChartPointDto" Height="290" Title="" @key="chartRefreshKey" Options="GetBarOptions()">
+                                    @foreach (var series in overviewData.SalesTrend)
+                                    {
+                                        <ApexPointSeries TItem="ChartPointDto" Items="series.Data" Name="@series.Name"
+                                                         SeriesType="SeriesType.Bar" XValue="@(e => e.Label)" YValue="@(e => e.Value)" />
+                                    }
+                                </ApexChart>
+                            }
+                            else if (trendChartType == "area")
+                            {
+                                <ApexChart TItem="ChartPointDto" Height="290" Title="" @key="chartRefreshKey" Options="GetLineOptions()">
+                                    @foreach (var series in overviewData.SalesTrend)
+                                    {
+                                        <ApexPointSeries TItem="ChartPointDto" Items="series.Data" Name="@series.Name"
+                                                         SeriesType="SeriesType.Area" XValue="@(e => e.Label)" YValue="@(e => e.Value)" />
+                                    }
+                                </ApexChart>
+                            }
+                           
+                            else
+                            
+                            {
+                                <ApexChart TItem="ChartPointDto" Height="290" Title="" @key="chartRefreshKey" Options="GetAreaOptions()">
+                                    @foreach (var series in overviewData.SalesTrend)
+                                    {
+                                        <ApexPointSeries TItem="ChartPointDto" Items="series.Data" Name="@series.Name"
+                                                         XValue="@(e => e.Label)" YValue="@(e => e.Value)" />
+                                    }
+                                </ApexChart>
+                            }
+                        }
+                        else
+                        {
+                            <div class="text-center text-muted py-5">
+                                <i class="bi bi-graph-up fs-2 opacity-30"></i>
+                                <p class="mt-2 small">No transactions in the selected period.</p>
+                            </div>
+                        }
+                    </div>
+                </div>
+
+            }
+
+        </div>
+    </div>
+</div>
+@code {
+    //protected override string ScreenName => "SuppDashboard";
+
+    // ── Theme ────────────────────────────────────────────────────────────────
+    private bool isDark = false;
+    private void ToggleTheme() => isDark = !isDark;
+
+    [Parameter]
+    public bool isModelVisible { get; set; }
+
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    private int chartRefreshKey = 0;
+
+
+    // ── Period / Date ────────────────────────────────────────────────────────
+    private DateTime? fromDate = DateTime.Today.AddDays(-7);
+    private DateTime? toDate = DateTime.Today;
+    private string activePeriod = "This Week";
+
+    private string activeGroupBy = "Day";
+    private List<(string Key, string Label)> availableGroupBys =>
+       activePeriod switch
+       {
+           "Today" => new() { ("Hour", "Hourly") },
+           "This Week" => new() { ("Day", "Daily"), ("Week", "Weekly") },
+           "This Month" => new() { ("Day", "Daily"), ("Week", "Weekly") },
+           "Quarter" => new() { ("Week", "Weekly"), ("Month", "Monthly") },
+           "Year" => new() { ("Month", "Monthly") },
+           _ => new() { ("Hour", "Hourly"), ("Day", "Daily"), ("Week", "Weekly"), ("Month", "Monthly") }
+       };
+    private string searchQuery = "";
+
+
+    private bool isLoadingSummary = false;
+    private bool isLoadingTab = false;
+
+    private string activeTopTab = "Overview";
+    private string[] topTabs = { "Overview", "Total Line Item", "Total Qty", "Total Purchase",
+    "OTD", "Rej & Rew Qty", "Rej & Rew %"};
+
+    private List<string> periods = new() { "Today", "This Week", "This Month", "Quarter", "Year", "Custom" };
+
+    private string GetTabIcon(string tab) => tab switch
+    {
+        "Overview" => "bi-grid-fill",
+        "Total Line Item" => "bi-bar-chart-line-fill",
+        "Total Qty" => "bi-people-fill",
+        "Total Purchase" => "bi-cart-check-fill",
+        "OTD" => "bi - tools",
+        "Rej & Rew Qty" => "bi-card-checklist",
+        "Rej & Rew %" => "bi-signpost-2-fill",
+        _ => "bi-circle"
+    };
+
+    // ── GroupBy ──────────────────────────────────────────────────────────────
+   
+
+
+    private List<VendorVM> supplierList = new();
+
+    private int selectedSupplierId = 0;
+
+    private string supplierSearch = "";
+   
+
+    private string GetGroupByLabel() => activeGroupBy switch
+    {
+        "Hour" => "Hourly",
+        "Day" => "Daily",
+        "Week" => "Weekly",
+        "Month" => "Monthly",
+        _ => activeGroupBy
+    };
+    // ── Chart type definitions ───────────────────────────────────────────────
+    private List<(string Key, string Label, string Icon)> chartTypes = new()
+    {
+        ("line", "Line Chart", "bi-graph-up"),
+        ("bar",  "Bar Chart",  "bi-bar-chart-fill"),
+        ("area", "Area Chart", "bi-reception-4"),
+    };
+
+    // ── Chart type state ─────────────────────────────────────────────────────
+    private string trendChartType = "bar";
+  
+
+    // ── Service results ──────────────────────────────────────────────────────
+    private SuppDashboardSummaryDto? summaryResult = new();
+    private OverviewDto? overviewData;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            isDark = ThemeStateService.IsDarkMode;
+            ThemeStateService.OnChange += ThemeChanged;
+            @* await LoadRightsAsync();
+            if (!CanView) { Nav.NavigateTo("/access-denied"); return; }*@
+            await LoadAllAsync(); 
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Dashboard OnInitializedAsync failed.");
+        }
+    }
+    public void Dispose() => ThemeStateService.OnChange -= ThemeChanged;
+    
+    // private List<string> periods = new() { "Today", "This Week", "This Month", "Quarter", "Year", "Custom" };
+    private async Task SetPeriod(string p)
+    {
+        activePeriod = p;
+        activeGroupBy = p switch { "Today" => "Hour", "This Week" => "Day", "This Month" => "Week", "Quarter" => "Month", "Year" => "Month", _ => "Day" };
+        (fromDate, toDate) = p switch
+        {
+            "Today" => (DateTime.Today, DateTime.Today),
+            "This Week" => (DateTime.Today.AddDays(-7), DateTime.Today),
+            "This Month" => (new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1), DateTime.Today),
+            "Quarter" => (DateTime.Today.AddMonths(-3), DateTime.Today),
+            "Year" => (new DateTime(DateTime.Today.Year, 1, 1), DateTime.Today),
+            _ => (fromDate, toDate)
+        };
+        if (p != "Custom") await LoadAllAsync();
+       await LoadSupplierListAsync();
+    }
+
+    private async Task ApplyCustomRange() { activePeriod = "Custom"; activeGroupBy = "Day"; await LoadAllAsync(); await LoadSupplierListAsync(); }
+
+    private async Task SelectSupplier(int supplierId)
+    {
+        if (selectedSupplierId == supplierId)
+            return;
+
+        selectedSupplierId = supplierId;
+
+        await LoadTabAsync(BuildFilter());
+        await SetTrendChartType(trendChartType);
+        chartRefreshKey++;
+       
+    }
+    private async Task LoadAllAsync() => await LoadTabAsync(BuildFilter());
+    private async Task LoadSupplierListAsync()
+    {
+        try
+        {
+       
+            supplierList = await SupDashboardService.GetSuppliersByDateRangeAsync( fromDate ?? DateTime.Today,toDate ?? DateTime.Today);
+
+            supplierList ??= new List<VendorVM>();
+        }
+        catch (Exception ex)
+        {
+            LoggingService.LogDeveloperError(ex);
+            supplierList = new List<VendorVM>();
+        }
+    }
+    // ── Summary card definitions ─────────────────────────────────────────────
+    record SummaryRow(string Label, string Key, string FallbackValue, bool IsTotal = false);
+    record SummaryCardDef(string Title, string Icon, string Accent, List<SummaryRow> Rows);
+    List<SummaryCardDef> summaryCards = new()
+    {
+        new("Total Line Item",          "bi-wallet2",          "#7c3aed", new() { new("Sum of Total Line Item","v1","—"), new("Sum of Commited Line Item","v2","—"), new("Sum of On-time Line Item","v3","—"), new("Sum of Overdue Line Item","v4","—",true) }),
+        new("Total Qty",                "bi-receipt-cutoff",   "#ef4444", new() { new("Sum of Total Qty","v1","—"),  new("Sum of Commited Qty","v2","—"),  new("Sum of On-time Qty","v3","—"), new("Sum of Overdue Qty","v4","—",true) }),
+        new("Total Purchase",           "bi-chat-quote",       "#2563eb", new() { new("Sum of Total Purchase value","v1","—")}),
+        new("OTD",                      "bi-graph-up-arrow",   "#0891b2", new() { new("Total OTD%","v1","—")}),
+        new("Rej & Rew Qty",            "bi-people-fill",      "#0ea5e9", new() { new("Sum of Total Rejection Qty","v1","—"),      new("Sum of Total Rework Qty","v2","—")}),
+        new("Rej & Rew %",              "bi-cart-check",       "#16a34a", new() { new("Sum of Total Rejection Qty","v1","—"),      new("Sum of Total Rework Qty","v2","—")}),
+       
+    };
+   
+    private void ThemeChanged()
+    {
+        isDark = ThemeStateService.IsDarkMode;
+        InvokeAsync(StateHasChanged);
+    }
+    private string GetSummaryValue(string cardTitle, string key, string fallback)
+    {
+        if (summaryResult is null) return fallback;
+        var card = cardTitle switch
+        {
+            "Total Line Item" => summaryResult.Total_Line_Item,
+            "Total Qty" => summaryResult.Total_Qty,
+            "Total Purchase" => summaryResult.Total_Purchase,
+            "OTD" => summaryResult.OTD,
+            "Rej & Rew Qty" => summaryResult.Rej_Rew_Qty,
+            "Rej & Rew %" => summaryResult.Rej_RewPer,
+          
+            _ => null
+        };
+        if (card is null) return fallback;
+        return key switch { "v1" => card.V1, "v2" => card.V2, "v3" => card.V3, "v4" => card.V4, _ => fallback };
+    }
+
+    private async Task SetActiveTab(string tab) { activeTopTab = tab; await LoadTabAsync(BuildFilter()); }
+    private async Task SetGroupBy(string groupBy) { activeGroupBy = groupBy; await LoadTabAsync(BuildFilter()); }
+    private async Task SetTrendChartType(string type) { trendChartType = type; await LoadTabAsync(BuildFilter()); }
+
+    private SuppDashboardFilterDto BuildFilter() => new()
+    {
+        Period = activePeriod,
+        FromDate = fromDate ?? DateTime.Today.AddDays(-7),
+        ToDate = toDate ?? DateTime.Today,
+        GroupBy = activeGroupBy,
+        Tab = activeTopTab,
+        vendcode = selectedSupplierId       
+    };
+
+    private async Task LoadTabAsync(SuppDashboardFilterDto filter)
+    {
+        try
+        {
+
+            isLoadingTab = true; StateHasChanged();
+            switch (activeTopTab)
+            {
+                case "Overview":
+                    await LoadSummaryAsync(filter);
+                    overviewData = await SupDashboardService.GetOverviewAsync(filter); break;
+                    break;
+                case "Total Line Item":
+                    overviewData = await SupDashboardService.GetOverviewAsync(filter); break;
+                    break;      
+                case "Total Qty":
+                    overviewData = await SupDashboardService.GetOverviewAsync(filter); break;
+                    break; 
+                case "Total Purchase": 
+                 overviewData = await SupDashboardService.GetOverviewAsync(filter); break;
+                    break;  
+                case "OTD":
+                    overviewData = await SupDashboardService.GetOverviewAsync(filter); break;
+                    break;
+                case "Rej & Rew Qty": 
+                    overviewData = await SupDashboardService.GetOverviewAsync(filter); break;
+                    break;
+                case "Rej & Rew %":
+                    overviewData = await SupDashboardService.GetOverviewAsync(filter); break;
+                        break;
+
+
+            }
+            chartRefreshKey++;
+            StateHasChanged();
+        }
+        catch (Exception ex) { await LoggingService.LogDeveloperError(ex, $"LoadTabAsync ({activeTopTab}) failed."); }
+        finally { isLoadingTab = false; StateHasChanged(); }
+    }
+    private async Task LoadSummaryAsync(SuppDashboardFilterDto filter)
+    {
+        try
+        {
+            isLoadingSummary = true; StateHasChanged();
+            summaryResult = await SupDashboardService.GetSummaryAsync(filter);
+            InvokeAsync(StateHasChanged);
+        }
+        catch (Exception ex) { await LoggingService.LogDeveloperError(ex, "LoadSummaryAsync failed."); }
+        finally { isLoadingSummary = false; StateHasChanged(); }
+    }
+
+
+    // ── ApexCharts Options ───────────────────────────────────────────────────
+    private ApexChartOptions<ChartPointDto> GetLineOptions() => new()
+    {
+        Chart = new Chart { Type = ChartType.Line, Toolbar = new Toolbar { Show = false }, Zoom = new Zoom { Enabled = false }, Background = "transparent" },
+        Stroke = new Stroke { Curve = Curve.Smooth, Width = new List<double> { 2.5, 2.5, 2.5, 2.5, 2.5 } },
+        Fill = new Fill { Type = FillType.Solid, Opacity = new Opacity(1) },
+        Grid = new Grid { BorderColor = "rgba(148,163,184,0.12)" },
+        Xaxis = new XAxis { Labels = new XAxisLabels { Style = new AxisLabelStyle { Colors = new List<string> { "#94a3b8" } } } },
+        Yaxis = new List<YAxis> { new() { Labels = new YAxisLabels { Style = new AxisLabelStyle { Colors = "#94a3b8" } } } },
+        Legend = new Legend { Position = LegendPosition.Top },
+        Colors = new List<string> { "#3b82f6", "#10b981", "#f59e0b", "#0ea5e9", "#22c55e" },
+        Tooltip = new Tooltip { Theme = isDark ? Mode.Dark : Mode.Light },
+    };
+    private ApexChartOptions<ChartPointDto> GetBarOptions() => new()
+    {
+        Chart = new Chart { Type = ChartType.Bar, Toolbar = new Toolbar { Show = false }, Background = "transparent" },
+        Grid = new Grid { BorderColor = "rgba(148,163,184,0.12)" },
+        Xaxis = new XAxis { Labels = new XAxisLabels { Style = new AxisLabelStyle { Colors = "#94a3b8" } } },
+        Yaxis = new List<YAxis> { new() { Labels = new YAxisLabels { Style = new AxisLabelStyle { Colors = "#94a3b8" } } } },
+        PlotOptions = new PlotOptions { Bar = new PlotOptionsBar { BorderRadius = 5, ColumnWidth = "55%", DataLabels = new PlotOptionsBarDataLabels { Position = BarDataLabelPosition.Top } } },
+        Legend = new Legend { Position = LegendPosition.Top },
+        Colors = new List<string> { "#3b82f6", "#10b981", "#f59e0b", "#0ea5e9", "#22c55e" },
+        Tooltip = new Tooltip { Theme = isDark ? Mode.Dark : Mode.Light },
+    };
+    private ApexChartOptions<ChartPointDto> GetAreaOptions() => new()
+    {
+        Chart = new Chart { Type = ChartType.Area, Toolbar = new Toolbar { Show = false }, Zoom = new Zoom { Enabled = false }, Background = "transparent" },
+        Stroke = new Stroke { Curve = Curve.Smooth, Width = new List<double> { 2, 2, 2, 2, 2 } },
+        Fill = new Fill { Type = FillType.Gradient, Gradient = new FillGradient { ShadeIntensity = 1, OpacityFrom = new Opacity(0.40), OpacityTo = new Opacity(0.02), Stops = new List<double> { 0, 100 } } },
+        Grid = new Grid { BorderColor = "rgba(148,163,184,0.12)" },
+        Xaxis = new XAxis { Labels = new XAxisLabels { Style = new AxisLabelStyle { Colors = new List<string> { "#94a3b8" } } } },
+        Yaxis = new List<YAxis> { new() { Labels = new YAxisLabels { Style = new AxisLabelStyle { Colors = "#94a3b8" } } } },
+        Legend = new Legend { Position = LegendPosition.Top },
+        Colors = new List<string> { "#3b82f6", "#10b981", "#f59e0b", "#0ea5e9", "#22c55e" },
+        Tooltip = new Tooltip { Theme = isDark ? Mode.Dark : Mode.Light },
+    };
+
+   
+}

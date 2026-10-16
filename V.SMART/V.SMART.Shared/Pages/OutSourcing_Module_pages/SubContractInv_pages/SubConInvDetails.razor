@@ -8,6 +8,7 @@
 @using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel
 @using V.SMART.Shared.ViewModels.OutSourcingViewModel.PurchaseInvoiceVM
 @using V.SMART.Shared.ViewModels.OutSourcingViewModel.SubContractViewModel
+@using System.Globalization;
 
 @inherits BaseUserRightsComponent
 @inject ISubConInvService subConInvService
@@ -82,11 +83,11 @@ else
                             <table class="table table-sm table-borderless mb-0">
                                 <tbody>
                                     <tr>
-                                        <td class="text-secondary" style="width: 40%;"><strong>Purchase Inv No</strong></td>
+                                        <td class="text-secondary" style="width: 40%;"><strong>Subcontract Inv No</strong></td>
                                         <td>@(SubConInvVMs != null ? $"{SubConInvVMs.InvNo}{SubConInvVMs.Suffix}" : "N/A")</td>
                                     </tr>
                                     <tr>
-                                        <td class="text-secondary" style="width: 40%;"><strong>Purchase Inv Date</strong></td>
+                                        <td class="text-secondary" style="width: 40%;"><strong>Subcontract Inv Date</strong></td>
                                         <td>@(SubConInvVMs?.InvDate.ToString("dd/MM/yyyy") ?? "N/A")</td>
                                     </tr>
                                     <tr>
@@ -176,7 +177,7 @@ else
             <!-- Quotation Items Section -->
             <div class="card border-1 shadow-sm rounded-3 mb-4">
                 <div class="card-header bg-info-subtle text-info-emphasis fw-semibold p-2">
-                    Purchase Invoice Items
+                    Subcontract Invoice Items
                 </div>
                 <div class="table-responsive" style="overflow-x:auto;">
                     <table class="table table-bordered table-sm align-middle text-center mb-0" style="table-layout: fixed; min-width: 1700px;">
@@ -450,9 +451,10 @@ else
             {
                 // Only join the existing items, no extra commas
                 refSCNNosDisplay = string.Join(", ", refSCNs.Select(e => e.RefSCNNo).Where(n => !string.IsNullOrEmpty(n)));
+               
                 refSCNDatesDisplay = string.Join(", ", refSCNs
-                    .Select(e => e.RefSCNDate.HasValue ? e.RefSCNDate.Value.ToString("dd/MM/yyyy") : null)
-                    .Where(d => !string.IsNullOrEmpty(d)));
+                    .Where(e => e.RefSCNDate.HasValue)
+                    .Select(e => e.RefSCNDate!.Value.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)));
             }
         }
     }

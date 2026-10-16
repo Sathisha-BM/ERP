@@ -1820,83 +1820,58 @@ else
 
 
 
-    private IEnumerable<ProductionPendingVM> productionPendingVMs
+    IEnumerable<ProductionPendingVM> productionPendingVMs =>
+      (PendingStatementsList?
+      .Where(s =>
+        (
+            string.IsNullOrWhiteSpace(searchText) ||
+
+            (!string.IsNullOrEmpty(s.ItemCode) &&
+             s.ItemCode.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
+
+            (!string.IsNullOrEmpty(s.ItemName) &&
+             s.ItemName.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
+
+            (!string.IsNullOrEmpty(s.CustName) &&
+             s.CustName.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
+
+            (!string.IsNullOrEmpty(s.PONo) &&
+             s.PONo.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
+
+            (!string.IsNullOrEmpty(s.JobNo) &&
+             s.JobNo.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
+
+            (!string.IsNullOrEmpty(s.IssueNo) &&
+             s.IssueNo.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
+
+            (!string.IsNullOrEmpty(s.SCNNo) &&
+             s.SCNNo.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
+
+             (!string.IsNullOrEmpty(s.ReturnNo) &&
+             s.ReturnNo.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
+
+            (!string.IsNullOrEmpty(s.RefPoNo) &&
+             s.RefPoNo.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
+
+            (!string.IsNullOrEmpty(s.RefGrnNo) &&
+             s.RefGrnNo.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
+
+            (!string.IsNullOrEmpty(s.RefRcNo) &&
+             s.RefRcNo.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
+
+
+            (!string.IsNullOrEmpty(s.AssyItemCode) &&
+             s.AssyItemCode.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
+
+             (!string.IsNullOrEmpty(s.AssyItemName) &&
+             s.AssyItemName.Contains(searchText, StringComparison.OrdinalIgnoreCase))
+        )
+    )
+    .Select((x, index) =>
     {
-        get
-        {
-            if (string.IsNullOrWhiteSpace(searchText))
-                return PendingStatementsList;
-
-            searchText = searchText.Trim();
-
-            return PendingStatementsList.Where(x =>
-
-                (x.CustName ?? string.Empty)
-                .Contains(searchText, StringComparison.OrdinalIgnoreCase)
-
-                ||
-
-                (x.ItemCode ?? string.Empty)
-                .Contains(searchText, StringComparison.OrdinalIgnoreCase)
-
-                ||
-
-                (x.ItemName ?? string.Empty)
-                .Contains(searchText, StringComparison.OrdinalIgnoreCase)
-
-                ||
-
-                (x.PONo ?? string.Empty)
-                .Contains(searchText, StringComparison.OrdinalIgnoreCase)
-
-                ||
-
-                (x.JobNo ?? string.Empty)
-                .Contains(searchText, StringComparison.OrdinalIgnoreCase)
-
-                ||
-
-                (x.IssueNo ?? string.Empty)
-                .Contains(searchText, StringComparison.OrdinalIgnoreCase)
-
-                ||
-
-                (x.SCNNo ?? string.Empty)
-                .Contains(searchText, StringComparison.OrdinalIgnoreCase)
-
-                ||
-                 (x.ReturnNo ?? string.Empty)
-                .Contains(searchText, StringComparison.OrdinalIgnoreCase)
-
-                ||
-                (x.RefPoNo ?? string.Empty)
-                .Contains(searchText, StringComparison.OrdinalIgnoreCase)
-
-                ||
-                (x.RefGrnNo ?? string.Empty)
-                .Contains(searchText, StringComparison.OrdinalIgnoreCase)
-
-                ||
-                (x.RefPoNo ?? string.Empty)
-                .Contains(searchText, StringComparison.OrdinalIgnoreCase)
-
-                ||
-                (x.RefRcNo ?? string.Empty)
-                .Contains(searchText, StringComparison.OrdinalIgnoreCase)
-
-                ||
-
-                (x.AssyItemCode ?? string.Empty)
-                .Contains(searchText, StringComparison.OrdinalIgnoreCase)
-
-                ||
-
-                (x.AssyItemName ?? string.Empty)
-                .Contains(searchText, StringComparison.OrdinalIgnoreCase)
-
-            ).ToList();
-        }
-    }
+        x.SlNo = index + 1;
+        return x;
+    })) ?? Enumerable.Empty<ProductionPendingVM>();
 
     private async Task OnDetailViewChanged()
     {

@@ -61,6 +61,8 @@ namespace V.SMART.Shared.Data.SalesAndLabour.SalesPo
         public DateTime? PODate { get; set; }
         public DateTime PODateNow { get; set; } = DateTime.Now;
 
+        public DateTime? FinalShipmentDate { get; set; }
+
         [Range(1, int.MaxValue)]
         public int NoOfItems { get; set; }
 

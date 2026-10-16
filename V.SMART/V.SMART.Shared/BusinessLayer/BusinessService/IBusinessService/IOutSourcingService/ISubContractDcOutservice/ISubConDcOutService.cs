@@ -107,5 +107,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<List<Dictionary<string, object>>> GetPendingPODetailsAsync(DateTime? fromDate, DateTime? toDate, int? storeId);
 
         Task<List<Process>> GetAllProcessAsync();
+
+        Task<bool> GetExcelUploadSettingAsync();
     }
 }

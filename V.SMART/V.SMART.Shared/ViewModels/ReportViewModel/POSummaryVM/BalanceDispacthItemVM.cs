@@ -11,7 +11,7 @@ namespace V.SMART.Shared.ViewModels.ReportViewModel.POSummaryVM
         public string? VendorName { get; set; }
         public int? NoOfLineItems  { get; set; }
         public string? PONumbers { get; set; }
-
+        public string? Type { get; set; }
 
     }
 }

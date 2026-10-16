@@ -1,6 +1,7 @@
 ﻿@page "/contractReviewCheckList/create"
 @page "/contractReviewCheckList/update/{Id:int}"
 @using V.SMART.Shared.Data.SalesAndLabour.ContractReview
+@using V.SMART.Shared.Services.Helper
 @using V.SMART.Shared.ViewModels.MasterViewModel.AdminViewmodel
 @using V.SMART.Shared.ViewModels.MfgAndlabourViewModel
 @using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.ContractReviewVM
@@ -50,10 +51,14 @@ else
 {
     <div class="container-fluid px-2 px-md-5 mt-4">
         <div class="card shadow-sm border-1">
+
             <!-- header-->
             <PageHeader TitleText="@(Id == 0 || Id == null ? "Create Contract Review Check" : "Update Contract Review Check")"
                         TitleIcon="bi bi-person"
-                        Breadcrumbs="@ContractreviewCheckListBreadcrumbs" />
+                        Breadcrumbs="@ContractreviewCheckListBreadcrumbs"
+                        CustomPath="@CustomPath"
+                        CustomId="@CustomId" />
+
             <div class="card-body">
                 <EditForm Model="ContractReviewVMS" OnValidSubmit="UpsertContractReview">
                     <ObjectGraphDataAnnotationsValidator />
@@ -585,7 +590,9 @@ else
                             </div>
                         }
                         <div class="col-xxl-3 col-12">
-                            <SmartBackButton Url="/contractReviewCheckList" />
+                            @* <SmartBackButton Url="/contractReviewCheckList" /> *@
+                            <SmartBackButton Url="@CustomNavigationHelper.BuildUrl($"/contractReviewCheckList", CustomId, CustomPath)" />
+
                         </div>
 
                         @if (refPoId > 0 || selectedPoId > 0)
@@ -633,11 +640,40 @@ else
     private string selectedPoNo = null;
     private MfgPoVM MfgPoVMs = new();
 
-    private List<PageHeader.BreadcrumbItem> ContractreviewCheckListBreadcrumbs = new()
+    [SupplyParameterFromQuery(Name = "customPath")]
+    public string? CustomPath { get; set; }
+    [SupplyParameterFromQuery(Name = "customId")]
+    public string? CustomId { get; set; }
+    private List<PageHeader.BreadcrumbItem> ContractreviewCheckListBreadcrumbs = new();
+
+    protected override void OnParametersSet()
     {
-        new PageHeader.BreadcrumbItem { Text = "Sales",Url="sales-home" },
-        new PageHeader.BreadcrumbItem { Text = "Contract Review Check", IsLast = true }
-    };
+
+        ContractreviewCheckListBreadcrumbs = new()
+        {
+            
+            new PageHeader.BreadcrumbItem
+            {
+               Text = "Contract Review Check",
+               Url = "/sales-home",
+               CustomPath = string.IsNullOrWhiteSpace(CustomPath)
+                    ? null
+                    : CustomPath
+            },
+            new PageHeader.BreadcrumbItem
+            {
+                Text = "Contract Review Check",
+                IsLast = true
+            }
+        };
+    }
+
+
+    // private List<PageHeader.BreadcrumbItem> ContractreviewCheckListBreadcrumbs = new()
+    // {
+    //     new PageHeader.BreadcrumbItem { Text = "Sales",Url="sales-home" },
+    //     new PageHeader.BreadcrumbItem { Text = "Contract Review Check", IsLast = true }
+    // };
     // Modal state
     private bool isModalVisible = false;
     private string ActiveModal = "";

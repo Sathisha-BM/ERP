@@ -683,6 +683,17 @@ else
                                             </div>
                                         </div>
                                     }
+                                    <!-----Final Shipment Date----->
+                                    <div class="mb-2 row">
+                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                            <small>Final Shipment Date</small>
+                                        </label>
+                                        <div class="col-12 col-sm-9">
+                                            <InputDate class="form-control form-control-sm rounded-3"
+                                                       @bind-Value="@MfgPoVMs.FinalShipmentDate" />
+                                            <ValidationMessage For="@(() => MfgPoVMs.FinalShipmentDate)" />
+                                        </div>
+                                    </div>
 
                                     <!-- Rejection & Re-track Required Checkbox -->
                                     <div class="form-check mt-1">
@@ -696,6 +707,7 @@ else
                                             Rejection & Re-track Required
                                         </label>
                                     </div>
+
                                 </div>
                             </div>
                         </div>
@@ -3823,14 +3835,17 @@ else
             // Qty vs Enquiry / Already Transacted validation
             if (line.PoSubId == 0 && line.RefQuoteSubId > 0)
             {
-                var enqBalQty = await mfgPoService.GetQuoteItemBalQtyFromQuoteSubId(line.RefQuoteSubId.Value);
-                if (line.Qty > enqBalQty)
+                if (!IsAcucom)
                 {
-                    line.Qty = enqBalQty;
-                    line.BalQty = enqBalQty;
-                    await _js.ToastrWarning($"Qty cannot exceed Enquiry Balance Qty ({enqBalQty}).");
-                    return false;
+                    var enqBalQty = await mfgPoService.GetQuoteItemBalQtyFromQuoteSubId(line.RefQuoteSubId.Value);
+                    if (line.Qty > enqBalQty)
+                    {
+                        line.Qty = enqBalQty;
+                        line.BalQty = enqBalQty;
+                        await _js.ToastrWarning($"Qty cannot exceed Enquiry Balance Qty ({enqBalQty}).");
+                        return false;
 
+                    }
                 }
             }
             else if (line.PoSubId > 0)
@@ -4040,9 +4055,7 @@ else
                     RefQuoteSubId = quoteSubId,
                     RefQuoteNo = item.ContainsKey("QuoteNo") ? item["QuoteNo"]?.ToString() : "",
 
-                    RefQuoteDate = item.ContainsKey("QuoteDate") && item["QuoteDate"] != null
-                        ? Convert.ToDateTime(item["QuoteDate"])
-                        : (DateTime?)null,
+                    RefQuoteDate = item.ContainsKey("QuoteDate") ? ParseDate(item["QuoteDate"]): (DateTime?)null,
 
                     ItemId = itemId,
                     ItemCode = item.ContainsKey("ItemCode") ? item["ItemCode"]?.ToString() : "",
@@ -4113,6 +4126,28 @@ else
     }
 
     #endregion
+
+    private static DateTime? ParseDate(object? value)
+    {
+        if (value == null || string.IsNullOrWhiteSpace(value.ToString()))
+            return null;
+
+        string[] formats =
+        {
+        "dd/MM/yyyy",
+        "dd-MM-yyyy",
+        "yyyy-MM-dd"
+    };
+
+        return DateTime.TryParseExact(
+            value.ToString()?.Trim(),
+            formats,
+            System.Globalization.CultureInfo.InvariantCulture,
+            System.Globalization.DateTimeStyles.None,
+            out DateTime result)
+                ? result
+                : null;
+    }
 
 
     #region Formatting

@@ -2,6 +2,7 @@
 @page "/reviewMaster/update/{SlNo:int}"
 
 @using V.SMART.Shared.Data.SalesAndLabour.ContractReview
+@using V.SMART.Shared.Services.Helper
 
 @inherits BaseUserRightsComponent
 
@@ -30,7 +31,10 @@ else
 
                 <PageHeader TitleText="@ProcessTitle"
                             TitleIcon="bi bi-arrow-repeat"
-                            Breadcrumbs="@ContractReviewMasterBreadcrumbs" />
+                            Breadcrumbs="@ContractReviewMasterBreadcrumbs"
+                            CustomPath="@CustomPath"
+                            CustomId="@CustomId" />
+
 
 
                 <div class="card-body">
@@ -106,7 +110,9 @@ else
                                 </div>
                             }
                             <div class="col-6 col-md-3 mt-3">
-                                <SmartBackButton Url="/contractReviewMasterList" />
+                                @* <SmartBackButton Url="/contractReviewMasterList" /> *@
+                                <SmartBackButton Url="@CustomNavigationHelper.BuildUrl($"/itemList",CustomId,CustomPath)" />
+
                             </div>
                         </div>
 
@@ -145,12 +151,48 @@ else
     private string Header4 { get; set; } = "";
     private Dictionary<string, bool> AvailableHeaders = new();
 
-    private List<PageHeader.BreadcrumbItem> ContractReviewMasterBreadcrumbs = new()
+    [SupplyParameterFromQuery(Name = "customPath")]
+    public string? CustomPath { get; set; }
+    [SupplyParameterFromQuery(Name = "customId")]
+    public string? CustomId { get; set; }
+    private List<PageHeader.BreadcrumbItem> ContractReviewMasterBreadcrumbs = new();
+
+    protected override void OnParametersSet()
     {
-        new PageHeader.BreadcrumbItem { Text = "Master",Url="master-home" },
-        new PageHeader.BreadcrumbItem { Text = "General Master",Url="general-master" },
-        new PageHeader.BreadcrumbItem { Text = "Contract Review Master", IsLast = true }
-    };
+
+        ContractReviewMasterBreadcrumbs = new()
+        {
+            new PageHeader.BreadcrumbItem
+            {
+                Text = "Master",
+                Url = "/master-home",
+                CustomPath = string.IsNullOrWhiteSpace(CustomPath)
+                    ? null
+                    : CustomPath
+            },
+            new PageHeader.BreadcrumbItem
+            {
+                Text = "Inventory Master",
+                Url = "/inventory-master",
+               CustomPath = string.IsNullOrWhiteSpace(CustomPath)
+                    ? null
+                    : CustomPath
+            },
+            new PageHeader.BreadcrumbItem
+            {
+                Text = "Contract Review Master",
+                IsLast = true
+            }
+        };
+    }
+
+
+    // private List<PageHeader.BreadcrumbItem> ContractReviewMasterBreadcrumbs = new()
+    // {
+    //     new PageHeader.BreadcrumbItem { Text = "Master",Url="master-home" },
+    //     new PageHeader.BreadcrumbItem { Text = "General Master",Url="general-master" },
+    //     new PageHeader.BreadcrumbItem { Text = "Contract Review Master", IsLast = true }
+    // };
     private string ProcessTitle => (SlNo == 0 || SlNo == null ? "Create" : "Update") + "Contract Review";
 
     protected override async Task OnInitializedAsync()
@@ -329,7 +371,8 @@ else
                     "Master Description updated successfully.");
             }
 
-            _navigationManager.NavigateTo("/contractReviewMasterList");
+            //_navigationManager.NavigateTo("/contractReviewMasterList");
+            _navigationManager.NavigateTo(CustomNavigationHelper.BuildUrl("/contractReviewMasterList", CustomId, CustomPath));
         }
         catch (Exception ex)
         {

@@ -1477,6 +1477,12 @@ else
     private ElementReference MessagesContainer;
 
     private string userName = "";
+
+    [Parameter]
+    public bool isModelVisible { get; set; }
+
+    [Parameter]
+    public EventCallback OnClose { get; set; }
    
 
 
@@ -1489,25 +1495,64 @@ else
                     StringComparison.OrdinalIgnoreCase));
 
 
-    protected override async Task OnInitializedAsync()
+    // protected override async Task OnInitializedAsync()
+    // {
+    //     await LoadRightsAsync();
+
+    //     if (!CanView)
+    //     {
+    //         NavigationManager.NavigateTo("/access-denied");
+    //         return;
+    //     }
+    //     // Replace this with your existing logged-in user ID.
+    //     CurrentUserId = await _userService.GetUserIdAsync();
+
+    //     userName = await _userService.GetUsernameAsync();
+    //     // CurrentUserId;
+
+    //     // Users =await MessengerService.GetUsersAsync(CurrentUserId);
+
+    //     await LoadUsers();
+    //     isProcessing = false;
+    // }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        await LoadRightsAsync();
-
-        if (!CanView)
-        {
-            NavigationManager.NavigateTo("/access-denied");
+        if (!firstRender)
             return;
+
+        try
+        {
+            isProcessing = true;
+            StateHasChanged();
+
+            await LoadRightsAsync();
+
+            if (!CanView)
+            {
+                NavigationManager.NavigateTo("/access-denied");
+                return;
+            }
+
+            CurrentUserId = await _userService.GetUserIdAsync();
+            userName = await _userService.GetUsernameAsync();
+
+            await LoadUsers();
         }
-        // Replace this with your existing logged-in user ID.
-        CurrentUserId = await _userService.GetUserIdAsync();
+        catch (Exception ex)
+        {
+            await loggingService.LogDeveloperError(
+                ex, "Messenger initialization failed");
 
-        userName = await _userService.GetUsernameAsync();
-        // CurrentUserId;
-
-        // Users =await MessengerService.GetUsersAsync(CurrentUserId);
-
-        await LoadUsers();
-        isProcessing = false;
+            Snackbar.Add(
+                "Failed to initialize Messenger. Check the application logs.",
+                Severity.Error);
+        }
+        finally
+        {
+            isProcessing = false;
+            await InvokeAsync(StateHasChanged);
+        }
     }
 
     private async Task LoadUsers()

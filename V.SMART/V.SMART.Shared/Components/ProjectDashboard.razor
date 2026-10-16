@@ -1,0 +1,2773 @@
+﻿@using Microsoft.AspNetCore.Components
+@using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.IProductionSummaryService
+@using V.SMART.Shared.ViewModels.DashboadrViewModel
+@using MudBlazor
+@using ApexCharts
+
+@inject ISupplierPoTrackerService _SupplierPoTrackerService
+
+<style>
+
+    /* ============================================================
+                           ROOT
+                           ============================================================ */
+
+    .report-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        background: rgba(15, 23, 42, 0.72);
+        backdrop-filter: blur(5px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 18px;
+        box-sizing: border-box;
+    }
+
+
+    /* ============================================================
+                           MAIN WINDOW
+                           ============================================================ */
+
+    .report-window {
+        width: 100%;
+        height: 100%;
+        max-width: 1700px;
+        max-height: 960px;
+        background: #f4f7fb;
+        border-radius: 18px;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        box-shadow: 0 25px 70px rgba(15, 23, 42, 0.35);
+    }
+
+
+    /* ============================================================
+                           HEADER
+                           ============================================================ */
+
+    .report-header {
+        min-height: 76px;
+        background: linear-gradient( 135deg, #5b21b6 0%, #7c3aed 45%, #2563eb 100% );
+        padding: 0 24px;
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        color: white;
+        flex-shrink: 0;
+    }
+
+
+    .header-left {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        flex: 1;
+        min-width: 0;
+    }
+
+
+    .header-icon {
+        width: 42px;
+        height: 42px;
+        border-radius: 12px;
+        background: rgba(255,255,255,0.18);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 20px;
+        flex-shrink: 0;
+    }
+
+
+    .header-title {
+        min-width: 0;
+    }
+
+
+        .header-title h2 {
+            margin: 0;
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: -0.3px;
+        }
+
+
+        .header-title span {
+            display: block;
+            margin-top: 3px;
+            font-size: 11px;
+            color: rgba(255,255,255,0.75);
+        }
+
+
+    /* ============================================================
+                           DATE FILTER
+                           ============================================================ */
+
+    .header-filters {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-shrink: 0;
+    }
+
+
+    .date-box {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+
+        .date-box label {
+            font-size: 9px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .5px;
+            color: rgba(255,255,255,.75);
+        }
+
+
+        .date-box input {
+            width: 132px;
+            height: 34px;
+            border: 1px solid rgba(255,255,255,.25);
+            border-radius: 7px;
+            background: rgba(255,255,255,.96);
+            color: #1e293b;
+            padding: 0 8px;
+            font-size: 12px;
+            outline: none;
+            box-sizing: border-box;
+        }
+
+
+    .filter-check {
+        height: 34px;
+        margin-top: 15px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+
+        .filter-check input {
+            width: 15px;
+            height: 15px;
+            accent-color: #ffffff;
+            cursor: pointer;
+        }
+
+
+        .filter-check label {
+            font-size: 11px;
+            color: white;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+
+    /* ============================================================
+                           CLOSE
+                           ============================================================ */
+
+    .close-report {
+        width: 36px;
+        height: 36px;
+        border: 1px solid rgba(255,255,255,.22);
+        border-radius: 9px;
+        background: rgba(255,255,255,.12);
+        color: white;
+        font-size: 22px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: .2s;
+        flex-shrink: 0;
+    }
+
+
+        .close-report:hover {
+            background: rgba(255,255,255,.24);
+            transform: rotate(4deg);
+        }
+
+
+    /* ============================================================
+                           BODY
+                           ============================================================ */
+
+    .report-body {
+        flex: 1;
+        min-height: 0;
+        min-width: 0;
+        display: grid;
+        grid-template-columns: 230px minmax(0, 1fr);
+        gap: 16px;
+        padding: 16px;
+        box-sizing: border-box;
+    }
+
+
+    /* ============================================================
+                           PROJECT SIDEBAR
+                           ============================================================ */
+
+    .project-sidebar {
+        background: white;
+        border-radius: 14px;
+        border: 1px solid #e7ebf2;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        overflow: hidden;
+        box-shadow: 0 4px 16px rgba(15,23,42,.04);
+    }
+
+
+    .sidebar-header {
+        padding: 17px;
+        border-bottom: 1px solid #edf0f5;
+    }
+
+
+        .sidebar-header small {
+            display: block;
+            color: #94a3b8;
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .8px;
+            margin-bottom: 4px;
+        }
+
+
+        .sidebar-header h3 {
+            margin: 0;
+            color: #1e293b;
+            font-size: 15px;
+            font-weight: 700;
+        }
+
+
+    .project-list {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        padding: 10px;
+    }
+
+
+        .project-list::-webkit-scrollbar {
+            width: 5px;
+        }
+
+
+        .project-list::-webkit-scrollbar-thumb {
+            background: #d8dce5;
+            border-radius: 10px;
+        }
+
+
+    /* ============================================================
+                           PROJECT ROW
+                           ============================================================ */
+
+    .project-row {
+        width: 100%;
+        min-height: 46px;
+        margin-bottom: 6px;
+        padding: 8px 10px;
+        border: 1px solid transparent;
+        border-radius: 9px;
+        background: #f8fafc;
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        box-sizing: border-box;
+        cursor: pointer;
+        transition: .18s ease;
+    }
+
+
+        .project-row:hover {
+            background: #f4efff;
+            border-color: #e5d8ff;
+        }
+
+
+        .project-row.active {
+            background: linear-gradient( 135deg, #f0e9ff, #eef4ff );
+            border-color: #d9c8ff;
+        }
+
+
+    .project-number {
+        width: 26px;
+        height: 26px;
+        border-radius: 7px;
+        background: #e9edf5;
+        color: #64748b;
+        font-size: 10px;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+
+    .project-row.active .project-number {
+        background: #7c3aed;
+        color: white;
+    }
+
+
+    .project-name {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 12px;
+        font-weight: 600;
+        color: #475569;
+    }
+
+
+    .project-row.active .project-name {
+        color: #6d28d9;
+    }
+
+
+    /* ============================================================
+                           RIGHT CONTENT
+                           ============================================================ */
+
+    .report-content {
+        min-width: 0;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        overflow: hidden;
+    }
+
+
+    /* ============================================================
+                           VIEW NAVIGATION
+                           ============================================================ */
+
+    .view-navigation {
+        min-height: 58px;
+        background: white;
+        border: 1px solid #e7ebf2;
+        border-radius: 14px;
+        padding: 9px;
+        box-sizing: border-box;
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        overflow-x: auto;
+        flex-shrink: 0;
+        box-shadow: 0 4px 16px rgba(15,23,42,.035);
+    }
+
+
+        .view-navigation::-webkit-scrollbar {
+            display: none;
+        }
+
+
+    .view-tab {
+        height: 38px;
+        padding: 0 16px;
+        border: 1px solid #e4e8ef;
+        border-radius: 9px;
+        background: #f8fafc;
+        color: #64748b;
+        font-size: 11px;
+        font-weight: 700;
+        white-space: nowrap;
+        cursor: pointer;
+        transition: .18s ease;
+        flex-shrink: 0;
+    }
+
+
+        .view-tab:hover {
+            background: #f3efff;
+            color: #6d28d9;
+            border-color: #ded0ff;
+        }
+
+
+        .view-tab.selected {
+            color: white;
+            border-color: transparent;
+            background: linear-gradient( 135deg, #6d28d9, #7c3aed );
+            box-shadow: 0 5px 12px rgba(124,58,237,.25);
+        }
+
+
+    /* ============================================================
+                           CHART CARD
+                           ============================================================ */
+
+    .chart-card {
+        flex: 1;
+        min-height: 0;
+        min-width: 0;
+        background: white;
+        border: 1px solid #e7ebf2;
+        border-radius: 14px;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.05);
+    }
+
+
+    /* ============================================================
+                           CHART HEADER
+                           ============================================================ */
+
+    .chart-header {
+        min-height: 64px;
+        padding: 12px 17px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-bottom: 1px solid #edf0f5;
+        flex-shrink: 0;
+    }
+
+
+    .chart-heading {
+        min-width: 0;
+    }
+
+
+        .chart-heading h3 {
+            margin: 0;
+            font-size: 15px;
+            color: #1e293b;
+            font-weight: 800;
+        }
+
+
+        .chart-heading p {
+            margin: 3px 0 0;
+            font-size: 10px;
+            color: #94a3b8;
+        }
+
+
+    .selected-project-badge {
+        padding: 7px 10px;
+        border-radius: 8px;
+        background: #f5f3ff;
+        color: #6d28d9;
+        font-size: 10px;
+        font-weight: 700;
+        max-width: 220px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+
+    /* ============================================================
+                           CHART AREA
+                           ============================================================ */
+
+    .chart-area {
+        flex: 1;
+        min-height: 0;
+        min-width: 0;
+        position: relative;
+        padding: 5px 15px 15px;
+        box-sizing: border-box;
+        overflow: visible;
+    }
+
+
+
+
+    .apex-chart-wrapper {
+        width: 100%;
+        height: 100%;
+        min-width: 0;
+        min-height: 0;
+    }
+
+
+
+
+        .apex-chart-wrapper .apexcharts-canvas {
+            width: 100% !important;
+            margin: 0 !important;
+        }
+
+
+        .apex-chart-wrapper .apexcharts-svg {
+            width: 100% !important;
+        }
+
+
+    .chart-area .apexcharts-toolbar {
+        display: none !important;
+    }
+
+
+    .chart-area .apexcharts-gridline {
+        stroke: #edf0f5;
+    }
+
+
+    .chart-area .apexcharts-text {
+        font-family: Arial, Helvetica, sans-serif !important;
+    }
+
+
+    /* ============================================================
+                           CHART TYPE SELECTOR
+                           ============================================================ */
+
+    .chart-type-selector {
+        margin-left: auto;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        padding: 4px;
+        background: #f1f5f9;
+        border: 1px solid #e2e8f0;
+        border-radius: 9px;
+        flex-shrink: 0;
+    }
+
+    .chart-type-button {
+        height: 30px;
+        padding: 0 11px;
+        border: 0;
+        border-radius: 7px;
+        background: transparent;
+        color: #64748b;
+        font-size: 10px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: .18s ease;
+        white-space: nowrap;
+    }
+
+        .chart-type-button:hover {
+            background: #ffffff;
+            color: #6d28d9;
+        }
+
+        .chart-type-button.selected {
+            background: #ffffff;
+            color: #6d28d9;
+            box-shadow: 0 2px 7px rgba(15,23,42,.10);
+        }
+
+    /* ============================================================
+                           EMPTY
+                           ============================================================ */
+
+    .empty-chart {
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        gap: 10px;
+        color: #94a3b8;
+    }
+
+
+    .empty-icon {
+        width: 52px;
+        height: 52px;
+        border-radius: 15px;
+        background: #f1f5f9;
+        color: #94a3b8;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 22px;
+    }
+
+
+    .empty-chart strong {
+        color: #64748b;
+        font-size: 13px;
+    }
+
+
+    .empty-chart span {
+        font-size: 11px;
+    }
+
+
+    /* ============================================================
+                           OTHER VIEWS
+                           ============================================================ */
+
+    .coming-card {
+        flex: 1;
+        min-height: 0;
+        background: white;
+        border: 1px solid #e7ebf2;
+        border-radius: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+
+        .coming-card .icon {
+            width: 62px;
+            height: 62px;
+            border-radius: 18px;
+            background: #f3efff;
+            color: #7c3aed;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 25px;
+        }
+
+
+        .coming-card h3 {
+            margin: 0;
+            font-size: 16px;
+            color: #334155;
+        }
+
+
+        .coming-card p {
+            margin: 0;
+            font-size: 11px;
+            color: #94a3b8;
+        }
+
+
+    /* ============================================================
+                           TABLET
+                           ============================================================ */
+
+    @@media (max-width: 1100px) {
+
+        .report-body {
+            grid-template-columns: 190px minmax(0, 1fr);
+        }
+
+        .header-title span {
+            display: none;
+        }
+    }
+
+
+    /* ============================================================
+                           SMALL LAPTOP
+                           ============================================================ */
+
+    @@media (max-width: 850px) {
+
+        .report-overlay {
+            padding: 8px;
+        }
+
+        .report-window {
+            border-radius: 12px;
+        }
+
+        .report-header {
+            padding: 10px 14px;
+            flex-wrap: wrap;
+            min-height: auto;
+            gap: 10px;
+        }
+
+        .header-left {
+            min-width: 220px;
+        }
+
+        .header-filters {
+            width: 100%;
+            justify-content: flex-end;
+        }
+
+        .report-body {
+            grid-template-columns: 1fr;
+            overflow-y: auto;
+        }
+
+        .project-sidebar {
+            height: 150px;
+            min-height: 150px;
+        }
+
+        .project-list {
+            display: flex;
+            gap: 7px;
+            overflow-x: auto;
+            overflow-y: hidden;
+        }
+
+        .project-row {
+            min-width: 150px;
+            margin-bottom: 0;
+        }
+
+        .report-content {
+            min-height: 600px;
+        }
+    }
+
+
+    /* ============================================================
+                           MOBILE
+                           ============================================================ */
+
+    @@media (max-width: 600px) {
+
+        .report-overlay {
+            padding: 0;
+        }
+
+        .report-window {
+            width: 100%;
+            height: 100%;
+            max-height: none;
+            border-radius: 0;
+        }
+
+        .report-header {
+            padding: 12px;
+            align-items: flex-start;
+        }
+
+        .header-left {
+            flex: 1;
+        }
+
+        .header-title h2 {
+            font-size: 17px;
+        }
+
+        .header-filters {
+            flex-wrap: wrap;
+            justify-content: flex-start;
+        }
+
+        .date-box input {
+            width: 120px;
+        }
+
+        .filter-check {
+            margin-top: 15px;
+        }
+
+        .report-body {
+            padding: 10px;
+            gap: 10px;
+        }
+
+        .chart-header {
+            padding: 11px;
+        }
+
+        .selected-project-badge {
+            max-width: 120px;
+        }
+
+        .chart-type-selector {
+            width: 100%;
+            justify-content: center;
+        }
+
+        .chart-type-button {
+            flex: 1;
+        }
+
+        .view-navigation {
+            min-height: 52px;
+        }
+
+        .view-tab {
+            height: 34px;
+            padding: 0 11px;
+            font-size: 10px;
+        }
+
+        .chart-area {
+            min-height: 450px;
+        }
+
+        .apex-chart-wrapper {
+            height: 450px;
+        }
+    }
+
+
+</style>
+
+
+@if (IsVisible)
+{
+    <div class="report-overlay">
+
+        <div class="report-window">
+
+            <!-- =====================================================
+                 HEADER
+                 ===================================================== -->
+
+            <header class="report-header">
+
+                <div class="header-left">
+
+                    <div class="header-icon">
+                        📊
+                    </div>
+
+                    <div class="header-title">
+
+                        <h2>
+                            Project Dashboard
+                        </h2>
+
+                        <span>
+                            Purchase and project performance overview
+                        </span>
+
+                    </div>
+
+                </div>
+
+
+                <!-- DATE FILTERS -->
+
+                <div class="header-filters">
+
+                    <div class="date-box">
+
+                        <label>
+                            From
+                        </label>
+
+                        <input type="date"
+                               @bind="FromDate" />
+
+                    </div>
+
+
+                    <div class="date-box">
+
+                        <label>
+                            To
+                        </label>
+
+                        <input type="date"
+                               @bind="ToDate" />
+
+                    </div>
+
+
+                    <div class="filter-check">
+
+                        <input type="checkbox"
+                               id="enableDateFilter"
+                               @bind="IsDateFilterEnabled"
+                               @bind:after="DateFilterChanged" />
+
+                        <label for="enableDateFilter">
+                            Apply
+                        </label>
+
+                    </div>
+
+                </div>
+
+
+                <!-- CLOSE -->
+
+                <button class="close-report"
+                        title="Close"
+                        @onclick="CloseDashboard">
+
+                    ×
+
+                </button>
+
+            </header>
+
+
+            <!-- =====================================================
+                 BODY
+                 ===================================================== -->
+
+            <main class="report-body">
+
+
+                <!-- =================================================
+                     PROJECT SIDEBAR
+                     ================================================= -->
+
+                <aside class="project-sidebar">
+
+                    <div class="sidebar-header">
+
+                        <small>
+                            Projects
+                        </small>
+
+                        <h3>
+                            Projects By Date
+                        </h3>
+
+                    </div>
+
+                    <div class="project-list">
+
+                        @if (Data != null && Data.Any())
+                        {
+                            <!-- ALL PROJECTS -->
+                            <div class="project-row @(SelectedProject == "ALL" ? "active" : "")"
+                                 @onclick="@(() => SelectProject("ALL"))">
+
+                                <div class="project-number">
+                                    ★
+                                </div>
+
+                                <div class="project-name">
+                                    All Projects
+                                </div>
+
+                            </div>
+
+                            var index = 1;
+
+                            @foreach (var project in Data)
+                            {
+                                <div class="project-row @(SelectedProject == project ? "active" : "")"
+                                     @onclick="() => SelectProject(project)">
+
+                                    <div class="project-number">
+                                        @index
+                                    </div>
+
+                                    <div class="project-name"
+                                         title="@project">
+
+                                        @project
+
+                                    </div>
+
+                                </div>
+
+                                index++;
+                            }
+                        }
+                        else
+                        {
+                            <div class="project-row">
+
+                                <div class="project-number">
+                                    -
+                                </div>
+
+                                <div class="project-name">
+                                    No projects found
+                                </div>
+
+                            </div>
+                        }
+
+                    </div>
+
+
+                </aside>
+
+
+                <!-- =================================================
+                     CONTENT
+                     ================================================= -->
+
+                <section class="report-content">
+
+
+                    <!-- =================================================
+                         VIEW TABS
+                         ================================================= -->
+
+                    <div class="view-navigation">
+
+                        <button class="view-tab @(SelectedCard == "Purchase" ? "selected" : "")"
+                                @onclick="@(() => SelectView("Purchase"))">
+
+                            OS Purchase
+
+                        </button>
+
+
+                        <button class="view-tab @(SelectedCard == "Card2" ? "selected" : "")"
+                                @onclick="@(() => SelectView("Card2"))">
+
+                            OS Project
+
+                        </button>
+
+
+                        <button class="view-tab @(SelectedCard == "Card3" ? "selected" : "")"
+                                @onclick="@(() => SelectView("Card3"))">
+
+                            Committed Project & OTD
+
+                        </button>
+
+
+                        <button class="view-tab @(SelectedCard == "Card4" ? "selected" : "")"
+                                @onclick="@(() => SelectView("Card4"))">
+
+                            OS Line Item
+
+                        </button>
+
+
+                        <button class="view-tab @(SelectedCard == "Card5" ? "selected" : "")"
+                                @onclick="@(() => SelectView("Card5"))">
+
+                            OS Qty
+
+                        </button>
+
+
+                        <button class="view-tab @(SelectedCard == "Card6" ? "selected" : "")"
+                                @onclick="@(() => SelectView("Card6"))">
+
+                            OS Rej & Rew
+
+                        </button>
+
+                        <div class="chart-type-selector">
+                            <button class="chart-type-button @(SelectedChartType == "Bar" ? "selected" : "")"
+                                    @onclick="@(() => SelectChartType("Bar"))">
+                                ▊ Bar
+                            </button>
+
+                            <button class="chart-type-button @(SelectedChartType == "Circle" ? "selected" : "")"
+                                    @onclick="@(() => SelectChartType("Circle"))">
+                                ◉ Circle
+                            </button>
+
+                            <button class="chart-type-button @(SelectedChartType == "Graph" ? "selected" : "")"
+                                    @onclick="@(() => SelectChartType("Graph"))">
+                                ╱ Graph
+                            </button>
+                        </div>
+
+                    </div>
+
+                    <!-- =================================================
+                         PURCHASE
+                         ================================================= -->
+                    @if (SelectedCard == "Purchase")
+                    {
+                        <div class="chart-card">
+
+
+                            <div class="chart-header">
+                                <div class="chart-heading">
+                                    <h3>OS Purchase Value</h3>
+                                    <p>Purchase value by month</p>
+                                </div>
+
+                                @if (!string.IsNullOrWhiteSpace(SelectedProject))
+                                {
+                                    <div class="selected-project-badge">
+                                        @SelectedProject
+                                    </div>
+                                }
+                            </div>
+
+                            <div class="chart-area">
+
+                                @if (ChartData != null && ChartData.Any())
+                                {
+                                    <div class="apex-chart-wrapper">
+
+                                        <ApexChart TItem="PurchaseValueChartVM"
+                                                   @key="@($"{SelectedProject}_{SelectedChartType}_{FromDate:yyyyMMdd}_{ToDate:yyyyMMdd}")"
+                                                   Title=""
+                                                   Height="340"
+                                                   Options="PurchaseChartOptions">
+
+                                            <ApexPointSeries TItem="PurchaseValueChartVM"
+                                                             Items="ChartData"
+                                                             Name="Purchase Value"
+                                                             SeriesType="@GetSeriesType()"
+                                                             XValue="@(x => x.MonthName)"
+                                                             YValue="@(x => x.PurchaseValue)" />
+
+                                        </ApexChart>
+
+                                    </div>
+                                }
+                                else
+                                {
+                                    <div class="empty-chart">
+                                        <div class="empty-icon">📊</div>
+                                        <strong>No purchase data available</strong>
+                                    </div>
+                                }
+
+                            </div>
+                        </div>
+                    }
+
+                    else if (SelectedCard == "Card2")
+                    {
+                        <div class="chart-card">
+
+                            <div class="chart-header">
+                                <div class="chart-heading">
+                                    <h3>OS Project</h3>
+                                    <p>Projects released and used in purchase PO</p>
+                                </div>
+                            </div>
+
+                            <div class="chart-area">
+
+                                @if (ProjectChartData != null && ProjectChartData.Any())
+                                {
+                                    <div class="apex-chart-wrapper">
+
+                                        <ApexChart TItem="ProjectDashboardChartVM"
+                                                   @key="@($"{SelectedCard}_{SelectedChartType}_{FromDate:yyyyMMdd}_{ToDate:yyyyMMdd}")"
+                                                   Title=""
+                                                   Height="350"
+                                                   Options="ProjectChartOptions">
+
+                                            <ApexPointSeries TItem="ProjectDashboardChartVM"
+                                                             Items="ProjectChartData"
+                                                             Name="Projects Released"
+                                                             SeriesType="@GetSeriesType()"
+                                                             XValue="@(x => x.Category)"
+                                                             YValue="@(x => x.ReleasedCount)" />
+
+                                            @if (SelectedChartType != "Circle")
+
+
+                                            {
+
+
+                                                <ApexPointSeries TItem="ProjectDashboardChartVM"
+                                                                 Items="ProjectChartData"
+                                                                 Name="Used in Purchase PO"
+                                                                 SeriesType="@GetSeriesType()"
+                                                                 XValue="@(x => x.Category)"
+                                                                 YValue="@(x => x.UsedCount)" />
+
+
+                                            }
+
+                                        </ApexChart>
+
+                                    </div>
+                                }
+                                else
+                                {
+                                    <div class="empty-chart">
+                                        <div class="empty-icon">📊</div>
+                                        <strong>No project data available</strong>
+                                        <span>Select a date range and click Apply</span>
+                                    </div>
+                                }
+
+                            </div>
+                        </div>
+                    }
+
+                    else if (SelectedCard == "Card5")
+                    {
+                        <div class="chart-card">
+
+                            <div class="chart-header">
+                                <div class="chart-heading">
+                                    <h3>OS Quantity</h3>
+                                    <p>Released quantity vs Purchase PO quantity by month</p>
+                                </div>
+                            </div>
+
+                            <div class="chart-area">
+
+                                @if (QuantityChartData != null && QuantityChartData.Any())
+                                {
+                                    <div class="apex-chart-wrapper">
+
+                                        <ApexChart TItem="QuantityDashboardChartVM"
+                                                   @key="@($"{SelectedCard}_{SelectedChartType}_{FromDate:yyyyMMdd}_{ToDate:yyyyMMdd}")"
+                                                   Title=""
+                                                   Height="350"
+                                                   Options="QuantityChartOptions">
+
+                                            <ApexPointSeries TItem="QuantityDashboardChartVM"
+                                                             Items="QuantityChartData"
+                                                             Name="Released Qty"
+                                                             SeriesType="@GetSeriesType()"
+                                                             XValue="@(x => x.Category)"
+                                                             YValue="@(x => x.ReleasedQty)" />
+
+                                            @if (SelectedChartType != "Circle")
+
+
+                                            {
+
+
+                                                <ApexPointSeries TItem="QuantityDashboardChartVM"
+                                                                 Items="QuantityChartData"
+                                                                 Name="Purchase PO Qty"
+                                                                 SeriesType="@GetSeriesType()"
+                                                                 XValue="@(x => x.Category)"
+                                                                 YValue="@(x => x.PurchaseQty)" />
+
+
+                                            }
+
+                                        </ApexChart>
+
+                                    </div>
+                                }
+                                else
+                                {
+                                    <div class="empty-chart">
+                                        <div class="empty-icon">📊</div>
+                                        <strong>No quantity data available</strong>
+                                        <span>Select a date range and click Apply</span>
+                                    </div>
+                                }
+
+                            </div>
+                        </div>
+                    }
+
+                    else if (SelectedCard == "Card4")
+                    {
+                        <div class="chart-card">
+
+                            <div class="chart-header">
+                                <div class="chart-heading">
+                                    <h3>OS Line Item</h3>
+                                    <p>Released line items vs Purchase PO line items by month</p>
+                                </div>
+                            </div>
+
+                            <div class="chart-area">
+
+                                @if (LineItemChartData != null && LineItemChartData.Any())
+                                {
+                                    <div class="apex-chart-wrapper">
+
+                                        <ApexChart TItem="LineItemDashboardChartVM"
+                                                   @key="@($"{SelectedCard}_{SelectedChartType}_{FromDate:yyyyMMdd}_{ToDate:yyyyMMdd}")"
+                                                   Title=""
+                                                   Height="450"
+                                                   Options="LineItemChartOptions">
+
+                                            <ApexPointSeries TItem="LineItemDashboardChartVM"
+                                                             Items="LineItemChartData"
+                                                             Name="Released Line Items"
+                                                             SeriesType="@GetSeriesType()"
+                                                             XValue="@(x => x.Category)"
+                                                             YValue="@(x => x.ReleasedLineItems)" />
+
+                                            @if (SelectedChartType != "Circle")
+
+
+                                            {
+
+
+                                                <ApexPointSeries TItem="LineItemDashboardChartVM"
+                                                                 Items="LineItemChartData"
+                                                                 Name="Purchase PO Line Items"
+                                                                 SeriesType="@GetSeriesType()"
+                                                                 XValue="@(x => x.Category)"
+                                                                 YValue="@(x => x.PurchaseLineItems)" />
+
+
+                                            }
+
+                                        </ApexChart>
+
+                                    </div>
+                                }
+                                else
+                                {
+                                    <div class="empty-chart">
+                                        <div class="empty-icon">📊</div>
+                                        <strong>No line item data available</strong>
+                                        <span>Select a date range and click Apply</span>
+                                    </div>
+                                }
+
+                            </div>
+                        </div>
+                    }
+                    else if (SelectedCard == "Card6")
+                    {
+                        <div class="chart-card">
+
+                            <div class="chart-header">
+
+                                <div class="chart-heading">
+
+                                    <h3>
+                                        OS Rejection & Rework
+                                    </h3>
+
+                                    <p>
+                                        Rejection and rework quantity by date
+                                    </p>
+
+                                </div>
+
+                                @if (!string.IsNullOrWhiteSpace(SelectedProject))
+                                {
+                                    <div class="selected-project-badge">
+                                        @SelectedProject
+                                    </div>
+                                }
+
+                            </div>
+
+
+                            <div class="chart-area">
+
+                                @if (RejectionReworkChartData != null &&
+                                                        RejectionReworkChartData.Any())
+                                {
+                                    <div class="apex-chart-wrapper">
+
+                                        <ApexChart TItem="RejectionReworkDashboardChartVM"
+                                                   @key="@($"{SelectedCard}_{SelectedChartType}_{FromDate:yyyyMMdd}_{ToDate:yyyyMMdd}")"
+                                                   Title=""
+                                                   Height="350"
+                                                   Options="RejectionReworkChartOptions">
+
+                                            @* Rejection Series *@
+                                            <ApexPointSeries TItem="RejectionReworkDashboardChartVM"
+                                                             Items="RejectionReworkChartData"
+                                                             Name="Rejection"
+                                                             SeriesType="@GetSeriesType()"
+                                                             XValue="x => x.MonthName"
+                                                             YValue="x => (decimal)x.RejectQty" />
+
+                                            @* Rework Series *@
+                                            @if (SelectedChartType != "Circle")
+                                            {
+                                                <ApexPointSeries TItem="RejectionReworkDashboardChartVM"
+                                                                 Items="RejectionReworkChartData"
+                                                                 Name="Rework"
+                                                                 SeriesType="@GetSeriesType()"
+                                                                 XValue="x => x.MonthName"
+                                                                 YValue="x => (decimal)x.ReworkQty" />
+                                            }
+
+                                        </ApexChart>
+
+                                    </div>
+                                }
+                                else
+                                {
+                                    <div class="empty-chart">
+
+                                        <div class="empty-icon">
+                                            📊
+                                        </div>
+
+                                        <strong>
+                                            No rejection or rework data available
+                                        </strong>
+
+                                        <span>
+                                            Select a date range and click Apply
+                                        </span>
+
+                                    </div>
+                                }
+
+                            </div>
+
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="coming-card">
+
+                            <div class="icon">
+                                📊
+                            </div>
+
+                            <h3>
+                                @GetViewTitle()
+                            </h3>
+
+                            <p>
+                                This dashboard section is ready for your data.
+                            </p>
+
+                        </div>
+                    }
+
+
+
+
+
+
+                </section>
+
+            </main>
+
+        </div>
+
+    </div>
+}
+
+
+@code
+{
+    /* ============================================================
+       PARAMETERS
+       ============================================================ */
+
+    [Parameter]
+    public bool IsVisible { get; set; }
+
+    [Parameter]
+    public EventCallback<bool> IsVisibleChanged { get; set; }
+
+    [Parameter]
+    public EventCallback OnBack { get; set; }
+
+    [Parameter]
+    public IEnumerable<dynamic> Data { get; set; }
+        = Enumerable.Empty<dynamic>();
+
+    [Parameter]
+    public EventCallback<IEnumerable<string>> DataChanged { get; set; }
+
+
+    /* ============================================================
+       DATE
+       ============================================================ */
+
+    private DateTime? FromDate { get; set; }
+        = new DateTime(
+            DateTime.Today.Year,
+            DateTime.Today.Month,
+            1)
+            .AddMonths(-11);
+
+    private DateTime? ToDate { get; set; }
+        = DateTime.Today;
+
+    private bool IsDateFilterEnabled { get; set; }
+
+
+    /* ============================================================
+       SELECTED VIEW
+       ============================================================ */
+
+    private string SelectedCard { get; set; }
+        = "Purchase";
+
+    /* ============================================================
+       CHART TYPE
+       Bar = default
+       Circle = Pie
+       Graph = Line
+       ============================================================ */
+
+    private string SelectedChartType { get; set; } = "Bar";
+
+    private SeriesType GetSeriesType()
+    {
+        return SelectedChartType switch
+        {
+            "Circle" => SeriesType.Pie,
+            "Graph" => SeriesType.Line,
+            _ => SeriesType.Bar
+        };
+    }
+
+    private void SelectChartType(string chartType)
+    {
+        SelectedChartType = chartType;
+        StateHasChanged();
+    }
+
+
+    private async void SelectView(string view)
+    {
+        SelectedCard = view;
+        if (view == "Card2")
+        {
+            await LoadProjectDashboard();
+        }
+        else if (view == "Card5")
+        {
+            await LoadQuantityDashboard();
+        }
+        else if (view == "Card4")
+        {
+            await LoadLineItemDashboard();
+        }
+
+        else if (view == "Card6")
+        {
+            await LoadRejectionReworkDashboard();
+        }
+    }
+
+
+    private string GetViewTitle()
+    {
+        return SelectedCard switch
+        {
+            "Card2" => "OS Project",
+            "Card3" => "Committed Project & OTD",
+            "Card4" => "OS Line Item",
+            "Card5" => "OS Quantity",
+            "Card6" => "OS Rejection & Rework",
+            _ => "Dashboard"
+        };
+    }
+
+
+    /* ============================================================
+       SELECTED PROJECT
+       ============================================================ */
+
+    private string? SelectedProject { get; set; }
+
+
+    /* ============================================================
+       CHART DATA
+       ============================================================ */
+
+    private IEnumerable<RejectionReworkDashboardChartVM> RejectionReworkChartData
+ = Enumerable.Empty<RejectionReworkDashboardChartVM>();
+
+    private IEnumerable<PurchaseValueChartVM> ChartData
+        = Enumerable.Empty<PurchaseValueChartVM>();
+
+    private IEnumerable<ProjectDashboardChartVM> ProjectChartData
+= Enumerable.Empty<ProjectDashboardChartVM>();
+
+    private IEnumerable<QuantityDashboardChartVM> QuantityChartData
+    = Enumerable.Empty<QuantityDashboardChartVM>();
+
+    private IEnumerable<LineItemDashboardChartVM> LineItemChartData
+    = Enumerable.Empty<LineItemDashboardChartVM>();
+
+
+    private ApexChartOptions<PurchaseValueChartVM> PurchaseChartOptions
+        = new ApexChartOptions<PurchaseValueChartVM>
+        {
+            Chart = new Chart
+            {
+                Toolbar = new Toolbar
+                {
+                    Show = false
+                },
+
+                Animations = new Animations
+                {
+                    Enabled = true
+                },
+
+                Background = "transparent",
+
+                ForeColor = "#64748b",
+
+                ParentHeightOffset = 0
+            },
+
+            Colors = new List<string>
+            {
+            "#7c3aed"
+            },
+
+            // KEEP YOUR OTHER EXISTING OPTIONS HERE
+
+            PlotOptions = new PlotOptions
+            {
+                Bar = new PlotOptionsBar
+                {
+                    Horizontal = false,
+                    ColumnWidth = "45%",
+                    BorderRadius = 3
+                }
+            },
+        };
+
+    private ApexChartOptions<LineItemDashboardChartVM> LineItemChartOptions
+= new ApexChartOptions<LineItemDashboardChartVM>
+{
+    Chart = new Chart
+    {
+        Toolbar = new Toolbar
+        {
+            Show = false
+        },
+
+        Animations = new Animations
+        {
+            Enabled = true
+        },
+
+        Background = "transparent",
+
+        ForeColor = "#64748b",
+
+        ParentHeightOffset = 0
+    },
+
+    Colors = new List<string>
+    {
+            "#7c3aed",
+            "#2563eb"
+    },
+
+    Xaxis = new XAxis
+    {
+        Type = XAxisType.Category,
+
+        Labels = new XAxisLabels
+        {
+            Show = true,
+
+            Rotate = 0,
+
+            RotateAlways = false,
+
+            HideOverlappingLabels = false,
+
+            Trim = false,
+
+            Style = new AxisLabelStyle
+            {
+                FontSize = "12px",
+
+                Colors = new List<string>
+                {
+                        "#64748b"
+                }
+            }
+        },
+
+        AxisBorder = new AxisBorder
+        {
+            Show = true
+        },
+
+        AxisTicks = new AxisTicks
+        {
+            Show = true
+        }
+    },
+
+    Yaxis = new List<YAxis>
+    {
+            new YAxis
+            {
+                Labels = new YAxisLabels
+                {
+                    Show = true,
+
+                    MinWidth = 40,
+
+                    MaxWidth = 60,
+
+                    Style = new AxisLabelStyle
+                    {
+                        FontSize = "11px",
+
+                        Colors = new List<string>
+                        {
+                            "#64748b"
+                        }
+                    }
+                }
+            }
+    },
+
+    PlotOptions = new PlotOptions
+    {
+        Bar = new PlotOptionsBar
+        {
+            Horizontal = false,
+
+            ColumnWidth = "25%",
+
+            BorderRadius = 3,
+
+            BorderRadiusApplication =
+                BorderRadiusApplication.End
+        }
+    },
+
+    DataLabels = new DataLabels
+    {
+        Enabled = true
+    },
+
+    Grid = new Grid
+    {
+        BorderColor = "#edf0f5",
+
+        StrokeDashArray = 4,
+
+        Padding = new Padding
+        {
+            Left = 10,
+
+            Right = 10,
+
+            Top = 5,
+
+            Bottom = 80
+        }
+    },
+
+    Tooltip = new ApexCharts.Tooltip
+    {
+        Enabled = true
+    }
+};
+
+    private ApexChartOptions<QuantityDashboardChartVM> QuantityChartOptions
+        = new ApexChartOptions<QuantityDashboardChartVM>
+        {
+            Chart = new Chart
+            {
+                Toolbar = new Toolbar
+                {
+                    Show = false
+                },
+
+                Animations = new Animations
+                {
+                    Enabled = true
+                },
+
+                Background = "transparent",
+
+                ForeColor = "#64748b",
+
+                ParentHeightOffset = 0
+            },
+
+            Colors = new List<string>
+            {
+            "#7c3aed",
+            "#2563eb"
+            },
+
+            Xaxis = new XAxis
+            {
+                Type = XAxisType.Category,
+
+                Labels = new XAxisLabels
+                {
+                    Show = true,
+
+                    Rotate = 0,
+
+                    RotateAlways = false,
+
+                    HideOverlappingLabels = false,
+
+                    Trim = false,
+
+                    Style = new AxisLabelStyle
+                    {
+                        FontSize = "12px",
+
+                        Colors = new List<string>
+                        {
+                        "#64748b"
+                        }
+                    }
+                },
+
+                AxisBorder = new AxisBorder
+                {
+                    Show = true
+                },
+
+                AxisTicks = new AxisTicks
+                {
+                    Show = true
+                }
+            },
+
+            Yaxis = new List<YAxis>
+            {
+            new YAxis
+            {
+                Labels = new YAxisLabels
+                {
+                    Show = true,
+
+                    MinWidth = 40,
+
+                    MaxWidth = 60,
+
+                    Style = new AxisLabelStyle
+                    {
+                        FontSize = "11px",
+
+                        Colors = new List<string>
+                        {
+                            "#64748b"
+                        }
+                    }
+                }
+            }
+            },
+
+            PlotOptions = new PlotOptions
+            {
+                Bar = new PlotOptionsBar
+                {
+                    Horizontal = false,
+
+                    ColumnWidth = "30%",
+
+                    BorderRadius = 3,
+
+                    BorderRadiusApplication =
+                        BorderRadiusApplication.End
+                }
+            },
+
+            DataLabels = new DataLabels
+            {
+                Enabled = true
+            },
+
+            Grid = new Grid
+            {
+                BorderColor = "#edf0f5",
+
+                StrokeDashArray = 4,
+
+                Padding = new Padding
+                {
+                    Left = 10,
+
+                    Right = 10,
+
+                    Top = 5,
+
+                    Bottom = 35
+                }
+            },
+
+            Tooltip = new ApexCharts.Tooltip
+            {
+                Enabled = true
+            }
+        };
+
+
+
+
+    /* ============================================================
+       CHART OPTIONS
+       ============================================================ */
+
+    private ApexChartOptions<ProjectDashboardChartVM> ProjectChartOptions
+        = new ApexChartOptions<ProjectDashboardChartVM>
+        {
+            Chart = new Chart
+            {
+                Toolbar = new Toolbar
+                {
+                    Show = false
+                },
+
+                Animations = new Animations
+                {
+                    Enabled = true
+                },
+
+                Background = "#f8fafc",
+
+                ForeColor = "#64748b",
+
+                ParentHeightOffset = 0
+            },
+
+            // DIFFERENT COLORS FOR TWO BARS
+            Colors = new List<string>
+            {
+                "#7c3aed", // Projects Released - Purple
+                "#2563eb"  // Used in Purchase PO - Blue
+            },
+
+            Xaxis = new XAxis
+            {
+                Type = XAxisType.Category,
+
+                Labels = new XAxisLabels
+                {
+                    Show = true,
+                    Rotate = 0,
+                    RotateAlways = false,
+                    HideOverlappingLabels = false,
+                    Trim = false,
+                    Style = new AxisLabelStyle
+                    {
+                        FontSize = "12px",
+                        Colors = new List<string>
+            {
+                "#64748b"
+            }
+                    }
+                },
+
+                AxisBorder = new AxisBorder
+                {
+                    Show = true
+                },
+
+                AxisTicks = new AxisTicks
+                {
+                    Show = true
+                }
+            },
+
+            Yaxis = new List<YAxis>
+            {
+            new YAxis
+            {
+                Labels = new YAxisLabels
+                {
+                    Show = true,
+
+                    MinWidth = 40,
+
+                    MaxWidth = 60,
+
+                    Style = new AxisLabelStyle
+                    {
+                        FontSize = "11px",
+
+                        Colors = new List<string>
+                        {
+                            "#64748b"
+                        }
+                    }
+                }
+            }
+            },
+
+            PlotOptions = new PlotOptions
+            {
+                Bar = new PlotOptionsBar
+                {
+                    Horizontal = false,
+
+                    ColumnWidth = "30%",
+
+                    BorderRadius = 3,
+
+                    BorderRadiusApplication =
+                        BorderRadiusApplication.End
+                }
+            },
+
+            DataLabels = new DataLabels
+            {
+                Enabled = true
+            },
+
+            Grid = new Grid
+            {
+                BorderColor = "#edf0f5",
+
+                StrokeDashArray = 4,
+
+                Padding = new Padding
+                {
+                    Left = 10,
+
+                    Right = 10,
+
+                    Top = 5,
+
+                    Bottom = 35
+                }
+            },
+
+            Tooltip = new ApexCharts.Tooltip
+            {
+                Enabled = true
+            }
+        };
+
+    private ApexChartOptions<RejectionReworkDashboardChartVM>
+        RejectionReworkChartOptions =
+            new ApexChartOptions<RejectionReworkDashboardChartVM>
+            {
+                Chart = new Chart
+                {
+                    Height = 350,
+                    Toolbar = new Toolbar
+                    {
+                        Show = false
+                    },
+
+                    Animations = new Animations
+                    {
+                        Enabled = true
+                    },
+
+                    Background = "transparent",
+
+                    ForeColor = "#64748b",
+
+                    ParentHeightOffset = 0
+                },
+
+                Colors = new List<string>
+                {
+                "#ef4444",   // Rejection - Red
+                "#f59e0b"    // Rework - Orange
+                },
+
+                // =====================================================
+                // X AXIS
+                // =====================================================
+
+                Xaxis = new XAxis
+                {
+                    Type = XAxisType.Category,
+
+                    Labels = new XAxisLabels
+                    {
+                        Show = true,
+
+                        Rotate = 0,
+
+                        RotateAlways = false,
+
+                        HideOverlappingLabels = false,
+
+                        Trim = false,
+                        
+
+                        Style = new AxisLabelStyle
+                        {
+                            FontSize = "12px",
+
+                            Colors = new List<string>
+            {
+                "#475569"
+            }
+                        }
+                    },
+
+                    AxisBorder = new AxisBorder
+                    {
+                        Show = true,
+
+                        Color = "#cbd5e1"
+                    },
+
+                    AxisTicks = new AxisTicks
+                    {
+                        Show = true,
+
+                        Color = "#cbd5e1"
+                    }
+                },
+
+                // =====================================================
+                // Y AXIS
+                // =====================================================
+
+                Yaxis = new List<YAxis>
+                {
+                new YAxis
+                {
+                    Labels = new YAxisLabels
+                    {
+                        Show = true,
+
+                        MinWidth = 40,
+
+                        MaxWidth = 60,
+
+                        Style = new AxisLabelStyle
+                        {
+                            FontSize = "11px",
+
+                            Colors = new List<string>
+                            {
+                                "#64748b"
+                            }
+                        }
+                    }
+                }
+                },
+
+                // =====================================================
+                // BAR
+                // =====================================================
+
+                PlotOptions = new PlotOptions
+                {
+                    Bar = new PlotOptionsBar
+                    {
+                        Horizontal = false,
+
+                        ColumnWidth = "30%",
+
+                        BorderRadius = 4,
+
+                        BorderRadiusApplication =
+                            BorderRadiusApplication.End
+                    }
+                },
+
+                // =====================================================
+                // DATA LABELS
+                // =====================================================
+
+                DataLabels = new DataLabels
+                {
+                    Enabled = true
+                },
+
+                // =====================================================
+                // GRID
+                // =====================================================
+
+                Grid = new Grid
+                {
+                    BorderColor = "#edf0f5",
+
+                    StrokeDashArray = 4,
+
+                    Padding = new Padding
+                    {
+                        Left = 10,
+
+                        Right = 10,
+
+                        Top = 10,
+
+                        Bottom = 10
+                    }
+                },
+
+                // =====================================================
+                // TOOLTIP
+                // =====================================================
+
+                Tooltip = new ApexCharts.Tooltip
+                {
+                    Enabled = true
+                }
+            };
+
+
+    /* ============================================================
+       BUILD COMPLETE MONTH DATA
+       ============================================================ */
+    private IEnumerable<DateTime> BuildMonths(
+    DateTime fromDate,
+    DateTime toDate)
+    {
+        var currentMonth = new DateTime(
+            fromDate.Year,
+            fromDate.Month,
+            1);
+
+        var lastMonth = new DateTime(
+            toDate.Year,
+            toDate.Month,
+            1);
+
+        while (currentMonth <= lastMonth)
+        {
+            yield return currentMonth;
+
+            currentMonth = currentMonth.AddMonths(1);
+        }
+    }
+
+    private IEnumerable<PurchaseValueChartVM> BuildMonthlyChartData(
+    IEnumerable<PurchaseValueChartVM> purchaseData,
+    DateTime fromDate,
+    DateTime toDate)
+    {
+        purchaseData ??= Enumerable.Empty<PurchaseValueChartVM>();
+
+        var purchaseLookup = purchaseData
+            .GroupBy(x => NormalizeMonthName(x.MonthName))
+            .ToDictionary(
+                g => g.Key,
+                g => g.Last().PurchaseValue);
+
+        var result = new List<PurchaseValueChartVM>();
+
+        foreach (var month in BuildMonths(fromDate, toDate))
+        {
+            var monthName = month.ToString("MMM");
+
+            purchaseLookup.TryGetValue(
+                monthName,
+                out var purchaseValue);
+
+            result.Add(new PurchaseValueChartVM
+            {
+                MonthName = monthName,
+                PurchaseValue = purchaseValue
+            });
+        }
+
+        return result;
+    }
+
+    private IEnumerable<ProjectDashboardChartVM> BuildProjectMonthlyChartData(
+    IEnumerable<ProjectDashboardChartVM> projectData,
+    DateTime fromDate,
+    DateTime toDate)
+    {
+        projectData ??= Enumerable.Empty<ProjectDashboardChartVM>();
+
+        var lookup = projectData
+            .GroupBy(x => NormalizeMonthName(x.MonthName))
+            .ToDictionary(
+                g => g.Key,
+                g => new
+                {
+                    ReleasedCount = g.Sum(x => x.ReleasedCount),
+                    UsedCount = g.Sum(x => x.UsedCount)
+                });
+
+        var result = new List<ProjectDashboardChartVM>();
+
+        foreach (var month in BuildMonths(fromDate, toDate))
+        {
+            var monthName = month.ToString("MMM");
+
+            lookup.TryGetValue(
+                monthName,
+                out var values);
+
+            result.Add(new ProjectDashboardChartVM
+            {
+                Category = monthName,
+                MonthName = monthName,
+                ReleasedCount = values?.ReleasedCount ?? 0,
+                UsedCount = values?.UsedCount ?? 0
+            });
+        }
+
+        return result;
+    }
+
+
+    private IEnumerable<LineItemDashboardChartVM> BuildLineItemMonthlyChartData(
+IEnumerable<LineItemDashboardChartVM> lineItemData,
+DateTime fromDate,
+DateTime toDate)
+    {
+        lineItemData ??=
+            Enumerable.Empty<LineItemDashboardChartVM>();
+
+        var lookup = lineItemData
+            .GroupBy(x => NormalizeMonthName(x.Category))
+            .ToDictionary(
+                g => g.Key,
+                g => new
+                {
+                    ReleasedLineItems =
+                        g.Sum(x => x.ReleasedLineItems),
+
+                    PurchaseLineItems =
+                        g.Sum(x => x.PurchaseLineItems)
+                });
+
+        var result =
+            new List<LineItemDashboardChartVM>();
+
+        foreach (var month in BuildMonths(fromDate, toDate))
+        {
+            var monthName =
+                month.ToString("MMM");
+
+            lookup.TryGetValue(
+                monthName,
+                out var values);
+
+            result.Add(
+                new LineItemDashboardChartVM
+                {
+                    // IMPORTANT
+                    Category = monthName,
+
+                    ReleasedLineItems =
+                        values?.ReleasedLineItems ?? 0,
+
+                    PurchaseLineItems =
+                        values?.PurchaseLineItems ?? 0
+                });
+        }
+
+        return result;
+    }
+
+    private IEnumerable<QuantityDashboardChartVM> BuildQuantityMonthlyChartData(
+        IEnumerable<QuantityDashboardChartVM> quantityData,
+        DateTime fromDate,
+        DateTime toDate)
+    {
+        quantityData ??= Enumerable.Empty<QuantityDashboardChartVM>();
+
+        var lookup = quantityData
+            .GroupBy(x => NormalizeMonthName(x.Category))
+            .ToDictionary(
+                g => g.Key,
+                g => new
+                {
+                    ReleasedQty = g.Sum(x => x.ReleasedQty),
+                    PurchaseQty = g.Sum(x => x.PurchaseQty)
+                });
+
+        var result = new List<QuantityDashboardChartVM>();
+
+        foreach (var month in BuildMonths(fromDate, toDate))
+        {
+            var monthName = month.ToString("MMM");
+
+            lookup.TryGetValue(monthName, out var values);
+
+            result.Add(new QuantityDashboardChartVM
+            {
+                Category = monthName,
+                ReleasedQty = values?.ReleasedQty ?? 0,
+                PurchaseQty = values?.PurchaseQty ?? 0
+            });
+        }
+
+        return result;
+    }
+
+    private IEnumerable<RejectionReworkDashboardChartVM> BuildRejectionReworkMonthlyChartData(
+        IEnumerable<RejectionReworkDashboardChartVM> rejectionData,
+        DateTime fromDate,
+        DateTime toDate)
+    {
+        rejectionData ??= Enumerable.Empty<RejectionReworkDashboardChartVM>();
+
+        var lookup = rejectionData
+            .GroupBy(x => NormalizeMonthName(x.MonthName))
+            .ToDictionary(
+                g => g.Key,
+                g => new
+                {
+                    RejectQty = g.Sum(x => x.RejectQty),
+                    ReworkQty = g.Sum(x => x.ReworkQty)
+                });
+
+        var result = new List<RejectionReworkDashboardChartVM>();
+
+        foreach (var month in BuildMonths(fromDate, toDate))
+        {
+            var monthName = month.ToString("MMM");
+
+            lookup.TryGetValue(monthName, out var values);
+
+            result.Add(new RejectionReworkDashboardChartVM
+            {
+                MonthName = monthName,
+                RejectQty = values?.RejectQty ?? 0,
+                ReworkQty = values?.ReworkQty ?? 0
+            });
+        }
+
+        return result;
+    }
+
+
+    /* ============================================================
+       NORMALIZE MONTH NAME
+       ============================================================ */
+
+    private string NormalizeMonthName(string? monthName)
+    {
+        if (string.IsNullOrWhiteSpace(monthName))
+            return string.Empty;
+
+
+        monthName =
+            monthName.Trim();
+
+
+        /*
+         * Handles:
+         *
+         * Jan
+         * January
+         * JAN
+         * january
+         */
+
+        if (DateTime.TryParse(monthName, out var parsedDate))
+        {
+            return parsedDate.ToString("MMM");
+        }
+
+
+        var months =
+            new Dictionary<string, string>(
+                StringComparer.OrdinalIgnoreCase)
+            {
+                ["January"] = "Jan",
+                ["February"] = "Feb",
+                ["March"] = "Mar",
+                ["April"] = "Apr",
+                ["May"] = "May",
+                ["June"] = "Jun",
+                ["July"] = "Jul",
+                ["August"] = "Aug",
+                ["September"] = "Sep",
+                ["October"] = "Oct",
+                ["November"] = "Nov",
+                ["December"] = "Dec",
+
+                ["Jan"] = "Jan",
+                ["Feb"] = "Feb",
+                ["Mar"] = "Mar",
+                ["Apr"] = "Apr",
+                ["Jun"] = "Jun",
+                ["Jul"] = "Jul",
+                ["Aug"] = "Aug",
+                ["Sep"] = "Sep",
+                ["Oct"] = "Oct",
+                ["Nov"] = "Nov",
+                ["Dec"] = "Dec"
+            };
+
+
+        return months.TryGetValue(monthName, out var normalized) ? normalized : monthName;
+    }
+
+
+    /* ============================================================
+       CLOSE
+       ============================================================ */
+
+    private async Task CloseDashboard()
+    {
+        await IsVisibleChanged.InvokeAsync(false);
+
+        await OnBack.InvokeAsync();
+    }
+
+
+    /* ============================================================
+       DATE FILTER
+       ============================================================ */
+
+    private async Task DateFilterChanged()
+    {
+        IEnumerable<string> data;
+
+        if (IsDateFilterEnabled
+            && FromDate.HasValue
+            && ToDate.HasValue)
+        {
+            data = await _SupplierPoTrackerService.GetMainRemarksAsyncByDate(FromDate.Value, ToDate.Value);
+        }
+        else
+        {
+            data =
+                await _SupplierPoTrackerService.GetMainRemarksAsync();
+        }
+
+        Data = data;
+
+        if (!string.IsNullOrWhiteSpace(SelectedProject)
+            && FromDate.HasValue
+            && ToDate.HasValue)
+        {
+            var purchaseData = await _SupplierPoTrackerService.GetPurchaseValueChartAsync(SelectedProject, FromDate.Value, ToDate.Value);
+
+            ChartData = BuildMonthlyChartData(purchaseData, FromDate.Value, ToDate.Value);
+        }
+        else
+        {
+            ChartData = Enumerable.Empty<PurchaseValueChartVM>();
+        }
+
+        // ============================================================
+        // REFRESH PROJECT DASHBOARD
+        // ============================================================
+
+        if (SelectedCard == "Card2"
+            && FromDate.HasValue
+            && ToDate.HasValue)
+        {
+            ProjectChartData =
+                Enumerable.Empty<ProjectDashboardChartVM>();
+
+            StateHasChanged();
+
+            var projectData =
+                await _SupplierPoTrackerService
+                    .GetProjectDashboardAsync(
+                        FromDate.Value,
+                        ToDate.Value);
+
+            ProjectChartData =
+                BuildProjectMonthlyChartData(
+                    projectData,
+                    FromDate.Value,
+                    ToDate.Value);
+        }
+        // ============================================================
+        // REFRESH QUANTITY DASHBOARD
+        // ============================================================
+
+        if (SelectedCard == "Card5"
+            && FromDate.HasValue
+            && ToDate.HasValue)
+        {
+            QuantityChartData =
+                Enumerable.Empty<QuantityDashboardChartVM>();
+
+            StateHasChanged();
+
+            var quantityData =
+                await _SupplierPoTrackerService
+                    .GetQuantityDashboardAsync(
+                        FromDate.Value,
+                        ToDate.Value);
+
+            QuantityChartData =
+                BuildQuantityMonthlyChartData(
+                    quantityData,
+                    FromDate.Value,
+                    ToDate.Value);
+        }
+        // ============================================================
+        // REFRESH LINE ITEM DASHBOARD
+        // ============================================================
+
+        if (SelectedCard == "Card4"
+            && FromDate.HasValue
+            && ToDate.HasValue)
+        {
+            LineItemChartData =
+                Enumerable.Empty<LineItemDashboardChartVM>();
+
+            StateHasChanged();
+
+            var lineItemData =
+                await _SupplierPoTrackerService
+                    .GetLineItemDashboardAsync(
+                        FromDate.Value,
+                        ToDate.Value);
+
+            LineItemChartData =
+                BuildLineItemMonthlyChartData(
+                    lineItemData,
+                    FromDate.Value,
+                    ToDate.Value);
+        }
+        if (SelectedCard == "Card6"
+    && FromDate.HasValue
+    && ToDate.HasValue)
+        {
+            RejectionReworkChartData =
+                Enumerable.Empty<RejectionReworkDashboardChartVM>();
+
+            StateHasChanged();
+
+            var rejectionReworkData =
+                await _SupplierPoTrackerService
+                    .GetRejectionReworkDashboardAsync(
+                        FromDate.Value,
+                        ToDate.Value);
+
+            RejectionReworkChartData =
+                BuildRejectionReworkMonthlyChartData(
+                    rejectionReworkData,
+                    FromDate.Value,
+                    ToDate.Value);
+        }
+
+
+
+
+
+
+        await DataChanged.InvokeAsync(data);
+
+        StateHasChanged();
+    }
+
+
+
+    private async Task SelectProject(string project)
+    {
+        SelectedProject = project;
+
+        ChartData = Enumerable.Empty<PurchaseValueChartVM>();
+
+        if (!FromDate.HasValue || !ToDate.HasValue)
+            return;
+
+        IEnumerable<PurchaseValueChartVM> purchaseData;
+
+        if (project == "ALL")
+        {
+            purchaseData = await _SupplierPoTrackerService
+                .GetAllPurchaseValueChartAsync(
+                    FromDate.Value,
+                    ToDate.Value);
+        }
+        else
+        {
+            purchaseData = await _SupplierPoTrackerService
+                .GetPurchaseValueChartAsync(
+                    project,
+                    FromDate.Value,
+                    ToDate.Value);
+        }
+
+        ChartData = BuildMonthlyChartData(
+            purchaseData,
+            FromDate.Value,
+            ToDate.Value);
+
+        StateHasChanged();
+    }
+
+    private async Task LoadProjectDashboard()
+    {
+        ProjectChartData =
+            Enumerable.Empty<ProjectDashboardChartVM>();
+
+        if (!FromDate.HasValue || !ToDate.HasValue)
+            return;
+
+        var projectData =
+            await _SupplierPoTrackerService
+                .GetProjectDashboardAsync(
+                    FromDate.Value,
+                    ToDate.Value);
+
+        ProjectChartData =
+            BuildProjectMonthlyChartData(
+                projectData,
+                FromDate.Value,
+                ToDate.Value);
+
+        StateHasChanged();
+    }
+    private async Task LoadQuantityDashboard()
+    {
+        QuantityChartData =
+            Enumerable.Empty<QuantityDashboardChartVM>();
+
+        StateHasChanged();
+
+        if (!FromDate.HasValue || !ToDate.HasValue)
+            return;
+
+        var quantityData =
+            await _SupplierPoTrackerService
+                .GetQuantityDashboardAsync(
+                    FromDate.Value,
+                    ToDate.Value);
+
+        QuantityChartData =
+            BuildQuantityMonthlyChartData(
+                quantityData,
+                FromDate.Value,
+                ToDate.Value);
+
+        StateHasChanged();
+    }
+
+    private async Task LoadLineItemDashboard()
+    {
+        LineItemChartData =
+            Enumerable.Empty<LineItemDashboardChartVM>();
+
+        StateHasChanged();
+
+        if (!FromDate.HasValue || !ToDate.HasValue)
+            return;
+
+        var lineItemData =
+            await _SupplierPoTrackerService
+                .GetLineItemDashboardAsync(
+                    FromDate.Value,
+                    ToDate.Value);
+
+        LineItemChartData =
+            BuildLineItemMonthlyChartData(
+                lineItemData,
+                FromDate.Value,
+                ToDate.Value);
+
+        StateHasChanged();
+    }
+    private async Task LoadRejectionReworkDashboard()
+    {
+        RejectionReworkChartData =
+            Enumerable.Empty<RejectionReworkDashboardChartVM>();
+
+        StateHasChanged();
+
+        if (!FromDate.HasValue || !ToDate.HasValue)
+            return;
+
+        var rejectionReworkData =
+            await _SupplierPoTrackerService
+                .GetRejectionReworkDashboardAsync(
+                    FromDate.Value,
+                    ToDate.Value);
+
+        RejectionReworkChartData =
+            BuildRejectionReworkMonthlyChartData(
+                rejectionReworkData,
+                FromDate.Value,
+                ToDate.Value);
+
+        StateHasChanged();
+    }
+
+
+
+
+
+
+}

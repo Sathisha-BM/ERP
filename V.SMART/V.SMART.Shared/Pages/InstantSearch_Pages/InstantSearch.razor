@@ -1031,7 +1031,15 @@ else
                 new("FromDate", "From Date", "date"),
                 new("ToDate", "To Date", "date")
             },
-
+            string s when s.Equals("Service Bills", StringComparison.OrdinalIgnoreCase) => new()
+            {
+                new("BillNo", "Bill No.", "text"),
+                new("CustName", "Customer Name", "text"),
+                new("VendorName", "Vendor Name", "text"),
+                new("ItemCode", "Item Code", "text"),
+                new("ItemName", "Item Name", "text"),
+                new("ServiceType", "Service Type", "dropdown", new() { "Incoming Service", "Outgoing Service"})
+            },
 
             _ => new()
         };
@@ -1157,6 +1165,8 @@ else
                 var s when s.Contains("Payments", StringComparison.OrdinalIgnoreCase) => "PaymentList",
 
                 var s when s.Contains("RiskAnalysisReport", StringComparison.OrdinalIgnoreCase) => "riskAnalysisReportList",
+
+                var s when s.Contains("Service Bills", StringComparison.OrdinalIgnoreCase) => "serviceBillList",
 
                 _ => selected.ScreenName
             };

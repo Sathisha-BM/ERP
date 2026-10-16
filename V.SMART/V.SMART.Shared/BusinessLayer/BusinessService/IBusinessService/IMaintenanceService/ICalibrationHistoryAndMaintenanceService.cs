@@ -35,5 +35,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMainten
         Task<InstrumentDetailsVM> UpdateInstrumentDetails(InstrumentDetailsVM instrumentDetails);
 
         Task<bool> DeleteCalibrationHistory(int id);
+
+        Task<bool> HasCalibrationReportForDateAsync(int instrumentId, string UniqueId, DateTime? scheduledDate);
     }
 }

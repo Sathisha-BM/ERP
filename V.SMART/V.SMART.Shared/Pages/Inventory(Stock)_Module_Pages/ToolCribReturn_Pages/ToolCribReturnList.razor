@@ -62,7 +62,7 @@ else
     <div class="container-fluid px-2 px-md-5 mt-4">
         <div class="card shadow-sm border-1">
 
-            <PageHeader TitleText="Tool-Crib Issue List"
+            <PageHeader TitleText="Tool-Crib Return List"
                         TitleIcon="bi bi-receipt-cutoff"
                         Breadcrumbs="@tcIssueBreadcrumbs" />
 
@@ -102,9 +102,9 @@ else
                                 value="@selectedStatus"
                                 @onchange="OnStatusChanged"
                                 title="Select item status">
-                            <option value="">All Items</option>
-                            <option value="Active">Active Items</option>
-                            <option value="Inactive">Inactive Items</option>
+                            <option value="">All</option>
+                            <option value="Completed">Completed</option>
+                            <option value="Pending">Pending</option>
                         </select>
                     </div>
 
@@ -140,7 +140,7 @@ else
                                                 break;
 
                                             case "TCReturnNo":
-                                                <PropertyColumn Title="TC Return No" Property="@(c => c.TCReturnNo)" Sortable="true" />
+                                                <PropertyColumn Title="TC Return No" Property="@(c => $"{c.TCReturnNo}{c.Suffix}")" Sortable="true" />
                                                 break;
 
                                             case "Suffix":
@@ -546,20 +546,33 @@ else
     {
         try
         {
+            // selectedStatus = e.Value?.ToString() ?? "";
+
+            // if (SearchFilters.ContainsKey("Inactive"))
+            //     SearchFilters["Inactive"] = selectedStatus switch
+            //     {
+            //         "Inactive" => "true",
+            //         "Active" => "false",
+            //         _ => null
+            //     };
+            // else
+            //     SearchFilters.Add("Inactive", selectedStatus == "Inactive" ? "true" :
+            //                                      selectedStatus == "Active" ? "false" : null);
+
+            // await HandleInstantSearch(SearchFilters);
+            isProcessing = true;
+
+            SearchFilters = new();
             selectedStatus = e.Value?.ToString() ?? "";
 
-            if (SearchFilters.ContainsKey("Inactive"))
-                SearchFilters["Inactive"] = selectedStatus switch
-                {
-                    "Inactive" => "true",
-                    "Active" => "false",
-                    _ => null
-                };
+            if (string.IsNullOrWhiteSpace(selectedStatus))
+                SearchFilters.Remove("Status");
             else
-                SearchFilters.Add("Inactive", selectedStatus == "Inactive" ? "true" :
-                                                 selectedStatus == "Active" ? "false" : null);
+                SearchFilters["Status"] = selectedStatus;
 
-            await HandleInstantSearch(SearchFilters);
+
+            currentPage = 1;
+            await LoadAllToolCribReturns();
         }
         catch (Exception ex)
         {
@@ -744,10 +757,16 @@ else
             if (!isConfirm) return;
 
 
-            var exportData = await toolCribReturnService.GetToolCribReturnStatusListAsync(selectedStatus);
+           // var exportData = await toolCribReturnService.GetToolCribReturnStatusListAsync(selectedStatus);
+            int slNo = 1;
+
+            foreach (var item in ToolCribReturnVMs)
+            {
+                item.TCReturnId = slNo++;
+            }
 
 
-            var bytes = await ExcelExportService.ExportPendingListToExcel(exportData, "ToolCribReturn", "ToolCribReturn Status List");
+            var bytes = await ExcelExportService.ExportPendingListToExcel(ToolCribReturnVMs, "ToolCribReturn", "ToolCribReturn Status List");
 
             var base64 = Convert.ToBase64String(bytes);
             await _JS.DownloadExcelAsync(base64, "ToolCribReturnExport.xlsx");

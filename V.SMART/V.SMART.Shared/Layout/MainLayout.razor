@@ -262,8 +262,8 @@
 
         loginuser = await _currentUserService.GetUserIdAsync();
 
-        await LoadRightsAsync();
-        await LoadMessagesCount();
+        // await LoadRightsAsync();
+        // await LoadMessagesCount();
 
         _idleTimer = new PeriodicTimer(
             TimeSpan.FromSeconds(1));
@@ -280,7 +280,7 @@
     }
 
 
-    private void OnLocationChanged(object? sender,LocationChangedEventArgs e)
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
     {
         _drawerOpen = false;
 
@@ -359,40 +359,40 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-       
-        if (firstRender)
+        if (!firstRender)
+            return;
+
+        try
         {
-            try
-            {
-                
-                await _js.InvokeVoidAsync("NavigationGuard.initialize");
 
-                _isDark =await UserThemePreferenceService.LoadLocalThemeAsync();
+            await _js.InvokeVoidAsync("NavigationGuard.initialize");
 
-                ThemeStateService.SetTheme(_isDark);
+            _isDark = await UserThemePreferenceService.LoadLocalThemeAsync();
 
-               
-                await UserThemePreferenceService
-                    .SyncThemeFromDatabaseAsync(v =>
-                    {
-                        _isDark = v;
+            ThemeStateService.SetTheme(_isDark);
 
-                        ThemeStateService.SetTheme(v);
 
-                        _ = InvokeAsync(StateHasChanged);
-                    });
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine(
-                    $"MainLayout first render error: {ex}");
-            }
+            await UserThemePreferenceService
+                .SyncThemeFromDatabaseAsync(v =>
+                {
+                    _isDark = v;
+
+                    ThemeStateService.SetTheme(v);
+
+                    _ = InvokeAsync(StateHasChanged);
+                });
         }
+        catch (Exception ex)
+        {
+            Console.WriteLine(
+                $"MainLayout first render error: {ex}");
+        }
+
 
         if (AuthStateProvider is not CustomAuthStateProvider auth)
             return;
 
-       
+
         if (!auth.ExpiredNotificationShown)
             return;
 
@@ -401,30 +401,31 @@
 
         _isExpiredNotificationProcessing = true;
 
-      
+
         auth.ExpiredNotificationShown = false;
 
         try
         {
-           
+
             if (!_userDataLoaded)
             {
                 await _userDataLock.WaitAsync();
 
                 try
                 {
-                    
+
                     if (!_userDataLoaded)
                     {
-                        
+
                         loginuser = await _currentUserService.GetUserIdAsync();
                         await LoadRightsAsync();
+                        await LoadMessagesCount();
                         _userDataLoaded = true;
                     }
                 }
                 catch
                 {
-                    
+
                     _userDataLoaded = false;
 
                     throw;
@@ -435,14 +436,14 @@
                 }
             }
 
-           
-            var docs =await QimsService.GetExpiredDocuments5daysAsync();
+
+            var docs = await QimsService.GetExpiredDocuments5daysAsync();
 
             // Nothing to show
             if (docs == null || !docs.Any())
                 return;
 
-           
+
             var parameters = new DialogParameters
             {
                 ["Documents"] = docs
@@ -455,7 +456,7 @@
                 MaxWidth = MaxWidth.Medium
             };
 
-            await DialogService.ShowAsync<ExpiredDocumentsDialog>("",parameters,options);
+            await DialogService.ShowAsync<ExpiredDocumentsDialog>("", parameters, options);
         }
         catch (Exception ex)
         {
@@ -505,7 +506,7 @@
     {
         try
         {
-            while (_idleTimer != null &&  await _idleTimer.WaitForNextTickAsync(cancellationToken))
+            while (_idleTimer != null && await _idleTimer.WaitForNextTickAsync(cancellationToken))
             {
                 if (_showSessionWarning)
                     continue;
@@ -618,7 +619,7 @@
 
     private void LogoutUser()
     {
-        NavigationManager.NavigateTo("/login",true);
+        NavigationManager.NavigateTo("/login", true);
     }
 
     private bool IsLiveDashboard()
@@ -671,15 +672,15 @@
         {
             loginuser = await _currentUserService.GetUserIdAsync();
             await LoadRightsAsync();
-             NavigationManager.NavigateTo("/messenger");
+            NavigationManager.NavigateTo("/messenger");
         }
         catch (Exception)
         {
-            
+
             throw;
         }
 
-       
+
     }
 
     private async Task RefreshMessagesCount(CancellationToken cancellationToken)
@@ -706,7 +707,7 @@
                 }
                 finally
                 {
-                    Interlocked.Exchange(ref _isRefreshingMessages,0);
+                    Interlocked.Exchange(ref _isRefreshingMessages, 0);
                 }
             }
         }
@@ -753,7 +754,7 @@
 
     private string? GetUserImage()
     {
-        
+
 
         if (loggedUser?.StaffImage == null ||
             loggedUser.StaffImage.Length == 0)

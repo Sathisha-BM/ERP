@@ -11,6 +11,7 @@
 @inject IConfiguration Configuration
 @inject CurrentUserService _currentUserService
 @inject ICustomScreenSettingService _CustomScreenService
+@inject UserSession session
 
 <PageTitle>V.SMART ERP — Bhargavi Soft-Tech</PageTitle>
 
@@ -532,7 +533,15 @@ else
 
                     <div class="erp-section-eyebrow mb-2">Business Modules</div>
                     <h3 class="erp-section-heading mb-4">Select a Module</h3>
-                   
+                    @if (_modulePath.Count > 1)
+                    {
+                        <button type="button"
+                                class="btn btn-outline-secondary mb-3"
+                                @onclick="GoBack">
+                            <i class="bi bi-arrow-left me-1"></i>
+                            Home
+                        </button>
+                    }
 
                     <div class="row g-4">
 
@@ -654,17 +663,7 @@ else
                                         color: #334155;
                                     }
                                 </style>
-                                @if (CanGoBack)
-                                {
-                                    <div class="col-12 mb-2">
-                                        <a class="erp-bc-link"
-                                           href="javascript:void(0)"
-                                           @onclick="GoBack">
-                                            <i class="bi bi-arrow-left me-1"></i>
-                                            Home
-                                        </a>
-                                    </div>
-                                }
+                                
                                 @foreach (var module in CurrentCards.OrderBy(x => x.CustomId))
                                 {
                                     <div class="col-6 col-md-4 col-lg-3 col-xl-2">
@@ -861,46 +860,13 @@ else
     private bool _companyLogoLoaded;
     private bool _isLoadingCompanyLogo;
 
-
-     //---------------------------------------------------------------------------------
-    private sealed class ModuleNavigationState
-    {
-        public List<CustomScreenSettingVM> Cards { get; set; } = new();
-        public string? Title { get; set; }
-    }
-
-    private readonly Stack<ModuleNavigationState> _moduleHistory = new();
-
-    private bool CanGoBack => _moduleHistory.Count > 0;
-
-    private string CurrentModuleTitle = string.Empty;
-
-    private void NavigateToModuleLevel(
-        List<CustomScreenSettingVM> nextCards,
-        string? title = null)
-    {
-        _moduleHistory.Push(new ModuleNavigationState
-        {
-            Cards = CurrentCards.ToList(),
-            Title = CurrentModuleTitle
-        });
-
-        CurrentCards = nextCards;
-        CurrentModuleTitle = title ?? string.Empty;
-    }
-
-    private void GoBack()
-    {
-        if (_moduleHistory.Count == 0)
-            return;
-
-        var previous = _moduleHistory.Pop();
-
-        CurrentCards = previous.Cards;
-        CurrentModuleTitle = previous.Title ?? string.Empty;
-    }
-   //------------------------------------------------------------------------------------------
-   
+    private List<(List<CustomScreenSettingVM> Cards, string Title)>_modulePath = new();
+    private List<CustomScreenSettingVM> _selectedPath = new();
+    [SupplyParameterFromQuery(Name = "customPath")]
+    public string? CustomPath { get; set; }
+    
+    [SupplyParameterFromQuery(Name = "customId")]
+    public string? CustomId { get; set; }
 
     protected override async Task OnInitializedAsync()
     {
@@ -911,10 +877,21 @@ else
             ThemeStateService.OnChange += ThemeChanged;
             await LoadCompanyLogoAsync();
             isCustomNavigationRequired = await _CustomScreenService.IsCustomNavigationRequiredAsync();
-            NavigationMenus = await _CustomScreenService.GetNavigationMenuAsync();
+            session.isCustomNavigationRequired = isCustomNavigationRequired;
+            // NavigationMenus = await _CustomScreenService.GetNavigationMenuAsync();
+            // UserId = await _currentUserService.GetUserIdAsync();
+            // CurrentCards = NavigationMenus;
+            NavigationMenus =await _CustomScreenService.GetNavigationMenuAsync()?? new List<CustomScreenSettingVM>();
+
             UserId = await _currentUserService.GetUserIdAsync();
             CurrentCards = NavigationMenus;
-           
+            _modulePath.Clear();
+            _modulePath.Add((NavigationMenus, "Home"));
+
+            _selectedPath.Clear();
+
+            RestoreCustomPath();
+
             await Task.CompletedTask;
         }
         catch (Exception ex)
@@ -980,7 +957,21 @@ else
 
             try
             {
-                await LoadCompanyLogoAsync();
+                 await LoadCompanyLogoAsync();
+                // await LoadCompanyLogoAsync();
+                // isCustomNavigationRequired = await _CustomScreenService.IsCustomNavigationRequiredAsync();
+                // session.isCustomNavigationRequired = isCustomNavigationRequired;
+               
+                // NavigationMenus = await _CustomScreenService.GetNavigationMenuAsync() ?? new List<CustomScreenSettingVM>();
+
+                // UserId = await _currentUserService.GetUserIdAsync();
+                // CurrentCards = NavigationMenus;
+                // _modulePath.Clear();
+                // _modulePath.Add((NavigationMenus, "Home"));
+
+                // _selectedPath.Clear();
+
+                // RestoreCustomPath();
 
                 // Set only after successful completion
                 _companyLogoLoaded = true;
@@ -1208,17 +1199,127 @@ else
         return $"{module} Module";
     }
 
+    // private void CardClick(CustomScreenSettingVM item)
+    // {
+    //     if (item.ScreenId > 0)
+    //     {
+    //         Nav.NavigateTo(item.Navigation);
+    //         return;
+    //     }
+
+    //     if (item.Children.Any())
+    //     {
+    //         CurrentCards = item.Children;
+    //     }
+    // }
+
     private void CardClick(CustomScreenSettingVM item)
     {
+        if (item == null)
+            return;
+
+        // Leaf screen: navigate to the configured screen.
         if (item.ScreenId > 0)
         {
-            Nav.NavigateTo(item.Navigation);
+            if (string.IsNullOrWhiteSpace(item.Navigation))
+                return;
+
+            var url = "/" + item.Navigation.TrimStart('/');
+
+            var query = $"customId={item.CustomId}";
+
+            // Preserve the parent folder hierarchy.
+            if (_selectedPath.Count > 0)
+            {
+                var pathIds = string.Join(
+                    ",",
+                    _selectedPath.Select(x => x.CustomId));
+
+                query += $"&customPath={Uri.EscapeDataString(pathIds)}";
+            }
+
+            Nav.NavigateTo($"{url}?{query}");
             return;
         }
 
-        if (item.Children.Any())
+        // Folder: display its children.
+        if (item.Children?.Any() == true)
         {
-            CurrentCards = item.Children;
+            var childCards = item.Children
+                .OrderBy(x => x.CustomId)
+                .ToList();
+
+            _selectedPath.Add(item);
+
+            _modulePath.Add((
+                childCards,
+                item.Header ?? "Module"));
+
+            CurrentCards = childCards;
+        }
+    }
+
+    
+    private void GoBack()
+    {
+        if (_modulePath.Count <= 1)
+            return;
+
+        _modulePath.RemoveAt(_modulePath.Count - 1);
+
+        if (_selectedPath.Count > 0)
+            _selectedPath.RemoveAt(_selectedPath.Count - 1);
+
+        CurrentCards = _modulePath[^1].Cards;
+    }
+
+    private void NavigateToLevel(int index)
+    {
+        if (index < 0 || index >= _modulePath.Count)
+            return;
+
+        CurrentCards = _modulePath[index].Cards;
+
+        _modulePath = _modulePath
+            .Take(index + 1)
+            .ToList();
+
+        _selectedPath = _selectedPath
+            .Take(index)
+            .ToList();
+    }
+
+    private void RestoreCustomPath()
+    {
+        if (string.IsNullOrWhiteSpace(CustomPath))
+            return;
+
+        var ids = CustomPath
+            .Split(',', StringSplitOptions.RemoveEmptyEntries)
+            .Select(x => int.TryParse(x, out var id) ? id : 0)
+            .Where(id => id > 0)
+            .ToList();
+
+        foreach (var id in ids)
+        {
+            var folder = CurrentCards
+                .FirstOrDefault(x => x.CustomId == id);
+
+            if (folder?.Children?.Any() != true)
+                break;
+
+            _selectedPath.Add(folder);
+
+            var childCards = folder.Children
+                .OrderBy(x => x.CustomId)
+                .ToList();
+
+            _modulePath.Add((
+                childCards,
+                folder.Header ?? "Module"
+            ));
+
+            CurrentCards = childCards;
         }
     }
 

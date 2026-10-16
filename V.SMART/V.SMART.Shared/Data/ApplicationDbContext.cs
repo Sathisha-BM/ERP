@@ -1558,7 +1558,8 @@ namespace V.SMART.Shared.Data
                 new Screens { Id = 173, ScreenCode = 173, ScreenName = "SupplierPoTracker", IsPrintRequired = false , Navigation = "SupplierPoTracker" },
                 new Screens { Id = 174, ScreenCode = 174, ScreenName = "Unit Price Comparison Report", IsPrintRequired = false , Navigation = "ratecomparisonRpt" },
                 new Screens { Id = 175, ScreenCode = 175, ScreenName = "RiskAnalysisMaster", IsPrintRequired = false, Navigation = "riskAnalysisMasterList", },
-                new Screens { Id = 176, ScreenCode = 176, ScreenName = "RiskAnalysisReport", IsPrintRequired = false, Navigation = "riskAnalysisReportList" }
+                new Screens { Id = 176, ScreenCode = 176, ScreenName = "RiskAnalysisReport", IsPrintRequired = false, Navigation = "riskAnalysisReportList" },
+                new Screens { Id = 177, ScreenCode = 177, ScreenName = "Enquiry Feasibility Master", IsPrintRequired = false, Navigation = "FeasibilityStudyMasterList" }
             );
 
 

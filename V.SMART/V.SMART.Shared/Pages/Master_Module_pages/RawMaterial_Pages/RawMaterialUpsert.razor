@@ -1,6 +1,7 @@
 ﻿@page "/rawMaterial/create"
 @page "/rawMaterial/update/{RmId:int}"
 @using V.SMART.Shared.Data.Master.Inventory
+@using V.SMART.Shared.Services.Helper
 @using V.SMART.Shared.ViewModels.MasterViewModel.InventoryViewModel
 
 @inherits BaseUserRightsComponent
@@ -28,7 +29,11 @@ else
 
                 <PageHeader TitleText="@RawMaterialTitle"
                             TitleIcon="bi bi-box"
-                            Breadcrumbs="@rawMaterialBreadcrumbs" />
+                            Breadcrumbs="@rawMaterialBreadcrumbs"
+                            CustomPath="@CustomPath"
+                            CustomId="@CustomId" />
+
+
 
                 <div class="card-body">
                     <EditForm Model="RawmaterialVMs" OnValidSubmit="UpsertRawMaterial">
@@ -118,7 +123,8 @@ else
                                 </div>
                             }
                             <div class="col-6 col-md-3 mt-3">
-                                <SmartBackButton Url="/rawMaterialList" />
+                               @*  <SmartBackButton Url="/rawMaterialList" /> *@
+                                <SmartBackButton Url="@CustomNavigationHelper.BuildUrl($"/rawMaterialList", CustomId, CustomPath)" />
                             </div>
                         </div>
                     </EditForm>
@@ -139,12 +145,47 @@ else
 
     private RawMaterialVM RawmaterialVMs { get; set; } = new RawMaterialVM();
 
-    private List<PageHeader.BreadcrumbItem> rawMaterialBreadcrumbs = new()
+    [SupplyParameterFromQuery(Name = "customPath")]
+    public string? CustomPath { get; set; }
+    [SupplyParameterFromQuery(Name = "customId")]
+    public string? CustomId { get; set; }
+    private List<PageHeader.BreadcrumbItem> rawMaterialBreadcrumbs = new();
+
+    protected override void OnParametersSet()
     {
-        new PageHeader.BreadcrumbItem { Text = "Master",Url="master-home"},
-        new PageHeader.BreadcrumbItem { Text = "Inventory Master",Url="inventory-master"},
-        new PageHeader.BreadcrumbItem { Text = "Material Master", IsLast = true }
-    };
+        rawMaterialBreadcrumbs = new()
+        {
+            new PageHeader.BreadcrumbItem
+            {
+                Text = "Master",
+                Url = "/master-home",
+                CustomPath = string.IsNullOrWhiteSpace(CustomPath)
+                    ? null
+                    : CustomPath
+            },
+            new PageHeader.BreadcrumbItem
+            {
+                Text = "Inventory Master",
+                Url = "/inventory-master",
+               CustomPath = string.IsNullOrWhiteSpace(CustomPath)
+                    ? null
+                    : CustomPath
+            },
+            new PageHeader.BreadcrumbItem
+            {
+                Text = "Material Master",
+                IsLast = true
+            }
+        };
+    }
+
+
+    // private List<PageHeader.BreadcrumbItem> rawMaterialBreadcrumbs = new()
+    // {
+    //     new PageHeader.BreadcrumbItem { Text = "Master",Url="master-home"},
+    //     new PageHeader.BreadcrumbItem { Text = "Inventory Master",Url="inventory-master"},
+    //     new PageHeader.BreadcrumbItem { Text = "Material Master", IsLast = true }
+    // };
 
     private string RawMaterialTitle => (RmId == 0 || RmId == null) ? "Create Raw Material" : "Update Raw Material";
 
@@ -220,7 +261,9 @@ else
             // Discard popup Clear
             await _js.InvokeVoidAsync("NavigationGuard.clear");
 
-            _navigationManager.NavigateTo("/rawMaterialList");
+            // _navigationManager.NavigateTo("/rawMaterialList");
+            _navigationManager.NavigateTo(CustomNavigationHelper.BuildUrl("/rawMaterialList", CustomId, CustomPath));
+
         }
         catch (Exception ex)
         {

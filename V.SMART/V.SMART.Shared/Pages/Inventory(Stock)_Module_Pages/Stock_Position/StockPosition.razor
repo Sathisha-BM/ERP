@@ -434,7 +434,7 @@ else
                                                                     case "AddedBy":
                                                                         <text>@item.AddedBy</text>
                                                                         break;
-                                                                    case "AddedDate":
+                                                                    case "AddDate":
                                                                         <text>@item.AddDate.ToString("dd/MM/yyyy")</text>
                                                                         break;
 
@@ -964,11 +964,20 @@ else
             if (!dataToExport.Any()) return;
 
             
-            StateHasChanged();
-
             // var headers = typeof(StockPositionSummaryVM).GetProperties().Select(p => p.Name).ToArray();
 
             // var fileBytes = await excelTemplateService.CreateTemplateAsync("Stock Data", headers, dataToExport);
+
+            dataToExport = dataToExport
+            .Select((item, index) =>
+            {
+                item["SlNo"] = index + 1;
+                return item;
+            })
+            .ToList();
+
+            StateHasChanged();
+
 
             var fileBytes = await ExcelExportService.ExportPendingListToExcel(dataToExport, "Stock Position", "StockPosition List");
 

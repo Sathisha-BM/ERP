@@ -117,6 +117,23 @@
         background-color: #fdecec;
         color: #dc3545;
     }
+
+   
+    .red-checkbox {
+        border: 2px solid #DC3545; /* Red outline */
+        cursor: pointer;
+    }
+
+    .red-checkbox:checked {
+        background-color: #1B2CC1; /* Royal Blue */
+        border-color: #1B2CC1;
+    }
+
+    .red-checkbox:focus {
+        border-color: #1B2CC1;
+        box-shadow: 0 0 0 0.2rem rgba(27, 44, 193, 0.25);
+    }
+
     </style>
 
 @if (isProcessing)
@@ -246,6 +263,15 @@ else
                                             </button>
                                         </div>
 
+                                        <div class="col-6 col-md-2">
+                                            <button class="btn btn-outline-danger w-100 text-nowrap"
+                                                    @onclick="HandleHideItems"
+                                                    disabled="@(!FilteredPoSummaryList.Any(x => x.IsSelected))"
+                                                    title="Hide Item">
+                                                <i class="bi bi-eye-slash"></i> Hide Items
+                                            </button>
+                                        </div>
+
                                     </div>
 
                                 </div>
@@ -267,6 +293,15 @@ else
                                                             @col.Title
                                                         </th>
                                                     }
+                                                    <th style="min-width:100px; background-color:#1B2CC1; color:white;">
+                                                        <div class="d-flex justify-content-center align-items-center gap-2">
+                                                            <input type="checkbox"
+                                                                   class="form-check-input red-checkbox"
+                                                                   @bind="SelectAll"
+                                                                   @bind:after="ToggleSelectAll" />
+                                                            <span>Hide</span>
+                                                        </div>
+                                                    </th>
 
 
 
@@ -412,6 +447,20 @@ else
 
                                                             </td>
                                                         }
+                                                        @if (row.Status?.Equals(
+                                                            "Completed",
+                                                            StringComparison.OrdinalIgnoreCase) == true)
+                                                        {
+                                                            <div class="d-flex justify-content-center align-items-center">
+                                                                <input type="checkbox"
+                                                                       class="form-check-input red-checkbox"
+                                                                       @bind="row.IsSelected" />
+                                                            </div>
+                                                        }
+                                                        else
+                                                        {
+                                                            <td></td>
+                                                        }
 
 
                                                     </tr>
@@ -482,6 +531,9 @@ else
                                                     <th style="min-width:200px;">
                                                         PO Numbers
                                                     </th>
+                                                    <th style="min-width:200px;">
+                                                        Type
+                                                    </th>
                                                 </tr>
                                             </thead>
 
@@ -503,6 +555,8 @@ else
                                                         </td>
 
                                                         <td>@row1.PONumbers</td>
+
+                                                        <td>@row1.Type</td>
                                                     </tr>
                                                 }
                                             </tbody>
@@ -582,6 +636,8 @@ else
     int TotalCompleted = 0;
     int TotalPending = 0;
     int Total = 0;
+
+    private bool SelectAll { get; set; }
 
 
     private List<PageHeader.BreadcrumbItem> PurchaseSalesTrackReport = new()
@@ -788,6 +844,11 @@ else
                 await ExportToExcel(isConfirmed);
                 confirmation = "";
             }
+            else if (isConfirmed && confirmation == "Hide")
+            {
+                await Hideitems(isConfirmed);
+                confirmation = "";
+            }
 
         }
         catch (Exception ex)
@@ -838,6 +899,32 @@ else
             isProcessing = false;
         }
     }
+    private async Task Hideitems(bool isConfirm)
+    {
+        try
+        {
+            var selectedQuoteIds = FilteredPoSummaryList
+            .Where(row => row.IsSelected && row.QuoteId.HasValue)
+            .Select(row => row.QuoteId.Value)
+            .Distinct()
+            .ToList(); 
+
+            if (!selectedQuoteIds.Any())
+            {
+                await _JS.ToastrError("Please select at least one Quote.");
+                return;
+            }
+
+            await  _POSummaryService.UpdateItem(selectedQuoteIds);
+        }
+        catch (Exception ex)
+        {
+
+            await LoggingService.LogDeveloperError(ex,
+                 "Error in Hide Items");
+            await _JS.ToastrError("Error while Hide Items!");
+        }
+    }
     private List<Dictionary<string, object>> GetExportData<T>(List<T> data)
     {
         return data
@@ -870,6 +957,16 @@ else
         btnColor = "btn-success";
         btnText = "Yes";
         confirmation = "Export";
+        await _JS.InvokeVoidAsync("ShowConfirmationModal");
+    }
+    private async Task HandleHideItems()
+    {
+
+
+        ModalTitle = "Are you sure you want to hide items?";
+        btnColor = "btn-danger";
+        btnText = "Yes";
+        confirmation = "Hide";
         await _JS.InvokeVoidAsync("ShowConfirmationModal");
     }
     private async Task OnInputChanged(ChangeEventArgs e)
@@ -963,7 +1060,7 @@ else
             try
             {
                 isProcessing = true;
-               
+
                 QuotationDeatils = await _POSummaryService.GetQuotationDetails(SelectedQuoteid);
                 Data = QuotationDeatils.Select(x => new Dictionary<string, object>
                   {
@@ -1022,12 +1119,12 @@ else
 
         catch (Exception ex)
         {
-            
+
             await _JS.ToastrError($"Error loading PO details: {ex.Message}");
         }
         finally
         {
-           
+
         }
     }
 
@@ -1037,7 +1134,7 @@ else
         {
             selectedStatus = e.Value?.ToString() ?? "";
 
-            
+
 
             StateHasChanged();
         }
@@ -1076,12 +1173,12 @@ else
 
         catch (Exception ex)
         {
-            
+
             await _JS.ToastrError($"Error loading PO details: {ex.Message}");
         }
         finally
         {
-           
+
         }
     }
 
@@ -1090,12 +1187,22 @@ else
         try
         {
             var poList = BalanceDispacthItems
-             .Where(x => !string.IsNullOrWhiteSpace(x.PONumbers))
+             .Where(x => !string.IsNullOrWhiteSpace(x.PONumbers) && x.Type == "OutSource")
              .SelectMany(x => x.PONumbers!.Split(','))
              .Select(x => x.Trim())
              .Where(x => !string.IsNullOrEmpty(x))
              .Distinct()
              .ToList();
+
+            var IssueList = BalanceDispacthItems
+           .Where(x => !string.IsNullOrWhiteSpace(x.PONumbers) && x.Type == "In-House")
+           .SelectMany(x => x.PONumbers!.Split(','))
+           .Select(x => x.Trim())
+           .Where(x => !string.IsNullOrEmpty(x))
+           .Distinct()
+           .ToList();
+
+
 
             var poIds = await (
                 from p in _unitOfWork.PurchPos.GetQueryable()
@@ -1105,15 +1212,26 @@ else
             .Distinct()
             .ToListAsync();
 
-            string poids = string.Join(",", poIds);
+            var issueIds = await (
+                from p in _unitOfWork.ProductionIssueComps.GetQueryable()
+                where IssueList.Contains(p.IssueNo)
+                select p.IssueId
+            ).Distinct()
+            .ToListAsync();
 
-            Tital = "Balance Dispacth Po Details ";
-            Columns = new() { "SlNo", "PONo.", "PODate", "Qty", "ItemCode", "ItemId","CreatedBy", "Level1Sign", "IsPurch", "Cancl" };
-            Fields = new() { "SlNo", "PONo.", "PODate", "Qty", "ItemCode", "ItemId","CreatedBy", "Level1Sign", "IsPurch", "Cancl" };
+            string poids = string.Join(",", poIds);
+            string issueIdsStr = string.Join(",", issueIds);
+
+            Tital = "Balance Dispacth Details";
+            Columns = new() { "SlNo", "Type", "DocNo", "DocumentDate", "Qty", "ItemCode", "ItemId", "CreatedBy", "Level1Sign", "IsPurch", "Cancl" };
+            Fields = new() { "SlNo", "Type", "DocNo", "DocumentDate", "Qty", "ItemCode", "ItemId", "CreatedBy", "Level1Sign", "IsPurch", "Cancl" };
             HiddenColumns = new() { "ItemId" };
 
             isProcessing = true;
-            Data = await _POSummaryService.GetDispatchLinePODetails(poids);
+            List<Dictionary<string, object>> OutSourcedata = await _POSummaryService.GetDispatchLinePODetails(poids, "OutSource");
+            List<Dictionary<string, object>> InHousedate = await _POSummaryService.GetDispatchLinePODetails(issueIdsStr, "In-House");
+
+            Data = OutSourcedata.Concat(InHousedate).ToList();
 
             IsModalVisible = true;
 
@@ -1140,7 +1258,7 @@ else
 
         try
         {
-            
+
             int selectedPOID = row.POId ?? 0;
 
             if (selectedPOID != 0)
@@ -1154,7 +1272,7 @@ else
         }
         finally
         {
-            
+
         }
     }
 
@@ -1164,25 +1282,46 @@ else
         {
             if (row == null || string.IsNullOrWhiteSpace(row.PONumbers))
                 return;
+            string type = row.Type ?? "";
+            List<int> poIds = new();
+            Columns = new() { "SlNo", "Type", "DocNo", "DocumentDate", "Qty", "ItemCode", "ItemId", "CreatedBy", "Level1Sign", "IsPurch", "Cancl" };
+            Fields = new() { "SlNo", "Type", "DocNo", "DocumentDate", "Qty", "ItemCode", "ItemId", "CreatedBy", "Level1Sign", "IsPurch", "Cancl" };
             var poList = row.PONumbers.Split(',').Select(x => x.Trim()).Where(x => !string.IsNullOrEmpty(x)).Distinct().ToList();
-
-            var poIds = await (
-                from p in _unitOfWork.PurchPos.GetQueryable()
-                where poList.Contains(p.PONo)
-                select p.PoId
-            )
-            .Distinct()
-            .ToListAsync();
+            if (type == "In-House")
+            {
+                Tital = "Balance Dispacth In-House Details ";
+               
+                HiddenColumns = new() { "ItemId", "Level1Sign", "IsPurch", "Cancl" };
+                poIds = await (
+               from p in _unitOfWork.ProductionIssueComps.GetQueryable()
+               where poList.Contains(p.IssueNo)
+               select p.IssueId
+                       )
+                   .Distinct()
+                   .ToListAsync();
+            }
+            else
+            {
+                Tital = "Balance Dispacth Po Details ";
+                HiddenColumns = new() { "ItemId" };
+                poIds = await (
+               from p in _unitOfWork.PurchPos.GetQueryable()
+               where poList.Contains(p.PONo)
+               select p.PoId
+                       )
+                   .Distinct()
+                   .ToListAsync();
+            }
+            
+            
+           
 
             string poids = string.Join(",", poIds);
 
-            Tital = "Balance Dispacth Po Details ";
-            Columns = new() { "SlNo", "PONo.", "PODate", "Qty", "ItemCode", "ItemId", "CreatedBy", "Level1Sign", "IsPurch", "Cancl" };
-            Fields = new() { "SlNo", "PONo.", "PODate", "Qty", "ItemCode", "ItemId", "CreatedBy", "Level1Sign", "IsPurch", "Cancl" };
-            HiddenColumns = new() { "ItemId" };
+           
 
             isProcessing = true;
-            Data = await _POSummaryService.GetDispatchLinePODetails(poids);
+            Data = await _POSummaryService.GetDispatchLinePODetails(poids, type);
 
             IsModalVisible = true;
 
@@ -1201,6 +1340,21 @@ else
             isProcessing = false;
         }
 
+    }
+
+   
+
+    private void ToggleSelectAll()
+    {
+        foreach (var row in FilteredPoSummaryList)
+        {
+            if (row.Status?.Equals(
+                "Completed",
+                StringComparison.OrdinalIgnoreCase) == true)
+            {
+                row.IsSelected = SelectAll;
+            }
+        }
     }
    
 }

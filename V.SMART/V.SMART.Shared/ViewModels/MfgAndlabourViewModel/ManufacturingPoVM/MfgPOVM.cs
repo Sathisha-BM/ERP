@@ -71,6 +71,8 @@ namespace V.SMART.Shared.ViewModels.MfgAndlabourViewModel.ManufacturingPoVM
         [Required(ErrorMessage = "PO Date is required.")]
         public DateTime PODate { get; set; } = DateTime.Now;
 
+        public DateTime? FinalShipmentDate { get; set; }
+
         public DateTime PODateNow { get; set; } = DateTime.Now;
 
         public int NoOfItems => MfgPOSubVMs?.Count ?? 0;

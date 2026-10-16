@@ -1,5 +1,6 @@
 ﻿@page "/CalibrationMaintenance/create"
 @page "/CalibrationMaintenance/update/{CalibrateId:int}"
+
 @using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMaintenanceService
 @using V.SMART.Shared.Data.Maintenance.CalibrationHistoryAndMaintenance
 
@@ -67,7 +68,7 @@ else
                                             <!-- Cancel / Revert -->
                                             <button type="button"
                                                     class="btn btn-sm px-3 rounded-3 d-flex align-items-center
-                                                                @(calibrationHistory.CalibrateCancl ? "btn-success" : "btn-danger")"
+                                                                        @(calibrationHistory.CalibrateCancl ? "btn-success" : "btn-danger")"
                                                     @onclick="Cancel">
 
                                                 @if (!calibrationHistory.CalibrateCancl)
@@ -171,77 +172,123 @@ else
                                     @if (CalibrateId == null)
                                     {
                                         <label class="form-label">Scheduled Date of NEXT Calibration</label>
-                                        <div class="col-lg-4 d-flex gap-2">
-                                            <input type="date" class="form-control" @bind-value="instrumentDetails.NextCalibrate" />
-                                            <button type="button" class="btn btn-success" @onclick="Upsert">
-                                                <i class="bi bi-save"></i> @SaveButtonTitle
-                                            </button>
+
+                                        <div class="row g-2 align-items-end mb-3">
+
+                                            <!-- Next Calibration Date -->
+                                            <div class="col-12 col-md-7 col-lg-3">
+
+                                                <input type="date"
+                                                       class="form-control"
+                                                       @bind-value="instrumentDetails.NextCalibrate"
+                                                       disabled="@IsNextCalibrationDateLocked" />
+                                            </div>
+
+                                            <!-- Save / Modify Button -->
+                                            <div class="col-12 col-md-auto">
+                                                <button type="button"
+                                                        class="btn btn-success w-100"
+                                                        @onclick="Upsert"
+                                                        disabled="@(IsNextCalibrationDateLocked || isProcessing)"
+                                                        title="@(IsNextCalibrationDateLocked
+                                                                                                                    ? "Enter calibration report details to schedule the next date"
+                                                                                                                    : "Save or modify instrument details")">
+
+                                            <i class="bi bi-save me-1"></i>
+                                            @SaveButtonTitle
+                                        </button>
+                                    </div>
+
+                                            <!-- Status Message -->
+                                            <div class="col-12">
+                                        @if (IsNextCalibrationDateLocked)
+                                                {
+                                                    <div class="alert alert-warning py-2 px-3 mb-0 small d-flex align-items-start gap-2">
+                                                        <i class="bi bi-exclamation-triangle-fill mt-1"></i>
+                                                        <span>
+                                                            Enter the calibration report details to schedule the next date.
+                                                            Modification is currently not allowed.
+                                                        </span>
+                                                    </div>
+                                                }
+                                                else
+                                                {
+                                                    <div class="text-success small d-flex align-items-center gap-2">
+                                                        <i class="bi bi-calendar-check"></i>
+                                                        <span>Schedule the next calibration date.</span>
+                                                    </div>
+                                                }
+                                            </div>
+
                                         </div>
+
                                     }
                                 </div>
                             </div>
                         </div>
+                        @if (IsNextCalibrationDateLocked || CalibrateId > 0)
+                        {
+                            <!-- RIGHT PANEL -->
+                            <div class="col-12 mb-4">
+                                <div class="shadow rounded-4 border-0">
 
-                        <!-- RIGHT PANEL -->
-                        <div class="col-12 mb-4">
-                            <div class="shadow rounded-4 border-0">
+                                    <!-- Header -->
+                                    <div class="card-header d-flex justify-content-between align-items-center bg-danger-subtle text-dark">
+                                        <span class="fw-bold fs-6"> Calibration Report Details</span>
+                                    </div>
 
-                                <!-- Header -->
-                                <div class="card-header d-flex justify-content-between align-items-center bg-danger-subtle text-dark">
-                                    <span class="fw-bold fs-6"> Calibration Report Details</span>
-                                </div>
+                                    <div class="p-3 bg-white rounded-bottom-4">
 
-                                <div class="p-3 bg-white rounded-bottom-4">
+                                        <!-- Scheduled NEXT Calibration - READ ONLY -->
+                                        <label class="form-label">Scheduled Date of NEXT Calibration</label>
+                                        <input type="date"
+                                               class="form-control mb-3 bg-warning-subtle fw-bold"
+                                               value="@instrumentDetails.NextCalibrate?.ToString("yyyy-MM-dd")"
+                                               readonly />
 
-                                    <!-- Scheduled NEXT Calibration - READ ONLY -->
-                                    <label class="form-label">Scheduled Date of NEXT Calibration</label>
-                                    <input type="date"
-                                           class="form-control mb-3 bg-warning-subtle fw-bold"
-                                           value="@instrumentDetails.NextCalibrate?.ToString("yyyy-MM-dd")"
-                                           readonly />
+                                        <!-- Date Calibration was made -->
+                                        <label class="form-label">Date of Calibration was made</label>
+                                        <InputDate class="form-control mb-3"
+                                                   @bind-Value="calibrationHistory.PrevDate" />
 
-                                    <!-- Date Calibration was made -->
-                                    <label class="form-label">Date of Calibration was made</label>
-                                    <InputDate class="form-control mb-3"
-                                               @bind-Value="calibrationHistory.PrevDate" />
+                                        <!-- Report No -->
+                                        <label class="form-label">Calibration Report No.</label>
+                                        <InputText class="form-control mb-3"
+                                                   @bind-Value="calibrationHistory.CalibrateNo" />
 
-                                    <!-- Report No -->
-                                    <label class="form-label">Calibration Report No.</label>
-                                    <InputText class="form-control mb-3"
-                                               @bind-Value="calibrationHistory.CalibrateNo" />
+                                        <!-- Status -->
+                                        <label class="form-label">Calibration Status</label>
+                                        <select class="form-select mb-3" @bind="calibrationHistory.CalibrateStatus">
+                                            <option value="0">--Select--</option>
+                                            <option value="Accepted">Accepted</option>
+                                            <option value="Rejected">Rejected</option>
 
-                                    <!-- Status -->
-                                    <label class="form-label">Calibration Status</label>
-                                    <select class="form-select mb-3" @bind="calibrationHistory.CalibrateStatus">
-                                        <option value="0">--Select--</option>
-                                        <option value="Accepted">Accepted</option>
-                                        <option value="Rejected">Rejected</option>
+                                        </select>
 
-                                    </select>
+                                        <!-- Authorised -->
+                                        <label class="form-label">Authorised By</label>
+                                        <InputText class="form-control mb-3"
+                                                   @bind-Value="calibrationHistory.Authorised" />
 
-                                    <!-- Authorised -->
-                                    <label class="form-label">Authorised By</label>
-                                    <InputText class="form-control mb-3"
-                                               @bind-Value="calibrationHistory.Authorised" />
+                                        <!-- Details -->
+                                        <label class="form-label">Calibration Details</label>
+                                        <InputTextArea class="form-control mb-3"
+                                                       style="height:58px;"
+                                                       @bind-Value="calibrationHistory.CalibrateDetails" />
 
-                                    <!-- Details -->
-                                    <label class="form-label">Calibration Details</label>
-                                    <InputTextArea class="form-control mb-3"
-                                                   style="height:58px;"
-                                                   @bind-Value="calibrationHistory.CalibrateDetails" />
+                                        @if (CalibrateId == null)
+                                        {
+                                            <div class="d-flex gap-2">
+                                                <button type="submit" class="btn btn-primary" @onclick="CreateNew">
+                                                    <i class="bi bi-save"></i> Save
+                                                </button>
+                                            </div>
+                                        }
 
-                                    @if (CalibrateId == null)
-                                    {
-                                        <div class="d-flex gap-2">
-                                            <button type="submit" class="btn btn-primary" @onclick="CreateNew">
-                                                <i class="bi bi-save"></i> Save
-                                            </button>
-                                        </div>
-                                    }
-
+                                    </div>
                                 </div>
                             </div>
-                        </div>
+                        }
                     </div>
 
                     <div class="shadow rounded-4 border-0 p-3">
@@ -258,7 +305,8 @@ else
     </div>
 }
 
-@code {
+@code
+{
 
     #region Declarations And Properties
     protected override string ScreenName => "CalibrationHistoryAndMaintenance";
@@ -287,10 +335,14 @@ else
     private string SaveButtonTitle = "Save";
     private List<PageHeader.BreadcrumbItem> ScreenBreadcrumbs = new()
     {
-        new PageHeader.BreadcrumbItem { Text = "Maintenance",Url="maintenance-home" },
+        new PageHeader.BreadcrumbItem { Text = "Maintenance" },
         new PageHeader.BreadcrumbItem { Text = "Calibration History & Maintenance", IsLast = true }
     };
     private bool CanView = true; // Set this based on user authorization logic
+
+
+    //Sathish
+    private bool IsNextCalibrationDateLocked = false;
     #endregion
 
     #region Initialization
@@ -347,13 +399,13 @@ else
                                 instrumentDetails = details;
                         }
                     }
-
                 }
             }
             else
             {
                 instrumentDetails = new InstrumentDetailsVM();
             }
+
             isProcessing = false;
 
         }
@@ -373,35 +425,32 @@ else
         try
         {
             isProcessing = true;
+
             if (instrumentDetails.ItemId == 0)
             {
-                await _js.ToastrError("Please select Instrument.");
+                await _js.ToastrWarning("Please select Instrument.");
                 isProcessing = false;
                 return;
             }
 
             if (string.IsNullOrWhiteSpace(instrumentDetails.UniqueId))
             {
-                await _js.ToastrError("Unique ID cannot be empty.");
+                await _js.ToastrWarning("Unique ID cannot be empty.");
                 isProcessing = false;
                 return;
             }
 
             bool isDuplicate = false;
 
-            if (instrumentDetails.Id == 0)
-            {
-                isDuplicate = await calibrationservice.IsUniqueIdExists(
-                    instrumentDetails.ItemId,
-                    instrumentDetails.UniqueId ?? string.Empty
-                );
-            }
+
+            isDuplicate = await calibrationservice.IsUniqueIdExists(instrumentDetails.ItemId, instrumentDetails.UniqueId ?? string.Empty);
+
             if (isDuplicate)
             {
                 if (IsAddNewInstrument)
                 {
                     ToggleAddNewInstrument();
-                    await _js.ToastrError("Instrument with Unique Id already Exists");
+                    await _js.ToastrWarning("Instrument with Unique Id already Exists");
                     isProcessing = false;
                     return;
                 }
@@ -410,6 +459,18 @@ else
                     IsModify = true;
                 }
 
+            }
+
+            //Sathish
+            if (instrumentDetails.Id > 0)
+            {
+                await CheckNextCalibrationDateLock();
+
+                if (!IsNextCalibrationDateLocked)
+                {
+                    await _js.ToastrWarning("A calibration report already exists for this scheduled date. " + "You cannot modify the Next Calibration Date.");
+                    return;
+                }
             }
 
             if (instrumentDetails.Id == 0) // New
@@ -444,6 +505,9 @@ else
                     additionalInfo: $"ItemId: {instrumentDetails.ItemId}, CreatedDate: {instrumentDetails.CreatedDate}");
             }
             StateHasChanged();
+
+            //Sathish
+            await CheckNextCalibrationDateLock();
 
             // Discard popup Clear
             await _js.InvokeVoidAsync("NavigationGuard.clear");
@@ -480,6 +544,8 @@ else
             instrumentDetails.LeastCount = string.Empty;
             instrumentDetails.OtherDetails = string.Empty;
             instrumentDetails.NextCalibrate = DateTime.Now;
+            //Sathish
+            await CheckNextCalibrationDateLock();
             StateHasChanged();
         }
         catch (Exception ex)
@@ -511,6 +577,9 @@ else
                 instrumentDetails.Frequency = selected.Frequency;
                 instrumentDetails.NextCalibrate = selected.NextCalibrate;
             }
+
+            //Sathish
+            await CheckNextCalibrationDateLock();
 
             StateHasChanged();
         }
@@ -553,14 +622,29 @@ else
                 return;
             }
 
-            if (string.IsNullOrWhiteSpace(calibrationHistory.CalibrateNo) ||
-               string.IsNullOrWhiteSpace(calibrationHistory.CalibrateStatus) ||
-               string.IsNullOrWhiteSpace(calibrationHistory.Authorised))
+            //Sathish - Validation for Calibration Report Details
+
+            if (string.IsNullOrWhiteSpace(calibrationHistory.CalibrateNo))
             {
-                await _js.ToastrError("Please fill all Calibration Report details before saving.");
+                await _js.ToastrError("Please Enter Calibration Number before saving.");
                 isProcessing = false;
                 return;
             }
+
+            if (string.IsNullOrWhiteSpace(calibrationHistory.CalibrateStatus))
+            {
+                await _js.ToastrError("Please select Calibration Status Accepted or Rejected");
+                isProcessing = false;
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(calibrationHistory.Authorised))
+            {
+                await _js.ToastrError("Please Enter Authorised By before saving.");
+                isProcessing = false;
+                return;
+            }
+
             if (await calibrationservice.IsReportNoExists(calibrationHistory.CalibrateNo))
             {
                 await _js.ToastrError("Calibration History With ReportNo. Already Exists");
@@ -570,9 +654,7 @@ else
 
             if (instrumentDetails.Id == 0)
             {
-                await _js.ToastrError(
-                    "Please save Instrument Details before creating Calibration Report."
-                );
+                await _js.ToastrError("Please save Instrument Details before creating Calibration Report.");
                 return;
             }
 
@@ -638,6 +720,7 @@ else
         instrumentDetails.LeastCount = string.Empty;
         instrumentDetails.OtherDetails = string.Empty;
         instrumentDetails.NextCalibrate = DateTime.Now;
+        IsNextCalibrationDateLocked = false;
         SaveButtonTitle = "Save";
         StateHasChanged();
     }
@@ -742,4 +825,24 @@ else
         }
     }
     #endregion
+
+
+    private async Task CheckNextCalibrationDateLock()
+    {
+        try
+        {
+            IsNextCalibrationDateLocked = false;
+
+            if (instrumentDetails.Id <= 0 || !instrumentDetails.NextCalibrate.HasValue)
+            {
+                return;
+            }
+
+            IsNextCalibrationDateLocked = !(await calibrationservice.HasCalibrationReportForDateAsync(instrumentDetails.Id, instrumentDetails.UniqueId, instrumentDetails.NextCalibrate));
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error in CheckNextCalibrationDateLock()");
+        }
+    }
 }

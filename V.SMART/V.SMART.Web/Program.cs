@@ -79,6 +79,7 @@ using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesServic
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesService.IEnquiryFesibility;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISettingsService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IStockAddIss_Position;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISupplierDashBoardService;
 using V.SMART.Shared.BusinessLayer.BusinessService.InspectionService;
 using V.SMART.Shared.BusinessLayer.BusinessService.InternetStatus_Service;
 using V.SMART.Shared.BusinessLayer.BusinessService.InventoryService;
@@ -128,6 +129,7 @@ using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.TrackReportServ
 using V.SMART.Shared.BusinessLayer.BusinessService.SalesService;
 using V.SMART.Shared.BusinessLayer.BusinessService.SalesService.EnqiryFeasibility;
 using V.SMART.Shared.BusinessLayer.BusinessService.SettingsService;
+using V.SMART.Shared.BusinessLayer.BusinessService.SuppilerDashBoardService;
 using V.SMART.Shared.Data;
 using V.SMART.Shared.Data.Master.Admin;
 using V.SMART.Shared.Mappings;
@@ -662,6 +664,7 @@ builder.Services.AddScoped<EmailService>();
 
 builder.Services.AddScoped<IPOSummaryService, POSummaryService>();
 builder.Services.AddScoped<ISupplierPoTrackerService, SupplierPoTrackerService>();
+builder.Services.AddScoped<ISuppilerDashBoardService, SuppilerDashBoardService>();
 
 //Settings
 builder.Services.AddScoped<IMessengerScreenUserSettingService, MessengerScreenUserSettingService>();
@@ -751,6 +754,30 @@ app.MapMethods(
     });
 // ============================================================
 
+
+//==============================================================
+//app.MapGet("/purchase-order-pdf/{poId:int}",
+//    async (int poId,string vendorName,string poNo,bool cancel,string screenName,ReportService reportService,HttpContext context) =>
+//    {
+//        var pdfBytes = await reportService.Generate_Report(poId,"PurchaseOrder.frx","PoId",cancel,screenName,"Sp_Print_PurchasePo");
+
+//        if (pdfBytes == null || pdfBytes.Length == 0)
+//        {
+//            return Results.NotFound("PDF generation failed.");
+//        }
+
+//        var fileName = $"{vendorName}_{poNo}.pdf";
+
+//        foreach (var character in Path.GetInvalidFileNameChars())
+//        {
+//            fileName = fileName.Replace(character, '_');
+//        }
+
+//        context.Response.Headers.ContentDisposition =$"inline; filename=\"{fileName}\"";
+
+//        return Results.File(pdfBytes,"application/pdf");
+//    });
+//==============================================================
 
 
 

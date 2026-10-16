@@ -1,4 +1,46 @@
-﻿<div class="sticky-header-wrapper">
+﻿@using V.SMART.Shared.Pages.ChatBox_Pages
+
+@inject ILoggingService LoggingService
+@inject IJSRuntime _js
+<style>
+
+    .messenger-icon-btn {
+        width: 30px;
+        height: 30px;
+        border: none;
+        border-radius: 8px;
+        /*  background-color: #38BDF8;  */
+        background-color: #2373F4;
+        color: white;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 22px;
+        cursor: pointer;
+        transition: transform 0.2s ease, background-color 0.2s ease;
+    }
+
+        .messenger-icon-btn:hover {
+            background-color: #191970; /* Midnight Blue */
+            transform: scale(1.08);
+        }
+
+        .messenger-icon-btn:focus-visible {
+            outline: 2px solid #191970;
+            outline-offset: 3px;
+        }
+
+</style>
+
+
+<MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="800px" OnClose="CloseModal">
+    @if (ActiveModal == "Messenger")
+    {
+        <ChatBoxNotification isModelVisible=true OnClose="CloseModal" />
+    }
+</MasterModal>
+
+<div class="sticky-header-wrapper">
 
     <div class="card-header text-white rounded-top-1 py-3 px-4"
          style="background:#6b2220;
@@ -17,7 +59,7 @@
 
                         <i class="bi bi-house-door-fill me-1 text-warning"></i>
 
-                        <SmartBackButton Url="/"
+                        @* <SmartBackButton Url="/"
                                          RenderAsLink="true"
                                          CssClass="text-white text-decoration-none fw-semibold">
 
@@ -27,6 +69,13 @@
 
                             </ChildContent>
 
+                        </SmartBackButton> *@
+                        <SmartBackButton Url="@GetHomeUrl()"
+                                         RenderAsLink="true"
+                                         CssClass="text-white text-decoration-none fw-semibold">
+                            <ChildContent>
+                                Home
+                            </ChildContent>
                         </SmartBackButton>
 
                     </li>
@@ -52,7 +101,7 @@
 
                             @if (!crumb.IsLast)
                             {
-                                <SmartBackButton Url="@crumb.Url"
+                                <SmartBackButton Url="@GetBreadcrumbUrl(crumb)"
                                                  RenderAsLink="true"
                                                  CssClass="text-white text-decoration-none fw-semibold">
                                     <ChildContent>
@@ -99,8 +148,15 @@
 
             </div>
             <!-- TITLE -->
-            <div class="d-flex align-items-center">
+            <div class="d-flex align-items-center gap-3">
 
+                <button type="button"
+                        class="messenger-icon-btn shadow-sm"
+                        title="Open Messenger"
+                        aria-label="Open Messenger"
+                        @onclick='() => OpenModal("Messenger")'>
+                    <i class="bi-chat-dots-fill" style="font-size: 18px;"></i>
+                </button>
                 <h5 class="mb-0 fw-bold">
 
                     <span class="badge bg-warning text-dark fs-6">
@@ -149,6 +205,41 @@
     [Parameter]
     public string SearchedFields { get; set; } = "";
 
+
+    [Parameter]
+    public string? CustomPath { get; set; }
+
+    [Parameter]
+    public string? CustomId { get; set; }
+
+    private string GetBreadcrumbUrl(BreadcrumbItem crumb)
+    {
+        if (string.IsNullOrWhiteSpace(crumb.CustomPath))
+            return crumb.Url;
+
+        var query =
+            $"customPath={Uri.EscapeDataString(crumb.CustomPath)}";
+
+        if (!string.IsNullOrWhiteSpace(crumb.CustomId))
+            query += $"&customId={Uri.EscapeDataString(crumb.CustomId)}";
+
+        return $"/?{query}";
+    }
+
+    private string GetHomeUrl()
+    {
+        if (string.IsNullOrWhiteSpace(CustomPath))
+            return "/";
+
+        var query = $"customPath={Uri.EscapeDataString(CustomPath)}";
+
+        if (!string.IsNullOrWhiteSpace(CustomId))
+            query += $"&customId={Uri.EscapeDataString(CustomId)}";
+
+        return $"/?{query}";
+    }
+
+
     public class BreadcrumbItem
     {
         public string Text { get; set; } = "";
@@ -158,6 +249,54 @@
         public string Icon { get; set; } = "";
 
         public bool IsLast { get; set; } = false;
+
+        public string? CustomPath { get; set; }
+
+        public string? CustomId { get; set; }
+    }
+
+    private bool isModalVisible = false;
+    private string ActiveModal = "";
+    private string MasterModalTitle = "";
+
+
+    private async Task OpenModal(string type)
+    {
+        try
+        {
+
+
+            ActiveModal = type;
+            MasterModalTitle = type switch
+            {
+
+                "Messenger" => "Messenger",
+                _ => "Modal"
+            };
+            isModalVisible = true;
+
+            await Task.CompletedTask;
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"OpenModal failed for type: {type}");
+            await _js.ToastrError("Failed to open modal. Please try again.");
+        }
+    }
+
+    private async Task CloseModal()
+    {
+        try
+        {
+
+            isModalVisible = false;
+            ActiveModal = "";
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"CloseModal failed for type: {ActiveModal}");
+            await _js.ToastrError("Failed to close modal. Please try again.");
+        }
     }
 
 }

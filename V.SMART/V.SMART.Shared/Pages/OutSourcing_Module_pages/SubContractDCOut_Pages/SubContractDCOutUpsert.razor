@@ -507,6 +507,24 @@ else
                                                     </label>
                                                 </div>
                                             </div>
+
+                                            <!-- Checkbox -->
+                                            @if(SubConDcOutVMs.IsWithoutPoDc && IsInnovit)
+                                            {
+                                                <div class="form-check d-flex align-items-center mb-0">
+                                                    <input class="form-check-input me-2 mt-0"
+                                                           type="checkbox"
+                                                           id="chkSameItemWPo"
+                                                           style="border:2px solid #6c757d;"
+                                                           @bind="SubConDcOutVMs.IsSameItemPlusForWPo"
+                                                           disabled="@(SubConDcOutVMs.DcId > 0 || 
+                                                               (SubConDcOutVMs.SubConDcOutSubVMs?.Any(x => (x.ItemId ?? 0) > 0) ?? false))" />
+
+                                                    <label class="form-check-label small mb-0" for="chkSameItemWPo">
+                                                        Automatic Same Item
+                                                    </label>
+                                                </div>                                   
+                                            }
                                         }
                                     </div>
 
@@ -598,6 +616,7 @@ else
                                                             </button>
                                                         </div>
                                                     }
+                                                    
 
                                                 </div>
                                             </div>
@@ -1275,6 +1294,8 @@ else
     private CustomerVM? SelectedCustomer;
     private List<Store> stores = new();
 
+    private bool IsInnovit = false;
+
     // Modal properties
     private string ModalTitle = string.Empty;
     private string btnText = string.Empty;
@@ -1400,7 +1421,8 @@ else
             DecimalPlaces = await subConDcOutService.GetDecimalPlacesAsync();
             screenCode = await subConDcOutService.GetScreenCodeByScreenNameAsync(ScreenName);
             stores = await subConDcOutService.GetAllActiveStoresAsync();
-             Processes = await subConDcOutService.GetAllProcessAsync();
+            Processes = await subConDcOutService.GetAllProcessAsync();
+            IsInnovit = await subConDcOutService.GetExcelUploadSettingAsync();
 
             if (DcId.HasValue)
             {
@@ -3891,6 +3913,59 @@ else
     #endregion
 
 
+    // private async Task AddToGroup(SubConDcOutSubVM item)
+    // {
+    //     try
+    //     {
+    //         if (item == null)
+    //         {
+    //             await _JS.ToastrWarning("Invalid row selected.");
+    //             return;
+    //         }
+
+    //         var list = SubConDcOutVMs?.SubConDcOutSubVMs;
+
+    //         if (list == null || !list.Any())
+    //         {
+    //             await _JS.ToastrWarning("No rows available.");
+    //             return;
+    //         }
+
+    //         if (SubConDcOutVMs.IsOutItemSameAsInItem)
+    //         {
+    //             await _JS.ToastrWarning("Out Item Same As In Item enabled. Cannot add group row.");
+    //             return;
+    //         }
+
+    //         int insertIndex = list.IndexOf(item);
+
+    //         if (insertIndex < 0)
+    //             insertIndex = list.Count - 1;
+
+    //         var newRow = new SubConDcOutSubVM
+    //         {
+    //             TransType = "Out",
+    //             IsEditable = true,
+    //             RefPoSubId=item.RefPoSubId
+                
+    //         };
+
+    //         list.Insert(insertIndex + 1, newRow);
+
+           
+
+    //         await ResetSlno();
+    //          // Recalculate GroupIds based on Out/In logic
+    //         RecalculateGroupIds();
+    //         StateHasChanged();
+    //     }
+    //     catch (Exception ex)
+    //     {
+    //         await LoggingService.LogDeveloperError(ex, $"AddToGroup() failed. ItemId: {item?.ItemId}");
+    //         await _JS.ToastrError("Error processing AddToGroup().");
+    //     }
+    // }
+
     private async Task AddToGroup(SubConDcOutSubVM item)
     {
         try
@@ -3909,41 +3984,104 @@ else
                 return;
             }
 
-            if (SubConDcOutVMs.IsOutItemSameAsInItem)
-            {
-                await _JS.ToastrWarning("Out Item Same As In Item enabled. Cannot add group row.");
-                return;
-            }
-
             int insertIndex = list.IndexOf(item);
 
             if (insertIndex < 0)
                 insertIndex = list.Count - 1;
 
-            var newRow = new SubConDcOutSubVM
-            {
-                TransType = "Out",
-                IsEditable = true,
-                RefPoSubId=item.RefPoSubId
-                
-            };
+            SubConDcOutSubVM newRow;
 
+            // Same Item as In Item
+            if (SubConDcOutVMs.IsSameItemPlusForWPo)
+            {
+               
+                newRow = new SubConDcOutSubVM
+                {
+                    TransType = "Out",
+                    IsEditable = true,
+
+                    ItemId = item.ItemId,
+                    ItemCode = item.ItemCode,
+                    ItemName = item.ItemName,
+                    Qty = item.Qty,
+                    UnitPrice = item.UnitPrice,
+                    BalQty = item.BalQty,
+                    StockQty = item.StockQty,
+                    MeasureUnit = item.MeasureUnit,
+                    RefPoSubId = item.RefPoSubId,
+                    GroupId = item.GroupId,
+                    DcId = SubConDcOutVMs.DcId,
+
+                    // IMPORTANT
+                    SelectedItem = item.SelectedItem
+                };
+            }
+            else
+            {
+                // Normal Add To Group
+                newRow = new SubConDcOutSubVM
+                {
+                    TransType = "Out",
+                    IsEditable = true,
+                    RefPoSubId = item.RefPoSubId,
+                    DcId = SubConDcOutVMs.DcId
+                };
+            }
+
+            // Insert immediately below selected row
             list.Insert(insertIndex + 1, newRow);
 
-           
-
             await ResetSlno();
-             // Recalculate GroupIds based on Out/In logic
+
+            // Recalculate GroupIds
             RecalculateGroupIds();
+       
+
             StateHasChanged();
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, $"AddToGroup() failed. ItemId: {item?.ItemId}");
+            await LoggingService.LogDeveloperError(
+                ex,
+                $"AddToGroup() failed. ItemId: {item?.ItemId}"
+            );
+
             await _JS.ToastrError("Error processing AddToGroup().");
         }
     }
-       private async Task OnTransTypeChanged(SubConDcOutSubVM subitem)
+    private void SetSameItemPlusForWPo()
+    {
+        var list = SubConDcOutVMs?.SubConDcOutSubVMs;
+
+        if (list == null || !list.Any())
+        {
+            SubConDcOutVMs.IsSameItemPlusForWPo = false;
+            return;
+        }
+
+        var inRows = list
+            .Where(x => x.TransType == "In")
+            .ToList();
+
+        var outRows = list
+            .Where(x => x.TransType == "Out")
+            .ToList();
+
+        if (!inRows.Any() || !outRows.Any())
+        {
+            SubConDcOutVMs.IsSameItemPlusForWPo = false;
+            return;
+        }
+
+        SubConDcOutVMs.IsSameItemPlusForWPo = inRows.Any(inRow =>
+            outRows.Any(outRow =>
+                outRow.GroupId == inRow.GroupId &&
+                outRow.ItemId == inRow.ItemId
+            ));
+    }
+
+
+    private async Task OnTransTypeChanged(SubConDcOutSubVM subitem)
     {
         if (subitem.TransType == "Out" && SubConDcOutVMs.IsOutItemSameAsInItem)
         {

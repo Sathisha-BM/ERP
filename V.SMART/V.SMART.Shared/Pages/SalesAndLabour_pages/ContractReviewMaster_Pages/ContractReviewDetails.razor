@@ -2,6 +2,7 @@
 @using MudBlazor
 @using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesService
 @using V.SMART.Shared.Data.SalesAndLabour.ContractReview
+@using V.SMART.Shared.Services.Helper
 @using V.SMART.Shared.Services.ReportViewer
 @using V.SMART.Shared.ViewModels.EmailserviceVM
 @using V.SMART.Shared.ViewModels.Mail
@@ -140,10 +141,12 @@ else
 
             <!-- Actions -->
             <div class="d-flex gap-2 justify-content-end">
-                <a href="/contractReviewCheckList" class="btn btn-outline-secondary">
+                
+                <a href="@CustomNavigationHelper.BuildUrl($"contractReviewCheckList", CustomId, CustomPath)" class="btn btn-outline-secondary">
                     <i class="bi bi-arrow-left-circle"></i> Back To List
                 </a>
-                <a href="@($"/contractReviewCheckList/update/{Id}")" class="btn btn-outline-primary">
+
+                <a href="@CustomNavigationHelper.BuildUrl($"contractReviewCheckList/update/{Id}", CustomId, CustomPath)" class="btn btn-outline-primary">
                     <i class="bi bi-pencil-square"></i> Modify
                 </a>
 
@@ -178,6 +181,11 @@ else
     public EmailSettings emailSettings { get; set; } = new();
 
     public bool isProcessing { get; set; } = true;
+
+    [SupplyParameterFromQuery(Name = "customPath")]
+    public string? CustomPath { get; set; }
+    [SupplyParameterFromQuery(Name = "customId")]
+    public string? CustomId { get; set; }
 
     private ContractReviewVM ContractReviewVM { get; set; } = new ContractReviewVM();
 

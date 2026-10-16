@@ -418,5 +418,27 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MaintenanceService
             }
         }
         #endregion
+
+
+        public async Task<bool> HasCalibrationReportForDateAsync(int instrumentId, string UniqueId, DateTime? scheduledDate)
+        {
+            try
+            {
+                if (!scheduledDate.HasValue)
+                    return false;
+
+                var date = scheduledDate.Value.Date;
+
+                return await _unitOfWork.CalibrationHistories.GetQueryable().AnyAsync(x =>
+                        x.InstrumentId == instrumentId && x.Instrument.UniqueId == UniqueId &&
+                        x.ExpectedCalibrate.HasValue &&
+                        x.ExpectedCalibrate.Value.Date == date);
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Error in HasCalibrationReportForDateAsync()");
+                return false;
+            }
+        }
     }
 }

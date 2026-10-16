@@ -90,7 +90,7 @@ else
 {
     <div class="container-fluid px-2 px-md-5 mt-4">
         <div class="card shadow-sm border-1">
-            <PageHeader TitleText="PurchaseInvoice List"
+            <PageHeader TitleText="SubContract Invoice List"
                         TitleIcon="bi bi-list-check"
                         Breadcrumbs="@PurchaseInvoiceBreadcrumbs" />
 
@@ -171,7 +171,7 @@ else
                                                 <PropertyColumn Title="Inv ID" Property="@(c => c.InvId)" />
                                                 break;
                                             case "InvNo":
-                                                <PropertyColumn Title="Invoice No" Property="@(c => c.InvNo)" Sortable="true" />
+                                                <PropertyColumn Title="Invoice No" Property="@(c => $"{c.InvNo}{c.Suffix ?? string.Empty}")" Sortable="true" />
                                                 break;
 
                                             case "Suffix":

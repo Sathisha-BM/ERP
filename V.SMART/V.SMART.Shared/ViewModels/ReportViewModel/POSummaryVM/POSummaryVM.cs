@@ -35,6 +35,7 @@ namespace V.SMART.Shared.ViewModels.ReportViewModel.POSummaryVM
         public string? Status { get; set; }
 
         public DateTime? ProjectDispatchDate   { get; set; }
-       
+        public bool IsSelected { get; set; }=false;
+
     }
 }

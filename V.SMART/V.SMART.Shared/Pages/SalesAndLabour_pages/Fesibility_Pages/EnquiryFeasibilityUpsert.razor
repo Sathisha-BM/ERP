@@ -477,10 +477,14 @@ else
                                                                 </td>
 
                                                                 <td>
-                                                                    <select class="form-select rounded-3" @bind="enq.DelvryTrms">
+                                                                   @*  <select class="form-select rounded-3" @bind="enq.DelvryTrms">
                                                                         <option value="" disabled selected>Select Terms</option>
 
-                                                                    </select>
+                                                                    </select> *@
+                                                                    <InputText class="form-control rounded-3"
+                                                                               @bind-Value="enq.DelvryTrms"
+                                                                               maxlength="250"
+                                                                               placeholder="Delivery Terms" />
                                                                 </td>
                                                                 <td>
                                                                     <InputNumber class="form-control rounded-3"

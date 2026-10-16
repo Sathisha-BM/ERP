@@ -101,9 +101,9 @@ else
                                 value="@selectedStatus"
                                 @onchange="OnStatusChanged"
                                 title="Select item status">
-                            <option value="">All Items</option>
-                            <option value="Active">Active Items</option>
-                            <option value="Inactive">Inactive Items</option>
+                            <option value="">All</option>
+                            <option value="Completed">Completed</option>
+                            <option value="Pending">Pending</option>
                         </select>
                     </div>
 
@@ -138,7 +138,7 @@ else
                                                 break;
 
                                             case "TCIssueNo":
-                                                <PropertyColumn Title="TC Issue No" Property="@(c => c.TCIssueNo)" Sortable="true" />
+                                                <PropertyColumn Title="TC Issue No" Property="@(c => $"{c.TCIssueNo}{c.Suffix}")" Sortable="true" />
                                                 break;
 
                                             case "Suffix":
@@ -182,7 +182,7 @@ else
                                                 <PropertyColumn Title="No. of Items" Property="@(c => c.NoOfItems)" />
                                                 break;
 
-                                            case "TCIssueTally":
+                                            case "Status":
                                                 <TemplateColumn Title="Status" Context="c">
                                                     @if (c.TCIssueTally == true)
                                                     {
@@ -385,7 +385,7 @@ else
 
     private List<PageHeader.BreadcrumbItem> tcIssueBreadcrumbs = new()
     {
-      
+
         new PageHeader.BreadcrumbItem { Text = "Inventory",Url="inventory-home"},
         new PageHeader.BreadcrumbItem { Text = "Tool-Crib Issue", IsLast = true }
     };
@@ -402,7 +402,7 @@ else
                 new() { Title = "TC Issue No", Field = "TCIssueNo", IsVisible = true },
                 new() { Title = "Suffix", Field = "Suffix", IsVisible = false },
                 new() { Title = "TC Issue Date", Field = "TCIssueDate", IsVisible = true },
-                new() { Title = "Status", Field = "TCIssueTally", IsVisible = false },
+                new() { Title = "Status", Field = "Status", IsVisible = false },
                 new() { Title = "Issued To Whom", Field = "IssuedToWhom", IsVisible = true },
                 new() { Title = "Category Name", Field = "CategoryName", IsVisible = true },
                 new() { Title = "Store Name", Field = "StoreName", IsVisible = false },
@@ -419,7 +419,7 @@ else
 
             if (!Hidden)
             {
-                
+
             }
         }
         catch (Exception ex)
@@ -550,11 +550,11 @@ else
         try
         {
             isProcessing = true;
-           var result = await toolCribIssueService.SearchWithDynamicFilterAsync(
-               pageNumber: currentPage,
-               pageSize: pageSize,
-               filters: SearchFilters
-           );
+            var result = await toolCribIssueService.SearchWithDynamicFilterAsync(
+                pageNumber: currentPage,
+                pageSize: pageSize,
+                filters: SearchFilters
+            );
             ToolCribIssueVMs = result.issueVMs;
             totalItems = result.TotalCount;
         }
@@ -576,20 +576,33 @@ else
     {
         try
         {
+            // selectedStatus = e.Value?.ToString() ?? "";
+
+            // if (SearchFilters.ContainsKey("Inactive"))
+            //     SearchFilters["Inactive"] = selectedStatus switch
+            //     {
+            //         "Inactive" => "true",
+            //         "Active" => "false",
+            //         _ => null
+            //     };
+            // else
+            //     SearchFilters.Add("Inactive", selectedStatus == "Inactive" ? "true" :
+            //                                      selectedStatus == "Active" ? "false" : null);
+
+            // await HandleInstantSearch(SearchFilters);
+            isProcessing = true;
+
+            SearchFilters = new();
             selectedStatus = e.Value?.ToString() ?? "";
 
-            if (SearchFilters.ContainsKey("Inactive"))
-                SearchFilters["Inactive"] = selectedStatus switch
-                {
-                    "Inactive" => "true",
-                    "Active" => "false",
-                    _ => null
-                };
+            if (string.IsNullOrWhiteSpace(selectedStatus))
+                SearchFilters.Remove("Status");
             else
-                SearchFilters.Add("Inactive", selectedStatus == "Inactive" ? "true" :
-                                                 selectedStatus == "Active" ? "false" : null);
+                SearchFilters["Status"] = selectedStatus;
 
-            await HandleInstantSearch(SearchFilters);
+
+            currentPage = 1;
+            await LoadAllToolCribIssues();
         }
         catch (Exception ex)
         {
@@ -712,7 +725,7 @@ else
     {
         try
         {
-  
+
             isProcessing = true;
             SearchFilters = filters;
             currentPage = 1;
@@ -754,7 +767,7 @@ else
 
     private async Task HandleExport()
     {
-        selectedStatus = selectedStatus == "" ? "All" : selectedStatus;
+       // selectedStatus = selectedStatus == "" ? "All" : selectedStatus;
 
         ModalTitle = "Are you sure you want to export data to Excel?";
         btnColor = "btn-success";
@@ -774,9 +787,30 @@ else
 
             var exportData = await toolCribIssueService.GetToolCribIssueStatusListAsync(selectedStatus);
 
+            byte[] bytes;
 
-            var bytes = await ExcelExportService.ExportPendingListToExcel(exportData, "ToolCribIssue", "ToolCribIssue Status List");
+            if (!string.IsNullOrWhiteSpace(selectedStatus))
+            {
+                bytes = await ExcelExportService.ExportPendingListToExcel(
+                    exportData,
+                    "ToolCribIssue",
+                    "ToolCribIssue Status List");
+            }
+            else
+            {
+                int slNo = 1;
 
+                foreach (var item in ToolCribIssueVMs)
+                {
+                    item.TCIssueId = slNo++;
+                }
+
+                bytes = await ExcelExportService.ExportPendingListToExcel(
+                    ToolCribIssueVMs,
+                    "ToolCribIssue",
+                    "ToolCribIssue Status List");
+            }
+            
             var base64 = Convert.ToBase64String(bytes);
             await _JS.DownloadExcelAsync(base64, "ToolCribIssueExport.xlsx");
         }
@@ -796,6 +830,7 @@ else
     {
         try
         {
+            selectedStatus = "";
             ActiveModal = type;
             MasterModalTitle = type switch
             {

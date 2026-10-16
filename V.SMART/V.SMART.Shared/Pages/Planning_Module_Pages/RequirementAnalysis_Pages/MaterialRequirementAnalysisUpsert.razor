@@ -450,7 +450,7 @@ else
                             @if (IsLabourCost)
                             {
                                 <button class="btn btn-info" id="btnPrint" @onclick="ExportBOMPOPendingToExcel">
-                                    <i class="bi bi-printer"></i> PR-PO Pending Print
+                                    <i class="bi bi-printer"></i> PO Pending Print
                                 </button>
                             }
 
@@ -1770,11 +1770,6 @@ else
 
                                 AssyCompDiffQty = item.AssyCompDiffQty,
                                 RMDiffQty = item.RMDiffQty,
-
-                                MReqNo = po.MReqNo ?? "",
-                                MReqQty = po.MReqQty,
-                                MReqBalQty = po.MReqBalQty,
-
                                 PONo = po.PONo ?? "",
                                 POQty = po.POQty,
                                 POBalQty = po.POBalQty,
@@ -1800,11 +1795,6 @@ else
 
                                  AssyCompDiffQty = item.AssyCompDiffQty,
                                  RMDiffQty = item.RMDiffQty,
-
-                                 MReqNo = "",
-                                 MReqQty = 0,
-                                 MReqBalQty = 0,
-
                                  PONo = "",
                                  POQty = 0,
                                  POBalQty = 0,

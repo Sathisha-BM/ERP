@@ -14,5 +14,7 @@ namespace V.SMART.Shared.ViewModels
         public string HostName { get; set; }
 
         public int LoadId { get; set; } = 0;
+
+        public bool isCustomNavigationRequired { get; set; } = false;
     }
 }

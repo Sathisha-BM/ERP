@@ -38,7 +38,7 @@ else
                                 <tbody>
                                     <tr>
                                         <td class="text-secondary" style="width: 40%;"><strong>SCN No.</strong></td>
-                                        <td>@(!string.IsNullOrEmpty(SCNGenVMs?.SCNGenNo) ? SCNGenVMs.SCNGenNo : "N/A")</td>
+                                        <td>@(!string.IsNullOrEmpty(SCNGenVMs?.SCNGenNo) ? $"{SCNGenVMs.SCNGenNo}{SCNGenVMs.Suffix}" : "N/A")</td>
                                     </tr>
                                     <tr>
                                         <td class="text-secondary" style="width: 40%;"><strong>SCN Date</strong></td>

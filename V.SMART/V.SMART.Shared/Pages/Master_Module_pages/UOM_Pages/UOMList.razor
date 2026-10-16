@@ -22,56 +22,59 @@ else
     }
     else
     {
-         <div class="container-fluid px-2 px-md-5 mt-4">
+        <div class="container-fluid px-2 px-md-5 mt-4">
             <div class="card shadow-sm border-1">
+
                 <!-- Card Header -->
                 <PageHeader TitleText="@UnitTitle"
-                    TitleIcon="bi bi-box-fill"
-                    Breadcrumbs="@unitBreadcrumbs" />
+                            TitleIcon="bi bi-box-fill"
+                            Breadcrumbs="@unitBreadcrumbs"
+                            CustomPath="@CustomPath"
+                            CustomId="@CustomId" />
 
 
-        
-            <div class="card-body p-4">
-                <div class="row g-3 align-items-center mb-3">
-                    <div class="col-12 col-md-4">
-                        <div class="input-group input-group-sm">
-                            <span class="input-group-text bg-white border-end-0">
-                                <i class="bi bi-search text-muted"></i>
-                            </span>
-                            <input type="text"
-                                    class="form-control border-start-0"
-                                    placeholder="Search Unit Code or Description..."
-                                    @bind="SearchTerm" @bind:event="oninput" />
+
+                <div class="card-body p-4">
+                    <div class="row g-3 align-items-center mb-3">
+                        <div class="col-12 col-md-4">
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text bg-white border-end-0">
+                                    <i class="bi bi-search text-muted"></i>
+                                </span>
+                                <input type="text"
+                                       class="form-control border-start-0"
+                                       placeholder="Search Unit Code or Description..."
+                                       @bind="SearchTerm" @bind:event="oninput" />
+                            </div>
                         </div>
                     </div>
+
+
+                    @if (FilteredUOMs.Any())
+                    {
+
+                        <div class="table-responsive">
+
+                            <QuickGrid Items="FilteredUOMs.AsQueryable()" Class="quickgrid table table-secondary text-lg-start table-bordered">
+                                <PropertyColumn Title="Unit Code" Property="@(c => c.UnitCode)" Sortable="true" />
+                                <PropertyColumn Title="Unit Description" Property="@(c => c.UnitDescription)" Sortable="true" />
+                            </QuickGrid>
+                        </div>
+
+                    }
+                    else
+                    {
+                        <p>No UOMs found.</p>
+                    }
                 </div>
-                
-
-                @if (FilteredUOMs.Any())
-                {
-
-                     <div class="table-responsive">
-
-                    <QuickGrid Items="FilteredUOMs.AsQueryable()" Class="quickgrid table table-secondary text-lg-start table-bordered">
-                        <PropertyColumn Title="Unit Code" Property="@(c => c.UnitCode)"  Sortable="true"/>
-                        <PropertyColumn Title="Unit Description" Property="@(c => c.UnitDescription)" Sortable="true"/>
-                    </QuickGrid>
-                    </div>
-
-                }
-                else
-                {
-                    <p>No UOMs found.</p>
-                }
             </div>
         </div>
-    </div>
-        
+
     }
 }
 
 @code {
-     // User Rights
+    // User Rights
     protected override string ScreenName => "UOM";
 
     private bool IsProcessing { get; set; } = true;
@@ -82,12 +85,49 @@ else
             || u.UnitCode.Contains(SearchTerm, StringComparison.OrdinalIgnoreCase)
             || u.UnitDescription.Contains(SearchTerm, StringComparison.OrdinalIgnoreCase));
 
-    private List<PageHeader.BreadcrumbItem> unitBreadcrumbs = new()
-    {
-        new PageHeader.BreadcrumbItem { Text = "Master",Url="master-home"},
-        new PageHeader.BreadcrumbItem { Text = "Inventory Master",Url="inventory-master"},
-        new PageHeader.BreadcrumbItem { Text = "Measurement Unit Master", IsLast = true }
+    [SupplyParameterFromQuery(Name = "customId")]
+    public string? CustomId { get; set; }
+
+    [SupplyParameterFromQuery(Name = "customPath")]
+    public string? CustomPath { get; set; }
+
+    private List<PageHeader.BreadcrumbItem> unitBreadcrumbs =>
+         new()
+         {
+         new PageHeader.BreadcrumbItem
+         {
+             Text = "Master",
+             Url = "/master-home",
+             CustomPath = GetParentPath()
+         },
+         new PageHeader.BreadcrumbItem
+         {
+             Text = "Inventory Master",
+             Url = "/inventory-master",
+             CustomPath = GetParentPath()
+         },
+         new PageHeader.BreadcrumbItem
+         {
+             Text = "Measurement Unit Master",
+             IsLast = true
+         }
     };
+
+    private string? GetParentPath()
+    {
+        return string.IsNullOrWhiteSpace(CustomPath)
+            ? null
+            : CustomPath;
+    }
+
+
+
+    // private List<PageHeader.BreadcrumbItem> unitBreadcrumbs = new()
+    // {
+    //     new PageHeader.BreadcrumbItem { Text = "Master",Url="master-home"},
+    //     new PageHeader.BreadcrumbItem { Text = "Inventory Master",Url="inventory-master"},
+    //     new PageHeader.BreadcrumbItem { Text = "Measurement Unit Master", IsLast = true }
+    // };
 
     private string UnitTitle => "Measure Units List";
 
@@ -109,8 +149,8 @@ else
         }
         catch (Exception ex)
         {
-            
-             await LoggingService.LogDeveloperError(ex, "An error occurred while handling the UOMList OnInitializedAsync() Method");
+
+            await LoggingService.LogDeveloperError(ex, "An error occurred while handling the UOMList OnInitializedAsync() Method");
         }
     }
 
@@ -122,8 +162,8 @@ else
         }
         catch (Exception ex)
         {
-            
-           await LoggingService.LogDeveloperError(ex, "An error occurred while handling the UOMList LoadUOMs() Method");
+
+            await LoggingService.LogDeveloperError(ex, "An error occurred while handling the UOMList LoadUOMs() Method");
         }
     }
 }

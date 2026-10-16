@@ -1,4 +1,5 @@
 ﻿@page "/itemList"
+@using V.SMART.Shared.Services.Helper
 
 
 @inherits BaseUserRightsComponent
@@ -64,10 +65,16 @@ else
 
         <div class="card shadow-sm border-1">
 
-            <PageHeader TitleText="Items List"
+            @* <PageHeader TitleText="Items List"
                         TitleIcon="bi bi-card-list"
                         SearchedFields=@searchValues
-                        Breadcrumbs="@itemBreadcrumbs" />
+                        Breadcrumbs="@itemBreadcrumbs" /> *@
+
+            <PageHeader TitleText="Items List"
+                        TitleIcon="bi bi-card-list"
+                        Breadcrumbs="@itemBreadcrumbs"
+                        CustomPath="@CustomPath"
+                        CustomId="@CustomId" />
 
             <div class="card-body p-4">
 
@@ -142,16 +149,19 @@ else
                         </select>
                     </div>
 
-                    <!-- Add New -->
                     @if (CanCreate)
                     {
                         <div class="col-6 col-md">
-                            <a href="/item/create"
+                            <a href="@CustomNavigationHelper.BuildUrl(
+                                                    "/item/create",
+                                                    CustomId,
+                                                    CustomPath)"
                                class="btn btn-success btn-sm w-100 shadow-sm">
                                 <i class="bi bi-plus-square"></i> Add New
                             </a>
                         </div>
                     }
+                    
 
                 </div>
 
@@ -431,11 +441,14 @@ else
 
                                     @if (CanEdit)
                                     {
-                                        <a href="@($"item/update/{c.ItemId}?currentPage={currentPage}")"
-                                           class="btn btn-sm btn-outline-primary"
-                                           title="Edit">
-                                            <i class="bi bi-pencil-square"></i>
+                                        <a href="@CustomNavigationHelper.BuildUrl(
+                                                        $"item/update/{c.ItemId}?currentPage={currentPage}",
+                                                        CustomId,
+                                                        CustomPath)"
+                                             class="btn btn-success btn-sm w-100 shadow-sm" title="Edit">
+                                            <i class="bi bi-pencil-square"></i> 
                                         </a>
+
                                     }
 
                                     @if (CanDelete)
@@ -562,13 +575,45 @@ else
     private string MasterModalTitle = "";
     private ItemVM? AttachItemSelected = null;
 
-    // Breadcrumb
-    private List<PageHeader.BreadcrumbItem> itemBreadcrumbs = new()
-    {
-        new() { Text = "Master",Url="master-home"},
-        new() { Text = "Inventory Master",Url="inventory-master"},
-        new() { Text = "Item Master", IsLast = true }
+
+    //--------------------------------------------------------------------------------
+    [SupplyParameterFromQuery(Name = "customId")]
+    public string? CustomId { get; set; }
+
+    [SupplyParameterFromQuery(Name = "customPath")]
+    public string? CustomPath { get; set; }
+
+
+    private List<PageHeader.BreadcrumbItem> itemBreadcrumbs =>
+        new()
+        {
+        new PageHeader.BreadcrumbItem
+        {
+            Text = "Master",
+            Url = "/master-home",
+            CustomPath = GetParentPath()
+        },
+        new PageHeader.BreadcrumbItem
+        {
+            Text = "Inventory Master",
+            Url = "/inventory-master",
+            CustomPath = GetParentPath()
+        },
+        new PageHeader.BreadcrumbItem
+        {
+            Text = "Item Master",
+            IsLast = true
+        }
     };
+
+    private string? GetParentPath()
+    {
+        return string.IsNullOrWhiteSpace(CustomPath)
+            ? null
+            : CustomPath;
+    }
+
+    //---------------------------------------------------------------------------------
 
     private string selectedStatus = "";
    

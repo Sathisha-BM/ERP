@@ -290,7 +290,7 @@ else
 
                                 <!-- Header -->
                                 <div class="card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
-                                    <span class="fw-bold fs-6">Purchase Invoice Details</span>
+                                    <span class="fw-bold fs-6">Subcontract  Invoice Details</span>
                                     @if (SubConInvVMs.InvId > 0 && (CanCreate || CanEdit))
                                     {
                                         <button type="button"
@@ -1309,7 +1309,7 @@ else
     // 🔹 Visible Column Titles
     private List<string> SCNColumns = new()
     {
-        "SCNSubId","SCN No", "Suffix", "SCN Date","ItemId",
+        "SCNSubId","SCN No", "Suffix", "SCN Date","GRNNo","ItemId",
         "Item Code", "Item Name", "UOM", "HSN Code",
         "Qty", "Bal Qty", "Unit Price", "SCN Due Date","CostCenterId",
         "Project No", "Remark"
@@ -1318,7 +1318,7 @@ else
     // 🔹 Field Names (backend binding)
     private List<string> SCNFields = new()
     {
-        "SCNSubId","SCNNo", "Suffix", "SCNDate","ItemId",
+        "SCNSubId","SCNNo", "Suffix", "SCNDate","GRNNo","ItemId",
         "ItemCode", "ItemName", "UOM", "HSNCode",
         "Qty", "BalQty", "UnitPrice", "SCNDuedate","CostCenterId",
         "ProjectNo", "Remark"

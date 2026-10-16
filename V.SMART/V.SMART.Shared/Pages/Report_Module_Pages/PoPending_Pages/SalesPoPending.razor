@@ -179,6 +179,7 @@ else
                                     <th style="width:220px;">Customer/Vendor</th>
                                     <th style="width:140px;">PO No.</th>
                                     <th style="width:120px;">PO Date</th>
+                                    <th style="width:80px;">LineNo</th>
                                     <th style="width:140px;">Item Code</th>
                                     <th style="width:250px;">Item Name</th>
                                     <th style="width:200px;">Specification</th>
@@ -209,6 +210,7 @@ else
                                     <tr>
                                         <td>@i</td>
 
+
                                         <td>@item.Name</td>
 
                                         <td>@item.PoNo</td>
@@ -216,6 +218,8 @@ else
                                         <td>
                                             @item.PoDate.ToString("dd-MM-yyyy")
                                         </td>
+
+                                        <td>@item.LineNo</td>
 
                                         <td>@item.ItemCode</td>
 
@@ -496,6 +500,11 @@ else
                  (!string.IsNullOrEmpty(x.Type) &&
                  x.Type.Contains(searchText,
                  StringComparison.OrdinalIgnoreCase))
+                 ||
+
+                 (!string.IsNullOrEmpty(x.LineNo?.ToString()) &&
+                 x.LineNo.ToString().Contains(searchText,
+                 StringComparison.OrdinalIgnoreCase))
 
         );
         }
@@ -695,6 +704,7 @@ else
                  "Customer/Vendor",
                  "PO No.",
                  "PO Date",
+                 "LineNo",
                  "Item Code",
                  "Item Name",
                  "Specification",
@@ -717,6 +727,7 @@ else
                 x.Name,
                 x.PoNo,
                 PODate = x.PoDate.ToString("dd-MM-yyyy"),
+                x.LineNo,
                 x.ItemCode,
                 x.ItemName,
                 x.Specification,

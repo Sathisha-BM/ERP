@@ -11062,6 +11062,14 @@ namespace V.SMART.Shared.Migrations
                             Navigation = "riskAnalysisReportList",
                             ScreenCode = 176,
                             ScreenName = "RiskAnalysisReport"
+                        },
+                        new
+                        {
+                            Id = 177,
+                            IsPrintRequired = false,
+                            Navigation = "FeasibilityStudyMasterList",
+                            ScreenCode = 177,
+                            ScreenName = "Enquiry Feasibility Master"
                         });
                 });
 
@@ -13252,6 +13260,9 @@ namespace V.SMART.Shared.Migrations
                         .HasColumnType("bit");
 
                     b.Property<bool>("IsSameAsShipping")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsSameItemPlusForWPo")
                         .HasColumnType("bit");
 
                     b.Property<bool>("IsVendor")
@@ -20039,6 +20050,9 @@ namespace V.SMART.Shared.Migrations
                         .HasPrecision(18, 4)
                         .HasColumnType("decimal(18,4)");
 
+                    b.Property<DateTime?>("FinalShipmentDate")
+                        .HasColumnType("datetime2");
+
                     b.Property<decimal>("FreightCharges")
                         .HasPrecision(18, 4)
                         .HasColumnType("decimal(18,4)");
@@ -25387,6 +25401,9 @@ namespace V.SMART.Shared.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("IssueNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("IssueStore")
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("IssueToWhom")

@@ -1,4 +1,5 @@
 ﻿@page "/processList"
+@using V.SMART.Shared.Services.Helper
 
 @inherits BaseUserRightsComponent
 
@@ -13,12 +14,11 @@
 <MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="800px" OnClose="CloseModal">
     @if (ActiveModal == "InstantSearch")
     {
-        <InstantSearch 
-            isModelVisible="true" 
-            Screen="@ScreenName" 
-            Filters="SearchFilters"
-            OnClose="CloseModal"
-            OnSearch="ApplySearchFilters" />
+        <InstantSearch isModelVisible="true"
+                       Screen="@ScreenName"
+                       Filters="SearchFilters"
+                       OnClose="CloseModal"
+                       OnSearch="ApplySearchFilters" />
     }
 </MasterModal>
 
@@ -61,11 +61,14 @@ else
 
             <PageHeader TitleText="Process List"
                         TitleIcon="bi bi-receipt-cutoff"
-                        Breadcrumbs="@ProcessBreadcrumbs" />
+                        Breadcrumbs="@ProcessBreadcrumbs"
+                        CustomPath="@CustomPath"
+                        CustomId="@CustomId" />
+
 
             <div class="card-body p-4">
 
-                 <div class="row g-2 g-md-3 mb-3">
+                <div class="row g-2 g-md-3 mb-3">
                     <!-- Column Settings -->
                     <div class="col-6 col-md-2">
                         <ColumnMenu Columns="Columns"
@@ -77,7 +80,7 @@ else
 
                     <div class="col-6 col-md-2">
                         <button type="button" class="btn btn-outline-danger btn-sm w-100 shadow-sm"
-                                 @onclick='() => OpenModal("InstantSearch")'>
+                                @onclick='() => OpenModal("InstantSearch")'>
                             <i class="bi bi-search"></i> Search
                         </button>
                     </div>
@@ -100,17 +103,17 @@ else
                     </div>
 
                     <div class="col-6 col-md-2">
-
                     </div>
 
                     @if (CanCreate)
                     {
-                       <div class="col-6 col-md-2 ms-md-auto text-end">
-                            <button class="btn btn-success btn-sm shadow-sm d-block d-md-inline-block w-100 w-md-auto"
-                                    @onclick="AddNewProcess">
-                                <i class="bi bi-plus-square me-1"></i> Add New
-                            </button>
-                       </div>
+                        <div class="col-6 col-md-2 ms-md-auto text-end">
+                            <a href="@CustomNavigationHelper.BuildUrl("/process/create", CustomId, CustomPath)"
+                               class="btn btn-success btn-sm w-100 shadow-sm">
+                                <i class="bi bi-plus-square"></i> Add New
+                            </a>
+
+                        </div>
                     }
 
                 </div>
@@ -184,11 +187,12 @@ else
 
                                     @if (CanEdit)
                                     {
-                                        <a href="@($"process/update/{p.ProcessId}")"
+                                        <a href="@CustomNavigationHelper.BuildUrl($"process/update/{p.ProcessId}",CustomId,CustomPath)"
                                            class="btn btn-sm btn-outline-primary"
                                            title="Edit Process">
                                             <i class="bi bi-pencil-square"></i>
                                         </a>
+
                                     }
 
                                     @if (CanDelete)
@@ -282,15 +286,53 @@ else
     public string? cancelReason { get; set; }
 
     // Instant Search filter parameter
-    [Parameter,SupplyParameterFromQuery] public string? Filter { get; set; }
+    [Parameter, SupplyParameterFromQuery] public string? Filter { get; set; }
     private Dictionary<string, object>? SearchFilters { get; set; } = new();
 
-    private List<PageHeader.BreadcrumbItem> ProcessBreadcrumbs = new()
-    {
-        new PageHeader.BreadcrumbItem { Text = "Master",Url="master-home"},
-        new PageHeader.BreadcrumbItem { Text = "Inventory Master",Url="inventory-master"},
-        new PageHeader.BreadcrumbItem { Text = "Process Master", IsLast = true }
+    [SupplyParameterFromQuery(Name = "customId")]
+    public string? CustomId { get; set; }
+
+    [SupplyParameterFromQuery(Name = "customPath")]
+    public string? CustomPath { get; set; }
+
+
+    private List<PageHeader.BreadcrumbItem> ProcessBreadcrumbs =>
+         new()
+         {
+         new PageHeader.BreadcrumbItem
+         {
+             Text = "Master",
+             Url = "/master-home",
+             CustomPath = GetParentPath()
+         },
+         new PageHeader.BreadcrumbItem
+         {
+             Text = "Inventory Master",
+             Url = "/inventory-master",
+             CustomPath = GetParentPath()
+         },
+         new PageHeader.BreadcrumbItem
+         {
+             Text = "Process Master",
+             IsLast = true
+         }
     };
+
+    private string? GetParentPath()
+    {
+        return string.IsNullOrWhiteSpace(CustomPath)
+            ? null
+            : CustomPath;
+    }
+
+
+
+    // private List<PageHeader.BreadcrumbItem> ProcessBreadcrumbs = new()
+    // {
+    //     new PageHeader.BreadcrumbItem { Text = "Master",Url="master-home"},
+    //     new PageHeader.BreadcrumbItem { Text = "Inventory Master",Url="inventory-master"},
+    //     new PageHeader.BreadcrumbItem { Text = "Process Master", IsLast = true }
+    // };
 
     #endregion
 
@@ -611,7 +653,7 @@ else
             if (!isConfirmed) return;
 
             isProcessing = true;
-           
+
             var deleted = await processService.DeleteProcessAsync(DeleteProcessId);
 
             if (deleted)
@@ -738,7 +780,7 @@ else
             SearchFilters = new();
             selectedStatus = e.Value?.ToString() ?? "";
 
-           if (string.IsNullOrWhiteSpace(selectedStatus))
+            if (string.IsNullOrWhiteSpace(selectedStatus))
                 SearchFilters.Remove("Status");
             else
                 SearchFilters["Status"] = selectedStatus;
@@ -757,7 +799,7 @@ else
         }
     }
 
-    #endregion 
+    #endregion
 
 }
 

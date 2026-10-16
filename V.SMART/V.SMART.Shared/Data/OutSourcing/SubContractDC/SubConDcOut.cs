@@ -127,6 +127,8 @@ namespace V.SMART.Shared.Data.OutSourcing.SubContractDC
 
         public bool IsOutItemSameAsInItem { get; set; } = false;
 
+        public bool IsSameItemPlusForWPo { get; set; }
+
         // ===== Audit =====
         [Required, StringLength(100)]
         public string CreatedBy { get; set; } = string.Empty;

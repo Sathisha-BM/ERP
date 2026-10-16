@@ -16,6 +16,7 @@ using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServi
 using V.SMART.Shared.Data.Master.ChatBox_Module;
 using V.SMART.Shared.Repository.IRepository;
 using V.SMART.Shared.Services;
+using V.SMART.Shared.Services.LockingInfo;
 using V.SMART.Shared.ViewModels.MasterViewModel.ChatBoxViewModel;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.ChatBox
@@ -28,7 +29,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.ChatBox
         private readonly ILoggingService _logs;
         private readonly IMapper _mapper;
         private readonly IConfiguration _configuration;
-
+        private readonly IDbContextLock _dbContextLock;
 
         public MessengerService(
             IUnitOfWork unitOfWork,
@@ -36,7 +37,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.ChatBox
             CurrentUserService userService,
             ILoggingService logs,
             IMapper mapper,
-             IConfiguration configuration
+             IConfiguration configuration,
+             IDbContextLock dbContextLock
              )
         {
             _unitOfWork = unitOfWork;
@@ -45,6 +47,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.ChatBox
             _logs = logs;
             _mapper = mapper;
             _configuration = configuration;
+            _dbContextLock = dbContextLock;
 
         }
 
@@ -268,6 +271,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.ChatBox
         {
             try
             {
+                await _dbContextLock.WaitAsync();
+
                 return await _unitOfWork.ChatMessages
                    .GetQueryable()
                    .CountAsync(x =>
@@ -281,6 +286,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.ChatBox
             {
 
                 throw;
+            }
+            finally
+            {
+                _dbContextLock.Release();
             }
 
         }

@@ -1,4 +1,5 @@
 ﻿@page "/contractReviewCheckList"
+@using V.SMART.Shared.Services.Helper
 
 @inherits BaseUserRightsComponent
 
@@ -41,7 +42,10 @@ else
 
             <PageHeader TitleText="Contract Review Check List"
                         TitleIcon="bi bi-list-check"
-                        Breadcrumbs="@ContractreviewCheckListBreadcrumbs" />
+                        Breadcrumbs="@ContractreviewCheckListBreadcrumbs"
+                        CustomPath="@CustomPath"
+                        CustomId="@CustomId" />
+
 
             <div class="card-body p-4">
                 <div class="row g-2 g-md-3 mb-3">
@@ -81,11 +85,12 @@ else
                     @if (CanCreate)
                     {
                         <div class="col-12 col-md-2 ms-md-auto text-end">
-                            <a href="/contractReviewCheckList/create"
+                            <a href="@CustomNavigationHelper.BuildUrl("/contractReviewCheckList/create", CustomId, CustomPath)"
                                class="btn btn-success btn-sm shadow-sm d-block d-md-inline-block w-100 w-md-auto"
                                title="Create a new ContractReviewCheckList">
                                 <i class="bi bi-plus-square me-1"></i> Add New
                             </a>
+
                         </div>
                     }
 
@@ -213,18 +218,18 @@ else
                                 <div class="d-flex gap-2">
                                     @if (CanEdit)
                                     {
-                                        <a href="@($"contractReviewCheckList/update/{c.Id}")"
-                                           class="btn btn-sm btn-outline-primary"
-                                           title="Edit ContractReview">
-                                           <i class="bi bi-pencil-square"></i>
+                                        <a href="@CustomNavigationHelper.BuildUrl($"contractReviewCheckList/update/{c.Id}", CustomId, CustomPath)"
+                                           class="btn btn-sm btn-outline-primary" title="Edit ContractReview">
+                                            <i class="bi bi-pencil-square"></i>
                                         </a>
+
                                     }
                                     @if (CanView)
                                     {
-                                        <a href="@($"contractReviewCheckDetail/{c.Id}")"
+                                        <a href="@CustomNavigationHelper.BuildUrl($"contractReviewCheckDetail/{c.Id}",CustomId,CustomPath)"
                                            class="btn btn-sm btn-outline-info"
-                                           title="View JobOrder">
-                                           <i class="bi bi-eye"></i>
+                                           title="View Contract Review">
+                                            <i class="bi bi-eye"></i>
                                         </a>
                                     }
                                     @if (CanDelete)
@@ -305,11 +310,44 @@ else
     public List<GridColumn> Columns { get; set; }
     private List<ContractReviewVM> ContractReviewVMs = new();
 
-    private List<PageHeader.BreadcrumbItem> ContractreviewCheckListBreadcrumbs = new()
-    {
-        new PageHeader.BreadcrumbItem { Text = "Sales" },
-        new PageHeader.BreadcrumbItem { Text = "Contract Review Check", IsLast = true }
+    [SupplyParameterFromQuery(Name = "customId")]
+    public string? CustomId { get; set; }
+
+    [SupplyParameterFromQuery(Name = "customPath")]
+    public string? CustomPath { get; set; }
+
+
+    private List<PageHeader.BreadcrumbItem> ContractreviewCheckListBreadcrumbs =>
+         new()
+         {
+         new PageHeader.BreadcrumbItem
+         {
+             Text = "Sales/Marketing",
+             Url = "/sales-home",
+             CustomPath = GetParentPath()
+         },
+         new PageHeader.BreadcrumbItem
+         {
+             Text = "Contract Review Check",
+             IsLast = true
+         }
     };
+
+    private string? GetParentPath()
+    {
+        return string.IsNullOrWhiteSpace(CustomPath)
+            ? null
+            : CustomPath;
+    }
+
+
+
+
+    // private List<PageHeader.BreadcrumbItem> ContractreviewCheckListBreadcrumbs = new()
+    // {
+    //     new PageHeader.BreadcrumbItem { Text = "Sales" },
+    //     new PageHeader.BreadcrumbItem { Text = "Contract Review Check", IsLast = true }
+    // };
 
 
     protected override async Task OnInitializedAsync()

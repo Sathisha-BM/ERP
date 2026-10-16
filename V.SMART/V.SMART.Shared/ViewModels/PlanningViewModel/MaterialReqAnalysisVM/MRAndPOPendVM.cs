@@ -24,9 +24,6 @@ namespace V.SMART.Shared.ViewModels.PlanningViewModel.MaterialReqAnalysisVM
         public decimal? RMStockQty { get; set; }
         public decimal? AssyCompDiffQty { get; set; }
         public decimal? RMDiffQty { get; set; }
-        public string? MReqNo { get; set; }
-        public decimal MReqQty { get; set; }
-        public decimal MReqBalQty { get; set; }
         public string? PONo { get; set; }
         public decimal POQty { get; set; }
         public decimal POBalQty { get; set; }

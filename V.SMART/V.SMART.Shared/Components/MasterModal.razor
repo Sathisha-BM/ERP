@@ -39,7 +39,9 @@
     [Parameter] public EventCallback OnClose { get; set; }
 
     // Offset to avoid topbar overlap
-    private string TopOffset => "80px"; // adjust based on your topbar height
+    // private string TopOffset => "80px"; // adjust based on your topbar height
+    [Parameter] 
+    public string TopOffset { get; set; } = "80px";
 
     private void OnCloseClicked() => OnClose.InvokeAsync();
 }

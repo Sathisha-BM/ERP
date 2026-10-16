@@ -69,7 +69,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ReportService.POSummarySe
                           && mfs.BalQty > 0
                           && v.VendorName != null
                           && ps.ItemCancel == false
-                          && p.PoCancl == false
+                          && p.PoCancl == false && p.VendorCode != 134
 
                     select new
                     {
@@ -95,11 +95,78 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ReportService.POSummarySe
                             g.Select(x => x.PONo)
                              .Where(x => !string.IsNullOrWhiteSpace(x))
                              .Distinct()
-                        )
+                        ),
+                        Type = "OutSource"
+
                     })
                     .ToList();
 
-                return result;
+                var data1 = await (
+                   from q in _unitOfWork.MfgQuotes.GetQueryable()
+
+                   join qs in _unitOfWork.MfgQuoteSubs.GetQueryable()
+                       on q.QuoteId equals qs.QuoteId
+
+                   join i in _unitOfWork.ItemRepositories.GetQueryable()
+                       on qs.ItemId equals i.ItemId
+
+
+
+                   join mfs in _unitOfWork.MfgPoSubs.GetQueryable()
+                       on i.ItemId equals mfs.ItemId
+
+                   join mf in _unitOfWork.MfgPos.GetQueryable()
+                       on mfs.PoId equals mf.PoId
+
+                   join ps in _unitOfWork.ProductionIssueCompSubs.GetQueryable()
+                  on qs.ItemId equals ps.ItemId
+
+                   join p in _unitOfWork.ProductionIssueComps.GetQueryable()
+                       on ps.IssueId equals p.IssueId
+
+
+                   where q.QuoteId == QuoteId
+                         && mfs.BalQty > 0
+                         && p.IssueToWhom != null
+                         && p.Cancel == false && ps.TransType == "In"
+
+                   select new
+                   {
+                       VendorName = p.IssueToWhom,
+                       PONo = p.IssueNo,
+                       ItemId = qs.ItemId
+                   }
+               ).ToListAsync();
+
+                var result1 = data1
+                    .GroupBy(x => x.VendorName)
+                    .Select(g => new BalanceDispacthItemVM
+                    {
+                        VendorName = g.Key,
+
+                        NoOfLineItems = g
+                            .Select(x => x.ItemId)
+                            .Distinct()
+                            .Count(),
+
+                        PONumbers = string.Join(
+                            ", ",
+                            g.Select(x => x.PONo)
+                             .Where(x => !string.IsNullOrWhiteSpace(x))
+                             .Distinct()
+                        ),
+                        Type = "In-House"
+
+                    })
+                    .ToList();
+
+
+
+                //return result;
+                var finalResult = result
+                .Concat(result1)
+                .ToList();
+                return finalResult;
             }
             catch
             {
@@ -107,9 +174,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ReportService.POSummarySe
             }
         }
 
-        
-
-        public async Task<List<Dictionary<string, object>>> GetDispatchLinePODetails(string PoIds)
+        public async Task<List<Dictionary<string, object>>> GetDispatchLinePODetails(string PoIds, string type)
         {
             try
             {
@@ -119,64 +184,137 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ReportService.POSummarySe
                      .Select(x => int.Parse(x.Trim()))
                      .ToList();
 
-                var data = await (
-                    from ps in _unitOfWork.PurchPoSubs.GetQueryable()
+                if (type == "In-House")
+                {
+                    var data = await (
+                        from ps in _unitOfWork.ProductionIssueCompSubs.GetQueryable()
 
-                    join p in _unitOfWork.PurchPos.GetQueryable()
-                        on ps.PoId equals p.PoId
+                        join q in _unitOfWork.ProductionIssueComps.GetQueryable()
+                            on ps.IssueId equals q.IssueId
 
-                    join i in _unitOfWork.ItemRepositories.GetQueryable()
-                        on ps.ItemId equals i.ItemId
+                        join i in _unitOfWork.ItemRepositories.GetQueryable()
+                            on ps.ItemId equals i.ItemId
 
-                    join mfs in _unitOfWork.MfgPoSubs.GetQueryable()
-                        on i.ItemId equals mfs.ItemId
+                        join mfs in _unitOfWork.MfgPoSubs.GetQueryable()
+                            on i.ItemId equals mfs.ItemId
 
-                    where poIds.Contains(p.PoId)
-                          && ps.ItemCancel == false
-                          && mfs.BalQty > 0
+                        where poIds.Contains(q.IssueId)
+                              && mfs.BalQty > 0 && ps.TransType == "In"
 
-                    orderby p.PONo, i.ItemName
+                        orderby q.IssueNo, i.ItemName
 
-                    select new
+                        select new
+                        {
+
+                            IssueNo = q.IssueNo + " " + q.Suffix,
+                            IssueDate = q.IssueDate,
+                            Qty = ps.Qty,
+                            ItemCode = i.ItemCode,
+                            ItemId = i.ItemId,
+                            CreatedBy = q.CreatedBy,
+                            Level1Sign = "",
+                            IsPurch = "",
+                            Cancl = ""
+                        }
+                    ).ToListAsync();
+                    return data
+                    .Select((r, index) => new Dictionary<string, object>
                     {
-                        
-                        PONo = p.PONo+" "+ p.Suffix,
-                        PODate = p.PODate,
-                        Qty = ps.Qty,
-                        ItemCode = i.ItemCode,
-                        ItemId = i.ItemId,
-                        CreatedBy = p.CreatedBy,
-                        Level1Sign = p.Level1Sign,
-                        IsPurch = p.PurchORSubCon == true ? "Purch" : "Subcon",
-                        Cancl = ps.ItemCancel
-                    }
-                ).ToListAsync();
+                        ["SlNo"] = index + 1,
+
+                        ["Type"] = "In-House",
+
+                        ["DocNo"] = r.IssueNo ?? string.Empty,
+
+                        ["DocumentDate"] = r.IssueDate,
+
+                        ["Qty"] = r.Qty,
+
+                        ["ItemCode"] = r.ItemCode ?? string.Empty,
+
+                        ["ItemId"] = r.ItemId,
+
+                        ["CreatedBy"] = r.CreatedBy ?? string.Empty,
+
+                        ["Level1Sign"] = r.Level1Sign ?? string.Empty,
+
+                        ["IsPurch"] = r.IsPurch ?? string.Empty,
+
+                        ["Cancl"] = r.Cancl
 
 
-                return data
-                     .Select((r, index) => new Dictionary<string, object>
-                     {
-                         ["SlNo"] = index + 1,
+                    })
+                    .ToList();
+                }
+                else
+                {
+                    var data = await (
+                       from ps in _unitOfWork.PurchPoSubs.GetQueryable()
 
-                         ["PONo."] = r.PONo ?? string.Empty,
+                       join p in _unitOfWork.PurchPos.GetQueryable()
+                           on ps.PoId equals p.PoId
 
-                         ["PODate"] = r.PODate,
+                       join i in _unitOfWork.ItemRepositories.GetQueryable()
+                           on ps.ItemId equals i.ItemId
 
-                         ["Qty"] = r.Qty,
+                       join mfs in _unitOfWork.MfgPoSubs.GetQueryable()
+                           on i.ItemId equals mfs.ItemId
 
-                         ["ItemCode"] = r.ItemCode ?? string.Empty,
+                       where poIds.Contains(p.PoId)
+                             && ps.ItemCancel == false
+                             && mfs.BalQty > 0
 
-                         ["ItemId"] = r.ItemId,
+                       orderby p.PONo, i.ItemName
 
-                         ["CreatedBy"] = r.CreatedBy ?? string.Empty,
+                       select new
+                       {
 
-                         ["Level1Sign"] = r.Level1Sign ?? string.Empty,
+                           PONo = p.PONo + " " + p.Suffix,
+                           PODate = p.PODate,
+                           Qty = ps.Qty,
+                           ItemCode = i.ItemCode,
+                           ItemId = i.ItemId,
+                           CreatedBy = p.CreatedBy,
+                           Level1Sign = p.Level1Sign,
+                           IsPurch = p.PurchORSubCon == true ? "Purch" : "Subcon",
+                           Cancl = ps.ItemCancel
+                       }
+                   ).ToListAsync();
 
-                         ["IsPurch"] = r.IsPurch ?? string.Empty,
+                    return data
+                    .Select((r, index) => new Dictionary<string, object>
+                    {
+                        ["SlNo"] = index + 1,
 
-                         ["Cancl"] = r.Cancl
-                     })
-                     .ToList();
+                        ["Type"] = "OutSource",
+
+                        ["DocNo"] = r.PONo ?? string.Empty,
+
+                        ["DocumentDate"] = r.PODate,
+
+                        ["Qty"] = r.Qty,
+
+                        ["ItemCode"] = r.ItemCode ?? string.Empty,
+
+                        ["ItemId"] = r.ItemId,
+
+                        ["CreatedBy"] = r.CreatedBy ?? string.Empty,
+
+                        ["Level1Sign"] = r.Level1Sign ?? string.Empty,
+
+                        ["IsPurch"] = r.IsPurch ?? string.Empty,
+
+                        ["Cancl"] = r.Cancl
+
+
+                    })
+                    .ToList();
+
+                }
+
+
+
+
             }
             catch (Exception ex)
             {
@@ -427,7 +565,37 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ReportService.POSummarySe
                 return new List<QuotationDeatilsVM>();
             }
         }
+        public async Task UpdateItem(List<int> quoteIds)
+        {
+            try
+            {
+                var itemIds = await _unitOfWork.MfgQuoteSubs.GetQueryable()
+               .Where(qs => quoteIds.Contains(qs.QuoteId))
+               .Select(qs => qs.ItemId)
+               .Distinct()
+               .ToListAsync();
+                if (!itemIds.Any())
+                {
+                    return;
+                }
 
-        
+                var items = await _unitOfWork.ItemRepositories.GetQueryable()
+                .Where(i => itemIds.Contains(i.ItemId))
+                .ToListAsync();
+                foreach (var item in items)
+                {
+                    item.Hide = true;
+                }
+                await _unitOfWork.SaveAsync();
+            }
+            catch (Exception ex)
+            {
+
+                await _logs.LogDeveloperError(
+                   ex,
+                   "Failed to UpdateItem");
+            }
+        }
+
     }
 }

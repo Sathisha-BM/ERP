@@ -1,5 +1,6 @@
 ﻿@page "/contractReviewMasterList"
 
+@using V.SMART.Shared.Services.Helper
 @using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel
 @using V.SMART.Shared.ViewModels.MfgAndlabourViewModel
 
@@ -50,7 +51,10 @@ else
 
             <PageHeader TitleText="Contract Review Master List"
                         TitleIcon="bi bi-receipt-cutoff"
-                        Breadcrumbs="@ContractReviewBreadcrumbs" />
+                        Breadcrumbs="@ContractReviewBreadcrumbs"
+                        CustomPath="@CustomPath"
+                        CustomId="@CustomId" />
+
 
             <div class="card-body p-4">
 
@@ -95,10 +99,11 @@ else
                     @if (CanCreate)
                     {
                        <div class="col-6 col-md-2 ms-md-auto text-end">
-                            <button class="btn btn-success btn-sm shadow-sm d-block d-md-inline-block w-100 w-md-auto"
-                                    @onclick="AddNewMachine">
+                            <a href="@CustomNavigationHelper.BuildUrl("/reviewMaster/create",CustomId,CustomPath)"
+                               class="btn btn-success btn-sm w-100 shadow-sm">
                                 <i class="bi bi-plus-square me-1"></i> Add New
-                            </button>
+                            </a>
+
                        </div>
                     }
 
@@ -172,9 +177,8 @@ else
 
                                     @if (CanEdit)
                                     {
-                                        <a href="@($"reviewMaster/update/{m.SlNo}")"
-                                           class="btn btn-sm btn-outline-primary"
-                                           title="Edit Contract Review">
+                                        <a href="@CustomNavigationHelper.BuildUrl($"reviewMaster/update/{m.SlNo}", CustomId, CustomPath)"
+                                           class="btn btn-sm btn-outline-primary" title="Edit Contract Review">
                                             <i class="bi bi-pencil-square"></i>
                                         </a>
                                     }
@@ -274,12 +278,50 @@ else
     [Parameter,SupplyParameterFromQuery] public string? Filter { get; set; }
     private Dictionary<string, object>? SearchFilters { get; set; } = new();
 
-    private List<PageHeader.BreadcrumbItem> ContractReviewBreadcrumbs = new()
-    {
-        new PageHeader.BreadcrumbItem { Text = "Master",Url="master-home"},
-        new PageHeader.BreadcrumbItem { Text = "General Master",Url="general-master"},
-        new PageHeader.BreadcrumbItem { Text = "Contract Review Master", IsLast = true }
+
+    [SupplyParameterFromQuery(Name = "customId")]
+    public string? CustomId { get; set; }
+
+    [SupplyParameterFromQuery(Name = "customPath")]
+    public string? CustomPath { get; set; }
+
+
+    private List<PageHeader.BreadcrumbItem> ContractReviewBreadcrumbs =>
+         new()
+         {
+         new PageHeader.BreadcrumbItem
+         {
+             Text = "Master",
+             Url = "/master-home",
+             CustomPath = GetParentPath()
+         },
+         new PageHeader.BreadcrumbItem
+         {
+             Text = "Inventory Master",
+             Url = "/inventory-master",
+             CustomPath = GetParentPath()
+         },
+         new PageHeader.BreadcrumbItem
+         {
+             Text = "Contract Review Master",
+             IsLast = true
+         }
     };
+
+    private string? GetParentPath()
+    {
+        return string.IsNullOrWhiteSpace(CustomPath)
+            ? null
+            : CustomPath;
+    }
+
+
+    // private List<PageHeader.BreadcrumbItem> ContractReviewBreadcrumbs = new()
+    // {
+    //     new PageHeader.BreadcrumbItem { Text = "Master",Url="master-home"},
+    //     new PageHeader.BreadcrumbItem { Text = "General Master",Url="general-master"},
+    //     new PageHeader.BreadcrumbItem { Text = "Contract Review Master", IsLast = true }
+    // };
 
     #endregion
 

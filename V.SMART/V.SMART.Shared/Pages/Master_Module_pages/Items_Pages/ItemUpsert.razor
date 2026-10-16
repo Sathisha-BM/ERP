@@ -1,6 +1,7 @@
 ﻿@page "/item/create"
 @page "/item/update/{ItemId:int}"
 
+@using V.SMART.Shared.Services.Helper
 @using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel
 @using MudBlazor
 
@@ -79,9 +80,15 @@ else
 
                 @if (!isModelVisible)
                 {
+                   @*  <PageHeader TitleText="@itemTitle"
+                                TitleIcon="@itemIcon"
+                                Breadcrumbs="@itemBreadcrumbs" /> *@
+
                     <PageHeader TitleText="@itemTitle"
                                 TitleIcon="@itemIcon"
-                                Breadcrumbs="@itemBreadcrumbs" />
+                                Breadcrumbs="@itemBreadcrumbs"
+                                CustomPath="@CustomPath"
+                                CustomId="@CustomId" />
                 }
 
                 <div class="card-body">
@@ -287,7 +294,7 @@ else
                                                 <div class="row g-3">
 
                                                     <div class="col-10">
-                                                        <div class="form-floating">
+                                                        @* <div class="form-floating">
                                                             <TrimmedInputText @bind-Value="Items.ItemCode"
                                                                               CssClass="form-control rounded-3"
                                                                               id="ItemCode"
@@ -295,7 +302,37 @@ else
                                                                               readonly="@(Items.RevItemId.GetValueOrDefault() > 0)" />
                                                             <label for="ItemCode">Item Code / Part No.</label>
                                                             <ValidationMessage For="@(() => Items.ItemCode)" />
+                                                        </div> *@
+                                                        <div class="form-floating position-relative">
+                                                            <TrimmedInputText @bind-Value="Items.ItemCode"
+                                                                              CssClass="form-control rounded-3"
+                                                                              id="ItemCode"
+                                                                              placeholder="Item Code / Part No."
+                                                                              readonly="@(Items.RevItemId.GetValueOrDefault() > 0)" />
+
+                                                            <label for="ItemCode">Item Code / Part No.</label>
+
+                                                            <ValidationMessage For="@(() => Items.ItemCode)" />
+
+                                                            @if (ShowItemSuggestions && MatchingItems.Any())
+                                                            {
+                                                                <div class="list-group position-absolute w-100 shadow-sm"
+                                                                     style="z-index:1050; max-height:250px; overflow-y:auto;">
+                                                                    @foreach (var item in MatchingItems)
+                                                                    {
+                                                                        <button type="button"
+                                                                                class="list-group-item list-group-item-action"
+                                                                                @key="item.ItemId"
+                                                                                @onclick="() => SelectItemCode(item)">
+                                                                            <strong>@item.ItemCode</strong>
+                                                                            <br />
+                                                                            <small class="text-muted">@item.ItemName</small>
+                                                                        </button>
+                                                                    }
+                                                                </div>
+                                                            }
                                                         </div>
+
                                                     </div>
                                                     <div class="col-2">
                                                         <div class="form-floating">
@@ -1274,12 +1311,20 @@ else
                                     <!-- Back To List -->
                                     @if (!isModelVisible)
                                     {
-                                        <div class="col-12 col-md-6 col-lg-3">
+                                        @* <div class="col-12 col-md-6 col-lg-3">
                                             <SmartBackButton Url="@($"/itemList?currentPage={currentPage}")" />
-                                        </div>
+                                        </div> *@
+                                        <!-- Back To List -->
+                                        @if (!isModelVisible)
+                                        {
+                                            <div class="col-12 col-md-6 col-lg-3">
+                                                <SmartBackButton Url="@CustomNavigationHelper.BuildUrl(
+                                                                                 $"/itemList?currentPage={currentPage}",
+                                                                                 CustomId,
+                                                                                 CustomPath)" />
+                                            </div>
+                                        }
                                     }
-
-
 
                                     @if (ItemId > 0)
                                     {
@@ -1562,7 +1607,7 @@ else
                                                     </div>
                                                 </div>
 
-                                                @if (compMaster.Id == 0 && PreviousProcessAllocatedCount > 0)
+                                                @* @if (compMaster.Id == 0 && PreviousProcessAllocatedCount > 0)
                                                 {
                                                     <!-- Dropdown -->
                                                     <div class="col-12 col-md-6">
@@ -1590,6 +1635,49 @@ else
                                                         </button>
                                                     </div>
 
+                                                } *@
+
+                                                @if (compMaster.Id == 0 && PreviousProcessAllocatedCount > 0)
+                                                {
+                                                    <div class="col-12 col-md-6">
+                                                        <div class="form-floating">
+                                                            <select class="form-control form-control-sm"
+                                                                    id="PrevProcess"
+                                                                    @bind="compMaster.PrevProcessFlowRMId">
+                                                                <option value="">-- Select Previous RM --</option>
+
+                                                                @foreach (var rm in PrevProcessRawMaterials)
+                                                                {
+                                                                    <option value="@rm.RMId">@rm.RMCode</option>
+                                                                }
+                                                            </select>
+
+                                                            <label for="PrevProcess">Select Previous RM</label>
+                                                        </div>
+                                                    </div>
+
+                                                    <div class="col-12 col-md-6 align-self-end">
+                                                        <button type="button"
+                                                                class="btn btn-primary w-100"
+                                                                @onclick="LoadSelectedCompMaster"
+                                                                disabled="@(!compMaster.PrevProcessFlowRMId.HasValue)">
+                                                            <i class="bi bi-arrow-counterclockwise me-2"></i>
+                                                            Load Previous Raw Material Process
+                                                        </button>
+                                                    </div>
+                                                }
+
+                                                @if (compMaster.Id == 0 && !IsPreviousProcessLoaded)
+                                                {
+                                                    <div class="col-12 col-md-6 align-self-end">
+                                                        <button type="button"
+                                                                class="btn btn-primary w-100"
+                                                                @onclick="LoadPrevCompMaster"
+                                                                disabled="@(!compMaster.RMId.HasValue)">
+                                                            <i class="bi bi-arrow-counterclockwise me-2"></i>
+                                                            Load Previous Record Process
+                                                        </button>
+                                                    </div>
                                                 }
 
                                             </div>
@@ -2056,12 +2144,12 @@ else
                                                             </h5>
 
                                                             @* <button type="button"
-                                                class="btn btn-light btn-sm"
-                                                @onclick="AddMultiMachineRow">
+                                                                    class="btn btn-light btn-sm"
+                                                                    @onclick="AddMultiMachineRow">
 
-                                            <i class="bi bi-plus-circle me-1"></i>
-                                            Add Machine
-                                        </button> *@
+                                                                <i class="bi bi-plus-circle me-1"></i>
+                                                                Add Machine
+                                                            </button> *@
 
                                                         </div>
                                                     </div>
@@ -2748,27 +2836,46 @@ else
     private decimal RMCost => RmRate * (compMaster.Weight);
 
     private decimal ProcessCost => compMaster.ProcessFlowCharts.Sum(p => p.UnitPrice.GetValueOrDefault());
+    //-------------------------------------------------------------
+    [SupplyParameterFromQuery(Name = "customId")]
+    public string? CustomId { get; set; }
 
-    private List<PageHeader.BreadcrumbItem> itemBreadcrumbs = new()
+    [SupplyParameterFromQuery(Name = "customPath")]
+    public string? CustomPath { get; set; }
+    private List<PageHeader.BreadcrumbItem> itemBreadcrumbs = new();
+
+
+    protected override void OnParametersSet()
     {
-        new PageHeader.BreadcrumbItem
+        itemBreadcrumbs = new()
         {
-            Text = "Master",
-            Url = "/master-home",
-            IsLast = false
-        },
-        new PageHeader.BreadcrumbItem
-        {
-            Text = "Inventory Master",
-            Url = "/inventory-master",
-            IsLast = false
-        },
-        new PageHeader.BreadcrumbItem
-        {
-            Text = "Item Master",
-            IsLast = true
-        }
-    };
+            new PageHeader.BreadcrumbItem
+            {
+                Text = "Master",
+                Url = "/master-home",
+                CustomPath = string.IsNullOrWhiteSpace(CustomPath)
+                    ? null
+                    : CustomPath
+            },
+            new PageHeader.BreadcrumbItem
+            {
+                Text = "Inventory Master",
+                Url = "/inventory-master",
+                CustomPath = string.IsNullOrWhiteSpace(CustomPath)
+                    ? null
+                    : CustomPath
+            },
+            new PageHeader.BreadcrumbItem
+            {
+                Text = "Item Master",
+                IsLast = true
+            }
+        };
+    }
+
+
+
+    //---------------------------------------------------
 
     private string itemIcon = "bi bi-box-seam";
 
@@ -2778,6 +2885,13 @@ else
     private bool IsSubSequenceEnable;
     // private ElementReference processSelectRef;
     private string BaseItemCode = string.Empty;
+
+    private List<Item> MatchingItems = new();
+    private bool ShowItemSuggestions;
+
+    private bool IsPreviousProcessLoaded = false;
+   
+
 
     #region Tab Control
 
@@ -3331,7 +3445,8 @@ else
 
             if (!isModelVisible)
             {
-                _navigationManager.NavigateTo("/itemList");
+                // _navigationManager.NavigateTo("/itemList");
+                _navigationManager.NavigateTo(CustomNavigationHelper.BuildUrl("/itemList",CustomId,CustomPath));
             }
             else
             {
@@ -5372,6 +5487,20 @@ else
                 Items.MeasureUnit = "NOS";
                 Items.PurchaseUnit = "NOS";
             }
+
+            if (category != null && category.CategoryName.Equals("Raw Material", StringComparison.OrdinalIgnoreCase))
+            {
+                Items.BtOtorMfg = "BtOt";
+            }
+            else if(category != null && category.CategoryName.Equals("COMPONENT", StringComparison.OrdinalIgnoreCase))
+            {
+                Items.BtOtorMfg = "Mfg";
+            }
+            else
+            {
+                Items.BtOtorMfg = "";
+            }
+
         }
         catch (Exception ex)
         {
@@ -6092,6 +6221,81 @@ else
         StateHasChanged();
     }
     //----------------multiple process flow chart----------------
+
+    private async Task SearchItemCodesAsync(string? searchText)
+    {
+        if (string.IsNullOrWhiteSpace(searchText) || searchText.Length < 1)
+        {
+            MatchingItems.Clear();
+            ShowItemSuggestions = false;
+            return;
+        }
+
+        MatchingItems = await itemService.SearchItemsByCodeAsync(searchText);
+
+        ShowItemSuggestions = MatchingItems.Any();
+    }
+
+    private void SelectItemCode(Item item)
+    {
+        Items.ItemCode = item.ItemCode;
+
+        MatchingItems.Clear();
+        ShowItemSuggestions = false;
+    }
+   
+    private async Task LoadPrevCompMaster()
+    {
+        try
+        {
+            if (!compMaster.RMId.HasValue || compMaster.RMId.Value == 0)
+            {
+                await _js.ToastrWarning(
+                    "Please select the process allocating Raw Material.");
+                return;
+            }
+
+            isProcessing = true;
+
+            compMaster.ProcessFlowCharts = new List<ProcessFlowChartVM>();
+
+            var prevComp = await itemService.GetPrevProcessFlowChartAsync();
+
+            if (prevComp == null || prevComp.Count == 0)
+            {
+                await _js.ToastrError("No previous Record Process found.");
+                return;
+            }
+
+            foreach (var item in prevComp)
+            {
+                item.Id = 0;
+                item.SubId = 0;
+                item.RMId = compMaster.RMId;
+                item.CompItemId = Items.ItemId;
+                item.IsEditable = true;
+            }
+
+            compMaster.ProcessFlowCharts = prevComp;
+
+            // Hide Previous Record button after successful loading
+            IsPreviousProcessLoaded = true;
+
+            await _js.ToastrSuccess(
+                "Previous Record Processes loaded successfully.");
+
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await _logger.LogDeveloperError(ex, "Error in LoadPrevCompMaster()");
+            await _js.ToastrError("Error loading previous Record Process.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
 }
 
 

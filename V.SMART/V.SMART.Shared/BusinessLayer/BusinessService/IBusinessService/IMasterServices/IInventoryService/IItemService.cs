@@ -92,7 +92,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterS
         Task<int> GetIdAsync(int ProceFlowSubId, int ProceId, int machineId);
         Task<bool> IsProductionLogExistsAsync(int processId, int machineId, int itemIdIn);
         //---------------------------
+        Task<List<Item>> SearchItemsByCodeAsync(string searchText);
 
+        Task<List<ProcessFlowChartVM>> GetPrevProcessFlowChartAsync();
     }
 
 }

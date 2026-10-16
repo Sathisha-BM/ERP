@@ -861,7 +861,10 @@ else
                                                         {
                                                                 <th>IssueToWhom</th>
                                                         }
-
+                                                        @if (IsVisible("IssueStore"))
+                                                        {
+                                                            <th>IssueStore</th>
+                                                        }
                                                         @if (IsVisible("CreatedBy"))
                                                         {
                                                                 <th>CreatedBy</th>
@@ -947,6 +950,10 @@ else
                                                         @if (IsVisible("IssueToWhom"))
                                                         {
                                                                 <th>IssueToWhom</th>
+                                                        }
+                                                        @if (IsVisible("IssueStore"))
+                                                        {
+                                                            <th>IssueStore</th>
                                                         }
                                                         @if (IsVisible("CreatedBy"))
                                                         {
@@ -1039,6 +1046,10 @@ else
                                                                 {
                                                                         <td>@item.x.IssueToWhom</td>
                                                                 }
+                                                                @if (IsVisible("IssueStore"))
+                                                                {
+                                                                    <td>@item.x.IssueStore</td>
+                                                                }
                                                                 @if (IsVisible("CreatedBy"))
                                                                 {
                                                                         <td>@item.x.CreatedBy</td>
@@ -1128,6 +1139,10 @@ else
                                                                 {
                                                                         <td>@item.x.IssueToWhom</td>
                                                                 }
+                                                                @if (IsVisible("IssueStore"))
+                                                                {
+                                                                    <td>@item.x.IssueStore</td>
+                                                }
                                                                 @if (IsVisible("CreatedBy"))
                                                                 {
                                                                         <td>@item.x.CreatedBy</td>
@@ -2265,6 +2280,13 @@ else
                     IsVisible = true
                 },
 
+                 new VSmartGridColumn
+                {
+                    Title = "Issue Store",
+                    Field = "IssueStore",
+                    IsVisible = true
+                },
+
                 new VSmartGridColumn
                 {
                     Title = "Created By",
@@ -2316,6 +2338,12 @@ else
                 {
                     Title = "Issue To Whom",
                     Field = "IssueToWhom",
+                    IsVisible = true
+                },
+                new VSmartGridColumn
+                {
+                    Title = "Issue Store",
+                    Field = "IssueStore",
                     IsVisible = true
                 },
 
@@ -2370,6 +2398,12 @@ else
                 {
                     Title = "Issue To Whom",
                     Field = "IssueToWhom",
+                    IsVisible = true
+                },
+                new VSmartGridColumn
+                {
+                    Title = "Issue Store",
+                    Field = "IssueStore",
                     IsVisible = true
                 },
 
@@ -2517,7 +2551,12 @@ else
                     Field = "IssueToWhom",
                     IsVisible = true
                 },
-
+                new VSmartGridColumn
+                {
+                    Title = "Issue Store",
+                    Field = "IssueStore",
+                    IsVisible = true
+                },
                 new VSmartGridColumn
                 {
                     Title = "Created By",
@@ -2665,6 +2704,8 @@ else
 
 
                   || (x.JobNo ?? string.Empty)
+                    .Contains(searchText, StringComparison.OrdinalIgnoreCase)
+                    || (x.IssueStore ?? string.Empty)
                     .Contains(searchText, StringComparison.OrdinalIgnoreCase)
 
 
@@ -2972,6 +3013,9 @@ else
                 if (IsVisible("IssueToWhom"))
                     headers.Add("Issue To Whom");
 
+                if (IsVisible("IssueStore"))
+                    headers.Add("Issue Store");
+
                 if (IsVisible("CreatedBy"))
                     headers.Add("Created By");
 
@@ -3058,6 +3102,9 @@ else
 
                     if (IsVisible("IssueToWhom"))
                         row["IssueToWhom"] = x.IssueToWhom;
+
+                    if (IsVisible("IssueStore"))
+                        row["IssueStore"] = x.IssueStore;
 
                     if (IsVisible("CreatedBy"))
                         row["CreatedBy"] = x.CreatedBy;
@@ -3173,6 +3220,9 @@ else
                 if (IsVisible("IssueToWhom"))
                     headers.Add("Issue To Whom");
 
+                if (IsVisible("IssueStore"))
+                    headers.Add("Issue Store");
+
                 if (IsVisible("CreatedBy"))
                     headers.Add("Created By");
 
@@ -3256,6 +3306,9 @@ else
 
                     if (IsVisible("IssueToWhom"))
                         row["IssueToWhom"] = x.IssueToWhom;
+
+                    if (IsVisible("IssueStore"))
+                        row["IssueStore"] = x.IssueStore;
 
                     if (IsVisible("CreatedBy"))
                         row["CreatedBy"] = x.CreatedBy;

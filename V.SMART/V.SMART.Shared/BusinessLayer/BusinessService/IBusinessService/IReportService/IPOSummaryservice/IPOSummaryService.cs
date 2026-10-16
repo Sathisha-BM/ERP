@@ -19,7 +19,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportS
         Task<List<BalanceDispacthItemVM>> GetDispatchItemDetails(int QuoteId);
 
 
-        Task<List<Dictionary<string, object>>> GetDispatchLinePODetails(string PoIds);
+        Task<List<Dictionary<string, object>>> GetDispatchLinePODetails(string PoIds, string Type);
+
+        Task UpdateItem(List<int> quoteIds);
 
     }
 

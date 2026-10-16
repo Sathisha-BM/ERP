@@ -747,29 +747,17 @@ IEnumerable<int> rootAssemblyIds)
             try
             {
                 var res = await (
-                from ms in _unitOfWork.MaterialReqSubs.GetQueryable()
-
-                join m in _unitOfWork.MaterialReqs.GetQueryable()
-                    on ms.MreqId equals m.MreqId into mJoin
-                from m in mJoin.DefaultIfEmpty()
-
-                join ps in _unitOfWork.PurchPoSubs.GetQueryable()
-                    on ms.MreqSubId equals ps.RefMReqSubId into psJoin
-                from ps in psJoin.DefaultIfEmpty()
+                from ps in _unitOfWork.PurchPoSubs.GetQueryable()
 
                 join p in _unitOfWork.PurchPos.GetQueryable()
                     on ps.PoId equals p.PoId into pJoin
                 from p in pJoin.DefaultIfEmpty()
 
-                where itemids.Contains(ms.ItemId.Value)
-                      && (ms.BalQty > 0 || (ps.BalQty > 0))
-
+                where itemids.Contains(ps.ItemId)
+                      && (ps.BalQty > 0 || (ps.BalQty > 0)) 
                 select new MRAndPOPendVM
                 {
-                    ItemId = ms.ItemId.Value,
-                    MReqNo = m != null ? m.MReqNo + " " + m.Suffix : null,
-                    MReqQty = ms.PurchQty,
-                    MReqBalQty = ms.BalQty,
+                    ItemId = ps.ItemId,
                     PONo = p != null ? p.PONo + " " + p.Suffix : null,
                     POQty = ps != null ? ps.Qty : 0,
                     POBalQty = ps != null ? ps.BalQty : 0

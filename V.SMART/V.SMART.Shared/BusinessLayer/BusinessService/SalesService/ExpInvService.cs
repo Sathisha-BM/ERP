@@ -927,6 +927,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                                     {
                                         es.DcSubId,
                                         e.DcNo,
+                                        e.Suffix,
                                         e.DcDate,
                                         es.ItemId,
                                         es.Item.ItemCode,
@@ -970,7 +971,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                 {
                     ["Selected"] = false,
                     ["DcSubId"] = r.DcSubId,
-                    ["DcNo"] = r.DcNo,
+                    ["DcNo"] = r.DcNo+r.Suffix,
                     ["DcDate"] = r.DcDate,
                     ["ItemId"] = r.ItemId,
                     ["ItemCode"] = r.ItemCode ?? string.Empty,
@@ -1016,6 +1017,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                                          es.PoSubId,
                                          es.PoId,
                                          e.PONo,
+                                         e.Suffix,
                                          e.PODate,
                                          es.ItemId,
                                          es.Item.ItemCode,
@@ -1115,7 +1117,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                         ["Selected"] = false,
                         ["PoSubId"] = po.PoSubId,
                         ["PoId"] = po.PoId,
-                        ["PONo"] = po.PONo,
+                        ["PONo"] = po.PONo+po.Suffix,
                         ["PODate"] = po.PODate,
                         ["ItemId"] = po.ItemId,
                         ["ItemCode"] = po.ItemCode ?? string.Empty,

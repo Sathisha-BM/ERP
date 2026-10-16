@@ -350,6 +350,44 @@ else
             isProcessing = false;
         }
     }
+
+    // private async Task GenerateAndOpenPdf()
+    // {
+    //     try
+    //     {
+    //         isProcessing = true;
+
+    //         var vendorName = PurchPoVMs.VendorName;
+    //         var poNo = PurchPoVMs.PONo;
+
+    //         var url =
+    //             $"/purchase-order-pdf/{PoId}" +
+    //             $"?vendorName={Uri.EscapeDataString(vendorName ?? "")}" +
+    //             $"&poNo={Uri.EscapeDataString(poNo ?? "")}" +
+    //             $"&cancel={PurchPoVMs.PoCancl.ToString().ToLower()}" +
+    //             $"&screenName={Uri.EscapeDataString(ScreenName ?? "")}";
+
+    //         await _js.InvokeVoidAsync("openPdf", url);
+    //     }
+    //     catch (InvalidOperationException ex)
+    //     {
+    //         await _js.ToastrError(ex.Message);
+    //     }
+    //     catch (Exception ex)
+    //     {
+    //         await LoggingService.LogDeveloperError(
+    //             ex,
+    //             "Error in GenerateAndOpenPdf Purchase Order");
+
+    //         await _js.ToastrError(
+    //             "An unexpected error occurred while generating the Purchase Order PDF.");
+    //     }
+    //     finally
+    //     {
+    //         isProcessing = false;
+    //     }
+    // }
+
     private async Task GenerateAndOpenEmail()
     {
         try

@@ -11,6 +11,7 @@
 @using V.SMART.Shared.ViewModels.OutSourcingViewModel.MaterialRequisitionViewModel
 @using V.SMART.Shared.ViewModels.OutSourcingViewModel.PurchOrSubConEnquiryVM
 @using MudBlazor
+@using System.Globalization;
 
 @inherits BaseUserRightsComponent
 @inject IEnquiryPurchaseService enquiryService
@@ -981,9 +982,7 @@ else
                 {
                     RefMReqSubId = RefEnqSubId ?? 0,
                     RefMReqNo = item.ContainsKey("MreqNo") ? item["MreqNo"]?.ToString() : "",
-                    RefMReqDate = item.ContainsKey("MreqDate") && item["MreqDate"] != null
-                                    ? DateTime.ParseExact(item["MreqDate"].ToString(), "dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture)
-                                    : (DateTime?)null,
+                    RefMReqDate = item.ContainsKey("MreqDate") ? ParseDate(item["MreqDate"]): null,
                     ItemId = itemId,
                     ItemCode = item.ContainsKey("ItemCode") ? item["ItemCode"]?.ToString() : "",
                     ItemName = item.ContainsKey("ItemName") ? item["ItemName"]?.ToString() : "",
@@ -1004,10 +1003,8 @@ else
                             : (int?)null,
                     ProjectNo = item.ContainsKey("CostCenterName") ? item["CostCenterName"]?.ToString() : "",
 
-                    DueDate = item.ContainsKey("DueDate") && item["DueDate"] != null
-                                ? DateTime.ParseExact(item["DueDate"].ToString(), "dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture)
-                                : DateTime.Today,
-
+                    DueDate = item.ContainsKey("DueDate") ? ParseDate(item["DueDate"]) ?? DateTime.Today: DateTime.Today,
+                    
                     IsEditable = true
                 };
 
@@ -1053,7 +1050,22 @@ else
             await _JS.ToastrError(ex+"Error processing selected enquiry items.");
         }
     }
+    
 
+    private static DateTime? ParseDate(object? value)
+    {
+        if (value == null || string.IsNullOrWhiteSpace(value.ToString()))
+            return null;
+
+        string[] formats =
+        {
+            "dd/MM/yyyy",
+            "dd-MM-yyyy",
+            "yyyy-MM-dd"
+        };
+
+        return DateTime.TryParseExact(value.ToString()?.Trim(),formats,CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime result) ? result : null;
+    }
 
     private async Task<bool> CheckIsTransMade()
     {
