@@ -65,5 +65,6 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<List<PurchaseGRNStatusVM>> GetPurchaseGRNsStatusListAsync(string status);
 
         Task<List<Dictionary<string, object>>> GetPendingPurchPoDetailsAsync(DateTime? fromDate, DateTime? toDate);
+        Task<bool> CheckItemInspectionRequiredAsync(int itemId);
     }
 }

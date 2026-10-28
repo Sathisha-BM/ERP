@@ -117,13 +117,45 @@ else
 
                         <!-- Customer Name and Address -->
                         <div class="row g-3">
-                            <div class="col-md-6">
+                            @* <div class="col-md-6">
                                 <div class="form-floating">
                                     <TrimmedInputText @bind-Value="Customer.CustName" id="CustomerName" class="form-control" placeholder="Customer Name" CssClass="form-control" />
                                     <label for="CustomerName">Customer Name</label>
                                 </div>
                                 <ValidationMessage For="@(() => Customer.CustName)" />
+                            </div> *@
+                            
+                            <div class="form-floating position-relative">
+                                <input type="text"
+                                       class="form-control rounded-3"
+                                       id="CustomerName"
+                                       placeholder="Customer Name"
+                                       value="@Customer.CustName"
+                                       @oninput="OnCustomerNameInputAsync"
+                                       autocomplete="off" />
+
+                                <label for="CustomerName">Customer Name</label>
+
+                                <ValidationMessage For="@(() => Customer.CustName)" />
+
+                                @if (ShowCustomerSuggestions && MatchingCustomers.Any())
+                                {
+                                    <div class="list-group position-absolute w-100 shadow-sm"
+                                         style="z-index:1050; max-height:250px; overflow-y:auto;">
+
+                                        @foreach (var customer in MatchingCustomers)
+                                        {
+                                            <button type="button"
+                                                    class="list-group-item list-group-item-action"
+                                                    @key="customer.CustId"
+                                                    @onclick="() => SelectCustomer(customer)">
+                                                <strong>@customer.CustName</strong>
+                                            </button>
+                                        }
+                                    </div>
+                                }
                             </div>
+                            
                             <div class="col-md-6">
                                 <div class="form-floating">
                                     <InputTextArea @bind-Value="Customer.CustAddr" id="Address" class="form-control" placeholder="Customer Address" style="height: 50px;" />
@@ -136,10 +168,16 @@ else
 
                             <div class="col-md-4">
                                 <div class="form-floating">
-                                    <InputText @bind-Value="Customer.PinCode" id="Pincode" class="form-control" placeholder="PIN Code" maxlength="6"
-                                               oninput="this.value = this.value.replace(/[^0-9]/g, '')" />
-                                    <label for="PinCode">PINCode</label>
+                                    <InputText @bind-Value="Customer.PinCode"
+                                               @bind-Value:after="OnPinCodeChanged"
+                                               id="PinCode"
+                                               class="form-control"
+                                               placeholder="PIN / Postal Code"
+                                               maxlength="20" />
+
+                                    <label for="PinCode">PIN / Postal Code</label>
                                 </div>
+
                                 <ValidationMessage For="@(() => Customer.PinCode)" />
                             </div>
 
@@ -714,6 +752,9 @@ else
 
     private bool CheckTransExist { get; set; } = false;
 
+    private List<Customer> MatchingCustomers = new();
+    private bool ShowCustomerSuggestions;
+
     private List<PageHeader.BreadcrumbItem> customerFormBreadcrumbs = new()
     {
         new PageHeader.BreadcrumbItem { Text = "Master",Url="master-home"},
@@ -969,6 +1010,7 @@ else
                 isProcessing = false;
                 return;
             }
+            await OnPinCodeChanged();
 
             var errors = ValidateCustomer(Customer);
             if (errors.Any())
@@ -1309,6 +1351,121 @@ else
     private void RemoveCustomerIndirect(CustomerIndirect indirect)
     {
         Indirects.Remove(indirect);
+    }
+
+    private async Task OnCustomerNameInputAsync(ChangeEventArgs e)
+    {
+        try
+        {
+            Customer.CustName = e.Value?.ToString() ?? string.Empty;
+
+            if (!string.IsNullOrWhiteSpace(Customer.CustName))
+            {
+                await SearchCustomersAsync(Customer.CustName);
+            }
+            else
+            {
+                MatchingCustomers.Clear();
+                ShowCustomerSuggestions = false;
+                Customer = new Customer();
+            }
+
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "An error occurred while handling the Customer OnCustomerNameInputAsync event");
+            throw;
+        }
+    }
+
+
+
+    private async Task SearchCustomersAsync(string? searchText)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(searchText))
+            {
+                MatchingCustomers.Clear();
+                ShowCustomerSuggestions = false;
+                return;
+            }
+
+            MatchingCustomers = await _unitOfWork.Customers.GetQueryable()
+                .Where(c => c.CustName != null &&
+                            c.CustName.Contains(searchText))
+                .OrderBy(c => c.CustName)
+                .Take(10)
+                .ToListAsync();
+
+            ShowCustomerSuggestions = MatchingCustomers.Any();
+
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "An error occurred while searching for customers");
+            throw;
+        }
+    }
+
+    private async Task SelectCustomer(Customer customer)
+    {
+        try
+        {
+            Customer.CustName = customer.CustName;
+
+            if (customer.CustId>0)
+            {
+                var existingCustomer = await _unitOfWork.Customers.GetCustomerWithAllRelatedDataAsync(customer.CustId);
+
+                if (existingCustomer != null)
+                {
+                    Customer = existingCustomer;
+                    Indirects = Customer.CustomerIndirects?.ToList() ?? new List<CustomerIndirect>();
+                    ContactPersons = Customer.ContactPersons?.ToList() ?? new List<ContactPerson>();
+                }
+                else
+                {
+                    Customer = new Customer();
+                    Indirects = new List<CustomerIndirect>();
+                    ContactPersons = new List<ContactPerson>();
+                }
+            }
+
+            MatchingCustomers.Clear();
+            ShowCustomerSuggestions = false;
+
+            StateHasChanged();
+
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "An error occurred while selecting a customer");
+            throw;
+        }
+    }
+    private string PinCodeError = string.Empty;
+    private async Task OnPinCodeChanged()
+    {
+        try
+        {
+            PinCodeError = string.Empty;
+
+            if (Customer.BusiType == "Local" || Customer.BusiType == "InterState")
+            {
+                if (!string.IsNullOrWhiteSpace(Customer.PinCode) && !System.Text.RegularExpressions.Regex.IsMatch(Customer.PinCode, @"^[1-9][0-9]{5}$"))
+                {
+                    await _js.ToastrWarning("PIN Code must be exactly 6 digits and must not start with 0.");
+                    return;
+                }
+            }
+
+        }
+        catch (Exception)
+        {
+            
+            throw;
+        }
     }
 
 }

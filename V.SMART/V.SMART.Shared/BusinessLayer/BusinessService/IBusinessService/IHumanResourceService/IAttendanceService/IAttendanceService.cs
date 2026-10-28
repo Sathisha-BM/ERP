@@ -21,5 +21,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IHumanRe
         Task<List<AttendanceVM>> GetAttendanceByMonthYearAsync(int monthId,int year);
 
         Task<bool> BatchNoOption();
+        Task<(List<AttendanceVM> attendanceVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters);
+
     }
 }

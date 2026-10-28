@@ -394,7 +394,7 @@ else
                                         </div>
                                     </div>
 
-                                    @if (InvPendingCount > 0)
+                                     @if (InvPendingCount > 0 && (DebitNoteVMs?.Rejection == true || DebitNoteVMs?.RateDifference == true))
                                     {
                                         <div class="mb-2 row">
                                             <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
@@ -1393,11 +1393,11 @@ else
         DebitNoteVMs.Purchase = true;
         DebitNoteVMs.SubContract = false;
 
-        SelectedVendor = null;
+        // SelectedVendor = null;
 
-        DebitNoteVMs.VendorAddress=null;
-        DebitNoteVMs.VendorContactNo=null;
-        DebitNoteVMs.VendorGstNo = null;
+        // DebitNoteVMs.VendorAddress=null;
+        // DebitNoteVMs.VendorContactNo=null;
+        // DebitNoteVMs.VendorGstNo = null;
 
         StateHasChanged();
     }
@@ -1407,11 +1407,11 @@ else
         DebitNoteVMs.SubContract = true;
         DebitNoteVMs.Purchase = false;
 
-        SelectedVendor = null;
+        // SelectedVendor = null;
 
-        DebitNoteVMs.VendorAddress=null;
-        DebitNoteVMs.VendorContactNo=null;
-        DebitNoteVMs.VendorGstNo = null;
+        // DebitNoteVMs.VendorAddress=null;
+        // DebitNoteVMs.VendorContactNo=null;
+        // DebitNoteVMs.VendorGstNo = null;
 
         StateHasChanged();
     }
@@ -1439,7 +1439,8 @@ else
         {
             row.RejQty=0;
             row.RewQty = 0;
-            row.CrDrQty = row.Qty.Value;
+            //row.CrDrQty = row.Qty.Value;
+            row.CrDrQty = 0;
 
         }
     }

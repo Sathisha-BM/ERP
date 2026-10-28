@@ -3,6 +3,7 @@
 
 
 @using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.ISubContractGRNService
+@using V.SMART.Shared.Services.Helper
 @using V.SMART.Shared.Services.ReportViewer
 @using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel
 @using V.SMART.Shared.ViewModels.OutSourcingViewModel.PurchPoVM
@@ -727,7 +728,7 @@ else
                                                                            class="form-control form-control-sm"
                                                                            placeholder="Unit Price"
                                                                            title="Enter Unit Price"
-                                                                           @bind="subitem.UnitPrice" step="any" />
+                                                                           @bind="subitem.UnitPrice" step="any" readonly />
                                                                     <ValidationMessage For="@(() => subitem.UnitPrice)" />
                                                                 }
                                                                 else
@@ -964,7 +965,7 @@ else
     {
         new PageHeader.BreadcrumbItem { Text = "OutSourcing",Url="purchase-home" },
         new PageHeader.BreadcrumbItem { Text = "SubContract",Url="purchase-home" },
-        new PageHeader.BreadcrumbItem { Text = "Goods Recive Note", IsLast = true }
+        new PageHeader.BreadcrumbItem { Text = "Goods Received Note", IsLast = true }
     };
 
     // Modal state
@@ -2026,17 +2027,22 @@ else
 
                     RefRcSubId = rcSubId,
                     RefRCNo = item.TryGetValue("RCNo", out var rcNo) ? rcNo?.ToString() : null,
-                    RefRcDate = item.TryGetValue("RCDt", out var rcDt) && rcDt != null
-                        ? Convert.ToDateTime(rcDt)
-                        : (DateTime?)null,
 
+                    // RefRcDate = item.TryGetValue("RCDt", out var rcDt) && rcDt != null
+                    //     ? Convert.ToDateTime(rcDt)
+                    //     : (DateTime?)null,
+
+                    RefRcDate=CommonDateHelper.ParseDate(item["RCDt"]),
                     //Important IssueId Mapping
                     RefDcSubId = issueSubId > 0 ? issueSubId: null ,
 
                     RefDcNo = item.TryGetValue("IssueNo", out var inNo) ? inNo?.ToString() : null,
-                    RefDCDate = item.TryGetValue("IssueDt", out var inDt) && inDt != null
-                        ? Convert.ToDateTime(inDt)
-                        : (DateTime?)null,
+
+                    // RefDCDate = item.TryGetValue("IssueDt", out var inDt) && inDt != null
+                    //     ? Convert.ToDateTime(inDt)
+                    //     : (DateTime?)null,
+
+                    RefDCDate = item["IssueDt"] == null ||  string.IsNullOrWhiteSpace(item["IssueDt"].ToString()) ? null : CommonDateHelper.ParseDate(item["IssueDt"]),
 
                     ProcessId = item.TryGetValue("ProcessId", out var pId) && pId != null
                         ? Convert.ToInt32(pId)

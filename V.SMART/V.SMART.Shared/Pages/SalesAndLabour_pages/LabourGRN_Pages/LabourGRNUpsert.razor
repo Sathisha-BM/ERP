@@ -745,7 +745,7 @@ else
                                                             {
                                                                 <input @bind="subitem.WONo"
                                                                                class="form-control form-control-sm"
-                                                                               placeholder="Enter WoNo" />
+                                                                               placeholder="Enter WoNo" readonly="@(!string.IsNullOrEmpty(subitem.WONo))" />
                                                                 <ValidationMessage For="@(() => subitem.WONo)" />
                                                             }
                                                             else
@@ -2946,7 +2946,8 @@ if (savedGRN != null)
 
             POBalQty = GetDecimal(item, "BalQty"),
             PoDueDate = GetDate(item, "PoDuedate"),
-
+            LineNo = GetInt(item, "LineNo"),
+            WONo=GetString(item, "WONo"),
             IsEditable = true
         };
     }
@@ -2990,7 +2991,8 @@ if (savedGRN != null)
             RefPoSubId = parentVm.RefPoSubId,
             RefPoNo = parentVm.RefPoNo,
             RefPoDate = parentVm.RefPoDate,
-
+            WONo= parentVm.WONo,
+            LineNo = parentVm.LineNo,
             TransType = "In",
 
             isOpenPo = parentVm.isOpenPo,

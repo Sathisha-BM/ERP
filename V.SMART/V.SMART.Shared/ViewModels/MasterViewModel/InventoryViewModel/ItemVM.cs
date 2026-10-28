@@ -163,6 +163,8 @@ namespace V.SMART.Shared.ViewModels
         public string? Rev { get; set; }
         public int? RevItemId { get; set; }
 
+        public bool IsInspection { get; set; }
+
 
         // Audit Fields
         public DateTime? CreatedDate { get; set; }

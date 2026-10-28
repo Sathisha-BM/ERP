@@ -76,5 +76,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
 
         Task<bool> IsDocumentUploaded(int invId);
         Task<List<Dictionary<string, object>>> GetPendingGRNDetailsAsync(DateTime? fromDate = null, DateTime? toDate = null);
+
+
+        Task SyncRCSubProcessQtyAsync(int? rcSubId,
+                   decimal oldAccQty, decimal oldRejQty, decimal oldRewQty,
+                   decimal newAccQty, decimal newRejQty, decimal newRewQty,
+                   string context);
     }
 }

@@ -272,6 +272,9 @@ namespace V.SMART.Shared.ViewModels.ProductionViewModel.ProductionLogViewModel
         public string? UpdatedBy { get; set; }
         public DateTime? UpdatedDate { get; set; }
 
+
+        public string? WONo { get; set; }
+
         // =========================
         // OBJECT LEVEL VALIDATIONS
         // =========================

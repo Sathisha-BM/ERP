@@ -64,6 +64,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
         public async Task<ItemVM?> GetItemByItemIdAsync(int? itemId)
             => await _commonService.GetItemByItemIdAsync(itemId);
 
+        public async Task<string> GetWONoByInspectionIdAsync(int ItemId, int CustId)
+                        => await _commonService.GetWONoByInspectionIdAsync(ItemId, CustId);
+
         // 🔹 Decimal places
         public async Task<int> GetDecimalPlacesAsync()
             => await _commonService.GetDecimalPlacesAsync();
@@ -628,6 +631,12 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                         if (DateTime.TryParse(val, out var toDate))
                             return query.Where(x => x.LogDate <= toDate);
                         break;
+                    case "Status":
+                        if (!string.IsNullOrWhiteSpace(val))
+                        {
+                            query = query.Where(x =>(x.InputQty == (x.AccQty + x.RejQty + x.RewQty) ? "Completed": "Pending") == val);
+                        }
+                        break;
                 }
 
                 return query;
@@ -778,6 +787,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                     .Include(q => q.AddStore)
                     .Include(q => q.CostCenter)
                     .Include(r=>r.RouteCard)
+                    .Include(r => r.RouteCard).ThenInclude(r => r.MfgPo).ThenInclude(r => r.MfgPoSubs)
                     .FirstOrDefaultAsync(q => q.LogId == logId);
 
                 if (entity == null)

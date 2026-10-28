@@ -121,7 +121,7 @@ else
                                                     <PropertyColumn Title="Designation" Property="@(c => c.Designation)"  />
                                                     break;
                                                 case "PhoneNo" :
-                                                    <PropertyColumn Title="Phone Numbmer" Property="@(c => c.PhoneNo)" />
+                                                    <PropertyColumn Title="Phone Number" Property="@(c => c.PhoneNo)" />
                                                   break;
 
                                                  case "LeadOwner":
@@ -207,7 +207,7 @@ else
                                                 {
                                                     <button class="btn btn-sm btn-outline-danger" @onclick="() => HandleDelete(c.LeadId ,Delete)" title="Delete">
                                                     <i class="bi bi-trash3"></i>
-                                            </button>
+                                                   </button>
                                                     @if (c.LeadTally == false || c.LeadTally == null)
                                                     {
                                                         <button class="btn btn-sm btn-outline-success"
@@ -297,7 +297,7 @@ else
     private string? DeleteType;
     private string _statusFilter = "Pending";
 
-     private List<PageHeader.BreadcrumbItem> itemBreadcrumbs = new()
+    private List<PageHeader.BreadcrumbItem> itemBreadcrumbs = new()
     {
         new PageHeader.BreadcrumbItem { Text = "Sales",Url="sales-home" },
         new PageHeader.BreadcrumbItem { Text = "Leads", IsLast = true }
@@ -503,12 +503,17 @@ else
         {
             var CurrentLead = await LeadService.GetLeadsAsync(id);
 
-            var Currentuser = (await LeadService.GetCustomersAsync())
-                .FirstOrDefault(u => u.CustName == Leads?.LeadName);
-
-            if (Currentuser != null) 
+            if (CurrentLead==null)
             {
-                await _js.ToastrError("Already Customer Created. Don't Delete.");
+                return;
+            }
+
+            var Currentuser = (await LeadService.GetCustomersAsync())
+                .FirstOrDefault(u => u.CustName == CurrentLead.LeadName);
+
+            if (Currentuser != null || CurrentLead.LeadTally==true)
+            {
+                await _js.ToastrError("Customer has already been created. Do not delete it.");
                 return; 
             }
 
@@ -676,9 +681,10 @@ else
                                !string.IsNullOrWhiteSpace(c.Email) ||
                                !string.IsNullOrWhiteSpace(c.PhoneNo))
                            .ToList();
-                          await LeadService.CreateOrUpdateContactsAsync(Leads.LeadId, Leads.LeadName, Contacts);
-                          await LeadService.CreateCustomerAsync(Leads);
-                          await _js.ToastrSuccess("Customer Master Created successfully.");
+                          
+                        await LeadService.CreateCustomerAsync(Leads);
+                        await LeadService.CreateOrUpdateContactsAsync(Leads.LeadId, Leads.LeadName, Contacts);
+                        await _js.ToastrSuccess("Customer Master Created successfully.");
 
                         break;
                 }

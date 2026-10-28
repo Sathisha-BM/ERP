@@ -364,7 +364,7 @@ else
                                                                         <text> @idx</text>
                                                                         break;
                                                                     case "ItemCode":
-                                                                        <div class="d-flex align-items-center gap-1">
+                                                                        <div class="d-flex align-items-center justify-content-between">
                                                                             <span>@item.ItemCode</span>
                                                                             @if (_attachmentCounts.TryGetValue(item.ItemId, out var count) && count > 0)
                                                                             {
@@ -565,7 +565,7 @@ else
     protected override string ScreenName => "Stock Position";
     private readonly List<PageHeader.BreadcrumbItem> _breadcrumbs = new()
     {
-       
+
         new PageHeader.BreadcrumbItem { Text = "Inventory",Url="inventory-home"},
         new PageHeader.BreadcrumbItem { Text = "Stock Position", IsLast = true }
     };
@@ -583,6 +583,8 @@ else
 
     private List<StockPositionSummaryVM> _allStockData = new();
     private Dictionary<int, int> _attachmentCounts = new();
+    private ItemVM? AttachItemSelected = null;
+
     private string? UserName;
 
     private int SelectedStoreId = 0;
@@ -593,7 +595,7 @@ else
     public List<Category> Categories { get; set; } = new();
     public List<ItemVM> Items { get; set; } = new();
 
-    private ItemVM? AttachItemSelected = null;
+   
     private bool isModalVisible = false;
     private string ActiveModal = "";
     private string MasterModalTitle = "";
@@ -720,7 +722,7 @@ else
                 new() { Title = "Assigned Vendor",Field = "AssignedVendors", IsVisible = Hidden },
                 new() { Title = "Stock Coverage (Days)",Field = "StockCoverage", IsVisible = Hidden }
             };
-          
+
 
         }
         catch (Exception ex)
@@ -768,7 +770,7 @@ else
 
     private async Task LoadMasterDataAsync()
     {
-       // Stores = (await _stockPosition.GetAllActiveStoresAsync()).ToList();
+        // Stores = (await _stockPosition.GetAllActiveStoresAsync()).ToList();
         Stores = (await _stockPosition.GetAllActiveStoreForStoreMapAsync()).ToList();
         Categories = await _stockPosition.GetAllActiveCategoriesAsync(0);
 
@@ -787,7 +789,16 @@ else
                 IsDetailsView);
             int i = 1;
             foreach (var item in _allStockData)
+            {
                 item.SlNo = i++;
+
+                if (item.ItemId > 0)
+                {
+                    _attachmentCounts[item.ItemId] = await _stockPosition.GetCorrespondenceAttachmentsCountAsync(item.ItemId, "Item");
+
+                }
+            }
+            
         }
         catch (Exception ex)
         {

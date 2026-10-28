@@ -215,18 +215,20 @@ else
                                                 Without PO GRN
                                             </label>
                                         </div>
-                                        
-                                        <div class="col-6 form-check form-switch">
-                                            <input class="form-check-input"
-                                                    type="checkbox"
-                                                    checked="@PurchaseGRNVMs.IsWithoutInspection"
-                                                    @onchange="e => ToggleNoInspection((bool)e.Value)"
-                                                    disabled ="@IsSomeItemsTransMade">
-                                            <label class="form-check-label fw-semibold">
-                                                No Inspection
-                                            </label>
-                                        </div>
-                                        
+                                        @if (!isInspection)
+                                        {
+                                            <div class="col-6 form-check form-switch">
+                                                <input class="form-check-input"
+                                                type="checkbox"
+                                                checked="@PurchaseGRNVMs.IsWithoutInspection"
+                                                @onchange="e => ToggleNoInspection((bool)e.Value)"
+                                                disabled ="@IsSomeItemsTransMade">
+                                                <label class="form-check-label fw-semibold">
+                                                    No Inspection
+                                                </label>
+                                            </div>
+                                        }
+
                                     </div>
 
                                 </div>
@@ -975,6 +977,8 @@ else
     private bool isModalVisible = false;
     private string ActiveModal = "";
     private string MasterModalTitle = "";
+
+    bool isInspection = false;  //sbm
 
     #endregion
 
@@ -2522,6 +2526,11 @@ else
                 }
 
                 int itemId = GetInt("ItemId") ?? 0;
+                bool itemInspection = await _grnService.CheckItemInspectionRequiredAsync(itemId);
+                if (itemInspection)
+                {
+                    isInspection = true;
+                }
                 int? poSubId = GetInt("PoSubId");
 
                 decimal qty = GetDecimal("Qty");

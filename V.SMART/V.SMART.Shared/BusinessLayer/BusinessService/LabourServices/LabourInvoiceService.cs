@@ -752,8 +752,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                                         CostCenterId = es.CostId == 0 ? (int?)null : es.CostId,
                                         es.CostCenter.ProjectNo,
                                         es.MfgPoSub.MfgPo.PONo,
+                                        
                                         es.MfgPoSub.MfgPo.PODate,
-                                        es.MfgPoSub.LineNo
+                                        es.MfgPoSub.LineNo,
+                                        es.MfgPoSub.WoNO,
                                     }).ToListAsync();
 
                 return result.Select(r => new Dictionary<string, object>
@@ -761,7 +763,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                     ["Selected"] = false,
                     ["RefDcSubId"] = r.DcSubId,
                     ["DcNo"] = $"{r.DcNo}{r.Suffix}",
-                    ["DcDate"] = r.DcDate,
+                    ["DcDate"] = r.DcDate.ToString("dd/MM/yyyy"),
 
                     ["ItemId"] = r.ItemId,
                     ["ItemCode"] = r.ItemCode ?? string.Empty,
@@ -774,9 +776,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                     ["Rate"] = r.UnitPrice,
                     ["CostCenterId"] = r.CostCenterId ?? (int?)null,
                     ["ProjectNo"] = r.ProjectNo ?? string.Empty,
-                    ["RefPoNo"] = r.PONo,
-                    ["RefPoDate"] = r.PODate,
-                    ["LineNo"] = r.LineNo
+                    ["RefPoNo"] = r.PONo+r.Suffix,
+                    ["RefPoDate"] = r.PODate?.ToString("dd/MM/yyyy"),
+                    ["LineNo"] = r.LineNo,
+                    ["WONo"] = r.WoNO
                 }).ToList();
             }
             catch (Exception ex)
@@ -816,6 +819,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                                         es.MfgPoSub.MfgPo.PONo,
                                         es.MfgPoSub.MfgPo.PODate,
                                         es.MfgPoSub.LineNo,
+                                        es.MfgPoSub.WoNO,
                                         e.Customer,
                                         e.CustId
 
@@ -842,6 +846,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                     ["RefPoNo"] = r.PONo,
                     ["RefPoDate"] = r.PODate,
                     ["LineNo"] = r.LineNo,
+                    ["WONo"] = r.WoNO,
                     ["Customer"] = r.Customer.CustName ?? string.Empty,
                     ["CustId"] = r.Customer.CustId
                 }).ToList();

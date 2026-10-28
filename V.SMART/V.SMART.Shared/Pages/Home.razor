@@ -875,15 +875,15 @@ else
             isProcessing = true;
             isDark = ThemeStateService.IsDarkMode;
             ThemeStateService.OnChange += ThemeChanged;
-            await LoadCompanyLogoAsync();
-            isCustomNavigationRequired = await _CustomScreenService.IsCustomNavigationRequiredAsync();
-            session.isCustomNavigationRequired = isCustomNavigationRequired;
-            // NavigationMenus = await _CustomScreenService.GetNavigationMenuAsync();
-            // UserId = await _currentUserService.GetUserIdAsync();
-            // CurrentCards = NavigationMenus;
-            NavigationMenus =await _CustomScreenService.GetNavigationMenuAsync()?? new List<CustomScreenSettingVM>();
+            // await LoadCompanyLogoAsync();
+            // isCustomNavigationRequired = await _CustomScreenService.IsCustomNavigationRequiredAsync();
+            // session.isCustomNavigationRequired = isCustomNavigationRequired;
+            // // NavigationMenus = await _CustomScreenService.GetNavigationMenuAsync();
+            // // UserId = await _currentUserService.GetUserIdAsync();
+            // // CurrentCards = NavigationMenus;
+            // NavigationMenus =await _CustomScreenService.GetNavigationMenuAsync()?? new List<CustomScreenSettingVM>();
 
-            UserId = await _currentUserService.GetUserIdAsync();
+            // UserId = await _currentUserService.GetUserIdAsync();
             CurrentCards = NavigationMenus;
             _modulePath.Clear();
             _modulePath.Add((NavigationMenus, "Home"));
@@ -958,20 +958,20 @@ else
             try
             {
                  await LoadCompanyLogoAsync();
-                // await LoadCompanyLogoAsync();
-                // isCustomNavigationRequired = await _CustomScreenService.IsCustomNavigationRequiredAsync();
-                // session.isCustomNavigationRequired = isCustomNavigationRequired;
+                
+                isCustomNavigationRequired = await _CustomScreenService.IsCustomNavigationRequiredAsync();
+                session.isCustomNavigationRequired = isCustomNavigationRequired;
                
-                // NavigationMenus = await _CustomScreenService.GetNavigationMenuAsync() ?? new List<CustomScreenSettingVM>();
+                NavigationMenus = await _CustomScreenService.GetNavigationMenuAsync() ?? new List<CustomScreenSettingVM>();
 
-                // UserId = await _currentUserService.GetUserIdAsync();
-                // CurrentCards = NavigationMenus;
-                // _modulePath.Clear();
-                // _modulePath.Add((NavigationMenus, "Home"));
+                UserId = await _currentUserService.GetUserIdAsync();
+                CurrentCards = NavigationMenus;
+                _modulePath.Clear();
+                _modulePath.Add((NavigationMenus, "Home"));
 
-                // _selectedPath.Clear();
+                _selectedPath.Clear();
 
-                // RestoreCustomPath();
+                RestoreCustomPath();
 
                 // Set only after successful completion
                 _companyLogoLoaded = true;

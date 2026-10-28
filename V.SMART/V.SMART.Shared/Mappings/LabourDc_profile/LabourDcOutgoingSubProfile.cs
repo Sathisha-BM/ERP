@@ -62,7 +62,11 @@ namespace V.SMART.Shared.Mappings.LabourDc_profile
                         src.MfgPoSub != null
                             ? src.MfgPoSub.LineNo
                             : 0))
-
+                .ForMember(dest => dest.WONo,
+                    opt => opt.MapFrom(src =>
+                        src.MfgPoSub == null
+                            ? string.Empty
+                            : src.MfgPoSub.WoNO ?? string.Empty))
 
                 // SCN
                 .ForMember(d => d.RefSCNNo,

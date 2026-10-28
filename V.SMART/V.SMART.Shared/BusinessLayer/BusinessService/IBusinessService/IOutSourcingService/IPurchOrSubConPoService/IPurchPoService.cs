@@ -102,5 +102,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<string?> GetPoNoAndSuffixByRcSubAsync(int rcSubId);
 
         Task<List<Dictionary<string, object>>> GetPendingQuoteDetailsAsync(DateTime? fromDate, DateTime? toDate);
+
+        Task<(bool CanchangePoNo, string Message)> CanChangePurchaseOrderAsync(int poId);
     }
 }

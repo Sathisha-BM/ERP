@@ -75,5 +75,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<bool> IsDocumentUploaded(int invId);
         Task<List<Dictionary<string, object>>> GetPendingGRNDetailsAsync(DateTime? fromDate, DateTime? toDate, int Storeid);
 
+        Task<bool> CheckItemInspectionRequiredAsync(int itemId);
+        Task<bool> CheckInspectionForGrnAsync(int grnsubId, int itemId, string Type);
+
     }
 }

@@ -181,7 +181,9 @@ else
                                         <tr><td class="text-secondary" style="width: 40%;"><strong>PO No.</strong></td><td>@(!string.IsNullOrEmpty(RouteCardVMs?.RefPoNo) ? RouteCardVMs.RefPoNo : "N/A")</td></tr>
                                         <tr><td class="text-secondary" style="width: 40%;"><strong>Item Type</strong></td><td>@((RouteCardVMs?.SelectedItemType != null && RouteCardVMs?.SelectedItemType == "COMP") ? "Component" : "Assembly")</td></tr>
                                         <tr><td class="text-secondary" style="width: 40%;"><strong>Component</strong></td><td>@((RouteCardVMs?.CompItemCode != null) ? RouteCardVMs.CompItemCode : "N/A")</td></tr>
-                                        <tr><td class="text-secondary" style="width: 40%;"><strong>Contact No.</strong></td><td>@((RouteCardVMs?.RcQty != null) ? RouteCardVMs.RcQty : "N/A")</td></tr>
+                                        <tr><td class="text-secondary" style="width: 40%;"><strong>PO Qty</strong></td><td>@((RouteCardVMs?.POQty != null) ? RouteCardVMs.POQty : "N/A")</td></tr>
+                                        <tr><td class="text-secondary" style="width: 40%;"><strong>RC Extra Qty</strong></td><td>@((RouteCardVMs?.RcExtraQty != null) ? RouteCardVMs.RcExtraQty : "N/A")</td></tr>
+                                        <tr><td class="text-secondary" style="width: 40%;"><strong>RC Qty</strong></td><td>@((RouteCardVMs?.RcQty != null) ? RouteCardVMs.RcQty : "N/A")</td></tr>
                                     </tbody>
                                 </table>
                             </div>

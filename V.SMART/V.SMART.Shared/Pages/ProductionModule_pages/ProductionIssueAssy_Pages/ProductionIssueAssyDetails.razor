@@ -68,10 +68,10 @@ else
 
                                     <tr>
                                         <td class="text-secondary"><strong>Material Issue Dt.</strong></td>
-                                        <td>@(ProductionIssueAssyVMs?.IssueDate)</td>
+                                        <td>@(ProductionIssueAssyVMs?.IssueDate.ToString("dd/MM/yyyy"))</td>
                                     </tr>
 
-                                    <tr>
+                                   @*  <tr>
                                         <td class="text-secondary" style="width: 40%;"><strong>Ref Job Order No.</strong></td>
                                         <td>@refJobNosDisplay</td>
                                     </tr>
@@ -79,7 +79,7 @@ else
                                     <tr>
                                         <td class="text-secondary" style="width: 40%;"><strong>Ref Job Order Dt.</strong></td>
                                         <td>@refJobDateDisplay</td>
-                                    </tr>
+                                    </tr> *@
 
                                 </tbody>
                             </table>
@@ -93,7 +93,7 @@ else
                     <div class="card border-1 shadow-sm rounded-3 h-100">
 
                         <div class="card-header bg-primary-subtle text-primary-emphasis fw-semibold p-2 small">
-                            Production Issue Details
+                            Production Assembly Issue Details
                         </div>
 
                         <div class="card-body p-2 small">
@@ -127,7 +127,7 @@ else
             <!--  Items -->
             <div class="card border-1 shadow-sm rounded-3 mb-4">
                 <div class="card-header bg-info-subtle text-info-emphasis fw-semibold p-2">
-                    Production Issue Items
+                    Production Assembly Issue Items
                 </div>
 
                 <div class="table-responsive" style="overflow-x:auto;">

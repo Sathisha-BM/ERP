@@ -568,7 +568,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                         ["RefJobNo"] = !string.IsNullOrWhiteSpace(job.Staff?.DepartmentCode)
                                          ? $"{job.Staff?.DepartmentCode}/{job.JobNo ?? ""}{job.Suffix ?? ""}"
                                          : $"{job.JobNo ?? ""}{job.Suffix ?? ""}",
-                        ["RefJobDate"] = job.JobDate,
+                        ["RefJobDate"] = job.JobDate.ToString("dd/MM/yyyy"),
 
                         ["Assy/SubAssyId"] = job.AssyId,
                         ["Assy/SubAssyCode"] = job.AssyItem?.ItemCode,

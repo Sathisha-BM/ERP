@@ -30,5 +30,6 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IHumanRe
         Task<Companydetails> GetCompanyDetailsAsync();
 
         Task<bool> IsSalaryAvailableForMonthYearAsync(int? month, int? year);
+        Task<(List<SalaryVM> salaryVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters);
     }
 }

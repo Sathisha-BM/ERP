@@ -17,7 +17,7 @@ namespace V.SMART.Shared.Mappings.HumanResource.AttendProfile
             // ========================
             // VM → Entity
             // ========================
-            CreateMap<AttendanceVM, Attendance>()
+            CreateMap<Attendance, AttendanceVM>()
                 .ForMember(dest => dest.Ldetail, opt => opt.Ignore())
                 .ForMember(dest => dest.OtDetail, opt => opt.Ignore())
                 .ForMember(dest => dest.InTime, opt => opt.Ignore())
@@ -37,7 +37,7 @@ namespace V.SMART.Shared.Mappings.HumanResource.AttendProfile
             // ========================
             // Entity → VM
             // ========================
-            CreateMap<Attendance, AttendanceVM>()
+            CreateMap<AttendanceVM, Attendance>()
                 .ForMember(dest => dest.Ldetail, opt => opt.MapFrom(src => src.Ldetail))
                 .ForMember(dest => dest.OtDetail, opt => opt.MapFrom(src => src.OtDetail))
                 .ForMember(dest => dest.InTime, opt => opt.MapFrom(src => src.InTime))

@@ -444,7 +444,8 @@ else
                                                     <th style="width:120px;">Ref GRN Date</th>
                                                     <th style="width:120px;">Ref Dc No.</th>
                                                     <th style="width:110px;">Ref Dc Date</th> 
-                                                    <th style="width:110px;">Inspectio No.</th>
+                                                    <th style="width:70px;">WO No.</th> 
+                                                    <th style="width:110px;">Inspection No.</th>
                                                     <th style="width:120px;">NCR No.</th>
                                                     <th style="width:120px;">Batch No.</th>
                                                     <th style="width:120px;">Heat No.</th>
@@ -663,7 +664,7 @@ else
                                                         <td>@subitem.RefGRNDate?.ToString("dd/MM/yyyy")</td>
                                                          <td>@subitem.RefDcNo</td>
                                                         <td>@subitem.RefDcDate?.ToString("dd/MM/yyyy")</td>
-                                                        
+                                                        <td>@subitem.WONo</td>
                                                          <!-- Ins No -->
                                                         <td>
                                                             @if (subitem.IsEditable)
@@ -2586,6 +2587,8 @@ else
                     CostId = GetNullableInt(item, "CostCenterId"),
                     ProjectNo = GetString(item, "ProjectNo"),
 
+                    WONo= GetString(item, "WONo"),
+
                     IsEditable = true
                 };
 
@@ -2828,6 +2831,19 @@ else
                     }
 
             }
+             if (line.ItemId.HasValue)
+ {
+     bool itemInspection = await _scnService.CheckItemInspectionRequiredAsync(line.ItemId.Value);
+     if (itemInspection)
+     {
+         bool itemhasInspectionForGRN = await _scnService.CheckInspectionForGrnAsync(line.RefGRNSubId.Value, line.ItemId.Value,"LabourGRN");
+         if (!itemhasInspectionForGRN)
+         {
+             await _JS.ToastrWarning($"Item {line.ItemCode} requires inspection for the selected Labour GRN.");
+             return false;
+         }
+     }
+ }
 
             return true;
         }

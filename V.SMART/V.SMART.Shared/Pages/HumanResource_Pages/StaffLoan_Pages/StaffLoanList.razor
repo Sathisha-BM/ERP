@@ -2,6 +2,7 @@
 @using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IHumanResourceService.IEmployeeLoanService
 @using V.SMART.Shared.ViewModels.HumanResourceViewModel.StaffLoanViewModel
 
+
 @inherits BaseUserRightsComponent
 
 @inject ILoggingService LoggingService
@@ -225,7 +226,7 @@ else
                                     }
                                     @if (CanView)
                                     {
-                                        <a href="@($"loan/details/{c.LoanId}")"
+                                        <a href="@($"loanDetails/{c.LoanId}")"
                                            class="btn btn-sm btn-outline-info"
                                            title="View StaffLoan">
                                             <i class="bi bi-eye"></i>

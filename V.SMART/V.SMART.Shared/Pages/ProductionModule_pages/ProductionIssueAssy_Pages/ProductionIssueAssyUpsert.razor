@@ -3,6 +3,7 @@
 
 
 @using MudBlazor
+@using V.SMART.Shared.Services.Helper
 @using V.SMART.Shared.Services.ReportViewer
 @using V.SMART.Shared.ViewModels.MasterViewModel.HumanResourceViewModel
 
@@ -1083,9 +1084,10 @@ else
                     RefJobOrderSubId = RefJobSubId.Value,
 
                     JobOrderNo = item.ContainsKey("RefJobNo") ? item["RefJobNo"]?.ToString() : "",
-                    JobOrderDate = item.ContainsKey("RefJobDate") && item["RefJobDate"] != null
-                        ? Convert.ToDateTime(item["RefJobDate"])
-                        : null,
+                    // JobOrderDate = item.ContainsKey("RefJobDate") && item["RefJobDate"] != null
+                    //     ? Convert.ToDateTime(item["RefJobDate"])
+                    //     : null,
+                    JobOrderDate = CommonDateHelper.ParseDate(item["RefJobDate"]),
 
                     AssyId = item.ContainsKey("Assy/SubAssyId") && item["Assy/SubAssyId"] != null
                         ? Convert.ToInt32(item["Assy/SubAssyId"])

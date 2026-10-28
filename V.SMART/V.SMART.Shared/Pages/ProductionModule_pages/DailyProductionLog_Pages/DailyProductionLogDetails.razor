@@ -47,7 +47,7 @@ else
 
                                     <tr>
                                         <td class="text-secondary" style="width: 40%;"><strong>Route Card No</strong></td>
-                                        <td>@(ProductionLogVMs != null ? $"{ProductionLogVMs.RCNo}{ProductionLogVMs.Suffix}" : "N/A")</td>
+                                        <td>@(ProductionLogVMs != null ? $"{ProductionLogVMs.RCNo}" : "N/A")</td>
                                     </tr>
                                     <tr>
                                         <td class="text-secondary" style="width: 40%;"><strong>Route Card Qty</strong></td>
@@ -86,7 +86,7 @@ else
                             <div class="card-body p-2 small">
                                 <table class="table table-sm table-borderless mb-0">
                                     <tbody>
-                                        <tr><td class="text-secondary" style="width: 40%;"><strong>Log No.</strong></td><td>@(!string.IsNullOrEmpty(ProductionLogVMs?.LogNo) ? ProductionLogVMs.LogNo : "N/A")</td></tr>
+                                        <tr><td class="text-secondary" style="width: 40%;"><strong>Log No.</strong></td><td>@(!string.IsNullOrEmpty(ProductionLogVMs?.LogNo) ? ProductionLogVMs.LogNo + ProductionLogVMs.Suffix : "N/A")</td></tr>
                                         <tr><td class="text-secondary" style="width: 40%;"><strong>Log Date.</strong></td><td>@(ProductionLogVMs?.LogDate.ToString("dd-MM-yyyy") ?? "N/A")</td></tr>
                                         <tr><td class="text-secondary" style="width: 40%;"><strong>Shift</strong></td><td>@(ProductionLogVMs != null ? ProductionLogVMs.ShiftName : "N/A")</td></tr>
                                         <tr>

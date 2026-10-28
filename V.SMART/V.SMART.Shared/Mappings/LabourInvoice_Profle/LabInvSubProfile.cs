@@ -58,6 +58,13 @@ namespace V.SMART.Shared.Mappings.MfgQuotation
                             ? src.LabourDcOutgoingSub.MfgPoSub.LineNo
                             : 0))
 
+                 .ForMember(dest => dest.WONo,
+                    opt => opt.MapFrom(src =>
+                        src.LabourDcOutgoingSub != null &&
+                        src.LabourDcOutgoingSub.MfgPoSub != null
+                            ? src.LabourDcOutgoingSub.MfgPoSub.WoNO
+                            : string.Empty))
+
 
                 .ForMember(dest => dest.ItemCode, opt => opt.MapFrom(src => src.Item != null ? src.Item.ItemCode : string.Empty))
                 .ForMember(dest => dest.ItemName, opt => opt.MapFrom(src => src.Item != null ? src.Item.ItemName : string.Empty))

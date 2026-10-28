@@ -2274,7 +2274,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                         p.UnitPrice,
                         p.MfgPo.PONo,
                         p.MfgPo.PODate,
-                        p.LineNo
+                        p.LineNo,
+                        p.WoNO,
                     }
                 ).GroupBy(x => x.ItemId)
                  .Select(g => g.FirstOrDefault())
@@ -2295,6 +2296,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                         ["PoNo"] = po?.PONo,
                         ["PODate"] = po?.PODate,
                         ["LineNo"] = po?.LineNo,
+                        ["WONo"] = po?.WoNO,
                         ["UnitPrice"] = po?.UnitPrice ?? 0,
 
                         ["ItemId"] = x.ItemId,
@@ -2343,6 +2345,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                         g.PoId,
                         g.PoSubId,
                         g.LineNo,
+                        g.WoNO,
                         PoNo = g.MfgPo.PONo,
                         g.MfgPo.Suffix,
                         g.MfgPo.PODate,
@@ -2475,6 +2478,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                         ["PoId"] = x.PoId,
                         ["PoNo"] = x.PoNo + x.Suffix,
                         ["LineNo"] = x.LineNo,
+                        ["WONo"] = x.WoNO,
                         ["PODate"] = x.PODate?.ToString("dd/MM/yyyy"),
 
                         ["ItemId"] = x.ItemId,

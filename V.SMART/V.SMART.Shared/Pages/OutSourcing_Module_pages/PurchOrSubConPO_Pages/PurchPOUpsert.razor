@@ -41,6 +41,13 @@
     IsVisibleChanged="@((val) => IsModalVisible = val)"
     OnSelectedItems="OnModalSelectedAsync">
 </DetailsModal>
+<ChangePoNo Header="@ModalTitle"
+    Type="Vendor"
+    MfgPoVMs=null
+    PurchPoVMs="@PurchPoVMs"         
+    IsVisible="@IsPOModalVisible"
+    IsVisibleChanged="@((val) => IsPOModalVisible = val)">
+</ChangePoNo>
 
 <!-- Shared Modal -->
 <MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="1200px" OnClose="CloseModal">
@@ -451,6 +458,12 @@ else
                                                             style="min-width: 80px; text-align: center;">
                                                         <small>@PurchPoVMs.Suffix</small>
                                                     </span>
+                                                    @if (PoId > 0 &&(!PurchPoVMs.PoCancl || !PurchPoVMs.PoShortClose ||!PurchPoVMs.PurchPoSubVMs.Any(x => x.ItemCancel)))
+                                                    {
+                                                            <button type="button" class="btn btn-sm btn-outline-primary" title="Edit PO"   @onclick="TogglePoEdit">
+                                                            <i class="bi bi-pencil-square"></i>
+                                                            </button>
+                                                    }
                                                 </div>
 
                                                 <!-- Validation Messages -->
@@ -855,50 +868,51 @@ else
 
                                                              <tr class="@(subitem.ItemCancel ? "table-danger" : "")" @key="subitem">
                                                                    @if (ShowColumn(nameof(PurchPoSubVM.SlNo)))
-                                                                     {
-                                                                         <td>@subitem.SlNo</td>
-                                                                     }
+                                                                    {
+                                                                        <td>@subitem.SlNo</td>
+                                                                    }
                                                                     @if (ShowColumn(nameof(PurchPoSubVM.ItemCode)))
-                                                                   {
-                                                                     <!-- Item Code + Attachments -->
-                                                                     <td>
-                                                                         <div class="row g-1 align-items-center">
-                                                                             <div class="col-10">
-                                                                                 @if (subitem.IsEditable && subitem.CanEditItem)
-                                                                                 {
-                                                                                     <MudAutocomplete T="ItemVM"
-                                                                                                         Value="subitem.SelectedItem"
-                                                                                                         ValueChanged="@(async item => await OnItemChanged(subitem, item))"
-                                                                                                         ToStringFunc="@(item => item?.ItemCode ?? string.Empty)"
-                                                                                                         SearchFunc="SearchItems"
-                                                                                                          Dense="true"
-                                                                                                         Variant="Variant.Outlined"
-                                                                                                         Placeholder="Search Item Code"
-                                                                                                         Title="Search Atleast 3 Letters in Item-Code"
-                                                                                                         Class="w-100 autocomplete-sm"
-                                                                                                         MaxItems="50" />
-                                                                                     <ValidationMessage For="@(() => subitem.ItemId)" />
-                                                                                 }
-                                                                                 else
-                                                                                 {
-                                                                                     @subitem.ItemCode
-                                                                                 }
+                                                                    {
+                                                                         <!-- Item Code + Attachments -->
+                                                                         <td>
+                                                                             <div class="row g-1 align-items-center">
+                                                                                 <div class="col-10" id="itemTextbox">
+                                                                                     @if (subitem.IsEditable && subitem.CanEditItem)
+                                                                                     {
+                                                                                         <MudAutocomplete T="ItemVM"
+                                                                                                            @ref="itemAutocompleteRef"
+                                                                                                             Value="subitem.SelectedItem"
+                                                                                                             ValueChanged="@(async item => await OnItemChanged(subitem, item))"
+                                                                                                             ToStringFunc="@(item => item?.ItemCode ?? string.Empty)"
+                                                                                                             SearchFunc="SearchItems"
+                                                                                                              Dense="true"
+                                                                                                             Variant="Variant.Outlined"
+                                                                                                             Placeholder="Search Item Code"
+                                                                                                             Title="Search Atleast 3 Letters in Item-Code"
+                                                                                                             Class="w-100 autocomplete-sm item-autocomplete"
+                                                                                                             MaxItems="50" />
+                                                                                         <ValidationMessage For="@(() => subitem.ItemId)" />
+                                                                                     }
+                                                                                     else
+                                                                                     {
+                                                                                         @subitem.ItemCode
+                                                                                     }
+                                                                                 </div>
+                                                                                 <div class="col-2 text-center">
+                                                                                     @if (subitem.ItemId is not null && subitem.ItemId > 0
+                                                                                             && attachmentCounts.TryGetValue(subitem.ItemId.Value, out var count) && count > 0)
+                                                                                     {
+                                                                                         <MudIconButton Icon="@Icons.Material.Filled.AttachFile"
+                                                                                                         Size="Size.Small"
+                                                                                                         Color="Color.Primary"
+                                                                                                         OnClick="@(async () => await OpenAttachmentButton(subitem.ItemId.Value, count))"
+                                                                                                         Edge="Edge.End"
+                                                                                                         Title=@($"This Item has {count} attachment(s). Click to view.") />
+                                                                                     }
+                                                                                 </div>
                                                                              </div>
-                                                                             <div class="col-2 text-center">
-                                                                                 @if (subitem.ItemId is not null && subitem.ItemId > 0
-                                                                                         && attachmentCounts.TryGetValue(subitem.ItemId.Value, out var count) && count > 0)
-                                                                                 {
-                                                                                     <MudIconButton Icon="@Icons.Material.Filled.AttachFile"
-                                                                                                     Size="Size.Small"
-                                                                                                     Color="Color.Primary"
-                                                                                                     OnClick="@(async () => await OpenAttachmentButton(subitem.ItemId.Value, count))"
-                                                                                                     Edge="Edge.End"
-                                                                                                     Title=@($"This Item has {count} attachment(s). Click to view.") />
-                                                                                 }
-                                                                             </div>
-                                                                         </div>
-                                                                     </td>
-                                                                     }
+                                                                         </td>
+                                                                    }
                                                            @if (ShowColumn(nameof(PurchPoSubVM.ItemName)))
                                                              {
                                                                  <td>@subitem.ItemName</td>
@@ -2098,9 +2112,15 @@ else
     private string ActiveModal = "";
     private string MasterModalTitle = "";
 
+
     private int DecimalPlaces { get; set; } = 2;
     // SNS
     private bool IsItemROLenable { get; set; } = false;
+
+        private bool IsPOModalVisible { get; set; } = false;  //SBM
+
+
+    private MudAutocomplete<ItemVM>? itemAutocompleteRef;
 
     #endregion
 
@@ -2400,6 +2420,7 @@ else
             await LoggingService.LogDeveloperError(ex, $"InitializeNewPo failed for VendorCode: {VendorCode}");
         }
     }
+
     private Task OnTermsChanged(ChangeEventArgs e)
     {
         if (e?.Value != null && int.TryParse(e.Value.ToString(), out int selectedId))
@@ -2470,6 +2491,7 @@ else
             await ResetQuoteDefaults();
         }
     }
+
     private void OnContactPersonChanged()
     {
         var cp = contactPersons.FirstOrDefault(x => x.ContactPerson == PurchPoVMs.KindOfAttention);
@@ -3206,17 +3228,29 @@ else
     {
         try
         {
-            if (!await ValidateLastRowAsync()) return;
-
-            PurchPoVMs.PurchPoSubVMs.Add(new PurchPoSubVM
+            try
             {
-                PoId = PurchPoVMs.PoId,
-                IsEditable = true
-            });
+                if (!await ValidateLastRowAsync()) return;
 
-            await ResetSlno();
-            await _calculationService.UpdateTotalsAsync(PurchPoVMs);
-            StateHasChanged();
+                var newRow = new PurchPoSubVM
+                {
+                    PoId = PurchPoVMs.PoId,
+                    IsEditable = true
+                };
+
+                PurchPoVMs.PurchPoSubVMs.Add(newRow);
+
+                await ResetSlno();
+                await _calculationService.UpdateTotalsAsync(PurchPoVMs);
+                StateHasChanged();
+                await Task.Yield();
+                await _js.InvokeVoidAsync("focusItemTextbox");
+            }
+            catch (Exception ex)
+            {
+                await _js.ToastrError("Error adding new row.");
+                await LoggingService.LogDeveloperError(ex, "AddRow failed.");
+            }
         }
         catch (Exception ex)
         {
@@ -3242,6 +3276,10 @@ else
                 PurchPoVMs.PurchPoSubVMs.Add(new PurchPoSubVM
                 {
                     PoId = PurchPoVMs.PoId,
+
+
+
+
                     IsEditable = true
                 });
             }
@@ -3249,6 +3287,8 @@ else
             await ResetSlno();
             await _calculationService.UpdateTotalsAsync(PurchPoVMs);
             StateHasChanged();
+            await Task.Yield();
+            await _js.InvokeVoidAsync("focusItemTextbox");
         }
         catch (Exception ex)
         {
@@ -3715,6 +3755,10 @@ else
                 case "ShortClose":
                     await ShortClose();
                     break;
+                case "ChangePONo":
+                       await ChangePoNo();
+                       break;
+
 
                 default:
                     await _js.ToastrWarning("Unknown confirmation action.");
@@ -4394,6 +4438,39 @@ else
            //sns
            var RolItems = await purchPoSevice.GetROlForItemsAsync(itemIds);
 
+           
+
+           var selectedItem = selectedItems.FirstOrDefault();
+
+            if (selectedItem != null)
+            {
+                if (selectedItem.TryGetValue("DiscAmtOrPer", out var discAmtOrPer) && discAmtOrPer != null)
+                {
+                    PurchPoVMs.DiscAmtOrPer = Convert.ToBoolean(discAmtOrPer);
+                }
+
+                if (selectedItem.TryGetValue("DiscountPercent", out var discountPercent) && discountPercent != null)
+                {
+                    PurchPoVMs.DiscountPercent = Convert.ToDecimal(discountPercent);
+                }
+               
+
+                if (selectedItem.TryGetValue("TermsId", out var termsId) && termsId != null)
+                {
+                    PurchPoVMs.TermsId = Convert.ToInt32(termsId);
+
+                    var selectedTerm = TermsList?.FirstOrDefault(t => t.Id == PurchPoVMs.TermsId);
+
+                    PurchPoVMs.Details = selectedTerm?.Details ?? string.Empty;
+                }
+                else
+                {
+                    PurchPoVMs.TermsId = null;
+                    PurchPoVMs.Details = string.Empty;
+                }
+            }
+
+
             foreach (var item in selectedItems)
             {
                 int itemId = item.ContainsKey("ItemId") && item["ItemId"] != null
@@ -4443,6 +4520,14 @@ else
                         ? Convert.ToDateTime(item["DueDate"])
                         : DateTime.Now,
 
+                    LineDiscountPercent = item.ContainsKey("LineDiscountPercent") && item["LineDiscountPercent"] != null 
+                            ? Convert.ToDecimal(item["LineDiscountPercent"]) 
+                            : 0m,
+
+                    LineDiscountAmount = item.ContainsKey("LineDiscountAmount") && item["LineDiscountAmount"] != null 
+                            ? Convert.ToDecimal(item["LineDiscountAmount"]) 
+                            : 0m,
+
                     IsEditable = true
                 };
 
@@ -4457,6 +4542,8 @@ else
                     existing.RefQuoteDate = subVm.RefQuoteDate;
                     existing.ItemCode = subVm.ItemCode;
                     existing.ItemName = subVm.ItemName;
+                    existing.LineDiscountPercent = subVm.LineDiscountPercent;
+                    existing.LineDiscountAmount = subVm.LineDiscountAmount;
                     existing.MeasureUnit = subVm.MeasureUnit;
                     existing.HSNCode = subVm.HSNCode;
                     existing.Qty = subVm.Qty;
@@ -4698,4 +4785,27 @@ else
             isProcessing = false;
         }
   }
+  private async Task TogglePoEdit()
+    {
+        var (canChangepo, message) = await purchPoSevice.CanChangePurchaseOrderAsync(PurchPoVMs.PoId);
+
+        if (!canChangepo)
+        {
+            await _js.ToastrWarning(message);
+            return;
+        }
+          ModalTitle = "Are you sure you want to Change The PONo.?";
+                btnColor = "btn-success";
+                btnText = "Yes! Change";
+                confirmation = "ChangePONo";
+                showCancelReasonBox = false;
+        await _js.InvokeVoidAsync("ShowConfirmationModal");
+   
+  }
+
+  private async Task ChangePoNo()
+  {
+        ModalTitle="Purchase Order Edit";
+       IsPOModalVisible=true; 
+   }
 }

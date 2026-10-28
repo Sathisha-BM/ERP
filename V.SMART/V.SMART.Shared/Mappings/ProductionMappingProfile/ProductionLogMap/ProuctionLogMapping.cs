@@ -62,6 +62,17 @@ namespace V.SMART.Shared.Mappings.ProductionMappingProfile.ProductionLogMap
 
                 .ForMember(dest => dest.CostCenterName, opt => opt.MapFrom(src => src.CostCenter != null ? src.CostCenter.ProjectNo : string.Empty))
 
+                .ForMember(dest => dest.WONo, opt => opt.MapFrom(src =>
+                    src.RouteCard != null &&
+                    src.RouteCard.MfgPo != null &&
+                    src.RouteCard.MfgPo.MfgPoSubs != null &&
+                    src.ItemIn != null
+                        ? src.RouteCard.MfgPo.MfgPoSubs
+                            .Where(x => x.ItemId == src.ItemIn.ItemId)
+                            .Select(x => x.WoNO)
+                            .FirstOrDefault() ?? string.Empty
+                        : string.Empty))
+
                 // Child Collection
                 .ForMember(dest => dest.ProductionLogSubVMs, opt => opt.MapFrom(src => src.ProductionLogSubs));
 

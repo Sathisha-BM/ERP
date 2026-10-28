@@ -131,6 +131,7 @@ using V.SMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel.LabourTrackViewModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel.PurchaseSalesTrackViewModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.VendorRatingVM;
+using static V.SMART.Shared.BusinessLayer.BusinessService.MasterService.InventoryService.AssemblyDefService;
 
 namespace V.SMART.Shared.Data
 {
@@ -1327,6 +1328,14 @@ namespace V.SMART.Shared.Data
                 entity.HasNoKey();
                 entity.ToView(null);
             });
+
+            builder.Entity<ExpAssyItemList>(entity =>
+            {
+                entity.HasNoKey();
+                entity.ToView(null);
+            });
+
+
             // Avoid cascade
 
             // --- Global Restrict for all FKs unless explicitly set ---

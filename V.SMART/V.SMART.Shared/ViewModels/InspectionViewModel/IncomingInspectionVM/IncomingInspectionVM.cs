@@ -106,6 +106,7 @@ namespace V.SMART.Shared.ViewModels.InspectionViewModel.IncomingInspectionVM
         //Remarks
         [StringLength(250)]
         public string? Remarks { get; set; }
+        public string? WONo { get; set; }
 
         //Inspection Data
         public string? InspectionData { get; set; }
@@ -178,6 +179,7 @@ namespace V.SMART.Shared.ViewModels.InspectionViewModel.IncomingInspectionVM
         public string InspectionType => IsRandom == true ? "Random Inspection" : "Individual Inspection";
         public String? SupplierName=String.Empty;
         public String? CustomerName = String.Empty;
+    
         public String? VendorName = String.Empty;
         public String? ItemCode = String.Empty;
         public String? ItemName = String.Empty;

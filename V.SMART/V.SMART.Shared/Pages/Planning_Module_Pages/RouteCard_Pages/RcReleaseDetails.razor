@@ -1,0 +1,253 @@
+﻿@page "/rcReleaseDetails/details/{RcReleaseId:int}"
+@using V.SMART.Shared.Services.ReportViewer
+
+@inherits BaseUserRightsComponent
+
+@inject ReportService reportService
+@inject ILoggingService _logs
+
+@inject NavigationManager _navigationManager
+@inject IRcReleaseService rcReleaseService
+@inject IJSRuntime _js
+@inject ILoggingService LoggingService
+
+
+<style>
+    /* SweetAlert2 Close X button */
+    .swal2-close {
+        color: #dc3545 !important; /* Danger red */
+        font-size: 32px !important;
+        font-weight: bold !important;
+        transition: all 0.2s ease;
+    }
+
+        /* Hover */
+        .swal2-close:hover {
+            color: #b02a37 !important; /* Darker danger red */
+            background: transparent !important;
+        }
+
+        /* Remove focus outline */
+        .swal2-close:focus {
+            box-shadow: none !important;
+            outline: none !important;
+        }
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<script>
+    window.showUpdateConfirm = async function () {
+
+        const result = await Swal.fire({
+            title: 'Do you want to print the Normal Route Card?',
+            text: 'Click Yes for Normal Route Card or No for Empty Route Card.',
+            icon: 'question',
+
+            showCloseButton: true,
+            showCancelButton: true,
+
+            confirmButtonText: 'Yes',
+            cancelButtonText: 'No',
+
+            allowOutsideClick: false
+        });
+
+        // Yes button
+        if (result.isConfirmed) {
+            return "YES";
+        }
+
+        // X button
+        if (result.dismiss === Swal.DismissReason.close) {
+            return "CLOSE";
+        }
+
+        // No button
+        return "NO";
+    };
+</script>
+
+@if (isProcessing)
+{
+    <ProcessingOverlay Visible="@isProcessing" Message="Please wait..." />
+}
+else
+{
+    @if (!CanView)
+    {
+        <RedirectToLogin />
+    }
+    else
+    {
+         <div class="container border rounded-3 shadow-lg bg-body my-5 mx-auto p-5" style="max-width: 1000px;">
+             <MyCompanyDetails />
+
+             <hr class="border-2 border-primary-subtle mb-4" />
+            <div class="text-center">
+                <h4 class="fw-semibold mt-3">Route Card Release Details</h4>
+            </div>
+            <hr class="border-2 border-primary-subtle mb-4" />
+            <div class="row g-3 mb-4">
+                <div class="col-md-6">
+                    <div class="card border-1 shadow-sm rounded-3 h-100">
+                        <div class="card-header bg-info-subtle text-info-emphasis fw-semibold p-2 small">
+                            Customer Details
+                        </div>
+                        <div class="card-body p-2 small">
+                            <div class="card-body p-2 small">
+                                <table class="table table-sm table-borderless mb-0">
+                                    <tbody>
+                                        <tr><td class="text-secondary" style="width: 40%;"><strong>Name</strong></td><td>@(!string.IsNullOrEmpty(RcReleaseVMs?.CustomerName) ? RcReleaseVMs.CustomerName : "N/A")</td></tr>
+                                        <tr><td class="text-secondary" style="width: 40%;"><strong>PO No.</strong></td><td>@(!string.IsNullOrEmpty(RcReleaseVMs?.PoNumber) ? RcReleaseVMs.PoNumber : "N/A")</td></tr>
+                                        <tr><td class="text-secondary" style="width: 40%;"><strong>Assembly Item</strong></td><td>@((RcReleaseVMs?.AssemblyItemCode != null ? RcReleaseVMs?.AssemblyItemCode:""))</td></tr>
+                                        <tr><td class="text-secondary" style="width: 40%;"><strong>PO Qty</strong></td><td>@((RcReleaseVMs?.PoQty != null) ? RcReleaseVMs.PoQty : "N/A")</td></tr>
+                                        <tr><td class="text-secondary" style="width: 40%;"><strong>Release Qty.</strong></td><td>@((RcReleaseVMs?.ReleaseQty != null) ? RcReleaseVMs.ReleaseQty : "N/A")</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+
+                <div class="col-md-6">
+                    <div class="card border-1 shadow-sm rounded-3 h-100">
+                        <div class="card-header bg-primary-subtle text-primary-emphasis fw-semibold p-2 small">
+                            Route Card Release Details
+                        </div>
+                        <div class="card-body p-2 small">
+                            <table class="table table-sm table-borderless mb-0">
+                                <tbody>
+                                    <tr>
+                                        <td class="text-secondary" style="width: 40%;"><strong>RC Release No.</strong></td>
+                                        <td>@(RcReleaseVMs != null ? $"{RcReleaseVMs.RcReleaseNo}{RcReleaseVMs.Suffix}" : "N/A")</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="text-secondary" style="width: 40%;"><strong>RC Release Date</strong></td>
+                                        <td>@(RcReleaseVMs?.RcReleaseDate.ToString("dd/MM/yyyy") ?? "N/A")</td>
+                                    </tr>
+
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="card border-1 shadow-sm rounded-3 mb-4">
+                <div class="card-header bg-info-subtle text-info-emphasis fw-semibold p-2">
+                    Process Items
+                </div>
+                <div class="table-responsive" style="overflow-x:auto;">
+                    <table class="table table-bordered table-sm align-middle text-center mb-0" style="table-layout: fixed; min-width: 1700px;">
+                        <thead class="custom-blue">
+                            <tr>
+                                <th>Sl No.</th>
+                                <th>Item Code</th>
+                                <th>Item Name</th>
+                                <th>UOM</th>
+                                <th>Util Qty</th>
+                                <th>Required Qty</th>
+                            </tr>
+                        </thead>
+                        <tbody class="custom-size">
+                            @if (RcReleaseVMs?.RouteCardReleaseSubs != null && RcReleaseVMs.RouteCardReleaseSubs.Any())
+                            {
+                                @foreach (var item in RcReleaseVMs.RouteCardReleaseSubs)
+                                {
+                                    <tr>
+                                        <td>@item.SlNo</td>
+                                        <td>@item.ComponentItemCode</td>
+                                        <td>@item.ComponentItemName</td>
+                                        <td>@item.ComponentItemUOM</td>
+                                        <td>@item.CumulativeUtilQty</td>
+                                        <td>@item.RequiredQty</td>
+                           
+                                    </tr>
+                                }
+                            }
+                            else
+                            {
+                                <tr>
+                                    <td colspan="13" class="text-center text-muted">No items found</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="d-flex gap-2 justify-content-end">
+                <a href="/rcReleaseList" class="btn btn-outline-secondary">
+                    <i class="bi bi-arrow-left-circle"></i> Back To List
+                </a>
+                <a href="@($"/rcRelease/update/{RcReleaseId}")" class="btn btn-outline-primary">
+                    <i class="bi bi-pencil-square"></i> Modify
+                </a>
+
+                @* <button class="btn btn-outline-success" @onclick="ConfirmSelection">
+                    <i class="bi bi-printer"></i> Print
+                </button> *@
+
+            </div>
+
+         </div>
+    }
+}
+@code
+{
+     protected override string ScreenName => "Route Card Release";
+
+    [Parameter]
+    public int RcReleaseId { get; set; }
+
+    private string? pdfBase64;
+
+    private bool isProcessing { get; set; } = true;
+    private RouteCardReleaseVM RcReleaseVMs { get; set; } = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            await LoadRightsAsync();
+            if (!CanView)
+            {
+                _navigationManager.NavigateTo("/access-denied");
+                return;
+            }
+            else
+            {
+                await LoadRouteCardsRelease();
+                isProcessing = false;
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error while Loading OnInitializedAsync() in Route Card Release Details()");
+        }
+    }
+
+    private async Task LoadRouteCardsRelease()
+    {
+        try
+        {
+            if (RcReleaseId > 0)
+            {
+                var po = await rcReleaseService.GetRcReleaseByRcIdAsync(RcReleaseId);
+                if (po != null)
+                {
+                    RcReleaseVMs = po;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            await _js.ToastrError("Error while Loading LoadRouteCardsRelease() in Route Card Release");
+            await LoggingService.LogDeveloperError(ex, "Error while Loading LoadRouteCardsRelease() in Route Card Release()");
+        }
+    }
+
+}

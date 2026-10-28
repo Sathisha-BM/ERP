@@ -3870,45 +3870,45 @@ else
     #endregion
       #region Calculate GroupId For IN and OUT items
 
-  private void RecalculateGroupIds()
-{
-    try
+    private void RecalculateGroupIds()
     {
-        var list = SubConDcOutVMs?.SubConDcOutSubVMs
-            ?.OrderBy(x => x.SlNo)
-            .ToList();
-
-        if (list == null || !list.Any())
-            return;
-
-        int groupId = 1;
-        bool hasOutInCurrentGroup = false;
-
-        foreach (var row in list)
+        try
         {
-            if (row.TransType == "In")
-            {
-                // Start new group only after previous group had an OUT
-                if (hasOutInCurrentGroup)
-                {
-                    groupId++;
-                    hasOutInCurrentGroup = false;
-                }
+            var list = SubConDcOutVMs?.SubConDcOutSubVMs
+                ?.OrderBy(x => x.SlNo)
+                .ToList();
 
-                row.GroupId = groupId;
-            }
-            else // Out
+            if (list == null || !list.Any())
+                return;
+
+            int groupId = 1;
+            bool hasOutInCurrentGroup = false;
+
+            foreach (var row in list)
             {
-                row.GroupId = groupId;
-                hasOutInCurrentGroup = true;
+                if (row.TransType == "In")
+                {
+                    // Start new group only after previous group had an OUT
+                    if (hasOutInCurrentGroup)
+                    {
+                        groupId++;
+                        hasOutInCurrentGroup = false;
+                    }
+
+                    row.GroupId = groupId;
+                }
+                else // Out
+                {
+                    row.GroupId = groupId;
+                    hasOutInCurrentGroup = true;
+                }
             }
         }
+        catch (Exception ex)
+        {
+            LoggingService.LogDeveloperError(ex, "RecalculateGroupIds() failed.");
+        }
     }
-    catch (Exception ex)
-    {
-        LoggingService.LogDeveloperError(ex, "RecalculateGroupIds() failed.");
-    }
-}
 
     #endregion
 

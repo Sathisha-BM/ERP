@@ -161,7 +161,7 @@ else
 
                                             case "InvNo":
                                                 <PropertyColumn Title="Invoice No"
-                                                                Property="@(c => c.InvNo)"
+                                                                Property="@(c => $"{c.InvNo}{c.Suffix}")"
                                                                 Sortable="true" />
                                                 break;
 

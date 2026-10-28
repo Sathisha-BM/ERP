@@ -14,6 +14,7 @@ using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInventoryService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices.IChatBox;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.ISubContractGRNService;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.ISubContractSCNService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProductionService;
 using V.SMART.Shared.Data.Master.Accounts;
 using V.SMART.Shared.Data.Master.Company_Module;
@@ -22,6 +23,7 @@ using V.SMART.Shared.Data.Master.Inventory;
 using V.SMART.Shared.Data.Master.MasterScreeenManagement_Module;
 using V.SMART.Shared.Data.OutSourcing.PurchasePo;
 using V.SMART.Shared.Data.OutSourcing.SubContractGRN;
+using V.SMART.Shared.Data.OutSourcing.SubContractSCN;
 using V.SMART.Shared.Data.Planning.ComponentRouteCard;
 using V.SMART.Shared.Repository.IRepository;
 using V.SMART.Shared.Services;
@@ -46,12 +48,13 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
         private readonly ILoggingService _logs;
         private readonly IMapper _mapper;
         private readonly IMessengerService _messegeService;
+        private readonly ISubConSCNService _subconscnservice;
 
         public SubConGRNService(
             IUnitOfWork unitOfWork,
             ICommonService commonService,
             IStockManagerService stockManagerService,
-            IProductionSCNAssyservice productionSCNAssyService,
+            ISubConSCNService subconscnservice,
             CurrentUserService userService,
             ILoggingService logs,
             IMapper mapper,
@@ -60,7 +63,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
             _unitOfWork = unitOfWork;
             _commonService = commonService;
             _currentUserService = userService;
-            _productionSCNAssyService = productionSCNAssyService;
+            _subconscnservice = subconscnservice;
             _stockManagerService = stockManagerService;
             _logs = logs;
             _mapper = mapper;
@@ -622,7 +625,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
 
                     ["Remark"] = r.MainRemarks ?? string.Empty,
 
-                    ["RefPONo"] = r.PoNo ?? string.Empty + r.Suffix
+                    ["RefPONo"] = r.PoNo != null ? $"{r.PoNo}{r.Suffix}" : string.Empty,
 
                 }).ToList();
 
@@ -1700,11 +1703,14 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                         ["Selected"] = false,
 
                         ["RefRcSubId"] = rcSub.RefRcSubId,
-                        ["RCNo"] = rcSub.RCNo != null ? $"{rcSub.RCNo}{rcSub.Suffix}" : string.Empty,
-                        ["RCDt"] = rcSub.RCDt,
+                        ["RCNo"] = rcSub.RCNo != null ? $"{rcSub.RCNo}" : string.Empty,
+                        ["RCDt"] = rcSub.RCDt?.ToString("dd/MM/yyyy") ?? string.Empty,
 
                         ["TransType"] = "In",
                         ["SeqNo"] = rcSub.SeqNo,
+
+                        ["IssueNo"] = $"",
+                        ["IssueDt"] = "",
 
                         ["ItemId"] = rcSub.ItemId,
                         ["ItemCode"] = rcSub.ItemCode,
@@ -1752,13 +1758,24 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                 {
                     decimal rate = 0;
 
-                    rate = await (from qs in _unitOfWork.SubConGRNSubs.GetQueryable()
-                                  join q in _unitOfWork.SubConGRNs.GetQueryable()
-                                      on qs.GRNId equals q.GRNId
+                    rate = await (from qs in _unitOfWork.SubConDCOutSubs.GetQueryable()
+                                  join q in _unitOfWork.SubConDCOuts.GetQueryable()
+                                      on qs.DcId equals q.DcId
                                   where qs.ItemId == itemId && q.VendorCode == custId
-                                  orderby q.GRNId descending
+                                  orderby q.DcId descending
                                   select qs.UnitPrice)
+                                 .FirstOrDefaultAsync();
+
+                    if (rate ==0)
+                    {
+                        rate = await (from qs in _unitOfWork.SubConGRNSubs.GetQueryable()
+                                      join q in _unitOfWork.SubConGRNs.GetQueryable()
+                                          on qs.GRNId equals q.GRNId
+                                      where qs.ItemId == itemId && q.VendorCode == custId
+                                      orderby q.GRNId descending
+                                      select qs.UnitPrice)
                                   .FirstOrDefaultAsync();
+                    }
 
                     if (rate == 0)
                     {
@@ -2636,7 +2653,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                             }
                             
                         }
-
+                 
                         if (sub.TransType == "In")
                         {
                             await _stockManagerService.AddOrUpdateStockAsync(sub.ItemId.Value, entity.AddStoreId.Value, sub.Qty.GetValueOrDefault(),
@@ -2648,7 +2665,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                     {
                         await CreateProuctionSCNFromProductionGRNCompAsync(entity);
                     }
-
+                    
                     string messageText = $"SubContract GRN  has been created. For GRN No: {entity.GRNNo}{entity.Suffix} and Supplier:{entity.vendor.VendorName}";
                     await _messegeService.SendScreenNotificationAsync(ScreenName, await _currentUserService.GetUserIdAsync(), messageText);
 
@@ -3997,88 +4014,106 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
             }
         }
 
+        public async Task<string> GetSCNNumberAsync(string suffix)
+        {
+            var lastGrn = await _unitOfWork.SubConSCNs.GetLastSCNNoAsync(suffix);
+            return lastGrn;
+        }
         private async Task CreateProuctionSCNFromProductionGRNCompAsync(SubConGRN grn)
         {
             var changes = new StringBuilder();
 
             try
             {
-                //var suffix = FinancialYearHelper.GetFinancialYearSuffix(DateTime.Now);
+                var ScnScreenCode = await GetScreenCodeByScreenNameAsync("Sub-Contract SCN");
+
+                var suffix = FinancialYearHelper.GetFinancialYearSuffix(DateTime.Now);
 
 
-                //var MapStoreForProdSCN = await GetMappedStoreForFormAsync("SCNProductionAssyForm");
-                //var addStore = 1;
+                var MapStoreForProdSCN = await GetMappedStoreForFormAsync("SubConSCNForm");
 
-                //if (MapStoreForProdSCN.StoreId > 0)
-                //{
-                //    addStore = MapStoreForProdSCN.StoreId;
-                //}
+                var addStore = MapStoreForProdSCN.StoreId > 0 ? MapStoreForProdSCN.StoreId : 1;
 
-
-                //var scn = new ProductionSCNAssy
-                //{
-                //    Suffix = suffix,
-                //    SCNNo = await _productionSCNAssyService.GetSCNNumberAsync(suffix),
-                //    SCNDate = DateTime.Now,
-                //    IssueStoreId = grn.AddStoreId,
-                //    AddStoreId = addStore,
-                //    CreatedBy = grn.CreatedBy,
-                //    CreatedDate = DateTime.Now,
-                //    MainRemark = "Auto-generated due to No Inspection",
-                //};
-
-                //scn.ProductionSCNAssySubs = grn.ProductionReturnCompSubs.Select(s => new ProductionSCNAssySub
-                //{
-                //    SlNo = s.SlNo,
-                //    SCNId = scn.SCNId,
-                //    ItemId = s.ItemId.Value,
-                //    RefReturnSubId = s.ReturnSubId,
-                //    BalQty = s.QtyReturned.GetValueOrDefault(),
-                //    AccQty = s.QtyReturned.GetValueOrDefault(),
-                //    UnitPrice = s.UnitPrice,
-                //    CostId = s.CostId,
-                //}).ToList();
+                if (MapStoreForProdSCN.StoreId > 0)
+                {
+                    addStore = MapStoreForProdSCN.StoreId;
+                }
 
 
-                //// Save SCN
-                //await _unitOfWork.ProductionSCNAssys.CreateAsync(scn);
-                //await _unitOfWork.SaveAsync();
+                var scn = new SubConSCN
+                {
+                    Suffix = suffix,
+                    SCNNo = await GetSCNNumberAsync(grn.Suffix),
+                    VendorCode = grn.VendorCode,
+                    SCNDate = DateTime.Now,
+                    IssueStoreId = grn.AddStoreId,
+                    AddStoreId = addStore,
+                    CreatedBy = grn.CreatedBy,
+                    CreatedDate = DateTime.Now,
+                    MainRemark = "Auto-generated due to No Inspection",
+                };
 
-                //foreach (var sub in scn.ProductionSCNAssySubs)
-                //{
-                //    if (sub.RefReturnSubId > 0)
-                //    {
-                //        var ReturnAssySub = await _unitOfWork.ProductionReturnCompSubs.GetAsync(sub.RefReturnSubId.Value);
+                scn.SubConSCNSubs = grn.SubConGRNSubs.Where(s => s.TransType == "In").Select(s => new SubConSCNSub
+                {
+                    SlNo = s.SlNo,
+                    SCNId = scn.SCNId,
+                    ItemId = s.ItemId.Value,
+                    RefGRNSubId = s.GRNSubId,
+                    BalQty = s.Qty.GetValueOrDefault(),
+                    AccQty = s.Qty.GetValueOrDefault(),
+                    UnitPrice = s.UnitPrice,
+                    CostId = s.CostId,
+                    RcSubId = s.RefRcSubId,
+                }).ToList();
 
-                //        if (ReturnAssySub == null)
-                //            throw new InvalidOperationException("Invalid GRN Sub reference.");
 
-                //        ReturnAssySub.BalQty -= sub.AccQty;
+                // Save SCN
+                await _unitOfWork.SubConSCNs.CreateAsync(scn);
+                await _unitOfWork.SaveAsync();
 
-                //        await _unitOfWork.ProductionReturnCompSubs.UpdateAsync(ReturnAssySub);
-                //        await _unitOfWork.SaveAsync();
+                foreach (var sub in scn.SubConSCNSubs)
+                {
+                    
+                        if (sub.RefGRNSubId > 0)
+                        {
+                            var ReturnAssySub = await _unitOfWork.SubConGRNSubs.GetAsync(sub.RefGRNSubId.Value);
 
-                //        var totalBalQty = await _unitOfWork.ProductionReturnCompSubs
-                //            .GetQueryable()
-                //            .Where(x => x.ReturnId == ReturnAssySub.ReturnId)
-                //            .SumAsync(x => x.BalQty);
+                            if (ReturnAssySub == null)
+                                throw new InvalidOperationException("Invalid GRN Sub reference.");
 
-                //        grn.ReturnTally = (totalBalQty == 0);
-                //        await _unitOfWork.ProductionReturnComps.UpdateAsync(grn);
-                //        await _unitOfWork.SaveAsync();
-                //    }
+                            ReturnAssySub.BalQty -= sub.AccQty;
 
-                //    var ScnScreenCode = await GetScreenCodeByScreenNameAsync("Production SCN Assembly");
+                            await _unitOfWork.SubConGRNSubs.UpdateAsync(ReturnAssySub);
+                            await _unitOfWork.SaveAsync();
 
-                //    await _stockManagerService.IssueOrUpdateStockAsync(sub.ItemId, grn.AddStoreId.Value, sub.AccQty,
-                //        sub.UnitPrice, null, ScnScreenCode, sub.SCNSubId, scn.SCNNo, scn.SCNDate, allowMultipleIssue: true);
+                            var totalBalQty = await _unitOfWork.SubConGRNSubs
+                                .GetQueryable()
+                                .Where(x => x.GRNId == ReturnAssySub.GRNId)
+                                .SumAsync(x => x.BalQty);
 
-                //    await _stockManagerService.AddOrUpdateStockAsync(sub.ItemId, addStore, sub.AccQty,
-                //        sub.UnitPrice, null, ScnScreenCode, sub.SCNSubId, scn.SCNNo, scn.SCNDate, sub.Remark, allowMultipleAdd: true);
+                            grn.GRNTally = (totalBalQty == 0);
+                            await _unitOfWork.SubConGRNs.UpdateAsync(grn);
+                            await _unitOfWork.SaveAsync();
+                        }
 
-                //}
 
-                //await LogChangesAsync(changes, "Purchase SCN Created");
+
+                        await _stockManagerService.IssueOrUpdateStockAsync(sub.ItemId, grn.AddStoreId.Value, sub.AccQty,
+                            sub.UnitPrice, null, ScnScreenCode, sub.SCNSubId, scn.SCNNo, scn.SCNDate, sub.RcSubId, allowMultipleIssue: true);
+
+                        await _stockManagerService.AddOrUpdateStockAsync(sub.ItemId, addStore, sub.AccQty,
+                            sub.UnitPrice, null, ScnScreenCode, sub.SCNSubId, scn.SCNNo, scn.SCNDate, sub.Remark, sub.RcSubId, allowMultipleAdd: true);
+
+                        if (sub.RcSubId.GetValueOrDefault() > 0)
+                        {
+                            await _subconscnservice.SyncRCSubProcessQtyAsync(sub.RcSubId, 0, 0, 0, sub.AccQty, sub.RejQty, sub.RewQty, "QC Create");
+
+                        }
+                    
+
+                }
+
+                await LogChangesAsync(changes, "Subcontract SCN Created");
             }
             catch (Exception)
             {
@@ -4086,51 +4121,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
             }
         }
 
-        private async Task HandleTrackUpdatesAsync(
-            SubConGRN entity,
-            List<int>? selectedJobOrderIds,
-            StringBuilder changes, string currentUser)
-        {
-            //selectedJobOrderIds ??= new List<int>();
-
-            //// Load existing DB tracks for this Issue
-            //var existingTracks = entity.ProductionReturnAssyTracks?.ToList() ?? new List<ProductionReturnAssyTrack>();
-
-            //// 1️⃣ Identify tracks to delete (those no longer selected)
-            //var toDelete = existingTracks
-            //    .Where(t => !selectedJobOrderIds.Contains(t.RefJobOrderId ?? 0))
-            //    .ToList();
-
-            //foreach (var del in toDelete)
-            //{
-            //    await _unitOfWork.ProductionIssueAssyTracks.DeleteAsync(del);
-            //    changes.AppendLine($"Removed Track for JobOrderId {del.RefJobOrderId}");
-            //}
-
-            //// 2️⃣ Identify new tracks to add
-            //var toAdd = selectedJobOrderIds
-            //    .Where(jobId => !existingTracks.Any(t => t.RefJobOrderId == jobId))
-            //    .Select(jobId => new ProductionIssueAssyTrack
-            //    {
-            //        RefIssueId = entity.IssueId,
-            //        RefJobOrderId = jobId,
-            //        CreatedBy = currentUser,
-            //        CreatedDate = DateTime.Now
-            //    })
-            //    .ToList();
-
-            //foreach (var add in toAdd)
-            //{
-            //    await _unitOfWork.ProductionIssueAssyTracks.CreateAsync(add);
-            //    changes.AppendLine($"Added Track for JobOrderId {add.RefJobOrderId}");
-            //}
-
-            //// Update entity’s collection (keep it in sync)
-            //entity.ProductionIssueAssyTracks = existingTracks
-            //    .Where(t => !toDelete.Contains(t))
-            //    .Concat(toAdd)
-            //    .ToList();
-        }
+        
 
         public async Task<decimal?> GetIssueBalQtyByIssueSubId(int issueSubId)
         {

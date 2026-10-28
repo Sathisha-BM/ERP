@@ -132,7 +132,7 @@ else
                                             @foreach (var obj in MaintenanceProcessList)
                                             {
                                                 <tr>
-                                                    <td>@obj.CreatedDate</td>
+                                                    <td>@obj.CreatedDate?.ToString("dd/MM/yyyy")</td>
                                                     <td>@obj.CreatedBy</td>
                                                     <td>@obj.Remarks</td>
                                                 </tr>

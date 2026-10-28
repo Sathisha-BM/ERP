@@ -96,5 +96,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
         Task<List<Dictionary<string, object>>> GetPendingQuotationDetailsAsync(DateTime? fromDate, DateTime? toDate);
 
         Task<bool> IsSalesPo();
+
+        Task<bool> IsWoNoDuplicateAsync(string woNo, int CustId);
+
+        Task<MfgPoVM> UpdateDCPONoAsync(MfgPoVM mfgPoVM);
+
+        Task<(bool CanchangePoNo, string Message)> CanChangeSalesOrderAsync(int poId);
     }
 }

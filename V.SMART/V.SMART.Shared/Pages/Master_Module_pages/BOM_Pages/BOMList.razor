@@ -11,6 +11,7 @@
 @inject NavigationManager _navigation
 @inject IConfiguration Configuration
 @inject IAssemblyDefService assydefService
+@inject ExcelExportService ExcelExportService
 
 <MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="800px" OnClose="CloseModal">
     @if (ActiveModal == "InstantSearch")
@@ -872,7 +873,45 @@ else
 
     private async Task ExportBOM()
     {
-        
+        try
+        {
+            if (AssemblyDefVMs == null || !AssemblyDefVMs.Any())
+                return;
+
+            string assemblyIds = string.Join(",", AssemblyDefVMs
+                    .Select(x => x.AssmblyID)
+                    .Distinct());
+
+            var excelData = await assydefService.GetAssemblyDefExcelAsync(assemblyIds);
+
+            if (excelData == null || !excelData.Any())
+            {
+                await _JS.ToastrError("No BOM details found to export.");
+                return;
+            }
+
+            var bytes = await ExcelExportService.ExportPendingListToExcel(
+                excelData,
+                "BOM_List",
+                "BOM Details List");
+
+            if (bytes == null || bytes.Length == 0)
+            {
+                await _JS.ToastrError("Excel file generation failed.");
+                return;
+            }
+
+            var base64 = Convert.ToBase64String(bytes);
+            await _JS.DownloadExcelAsync(base64, "BOM_List.xlsx");
+
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "An error occurred while handling the ExportBOM() Method");
+
+            await _JS.ToastrError("Error While ExportBOM!..");
+        }
+
     }
 
     private async Task DownloadMasterBOMTemplate()

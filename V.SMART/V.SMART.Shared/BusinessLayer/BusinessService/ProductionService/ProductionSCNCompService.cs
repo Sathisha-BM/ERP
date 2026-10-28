@@ -434,6 +434,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                     .Include(q => q.ProductionSCNCompSubs).ThenInclude(s => s.CostCenter)
                     .Include(q => q.AddStore)
                     .Include(q => q.IssueStore)
+                    .Include(q => q.ProductionSCNCompSubs).ThenInclude(p=>p.MfgPoSub).ThenInclude(p=>p.MfgPo)
+                    .Include(q => q.ProductionSCNCompSubs).ThenInclude(p=>p.RouteCardSub).ThenInclude(p=>p.RouteCard)
                     .FirstOrDefaultAsync(q => q.SCNId == scnId);
 
                 if (entity == null)
@@ -1295,11 +1297,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                     
                     ["RCSubId"] = r.RefRcSubId,
                     ["RCNo"] = r.RCNo == null ? null : $"{r.RCNo}{r.Suffix}",
-                    ["RCDt"] = r.RCDate,
+                    ["RCDt"] = r.RCDate?.ToString("dd/MM/yyyy"),
 
                     ["POSubId"] = r.RefPoSubId,
-                    ["PONo"]= r.PONo,
-                    ["PODt"] = r.PODate,
+                    ["PONo"]= r.PONo==null?null:$"{r.PONo}{r.Suffix}",
+                    ["PODt"] = r.PODate?.ToString("dd/MM/yyyy"),
 
                     ["ItemId"] = r.ItemId,
                     ["ItemCode"] = r.ItemCode ?? string.Empty,

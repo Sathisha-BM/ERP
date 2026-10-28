@@ -169,7 +169,7 @@ namespace V.SMART.Shared.ViewModels.InspectionViewModel.FinalInspectionVM
         public string? ItemCode { get; set; }
         public string? ItemUOM { get; set; }
         public string InspectionType =>IsRandom == true ? "Random Inspection" : "Individual Inspection";
-
+        public string? WONo { get; set; }
 
         // Audit fields (readonly in views)
         [Display(Name = "Created By")]

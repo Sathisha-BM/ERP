@@ -95,6 +95,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPlannin
 
         Task<decimal?> GetExistingPOQtyByRoutecard(int rcId);
 
+        Task<List<CustomerVM>> GetPendingPOCustomerByIdAsync(bool MfgOrLab);
+
     }
 
 

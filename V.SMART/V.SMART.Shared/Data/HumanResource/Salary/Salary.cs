@@ -1,9 +1,11 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.Data.Master.HumanResourceMaster_Module.V.SMART.Shared.Data.Master.HumanResourceMaster_Module;
 
 namespace V.SMART.Shared.Data.HumanResource.Salary
 {
@@ -17,8 +19,13 @@ namespace V.SMART.Shared.Data.HumanResource.Salary
         [Required]
         public int? SalMonth { get; set; }
         public DateTime SalDate { get; set; }= DateTime.Now;
+
         [Required]
         public int? StaffId { get; set; }
+
+        [ForeignKey(nameof(StaffId))]
+        public virtual Staff? Staff { get; set; }
+
         [Required]
         public string Dept { get; set; }
 

@@ -1457,6 +1457,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                                         q.QuoteNo,
                                         q.Suffix,
                                         q.QuoteDate,
+                                        q.DiscAmtOrPer,
+                                        q.DiscountPercent,
+                                        q.TermsId,
                                         qs.ItemId,
                                         qs.Item.ItemCode,
                                         qs.Item.ItemName,
@@ -1464,6 +1467,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                                         qs.Item.PurchaseUnit,
                                         qs.Item.UnitConvert,
                                         qs.Item.HSNCode,
+                                        qs.LineDiscountPercent,
+                                        qs.LineDiscountAmount,
                                         qs.Qty,
                                         qs.BalQty,
                                         qs.UnitPrice,
@@ -1487,6 +1492,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                     ["UnitPrice"] = r.UnitPrice,
                     ["CostCenterId"] = r.CostCenterId ?? (int?)null,
                     ["ProjectNo"] = r.ProjectNo ?? string.Empty,
+                    ["DiscAmtOrPer"] = r.DiscAmtOrPer,
+                    ["DiscountPercent"] = r.DiscountPercent,
+                    ["TermsId"] = r.TermsId,
+                    ["LineDiscountPercent"] = r.LineDiscountPercent,
+                    ["LineDiscountAmount"] = r.LineDiscountAmount,
                 }).ToList();
             }
             catch (Exception ex)
@@ -2879,8 +2889,54 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                 throw new InvalidOperationException("Failed to retrieve Quotation details. Please try again.");
             }
         }
+
+        public async Task<(bool CanchangePoNo, string Message)> CanChangePurchaseOrderAsync(int poId)
+        {
+            try
+            {
+                var po = await _unitOfWork.PurchPos
+                                .GetQueryable()
+                                .Include(e => e.PurchPoSubs)
+                                .Where(e => e.PoId == poId).FirstOrDefaultAsync();
+
+                var PoSubIds = po.PurchPoSubs
+                    .Select(es => es.PoSubId)
+                    .ToList();
+
+
+                bool hasInvoice = await _unitOfWork.PurchaseInvoiceSubs
+                    .GetQueryable()
+                    .AnyAsync(qs =>
+                        qs.RefPoSubId.HasValue &&
+                        PoSubIds.Contains(qs.RefPoSubId.Value));
+                if (hasInvoice)
+                    return (false, "Cannot delete this Sales Order as a  Purchase Invoice transaction exists.");
+                bool hassubconInvoice = await _unitOfWork.SubConSCNSubs
+                   .GetQueryable()
+                   .AnyAsync(qs =>
+                       qs.PoSubId.HasValue &&
+                       PoSubIds.Contains(qs.PoSubId.Value) && qs.AccQty != qs.BalQty);
+                if (hassubconInvoice)
+                    return (false, "Cannot delete this Sales Order as a  Subcon Invoice transaction exists.");
+
+                bool hasServiceInvoice = await _unitOfWork.ServiceBillsSubs
+                 .GetQueryable()
+                 .AnyAsync(qs =>
+                     qs.RefPurchPoSubId.HasValue &&
+                     PoSubIds.Contains(qs.RefPurchPoSubId.Value));
+                if (hasServiceInvoice)
+                    return (false, "Cannot delete this Sales Order as a  Service Invoice transaction exists.");
+                return (true, "Sales Order PO number can be changed.");
+            }
+            catch (Exception ex)
+            {
+
+                await _loggingService.LogDeveloperError(ex, "Error in CanChangeSalesOrderAsync()");
+                throw;
+            }
+        }
     }
    
 
 
-    }
+}

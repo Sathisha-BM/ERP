@@ -1,5 +1,203 @@
-﻿<h3>StaffLoanDetails</h3>
+﻿@page "/loanDetails/{LoanId:int}"
+@using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IHumanResourceService.IEmployeeLoanService
+@using V.SMART.Shared.ViewModels.HumanResourceViewModel.StaffLoanViewModel
+
+@inherits BaseUserRightsComponent
+
+@inject IEnquirySalesService enquiryService
+
+@inject IJSRuntime _js
+
+@inject ILoggingService _logs
+
+@inject IStaffLoanService staffLoanService
+@inject NavigationManager _navigationManager
+
+@if (isProcessing)
+{
+    <div class="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center bg-white bg-opacity-75" style="z-index: 1050;">
+        <img src="/_content/IQSMART.Shared/images/loading.gif" alt="Loading..." class="img-fluid" style="max-height: 100px;" />
+    </div>
+}
+else
+{
+    <div class="container border rounded-3 shadow-lg bg-body my-5 mx-auto p-5" style="max-width: 1000px;">
+        <!-- Company Details Section -->
+        <!-- Company Details Section -->
+        <div class="row align-items-center mb-4 g-4">
+            <div class="col-12 col-lg-3 text-center">
+                @if (!string.IsNullOrEmpty(company?.LogoUrl))
+                {
+                    <img src="@company.LogoUrl" alt="Company Logo" class="img-fluid rounded-3" style="max-height:120px;" />
+                }
+            </div>
+            <div class="col-12 col-lg-9 text-lg-start text-center">
+                <h2 class="text-primary fw-bold mb-1">@company?.CompanyName</h2>
+                <p class="text-muted mb-1">@company?.RegisteredAddress</p>
+                <p class="text-muted mb-0"><strong>GST No:</strong> @(company?.GSTIN ?? "N/A")</p>
+            </div>
+        </div>
+
+        <hr class="border-2 border-primary-subtle mb-4" />
+
+        <div class="row g-3 mb-4">
+
+            <!-- Employee Details -->
+            <div class="col-md-6">
+                <div class="card shadow-sm border rounded-3 h-100">
+                    <div class="card-header bg-primary-subtle text-primary fw-semibold">
+                        StaffLoan Details
+                    </div>
+
+                    <div class="card-body p-3">
+                        <table class="table table-borderless table-sm mb-0">
+                            <tbody>
+                                <tr>
+                                    <td width="40%"><strong>Employee Name</strong></td>
+                                    <td>: @(StaffLoanVMs.StaffName ?? "N/A")</td>
+                                </tr>
+
+                                <tr>
+                                    <td><strong>Employee ID</strong></td>
+                                    <td>: @(StaffLoanVMs.StaffId)</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Loan Details -->
+            <div class="col-md-6">
+                <div class="card shadow-sm border rounded-3 h-100">
+                    <div class="card-header bg-primary-subtle text-primary fw-semibold">
+                        Loan Details
+                    </div>
+
+                    <div class="card-body p-3">
+                        <table class="table table-borderless table-sm mb-0">
+                            <tbody>
+
+                                <tr>
+                                    <td width="40%"><strong>Loan No</strong></td>
+                                    <td>: @(StaffLoanVMs.LoanNo ?? "N/A")</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Loan Date</strong></td>
+                                    <td>
+                                        :
+                                        @(StaffLoanVMs.DateOfIssue == DateTime.MinValue ? "N/A" : StaffLoanVMs.DateOfIssue.ToString("dd/MM/yyyy"))
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Loan Type</strong></td>
+                                    <td>: @(StaffLoanVMs.LoanType ?? "N/A")</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Loan Amount</strong></td>
+                                    <td>: @StaffLoanVMs.Amount.ToString("N2")</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Balance Amount</strong></td>
+                                    <td>: @StaffLoanVMs.BalanceAmount.ToString("N2")</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>No. of Recoveries</strong></td>
+                                    <td>: @StaffLoanVMs.NumberOfMonthsRecoveries</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    
+
+
+    <!-- Actions -->
+    <div class="d-flex gap-2 justify-content-end">
+        <a href="/staffLoanList" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left-circle"></i> Back To List
+        </a>
+        <a href="@($"/staffLoan/update/{LoanId}")" class="btn btn-outline-primary">
+            <i class="bi bi-pencil-square"></i> Modify
+        </a>
+        @* <button class="btn btn-outline-success" onclick="window.print()">
+            <i class="bi bi-printer"></i> Print
+        </button> *@
+        @* <button class="btn btn-outline-success" @onclick="GenerateAndOpenPdf">
+            <i class="bi bi-printer"></i> Print
+        </button> *@
+    </div>
+  
+
+}
 
 @code {
+
+    protected override string ScreenName => "StaffLoan";
+
+    [Parameter]
+    public int LoanId { get; set; }
+
+    private string? pdfBase64 { get; set; } = string.Empty;
+
+    public bool isProcessing { get; set; } = true;
+
+    private StaffLoanVM StaffLoanVMs { get; set; } = new StaffLoanVM();
+    private Companydetails company { get; set; } = new Companydetails();
+
+    protected override async Task OnInitializedAsync()
+    {
+
+        try
+        {
+            isProcessing = true;
+            await LoadRightsAsync();
+
+            if (!CanView)
+
+            {
+                _navigationManager.NavigateTo("/access-denied");
+                return;
+            }
+
+            await GetDetails();
+
+            isProcessing = false;
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(ex, "Error in OnInitializedAsync SalesEnquiry");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+
+    }
+
+    public async Task GetDetails()
+    {
+        try
+        {
+            if (LoanId > 0)
+            {
+                var existStaffLoan = await staffLoanService.GetStaffLoanByLoanIdAsync(LoanId);
+                if (existStaffLoan != null)
+                {
+                    StaffLoanVMs = existStaffLoan;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(ex, "Error in GetDetails() SalesEnquiry");
+            await _js.ToastrError("An unexpected error occurred while loading GetDetails() in SalesEnquiry.");
+        }
+    }
 
 }

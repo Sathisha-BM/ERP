@@ -3268,9 +3268,7 @@ else
                 {
                     RefEnqSubId = RefEnqSubId,
                     RefEnqNo = item.ContainsKey("EnquiryNo") ? item["EnquiryNo"]?.ToString() : "",
-                    RefEnqDate = item.ContainsKey("EnquiryDate") && item["EnquiryDate"] != null
-                        ? Convert.ToDateTime(item["EnquiryDate"])
-                        : null,
+                    RefEnqDate = ParseAppDate(item.ContainsKey("EnquiryDate")? item["EnquiryDate"]: null),
                     ItemId = itemId,
                     ItemCode = item.ContainsKey("ItemCode") ? item["ItemCode"]?.ToString() : "",
                     ItemName = item.ContainsKey("ItemName") ? item["ItemName"]?.ToString() : "",
@@ -3316,6 +3314,32 @@ else
     }
 
     #endregion
+
+    private static DateTime? ParseAppDate(object? value)
+    {
+        if (value == null)
+            return null;
+
+        if (value is DateTime date)
+            return date;
+
+        var dateString = value.ToString();
+
+        if (string.IsNullOrWhiteSpace(dateString))
+            return null;
+
+        if (DateTime.TryParseExact(
+            dateString,
+            new[] { "dd/MM/yyyy", "dd-MM-yyyy", "yyyy-MM-dd" },
+            CultureInfo.InvariantCulture,
+            DateTimeStyles.None,
+            out var parsedDate))
+        {
+            return parsedDate;
+        }
+
+        throw new FormatException($"Invalid enquiry date: {dateString}");
+    }
 
     #region Item Cancel And Quotation Cancel And ShortClose
 

@@ -55,7 +55,7 @@ else
 
                                 <tr>
                                     <td class="text-secondary"><strong>Return Dt.</strong></td>
-                                    <td>@(ProductionReturnCompVMs?.ReturnDate)</td>
+                                    <td>@(ProductionReturnCompVMs?.ReturnDate.ToString("dd/MM/yyyy"))</td>
                                 </tr>
 
                             </tbody>
@@ -104,7 +104,7 @@ else
         <!--  Items -->
         <div class="card border-1 shadow-sm rounded-3 mb-4">
             <div class="card-header bg-info-subtle text-info-emphasis fw-semibold p-2">
-                Production Issue Items
+                Production Return Items
             </div>
 
             <div class="table-responsive" style="overflow-x:auto;">
@@ -123,6 +123,18 @@ else
                             <th>Balance Qty</th>
 
                             <th>Cost Center</th>
+                            @if (ProductionReturnCompVMs?.ProductionReturnCompSubVMs?.Any(x =>
+                                                    !string.IsNullOrWhiteSpace(x.RefPoNo)) == true)
+                            {
+                                <th>Ref Po No.</th>
+                                <th>Ref Po Dt.</th>
+                            }
+                            else if (ProductionReturnCompVMs?.ProductionReturnCompSubVMs?.Any(x =>
+                            !string.IsNullOrWhiteSpace(x.RefRcNo)) == true)
+                            {
+                                <th>Ref Route Card No.</th>
+                                <th>Ref Route Card Dt.</th>
+                            }
                         </tr>
                     </thead>
 
@@ -145,6 +157,18 @@ else
                                     <td>@($"{item.BalQty:0.###}")</td>
 
                                     <td>@item.ProjectNo</td>
+                                    @if (ProductionReturnCompVMs?.ProductionReturnCompSubVMs?.Any(x =>
+                                                            !string.IsNullOrWhiteSpace(x.RefPoNo)) == true)
+                                    {
+                                        <td>@item.RefPoNo</td>
+                                        <td>@item.RefPoDate?.ToString("dd/MM/yyyy")</td>
+                                    }
+                                    else if (ProductionReturnCompVMs?.ProductionReturnCompSubVMs?.Any(x =>
+                                    !string.IsNullOrWhiteSpace(x.RefRcNo)) == true)
+                                    {
+                                        <td>@item.RefRcNo</td>
+                                        <td>@item.RefRcDate?.ToString("dd/MM/yyyy")</td>
+                                    }
                                 </tr>
                             }
                         }

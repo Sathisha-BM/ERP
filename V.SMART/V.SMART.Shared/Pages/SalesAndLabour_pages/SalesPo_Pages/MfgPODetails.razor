@@ -90,15 +90,7 @@ else
                                         <td class="text-secondary" style="width: 40%;"><strong>Currency</strong></td>
                                         <td>@(!string.IsNullOrEmpty(MfgPoVMs?.CurrName) ? MfgPoVMs.CurrName : "N/A")</td>
                                     </tr>
-                                    <tr>
-                                        <td class="text-secondary" style="width: 40%;"><strong>Ref Quote No.</strong></td>
-                                        <td>@refQuoteNosDisplay</td>
-                                    </tr>
-
-                                    <tr>
-                                        <td class="text-secondary" style="width: 40%;"><strong>Ref Quote Dt.</strong></td>
-                                        <td>@refQuoteDatesDisplay</td>
-                                    </tr>
+                                   
                                 </tbody>
                             </table>
                         </div>
@@ -201,6 +193,8 @@ else
                                     }
                                 }
                                 <th>Remarks</th>
+                                <th>Ref Quote No.</th>
+                                <th>Ref Quote Date</th>
                             </tr>
                         </thead>
                         <tbody class="custom-size">
@@ -233,6 +227,8 @@ else
                                         }
 
                                         <td>@item.Remark</td>
+                                        <td>@item.RefQuoteNo</td>
+                                        <td>@(item.RefQuoteDate?.ToString("dd/MM/yyyy"))</td>
                                     </tr>
                                 }
                             }

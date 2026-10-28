@@ -26,6 +26,8 @@ namespace V.SMART.Shared.ViewModels.MfgAndlabourViewModel.QuotationVM
         public string? RefDcNo { get; set; }
         public DateTime? RefDcDate { get; set; }
         public int? LineNo { get; set; }
+
+        public string? WONo { get; set; }
         public string? RefPoNo { get; set; }
         public DateTime? RefPoDate { get; set; }
 

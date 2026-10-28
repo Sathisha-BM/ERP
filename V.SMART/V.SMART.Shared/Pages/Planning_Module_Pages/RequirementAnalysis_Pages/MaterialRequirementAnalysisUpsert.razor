@@ -162,7 +162,23 @@ else
                                     <span class="fw-bold">PO Item Details</span>
 
                                     <div class="d-flex align-items-center gap-2">
+                                        <select class="form-select form-select-sm"
+                                                style="width:150px"
+                                                @bind="StoreId">
 
+                                            <option value=0>All Store</option>
+
+                                            @foreach (var Store in StoreList)
+                                            {
+                                                if (Store.StoreId == 6 || Store.StoreId == 7)
+                                                {
+                                                    continue;
+                                                }
+                                                <option value="@Store.StoreId">
+                                                    @Store.StoreName
+                                                </option>
+                                            }
+                                        </select>
                                         <!-- Select All Checkbox -->
                                         <div>
                                             <input type="checkbox" @onchange="ToggleSelectAll" />
@@ -527,6 +543,9 @@ else
     private bool IsItemROLenable { get; set; } = false;
     private string selectedAllType = null;
 
+    private List<Store> StoreList = new();
+    private int? StoreId = null;
+
     #endregion
 
 
@@ -544,6 +563,7 @@ else
             }
             CustomerList = await _mraService.GetAllActiveCustomersAsync();
             IsLabourCost = await _CostingService.IsLabourChargesDisplayEnabledAsync();
+            StoreList = (await _mraService.GetAllActiveStoresAsync()).ToList();
         }
         catch (Exception ex)
         {
@@ -1337,7 +1357,9 @@ else
             var preloaded = await PreloadAllDataAsync(validItems);
 
             var allItemIds = preloaded.AllItemIds;
-            var stockDB = await _mraService.GetStockForItemsAsync(allItemIds.ToList(), null);
+           // var stockDB = await _mraService.GetStockForItemsAsync(allItemIds.ToList(), null);
+            var stockDB = StoreId == 0 ? await _mraService.GetStockForItemsAsync(allItemIds.ToList(), null) : await _mraService.GetStockForItemsAsync(allItemIds.ToList(), StoreId);
+
             _runningItemStock = new Dictionary<int, decimal>(stockDB);
 
 

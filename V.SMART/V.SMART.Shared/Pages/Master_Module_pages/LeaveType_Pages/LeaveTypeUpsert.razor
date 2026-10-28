@@ -57,6 +57,26 @@ else
                             </div>
                             <div class="col-md-3">
                                 <div class="form-floating">
+                                    <TrimmedInputText @bind-Value="LeaveType.HalfDayAbsent"
+                                                      Id="HalfDayAbsent"
+                                                      Placeholder="HalfDay Absent"
+                                                      CssClass="form-control" />
+                                    <label for="AttendanceCode">HalfDay Absent</label>
+                                    <ValidationMessage For="@(() => LeaveType.HalfDayAbsent)" />
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="form-floating">
+                                    <TrimmedInputText @bind-Value="LeaveType.HalfDayLeave"
+                                                      Id="HalfDayLeave"
+                                                      Placeholder="HalfDay Absent"
+                                                      CssClass="form-control" />
+                                    <label for="AttendanceCode">HalfDay Leave</label>
+                                    <ValidationMessage For="@(() => LeaveType.HalfDayLeave)" />
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="form-floating">
                                     <TrimmedInputText @bind-Value="LeaveType.LeaveDescription"
                                                       Id="LeaveDescription"
                                                       Placeholder="Leave Description"
@@ -343,6 +363,45 @@ else
                 additionalInfo: $"LeaveName: {LeaveType.LeaveName}");
                 await _js.ToastrSuccess("LeaveType Updated Successfully");
             }
+
+            // =========================================
+            // UPDATE BiometricExcelSetting L FIELD
+            // =========================================
+
+            // Get all leave names from LeaveType Master
+            var leaveTypes = await _unitOfWork.LeaveTypes
+                .GetQueryable()
+                .Select(x => x.LeaveName)
+                .Where(x => x != null && x.Trim() != "")
+                .ToListAsync();
+
+            // Combine leave names into comma-separated text
+            var leaveNames = string.Join(",",
+                leaveTypes
+                    .Select(x => x!.Trim())
+                    .Distinct(StringComparer.OrdinalIgnoreCase));
+
+            // Get existing BiometricExcelSetting record
+            var biometricSetting = await _unitOfWork.BiometricExcelSettings
+                .GetQueryable()
+                .FirstOrDefaultAsync();
+
+            if (biometricSetting != null)
+            {
+                biometricSetting.L = leaveNames;
+
+                await _unitOfWork.BiometricExcelSettings
+                    .UpdateAsync(biometricSetting);
+
+                await _unitOfWork.SaveAsync();
+            }
+            else
+            {
+                await _js.ToastrWarning(
+                    "Leave Type saved, but BiometricExcelSetting record was not found. L field was not updated."
+                );
+            }
+
 
             isProcessing = false;
             _navigationManager.NavigateTo("/leaveType");

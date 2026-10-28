@@ -933,7 +933,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
 
                         ["RefRcSubId"] = rcSub.RefRcSubId,
                         ["RCNo"] = rcSub.RCNo,
-                        ["RCDt"] = rcSub.RCDt,
+                        ["RCDt"] = rcSub.RCDt?.ToString("dd/MM/yyyy"),
 
                         ["TransType"] = "In",
                         ["SeqNo"] = rcSub.SeqNo,
@@ -1084,7 +1084,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                     ["RefRcSubId"] = r.RcSubId,
 
                     ["RCNo"] = $"{r.RCNo}{r.RCSuffix}",
-                    ["RCDt"] = r.RCDate,
+                    ["RCDt"] = r.RCDate.ToString("dd/MM/yyyy"),
 
                     ["IssueNo"] = $"{r.IssueNo}{r.IssueSuffix}",
                     ["IssueDt"] = r.IssueDate,
@@ -1291,7 +1291,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                     .Include(q => q.ProductionReturnCompSubs)
                     .ThenInclude(s => s.Machine)
                     .Include(q => q.ProductionReturnCompSubs)
-                    .ThenInclude(s => s.RouteCardSubs)
+                    .ThenInclude(s => s.RouteCardSubs).ThenInclude(r=>r.RouteCard)
+                    .Include(q => q.ProductionReturnCompSubs).ThenInclude(p=>p.MfgPoSub).ThenInclude(p=>p.MfgPo)
                     .FirstOrDefaultAsync(q => q.ReturnId == returnId);
                 if (entity == null)
                     return null;

@@ -11,6 +11,7 @@
 @inject CurrentUserService _userService
 @inject NavigationManager _navigationManager
 @inject IJSRuntime _js
+@inject ICostingService _CostingService
 
 @inject IItemService itemService
 
@@ -205,7 +206,7 @@ else
                                 <div class="row g-3">
 
                                     <!-- Category -->
-                                    <div class="col-12 col-md-6 col-lg-4 col-xl-3">
+                                    <div class="col-12 col-md-6 col-lg-4 col-xl-2">
                                         <div class="form-floating">
                                             <InputSelect @bind-Value="Items.CategoryCode" class="form-select" @bind-Value:after="OnCategoryChanged">
                                                 <option value="">-- Select Category --</option>
@@ -245,25 +246,28 @@ else
                                                        checked="@IsManufacturing"
                                                        @onchange="ToggleManufacturingAsync" />
                                                 <label class="form-check-label fw-semibold text-dark" for="MFG">
-                                                    Manufacturing
+                                                    Manufacturing/Labour
                                                 </label>
                                             </div>
                                         </div>
                                     </div>
-
-                                    <!-- Labour -->
-                                    <div class="col-6 col-md-6 col-lg-4 col-xl-2">
-                                        <div class="switch-card p-3 shadow-sm h-100">
-                                            <div class="form-check">
-                                                <InputCheckbox @bind-Value="Items.IsLabourItem"
-                                                               class="form-check-input border-dark"
-                                                               id="IsLabItem" />
-                                                <label class="form-check-label fw-semibold ms-2 text-dark" for="IsLabItem">
-                                                    Labour Item
-                                                </label>
+                                    @if (IsLabourCost)
+                                    {
+                                        <!-- Labour -->
+                                        <div class="col-6 col-md-6 col-lg-4 col-xl-2">
+                                            <div class="switch-card p-3 shadow-sm h-100">
+                                                <div class="form-check">
+                                                    <InputCheckbox @bind-Value="Items.IsLabourItem"
+                                                                   class="form-check-input border-dark"
+                                                                   id="IsLabItem" />
+                                                    <label class="form-check-label fw-semibold ms-2 text-dark" for="IsLabItem">
+                                                        Labour Item
+                                                    </label>
+                                                </div>
                                             </div>
                                         </div>
-                                    </div>
+                                    }
+                                    
 
                                     <!-- Hide -->
                                     <div class="col-6 col-md-6 col-lg-4 col-xl-2">
@@ -278,6 +282,20 @@ else
                                             </div>
                                         </div>
                                     </div>
+                                     <div class="col-6 col-md-6 col-lg-4 col-xl-2">
+                                         <div class="switch-card p-3 shadow-sm h-100">
+                                             <div class="form-check">
+                                                 <InputCheckbox @bind-Value="Items.IsInspection"
+                                                                class="form-check-input border-dark"
+                                                                id="IsInspection" />
+                                                 <label class="form-check-label fw-semibold ms-2 text-dark" for="IsInspection">
+                                                     IsInspection
+                                                 </label>
+                                             </div>
+                                         </div>
+                                     </div>
+
+
 
                                 </div>
 
@@ -304,11 +322,14 @@ else
                                                             <ValidationMessage For="@(() => Items.ItemCode)" />
                                                         </div> *@
                                                         <div class="form-floating position-relative">
-                                                            <TrimmedInputText @bind-Value="Items.ItemCode"
-                                                                              CssClass="form-control rounded-3"
-                                                                              id="ItemCode"
-                                                                              placeholder="Item Code / Part No."
-                                                                              readonly="@(Items.RevItemId.GetValueOrDefault() > 0)" />
+                                                            <input type="text"
+                                                                   class="form-control rounded-3"
+                                                                   id="ItemCode"
+                                                                   placeholder="Item Code / Part No."
+                                                                   value="@Items.ItemCode"
+                                                                   @oninput="OnItemCodeInputAsync"
+                                                                   autocomplete="off"
+                                                                   readonly="@(Items.RevItemId.GetValueOrDefault() > 0)" />
 
                                                             <label for="ItemCode">Item Code / Part No.</label>
 
@@ -1000,74 +1021,74 @@ else
 
 
                                                     <!-- Labour Cost Details -->
+                                                    @if (IsLabourCost)
+                                                    {
+                                                        <div class="col-md-6 col-12">
+                                                            <div class="accordion mb-3" id="labourcostdetails">
+                                                                <div class="accordion-item border-0 shadow-sm rounded-3">
+                                                                    <h2 class="accordion-header" id="headingLabourCost">
+                                                                        <button class="accordion-button collapsed fw-semibold text-primary"
+                                                                                type="button"
+                                                                                data-bs-toggle="collapse"
+                                                                                data-bs-target="#collapseLabourCost"
+                                                                                aria-expanded="false"
+                                                                                aria-controls="collapseLabourCost" style="background-color:#EAF3FF;">
+                                                                            <i class="bi bi-percent me-1"></i> Labour Cost Details
+                                                                        </button>
+                                                                    </h2>
+                                                                    <div id="collapseLabourCost"
+                                                                         class="accordion-collapse collapse"
+                                                                         aria-labelledby="headingLabourCost"
+                                                                         data-bs-parent="#labourcostdetails">
+                                                                        <div class="accordion-body">
 
-                                                    <div class="col-md-6 col-12">
-                                                        <div class="accordion mb-3" id="labourcostdetails">
-                                                            <div class="accordion-item border-0 shadow-sm rounded-3">
-                                                                <h2 class="accordion-header" id="headingLabourCost">
-                                                                    <button class="accordion-button collapsed fw-semibold text-primary"
-                                                                            type="button"
-                                                                            data-bs-toggle="collapse"
-                                                                            data-bs-target="#collapseLabourCost"
-                                                                            aria-expanded="false"
-                                                                            aria-controls="collapseLabourCost" style="background-color:#EAF3FF;">
-                                                                        <i class="bi bi-percent me-1"></i> Labour Cost Details
-                                                                    </button>
-                                                                </h2>
-                                                                <div id="collapseLabourCost"
-                                                                     class="accordion-collapse collapse"
-                                                                     aria-labelledby="headingLabourCost"
-                                                                     data-bs-parent="#labourcostdetails">
-                                                                    <div class="accordion-body">
+                                                                            <div class="row g-3">
 
-                                                                        <div class="row g-3">
-
-                                                                            <!-- Labour Price -->
-                                                                            <div class="col-12">
-                                                                                <div class="form-floating">
-                                                                                    <InputNumber class="form-control"
-                                                                                                 step="0.001"
-                                                                                                 @bind-Value="Items.LabourPrice"
-                                                                                                 placeholder="Labour Price" readonly />
-                                                                                    <label>Labour Price</label>
-                                                                                    <ValidationMessage For="@(() => Items.LabourPrice)" />
+                                                                                <!-- Labour Price -->
+                                                                                <div class="col-12">
+                                                                                    <div class="form-floating">
+                                                                                        <InputNumber class="form-control"
+                                                                                                     step="0.001"
+                                                                                                     @bind-Value="Items.LabourPrice"
+                                                                                                     placeholder="Labour Price" readonly />
+                                                                                        <label>Labour Price</label>
+                                                                                        <ValidationMessage For="@(() => Items.LabourPrice)" />
+                                                                                    </div>
                                                                                 </div>
-                                                                            </div>
 
-                                                                            <!-- AssemblyPrice -->
-                                                                            <div class="col-12">
-                                                                                <div class="form-floating">
-                                                                                    <InputNumber class="form-control"
-                                                                                                 step="0.001"
-                                                                                                 @bind-Value="Items.AssemblyPrice"
-                                                                                                 placeholder="Assembly Price" readonly />
-                                                                                    <label>Assembly Price</label>
-                                                                                    <ValidationMessage For="@(() => Items.AssemblyPrice)" />
+                                                                                <!-- AssemblyPrice -->
+                                                                                <div class="col-12">
+                                                                                    <div class="form-floating">
+                                                                                        <InputNumber class="form-control"
+                                                                                                     step="0.001"
+                                                                                                     @bind-Value="Items.AssemblyPrice"
+                                                                                                     placeholder="Assembly Price" readonly />
+                                                                                        <label>Assembly Price</label>
+                                                                                        <ValidationMessage For="@(() => Items.AssemblyPrice)" />
+                                                                                    </div>
                                                                                 </div>
-                                                                            </div>
 
-                                                                            <!-- LabourTimeMinutes -->
-                                                                            <div class="col-12">
-                                                                                <div class="form-floating">
-                                                                                    <InputNumber class="form-control"
-                                                                                                 step="0.001"
-                                                                                                 @bind-Value="Items.LabourTimeMinutes"
-                                                                                                 placeholder="LabourTimeMinutes" readonly />
-                                                                                    <label>LabourTimeMinutes</label>
-                                                                                    <ValidationMessage For="@(() => Items.LabourTimeMinutes)" />
+                                                                                <!-- LabourTimeMinutes -->
+                                                                                <div class="col-12">
+                                                                                    <div class="form-floating">
+                                                                                        <InputNumber class="form-control"
+                                                                                                     step="0.001"
+                                                                                                     @bind-Value="Items.LabourTimeMinutes"
+                                                                                                     placeholder="LabourTimeMinutes" readonly />
+                                                                                        <label>LabourTimeMinutes</label>
+                                                                                        <ValidationMessage For="@(() => Items.LabourTimeMinutes)" />
+                                                                                    </div>
                                                                                 </div>
-                                                                            </div>
 
+
+                                                                            </div>
 
                                                                         </div>
-
                                                                     </div>
                                                                 </div>
                                                             </div>
                                                         </div>
-                                                    </div>
-
-
+                                                    }
 
                                                 </div>
 
@@ -1505,9 +1526,9 @@ else
                                                     <div class="input-group">
                                                         <div class="form-floating flex-grow-1">
                                                             <InputNumber @bind-Value="compMaster.Weight" class="form-control" id="Weight"
-                                                                         placeholder="Weight" onkeypress="return isNumericWithDot(event)"
+                                                                         placeholder="RM Weight" onkeypress="return isNumericWithDot(event)"
                                                                          readonly="@compMaster.LabWORM" />
-                                                            <label for="Weight">RM Weight</label>
+                                                            @* <label for="Weight">RM Weight</label> *@
                                                         </div>
                                                         <span class="input-group-text">@compMaster.MeasureUnit</span>
                                                     </div>
@@ -2836,6 +2857,9 @@ else
     private decimal RMCost => RmRate * (compMaster.Weight);
 
     private decimal ProcessCost => compMaster.ProcessFlowCharts.Sum(p => p.UnitPrice.GetValueOrDefault());
+
+    private bool IsLabourCost { get; set; } = false;
+
     //-------------------------------------------------------------
     [SupplyParameterFromQuery(Name = "customId")]
     public string? CustomId { get; set; }
@@ -2843,6 +2867,8 @@ else
     [SupplyParameterFromQuery(Name = "customPath")]
     public string? CustomPath { get; set; }
     private List<PageHeader.BreadcrumbItem> itemBreadcrumbs = new();
+
+
 
 
     protected override void OnParametersSet()
@@ -2890,7 +2916,7 @@ else
     private bool ShowItemSuggestions;
 
     private bool IsPreviousProcessLoaded = false;
-   
+
 
 
     #region Tab Control
@@ -3018,7 +3044,7 @@ else
             await LoadUOM();
             await LoadHSN();
             await LoadRm();
-
+            IsLabourCost = await _CostingService.IsLabourChargesDisplayEnabledAsync();
 
             if (ItemId == 0 || ItemId == null)
             {
@@ -4024,9 +4050,9 @@ else
             if (!row.SettingTime.HasValue || row.SettingTime.Value.TotalSeconds <= 0)
                 errors.Add("Setting Time must be greater than 0.");
 
-            if ((row.MachId == null || row.MachId <= 0) &&
-                (row.VendorCode == null || row.VendorCode <= 0))
-                errors.Add("Please select either Machine or Vendor for this Process.");
+            // if ((row.MachId == null || row.MachId <= 0) &&
+            //     (row.VendorCode == null || row.VendorCode <= 0))
+            //     errors.Add("Please select either Machine or Vendor for this Process.");
 
             if (errors.Any())
             {
@@ -5367,12 +5393,12 @@ else
 
         try
         {
-   
+
             var processFlowCharts = compMaster.ProcessFlowCharts;
 
             IEnumerable<Process> processes = _multiprocess;
 
-           
+
             if (processFlowCharts != null && processFlowCharts.Any())
             {
                 var enabledProcessIds = processFlowCharts
@@ -5384,7 +5410,7 @@ else
                     .Distinct()
                     .ToHashSet();
 
-                
+
                 if (enabledProcessIds.Count > 0)
                 {
                     processes = _multiprocess
@@ -5392,7 +5418,7 @@ else
                 }
             }
 
-           
+
             if (!string.IsNullOrWhiteSpace(term))
             {
                 processes = processes.Where(x =>
@@ -6222,9 +6248,35 @@ else
     }
     //----------------multiple process flow chart----------------
 
+    private async Task OnItemCodeInputAsync(ChangeEventArgs e)
+    {
+        try
+        {
+            Items.ItemCode = e.Value?.ToString() ?? string.Empty;
+
+            if (!string.IsNullOrWhiteSpace(Items.ItemCode))
+            {
+                await SearchItemCodesAsync(Items.ItemCode);
+            }
+            else
+            {
+                MatchingItems.Clear();
+                ShowItemSuggestions = false;
+                Items = new ItemVM();
+            }
+            
+
+        }
+        catch (Exception ex)
+        {
+            await _logger.LogDeveloperError(ex, "Error in OnItemCodeInputAsync");
+            await _js.ToastrError("An error occurred while processing the item code input.");
+            throw;
+        }
+    }
     private async Task SearchItemCodesAsync(string? searchText)
     {
-        if (string.IsNullOrWhiteSpace(searchText) || searchText.Length < 1)
+        if (string.IsNullOrWhiteSpace(searchText))
         {
             MatchingItems.Clear();
             ShowItemSuggestions = false;
@@ -6232,16 +6284,41 @@ else
         }
 
         MatchingItems = await itemService.SearchItemsByCodeAsync(searchText);
-
         ShowItemSuggestions = MatchingItems.Any();
     }
 
-    private void SelectItemCode(Item item)
+    private async Task SelectItemCode(Item item)
     {
-        Items.ItemCode = item.ItemCode;
+        try
+        {
+            if (item.ItemId > 0)
+            {
+                var existing = await itemService.GetItemByItemIdAsync(item.ItemId);
 
-        MatchingItems.Clear();
-        ShowItemSuggestions = false;
+                if (existing != null)
+                {
+                    Items = existing;
+                }
+                else
+                {
+                    Items.ItemCode = item.ItemCode;
+                }
+            }
+            else
+            {
+                Items.ItemCode = item.ItemCode;
+            }
+
+            MatchingItems.Clear();
+            ShowItemSuggestions = false;
+
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (Exception ex)
+        {
+            await _logger.LogDeveloperError(ex, "Error in SelectItemCode");
+            await _js.ToastrError("An error occurred while selecting the item code.");
+        }
     }
    
     private async Task LoadPrevCompMaster()
@@ -6256,6 +6333,8 @@ else
             }
 
             isProcessing = true;
+
+            var currentWeight = compMaster.Weight;
 
             compMaster.ProcessFlowCharts = new List<ProcessFlowChartVM>();
 
@@ -6273,6 +6352,8 @@ else
                 item.SubId = 0;
                 item.RMId = compMaster.RMId;
                 item.CompItemId = Items.ItemId;
+                item.CompWt = currentWeight;
+                item.RmWt = currentWeight;
                 item.IsEditable = true;
             }
 

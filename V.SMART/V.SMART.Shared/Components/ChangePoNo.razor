@@ -1,0 +1,144 @@
+﻿@using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IPurchOrSubConPoService
+@using V.SMART.Shared.ViewModels.OutSourcingViewModel.PurchPoVM
+
+@inject IPurchPoService purchPoSevice
+@inject IMfgPoService mfgPoService
+@inject NavigationManager _navigation
+@inject IJSRuntime _js
+<div class="modal fade @(IsVisible ? "show" : "")" tabindex="-1"
+     role="dialog"
+     data-bs-backdrop="static"
+     data-bs-keyboard="false"
+     style="display:@(IsVisible ? "block" : "none"); background-color: rgba(0,0,0,0.5);">
+    <div class="modal-dialog modal-dialog-centered mx-auto" role="document" style="max-width: 550px;">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title">@Header</h5>
+                <button type="button" class="btn-close" @onclick="Close"></button>
+            </div>
+            <div class="modal-body p-2 d-flex flex-column">
+                <h6 class="text-center text-primary fw-bold mb-4"> @(Type + " : " + GetName()) </h6>
+                <div class="row mb-2">
+                    <div class="col-md-12 d-flex align-items-center gap-3">
+                        <label class="form-label fw-bold mb-0">Existing PO No:</label>
+                        <span>@GetPoNo()</span>
+                        <span>@GetPoDate().ToString("dd/MM/yyyy")</span>
+                    </div>
+                </div>
+                <div class="row mb-2 align-items-center">
+                    <div class="col-md-2">
+                        <label class="form-label fw-bold mb-0 text-nowrap">New PO No:</label>
+                    </div>
+                    <div class="col-md-4">
+                        @if (Type == "Customer")
+                        {
+                            <div class="input-group input-group-sm">
+                                <input type="text"
+                                       class="form-control"
+                                       @bind="MfgPoVMs.PONo" />
+
+                                <span class="input-group-text text-dark">
+                                    @MfgPoVMs.Suffix
+                                </span>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="input-group input-group-sm">
+                                <input type="text"
+                                       class="form-control"
+                                       @bind="PurchPoVMs.PONo" />
+
+                                <span class="input-group-text text-dark">
+                                    @PurchPoVMs.Suffix
+                                </span>
+                            </div>
+                        }
+                    </div>
+                   
+                    <div class="col-md-3">
+                        @if (Type == "Customer")
+                        {
+                            <input type="date"
+                                   class="form-control form-control-sm"
+                                   @bind="MfgPoVMs.PODate" />
+                        }
+                        else
+                        {
+                            <input type="date"
+                                   class="form-control form-control-sm"
+                                   @bind="PurchPoVMs.PODate" />
+                        }
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-primary" @onclick="ConfirmSelection">Update</button>
+                <button class="btn btn-secondary" @onclick="Close">Close</button>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter] public string Header { get; set; } = "Details";
+    [Parameter] public bool IsVisible { get; set; }
+    [Parameter] public EventCallback<bool> IsVisibleChanged { get; set; }
+    [Parameter] public string Type { get; set; } = "Customer";
+    [Parameter] public MfgPoVM MfgPoVMs { get; set; } = new MfgPoVM();
+    [Parameter] public PurchPoVM PurchPoVMs { get; set; } = new PurchPoVM();
+
+
+    private string GetName() => Type == "Customer" ? MfgPoVMs.CustName : PurchPoVMs.VendorName;
+    private string GetPoNo() => Type == "Customer" ? $"{MfgPoVMs.PONo}{MfgPoVMs.Suffix}"  : $"{PurchPoVMs.PONo}{PurchPoVMs.Suffix}";
+    private DateTime GetPoDate() => Type == "Customer" ? MfgPoVMs.PODate : PurchPoVMs.PODate;
+    private int GetPoId() => Type == "Customer" ? MfgPoVMs.PoId : PurchPoVMs.PoId;
+    public string pono => GetPoNo();
+    public DateTime Podate => GetPoDate();
+
+    private void Close()
+    {
+       
+        if (Type == "Customer")
+        {
+            MfgPoVMs.PONo = pono;
+            MfgPoVMs.PODate = Podate;
+            //_navigation.NavigateTo($"/MfgPO/update/{GetPoId()}");
+        }
+        else
+        {
+            PurchPoVMs.PONo = GetPoNo();
+            PurchPoVMs.PODate = GetPoDate();
+           //_navigation.NavigateTo($"/PurchPO/update/{GetPoId()}");
+        }
+        IsVisible = false;
+        IsVisibleChanged.InvokeAsync(false);
+    }
+    private async Task ConfirmSelection()
+    {
+        try
+        {
+            if (Type == "Customer")
+            {
+                await mfgPoService.UpsertPoAsync(MfgPoVMs, "Sales Order");
+                await mfgPoService.UpdateDCPONoAsync(MfgPoVMs);
+
+                _navigation.NavigateTo($"/MfgPO/update/{GetPoId()}");
+                _js.ToastrWarning($"Sales PONo. Updated.");
+
+            }
+            else
+            {
+                await purchPoSevice.UpsertPoAsync(PurchPoVMs, "Purchase Order");
+                _navigation.NavigateTo($"/PurchPO/update/{GetPoId()}");
+                _js.ToastrWarning($"Purchase PONo. Updated.");
+            }
+        }
+        catch (Exception ex)
+        {
+            await _js.ToastrError(ex.Message);
+            return;
+        }
+    }
+}

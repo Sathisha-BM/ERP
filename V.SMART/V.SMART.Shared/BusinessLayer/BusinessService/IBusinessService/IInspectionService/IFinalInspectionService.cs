@@ -58,5 +58,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInspect
         Task<FinalInspectionVM> ClearInspection(FinalInspectionVM FinalInspectionVM);
 
         Task<IEnumerable<LabourDcOutgoingVM>> GetAlLabDcDetailsAsync();
+
+       
+        Task<ItemVM?> GetItemByItemIdAsync(int? itemId);
+        Task<int> GetCorrespondenceAttachmentsCountAsync(int refId, string refType);
+
+        Task<string> GetWONoByInspectionIdAsync(int ItemId, int CustId);
     }
 }

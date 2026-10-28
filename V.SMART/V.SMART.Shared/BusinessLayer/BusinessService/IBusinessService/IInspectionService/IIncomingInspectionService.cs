@@ -26,6 +26,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInspect
         //Common Services for Inspection Module
         Task<List<ItemVM>> GetAllInstrumentsAsync();
 
+        Task<int> GetCorrespondenceAttachmentsCountAsync(int refId, string refType);
+        Task<ItemVM?> GetItemByItemIdAsync(int? itemId);
+
         Task<int> GetNoOfSamples();
 
         Task<List<CustomerVM>> GetAllActiveCustomersAsync();
@@ -80,5 +83,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInspect
         Task<List<SubConGRNVM>> GetAllSubcontractGRNsAsync();
 
         Task<List<LabourGRNVM>> GetAllLabourGRNsAsync();
+
+        Task<string> GetWONoByInspectionIdAsync(int ItemId, int CustId);
     }
 }

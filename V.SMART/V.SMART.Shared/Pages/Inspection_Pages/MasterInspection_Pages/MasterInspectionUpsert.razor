@@ -33,6 +33,24 @@
 }
 </style>
 
+<BsModal OnModalConfirmation="@HandleModalConfirmation"
+         ButtonBootstrapStyle="@btnColor"
+         ButtonText="@btnText"
+         Title=@ModalTitle
+         ShowReasonBox="@showCancelReasonBox"
+         Reason="@cancelReason"
+         OnReasonChanged="(value) => cancelReason = value">
+</BsModal>
+
+<MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="1200px" OnClose="CloseModal">
+    
+   @if (ActiveModal == "Attachments")
+   {
+        <CorrespondenceListByReference refType="Item" refId="@AttachItemSelected.ItemId"
+                                       refName="@AttachItemSelected.ItemCode" docType="Drawing" isModelVisible="true" />
+   }
+</MasterModal>
+
 
 @if (isProcessing)
 {
@@ -66,15 +84,15 @@ else
                             <div class="card h-100 shadow-sm">
                                 <!-- Header -->
                                 <div class="card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
-                                    <span class="fw-bold fs-6">Customer And ItemDetails</span>
-                                    <button type="button" class="btn btn-sm btn-success rounded-3" @onclick='() => OpenModal("Customer")'>
+                                    <span class="fw-bold fs-6">Item Details</span>
+                                    @* <button type="button" class="btn btn-sm btn-success rounded-3" @onclick='() => OpenModal("Customer")'>
                                         <i class="bi bi-person-add me-1"></i> Add Customer
-                                    </button>
+                                    </button> *@
                                 </div>
 
                                 <div class="card-body">
                                         <!-- ItemCode -->
-                                        <div class="mb-2 row">
+                                       @*  <div class="mb-2 row">
                                             <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
                                                 <small>Item Code</small>
                                             </label>
@@ -105,7 +123,59 @@ else
                                                 }
                                                
                                             </div>
+                                        </div> *@
+                                    <div class="mb-2 row">
+                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                            <small>Item Code</small>
+                                        </label>
+
+                                        <div class="col-12 col-sm-9">
+                                            <div class="d-flex align-items-center gap-2">
+
+                                                <div class="flex-grow-1">
+                                                    @if (IsEditingMode)
+                                                    {
+                                                        <input type="text"
+                                                               class="form-control form-control-sm rounded-3"
+                                                               @bind-value="MasterInspectionVM.ItemCode"
+                                                               disabled />
+                                                    }
+                                                    else
+                                                    {
+                                                        <MudAutocomplete T="ItemVM"
+                                                                         Value="@MasterInspectionVM.SelectedItem"
+                                                                         ValueChanged="@(async item => await OnItemChanged(item))"
+                                                                         ToStringFunc="@(item => item?.ItemCode ?? string.Empty)"
+                                                                         SearchFunc="SearchItems"
+                                                                         Dense="true"
+                                                                         Variant="Variant.Outlined"
+                                                                         Placeholder="Search Item Code"
+                                                                         Title="Search At least 3 Letters in Item-Code"
+                                                                         Class="w-100 autocomplete-sm"
+                                                                         MaxItems="50"
+                                                                         Clearable="true" />
+
+                                                        <ValidationMessage For="@(() => MasterInspectionVM.SelectedItem)" />
+                                                    }
+                                                </div>
+
+                                                @if (MasterInspectionVM.SelectedItem?.ItemId is int itemId
+                                                                                            && itemId > 0
+                                                                                            && attachmentCounts.TryGetValue(itemId, out var count)
+                                                                                            && count > 0)
+                                                {
+                                                    <div class="text-center flex-shrink-0">
+                                                        <MudIconButton Icon="@Icons.Material.Filled.AttachFile"
+                                                                       Size="Size.Small"
+                                                                       Color="Color.Primary"
+                                                                       OnClick="@(async () => await OpenAttachmentButton(itemId, count))"
+                                                                       Title="@($"This Item has {count} attachment(s). Click to view.")" />
+                                                    </div>
+                                                }
+                                                
+                                            </div>
                                         </div>
+                                    </div>
 
                                         <!-- Item Name  -->
                                         <div class="mb-2 row">
@@ -496,7 +566,7 @@ else
                                                                             <option value="">--Select Instrument--</option>
                                                                             @foreach (var item in InstrumentList)
                                                                             {
-                                                                                <option value="@item.ItemName">@item.ItemName</option>
+                                                                                <option value="@item.ItemCode">@item.ItemCode</option>
                                                                             }
                                                                     </select>
                                                                 </td>
@@ -663,7 +733,7 @@ else
 
     private List<PageHeader.BreadcrumbItem> InspectionFormBreadcrumbs = new()
     {
-       
+
         new() { Text = "Inspection",Url="qc-home" },
         new() { Text = "Master Inspection", IsLast = true }
     };
@@ -746,15 +816,34 @@ else
                 return;
             }
             MasterInspectionVM = await masterInspectService.GetInspectionByIdAsync(InspectId.Value);
+
             InspectionData = string.IsNullOrWhiteSpace(MasterInspectionVM.InspectData) ? new List<InspectionRowVM>()
                    : JsonSerializer.Deserialize<List<InspectionRowVM>>(MasterInspectionVM.InspectData)
                        ?? new List<InspectionRowVM>();
+
+            if (MasterInspectionVM.ItemId is int itemId && itemId > 0)
+            {
+                // Load the selected item if it is not already populated
+                if (MasterInspectionVM.SelectedItem == null)
+                {
+                    MasterInspectionVM.SelectedItem =await masterInspectService.GetItemByItemIdAsync(itemId);
+                }
+
+                // Load attachment count for the existing item
+                var count = await masterInspectService
+                    .GetCorrespondenceAttachmentsCountAsync(itemId, "Item");
+
+                attachmentCounts[itemId] = count;
+            }
+
+            
+
             if (MasterInspectionVM == null)
             {
                 await _js.ToastrWarning("Inspection not found.");
                 return;
             }
-
+            StateHasChanged();
         }
         catch (Exception ex)
         {
@@ -1023,6 +1112,25 @@ else
             await _js.ToastrError("Failed to open modal. Please try again.");
         }
     }
+    private async Task CloseModal()
+    {
+        try
+        {
+            if (ActiveModal == "Attachments")
+            {
+                AttachItemSelected = null;
+            }
+
+
+            isModalVisible = false;
+            ActiveModal = "";
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"CloseModal failed for type: {ActiveModal}");
+            await _js.ToastrError("Failed to close modal. Please try again.");
+        }
+    }
 
     #endregion
 
@@ -1112,6 +1220,15 @@ else
                 .GetInspectionRowVMsAsync(
                     selectedItem.ItemId,
                     MasterInspectionVM.processId ?? 0);
+
+            if (selectedItem.ItemId > 0)
+            {
+                var itemId = selectedItem.ItemId;
+
+                var count = await masterInspectService.GetCorrespondenceAttachmentsCountAsync(itemId, "Item");
+
+                attachmentCounts[itemId] = count;
+            }
         }
         catch (Exception ex)
         {
@@ -1181,4 +1298,72 @@ else
     }
     #endregion
  
+
+    private async Task OpenAttachmentButton(int ItemId, int count)
+    {
+        try
+        {
+            if (ItemId == 0)
+            {
+                await _js.ToastrWarning("Please select an ItemCode/Part No.!");
+                return;
+            }
+
+            if (count == 0)
+            {
+                await _js.ToastrWarning("There are no attachments for this ItemCode/Part No.!");
+                return;
+            }
+
+            AttachItemSelected = await masterInspectService.GetItemByItemIdAsync(ItemId);
+
+            ModalTitle = "Are you sure you want to open these attachments?";
+            btnColor = "btn-success";
+            btnText = "Yes! Open";
+            confirmation = "OpenFiles";
+
+            await _js.InvokeVoidAsync("ShowConfirmationModal");
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"OpenAttachmentButton failed for ItemId: {ItemId}");
+            await _js.ToastrError("Error while opening attachments.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task HandleModalConfirmation(bool isConfirmed)
+    {
+        try
+        {
+            await _js.InvokeVoidAsync("HideConfirmationModal");
+
+            if (!isConfirmed)
+                return;
+
+            switch (confirmation)
+            {
+                
+
+                case "OpenFiles":
+                    if (AttachItemSelected != null)
+                        await OpenModal("Attachments");
+                    break;
+                default:
+                    await _js.ToastrWarning("Unknown confirmation action.");
+                    break;
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"HandleModalConfirmation failed for action: {confirmation}");
+            await _js.ToastrError("An error occurred while processing your action. Please try again.");
+        }
+    }
+
+    
+    
 }

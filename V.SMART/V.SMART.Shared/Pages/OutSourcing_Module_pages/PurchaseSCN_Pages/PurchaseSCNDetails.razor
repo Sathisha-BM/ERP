@@ -153,9 +153,9 @@ else
                                         <td>@FormatDecimal(item.UnitPrice)</td>
                                         <td>@FormatDecimal(item.AcceptQty * item.UnitPrice)</td>
                                         <td>@item.RefDcNo</td>
-                                        <td>@item.RefDcDate </td>
-                                        <td>@item.RefInvNo </td>
-                                        <td>@item.RefInvDate </td>
+                                        <td>@(item.RefDcDate?.ToString("dd/MM/yyyy") ?? "")</td>
+                                        <td>@(item.RefInvNo ?? "")</td>
+                                        <td>@(item.RefInvDate?.ToString("dd/MM/yyyy") ?? "")</td>
 
                                         <td>@item.Remark</td>
                                     </tr>

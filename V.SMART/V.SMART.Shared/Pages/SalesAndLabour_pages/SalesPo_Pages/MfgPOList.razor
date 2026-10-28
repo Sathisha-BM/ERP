@@ -1,4 +1,5 @@
 ﻿@page "/mfgPOList"
+@using V.SMART.Shared.Services.Helper
 @using V.SMART.Shared.ViewModels.ReportViewModel.PoPendingModel
 @using static V.SMART.Shared.Components.DetailsModal
 
@@ -1387,10 +1388,10 @@ else
                     RefQuoteSubId = quoteSubId,
                     RefQuoteNo = item.ContainsKey("QuoteNo") ? item["QuoteNo"]?.ToString() : "",
 
-                    RefQuoteDate = item.ContainsKey("QuoteDate") && item["QuoteDate"] != null
-                        ? Convert.ToDateTime(item["QuoteDate"])
-                        : (DateTime?)null,
-
+                    // RefQuoteDate = item.ContainsKey("QuoteDate") && item["QuoteDate"] != null
+                    //     ? Convert.ToDateTime(item["QuoteDate"])
+                    //     : (DateTime?)null,
+                    RefQuoteDate = CommonDateHelper.ParseDate(item["QuoteDate"]),
                     ItemId = itemId,
                     ItemCode = item.ContainsKey("ItemCode") ? item["ItemCode"]?.ToString() : "",
                     ItemName = item.ContainsKey("ItemName") ? item["ItemName"]?.ToString() : "",

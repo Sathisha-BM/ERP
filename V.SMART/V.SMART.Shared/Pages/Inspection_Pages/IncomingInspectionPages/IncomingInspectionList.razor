@@ -18,7 +18,7 @@
 @inject IJSRuntime _js
 @inject NavigationManager _navigation
 
-<MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="800px" OnClose="CloseModal">
+<MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="1000px" OnClose="CloseModal">
     @if (ActiveModal == "InstantSearch")
     {
         <InstantSearch isModelVisible="true"
@@ -27,13 +27,22 @@
                        OnClose="CloseModal"
                        OnSearch="ApplySearchFilters" />
     }
+    else if (ActiveModal == "Attachments")
+    {
+        <CorrespondenceListByReference refType="Item" refId="@AttachItemSelected.ItemId"
+                                       refName="@AttachItemSelected.ItemCode" docType="Drawing" isModelVisible="true" />
+    }
 </MasterModal>
 
 <BsModal OnModalConfirmation="confirmDelete_Click"
-         ButtonBootstrapStyle="btn-danger"
-         ButtonText="Delete"
-         Title="Are you sure you want to delete this Inspection?">
+         Title="@ModalTitle"
+         ButtonBootstrapStyle="@btnColor"
+         ButtonText="@btnText"
+         ShowReasonBox="@showCancelReasonBox"
+         Reason="@cancelReason"
+         OnReasonChanged="(value) => cancelReason = value">
 </BsModal>
+
 
 @if (isProcessing)
 {
@@ -200,8 +209,26 @@ else
 
                                             // Item Code
                                             case "ItemCode":
-                                                <PropertyColumn Title="Itemcode/Part No."
-                                                                Property="@(c => c.ItemCode)" />
+                                                @* <PropertyColumn Title="Itemcode/Part No."
+                                                                Property="@(c => c.ItemCode)" /> *@
+                                                <TemplateColumn Title="Item Code / Part No." Context="c">
+                                                    <div class="d-flex align-items-center justify-content-between">
+
+                                                        <!-- Item Code -->
+                                                        <span>@c.ItemCode</span>
+
+                                                        <!-- Attachment Icon -->
+                                                        @if (c.ItemId > 0 && attachmentCounts.TryGetValue(c.ItemId.HasValue ? c.ItemId.Value : 0, out var count) && count > 0)
+                                                        {
+                                                            <button class="btn btn-link p-0"
+                                                                    title="@($"This Item has {count} attachment(s). Click to view.")"
+                                                                    @onclick="() => OpenAttachmentButton(c.ItemId.GetValueOrDefault(0), count)">
+                                                                <i class="bi bi-paperclip fs-4"></i>
+                                                            </button>
+                                                        }
+
+                                                    </div>
+                                                </TemplateColumn>
                                                 break;
 
                                             // Item Name
@@ -226,6 +253,10 @@ else
                                             case "Remarks":
                                                 <PropertyColumn Title="Remarks"
                                                                 Property="@(c => c.Remarks)" />
+                                                break;
+                                            case "WONo":
+                                                <PropertyColumn Title="WO No."
+                                                                Property="@(c => c.WONo)" />
                                                 break;
                                         }
                                     </div>
@@ -332,13 +363,23 @@ else
     private string ActiveModal = "";
     private string MasterModalTitle = "";
 
+    private string ModalTitle = string.Empty;
+    private string btnText = string.Empty;
+    private string confirmation = string.Empty;
+    private string btnColor = string.Empty;
+    private bool showCancelReasonBox = false;
+    public string? cancelReason { get; set; }
+
+    private Dictionary<int, int> attachmentCounts = new();
+    private ItemVM? AttachItemSelected = null;
+
     // Instant Search filter parameter
     [Parameter, SupplyParameterFromQuery] public string? Filter { get; set; }
     private Dictionary<string, object>? SearchFilters { get; set; } = new();
 
     private List<PageHeader.BreadcrumbItem> ScreenBreadcrumbs = new()
     {
-       
+
         new PageHeader.BreadcrumbItem { Text = "Inspection",Url="qc-home" },
         new PageHeader.BreadcrumbItem { Text = "Incoming Inspection", IsLast = true }
     };
@@ -374,6 +415,7 @@ else
                 new() { Title = "Qty", Field = "Qty", IsVisible = false },
                 new() { Title = "Inspected By", Field = "Authorised", IsVisible = false },
                 new() { Title = "Remarks", Field = "Remarks", IsVisible = false },
+                new() { Title = "WO No.", Field = "WONo", IsVisible = false },
             };
         }
         catch (Exception ex)
@@ -447,6 +489,7 @@ else
     #region load Incoming Inspection
     private async Task LoadIncomingInspections()
     {
+
         try
         {
             var result = await inspectionservice.SearchIncomingInspectionAsync(
@@ -457,8 +500,21 @@ else
 
             InspectionList = result.IncomingInspectionVMs;
 
-            InspectionList = await inspectionservice.UpdateStatus(InspectionList.ToList());
+            // InspectionList = await inspectionservice.UpdateStatus(InspectionList.ToList());
+            foreach (var item in InspectionList)
+            {
+                if (item.ItemId > 0)
+                {
+                    attachmentCounts[item.ItemId.Value] = await inspectionservice.GetCorrespondenceAttachmentsCountAsync(item.ItemId.GetValueOrDefault(), "Item");
+                    
+                    if (item.DcType == "Labour")
+                    {
+                        item.WONo = await inspectionservice.GetWONoByInspectionIdAsync(item.ItemId.GetValueOrDefault(), item.SuppId.GetValueOrDefault());
+                    }
+                }
+            }
 
+            
 
             totalItems = result.TotalCount;
         }
@@ -613,6 +669,12 @@ else
             {
                 DeleteID = id.Value;
             }
+
+            ModalTitle = "Are you sure you want to delete this inspection?";
+            btnColor = "btn-danger";
+            btnText = "Yes! Delete";
+            confirmation = "Delete";
+
             await _js.InvokeVoidAsync("ShowConfirmationModal");
         }
         catch (Exception ex)
@@ -630,7 +692,7 @@ else
         {
             await _js.InvokeVoidAsync("HideConfirmationModal");
 
-            if (isConfirmed && DeleteID != 0)
+            if (isConfirmed && DeleteID != 0 && confirmation == "Delete")
             {
                 var inspect = await inspectionservice.GetInspectionByIdAsync(DeleteID);
                 await LoggingService.LogUserAction(UserName: await currentUserService.GetUsernameAsync(), Machine: currentUserService.MachineName, IP_Address: currentUserService.IpAddress,
@@ -654,6 +716,10 @@ else
                 }
                 await LoadIncomingInspections();
                 isProcessing = false;
+            }
+            else if (confirmation == "Open Files" && AttachItemSelected != null && isConfirmed)
+            {
+                await OpenModal("Attachments");
             }
 
             DeleteID = 0;
@@ -785,6 +851,7 @@ else
             MasterModalTitle = type switch
             {
                 "InstantSearch" => "Instant Search",
+                "Attachments" => "Attached Drawing's",
                 _ => "Modal"
             };
             isModalVisible = true;
@@ -798,4 +865,40 @@ else
         }
     }
     #endregion
+
+    private async Task OpenAttachmentButton(int ItemId, int count)
+    {
+        try
+        {
+            if (ItemId == 0)
+            {
+                await _js.ToastrWarning("Please select an ItemCode/Part No.!");
+                return;
+            }
+
+            if (count == 0)
+            {
+                await _js.ToastrWarning("There are no attachments for this ItemCode/Part No.!");
+                return;
+            }
+
+            AttachItemSelected = await inspectionservice.GetItemByItemIdAsync(ItemId);
+
+            ModalTitle = "Are you sure you want to Open this Attachments";
+            btnColor = "btn-success";
+            btnText = "Yes! Open";
+            confirmation = "Open Files";
+
+            await _js.InvokeVoidAsync("ShowConfirmationModal");
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "OpenAttachmentButton");
+            await _js.ToastrError("Error while opening attachments.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
 }

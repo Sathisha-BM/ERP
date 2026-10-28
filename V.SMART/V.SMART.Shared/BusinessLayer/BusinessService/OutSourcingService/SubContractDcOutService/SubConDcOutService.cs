@@ -532,7 +532,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
             }
         }
 
-        public async Task<List<Dictionary<string, object>>> GetAllOpenRcAsync(int storeId, int vendorcode)
+        public async Task<List<Dictionary<string, object>>> GetAllOpenRcAsync(int storeId, int? vendorcode)
         {
             try
             {
@@ -633,7 +633,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                                           p.ProcessId,
                                           p.ItemId,
                                           p.Qty,
-                                          p.BalQty
+                                          p.BalQty,
+                                         
                                       }))
                                   .FirstOrDefaultAsync();
 
@@ -690,7 +691,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                             ["PoSubId"] = poDetail?.PoSubId ?? null,
 
                             ["PoNo"] = $"{poDetail?.PONo ?? ""}{poDetail?.Suffix ?? ""}",
-
+                           
 
                             ["PoDate"] = poDetail?.PODate
 
@@ -3024,7 +3025,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                     where (!fromDate.HasValue || p.PODate.Date >= fromDate.Value.Date) &&
                           (!toDate.HasValue || p.PODate.Date <= toDate.Value.Date)
                           && !p.PoTally
-                          && !p.PoCancl
+                          && !p.PoCancl && p.Authorized 
                           && !ps.ItemCancel
                           && ps.BalQty > 0 && ps.RCId == null
                     select new

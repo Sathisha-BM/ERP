@@ -133,5 +133,7 @@ namespace V.SMART.Shared.ViewModels.OutSourcingViewModel.PurchPoVM
         decimal ICalculationDocumentSubItem.LineCGSTAmount => LineCGSTAmount;
         decimal ICalculationDocumentSubItem.LineSGSTAmount => LineSGSTAmount;
         decimal ICalculationDocumentSubItem.LineIGSTAmount => LineIGSTAmount;
+
+        public Guid RowKey { get; set; } = Guid.NewGuid();
     }
 }

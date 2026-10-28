@@ -103,5 +103,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourS
 
         Task<List<RejectionMasterVM>> GetAllRejectionReasonAsync();
         Task<List<Dictionary<string, object>>> GetGRNPendigDetailsAsync(DateTime? fromDate, DateTime? toDate, int ScreenCode, int StoreId);
+        Task<bool> CheckItemInspectionRequiredAsync(int itemId);
+        Task<bool> CheckInspectionForGrnAsync(int grnsubId, int itemId, string Type);
     }
 }

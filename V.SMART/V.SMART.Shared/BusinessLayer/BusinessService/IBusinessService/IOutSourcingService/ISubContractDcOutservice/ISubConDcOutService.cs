@@ -70,7 +70,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<List<AssemblyDefVM>> GetAssemblyItemsAsync(int assemblyId);
         Task<int> GetPendingRcCountAsync();
         Task<string> GetMaterialIssueNumberAsync(string suffix);
-        Task<List<Dictionary<string, object>>> GetAllOpenRcAsync(int storeId,int vendorcode);
+        Task<List<Dictionary<string, object>>> GetAllOpenRcAsync(int storeId,int? vendorcode);
         Task<int> GetPendingPoCountAsync(int VendorCode);
         Task<decimal> GetPoItemBalQtyFromPoSubId(int poSubId);
         Task<bool> IsOpenPoAsync(int poSubId);

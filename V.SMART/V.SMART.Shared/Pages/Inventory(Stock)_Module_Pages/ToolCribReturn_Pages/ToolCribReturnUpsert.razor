@@ -269,7 +269,21 @@ else
                                                         <td>@subitem.SlNo</td>
                                                         <td>@subitem.RefTCIssueNo</td>
                                                         <td>@subitem.RefTCIssueDate?.ToString("dd/MM/yyyy")</td>
-                                                        <td>@subitem.ItemCode</td>
+                                                        <td>
+                                                            <div class="d-flex align-items-center justify-content-between gap-2">
+                                                                <span>@subitem.ItemCode</span>
+
+                                                            @if (subitem.ItemId is > 0 &&  attachmentCounts.TryGetValue(subitem.ItemId.Value, out var count) && count > 0)
+                                                                {
+                                                                    <MudIconButton Icon="@Icons.Material.Filled.AttachFile"
+                                                                                   Size="Size.Small"
+                                                                                   Color="Color.Primary"
+                                                                                   OnClick="@(async () => await OpenAttachmentButton(subitem.ItemId.Value, count))"
+                                                                                   Edge="Edge.End"
+                                                                                   Title="@($"This item has {count} attachment(s). Click to view.")" />
+                                                                }
+                                                            </div>
+                                                        </td>
                                                         <td>@subitem.ItemName</td>
                                                         <td>@subitem.MeasureUnit</td>
 

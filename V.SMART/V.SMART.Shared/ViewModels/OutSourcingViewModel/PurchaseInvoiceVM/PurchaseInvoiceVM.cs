@@ -46,7 +46,7 @@ namespace V.SMART.Shared.ViewModels.OutSourcingViewModel.PurchaseInvoiceVM
         public DateTime InvDateNow { get; set; } = DateTime.Now;
 
         [MaxLength(250, ErrorMessage = "GRN Remark Length cannot be exceed 250 Characters")]
-        public string? MainRemarks { get; set; }
+        public string? MainRemark { get; set; }
 
         public int NoOfItems => PurchaseInvoiceSubVMs.Count;
 

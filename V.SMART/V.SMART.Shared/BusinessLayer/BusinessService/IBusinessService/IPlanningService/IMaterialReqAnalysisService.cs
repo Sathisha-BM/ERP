@@ -10,6 +10,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.Data.Master.Inventory;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPlanningService
 {
@@ -35,5 +36,6 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPlannin
         Task<string?> GetByItemProductAssignAsync(int custId, int itemId);
 
         Task<List<MRAndPOPendVM>> GetPendingPRPurchPOByItemidsAsync(List<int> itemids);
+        Task<IEnumerable<Store>> GetAllActiveStoresAsync();
     }
 }

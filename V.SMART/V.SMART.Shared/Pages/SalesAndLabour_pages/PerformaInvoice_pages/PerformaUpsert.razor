@@ -85,7 +85,7 @@ else
                 <div class="cancelWatermark">CANCELLED</div>
             }
 
-            <PageHeader TitleText="@(PerformaInvVMs.InvId > 0 ? "Update Performa Invoice" : "Create Performa Invoice")"
+            <PageHeader TitleText="@(PerformaInvVMs.InvId > 0 ? "Update Proforma Invoice" : "Create Proforma Invoice")"
                 TitleIcon="bi bi-tag"
                 Breadcrumbs="@PerformaInvFormBreadcrumbs" />
 
@@ -294,7 +294,7 @@ else
 
                                 <!-- Header -->
                                 <div class="card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
-                                    <span class="fw-bold fs-6">Performa Invoice Details</span>
+                                    <span class="fw-bold fs-6">Proforma Invoice Details</span>
                                     @if (PerformaInvVMs.InvId > 0)
                                     {
                                         <button type="button"
@@ -1345,9 +1345,9 @@ else
     // 🔹 Visible Column Titles
     private List<string> PoColumns = new()
     {
-        "PoSubId", "Sles Order No", "Po Date","ItemId",
+        "PoSubId", "Sales Order No", "Po Date","ItemId",
         "Item Code", "Item Name", "UOM", "HSN Code",
-        "Qty", "Performa BalQty", "Unit Price", "Due Date","CostCenterId",
+        "Qty", "Proforma BalQty", "Unit Price", "Due Date","CostCenterId",
         "Project No", "Remark"
     };
 
@@ -1369,7 +1369,7 @@ else
     private List<PageHeader.BreadcrumbItem> PerformaInvFormBreadcrumbs = new()
     {
         new() { Text = "Sales",Url="sales-home" },
-        new() { Text = "Performa-Invoice", IsLast = true }
+        new() { Text = "Proforma Invoice", IsLast = true }
     };
 
     // Modal state

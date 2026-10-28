@@ -59,10 +59,10 @@ else
 
                                     <tr>
                                         <td class="text-secondary"><strong>SCN Date</strong></td>
-                                        <td>@(ProductionSCNAssyVMs?.SCNDate)</td>
+                                        <td>@(ProductionSCNAssyVMs?.SCNDate.ToString("dd/MM/yyyy"))</td>
                                     </tr>
 
-                                    <tr>
+                                  @*   <tr>
                                         <td class="text-secondary"><strong>Ref GRN No.</strong></td>
                                         <td>@refGrnNoDisplay</td>
                                     </tr>
@@ -70,7 +70,7 @@ else
                                     <tr>
                                         <td class="text-secondary"><strong>Ref GRN Dt.</strong></td>
                                         <td>@refGrnDateDisplay</td>
-                                    </tr>
+                                    </tr> *@
 
                                 </tbody>
                             </table>
@@ -84,7 +84,7 @@ else
                     <div class="card border-1 shadow-sm rounded-3 h-100">
 
                         <div class="card-header bg-primary-subtle text-primary-emphasis fw-semibold p-2 small">
-                            Production SCN Details
+                            Production Assembly SCN Details
                         </div>
 
                         <div class="card-body p-2 small">
@@ -118,7 +118,7 @@ else
             <!-- Items -->
             <div class="card border-1 shadow-sm rounded-3 mb-4">
                 <div class="card-header bg-info-subtle text-info-emphasis fw-semibold p-2">
-                    Production Return Items
+                    Production Assembly SCN Items
                 </div>
 
                 <div class="table-responsive" style="overflow-x:auto;">
@@ -129,13 +129,15 @@ else
                                 <th>Item Code</th>
                                 <th>Description</th>
                                 <th>UOM</th>
-                                <th>Accecpt Qty</th>
+                                <th>Accept Qty</th>
                                 <th>Reject Qty</th>
                                 <th>Reject Reason</th>
                                 <th>Rework Qty</th>
                                 <th>Rework Reason</th>
                                 <th>Unit Price</th>
                                 <th>Balance Qty</th>
+                                <th>Ref Return No.</th>
+                                <th>Ref Return Dt.</th>
                                 <th>Cost Center</th>
                             </tr>
                         </thead>
@@ -159,6 +161,8 @@ else
                                         <td>@item.RejReason</td>
                                         <td>@($"{item.UnitPrice:0.###}")</td>
                                         <td>@($"{item.BalQty:0.###}")</td>
+                                        <td>@item.RefReturnNo</td>
+                                        <td>@item.RefReturnDate?.ToString("dd/MM/yyyy")</td>
                                         <td>@item.ProjectNo</td>
                                     </tr>
                                 }

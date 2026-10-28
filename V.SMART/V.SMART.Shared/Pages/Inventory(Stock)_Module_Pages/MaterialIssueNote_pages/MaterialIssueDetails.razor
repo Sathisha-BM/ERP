@@ -46,15 +46,15 @@ else
                             <table class="table table-sm table-borderless mb-0">
                                 <tbody>
                                     <tr>
-                                        <td class="text-secondary" style="width: 40%;"><strong>SCN No.</strong></td>
-                                        <td>@(!string.IsNullOrEmpty(MINVMs?.IssueNo) ? MINVMs.IssueNo : "N/A")</td>
+                                        <td class="text-secondary" style="width: 40%;"><strong>MIN No.</strong></td>
+                                        <td>@(!string.IsNullOrEmpty(MINVMs?.IssueNo) ? MINVMs.IssueNo+MINVMs.Suffix : "N/A")</td>
                                     </tr>
                                     <tr>
-                                        <td class="text-secondary" style="width: 40%;"><strong>SCN Date</strong></td>
+                                        <td class="text-secondary" style="width: 40%;"><strong>MIN Date</strong></td>
                                         <td>@(MINVMs?.IssueDate != null ? MINVMs.IssueDate.ToString("dd/MM/yyyy") : "N/A")</td>
                                     </tr>
                                     <tr>
-                                        <td class="text-secondary" style="width: 40%;"><strong>Added to Store</strong></td>
+                                        <td class="text-secondary" style="width: 40%;"><strong>Issue to Store</strong></td>
                                         <td>@(!string.IsNullOrEmpty(MINVMs?.StoreIssName) ? MINVMs.StoreIssName : "N/A")</td>
                                     </tr>
                                 </tbody>
@@ -108,7 +108,7 @@ else
             <!-- SCN Items Section -->
             <div class="card border-1 shadow-sm rounded-3 mb-4">
                 <div class="card-header bg-info-subtle text-info-emphasis fw-semibold p-2">
-                    Store Transfer Note Items
+                    Material Issue Note Items
                 </div>
                 <div class="table-responsive" style="overflow-x:auto;">
                     <table class="table table-bordered table-sm align-middle text-center mb-0" style="table-layout: fixed; min-width: 1700px;">

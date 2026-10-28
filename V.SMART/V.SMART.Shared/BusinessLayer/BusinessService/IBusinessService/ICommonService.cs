@@ -111,6 +111,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService
         Task<Dictionary<string, int>> GetItemIdsByItemCodesAsync(List<string> itemCodes);
         Task<List<ItemVM>> GetItemVMsByItemIdsAsync(List<int> itemIds);
         Task<IEnumerable<ItemVM>> SearchSubAssyAndItemsAsync(string searchText);
+        Task<bool> CheckItemInspectionRequiredAsync(int itemId);
 
         #endregion
 
@@ -224,6 +225,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService
         Task<List<InspectionRowVM>> GetIncomingInspectionRowVMsAsync(int ItemId, int ProcessId);
 
         Task<int> GetNoOfSamples();
+
+        Task<bool> CheckInspectionForGrnAsync(int grnsubId, int itemId, string Type); //sbm
         #endregion
 
 
@@ -279,5 +282,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService
         Task<bool> IsEnabledAsync(string topic);
 
         Task<decimal> GetEwayCeilingAmountAsync();
+
+        Task<string> GetWONoByInspectionIdAsync(int ItemId, int CustId);
+
+
+
     }
 }

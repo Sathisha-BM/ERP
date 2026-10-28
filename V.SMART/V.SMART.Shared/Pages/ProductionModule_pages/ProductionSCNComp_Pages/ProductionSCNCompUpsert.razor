@@ -2,6 +2,7 @@
 @page "/productionCompScn/update/{SCNId:int}"
 
 @using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProductionService
+@using V.SMART.Shared.Services.Helper
 @using V.SMART.Shared.Services.ReportViewer
 @using V.SMART.Shared.ViewModels.ProductionViewModel.ProductionSCNAssyViewModel
 @using MudBlazor
@@ -26,7 +27,7 @@
          OnReasonChanged="(value) => cancelReason = value">
 </BsModal>
 
-<DetailsModal Title="Production Assy Return Details"
+<DetailsModal Title="Production Component Return Details"
               Columns="@ProdReturnColumns"
               ColumnFields="@ProdReturnFields"
               HiddenColumns="@ProdReturnHiddenColumns"
@@ -1709,23 +1710,25 @@ else
                 {
                     RefReturnSubId = RefReturnSubId,
                     RefReturnNo = item.ContainsKey("ReturnNo") ? item["ReturnNo"]?.ToString() : "",
-                    RefReturnDate = item.ContainsKey("ReturnDate") && item["ReturnDate"] != null
-                        ? Convert.ToDateTime(item["ReturnDate"])
-                        : null,
+                    // RefReturnDate = item.ContainsKey("ReturnDate") && item["ReturnDate"] != null
+                    //     ? Convert.ToDateTime(item["ReturnDate"])
+                    //     : null,
+                    RefReturnDate = CommonDateHelper.ParseDate(item["ReturnDate"]),
 
                     RcSubId = RefRcSubId,
                     RcNo = item.ContainsKey("RCNo") ? item["RCNo"]?.ToString() : "",
-                    RcDate = item.ContainsKey("RCDt") && item["RCDt"] != null
-                        ? Convert.ToDateTime(item["RCDt"])
-                        : null,
-                  
+                    // RcDate = item.ContainsKey("RCDt") && item["RCDt"] != null
+                    //     ? Convert.ToDateTime(item["RCDt"])
+                    //     : null,
+                    RcDate = CommonDateHelper.ParseDate(item["RCDt"]),
                     Process = item.ContainsKey("Process") ? item["Process"]?.ToString() : "",
 
                     PoSubId = RefPoSubId,
                     PoNo = item.ContainsKey("PONo") ? item["PONo"]?.ToString() : "",
-                    PoDate = item.ContainsKey("PODt") && item["PODt"] != null
-                        ? Convert.ToDateTime(item["PODt"])
-                        : null,
+                    // PoDate = item.ContainsKey("PODt") && item["PODt"] != null
+                    //     ? Convert.ToDateTime(item["PODt"])
+                    //     : null,
+                    PoDate = CommonDateHelper.ParseDate(item["PODt"]),
 
                     ItemId = itemId,
                     ItemCode = item.ContainsKey("ItemCode") ? item["ItemCode"]?.ToString() : "",

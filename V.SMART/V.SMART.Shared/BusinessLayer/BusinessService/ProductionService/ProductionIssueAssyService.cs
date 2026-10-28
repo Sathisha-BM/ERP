@@ -438,7 +438,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                                          ? $"{j.Staff?.DepartmentCode}/{j.JobNo ?? ""}{j.Suffix ?? ""}"
                                          : $"{j.JobNo ?? ""}{j.Suffix ?? ""}",
 
-                            ["RefJobDate"] = j.JobDate,
+                            ["RefJobDate"] = j.JobDate.ToString("dd/MM/yyyy"),
 
                             ["Assy/SubAssyId"] = j.AssyId,
                             ["Assy/SubAssyCode"] = j.AssyItem?.ItemCode ?? string.Empty,

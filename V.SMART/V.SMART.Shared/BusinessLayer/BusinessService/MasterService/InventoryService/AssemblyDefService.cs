@@ -17,6 +17,9 @@ using V.SMART.Shared.ViewModels.MasterViewModel.InventoryViewModel;
 using Microsoft.EntityFrameworkCore;
 using System.Text;
 using V.SMART.Shared.Data.Master.Company_Module;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService;
+using Microsoft.Data.SqlClient;
+using System.Data;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.InventoryService
 {
@@ -30,11 +33,12 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
         public readonly CurrentUserService _userService;
         private readonly IMapper _mapper;
         private readonly ForeignKeyUsageChecker _fkChecker;
+        private readonly IReportExecutor _report;
 
         public AssemblyDefService(IUnitOfWork unitOfWork, ILoggingService logs, 
             CurrentUserService userService, ICommonService commonService,
             IMaterialReqService materialReqService ,
-            IMapper mapper,ISCNGenService scnGenService, ForeignKeyUsageChecker foreignKeyUsageChecker) 
+            IMapper mapper,ISCNGenService scnGenService, ForeignKeyUsageChecker foreignKeyUsageChecker,IReportExecutor report) 
         {
             _unitOfWork = unitOfWork;
             _logs = logs;
@@ -44,6 +48,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
             _mreqService = materialReqService;
             _mapper = mapper;
             _fkChecker = foreignKeyUsageChecker;
+            _report = report;
         }
 
         public async Task<IEnumerable<ItemVM>> SearchItemsAsync(string searchText)
@@ -1670,7 +1675,54 @@ SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, ob
                 .MaxAsync() ?? 0;
         }
 
+        public async Task<List<ExpAssyItemList>> GetAssemblyDefExcelAsync(string assemblyIds)
+        {
+            try
+            {
+                if (string.IsNullOrWhiteSpace(assemblyIds))
+                    return new List<ExpAssyItemList>();
 
+                if (_report == null)
+                    throw new InvalidOperationException("_report is not initialized in AssemblyDefService.");
+
+                var parameters = new[]
+                {
+                    new SqlParameter("@AssemblyIds", SqlDbType.NVarChar, -1)
+                    {
+                        Value = assemblyIds
+                    }
+                };
+
+                var result = await _report.ExecuteAsync<ExpAssyItemList>("SP_BOMList", parameters);
+
+                return result ?? new List<ExpAssyItemList>();
+            }
+            catch (Exception ex)
+            {
+                // Avoid a second NullReferenceException if _logs is null.
+                if (_logs != null)
+                {
+                    await _logs.LogDeveloperError(ex, "Error executing stored procedure SP_BOMList");
+                }
+
+                throw;
+            }
+        }
+
+        public class ExpAssyItemList
+        {
+            public string? AssemblyItemCode { get; set; }
+            public string? AssemblyItemName { get; set; }
+            public string? PartItemCode { get; set; }
+            public string? PartItemName { get; set; }
+            public string? UOM { get; set; }
+            public string? CategoryName { get; set; }
+            public decimal? UtilQty { get; set; }
+            public bool Cancel { get; set; }
+            public bool IsLabourMaterial { get; set; } = false;
+            public string? Remarks { get; set; }
+            public string? RackNo { get; set; }
+        }
 
 
     }

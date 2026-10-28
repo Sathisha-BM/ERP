@@ -3,6 +3,7 @@
 @using V.SMART.Shared.Data.HumanResource.Salary
 @using V.SMART.Shared.Services.ReportViewer
 @using V.SMART.Shared.ViewModels.HumanResourceViewModel.SalaryViewModel
+@using System.Globalization;
 
 @inherits BaseUserRightsComponent
 
@@ -91,22 +92,6 @@ else
                         </select>
                     </div>
 
-                    <div class="col-6 col-md-2">
-                        <select class="form-select form-select-sm shadow-sm"
-                                value="@selectedStatus"
-                                @onchange="OnStatusChanged"
-                                title="Select item status">
-
-                            <option value="">All</option>
-                            <option value="Completed">Completed</option>
-                            <option value="Pending">Pending</option>
-                            <option value="Cancelled">Cancelled</option>
-                            <option value="Short Closed">Short Closed</option>
-                        </select>
-                    </div>
-
-                    
-
                     @if (CanCreate)
                     {
                         <div class="col-12 col-md-2 ms-md-auto text-end">
@@ -120,11 +105,11 @@ else
 
                 </div>
 
-                @if (SalaryEmp.Any())
+                @if (SalaryVMs.Any())
                 {
                     <div class="table-responsive">
 
-                        <QuickGrid Items="SalaryEmp.AsQueryable()"
+                        <QuickGrid Items="SalaryVMs.AsQueryable()"
                                    Class="quickgrid table table-bordered text-wrap">
 
                             @if (Columns.Any(c => c.IsVisible))
@@ -142,8 +127,18 @@ else
                                                 <PropertyColumn Title="Salary Year" Property="@(x => x.SalYear)" Sortable="true" />
                                                 break;
 
-                                            case "SalMonth":
+                                           @*  case "SalMonth":
                                                 <PropertyColumn Title="Salary Month" Property="@(x => x.SalMonth)" Sortable="true" />
+                                                break; *@
+
+                                            case "MonthName":
+                                               // <PropertyColumn Title="Salary Month" Property="@(x => x.SalMonth)" Sortable="true" />
+                                                <PropertyColumn Title="Salary Month"
+                                                                Property="@(x => x.SalMonth.HasValue
+                                                                                    ? CultureInfo.CurrentCulture.DateTimeFormat.GetMonthName(x.SalMonth.Value)
+                                                                                    : string.Empty)"
+                                        Sortable="false" />
+
                                                 break;
 
                                             case "SalDate":
@@ -153,6 +148,10 @@ else
 
                                             case "StaffId":
                                                 <PropertyColumn Title="Staff Id" Property="@(x => x.StaffId)" />
+                                                break;
+
+                                            case "StaffName":
+                                                <PropertyColumn Title="Staff Name" Property="@(x => x.StaffName)" />
                                                 break;
 
                                             case "Dept":
@@ -412,20 +411,24 @@ else
                                                 <PropertyColumn Title="Earned EA" Property="@(x => x.EarnedEA)" Format="N2" />
                                                 break;
 
-                                            case "CreatedBy":
+                                            case "Createdby":
                                                 <PropertyColumn Title="Created By" Property="@(x => x.Createdby)" />
                                                 break;
 
-                                            case "CreatedDate":
-                                                <PropertyColumn Title="Created Date" Property="@(x => x.Createddate)" Format="dd/MM/yyyy" />
+                                            case "Createddate":
+                                                <PropertyColumn Title="Created Date"
+                                                                Property="@(x => x.Createddate)"
+                                                                Format="dd/MM/yyyy" />
                                                 break;
 
-                                            case "ModifiedBy":
+                                            case "Modifiedby":
                                                 <PropertyColumn Title="Modified By" Property="@(x => x.Modifiedby)" />
                                                 break;
 
-                                            case "ModifiedDate":
-                                                <PropertyColumn Title="Modified Date" Property="@(x => x.Modifieddate)" Format="dd/MM/yyyy" />
+                                            case "Modifieddate":
+                                                <PropertyColumn Title="Modified Date"
+                                                                Property="@(x => x.Modifieddate)"
+                                                                Format="dd/MM/yyyy" />
                                                 break;
                                         }
                                     </div>
@@ -504,7 +507,7 @@ else
 
                             </div>
 
-                            <!-- Month -->
+                            @* <!-- Month -->
                             <InputSelect @bind-Value="SalaryVMs.SalMonth" class="form-select" style="width:170px;">
                                 <option value="">-- Select Month --</option>
 
@@ -521,6 +524,40 @@ else
                                          class="form-select"
                                          style="width:120px;">
                                 <option value="">-- Year --</option>
+
+                                @for (int year = DateTime.Now.Year;
+                                                        year >= DateTime.Now.Year - 5;
+                                                        year--)
+                                {
+                                    <option value="@year">@year</option>
+                                }
+                            </InputSelect>
+
+                            <!-- Print -->
+                            <button class="btn btn-outline-success px-2 px-sm-3"
+                                    @onclick="GenerateAndOpenPdf">
+                                <i class="bi bi-printer"></i>
+                                <span>Print</span>
+                            </button> *@
+                            <!-- Month -->
+                            <InputSelect @bind-Value="SalaryFilterVM.SalMonth"
+                                         class="form-select"
+                                         style="width:170px;">
+                                <option value="">-- Select Month --</option>
+
+                                @for (int i = 1; i <= 12; i++)
+                                {
+                                    <option value="@i">
+                                        @System.Globalization.CultureInfo.CurrentCulture.DateTimeFormat.GetMonthName(i)
+                                    </option>
+                                }
+                            </InputSelect>
+
+                            <!-- Year -->
+                            <InputSelect @bind-Value="SalaryFilterVM.SalYear"
+                                         class="form-select"
+                                         style="width:170px;">
+                                <option value="">-- Select Year --</option>
 
                                 @for (int year = DateTime.Now.Year;
                                                         year >= DateTime.Now.Year - 5;
@@ -565,16 +602,23 @@ else
     private string selectedStatus = "";
     string? pdfBase64;
     private List<Salary> SalaryEmp = new();
-    private SalaryVM SalaryVMs { get; set; } = new SalaryVM();
+    //private SalaryVM SalaryVMs { get; set; } = new SalaryVM();
+    private List<SalaryVM> SalaryVMs = new();
     // === Paging & Search ===
     private int totalItems;
     private int currentPage = 1;
     private int pageSize { get; set; } = 10;
 
     private int totalPages => (int)Math.Ceiling((double)totalItems / pageSize);
-
     public List<GridColumn> Columns { get; set; }
+    private DateTime FromDate { get; set; } = DateTime.Today.Month >= 4 ? new DateTime(DateTime.Today.Year, 4, 1) : new DateTime(DateTime.Today.Year - 1, 4, 1);
+    private DateTime ToDate { get; set; } = DateTime.Today;
 
+    protected SalaryVM SalaryFilterVM = new()
+    {
+        SalMonth = DateTime.Now.Month,
+        SalYear = DateTime.Now.Year
+    };
     // === Modal State ===
 
     private bool isModalVisible = false;
@@ -649,13 +693,14 @@ else
             Columns = new List<GridColumn>
             {
 
-                new() { Title = "Row Id", Field = "RowId", IsVisible = false },
+                // new() { Title = "Row Id", Field = "RowId", IsVisible = false },
 
                 new() { Title = "Salary Year", Field = "SalYear", IsVisible = true },
-                new() { Title = "Salary Month", Field = "SalMonth", IsVisible = true },
+                new() { Title = "Salary Month", Field = "MonthName", IsVisible = true },
                 new() { Title = "Salary Date", Field = "SalDate", IsVisible = true },
 
                 new() { Title = "Staff Id", Field = "StaffId", IsVisible = false },
+                new() { Title = "Staff Name", Field = "StaffName", IsVisible = true},
                 new() { Title = "Department", Field = "Dept", IsVisible = true },
                 new() { Title = "Present Days", Field = "DaysPresent", IsVisible = false },
                 new() { Title = "Working Days", Field = "WorkingDays", IsVisible = false },
@@ -673,6 +718,10 @@ else
 
                 new() { Title = "Earned HRA", Field = "EarnedHRA", IsVisible = false },
                 new() { Title = "Earned TA", Field = "EarnedTA", IsVisible = false },
+                new() { Title = "Created By", Field = "Createdby", IsVisible = true },
+                new() { Title = "Created Date", Field = "CreatedDate", IsVisible = true },
+                new() { Title = "Modified By", Field = "Modifiedby", IsVisible = false },
+                new() { Title = "Modified Date", Field = "ModifiedDate", IsVisible = false }
                
             };
 
@@ -726,6 +775,47 @@ else
 
     #endregion
 
+    // private async Task GenerateAndOpenPdf()
+    // {
+    //     try
+    //     {
+    //         isProcessing = true;
+    //         pdfBase64 = null;
+
+    //         if (!SalaryVMs.SalMonth.HasValue || !SalaryVMs.SalYear.HasValue)
+    //         {
+    //             await _JS.ToastrWarning("Please select Salary Month and Salary Year.");
+    //             return;
+    //         }
+
+    //         if (!await salaryService.IsSalaryAvailableForMonthYearAsync(SalaryVMs.SalMonth.Value, SalaryVMs.SalYear.Value))
+    //         {
+    //             await _JS.ToastrWarning(
+    //                 $"No salary records found for the selected month {MonthNames[SalaryVMs.SalMonth.Value]} " +
+    //                 $"and year {SalaryVMs.SalYear.Value}.");
+
+    //             return;
+    //         }
+
+
+    //         var pdfBytes = await reportService.GenerateSalarySlipMultipleReport(id: 0, salMonth: SalaryVMs.SalMonth.Value, salYear: SalaryVMs.SalYear.Value, fileName: "SalarySlipMultiple.frx", cancel: false,
+    //                                                       screenName: "Salary", procedureName: "Sp_Print_Salary_Multiple");
+    //         if (pdfBytes != null && pdfBytes.Length > 0)
+    //         {
+    //             pdfBase64 = Convert.ToBase64String(pdfBytes);
+    //             await _JS.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
+    //         }
+    //     }
+    //     catch (Exception ex)
+    //     {
+    //         await LoggingService.LogDeveloperError(ex, "Error in GenerateAndOpenPdf Salary");
+    //         await _JS.ToastrError("An unexpected error occurred while generating the PDF in Salary.");
+    //     }
+    //     finally
+    //     {
+    //         isProcessing = false;
+    //     }
+    // }
     private async Task GenerateAndOpenPdf()
     {
         try
@@ -733,34 +823,60 @@ else
             isProcessing = true;
             pdfBase64 = null;
 
-            if (!SalaryVMs.SalMonth.HasValue || !SalaryVMs.SalYear.HasValue)
-            {
-                await _JS.ToastrWarning("Please select Salary Month and Salary Year.");
-                return;
-            }
-
-            if (!await salaryService.IsSalaryAvailableForMonthYearAsync(SalaryVMs.SalMonth.Value, SalaryVMs.SalYear.Value))
+            if (!SalaryFilterVM.SalMonth.HasValue || !SalaryFilterVM.SalYear.HasValue)
             {
                 await _JS.ToastrWarning(
-                    $"No salary records found for the selected month {MonthNames[SalaryVMs.SalMonth.Value]} " +
-                    $"and year {SalaryVMs.SalYear.Value}.");
+                    "Please select Salary Month and Salary Year.");
+                return;
+            }
+
+            int month = SalaryFilterVM.SalMonth.Value;
+            int year = SalaryFilterVM.SalYear.Value;
+
+            if (!await salaryService.IsSalaryAvailableForMonthYearAsync(
+                    month, year))
+            {
+                string monthName =
+                    System.Globalization.CultureInfo.CurrentCulture
+                        .DateTimeFormat.GetMonthName(month);
+
+                await _JS.ToastrWarning(
+                    $"No salary records found for the selected month {monthName} and year {year}.");
 
                 return;
             }
 
 
-            var pdfBytes = await reportService.GenerateSalarySlipMultipleReport(id: 0, salMonth: SalaryVMs.SalMonth.Value, salYear: SalaryVMs.SalYear.Value, fileName: "SalarySlipMultiple.frx", cancel: false,
-                                                          screenName: "Salary", procedureName: "Sp_Print_Salary_Multiple");
+            var pdfBytes =
+                await reportService.GenerateSalarySlipMultipleReport(
+                    id: 0,
+                    salMonth: month,
+                    salYear: year,
+                    fileName: "SalarySlipMultiple.frx",
+                    cancel: false,
+                    screenName: "Salary",
+                    procedureName: "Sp_Print_Salary_Multiple");
+
             if (pdfBytes != null && pdfBytes.Length > 0)
             {
                 pdfBase64 = Convert.ToBase64String(pdfBytes);
-                await _JS.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
+
+                await _JS.InvokeVoidAsync(
+                    "openPdfFromBase64", pdfBase64);
+            }
+            else
+            {
+                await _JS.ToastrWarning(
+                    "Unable to generate the salary PDF.");
             }
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, "Error in GenerateAndOpenPdf Salary");
-            await _JS.ToastrError("An unexpected error occurred while generating the PDF in Salary.");
+            await LoggingService.LogDeveloperError(
+                ex, "Error in GenerateAndOpenPdf Salary");
+
+            await _JS.ToastrError(
+                "An unexpected error occurred while generating the PDF in Salary.");
         }
         finally
         {
@@ -895,18 +1011,37 @@ else
         }
     }
 
+    // private async Task RefreshPage()
+    // {
+    //     try
+    //     {
+    //         isProcessing = true;
+    //         SearchFilters = new Dictionary<string, object>();
+           
+    //         StateHasChanged();
+    //     }
+    //     catch (Exception ex)
+    //     {
+    //         await LoggingService.LogDeveloperError(ex, "Error refreshing Salies Order List page");
+    //         await _JS.ToastrError("Failed to refresh page.");
+    //     }
+    //     finally
+    //     {
+    //         isProcessing = false;
+    //     }
+    // }
     private async Task RefreshPage()
     {
         try
         {
             isProcessing = true;
             SearchFilters = new Dictionary<string, object>();
-           
+            await LoadAllSalaries();
             StateHasChanged();
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, "Error refreshing Salies Order List page");
+            await LoggingService.LogDeveloperError(ex, "Error refreshing Manufacturing Invoice List");
             await _JS.ToastrError("Failed to refresh page.");
         }
         finally
@@ -1050,6 +1185,27 @@ else
 
     #region SEARCH FILTERS
 
+    // private async Task ApplySearchFilters(Dictionary<string, object> filters)
+    // {
+    //     try
+    //     {
+    //         isProcessing = true;
+    //         SearchFilters = filters;
+    //         currentPage = 1;
+           
+    //         StateHasChanged();
+    //     }
+    //     catch (Exception ex)
+    //     {
+    //         await LoggingService.LogDeveloperError(ex, "Error applying search filters in Salary List");
+    //         await _JS.ToastrError("Failed to apply search filters.");
+    //     }
+    //     finally
+    //     {
+    //         isProcessing = false;
+    //     }
+
+    // }
     private async Task ApplySearchFilters(Dictionary<string, object> filters)
     {
         try
@@ -1057,7 +1213,7 @@ else
             isProcessing = true;
             SearchFilters = filters;
             currentPage = 1;
-           
+            await LoadAllSalaries();
             StateHasChanged();
         }
         catch (Exception ex)
@@ -1077,61 +1233,85 @@ else
 
     #region Job order Status Changes
 
-    private async Task OnStatusChanged(ChangeEventArgs e)
-    {
-        try
-        {
-            isProcessing = true;
+    // private async Task OnStatusChanged(ChangeEventArgs e)
+    // {
+    //     try
+    //     {
+    //         isProcessing = true;
 
-            SearchFilters = new();
-            selectedStatus = e.Value?.ToString() ?? "";
+    //         SearchFilters = new();
+    //         selectedStatus = e.Value?.ToString() ?? "";
 
-            if (string.IsNullOrWhiteSpace(selectedStatus))
-                SearchFilters.Remove("Status");
-            else
-                SearchFilters["Status"] = selectedStatus;
+    //         if (string.IsNullOrWhiteSpace(selectedStatus))
+    //             SearchFilters.Remove("Status");
+    //         else
+    //             SearchFilters["Status"] = selectedStatus;
 
 
-            currentPage = 1;
-            await LoadAllSalaries();
-        }
-        catch (Exception ex)
-        {
-            await LoggingService.LogDeveloperError(ex, "Error OnStatusChanged in Salary List");
-            await _JS.ToastrError("Failed to Load Salary List filters.");
-        }
-        finally
-        {
-            isProcessing = false;
-        }
-    }
+    //         currentPage = 1;
+    //         await LoadAllSalaries();
+    //     }
+    //     catch (Exception ex)
+    //     {
+    //         await LoggingService.LogDeveloperError(ex, "Error OnStatusChanged in Salary List");
+    //         await _JS.ToastrError("Failed to Load Salary List filters.");
+    //     }
+    //     finally
+    //     {
+    //         isProcessing = false;
+    //     }
+    // }
 
+    // private async Task LoadAllSalaries()
+    // {
+    //     try
+    //     {
+    //         isProcessing = true;
+
+    //         var result = await salaryService.GetAllSalariesAsync();
+
+    //         totalItems = result.Count;
+
+    //         SalaryEmp = result
+    //             .Skip((currentPage - 1) * pageSize)
+    //             .Take(pageSize)
+    //             .ToList();
+    //     }
+    //     catch (Exception ex)
+    //     {
+    //         await LoggingService.LogDeveloperError(ex, "Error loading Salary List");
+    //         await _JS.ToastrError("Failed to load salaries.");
+    //     }
+    //     finally
+    //     {
+    //         isProcessing = false;
+    //     }
+    // }
     private async Task LoadAllSalaries()
     {
         try
         {
-            isProcessing = true;
+            // var fromDate = FromDate;
+            // var toDate = ToDate;
+            var result = await salaryService.SearchWithDynamicFilterAsync(
+                pageNumber: currentPage,
+                pageSize: pageSize,
+                filters: SearchFilters
 
-            var result = await salaryService.GetAllSalariesAsync();
+            );
 
-            totalItems = result.Count;
-
-            SalaryEmp = result
-                .Skip((currentPage - 1) * pageSize)
-                .Take(pageSize)
-                .ToList();
+            SalaryVMs = result.salaryVMs;
+            totalItems = result.TotalCount;
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, "Error loading Salary List");
-            await _JS.ToastrError("Failed to load salaries.");
-        }
-        finally
-        {
-            isProcessing = false;
+            await LoggingService.LogDeveloperError(ex, "Error loading data in Purchase Invoice List");
+            await _JS.ToastrError("Failed to load Purchase Invoice List.");
         }
     }
 
     #endregion
+
+    
 
 }

@@ -39,6 +39,13 @@
               IsVisibleChanged="@((val) => IsQuoteModalVisible = val)"
               OnSelectedItems="OnQuoteSelectedAsync">
 </DetailsModal>
+<ChangePoNo Header="@ModalTitle"
+            Type="Customer"
+            MfgPoVMs=@MfgPoVMs
+            PurchPoVMs="null"
+            IsVisible="@IsPOModalVisible"
+            IsVisibleChanged="@((val) => IsPOModalVisible = val)">
+</ChangePoNo>
 
 <!-- Shared Modal -->
 <MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="1200px" OnClose="CloseModal">
@@ -551,6 +558,12 @@ else
                                                            maxlength="30"
                                                            @bind-Value="@MfgPoVMs.PONo" />
                                                 <span class="input-group-text rounded-3">@MfgPoVMs.Suffix</span>
+                                                @if (PoId > 0 && (!MfgPoVMs.PoCancl || !MfgPoVMs.ShortClose || !MfgPoVMs.MfgPOSubVMs.Any(x => x.ItemCancel)))
+                                                {
+                                                    <button type="button" class="btn btn-sm btn-outline-primary" title="Edit PO" @onclick="TogglePoEdit">
+                                                        <i class="bi bi-pencil-square"></i>
+                                                    </button>
+                                                }
                                             </div>
                                             <ValidationMessage For="@(() => MfgPoVMs.PONo)" />
                                         </div>
@@ -1278,9 +1291,12 @@ else
                                                                 <td>
                                                                     @if (subitem.IsEditable)
                                                                     {
-                                                                        <InputText @bind-Value="subitem.WoNO"
-                                                                                   class="form-control form-control-sm"
-                                                                                   placeholder="Enter WONO." />
+                                                                        <input type="text"
+                                                                               value="@subitem.WoNO"
+                                                                               @oninput="@(e => ValidateDuplicateWoNo(subitem, e.Value?.ToString() ?? string.Empty))"
+                                                                               class="form-control form-control-sm"
+                                                                               placeholder="Enter WONO." />
+
                                                                         <ValidationMessage For="@(() => subitem.WoNO)" />
                                                                     }
                                                                     else
@@ -2065,11 +2081,14 @@ else
     private string ActiveModal = "";
     private string MasterModalTitle = "";
 
+    private bool IsPOModalVisible { get; set; } = false;  //SBM
+
     private int DecimalPlaces { get; set; } = 2;
 
     //SNS
     private bool IsLabourCost { get; set; } = false;
     private bool IsAllEditable;
+  
     //Acucom
     private bool IsAcucom { get; set; } = false;
 
@@ -2545,6 +2564,8 @@ else
                     attachmentCounts[subitem.ItemId.Value] = count;
                 }
                 subitem.WoNO = await mfgPoService.GenerateNextWoNoAsync(MfgPoVMs?.MfgPOSubVMs.TakeWhile(x => x != subitem));
+
+               
             }
             else
             {
@@ -3287,6 +3308,9 @@ else
                 case "ShortClose":
                     await ShortClosePo();
                     break;
+                case "ChangePONo":
+                    await ChangePoNo();
+                    break;
 
                 default:
                     await _js.ToastrWarning("Unknown confirmation action.");
@@ -3831,6 +3855,15 @@ else
                 return false;
             }
 
+            if (SelectedCustomer?.IsWoNoReq == true)
+            {
+                var isDuplicate = await mfgPoService.IsWoNoDuplicateAsync(line.WoNO, SelectedCustomer.CustId);
+                if (isDuplicate)
+                {
+                    await _js.ToastrWarning($"WO No '{line.WoNO}' already exists.");
+                    return false;
+                }
+            }
 
             // Qty vs Enquiry / Already Transacted validation
             if (line.PoSubId == 0 && line.RefQuoteSubId > 0)
@@ -4539,6 +4572,70 @@ else
         }
     }
 
-    
+    private async Task ValidateDuplicateWoNo(MfgPoSubVM subitem, string value)
+    {
+        try
+        {
+            subitem.WoNO = value;
+            if (string.IsNullOrWhiteSpace(subitem.WoNO))
+            {
+                return;
+            }
+
+            bool isDuplicateRow = MfgPoVMs?.MfgPOSubVMs?
+                .Any(x =>
+                    x != subitem &&
+                    !string.IsNullOrWhiteSpace(x.WoNO) &&
+                    string.Equals(
+                        x.WoNO.Trim(),
+                        subitem.WoNO,
+                        StringComparison.OrdinalIgnoreCase))
+                ?? false;
+
+            var isDuplicate = await mfgPoService.IsWoNoDuplicateAsync(subitem.WoNO,SelectedCustomer.CustId);
+
+            if (isDuplicate || isDuplicateRow)
+            {
+
+                await _js.ToastrWarning($"Work Order '{subitem.WoNO}' Number already exists");
+                subitem.WoNO = await mfgPoService.GenerateNextWoNoAsync(MfgPoVMs?.MfgPOSubVMs.TakeWhile(x => x != subitem));
+                return;
+
+            }
+
+        }catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error in ValidateDuplicateWoNo");
+
+            await _js.ToastrError("An unexpected error occurred while ValidateDuplicateWoNo");
+        } 
+       
+    }
+
+    private async Task TogglePoEdit()
+    {
+        var (canChangepo, message) = await mfgPoService.CanChangeSalesOrderAsync(MfgPoVMs.PoId);
+
+        if (!canChangepo)
+        {
+            await _js.ToastrWarning(message);
+            return;
+        }
+
+        ModalTitle = "Are you sure you want to Change The PONo.?";
+        btnColor = "btn-success";
+        btnText = "Yes! Change";
+        confirmation = "ChangePONo";
+        showCancelReasonBox = false;
+        await _js.InvokeVoidAsync("ShowConfirmationModal");
+
+
+    }
+
+    private async Task ChangePoNo()
+    {
+        ModalTitle = "Purchase Order Edit";
+        IsPOModalVisible = true;
+    }
 
 }

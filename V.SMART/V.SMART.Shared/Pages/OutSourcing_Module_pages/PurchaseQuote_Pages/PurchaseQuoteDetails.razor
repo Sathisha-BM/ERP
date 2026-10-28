@@ -94,15 +94,7 @@ else
                                         <td class="text-secondary" style="width: 40%;"><strong>Currency</strong></td>
                                         <td>@(!string.IsNullOrEmpty(PurchaseQuoteVM?.CurrName) ? PurchaseQuoteVM.CurrName : "N/A")</td>
                                     </tr>
-                                    <tr>
-                                        <td class="text-secondary" style="width: 40%;"><strong>Ref Enq No.</strong></td>
-                                        <td>@refEnqNosDisplay</td>
-                                    </tr>
-
-                                    <tr>
-                                        <td class="text-secondary" style="width: 40%;"><strong>Ref Enq Dt.</strong></td>
-                                        <td>@refEnqDatesDisplay</td>
-                                    </tr>
+                                    
                                 </tbody>
                             </table>
                         </div>
@@ -187,6 +179,7 @@ else
                                 <th class="text-end">Unit Price</th>
                                 <th class="text-end">Discount</th>
                                 <th class="text-end">Basic Amount</th>
+                               
                                 @if (VendorVM.TaxValidate == false)
                                 {
                                     @if (VendorVM.BusiType == "Local")
@@ -200,6 +193,8 @@ else
                                     }
                                 }
                                 <th>Remarks</th>
+                                <th class="text-end">Ref Enq No.</th>
+                                <th class="text-end">Ref Enq Date</th>
                             </tr>
                         </thead>
                         <tbody class="custom-size">
@@ -232,6 +227,8 @@ else
                                         }
 
                                         <td>@item.Remarks</td>
+                                        <td>@item.RefEnqNo</td>
+                                        <td>@(item.RefEnqDate?.ToString("dd/MM/yyyy"))</td>
                                     </tr>
                                 }
                             }

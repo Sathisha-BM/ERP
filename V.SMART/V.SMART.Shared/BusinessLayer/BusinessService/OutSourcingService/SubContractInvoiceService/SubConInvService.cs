@@ -155,13 +155,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                                             p.SCNNo,
                                             p.Suffix,
                                             p.SCNDate,
-                                            GRNNo = _unitOfWork.SubConGRNSubs.GetQueryable()
-                                             .Where(gs => gs.GRNSubId == ps.RefGRNSubId)
-                                             .Select(gs => _unitOfWork.SubConGRNs.GetQueryable()
-                                                 .Where(g => g.GRNId == gs.GRNId)
-                                                 .Select(g => g.GRNNo + g.Suffix)
-                                                 .FirstOrDefault())
-                                             .FirstOrDefault(),
+                                            GRNNo = ps.RefGRNSubId > 0 && ps.SubConGRNSub != null ? ps.SubConGRNSub.SubConGRNs.GRNNo + " " + ps.SubConGRNSub.SubConGRNs.Suffix : null,
                                             ps.ItemId,
                                             ps.Item.ItemCode,
                                             ps.Item.ItemName,

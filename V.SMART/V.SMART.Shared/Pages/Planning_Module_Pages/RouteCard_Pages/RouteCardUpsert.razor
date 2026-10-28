@@ -743,7 +743,7 @@ else
                                                 <th style="width:110px;">Acc Qty</th>
                                                 <th style="width:110px;">Rej Qty</th>
                                                 <th style="width:110px;">Rew Qty</th>
-                                                 <th style="width:110px;">Next Pros Qty</th>
+                                                 <th style="width:110px;">Next Proc Qty</th>
                                                 <th style="width:180px;">Alloc. Machine</th>
                                                 <th style="width:180px;">Alloc. Vendor</th>
 
@@ -1130,6 +1130,8 @@ else
     private string MasterModalTitle = "";
     private bool IsSubSequenceEnable;
 
+    private List<CustomerVM> CustomerList = new();
+
     #endregion
 
 
@@ -1171,7 +1173,7 @@ else
 
     #region Toggles
 
-    private void OnManufacturingToggle(ChangeEventArgs e)
+    private async Task OnManufacturingToggle(ChangeEventArgs e)
     {
         bool isChecked = (bool)e.Value;
         RouteCardVMs.MfgOrLab = isChecked;
@@ -1194,9 +1196,10 @@ else
         CustomerPendingPOs = new();
         PendingRcRelease = new();
         RouteCardVMs.SelectedCustomer = null;
+         CustomerList = await rcService.GetPendingPOCustomerByIdAsync(RouteCardVMs.MfgOrLab);
     }
 
-    private void OnLabourToggle(ChangeEventArgs e)
+    private async Task OnLabourToggle(ChangeEventArgs e)
     {
         bool isChecked = (bool)e.Value;
         RouteCardVMs.MfgOrLab = !isChecked;
@@ -1220,6 +1223,7 @@ else
         PendingRcRelease = new();
 
         RouteCardVMs.SelectedCustomer = null;
+         CustomerList = await rcService.GetPendingPOCustomerByIdAsync(RouteCardVMs.MfgOrLab);
     }
 
     private async Task OnManualJObToggle(ChangeEventArgs e)
@@ -1259,6 +1263,7 @@ else
                 if(!IsManual)
                 {
                     RouteCardVMs.RcType = 1;
+                    CustomerList = await rcService.GetPendingPOCustomerByIdAsync(RouteCardVMs.MfgOrLab);
                 }
                 else
                 {
@@ -1626,22 +1631,40 @@ else
 
     private async Task<IEnumerable<CustomerVM>> SearchCustomers(string value, CancellationToken token)
     {
-        if (string.IsNullOrWhiteSpace(value) || value.Length < 3) 
-            return Enumerable.Empty<CustomerVM>();
+        // if (string.IsNullOrWhiteSpace(value) || value.Length < 3) 
+        //     return Enumerable.Empty<CustomerVM>();
+
+        // try
+        // {
+        //     var results = await rcService.SearchCustomersAsync(value);
+        //     return results?.Take(50) ?? Enumerable.Empty<CustomerVM>();
+        // }
+        // catch (OperationCanceledException)
+        // {
+        //     return Enumerable.Empty<CustomerVM>();
+        // }
+        // catch (Exception ex)
+        // {
+        //     await LoggingService.LogDeveloperError(ex, $"SearchCustomers failed for value: {value}");
+        //     await _js.ToastrError("Failed to search customers. Please try again.");
+        //     return Enumerable.Empty<CustomerVM>();
+        // }
+
+        if (string.IsNullOrWhiteSpace(value) || value.Length < 3)
+            return CustomerList;
 
         try
         {
-            var results = await rcService.SearchCustomersAsync(value);
-            return results?.Take(50) ?? Enumerable.Empty<CustomerVM>();
-        }
-        catch (OperationCanceledException)
-        {
-            return Enumerable.Empty<CustomerVM>();
+            var result = CustomerList.Where(c =>
+                c.CustName.Contains(value, StringComparison.OrdinalIgnoreCase) ||
+                (!string.IsNullOrWhiteSpace(c.GSTNo) &&
+                 c.GSTNo.Contains(value, StringComparison.OrdinalIgnoreCase)));
+
+            return result;
         }
         catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, $"SearchCustomers failed for value: {value}");
-            await _js.ToastrError("Failed to search customers. Please try again.");
+            await LoggingService.LogDeveloperError(ex, $"SearchCustomers failed for: {value}");
             return Enumerable.Empty<CustomerVM>();
         }
     }
@@ -1651,11 +1674,11 @@ else
         try
         {
             await ApplyCustomerSelectionAsync(customer);
-            if (customer.CustId > 0 && RouteCardVMs.MfgOrLab)
+            if (customer != null&& customer.CustId > 0 && RouteCardVMs.MfgOrLab)
             {
                 CustomerPendingPOs = await rcService.GetPendingPOsByCustomerAsync(customer.CustId,"Sales");
             }
-            else if (customer.CustId > 0 && !RouteCardVMs.MfgOrLab)
+            else if (customer != null && customer.CustId > 0 && !RouteCardVMs.MfgOrLab)
             {
                 CustomerPendingPOs = await rcService.GetPendingPOsByCustomerAsync(customer.CustId,"Labour");
             }

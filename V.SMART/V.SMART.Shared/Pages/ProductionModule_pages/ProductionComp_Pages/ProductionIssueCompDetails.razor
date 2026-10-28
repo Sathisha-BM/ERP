@@ -56,10 +56,10 @@ else
 
                                     <tr>
                                         <td class="text-secondary"><strong>Material Issue Dt.</strong></td>
-                                        <td>@(ProductionIssueCompVMs?.IssueDate)</td>
+                                        <td>@(ProductionIssueCompVMs?.IssueDate.ToString("dd/MM/yyyy"))</td>
                                     </tr>
 
-                                    <tr>
+                                   @*  <tr>
                                         <td class="text-secondary" style="width: 40%;"><strong>Ref Route Card No.</strong></td>
                                         <td>@refRouteCardNosDisplay</td>
                                     </tr>
@@ -67,7 +67,7 @@ else
                                     <tr>
                                         <td class="text-secondary" style="width: 40%;"><strong>Ref Route Card Dt.</strong></td>
                                         <td>@refRoutecardDateDisplay</td>
-                                    </tr>
+                                    </tr> *@
 
                                 </tbody>
                             </table>
@@ -134,6 +134,16 @@ else
                                 <th>Balance Qty</th>
                                 <th>Batch No.</th>
                                 <th>Cost Center</th>
+                                @if (ProductionIssueCompVMs?.ProductionIssueCompSubVMs?.Any(x => !string.IsNullOrWhiteSpace(x.RefPoNo)) == true)
+                                {
+                                    <th>Ref Po No.</th>
+                                    <th>Ref Po Dt.</th>
+                                }
+                                else if (ProductionIssueCompVMs?.ProductionIssueCompSubVMs?.Any(x =>!string.IsNullOrWhiteSpace(x.RcNo)) == true)
+                                {
+                                    <th>Ref Route Card No.</th>
+                                    <th>Ref Route Card Dt.</th>
+                                }
                             </tr>
                         </thead>
 
@@ -156,6 +166,17 @@ else
                                         <td>@($"{item.BalQty:0.###}")</td>
                                         <td>@item.BatchNo</td>
                                         <td>@item.ProjectNo</td>
+
+                                        @if (ProductionIssueCompVMs?.ProductionIssueCompSubVMs?.Any(x => !string.IsNullOrWhiteSpace(x.RefPoNo)) == true)
+                                        {
+                                            <td>@item.RefPoNo</td>
+                                            <td>@item.RefPoDate?.ToString("dd/MM/yyyy")</td>
+                                        }
+                                        else if (ProductionIssueCompVMs?.ProductionIssueCompSubVMs?.Any(x => !string.IsNullOrWhiteSpace(x.RcNo)) == true)
+                                        {
+                                            <td>@item.RcNo</td>
+                                            <td>@item.RcDate?.ToString("dd/MM/yyyy")</td>
+                                        }
                                     </tr>
                                 }
                             }

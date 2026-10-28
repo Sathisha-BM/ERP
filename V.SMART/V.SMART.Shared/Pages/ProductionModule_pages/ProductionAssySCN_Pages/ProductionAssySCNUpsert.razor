@@ -2,6 +2,7 @@
 @page "/productionAssyScn/update/{SCNId:int}"
 
 @using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProductionService
+@using V.SMART.Shared.Services.Helper
 @using V.SMART.Shared.Services.ReportViewer
 @using V.SMART.Shared.ViewModels.ProductionViewModel.ProductionSCNAssyViewModel
 @using MudBlazor
@@ -1566,9 +1567,10 @@ else
                 {
                     RefReturnSubId = RefReturnSubId,
                     RefReturnNo = item.ContainsKey("ReturnNo") ? item["ReturnNo"]?.ToString() : "",
-                    RefReturnDate = item.ContainsKey("ReturnDate") && item["ReturnDate"] != null
-                        ? Convert.ToDateTime(item["ReturnDate"])
-                        : null,
+                    // RefReturnDate = item.ContainsKey("ReturnDate") && item["ReturnDate"] != null
+                    //     ? Convert.ToDateTime(item["ReturnDate"])
+                    //     : null,
+                    RefReturnDate = CommonDateHelper.ParseDate(item["ReturnDate"]),
                     ItemId = itemId,
                     ItemCode = item.ContainsKey("ItemCode") ? item["ItemCode"]?.ToString() : "",
                     ItemName = item.ContainsKey("ItemName") ? item["ItemName"]?.ToString() : "",

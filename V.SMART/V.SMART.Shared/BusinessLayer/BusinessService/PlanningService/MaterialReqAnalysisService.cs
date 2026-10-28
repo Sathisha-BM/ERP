@@ -21,6 +21,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using V.SMART.Shared.Data.Master.Inventory;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
 {
@@ -774,6 +775,9 @@ IEnumerable<int> rootAssemblyIds)
                 throw;
             }
         }
+
+        public async Task<IEnumerable<Store>> GetAllActiveStoresAsync()
+      => await _commonService.GetAllActiveStoresAsync();
 
     }
 }

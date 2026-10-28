@@ -1,6 +1,7 @@
 ﻿@page "/subConScnList"
 
 @using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.ISubContractSCNService
+@using V.SMART.Shared.Services.Helper
 @using V.SMART.Shared.ViewModels.OutSourcingViewModel.SubContractViewModel
 @using static V.SMART.Shared.Components.DetailsModal
 
@@ -372,7 +373,7 @@ else
                                         class="btn btn-outline-warning btn-sm shadow-sm"
                                         @onclick="OpenGrnPendingDetails">
                                     <i class="bi bi-hourglass-split me-1"></i>
-                                    Purchase GRN Pending Details
+                                    Subcontract GRN Pending Details
                                 </button>
 
                             </div>
@@ -1105,21 +1106,23 @@ else
                 {
                     RefGRNSubId = RefReturnSubId,
                     RefGRNNo = item.ContainsKey("ReturnNo") ? item["ReturnNo"]?.ToString() : "",
-                    RefGRNDate = item.ContainsKey("ReturnDate") && item["ReturnDate"] != null
-                        ? Convert.ToDateTime(item["ReturnDate"])
-                        : null,
+                    // RefGRNDate = item.ContainsKey("ReturnDate") && item["ReturnDate"] != null
+                    //     ? Convert.ToDateTime(item["ReturnDate"])
+                    //     : null,
+
+                    RefGRNDate = CommonDateHelper.ParseDate(item["ReturnDate"]),
 
                     RcSubId = RefRcSubId,
                     RefRcNo = item.ContainsKey("RCNo") ? item["RCNo"]?.ToString() : "",
-                    RefRcDate = item.ContainsKey("RCDt") && item["RCDt"] != null
-                        ? Convert.ToDateTime(item["RCDt"])
-                        : null,
+                    // RefRcDate = item.ContainsKey("RCDt") && item["RCDt"] != null
+                    //     ? Convert.ToDateTime(item["RCDt"])
+                    //     : null,
+
+                    RefRcDate = CommonDateHelper.ParseDate(item["RCDt"]),
 
                     PoSubId = RefPoSubId,
                     RefPoNo = item.ContainsKey("PONo") ? item["PONo"]?.ToString() : "",
-                    RefPoDate = item.ContainsKey("PODt") && item["PODt"] != null
-                        ? Convert.ToDateTime(item["PODt"])
-                        : null,
+                    RefPoDate = CommonDateHelper.ParseDate  (item["PODt"]),
 
                     ItemId = itemId,
                     ItemCode = item.ContainsKey("ItemCode") ? item["ItemCode"]?.ToString() : "",

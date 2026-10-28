@@ -73,8 +73,8 @@ namespace V.SMART.Shared.Data.Master.General
         public string? Remark { get; set; }
 
         [Required(ErrorMessage = "PIN Code is required.")]
-        [RegularExpression(@"^[1-9][0-9]{5}$", ErrorMessage = "PIN Code must be exactly 6 digits and not start with 0.")]
-        [StringLength(6, ErrorMessage = "PIN Code must be 6 digits.")]
+       // [RegularExpression(@"^[1-9][0-9]{5}$", ErrorMessage = "PIN Code must be exactly 6 digits and not start with 0.")]
+        //[StringLength(6, ErrorMessage = "PIN Code must be 6 digits.")]
         public string PinCode { get; set; }
 
         [StringLength(100, ErrorMessage = "Scope cannot exceed 100 characters.")]

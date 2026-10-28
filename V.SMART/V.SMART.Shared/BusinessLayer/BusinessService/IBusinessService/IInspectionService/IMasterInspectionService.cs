@@ -20,6 +20,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInspect
         //Common Services for Inspection Module
         Task<List<ItemVM>> GetAllInstrumentsAsync();
 
+        Task<ItemVM?> GetItemByItemIdAsync(int? itemId);
+
+        Task<int> GetCorrespondenceAttachmentsCountAsync(int refId, string refType);
         Task<int> GetNoOfSamples();
 
         Task<List<DefectInfo>> GetAllActiveDefectsAsync();

@@ -11,6 +11,7 @@ using V.SMART.Shared.Services;
 
 namespace V.SMART.Shared.Repository.HumanResourceRepository.PayrollRepository
 {
+
     public class SalaryRepository : Repository<Salary>, ISalaryRepository
     {
         private readonly ApplicationDbContext _db;
@@ -39,24 +40,32 @@ namespace V.SMART.Shared.Repository.HumanResourceRepository.PayrollRepository
                 model.PFBankName ??= "";
                 model.PFPytMode ??= "";
                 model.PFDepositor ??= "";
-                model.Createdby ??= "";
+                //model.Createdby ??= "";
 
                 if (model.RowId == 0)
                 {
+                    string? userName = _db.Users.Select(x => x.UserName).FirstOrDefault();
+                    model.Createdby = userName ?? "System";
                     model.Createddate = DateTime.Now;
                     await _db.Salary.AddAsync(model);
                 }
                 else
                 {
                     var existing = await _db.Salary
-                        .FirstOrDefaultAsync(x => x.RowId == model.RowId);
+                .FirstOrDefaultAsync(x => x.RowId == model.RowId);
 
                     if (existing == null)
                         throw new Exception("Salary record not found");
 
+                    string? userName = await _db.Users
+                        .Select(x => x.UserName)
+                        .FirstOrDefaultAsync();
+
                     _db.Entry(existing).CurrentValues.SetValues(model);
+                    existing.Modifiedby = userName ?? "System";
                     existing.Modifieddate = DateTime.Now;
                 }
+                await _db.SaveChangesAsync();
             }
             catch (Exception ex)
             {

@@ -195,6 +195,13 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.GeneralServ
                 {
                     return false;
                 }
+                var lead = await _unitOfWork.Leads.GetQueryable().FirstOrDefaultAsync(x => x.LeadName == customer.CustName);
+
+                if (lead != null)
+                {
+                    lead.LeadTally = null;
+                    await _unitOfWork.SaveAsync();
+                }
 
                 var changes = new StringBuilder();
 

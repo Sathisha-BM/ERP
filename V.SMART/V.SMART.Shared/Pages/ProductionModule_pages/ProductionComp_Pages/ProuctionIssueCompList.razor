@@ -178,6 +178,7 @@ else
                                             case "StoreIssName":
                                                 <PropertyColumn Title="Store Name" Property="@(c => c.StoreIssName)" />
                                                 break;
+                                           
 
                                             case "NoOfItems":
                                                 <PropertyColumn Title="No. of Items" Property="@(c => c.NoOfItems)" />
@@ -424,7 +425,6 @@ else
                 new() { Title = "Issue Date", Field = "IssueDate", IsVisible = true },
 
                 new() { Title = "Issued To Whom", Field = "IssueToWhom", IsVisible = true },
-                new() { Title = "Category Name", Field = "CategoryName", IsVisible = true },
                 new() { Title = "Store Name", Field = "StoreIssName", IsVisible = true },
                 new() { Title = "Returnable", Field = "IsReturn", IsVisible = true },
                 new() { Title = "No. of Items", Field = "NoOfItems", IsVisible = true },

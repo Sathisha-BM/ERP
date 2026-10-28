@@ -207,7 +207,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ReportService.POSummarySe
                         {
 
                             IssueNo = q.IssueNo + " " + q.Suffix,
-                            IssueDate = q.IssueDate,
+                            IssueDate = q.IssueDate.ToString("dd/MM/yyyy hh:mm tt"),
                             Qty = ps.Qty,
                             ItemCode = i.ItemCode,
                             ItemId = i.ItemId,
@@ -270,7 +270,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ReportService.POSummarySe
                        {
 
                            PONo = p.PONo + " " + p.Suffix,
-                           PODate = p.PODate,
+                           PODate = p.PODate.ToString("dd/MM/yyyy hh:mm tt"),
                            Qty = ps.Qty,
                            ItemCode = i.ItemCode,
                            ItemId = i.ItemId,

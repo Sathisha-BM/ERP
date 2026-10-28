@@ -66,7 +66,7 @@ else
                                         </label>
                                         <div class="col-6 col-sm-4">
                                             <InputNumber class="form-control form-control-sm rounded-3 w-100"
-                                                       @bind-Value="BiometricExcelSets.MonthDateColumn" />
+                                                         @bind-Value="BiometricExcelSets.MonthDateColumn" />
                                         </div>
                                         <label class="col-6 col-sm-2 col-form-label pt-1 text-dark">
                                             <small>Row</small>
@@ -197,7 +197,7 @@ else
                                         </div>
                                     </div>
 
-                                    
+
                                     <div class="mb-2 row">
                                         <label class="col-6 col-sm-4 col-form-label pt-1 text-dark">
                                             <small>InTime Data Start Column</small>
@@ -253,12 +253,17 @@ else
                                             <small>L-Leave =></small>
                                         </label>
                                         <div class="col-7">
+                                            @*< InputText class="form-control form-control-sm rounded-3 w-100"
+                                                       Value="@BiometricExcelSets.L"
+                                                       ValueExpression="@(() => BiometricExcelSets.L)"
+                                                       ValueChanged="@(async value => await OnStatusChanged(nameof(BiometricExcelSets.L), value))" /> *@
                                             <InputText class="form-control form-control-sm rounded-3 w-100"
                                                        Value="@BiometricExcelSets.L"
                                                        ValueExpression="@(() => BiometricExcelSets.L)"
-                                                       ValueChanged="@(async value => await OnStatusChanged(nameof(BiometricExcelSets.L), value))" />
-                                        </div>
+                                                       ValueChanged="@(async value =>
+                                                       await OnStatusChanged(nameof(BiometricExcelSets.L), value))" readonly/>
                                     </div>
+                                </div>
 
                                     <!-- A -->
                                     <div class="row mb-2 align-items-center">
@@ -312,7 +317,7 @@ else
                                         </div>
                                     </div>
 
-                                    <!-- M -->
+                                    @* <!-- M -->
                                     <div class="row mb-2 align-items-center">
                                         <label class="col-5 col-form-label pt-1 text-dark">
                                             <small>M-Halfday Leave =></small>
@@ -336,7 +341,7 @@ else
                                                        ValueExpression="@(() => BiometricExcelSets.N)"
                                                        ValueChanged="@(async value => await OnStatusChanged(nameof(BiometricExcelSets.N), value))" />
                                         </div>
-                                    </div>
+                                    </div> *@
 
                                     <table class="table table-sm table-bordered mb-0 small">
                                         <tbody>
@@ -365,7 +370,7 @@ else
                                                 <td>On Duty</td>
                                             </tr>
 
-                                           
+
                                         </tbody>
                                     </table>
 
@@ -385,9 +390,9 @@ else
                         </div>
 
                         <div class="col-12 col-md-3 mb-2">
-                            <a href="/generalSettings" class="btn btn-outline-secondary w-100">
+                            <a href="/hr-master" class="btn btn-outline-secondary w-100">
                                 <i class="bi bi-arrow-left me-1"></i>
-                                Back To List
+                                Back
                             </a>
                         </div>
                     </div>
@@ -407,12 +412,13 @@ else
     private List<PageHeader.BreadcrumbItem> biometricExcelBreadcrumbs = new()
     {
         new() { Text = "Master",Url="master-home" },
-        new() { Text = "General settings",Url="settings-master" },
+        new() { Text = "General settings",Url="hr-master" },
         new() { Text = "Biometric Excel Set", IsLast = true }
     };
 
     private BiometricExcelSetting BiometricExcelSets { get; set; } = new();
     private string? DuplicateStatus;
+    public string? AttendanceCode { get; set; }
 
     protected override async Task OnInitializedAsync()
     {
@@ -493,9 +499,9 @@ else
         { "H", BiometricExcelSets.H },
         { "A", BiometricExcelSets.A },
         { "W", BiometricExcelSets.W },
-        { "O", BiometricExcelSets.O }
-        // { "M", BiometricExcelSets.M },
-        //  { "N", BiometricExcelSets.N },
+        { "O", BiometricExcelSets.O },
+        { "M", BiometricExcelSets.M },
+        { "N", BiometricExcelSets.N }
     };
 
         foreach (var field in fields)
@@ -540,15 +546,50 @@ else
         }
     }
 
+    // private async Task LoadBiometricExcelSets()
+    // {
+    //     try
+    //     {
+    //         BiometricExcelSets = await _biometricExcelSetService.GetBiometricExcelSetAsync();
+    //     }
+    //     catch (Exception ex)
+    //     {
+    //         await _logs.LogDeveloperError(ex, "Error while loading Biometric Excel settings.");
+    //     }
+    // }
+
     private async Task LoadBiometricExcelSets()
     {
         try
         {
-            BiometricExcelSets = await _biometricExcelSetService.GetBiometricExcelSetAsync();
+            // Load existing biometric settings
+            BiometricExcelSets =
+                await _biometricExcelSetService.GetBiometricExcelSetAsync()
+                ?? new BiometricExcelSetting();
+
+            // Retrieve Leave Master records
+            var leaveTypes = await _unitOfWork.LeaveTypes.GetAllAsync();
+
+            // Combine all three attendance code properties into L
+            BiometricExcelSets.L = string.Join(", ",
+                leaveTypes
+                    .SelectMany(x => new[]
+                    {
+                    x.AttendanceCode,
+                    x.HalfDayAbsent,
+                    x.HalfDayLeave
+                    })
+                    .Where(code => !string.IsNullOrWhiteSpace(code))
+                    .Select(code => code!.Trim())
+                    .Distinct(StringComparer.OrdinalIgnoreCase));
+
+            await _biometricExcelSetService.SaveBiometricExcelSetsAsync(BiometricExcelSets);
         }
         catch (Exception ex)
         {
-            await _logs.LogDeveloperError(ex, "Error while loading Biometric Excel settings.");
+            await _logs.LogDeveloperError(
+                ex,
+                "Error while loading Biometric Excel settings.");
         }
     }
 
@@ -588,6 +629,3 @@ else
         }
     }
 }
-
-
-

@@ -56,10 +56,10 @@ else
 
                                     <tr>
                                         <td class="text-secondary"><strong>Return Date</strong></td>
-                                        <td>@(ProductionReturnAssyVMs?.ReturnDate)</td>
+                                        <td>@(ProductionReturnAssyVMs?.ReturnDate.ToString("dd/MM/yyyy"))</td>
                                     </tr>
 
-                                    <tr>
+                                   @*  <tr>
                                         <td class="text-secondary"><strong>Ref Job Order No.</strong></td>
                                         <td>@refJobNosDisplay</td>
                                     </tr>
@@ -67,7 +67,7 @@ else
                                     <tr>
                                         <td class="text-secondary"><strong>Ref Job Order Dt.</strong></td>
                                         <td>@refJobDateDisplay</td>
-                                    </tr>
+                                    </tr> *@
 
                                 </tbody>
                             </table>
@@ -123,6 +123,8 @@ else
                         <thead class="custom-blue">
                             <tr>
                                 <th>Sl No.</th>
+                                <th>Ref JobOrder No.</th>
+                                <th>Ref JobOrder Dt.</th>
                                 <th>Item Code</th>
                                 <th>Description</th>
                                 <th>UOM</th>
@@ -142,6 +144,8 @@ else
                                 {
                                     <tr>
                                         <td>@item.SlNo</td>
+                                        <td>@item.RefJobOrderNo</td>
+                                        <td>@item.RefJobOrderDate?.ToString("dd/MM/yyyy")</td>
                                         <td>@item.ItemCode</td>
                                         <td>@item.ItemName</td>
                                         <td>@item.MeasureUnit</td>

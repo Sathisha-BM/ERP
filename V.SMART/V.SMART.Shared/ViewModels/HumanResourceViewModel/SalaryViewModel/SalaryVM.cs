@@ -105,6 +105,7 @@ namespace V.SMART.Shared.ViewModels.HumanResourceViewModel.SalaryViewModel
 
         public int? LoanId { get; set; }
         public decimal LoanAmtDed { get; set; }
+        public decimal LoanBalance { get; set; }
         public decimal LoanBalB4 { get; set; }
 
         public decimal TotalDed { get; set; }
@@ -121,7 +122,8 @@ namespace V.SMART.Shared.ViewModels.HumanResourceViewModel.SalaryViewModel
         public decimal DeductionLeaveDays { get; set; }
 
         public decimal LeaveDeduction { get; set; }
-
+        public decimal HalfDayLeaveDays { get; set; }
+        public decimal HalfDayAbsentDays { get; set; }
 
         // ESI Details
         public string? ESIBankCode { get; set; }
@@ -140,8 +142,15 @@ namespace V.SMART.Shared.ViewModels.HumanResourceViewModel.SalaryViewModel
         public string? PFPytMode { get; set; }
 
         // Audit Fields
+        //public string? Createdby { get; set; }
+        //public DateTime? Createddate { get; set; }
+        //public string? Modifiedby { get; set; }
+        //public DateTime? Modifieddate { get; set; }
+        [StringLength(50)]
         public string? Createdby { get; set; }
-        public DateTime? Createddate { get; set; }
+        public DateTime? Createddate { get; set; } = DateTime.Now;
+
+        [StringLength(50)]
         public string? Modifiedby { get; set; }
         public DateTime? Modifieddate { get; set; }
 

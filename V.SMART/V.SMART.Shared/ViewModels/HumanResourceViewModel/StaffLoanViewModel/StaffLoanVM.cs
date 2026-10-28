@@ -54,6 +54,9 @@ namespace V.SMART.Shared.ViewModels.HumanResourceViewModel.StaffLoanViewModel
 
         // Row type: "LoanItem" or "Recovery"
         public string RowType { get; set; } = "LoanItem";
+        public bool IsNewRow { get; set; } = false;
+        public string? Remarks { get; set; }
+        public string Status { get; set; } = "Active";
 
         // Collections for mapping
         public List<StaffLoanVM> LoanRows { get; set; } = new();

@@ -31,6 +31,8 @@ namespace V.SMART.Shared.Mappings.LabourGRN_Profile
                 .ForMember(dest => dest.RefPoNo, opt => opt.MapFrom(src => src.MfgPoSub.MfgPo != null ? src.MfgPoSub.MfgPo.PONo : string.Empty))
                 .ForMember(dest => dest.RefPoDate,opt => opt.MapFrom(src => src.MfgPoSub != null && src.MfgPoSub.MfgPo != null ? src.MfgPoSub.MfgPo.PODate: (DateTime?)null))
                 .ForMember(dest => dest.POBalQty, opt => opt.MapFrom(src => src.MfgPoSub.BalQty))
+                .ForMember(dest => dest.LineNo, opt => opt.MapFrom(src => src.MfgPoSub.LineNo))
+                .ForMember(dest => dest.WONo, opt => opt.MapFrom(src => src.MfgPoSub.WoNO))
 
                 .ForMember(dest => dest.ItemSpecification, opt => opt.MapFrom(src => src.MfgPoSub != null ? src.MfgPoSub.ItemSpecification : string.Empty))
 

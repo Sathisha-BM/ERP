@@ -31,6 +31,7 @@ namespace V.SMART.Shared.ViewModels.ProductionViewModel.ProuctionCompViewModel
         public string? ItemCode { get; set; }
         public string? ItemName { get; set; }
         public string? MeasureUnit { get; set; }
+        public string? CategoryName { get; set; }
 
 
         [Required, Precision(18, 3)]

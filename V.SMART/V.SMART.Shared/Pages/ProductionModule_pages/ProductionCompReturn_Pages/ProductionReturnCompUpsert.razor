@@ -651,7 +651,7 @@ else
                                       <!-- Issue To Whom -->
                                     <div class="mb-2 row">
                                         <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                            <small>Return To </small>
+                                            <small>Return By </small>
                                         </label>
                                         <div class="col-12 col-sm-9">
                                           @*   <input type="text" class="form-control form-control-sm rounded-3 w-100"
@@ -1937,6 +1937,7 @@ else
                     ItemName = item.TryGetValue("ItemName", out var n) ? n?.ToString() : null,
                     MeasureUnit = item.TryGetValue("MeasureUnit", out var u) ? u?.ToString() : null,
                     CategoryCode = CategoryCode,
+                    CategoryName=item.TryGetValue("Category", out var cat) ? cat?.ToString() : null,
 
                     Qty = qty,
                     BalQty = balQty,
@@ -3099,6 +3100,7 @@ else
         }
 
     }
+
     bool IsAllPoSelected = false;
     bool IsAllGRNSelected = false;
     public async Task ToggleAllPO(ChangeEventArgs e)
@@ -3126,6 +3128,7 @@ else
 
         }
     }
+
     public async Task ToggleAllGRN(ChangeEventArgs e)
     {
         bool isChecked = (bool)e.Value;
@@ -3227,6 +3230,7 @@ else
             }
         }
     }
+
     private decimal Round2(decimal val)
     {
         return Math.Truncate(val * 100) / 100;
@@ -3596,80 +3600,80 @@ else
         }
     }
 
-     private async Task OnStartTimeChanged(ChangeEventArgs e, ProductionReturnCompSubVM subitem)
- {
-     if (!TimeOnly.TryParse(e.Value?.ToString(), out var startTime))
-         return;
+    private async Task OnStartTimeChanged(ChangeEventArgs e, ProductionReturnCompSubVM subitem)
+    {
+        if (!TimeOnly.TryParse(e.Value?.ToString(), out var startTime))
+            return;
 
-     var shift = Shifts.FirstOrDefault(x => x.ShiftId == ProductionReturnCompVMs.ShiftId);
-     if (shift == null)
-     {
-         await _js.ToastrWarning("Shift details not found. Please select a valid shift.");
-         return;
-     }
+        var shift = Shifts.FirstOrDefault(x => x.ShiftId == ProductionReturnCompVMs.ShiftId);
+        if (shift == null)
+        {
+            await _js.ToastrWarning("Shift details not found. Please select a valid shift.");
+            return;
+        }
 
-     // Validate start time inside shift
-     bool validStart = shift.ShiftStartTime < shift.ShiftEndTime
-         ? startTime >= shift.ShiftStartTime && startTime <= shift.ShiftEndTime
-         : startTime >= shift.ShiftStartTime || startTime <= shift.ShiftEndTime;
+        // Validate start time inside shift
+        bool validStart = shift.ShiftStartTime < shift.ShiftEndTime
+            ? startTime >= shift.ShiftStartTime && startTime <= shift.ShiftEndTime
+            : startTime >= shift.ShiftStartTime || startTime <= shift.ShiftEndTime;
 
-     if (!validStart)
-     {
-         subitem.StartTime = null;
-         await _js.ToastrWarning($"Start Time must be within the shift hours: {shift.ShiftStartTime} - {shift.ShiftEndTime}");   
-         return;
-     }
+        if (!validStart)
+        {
+            subitem.StartTime = null;
+            await _js.ToastrWarning($"Start Time must be within the shift hours: {shift.ShiftStartTime} - {shift.ShiftEndTime}");   
+            return;
+        }
 
-     subitem.StartTime = startTime;
- }
+        subitem.StartTime = startTime;
+    }
 
 
- private async Task OnEndTimeChanged(ChangeEventArgs e, ProductionReturnCompSubVM subitem)
- {
-     if (!TimeOnly.TryParse(e.Value?.ToString(), out var endTime))
-         return;
+    private async Task OnEndTimeChanged(ChangeEventArgs e, ProductionReturnCompSubVM subitem)
+    {
+        if (!TimeOnly.TryParse(e.Value?.ToString(), out var endTime))
+            return;
 
-     if (subitem.StartTime == null)
-     {
-         await _js.ToastrWarning("Please set the Start Time before setting the End Time.");
-         return;
-     }
+        if (subitem.StartTime == null)
+        {
+            await _js.ToastrWarning("Please set the Start Time before setting the End Time.");
+            return;
+        }
 
-     var shift = Shifts.FirstOrDefault(x => x.ShiftId == ProductionReturnCompVMs.ShiftId);
-     if (shift == null)
-     {
-         await _js.ToastrWarning("Shift details not found. Please select a valid shift.");
-         return;
-     }
+        var shift = Shifts.FirstOrDefault(x => x.ShiftId == ProductionReturnCompVMs.ShiftId);
+        if (shift == null)
+        {
+            await _js.ToastrWarning("Shift details not found. Please select a valid shift.");
+            return;
+        }
 
-     if (endTime < subitem.StartTime)
-     {
-         await _js.ToastrWarning("End Time cannot be earlier than Start Time.");
-         return;
-     }
+        if (endTime < subitem.StartTime)
+        {
+            await _js.ToastrWarning("End Time cannot be earlier than Start Time.");
+            return;
+        }
 
-     bool validEnd = shift.ShiftStartTime < shift.ShiftEndTime
-         ? endTime <= shift.ShiftEndTime
-         : endTime <= shift.ShiftEndTime || endTime >= shift.ShiftStartTime;
+        bool validEnd = shift.ShiftStartTime < shift.ShiftEndTime
+            ? endTime <= shift.ShiftEndTime
+            : endTime <= shift.ShiftEndTime || endTime >= shift.ShiftStartTime;
 
-     if (!validEnd)
-     {
-         await _js.ToastrWarning($"End Time must be within the shift hours: {shift.ShiftStartTime} - {shift.ShiftEndTime}");
-         return;
-     }
+        if (!validEnd)
+        {
+            await _js.ToastrWarning($"End Time must be within the shift hours: {shift.ShiftStartTime} - {shift.ShiftEndTime}");
+            return;
+        }
 
-     subitem.EndTime = endTime;
+        subitem.EndTime = endTime;
 
-     if (subitem.StartTime.HasValue && subitem.EndTime.HasValue)
-     {
-          var duration = subitem.EndTime.Value - subitem.StartTime.Value;
+        if (subitem.StartTime.HasValue && subitem.EndTime.HasValue)
+        {
+            var duration = subitem.EndTime.Value - subitem.StartTime.Value;
 
-         if (duration < TimeSpan.Zero)
-             duration += TimeSpan.FromDays(1);
+            if (duration < TimeSpan.Zero)
+                duration += TimeSpan.FromDays(1);
 
-         subitem.PlatedTime = TimeOnly.FromTimeSpan(duration);
-     }
- }
+            subitem.PlatedTime = TimeOnly.FromTimeSpan(duration);
+        }
+    }
 
     #endregion
 

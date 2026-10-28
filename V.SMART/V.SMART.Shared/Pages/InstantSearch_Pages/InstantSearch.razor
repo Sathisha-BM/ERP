@@ -1040,6 +1040,76 @@ else
                 new("ItemName", "Item Name", "text"),
                 new("ServiceType", "Service Type", "dropdown", new() { "Incoming Service", "Outgoing Service"})
             },
+            string s when s.Equals("BreakdownMaintenance", StringComparison.OrdinalIgnoreCase) => new()
+            {
+                new("Machine", "Machine Name", "text"),
+                new("Description", "Breakdown Description", "text"),
+                new("Breakdown", "Breakdown Happened", "date"),
+                new("CreatedBy", "Created By", "text"),
+                new("FromDate", "From Date", "date"),
+                new("ToDate", "To Date", "date")
+            },
+            string s when s.Equals("CalibrationHistoryAndMaintenance", StringComparison.OrdinalIgnoreCase) => new()
+            {
+                new("ReportNo", "Report No.", "text"),
+                new("Authorised", "Authorised By", "text"),
+                new("Instrument", "Instrument", "text"),
+                new("UniqueID", "Unique No.", "text"),
+                new("CreatedBy", "Created By", "text"),
+                new("FromDate", "From Date", "date"),
+                new("ToDate", "To Date", "date")
+            },
+            string s when s.Equals("FinalInspection", StringComparison.OrdinalIgnoreCase) => new()
+            {
+                new("ScreenType", "Screen Type", "text"),
+                new("DcType", "Dc Type", "text"),
+                new("InspectNo", "Inspect No.", "text"),
+                new("Customer", "Customer", "text"),
+                new("ItemCode", "Item Code", "text"),
+                new("ItemName", "Item Name", "text"),
+                new("DCNo", "DCNo", "text"),
+                new("CreatedBy", "Created By", "text"),
+                new("FromDate", "From Date", "date"),
+                new("ToDate", "To Date", "date")
+            },
+            string s when s.Equals("IncomingInspection", StringComparison.OrdinalIgnoreCase) => new()
+            {
+                new("ScreenType", "Screen Type", "text"),
+                new("DcType", "Dc Type", "text"),
+                new("InspectNo", "Inspect No.", "text"),
+                new("ItemCode", "Item Code", "text"),
+                new("ItemName", "Item Name", "text"),
+                new("DCNo", "DCNo", "text"),
+                new("CreatedBy", "Created By", "text"),
+                new("FromDate", "From Date", "date"),
+                new("ToDate", "To Date", "date")
+            },
+            string s when s.Equals("MasterInspection", StringComparison.OrdinalIgnoreCase) => new()
+            {
+               
+                new("InspectNo", "Inspect No.", "text"),
+                new("ItemCode", "Item Code", "text"),
+                new("ItemName", "Item Name", "text"),
+                new("CreatedBy", "Created By", "text"),
+                new("FromDate", "From Date", "date"),
+                new("ToDate", "To Date", "date")
+            },
+            string s when s.Equals("Attendance", StringComparison.OrdinalIgnoreCase) => new()
+            {
+                 new("MonthName", "Month Name", "text"),
+                 new("Status", "Status", "dropdown", new() { "On Role", "Trainee", "OutSourced"}),
+                 new("CreatedBy", "Created By", "text"),
+                 new("FromDate", "From Date", "date"),
+                 new("ToDate", "To Date", "date")
+            },
+
+            string s when s.Equals("Salary", StringComparison.OrdinalIgnoreCase) => new()
+            {
+                 new("MonthName", "Month Name", "text"),
+                 new("CreatedBy", "Created By", "text"),
+                 new("FromDate", "From Date", "date"),
+                 new("ToDate", "To Date", "date")
+            },
 
             _ => new()
         };
@@ -1167,6 +1237,20 @@ else
                 var s when s.Contains("RiskAnalysisReport", StringComparison.OrdinalIgnoreCase) => "riskAnalysisReportList",
 
                 var s when s.Contains("Service Bills", StringComparison.OrdinalIgnoreCase) => "serviceBillList",
+
+                var s when s.Contains("BreakdownMaintenance", StringComparison.OrdinalIgnoreCase) => "BreakdownMaintenance",
+
+                var s when s.Contains("CalibrationHistoryAndMaintenance", StringComparison.OrdinalIgnoreCase) => "CalibrationMaintenance",
+
+                var s when s.Contains("FinalInspection", StringComparison.OrdinalIgnoreCase) => "FinalInspection",
+
+                var s when s.Contains("IncomingInspection", StringComparison.OrdinalIgnoreCase) => "IncomingInspection",
+
+                var s when s.Contains("MasterInspection", StringComparison.OrdinalIgnoreCase) => "MasterInspection",
+
+                var s when s.Contains("Attendance", StringComparison.OrdinalIgnoreCase) => "attendanceList",
+
+                var s when s.Contains("Salary", StringComparison.OrdinalIgnoreCase) => "salaryList",
 
                 _ => selected.ScreenName
             };

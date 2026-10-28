@@ -1846,6 +1846,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
             }
         }
 
+        public async Task<bool> CheckItemInspectionRequiredAsync(int itemId)
+        {
+            return await _commonService.CheckItemInspectionRequiredAsync(itemId);
+        }
+
         //public async Task<(List<PurchaseGRNVM> Grns, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters)
         //{
         //    var query = _unitOfWork.PurchaseGRNs.GetQueryable()

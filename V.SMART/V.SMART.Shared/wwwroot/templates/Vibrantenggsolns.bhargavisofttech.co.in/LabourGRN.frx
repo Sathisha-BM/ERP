@@ -1,0 +1,191 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Report ScriptLanguage="CSharp" DoublePass="true" ReportInfo.Created="01/12/2026 17:47:30" ReportInfo.Modified="11/23/2026 15:09:09" ReportInfo.CreatorVersion="2026.1.0.0">
+  <Dictionary>
+    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlqM7gJFg/iaLrqMhRfGy5lGpOa/+btLFV0xSLlkoVM4TvWo/fQ93r8jTbiKBdu/v7tNmm+j+B91GTBxeUyoUqC+Lbu5kNUAd32EBKGGgPPjug0FKArkEN/k3Qy2slv4ixGMbA1dqKg9Zi6wsjaOv9uzKMT6wHSyehMtF445TxJfNTAQA+Ys6ZHRXnNH2i2LAAQyDjKcFHVa2OUU3//j83usKLbYLd8slFQaEKfeOQrk+o=">
+      <ProcedureDataSource Name="Sp_Print_CompanyDetails" DataType="System.Int32" Enabled="true" TableName="Sp_Print_CompanyDetails" SelectCommand="Sp_Print_CompanyDetails">
+        <Column Name="CompanyName" DataType="System.String"/>
+        <Column Name="RegisteredAddress" DataType="System.String"/>
+        <Column Name="BillingAddress" DataType="System.String"/>
+        <Column Name="ShippingAddress" DataType="System.String"/>
+        <Column Name="City" DataType="System.String"/>
+        <Column Name="StateCode" DataType="System.String"/>
+        <Column Name="StateName" DataType="System.String"/>
+        <Column Name="Country" DataType="System.String"/>
+        <Column Name="ZipCode" DataType="System.String"/>
+        <Column Name="PhoneNumber" DataType="System.String"/>
+        <Column Name="MobileNumber" DataType="System.String"/>
+        <Column Name="EmailId" DataType="System.String"/>
+        <Column Name="Website" DataType="System.String"/>
+        <Column Name="GSTIN" DataType="System.String"/>
+        <Column Name="PAN" DataType="System.String"/>
+        <Column Name="IECNumber" DataType="System.String"/>
+        <Column Name="IsEOURegistered" DataType="System.Boolean" BindableControl="CheckBox"/>
+        <Column Name="LUTNumber" DataType="System.String"/>
+        <Column Name="BankAuthorizedDealerCode" DataType="System.String"/>
+        <Column Name="EOURegistrationNo" DataType="System.String"/>
+        <Column Name="EOURegistrationDate" DataType="System.DateTime"/>
+        <Column Name="EOUStatus" DataType="System.String"/>
+        <Column Name="EOUValidityTill" DataType="System.DateTime"/>
+        <Column Name="FinancialYearType" DataType="System.String"/>
+        <Column Name="OpeningBalance" DataType="System.Decimal"/>
+        <Column Name="OpeningBalanceDate" DataType="System.DateTime"/>
+        <Column Name="LogoPath" DataType="System.String"/>
+        <Column Name="LogoUrl" DataType="System.String"/>
+        <Column Name="IsoLogoPath" DataType="System.String"/>
+        <Column Name="IsoLogoUrl" DataType="System.String"/>
+        <Column Name="CurrencyCode" DataType="System.Int32"/>
+        <Column Name="TimeZone" DataType="System.String"/>
+        <Column Name="CIN" DataType="System.String"/>
+        <Column Name="TIN" DataType="System.String"/>
+        <Column Name="BankName" DataType="System.String"/>
+        <Column Name="BankBranch" DataType="System.String"/>
+        <Column Name="BankAccountNumber" DataType="System.String"/>
+        <Column Name="BankAddress" DataType="System.String"/>
+        <Column Name="BankCity" DataType="System.String"/>
+        <Column Name="BankState" DataType="System.String"/>
+        <Column Name="AccountType" DataType="System.String"/>
+        <Column Name="IFSCCode" DataType="System.String"/>
+        <Column Name="MICRCode" DataType="System.String"/>
+        <Column Name="SWIFTCode" DataType="System.String"/>
+        <Column Name="UdyamNumber" DataType="System.String"/>
+        <Column Name="PFRegistrationNumber" DataType="System.String"/>
+        <Column Name="ESIRegistrationNumber" DataType="System.String"/>
+        <Column Name="ShopEstablishmentNumber" DataType="System.String"/>
+        <Column Name="ExciseRegistrationNumber" DataType="System.String"/>
+        <Column Name="SEZRegistrationNumber" DataType="System.String"/>
+        <Column Name="CustomsRegistrationNumber" DataType="System.String"/>
+        <Column Name="AlternateEmail" DataType="System.String"/>
+        <Column Name="ContactPersonName" DataType="System.String"/>
+        <Column Name="CustomFinancialYearType" DataType="System.String"/>
+        <Column Name="CustomBusinessType" DataType="System.String"/>
+        <Column Name="CustomIndustryType" DataType="System.String"/>
+        <Column Name="IsActive" DataType="System.Boolean" BindableControl="CheckBox"/>
+        <Column Name="DecimalPlaces" DataType="System.Int32"/>
+        <Column Name="CreatedBy" DataType="System.String"/>
+        <Column Name="CreatedDate" DataType="System.DateTime"/>
+        <Column Name="ModifiedBy" DataType="System.String"/>
+        <Column Name="ModifiedDate" DataType="System.DateTime"/>
+      </ProcedureDataSource>
+      <ProcedureDataSource Name="Sp_Print_LabourGRN" DataType="System.Int32" Enabled="true" TableName="Sp_Print_LabourGRN" SelectCommand="Sp_Print_LabourGRN">
+        <Column Name="CustName" DataType="System.String"/>
+        <Column Name="CustAddr" DataType="System.String"/>
+        <Column Name="GSTNo" DataType="System.String"/>
+        <Column Name="PANNo" DataType="System.String"/>
+        <Column Name="GRNNo" DataType="System.String"/>
+        <Column Name="GRNDate" DataType="System.String"/>
+        <Column Name="RefDcNo" DataType="System.String"/>
+        <Column Name="RefDcDate" DataType="System.String"/>
+        <Column Name="PONo" DataType="System.String"/>
+        <Column Name="PODate" DataType="System.String"/>
+        <Column Name="SlNo" DataType="System.Int32"/>
+        <Column Name="MeasureUnit" DataType="System.String"/>
+        <Column Name="HSNCode" DataType="System.String"/>
+        <Column Name="Qty" DataType="System.Decimal"/>
+        <Column Name="UnitPrice" DataType="System.Decimal"/>
+        <Column Name="ItemAmount" DataType="System.Decimal"/>
+        <Column Name="RowRemarks" DataType="System.String"/>
+        <Column Name="Remarks" DataType="System.String"/>
+        <Column Name="dcqty" DataType="System.Decimal"/>
+        <Column Name="ItemSpecification" DataType="System.String"/>
+        <Column Name="ItemDetails" DataType="System.String"/>
+        <Column Name="GRNPrintDateTime" DataType="System.DateTime"/>
+        <Column Name="VehicleNo" DataType="System.String"/>
+        <ProcedureParameter Name="@GRNID" DataType="8" DefaultValue="1" Direction="Input"/>
+      </ProcedureDataSource>
+    </MsSqlDataConnection>
+    <Parameter Name="CopyName" DataType="System.String" AsString=""/>
+    <Parameter Name="GRNID" DataType="System.String" AsString=""/>
+    <Total Name="DcQty" Expression="[Sp_Print_LabourGRN.dcqty]" Evaluator="Data1"/>
+    <Total Name="ActualQty" Expression="[Sp_Print_LabourGRN.Qty]" Evaluator="Data1"/>
+    <Total Name="Amount" Expression="[Sp_Print_LabourGRN.ItemAmount]" Evaluator="Data1"/>
+  </Dictionary>
+  <ReportPage Name="Page1" Landscape="true" PaperWidth="297" PaperHeight="210" Border.Lines="All" Border.Style="Double" Watermark.Enabled="true" Watermark.Font="Arial, 60pt">
+    <ReportTitleBand Name="ReportTitle1" Width="1047.06" Height="128.15">
+      <PictureObject Name="Logo" Left="6.45" Top="3" Width="94.5" Height="94.5" DataColumn="Sp_Print_CompanyDetails.LogoPath"/>
+      <PictureObject Name="IsoLogo" Left="942.25" Width="96.5" Height="94.5" DataColumn="Sp_Print_CompanyDetails.IsoLogoPath"/>
+      <TextObject Name="txtCompName" Left="181.95" Width="682.3" Height="37.8" Text="[Sp_Print_CompanyDetails.CompanyName]" HorzAlign="Center" VertAlign="Center" Font="Arial, 18pt, style=Bold"/>
+      <TextObject Name="txtAdd" Left="182.4" Top="38.8" Width="682.3" Height="43.05" Text="[Sp_Print_CompanyDetails.RegisteredAddress]" HorzAlign="Center" Font="Calibri, 11pt"/>
+      <TextObject Left="323.4" Top="85.18" Width="22.37" Height="18.9" Tag="GSTIN" Text="Ph" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 11pt"/>
+      <TextObject Name="Text1" Left="323.25" Top="106.18" Width="41.7" Height="18.9" Text="Email" Padding="0, 0, 0, 0" HorzAlign="Right" VertAlign="Center" Font="Calibri, 11pt"/>
+      <TextObject Name="txtGstin" Left="363.1" Top="85.18" Width="395.32" Height="18.9" Tag="GSTIN" Text="[Sp_Print_CompanyDetails.PhoneNumber]" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 11pt"/>
+      <TextObject Name="txtPan" Left="381.95" Top="106.18" Width="376.52" Height="18.9" Text="[Sp_Print_CompanyDetails.EmailId]" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 11pt"/>
+      <TextObject Name="Text88" Left="347" Top="84.95" Width="15.12" Height="18.9" Text=":" HorzAlign="Right" Font="Calibri, 11pt, style=Bold"/>
+      <TextObject Name="Text89" Left="367.15" Top="106.4" Width="13.12" Height="17.9" Text=":" HorzAlign="Right" Font="Calibri, 11pt, style=Bold"/>
+    </ReportTitleBand>
+    <PageHeaderBand Name="PageHeader1" Top="132.15" Width="1047.06" Height="25.57" Border.Lines="Top, Bottom">
+      <TextObject Name="Text2" Left="342.14" Top="2.89" Width="343.98" Height="22.68" Text="LABOUR - GOODS RECEIVED NOTE" HorzAlign="Center" VertAlign="Center" Font="Calibri, 14pt, style=Bold"/>
+      <ChildBand Name="Child2" Top="161.72" Width="1047.06" Height="110.74">
+        <TextObject Name="txtCustAdd" Left="39.14" Top="40.82" Width="322.75" Height="62.37" Text="[Sp_Print_LabourGRN.CustAddr]" Padding="0, 0, 0, 0" Font="Calibri, 11pt"/>
+        <TextObject Name="Text5" Left="1.55" Top="19.92" Width="36.69" Height="18.9" Text="M/s." Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 12pt"/>
+        <TextObject Name="txtCustName" Left="40.25" Top="19.92" Width="322.75" Height="18.9" Text="[Sp_Print_LabourGRN.CustName]" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 12pt"/>
+        <TextObject Name="Text4" Left="1.55" Top="1.02" Width="107.73" Height="18.9" Text="Goods received from:" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 11pt, style=Bold"/>
+        <TextObject Name="txtPODate" Left="821.61" Top="46.69" Width="224.27" Height="18.9" Text="[Sp_Print_LabourGRN.PODate]" Padding="0, 0, 0, 0" Font="Calibri, 11pt"/>
+        <TextObject Name="Text31" Left="724.44" Top="46.69" Width="75.7" Height="18.9" Text="PO Date" Padding="0, 0, 0, 0" Font="Calibri, 11pt, style=Bold"/>
+        <TextObject Name="Text29" Left="366.89" Top="41.69" Width="69.36" Height="18.9" Text="PO No" Padding="0, 0, 0, 0" Font="Calibri, 11pt, style=Bold"/>
+        <TextObject Name="txtPONo" Left="458.39" Top="41.8" Width="258.73" Height="17.9" Text="[Sp_Print_LabourGRN.PONo]" Padding="0, 0, 0, 0" Font="Calibri, 11pt"/>
+        <TextObject Name="Text27" Left="367.89" Top="20.78" Width="68.36" Height="18.9" Text="DC No" Padding="0, 0, 0, 0" Font="Calibri, 11pt, style=Bold"/>
+        <TextObject Name="txtDCNo" Left="455.83" Top="21.78" Width="260.85" Height="18.9" Text="[Sp_Print_LabourGRN.RefDcNo]" Padding="0, 0, 0, 0" Font="Calibri, 11pt"/>
+        <TextObject Name="Text36" Left="367.89" Top="86.06" Width="141.75" Height="17.9" Text="GRN Print Date/Time:" Padding="0, 0, 0, 0" Font="Calibri, 11pt, style=Bold"/>
+        <TextObject Name="Text34" Left="723.89" Top="69.05" Width="76.26" Height="18.9" Text="Vehicle" Padding="0, 0, 0, 0" Font="Calibri, 11pt, style=Bold"/>
+        <TextObject Name="txtDCDate" Left="821.61" Top="21.78" Width="223.27" Height="18.9" Text="[Sp_Print_LabourGRN.RefDcDate]" Padding="0, 0, 0, 0" Font="Calibri, 11pt"/>
+        <TextObject Name="Text28" Left="724.44" Top="22.78" Width="75.7" Height="18.9" Text="DC Date" Padding="0, 0, 0, 0" Font="Calibri, 11pt, style=Bold"/>
+        <TextObject Name="Text59" Left="367.89" Width="67.81" Height="18.9" Text="GRN No" Padding="0, 0, 0, 0" Font="Calibri, 11pt, style=Bold"/>
+        <TextObject Name="txtGRNNo" Left="457.73" Top="1" Width="258.84" Height="17.9" Text="[Sp_Print_LabourGRN.GRNNo]" Padding="0, 0, 0, 0" Font="Calibri, 11pt"/>
+        <TextObject Name="txtGRNDate" Left="821.72" Width="224.16" Height="18.9" Text="[Sp_Print_LabourGRN.GRNDate]" Padding="0, 0, 0, 0" Font="Calibri, 11pt"/>
+        <TextObject Name="Text62" Left="722.88" Width="76.82" Height="18.9" Text="GRN Date" Padding="0, 0, 0, 0" Font="Calibri, 11pt, style=Bold"/>
+        <TextObject Name="Text71" Left="438.03" Width="16.12" Height="18.9" Text=":" HorzAlign="Right" Font="Calibri, 10pt, style=Bold"/>
+        <TextObject Name="Text72" Left="803.81" Top="1" Width="15.12" Height="18.9" Text=":" HorzAlign="Right" Font="Calibri, 10pt, style=Bold"/>
+        <TextObject Name="Text73" Left="437.91" Top="20.79" Width="15.12" Height="18.9" Text=":" HorzAlign="Right" Font="Calibri, 10pt, style=Bold"/>
+        <TextObject Name="Text74" Left="803.81" Top="23.79" Width="14.12" Height="17.9" Text=":" HorzAlign="Right" Font="Calibri, 10pt, style=Bold"/>
+        <TextObject Name="Text75" Left="438.8" Top="41.36" Width="15.12" Height="18.9" Text=":" HorzAlign="Right" Font="Calibri, 10pt, style=Bold"/>
+        <TextObject Name="Text76" Left="804.14" Top="46.36" Width="14.12" Height="17.9" Text=":" HorzAlign="Right" Font="Calibri, 10pt, style=Bold"/>
+        <LineObject Name="Line7" Left="364.77" Height="110.74"/>
+        <LineObject Name="Line8" Left="720.19" Top="-0.71" Height="110.74"/>
+        <TextObject Name="Text90" Left="804.02" Top="69.06" Width="14.12" Height="17.9" Text=":" HorzAlign="Right" Font="Calibri, 10pt, style=Bold"/>
+        <TextObject Name="Text91" Left="821.91" Top="69.19" Width="224.27" Height="18.9" Text="[Sp_Print_LabourGRN.VehicleNo]" Padding="0, 0, 0, 0" Font="Calibri, 11pt"/>
+        <TextObject Name="Text94" Left="366.21" Top="64.18" Width="160.17" Height="18.9" Text="Project Ref./Cost Center:" Padding="0, 0, 0, 0" Font="Calibri, 11pt, style=Bold"/>
+        <TextObject Name="Text95" Left="526.8" Top="64.85" Width="190.73" Height="17.9" Padding="0, 0, 0, 0" Font="Calibri, 11pt"/>
+        <TextObject Name="Text96" Left="511.08" Top="86.22" Width="204.73" Height="16.9" Text="[Sp_Print_LabourGRN.GRNPrintDateTime]" Padding="0, 0, 0, 0" Font="Calibri, 11pt"/>
+      </ChildBand>
+    </PageHeaderBand>
+    <ColumnHeaderBand Name="ColumnHeader1" Top="276.46" Width="1047.06" Height="49.42" Border.Lines="Top, Bottom">
+      <TextObject Name="Text37" Left="-0.22" Top="1" Width="34.35" Height="48.02" Border.Lines="Right" Text="Sl. No." Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 11pt, style=Bold"/>
+      <TextObject Name="Text41" Left="296.56" Top="1" Width="81.58" Height="48.02" Border.Lines="Left, Right" Text="UOM" Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 11pt, style=Bold"/>
+      <TextObject Name="Text42" Left="455.16" Top="-1.92" Width="95.26" Height="49.02" Border.Lines="Right" Text="Actual Received" Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Bottom" Font="Calibri, 11pt, style=Bold"/>
+      <TextObject Name="Text43" Left="549.75" Top="1" Width="130.36" Height="48.02" Border.Lines="Left, Right" Text="Rate" Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 11pt, style=Bold"/>
+      <TextObject Name="Text44" Left="679.98" Top="1" Width="118.37" Height="48.02" Border.Lines="Right" Text="Amount" Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 11pt, style=Bold"/>
+      <TextObject Name="Text45" Left="797.59" Top="1" Width="249.06" Height="48.02" Text="Remarks" Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 11pt, style=Bold"/>
+      <TextObject Name="Text53" Left="378.09" Top="-0.04" Width="76.59" Height="49.02" Border.Lines="Right" Text="AsPer DC" Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 11pt, style=Bold"/>
+      <TextObject Name="Text77" Left="34.22" Top="1" Width="262.98" Height="48.02" Border.Lines="Left" Text="Description" HorzAlign="Center" VertAlign="Center" Font="Calibri, 11pt, style=Bold"/>
+    </ColumnHeaderBand>
+    <DataBand Name="Data1" Top="329.88" Width="1047.06" Height="32.47" CanGrow="true" CanShrink="true" DataSource="Sp_Print_LabourGRN" KeepTogether="true" KeepDetail="true">
+      <TextObject Name="Text78" Left="33.8" Top="0.45" Width="264.5" Height="30.9" Border.Lines="Right, Bottom" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_LabourGRN.ItemDetails]" Font="Calibri, 11pt"/>
+      <TextObject Name="Text80" Left="297.7" Top="0.45" Width="81.5" Height="30.9" Border.Lines="Right, Bottom" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_LabourGRN.MeasureUnit]" HorzAlign="Center" VertAlign="Center" Font="Calibri, 11pt"/>
+      <TextObject Name="Text81" Left="456.3" Top="0.45" Width="94.5" Height="30.9" Border.Lines="Right, Bottom" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_LabourGRN.Qty]" Format="Number" Format.UseLocale="true" Format.DecimalDigits="2" HorzAlign="Center" VertAlign="Center" WordWrap="false" Font="Calibri, 11pt" Trimming="EllipsisCharacter"/>
+      <TextObject Name="Text82" Left="379.35" Top="0.45" Width="75.5" Height="30.9" Border.Lines="Right, Bottom" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_LabourGRN.dcqty]" Format="Number" Format.UseLocale="true" Format.DecimalDigits="2" HorzAlign="Center" VertAlign="Center" WordWrap="false" Font="Calibri, 11pt" Trimming="EllipsisCharacter"/>
+      <TextObject Name="Text83" Left="550.7" Top="1" Width="130.5" Height="30.9" Border.Lines="Right, Bottom" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_LabourGRN.UnitPrice]" Format="Currency" Format.UseLocale="false" Format.DecimalDigits="2" Format.DecimalSeparator="." Format.GroupSeparator="," Format.CurrencySymbol="₹" Format.PositivePattern="0" Format.NegativePattern="0" HorzAlign="Center" VertAlign="Center" WordWrap="false" Font="Calibri, 11pt" Trimming="EllipsisCharacter"/>
+      <TextObject Name="Text84" Top="0.45" Width="34.5" Height="30.9" Border.Lines="Right, Bottom" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_LabourGRN.SlNo]" Font="Calibri, 11pt"/>
+      <TextObject Name="Text85" Left="680.55" Top="1.45" Width="118.5" Height="30.9" Border.Lines="Right, Bottom" CanGrow="true" GrowToBottom="true" Text="[Sp_Print_LabourGRN.ItemAmount]" Format="Currency" Format.UseLocale="false" Format.DecimalDigits="2" Format.DecimalSeparator="." Format.GroupSeparator="," Format.CurrencySymbol="₹" Format.PositivePattern="0" Format.NegativePattern="0" HorzAlign="Center" VertAlign="Center" WordWrap="false" Font="Calibri, 11pt" Trimming="EllipsisCharacter"/>
+      <TextObject Name="Text86" Left="797.02" Top="1" Width="247.5" Height="30.9" Border.Lines="Bottom" GrowToBottom="true" Text="[Sp_Print_LabourGRN.RowRemarks]" Font="Calibri, 11pt"/>
+    </DataBand>
+    <ReportSummaryBand Name="ReportSummary1" Top="393.03" Width="1047.06" Height="113.47" Border.Lines="Top" PrintOnBottom="true">
+      <TextObject Name="Text52" Left="1.46" Top="3" Width="63.93" Height="22.46" Text="Remarks:" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 11pt, style=Bold"/>
+      <TextObject Name="txtNote" Left="66.6" Top="3" Width="977.16" Height="22.46" Text="[Sp_Print_LabourGRN.Remarks]" VertAlign="Center" Font="Calibri, 11pt"/>
+      <TextObject Name="Text49" Left="861.02" Top="91.39" Width="117.18" Height="18.9" Text="Approved By" HorzAlign="Center" VertAlign="Center" Font="Calibri, 11pt, style=Bold"/>
+      <TextObject Name="Text51" Left="75.55" Top="90.39" Width="117.18" Height="18.9" Text="Prepared By" HorzAlign="Center" VertAlign="Center" Font="Calibri, 11pt, style=Bold"/>
+      <TextObject Name="Text66" Left="219.76" Top="91.39" Width="117.18" Height="18.9" Text="Stores Incharge" HorzAlign="Center" VertAlign="Center" Font="Calibri, 11pt, style=Bold"/>
+      <TextObject Name="Text67" Left="364.07" Top="91.39" Width="129.18" Height="18.9" Text="Inspected By" HorzAlign="Center" VertAlign="Center" Font="Calibri, 11pt, style=Bold"/>
+      <TextObject Name="Text68" Left="522.27" Top="91.39" Width="120.18" Height="18.9" Text="Indented By" HorzAlign="Center" VertAlign="Center" Font="Calibri, 11pt, style=Bold"/>
+      <TextObject Name="Text102" Left="673.92" Top="91.24" Width="157.18" Height="18.9" Text="Accounts Department" HorzAlign="Center" VertAlign="Center" Font="Calibri, 11pt, style=Bold"/>
+      <LineObject Name="Line10" Left="1.96" Top="26.85" Width="1042.87"/>
+    </ReportSummaryBand>
+    <ColumnFooterBand Name="ColumnFooter1" Top="366.35" Width="1047.06" Height="22.68" Border.Lines="Top, Bottom" Fill.Color="WhiteSmoke">
+      <TextObject Name="txtTotAmt" Left="764.39" Top="0.63" Width="81.27" Height="18.9" Text="[Amount]" Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 11pt, style=Bold"/>
+      <TextObject Name="Text47" Left="659.04" Top="0.79" Width="104.7" Height="18.9" Text="Total Amount:" Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 11pt, style=Bold"/>
+    </ColumnFooterBand>
+    <PageFooterBand Name="PageFooter1" Top="510.5" Width="1047.06" Height="20.79" Border.Lines="Top">
+      <TextObject Name="Text3" Left="475.25" Top="3.78" Width="115.29" Height="17.01" Text="[PageNofM]" HorzAlign="Center" VertAlign="Center" Font="Calibri, 11pt, style=Bold"/>
+      <TextObject Name="Text87" Left="889.25" Width="152.5" Height="18.9" Text="[CopyName]" Font="Arial, 10pt"/>
+    </PageFooterBand>
+  </ReportPage>
+</Report>

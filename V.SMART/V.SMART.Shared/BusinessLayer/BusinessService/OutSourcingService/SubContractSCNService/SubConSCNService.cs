@@ -788,7 +788,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
             }
         }
 
-        private async Task SyncRCSubProcessQtyAsync(int? rcSubId,
+        public async Task SyncRCSubProcessQtyAsync(int? rcSubId,
                     decimal oldAccQty, decimal oldRejQty, decimal oldRewQty,
                     decimal newAccQty, decimal newRejQty, decimal newRewQty,
                     string context)
@@ -1384,11 +1384,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                                       e.GRNDate,
 
                                       es.RefRcSubId,
-                                      RCNo = es.RouteCardSubs.RouteCard != null ? es.RouteCardSubs.RouteCard.RCNo : "",
+                                      RCNo = es.RouteCardSubs.RouteCard != null ? es.RouteCardSubs.RouteCard.RCNo + es.RouteCardSubs.RouteCard.Suffix : "",
                                       RCDate = es.RouteCardSubs.RouteCard != null ? es.RouteCardSubs.RouteCard.RCDate : (DateTime?)null,
 
                                       es.RefPoSubId,
-                                      PONo = es.PurchPoSub.PurchPo != null ? es.PurchPoSub.PurchPo.PONo : "",
+                                      PONo = es.PurchPoSub.PurchPo != null ? es.PurchPoSub.PurchPo.PONo+ es.PurchPoSub.PurchPo.Suffix : "",
                                       PODate = es.PurchPoSub.PurchPo != null ? es.PurchPoSub.PurchPo.PODate : (DateTime?)null,
 
                                       es.ItemId,
@@ -1409,15 +1409,14 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                     ["Selected"] = false,
                     ["RefReturnSubId"] = r.GRNSubId,
                     ["ReturnNo"] = $"{r.GRNNo}{r.Suffix}",
-                    ["ReturnDate"] = r.GRNDate,
+                    ["ReturnDate"] = r.GRNDate.ToString("dd/MM/yyyy"),
 
                     ["RCSubId"] = r.RefRcSubId,
-                    ["RCNo"] = r.RCNo != null ? $"{r.RCNo}{r.Suffix}" : string.Empty,
-                    ["RCDt"] = r.RCDate,
-
+                    ["RCNo"] = r.RCNo,
+                    ["RCDt"] = r.RCDate?.ToString("dd/MM/yyyy") ?? "",
                     ["POSubId"] = r.RefPoSubId,
                     ["PONo"] = r.PONo,
-                    ["PODt"] = r.PODate,
+                    ["PODt"] = r.PODate?.ToString("dd/MM/yyyy") ?? "",
 
                     ["ItemId"] = r.ItemId,
                     ["ItemCode"] = r.ItemCode,
@@ -1832,11 +1831,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                                       e.GRNDate,
 
                                       es.RefRcSubId,
-                                      RCNo = es.RouteCardSubs.RouteCard != null ? es.RouteCardSubs.RouteCard.RCNo : "",
+                                      RCNo = es.RouteCardSubs.RouteCard != null ? es.RouteCardSubs.RouteCard.RCNo + es.RouteCardSubs.RouteCard.Suffix : "",
                                       RCDate = es.RouteCardSubs.RouteCard != null ? es.RouteCardSubs.RouteCard.RCDate : (DateTime?)null,
 
                                       es.RefPoSubId,
-                                      PONo = es.PurchPoSub.PurchPo != null ? es.PurchPoSub.PurchPo.PONo : "",
+                                      PONo = es.PurchPoSub.PurchPo != null ? es.PurchPoSub.PurchPo.PONo+ es.PurchPoSub.PurchPo.Suffix : "",
                                       PODate = es.PurchPoSub.PurchPo != null ? es.PurchPoSub.PurchPo.PODate : (DateTime?)null,
 
                                       es.ItemId,
@@ -1859,15 +1858,15 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                     ["VendorCode"] = r.VendorCode,
                     ["RefReturnSubId"] = r.GRNSubId,
                     ["ReturnNo"] = $"{r.GRNNo}{r.Suffix}",
-                    ["ReturnDate"] = r.GRNDate,
+                    ["ReturnDate"] = r.GRNDate.ToString("dd/MM/yyyy"),
 
                     ["RCSubId"] = r.RefRcSubId,
                     ["RCNo"] = r.RCNo,
-                    ["RCDt"] = r.RCDate,
+                    ["RCDt"] = r.RCDate?.ToString("dd/MM/yyyy")??"",
 
                     ["POSubId"] = r.RefPoSubId,
                     ["PONo"] = r.PONo,
-                    ["PODt"] = r.PODate,
+                    ["PODt"] = r.PODate?.ToString("dd/MM/yyyy")??"",
 
                     ["ItemId"] = r.ItemId,
                     ["ItemCode"] = r.ItemCode,

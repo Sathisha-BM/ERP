@@ -12,6 +12,8 @@ namespace V.SMART.Shared.Data.Master.HumanResourceMaster_Module
         [StringLength(200, ErrorMessage = "Leave Name cannot exceed 200 Characters...")]
         public string LeaveName { get; set; }
         public string AttendanceCode { get; set; }
+        public string HalfDayAbsent { get; set; }
+        public string HalfDayLeave { get; set; }
 
         [StringLength(250, ErrorMessage = "Leave Description cannot exceed 250 Characters...")]
         public string? LeaveDescription { get; set; }

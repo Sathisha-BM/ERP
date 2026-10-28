@@ -20,6 +20,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProduct
     public interface IProductionLogService
     {
         Task<List<ShiftAllocation>> GetAllShiftAsync();
+
+        Task<string> GetWONoByInspectionIdAsync(int ItemId, int CustId);
         Task<ItemVM?> GetItemByItemIdAsync(int? itemId);
         Task<int> GetDecimalPlacesAsync();
         Task<int> GetCorrespondenceAttachmentsCountAsync(int refId, string refType);

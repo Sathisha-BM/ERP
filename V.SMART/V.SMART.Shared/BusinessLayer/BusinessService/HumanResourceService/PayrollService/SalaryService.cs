@@ -86,6 +86,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.HumanResourceService.Payr
 
         public async Task<SalaryVM?> GetSalaryByStaffMonthYearAsync(int? staffId, int? month, int? year)
         {
+            var userName = await _currentUserService.GetUsernameAsync();
             return await _unitOfWork.Salaries
                 .GetQueryable()
                 .Where(s => s.StaffId == staffId && s.SalMonth == month && s.SalYear == year)
@@ -155,7 +156,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.HumanResourceService.Payr
 
                     LoanId = s.LoanId,
                     LoanAmtDed = s.LoanAmtDed,
-                    LoanBalB4 = s.LoanBalB4,
+                    LoanBalance = s.LoanBalB4,
 
                     TotalDed = s.TotalDed,
                     NetPay = s.NetPay,
@@ -183,8 +184,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.HumanResourceService.Payr
                     PFDepositor = s.PFDepositor,
                     PFPytMode = s.PFPytMode,
 
-                    Createdby = s.Createdby,
-                    Createddate = s.Createddate,
+                    Createdby = userName,
+                    Createddate = DateTime.Now,
+
                     Modifiedby = s.Modifiedby,
                     Modifieddate = s.Modifieddate,
 
@@ -288,28 +290,24 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.HumanResourceService.Payr
         }
 
 
+      
         public void CalculateEarnings(SalaryVM vm, HRMasterSettingVM hr)
         {
-            if (vm.EnableAttendanceEdit)
-            {
-                // User entered attendance manually
-                // vm.PayableDays = vm.PresentDays + vm.LeaveDays + vm.Holidays;
-                decimal total = vm.PresentDays + vm.LeaveDays + vm.Holidays;
+            // ATTENDANCE / PAYABLE DAYS CALCULATION
+            decimal total = vm.PresentDays
+                          + vm.LeaveDays
+                          + vm.Holidays
+                          + (vm.HalfDayLeaveDays * 0.5m)
+                          - (vm.HalfDayAbsentDays * 0.5m);
 
-                if (total > vm.WorkingDays)
-                {
-                    // Reduce holidays so total never exceeds working days
-                    vm.Holidays = Math.Max(
-                        0,
-                        vm.WorkingDays - vm.PresentDays - vm.LeaveDays);
+            // Keep payable days within working days
+            vm.PayableDays = Math.Clamp(total, 0m, vm.WorkingDays);
 
-                    total = vm.PresentDays + vm.LeaveDays + vm.Holidays;
-                }
-
-                vm.PayableDays = total;
-                vm.AbsentDays = vm.WorkingDays - vm.PayableDays;
-            }
-    
+            // Calculate absent days
+            vm.AbsentDays = Math.Max(
+                0m,
+                vm.WorkingDays - vm.PayableDays
+            );
 
             decimal wdays = vm.WorkingDays;
             decimal paydays = vm.PayableDays;
@@ -331,25 +329,32 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.HumanResourceService.Payr
             }
 
             // BASIC
-            vm.EarnedBasic = Math.Round((vm.Basic / wdays) * paydays, 2);
+            vm.EarnedBasic = Math.Round(
+                (vm.Basic / wdays) * paydays, 2);
 
             // DA
-            vm.EarnedDA = Math.Round((vm.DA / wdays) * paydays, 2);
-
-            //Sathish
-            //please dont change the HRA,TA  code, then sharadha comany will call 
+            vm.EarnedDA = Math.Round(
+                (vm.DA / wdays) * paydays, 2);
 
             // HRA
-            vm.EarnedHRA = vm.IsHRAPerDay ? Math.Round((vm.HRA * paydays), 2) : (Math.Round((vm.HRA * paydays) / wdays, 2));
+            vm.EarnedHRA = vm.IsHRAPerDay
+                ? Math.Round((vm.HRA / wdays) * paydays, 2)
+                : vm.HRA;
 
             // TA
-            vm.EarnedTA = vm.IsTAPerDay ? Math.Round(vm.TA * paydays, 2) : (Math.Round((vm.TA * paydays) / wdays, 2));
+            vm.EarnedTA = vm.IsTAPerDay
+                ? Math.Round((vm.TA / wdays) * paydays, 2)
+                : vm.TA;
 
             // LTA
-            vm.EarnedLTA = vm.IsLTAPerDay ? Math.Round((vm.LTA * paydays), 2) : (Math.Round((vm.LTA * paydays) / wdays, 2));
+            vm.EarnedLTA = vm.IsLTAPerDay
+                ? Math.Round((vm.LTA / wdays) * paydays, 2)
+                : vm.LTA;
 
             // SPECIAL ALLOWANCE
-            vm.EarnedSplAllow = vm.IsSplAllowPerDay ? Math.Round((vm.SplAllow * paydays), 2) : (Math.Round((vm.SplAllow * paydays) / wdays, 2));
+            vm.EarnedSplAllow = vm.IsSplAllowPerDay
+                ? Math.Round((vm.SplAllow / wdays) * paydays, 2)
+                : vm.SplAllow;
 
             // EA
             vm.EarnedEA = vm.IsEAPerDay
@@ -361,7 +366,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.HumanResourceService.Payr
                 ? Math.Round((vm.MR / wdays) * paydays, 2)
                 : vm.MR;
 
-            // Attendance Bonus
+            // ATTENDANCE BONUS
             vm.EarnedAttBonus =
                 (vm.IsAttBonus && paydays >= wdays)
                 ? vm.AttBonus
@@ -370,11 +375,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.HumanResourceService.Payr
             // OT
             vm.EarnedOT = 0;
 
-            if (!vm.OtCount)
-            {
-                vm.EarnedOT = 0;
-            }
-            else if (vm.WorkingDays > 0 && vm.WorkingHrs > 0)
+            if (vm.OtCount && vm.WorkingDays > 0 && vm.WorkingHrs > 0)
             {
                 if (!vm.IsOTunderBasic)
                 {
@@ -399,7 +400,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.HumanResourceService.Payr
                 }
                 else if (!vm.IsOTPerHour)
                 {
-                    vm.EarnedOT = Math.Round(vm.OT * vm.OT_times_now, 2);
+                    vm.EarnedOT = Math.Round(
+                        vm.OT * vm.OT_times_now, 2);
                 }
             }
 
@@ -418,7 +420,6 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.HumanResourceService.Payr
                 vm.Others +
                 vm.EarnedOT;
         }
-
 
         public void CalculateDeductions(SalaryVM vm, HRMasterSettingVM hr)
         {
@@ -597,59 +598,191 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.HumanResourceService.Payr
             }
         }
 
+        //public async Task SaveSalaryAsync(Salary model)
+        //{
+        //    // ===== CALCULATIONS ====
+
+        //    model.TotalEarnings =
+        //        model.EarnedBasic +
+        //        model.EarnedDA +
+        //        model.EarnedHRA +
+        //        model.EarnedTA +
+        //        model.EarnedOT +
+        //        model.EarnedSplAllow +
+        //        model.EarnedEA +
+        //        model.EarnedMR +
+        //        model.EarnedLTA +
+        //        model.EarnedAttBonus;
+
+        //    model.TotalDed =
+        //        model.EarnedPF +
+        //        model.EarnedESI +
+        //        model.PT +
+        //        model.TDS +
+        //        model.Society +
+        //        model.Insurance +
+        //        model.SalAdvance +
+        //        model.Fines +
+        //        model.DamageLoss +
+        //        model.OtherDed +
+        //        model.LoanAmtDed;
+
+        //    model.NetPay = model.TotalEarnings - model.TotalDed;
+
+        //    // ===== UPDATE LOAN BALANCE =====
+
+        //    if (model.LoanId != null && model.LoanAmtDed > 0)
+        //    {
+        //        var loan = await _unitOfWork.StaffLoans.GetAsync(model.LoanId.Value);
+
+        //        if (loan != null)
+        //        {
+        //            loan.BalanceAmount -= model.LoanAmtDed;
+
+        //            if (loan.BalanceAmount <= 0)
+        //            {
+        //                loan.BalanceAmount = 0;
+        //                loan.IsFinished = false;
+        //            }
+
+        //            _unitOfWork.StaffLoans.UpdateAsync(loan);
+        //        }
+        //    }
+
+
+        //    await _unitOfWork.Salaries.UpsertAsync(model);
+        //    await _unitOfWork.SaveAsync();
+        //}
+
         public async Task SaveSalaryAsync(Salary model)
         {
-            // ===== CALCULATIONS ====
+            using var transaction = await _unitOfWork.BeginTransactionAsync();
 
-            model.TotalEarnings =
-                model.EarnedBasic +
-                model.EarnedDA +
-                model.EarnedHRA +
-                model.EarnedTA +
-                model.EarnedOT +
-                model.EarnedSplAllow +
-                model.EarnedEA +
-                model.EarnedMR +
-                model.EarnedLTA +
-                model.EarnedAttBonus;
-
-            model.TotalDed =
-                model.EarnedPF +
-                model.EarnedESI +
-                model.PT +
-                model.TDS +
-                model.Society +
-                model.Insurance +
-                model.SalAdvance +
-                model.Fines +
-                model.DamageLoss +
-                model.OtherDed +
-                model.LoanAmtDed;
-
-            model.NetPay = model.TotalEarnings - model.TotalDed;
-
-            // ===== UPDATE LOAN BALANCE =====
-
-            if (model.LoanId != null && model.LoanAmtDed > 0)
+            try
             {
-                var loan = await _unitOfWork.StaffLoans.GetAsync(model.LoanId.Value);
+                var userName = await _currentUserService.GetUsernameAsync();
+                var now = DateTime.Now;
 
-                if (loan != null)
+                // 1. Check whether this salary already exists
+                Salary? existingSalary = null;
+
+                if (model.RowId > 0)
                 {
-                    loan.BalanceAmount -= model.LoanAmtDed;
+                    existingSalary = await _unitOfWork.Salaries
+                        .GetQueryable()
+                        .FirstOrDefaultAsync(x => x.RowId == model.RowId);
 
-                    if (loan.BalanceAmount <= 0)
-                    {
-                        loan.BalanceAmount = 0;
-                        loan.IsFinished = false;
-                    }
-
-                    _unitOfWork.StaffLoans.UpdateAsync(loan);
+                    if (existingSalary == null)
+                        throw new InvalidOperationException(
+                            $"Salary record with RowId {model.RowId} was not found.");
                 }
-            }
 
-            await _unitOfWork.Salaries.UpsertAsync(model);
-            await _unitOfWork.SaveAsync();
+                // 2. Preserve audit fields for updates
+                if (existingSalary != null)
+                {
+                    model.Createdby = existingSalary.Createdby;
+                    model.Createddate = existingSalary.Createddate;
+
+                    model.Modifiedby = userName;
+                    model.Modifieddate = now;
+                }
+                else
+                {
+                    model.Createdby = userName;
+                    model.Createddate = now;
+
+                    model.Modifiedby = null;
+                    model.Modifieddate = null;
+                }
+
+                // 3. Recalculate totals
+                model.TotalEarnings =
+                    model.EarnedBasic +
+                    model.EarnedDA +
+                    model.EarnedHRA +
+                    model.EarnedTA +
+                    model.EarnedOT +
+                    model.EarnedSplAllow +
+                    model.EarnedEA +
+                    model.EarnedMR +
+                    model.EarnedLTA +
+                    model.EarnedAttBonus +
+                    model.Miscellaneous +
+                    model.Others;
+
+                model.TotalDed =
+                    model.EarnedPF +
+                    model.EarnedESI +
+                    model.PT +
+                    model.TDS +
+                    model.Society +
+                    model.Insurance +
+                    model.SalAdvance +
+                    model.Fines +
+                    model.DamageLoss +
+                    model.OtherDed +
+                    model.LoanAmtDed;
+
+                model.NetPay = model.TotalEarnings - model.TotalDed;
+
+                // 4. Restore the previous loan deduction when editing
+                if (existingSalary?.LoanId != null &&
+                    existingSalary.LoanAmtDed > 0)
+                {
+                    var previousLoan = await _unitOfWork.StaffLoans
+                        .GetAsync(existingSalary.LoanId.Value);
+
+                    if (previousLoan != null)
+                    {
+                        previousLoan.BalanceAmount += existingSalary.LoanAmtDed;
+
+                        if (previousLoan.BalanceAmount > 0)
+                            previousLoan.IsFinished = false;
+
+                        _unitOfWork.StaffLoans.UpdateAsync(previousLoan);
+                    }
+                }
+
+                // 5. Apply the current loan deduction
+                if (model.LoanId != null && model.LoanAmtDed > 0)
+                {
+                    var currentLoan = await _unitOfWork.StaffLoans
+                        .GetAsync(model.LoanId.Value);
+
+                    if (currentLoan != null)
+                    {
+                        if (currentLoan.BalanceAmount < model.LoanAmtDed)
+                        {
+                            throw new InvalidOperationException(
+                                "Loan deduction cannot exceed the available loan balance.");
+                        }
+
+                        currentLoan.BalanceAmount -= model.LoanAmtDed;
+
+                        currentLoan.IsFinished =
+                            currentLoan.BalanceAmount <= 0;
+
+                        _unitOfWork.StaffLoans.UpdateAsync(currentLoan);
+                    }
+                }
+
+                // 6. Insert or update salary
+                await _unitOfWork.Salaries.UpsertAsync(model);
+
+                // 7. Save and commit together
+                await _unitOfWork.SaveAsync();
+                await transaction.CommitAsync();
+            }
+            catch (Exception ex)
+            {
+                await transaction.RollbackAsync();
+
+                await _logs.LogDeveloperError(
+                    ex,
+                    $"Failed to save/update Salary RowId: {model.RowId}");
+
+                throw;
+            }
         }
 
         public async Task<bool> IsSalaryAvailableForMonthYearAsync(int? month, int? year)
@@ -668,5 +801,94 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.HumanResourceService.Payr
             }
         }
 
-    }
+        public async Task<(List<SalaryVM> salaryVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters)
+        {
+            IQueryable<Salary> query = _unitOfWork.Salaries.GetQueryable().Include(s => s.Staff);
+
+            // Apply dynamic filters
+            if (filters != null)
+            {
+                foreach (var filter in filters)
+                {
+                    query = SalaryFilterBuilder.ApplyFilter(
+                        query,
+                        filter.Key,
+                        filter.Value);
+                }
+            }
+
+            // Count before pagination
+            var total = await query.CountAsync();
+
+            // Pagination
+            var list = await query
+                .OrderByDescending(x => x.StaffId)
+                .Skip((pageNumber - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync();
+
+            var vmList = _mapper.Map<List<SalaryVM>>(list);
+
+            return (vmList, total);
+        }
+
+        public static class SalaryFilterBuilder
+        {
+            public static IQueryable<Salary> ApplyFilter(
+                IQueryable<Salary> query,
+                string field,
+                object value)
+            {
+                if (value == null ||
+                    string.IsNullOrWhiteSpace(value.ToString()))
+                {
+                    return query;
+                }
+
+                string val = value.ToString()!.Trim();
+
+                switch (field)
+                {
+                    case "StaffName":
+                        return query.Where(x =>
+                            x.StaffId != null &&
+                            x.Staff.StaffName.Contains(val));
+
+                    case "MonthName":
+                        return query.Where(x =>
+                            x.SalMonth.ToString().Contains(val));
+
+                    case "CreatedBy":
+                        return query.Where(x =>
+                            x.Createdby != null &&
+                            x.Createdby.Contains(val));
+
+                    case "FromDate":
+                        if (DateTime.TryParse(val, out var fromDate))
+                        {
+                            return query.Where(x =>
+                                x.Createddate >= fromDate);
+                        }
+                        break;
+
+                    case "ToDate":
+                        if (DateTime.TryParse(val, out var toDate))
+                        {
+                            // Include the entire selected date
+                            var nextDay = toDate.Date.AddDays(1);
+
+                            return query.Where(x =>
+                                x.Createddate < nextDay);
+                        }
+                        break;
+
+                        //case "Status":
+                        //    return ApplyStatusFilter(query, val);
+                }
+
+                return query;
+            }
+        }
+
+      }
 }

@@ -142,8 +142,7 @@ else
 
                                         // Breakdown Happened Again (duplicate BreakdownDate)
                                         case "BreakdownDateTime":  
-                                            <PropertyColumn Title="Breakdown Happened"
-                                                             Property="@(c => c.BreakdownDate)" />
+                                            <PropertyColumn Title="Breakdown Happened" Property="@(c => c.BreakdownDate.ToString("dd/MM/yyyy"))" />
                                     
                                             break;
 
@@ -156,7 +155,7 @@ else
                                         // Breakdown Recovered
                                         case "ResolutionDate":
                                             <PropertyColumn Title="Breakdown Recovered"
-                                                            Property="@(c => c.ResolutionDate)"
+                                                            Property="@(c => c.ResolutionDate.ToString("dd/MM/yyyy"))"
                                                             />
                                             break;
 

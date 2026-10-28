@@ -23,12 +23,14 @@ namespace V.SMART.Shared.ViewModels.OutSourcingViewModel.PurchPoVM
         public int VendorCode { get; set; }
 
         public bool? IsServiceBill { get; set; } = false;
+        public bool? TaxValidate { get; set; } = false;
         public string? VendorName { get; set; }
         public string? VendorAddress { get; set; }
         public string? VendorPhoneNo { get; set; }
         public string? VendorGSTNO { get; set; }
         public string? CustContactNo { get; set; }
         public string? KindOfAttention { get; set; }
+        public string? BusiType { get; set; }
 
         public bool IsSameAsShipping { get; set; } = true;
         public int? ShipAddrsId { get; set; }

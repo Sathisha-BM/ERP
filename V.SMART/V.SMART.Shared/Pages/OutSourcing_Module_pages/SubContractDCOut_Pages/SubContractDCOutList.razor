@@ -90,6 +90,44 @@
               OnSelectedItems="OnPoSelectedAsync">
 </DetailsModal>
 
+<DetailsModal Title="Rout Card Details"
+              Columns="@RcColumns"
+              ColumnFields="@RcFields"
+              HiddenColumns="@RcHiddenColumns"
+              Data="@RcData"
+              IsVisible="@IsRcModalVisible"
+              IsVisibleChanged="@((val) => IsRcModalVisible = val)"
+              OnSelectedItems="OnRcSelectedAsync">
+
+    <HeaderContent>
+        <div class="d-flex justify-content-end gap-2 mb-2">
+
+            <label class="d-flex align-items-center cursor-pointer px-2 py-1
+                          rounded-pill
+                          @(SelectedOption == "Stock" ? "bg-primary text-white" : "bg-light text-dark")"
+                   style="font-size: 0.75rem;">
+                <input type="radio" class="d-none" name="itemType" id="onlyStock" value="Stock"
+                       checked="@(SelectedOption == "Stock")"
+                       @onchange="OnStockFilterChanged" />
+                <i class="bi bi-box-seam fs-6 me-1"></i>
+                Load only Stock exists Items
+            </label>
+
+            <label class="d-flex align-items-center cursor-pointer px-2 py-1
+                          rounded-pill
+                          @(SelectedOption == "All" ? "bg-success text-white" : "bg-light text-dark")"
+                   style="font-size: 0.75rem;">
+                <input type="radio" class="d-none" name="itemType" id="allItems" value="All"
+                       checked="@(SelectedOption == "All")"
+                       @onchange="OnStockFilterChanged" />
+                <i class="bi bi-list-ul fs-6 me-1"></i>
+                Load All Items related Assembly
+            </label>
+
+        </div>
+    </HeaderContent>
+</DetailsModal>
+
 @if (isProcessing)
 {
     <ProcessingOverlay Visible="@isProcessing" Message="Please wait..." />
@@ -403,101 +441,106 @@ else
 
                     </div>
 
-                    <div class="pagination-fixed bg-white shadow-sm py-2 border-top">
+                  
+                   
+                  
+                <div class="pagination-fixed bg-white shadow-sm border-top py-2">
+                    <div class="container-fluid px-2 px-md-3">
 
-                        <div class="container-fluid">
+                        <div class="d-flex flex-wrap align-items-center justify-content-center gap-3">
 
-                            @* <div class="d-flex align-items-center justify-content-center gap-2 flex-wrap">
+                            <!-- Pagination -->
+                            <div class="d-flex flex-wrap align-items-center justify-content-center gap-2">
 
                                 <button class="btn btn-outline-primary btn-sm"
+                                        title="First Page"
                                         @onclick="FirstPage"
                                         disabled="@(currentPage == 1)">
                                     <i class="bi bi-skip-backward-fill"></i>
                                 </button>
 
                                 <button class="btn btn-outline-primary btn-sm"
+                                        title="Previous Page"
                                         @onclick="PreviousPage"
                                         disabled="@(currentPage == 1)">
                                     <i class="bi bi-arrow-left-circle"></i>
                                 </button>
 
-                                <span class="fw-semibold small px-1">
+                                <span class="fw-semibold small text-nowrap px-1">
                                     Page @currentPage of @totalPages
                                 </span>
 
                                 <button class="btn btn-outline-primary btn-sm"
+                                        title="Next Page"
                                         @onclick="NextPage"
                                         disabled="@(currentPage >= totalPages)">
                                     <i class="bi bi-arrow-right-circle"></i>
                                 </button>
 
                                 <button class="btn btn-outline-primary btn-sm"
+                                        title="Last Page"
                                         @onclick="LastPage"
                                         disabled="@(currentPage >= totalPages)">
                                     <i class="bi bi-skip-forward-fill"></i>
                                 </button>
 
-                                <button class="btn btn-success btn-sm d-flex align-items-center ms-5"
-                                        @onclick="HandleExport">
+                            </div>
 
-                                    <i class="bi bi-download me-1"></i>
-                                    Export Dc's
+                            <!-- Date Filters -->
+                            <div class="d-flex flex-wrap align-items-center justify-content-center gap-2">
 
-                                </button>
-
-                            </div> *@
-                            <div class="d-flex align-items-center gap-2 justify-content-center">
-
-                                <button class="btn btn-outline-primary" title="First Page" @onclick="FirstPage" disabled="@(currentPage == 1)">
-                                    <i class="bi bi-skip-backward-fill"></i>
-                                </button>
-
-                                <button class="btn btn-outline-primary" title="Previous Page" @onclick="PreviousPage" disabled="@(currentPage == 1)">
-                                    <i class="bi bi-arrow-left-circle"></i>
-                                </button>
-
-                                <span class="px-3 fw-semibold">
-                                    Page @currentPage of @totalPages
-                                </span>
-
-                                <button class="btn btn-outline-primary" title="Next Page" @onclick="NextPage" disabled="@(currentPage >= totalPages)">
-                                    <i class="bi bi-arrow-right-circle"></i>
-                                </button>
-
-                                <button class="btn btn-outline-primary" title="Last Page" @onclick="LastPage" disabled="@(currentPage >= totalPages)">
-                                    <i class="bi bi-skip-forward-fill"></i>
-                                </button>
-
-                                <!-- From Date -->
-                                <div class="d-flex align-items-center gap-1">
-                                    <label class="fw-semibold mb-0">From:</label>
-                                    <input type="date" @bind="DCFromDate"
+                                <div class="d-flex align-items-center gap-2">
+                                    <label class="fw-semibold small mb-0 text-nowrap">From:</label>
+                                    <input type="date"
+                                           @bind="DCFromDate"
                                            @bind:after="OnDateChanged"
-                                           class="form-control form-control-sm" />
+                                           class="form-control form-control-sm"
+                                           style="width: 155px;" />
                                 </div>
 
-                                <!-- To Date -->
-                                <div class="d-flex align-items-center gap-1">
-                                    <label class="fw-semibold mb-0">To:</label>
-
-                                    <input type="date" @bind="DCToDate"
+                                <div class="d-flex align-items-center gap-2">
+                                    <label class="fw-semibold small mb-0 text-nowrap">To:</label>
+                                    <input type="date"
+                                           @bind="DCToDate"
                                            @bind:after="OnDateChanged"
-                                           class="form-control form-control-sm" />
+                                           class="form-control form-control-sm"
+                                           style="width: 155px;" />
                                 </div>
 
-                                <!-- Pending Details -->
+                            </div>
+
+                            <!-- Action Buttons -->
+                            <div class="d-flex flex-wrap align-items-center justify-content-center gap-2">
+
                                 <button type="button"
-                                        class="btn btn-outline-warning btn-sm shadow-sm"
+                                        class="btn btn-outline-warning btn-sm"
                                         @onclick="OpenPOPendingDetails">
                                     <i class="bi bi-hourglass-split me-1"></i>
                                     Purchase PO Pending Details
+                                </button>
+@* 
+                                <button type="button"
+                                        class="btn btn-primary btn-sm"
+                                        @onclick="ShowRcDetails">
+                                    <i class="bi bi-list-ul me-1"></i>
+                                    Route Card Details
+                                </button> *@
+
+                                <button type="button"
+                                        class="btn btn-success btn-sm"
+                                        @onclick="HandleExport">
+                                    <i class="bi bi-download me-1"></i>
+                                    Export DC's
                                 </button>
 
                             </div>
 
                         </div>
-
                     </div>
+                </div>
+
+
+
 
                 }
                 else
@@ -545,6 +588,11 @@ else
     private bool showCancelReasonBox = false;
     public string? cancelReason { get; set; }
 
+    private List<Dictionary<string, object>> AllRcData = new();
+    private List<Dictionary<string, object>> RcData = new();
+    private string SelectedOption = "Stock";
+    private bool IsRcModalVisible = false;
+
     //Sathish
     private Dictionary<int, bool> UploadStatus = new();
 
@@ -590,6 +638,38 @@ else
 
     #endregion
 
+    private List<string> RcColumns = new()
+    {
+        "PoSubId","Has Po","PO NO.","PO Date",
+        "RcId","RcSubId","Ref RC No","Ref RC Date",
+        "ItemIdIn","Item Code In","Item Name In","MeasureUnit","Qty In",
+        "ItemIdOut","Item Code Out","Item Name Out","MeasureUnit",
+        "StockQty","Unit Price",
+        "ProcessId","Process Name",
+        "Qty Out","Process Cost",
+        "CostCenterId","Cost Center"
+    };
+
+    private List<string> RcFields = new()
+    {
+        "PoSubId","HasPo","PoNo","PoDate",
+        "RcId","RcSubId","RefRCNo","RefRCDate",
+        "ItemIdIn","ItemCodeIn","ItemNameIn","MeasureUnitIn","QtyIn",
+        "ItemIdOut","ItemCodeOut","ItemNameOut","MeasureUnitOut",
+        "StockQty","UnitPrice",
+        "ProcessId","ProcessName",
+        "QtyOut","ProcessCost",
+        "CostCenterId","CostCenter"
+    };
+
+    private List<string> RcHiddenColumns = new()
+    {
+        "PoSubId",
+        "RcId","RcSubId",
+        "ItemIdIn","ItemIdOut",
+        "ProcessId",
+        "CostCenterId"
+    };
     //
 
 
@@ -1301,4 +1381,294 @@ else
         }
     }
 
+
+    private async Task ShowRcDetails()
+    {
+        try
+        {
+            isProcessing = true;
+
+            var MapStoreForMaterialIssue = await subConDcOutService.GetMappedStoreForFormAsync("SubContractDCForm");
+
+            if (MapStoreForMaterialIssue.StoreId > 0)
+            {
+                SubConDcOutVM.StoreIssId = MapStoreForMaterialIssue.StoreId;
+                SubConDcOutVM.StoreIssueName = MapStoreForMaterialIssue.StoreName;
+            }
+
+            AllRcData = await subConDcOutService.GetAllOpenRcAsync(SubConDcOutVM.StoreIssId.Value,SubConDcOutVM.VendorCode);
+
+
+            await ApplyRcFilter();
+            IsRcModalVisible = true;
+            await _JS.ToastrSuccess(RcData.Any() ? "Route Card data loaded successfully." : "No open Route Card found.");
+
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "ShowRcDetails failed.");
+            await _JS.ToastrError("Error fetching Route Card Details list.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task ApplyRcFilter()
+    {
+        if (SelectedOption == "Stock")
+        {
+            RcData = AllRcData.Where(x => Convert.ToDecimal(x["StockQty"]) > 0).ToList();
+        }
+        else
+        {
+            RcData = AllRcData.ToList();
+        }
+
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task OnRcSelectedAsync(List<Dictionary<string, object>> selectedItems)
+    {
+        if (SubConDcOutVM.SubConDcOutSubVMs == null)
+            SubConDcOutVM.SubConDcOutSubVMs = new List<SubConDcOutSubVM>();
+
+        try
+        {
+            foreach (var item in selectedItems)
+            {
+                int? rcSubId = item.ContainsKey("RcSubId") && item["RcSubId"] != null
+                    ? Convert.ToInt32(item["RcSubId"])
+                    : (int?)null;
+
+                if (!rcSubId.HasValue)
+                    continue;
+
+                int itemIdIn = item.ContainsKey("ItemIdIn") && item["ItemIdIn"] != null
+                    ? Convert.ToInt32(item["ItemIdIn"])
+                    : 0;
+
+                decimal stockQty = item.GetValueOrDefault("StockQty") != null
+                       ? Convert.ToDecimal(item["StockQty"])
+                       : 0;
+
+                decimal QtyIn = item.GetValueOrDefault("QtyIn") != null
+                                ? Convert.ToDecimal(item["QtyIn"])
+                                : 0;
+
+                decimal InQty = Math.Min(QtyIn, stockQty);
+
+
+                if (itemIdIn > 0 &&
+                    !SubConDcOutVM.SubConDcOutSubVMs.Any(x =>
+                        x.ItemId == itemIdIn &&
+                        x.RcSubId == rcSubId &&
+                        x.TransType == "In"))
+                {
+                    SubConDcOutVM.SubConDcOutSubVMs.Add(
+                        new SubConDcOutSubVM
+                        {
+                            TransType = "In",
+                            RcSubId = rcSubId.Value,
+
+                            RefRcNo = item.GetValueOrDefault("RefRCNo")?.ToString() ?? "",
+                            RefRcDate = item.GetValueOrDefault("RefRCDate") != null
+                                ? Convert.ToDateTime(item["RefRCDate"])
+                                : null,
+
+                            ItemId = itemIdIn,
+                            ItemCode = item.GetValueOrDefault("ItemCodeIn")?.ToString() ?? "",
+                            ItemName = item.GetValueOrDefault("ItemNameIn")?.ToString() ?? "",
+                            MeasureUnit = item.GetValueOrDefault("MeasureUnitIn")?.ToString() ?? "",
+
+                            Qty = InQty,
+
+                            // Qty = item.GetValueOrDefault("QtyIn") != null
+                            //     ? Convert.ToDecimal(item["QtyIn"])
+                            //     : 0,
+
+                            BalQty = InQty,
+
+                            // BalQty = item.GetValueOrDefault("QtyIn") != null
+                            //     ? Convert.ToDecimal(item["QtyIn"])
+                            //     : 0,
+
+                            ProcessId = item.GetValueOrDefault("ProcessId") != null
+                                ? Convert.ToInt32(item["ProcessId"])
+                                : (int?)null,
+
+                            ProcessName = item.GetValueOrDefault("ProcessName")?.ToString() ?? "",
+
+                            MachineId = item.GetValueOrDefault("MachineId") != null
+                                ? Convert.ToInt32(item["MachineId"])
+                                : (int?)null,
+
+                            MachineName = item.GetValueOrDefault("MachineName")?.ToString() ?? "",
+
+                            ProcessCost = item.GetValueOrDefault("ProcessCost") != null
+                                ? Convert.ToDecimal(item["ProcessCost"])
+                                : 0,
+
+                            UnitPrice = item.GetValueOrDefault("UnitPrice") != null
+                                ? Convert.ToDecimal(item["UnitPrice"])
+                                : 0,
+
+                            CostId = item.GetValueOrDefault("CostCenterId") != null &&
+                                     Convert.ToInt32(item["CostCenterId"]) != 0
+                                ? Convert.ToInt32(item["CostCenterId"])
+                                : (int?)null,
+
+                            ProjectNo = item.GetValueOrDefault("CostCenter")?.ToString() ?? "",
+                            RefPoSubId = item.TryGetValue("PoSubId", out var ps) && ps != null ? Convert.ToInt32(ps) : null,
+                            RefPoNo = item.TryGetValue("PoNo", out var pno) ? pno?.ToString() : null,
+                            RefPoDate = item.TryGetValue("PoDate", out var pd) && pd != null ? Convert.ToDateTime(pd) : null,
+                            IsEditable = true
+                        });
+                }
+
+                int itemIdOut = item.ContainsKey("ItemIdOut") && item["ItemIdOut"] != null
+                    ? Convert.ToInt32(item["ItemIdOut"])
+                    : 0;
+
+                if (itemIdOut > 0 && !SubConDcOutVM.SubConDcOutSubVMs.Any(x => x.ItemId == itemIdOut && x.RcSubId == rcSubId && x.TransType == "Out"))
+                {
+                    decimal qtyOut = item.GetValueOrDefault("QtyOut") != null
+                        ? Convert.ToDecimal(item["QtyOut"])
+                        : 0;
+                    decimal stockQty1 = item.GetValueOrDefault("StockQty") != null
+                        ? Convert.ToDecimal(item["StockQty"])
+                        : 0;
+
+                    // 🔥 TAKE MIN(QTY, STOCK)
+                    decimal issueQty = Math.Min(qtyOut, stockQty1);
+
+                    var Procecss = await subConDcOutService.GetPreviousProcessAsync(rcSubId.Value);
+
+                    SubConDcOutVM.SubConDcOutSubVMs.Add(
+                        new SubConDcOutSubVM
+                        {
+                            TransType = "Out",
+                            RcSubId = rcSubId.Value,
+
+                            RefRcNo = item.GetValueOrDefault("RefRCNo")?.ToString() ?? "",
+                            RefRcDate = item.GetValueOrDefault("RefRCDate") != null
+                                ? Convert.ToDateTime(item["RefRCDate"])
+                                : null,
+
+                            ItemId = itemIdOut,
+                            ItemCode = item.GetValueOrDefault("ItemCodeOut")?.ToString() ?? "",
+                            ItemName = item.GetValueOrDefault("ItemNameOut")?.ToString() ?? "",
+                            MeasureUnit = item.GetValueOrDefault("MeasureUnitOut")?.ToString() ?? "",
+
+                            // ✅ FIXED HERE
+                            Qty = issueQty,
+                            BalQty = issueQty,
+                            ProcessId = Procecss.ProcessId,
+                            ProcessName = Procecss.ProcessName,
+
+                            // ProcessId = item.GetValueOrDefault("ProcessId") != null
+                            //     ? Convert.ToInt32(item["ProcessId"])
+                            //     : (int?)null,
+
+                            // ProcessName = item.GetValueOrDefault("ProcessName")?.ToString() ?? "",
+
+                            MachineId = item.GetValueOrDefault("MachineId") != null
+                                ? Convert.ToInt32(item["MachineId"])
+                                : (int?)null,
+
+                            MachineName = item.GetValueOrDefault("MachineName")?.ToString() ?? "",
+
+                            UnitPrice = item.GetValueOrDefault("ProcessCost") != null
+                                ? Convert.ToDecimal(item["ProcessCost"])
+                                : 0,
+
+                            StockQty = stockQty,
+
+                            CostId = item.GetValueOrDefault("CostCenterId") != null &&
+                                     Convert.ToInt32(item["CostCenterId"]) != 0
+                                ? Convert.ToInt32(item["CostCenterId"])
+                                : (int?)null,
+
+                            ProjectNo = item.GetValueOrDefault("CostCenter")?.ToString() ?? "",
+                            IsEditable = true
+                        });
+                }
+
+            }
+            NavigationState.Set("SubConDcOut", SubConDcOutVM);
+            _navigation.NavigateTo(
+                $"/DcSubConOutgoing/create/{SubConDcOutVM.VendorCode}");
+
+            await ResetSlno();
+            RecalculateGroupIds();
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex,
+                "OnRcSelectedAsync failed in Production Issue Assembly.");
+            await _JS.ToastrError("Error processing selected items in Production Issue.");
+        }
+    }
+
+    private void RecalculateGroupIds()
+    {
+        try
+        {
+            var list = SubConDcOutVM?.SubConDcOutSubVMs
+                ?.OrderBy(x => x.SlNo)
+                .ToList();
+
+            if (list == null || !list.Any())
+                return;
+
+            int groupId = 1;
+            bool hasOutInCurrentGroup = false;
+
+            foreach (var row in list)
+            {
+                if (row.TransType == "In")
+                {
+                    // Start new group only after previous group had an OUT
+                    if (hasOutInCurrentGroup)
+                    {
+                        groupId++;
+                        hasOutInCurrentGroup = false;
+                    }
+
+                    row.GroupId = groupId;
+                }
+                else // Out
+                {
+                    row.GroupId = groupId;
+                    hasOutInCurrentGroup = true;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            LoggingService.LogDeveloperError(ex, "RecalculateGroupIds() failed.");
+        }
+    }
+
+    private async Task OnStockFilterChanged(ChangeEventArgs e)
+    {
+        try
+        {
+            isProcessing = true;
+
+            SelectedOption = e.Value?.ToString();
+            await ApplyRcFilter();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "OnStockFilterChanged failed.");
+            await _JS.ToastrError("Failed to apply stock filter.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
 }

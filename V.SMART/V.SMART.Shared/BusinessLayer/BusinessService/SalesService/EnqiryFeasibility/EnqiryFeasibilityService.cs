@@ -290,7 +290,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService.EnqiryFeasib
                 var lastQuote = await _unitOfWork.EnquiryFeasibilities
                     .GetQueryable()
                     .Where(q => q.Suffix == suffix)
-                    .OrderByDescending(q => q.FesNo)
+                    .OrderByDescending(q =>Convert.ToInt32(q.FesNo))
                     .FirstOrDefaultAsync();
 
                 int nextNumber = 1;

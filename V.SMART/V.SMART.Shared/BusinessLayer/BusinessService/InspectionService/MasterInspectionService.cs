@@ -54,7 +54,14 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InspectionService
 
         // Get All Instruments
         public async Task<List<ItemVM>> GetAllInstrumentsAsync()
-            => await _commonService.GetAllItemsByCategoryCode(2);
+            => await _commonService.GetAllItemsByCategoryCode(5);
+
+        public async Task<ItemVM?> GetItemByItemIdAsync(int? itemId)
+           => await _commonService.GetItemByItemIdAsync(itemId);
+
+
+        public Task<int> GetCorrespondenceAttachmentsCountAsync(int refId, string refType)
+            => _commonService.GetCorrespondenceAttachmentsCountAsync(refId, refType);
 
         // Get All Get No Of Samples
         public async Task<int> GetNoOfSamples()

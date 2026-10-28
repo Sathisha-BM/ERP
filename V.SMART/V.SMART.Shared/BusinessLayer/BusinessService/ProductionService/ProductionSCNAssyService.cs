@@ -368,6 +368,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                     .Include(q => q.ProductionSCNAssySubs).ThenInclude(s => s.CostCenter)
                     .Include(q => q.AddStore)
                     .Include(q => q.IssueStore)
+                    .Include(q => q.ProductionSCNAssySubs).ThenInclude(g=>g.ProductionReturnAssySubs).ThenInclude(g=>g.ProductionReturnAssy)
                     .FirstOrDefaultAsync(q => q.SCNId == scnId);
 
                 if (entity == null)
@@ -900,7 +901,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                     ["Selected"] = false,
                     ["RefReturnSubId"] = r.ReturnSubId,
                     ["ReturnNo"] = $"{r.ReturnNo}{r.Suffix}",
-                    ["ReturnDate"] = r.ReturnDate,
+                    ["ReturnDate"] = r.ReturnDate.ToString("dd/MM/yyyy"),
                     ["ItemId"] = r.ItemId,
                     ["ItemCode"] = r.ItemCode ?? string.Empty,
                     ["ItemName"] = r.ItemName ?? string.Empty,

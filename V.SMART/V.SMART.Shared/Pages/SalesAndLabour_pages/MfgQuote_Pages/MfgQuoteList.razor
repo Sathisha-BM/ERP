@@ -1,4 +1,5 @@
 ﻿@page "/mfgQuoteList"
+@using V.SMART.Shared.Services.Helper
 @using static V.SMART.Shared.Components.DetailsModal
 
 @inherits BaseUserRightsComponent
@@ -855,9 +856,12 @@ else
                 {
                     RefEnqSubId = RefEnqSubId,
                     RefEnqNo = item.ContainsKey("EnquiryNo") ? item["EnquiryNo"]?.ToString() : "",
-                    RefEnqDate = item.ContainsKey("EnquiryDate") && item["EnquiryDate"] != null
-                        ? Convert.ToDateTime(item["EnquiryDate"])
-                        : null,
+                    // RefEnqDate = item.ContainsKey("EnquiryDate") && item["EnquiryDate"] != null
+                    //     ? Convert.ToDateTime(item["EnquiryDate"])
+                    //     : null,
+
+                    RefEnqDate = CommonDateHelper.ParseDate(item["EnquiryDate"]),
+
                     ItemId = itemId,
                     ItemCode = item.ContainsKey("ItemCode") ? item["ItemCode"]?.ToString() : "",
                     ItemName = item.ContainsKey("ItemName") ? item["ItemName"]?.ToString() : "",

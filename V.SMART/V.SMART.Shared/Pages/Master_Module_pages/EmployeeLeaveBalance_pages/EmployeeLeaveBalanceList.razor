@@ -16,12 +16,11 @@
 <MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="800px" OnClose="CloseModal">
     @if (ActiveModal == "InstantSearch")
     {
-        <InstantSearch 
-            isModelVisible="true" 
-            Screen="@ScreenName" 
-            Filters="SearchFilters"
-            OnClose="CloseModal"
-            OnSearch="ApplySearchFilters" />
+        <InstantSearch isModelVisible="true"
+                       Screen="@ScreenName"
+                       Filters="SearchFilters"
+                       OnClose="CloseModal"
+                       OnSearch="ApplySearchFilters" />
     }
 </MasterModal>
 
@@ -54,7 +53,7 @@ else
 
             <div class="card-body p-4">
 
-                 <div class="row g-2 g-md-3 mb-3">
+                <div class="row g-2 g-md-3 mb-3">
                     <!-- Column Settings -->
                     <div class="col-6 col-md-2">
                         <ColumnMenu Columns="Columns"
@@ -66,7 +65,7 @@ else
 
                     <div class="col-6 col-md-2">
                         <button type="button" class="btn btn-outline-danger btn-sm w-100 shadow-sm"
-                                 @onclick='() => OpenModal("InstantSearch")'>
+                                @onclick='() => OpenModal("InstantSearch")'>
                             <i class="bi bi-search"></i> Search
                         </button>
                     </div>
@@ -93,167 +92,167 @@ else
 
                     @if (CanCreate)
                     {
-                       <div class="col-6 col-md-2 ms-md-auto text-end">
+                        <div class="col-6 col-md-2 ms-md-auto text-end">
                             <button class="btn btn-success btn-sm shadow-sm d-block d-md-inline-block w-100 w-md-auto"
                                     @onclick="AddNewLeavebal">
                                 <i class="bi bi-plus-square me-1"></i> Add New
                             </button>
-                       </div>
+                        </div>
                     }
 
                 </div>
 
-                    @if (EmployeeLeaveBalanceVMs.Any())
-                    {
-                        <div class="table-responsive">
+                @if (EmployeeLeaveBalanceVMs.Any())
+                {
+                    <div class="table-responsive">
 
-                            <QuickGrid Items="EmployeeLeaveBalanceVMs.AsQueryable()"
-                                       Class="quickgrid table table-bordered text-wrap">
+                        <QuickGrid Items="EmployeeLeaveBalanceVMs.AsQueryable()"
+                                   Class="quickgrid table table-bordered text-wrap">
 
-                                @if (Columns.Any(c => c.IsVisible))
+                            @if (Columns.Any(c => c.IsVisible))
+                            {
+                                @foreach (var col in Columns.Where(c => c.IsVisible))
                                 {
-                                    @foreach (var col in Columns.Where(c => c.IsVisible))
-                                    {
-                                        <div>
+                                    <div>
 
-                                            @switch (col.Field)
-                                            {
-                                                case "LeaveBalanceID":
-                                                    <PropertyColumn Title="Leave Balance ID" Property="@(x => x.LeaveBalanceID)" />
-                                                    break;
-
-                                                case "EmployeeID":
-                                                    <PropertyColumn Title="Employee ID" Property="@(x => x.EmployeeID)" />
-                                                    break;
-
-                                                case "EmployeeName":
-                                                    <PropertyColumn Title="Employee Name" Property="@(x => x.EmployeeName)" Sortable="true" />
-                                                    break;
-
-                                                case "LeaveTypeId":
-                                                    <PropertyColumn Title="Leave Type ID" Property="@(x => x.LeaveTypeId)" />
-                                                    break;
-
-                                                case "LeaveTypeName":
-                                                    <PropertyColumn Title="Leave Type" Property="@(x => x.LeaveTypeName)" />
-                                                    break;
-
-                                                case "Year":
-                                                    <PropertyColumn Title="Year" Property="@(x => x.Year)" Sortable="true" />
-                                                    break;
-
-                                                case "TotalAllocatedLeave":
-                                                    <PropertyColumn Title="Total Allocated Leave"
-                                                                    Property="@(x => x.TotalAllocatedLeave)"
-                                                                    Format="N2" />
-                                                    break;
-
-                                                case "LeavesTaken":
-                                                    <PropertyColumn Title="Leaves Taken"
-                                                                    Property="@(x => x.LeavesTaken)"
-                                                                    Format="N2" />
-                                                    break;
-
-                                                case "Balance":
-                                                    <PropertyColumn Title="Balance"
-                                                                    Property="@(x => x.Balance)"
-                                                                    Format="N2" />
-                                                    break;
-
-                                                case "CreatedBy":
-                                                    <PropertyColumn Title="Created By" Property="@(x => x.CreatedBy)" />
-                                                    break;
-
-                                                case "CreatedDate":
-                                                    <PropertyColumn Title="Created Date"
-                                                                    Property="@(x => x.CreatedDate)"
-                                                                    Format="dd/MM/yyyy" />
-                                                    break;
-
-                                                case "ModifiedBy":
-                                                    <PropertyColumn Title="Modified By" Property="@(x => x.ModifiedBy)" />
-                                                    break;
-
-                                                case "ModifiedDate":
-                                                    <PropertyColumn Title="Modified Date"
-                                                                    Property="@(x => x.ModifiedDate)"
-                                                                    Format="dd/MM/yyyy" />
-                                                    break;
-                                            }
-
-                                        </div>
-                                    }
-                                }
-
-                                <!-- ACTION COLUMN -->
-                                <TemplateColumn Title="Actions" Context="e">
-                                    <div class="d-flex gap-2">
-
-                                        @if (CanEdit)
+                                        @switch (col.Field)
                                         {
-                                            <a href="@($"EmployeeLeaveBalance/update/{e.LeaveBalanceID}")"
-                                               class="btn btn-sm btn-outline-primary"
-                                               title="Edit Leave Balance">
-                                                <i class="bi bi-pencil-square"></i>
-                                            </a>
+                                            case "LeaveBalanceID":
+                                                <PropertyColumn Title="Leave Balance ID" Property="@(x => x.LeaveBalanceID)" />
+                                                break;
+
+                                            case "EmployeeID":
+                                                <PropertyColumn Title="Employee ID" Property="@(x => x.EmployeeID)" />
+                                                break;
+
+                                            case "EmployeeName":
+                                                <PropertyColumn Title="Employee Name" Property="@(x => x.EmployeeName)" Sortable="true" />
+                                                break;
+
+                                            case "LeaveTypeId":
+                                                <PropertyColumn Title="Leave Type ID" Property="@(x => x.LeaveTypeId)" />
+                                                break;
+
+                                            case "LeaveTypeName":
+                                                <PropertyColumn Title="Leave Type" Property="@(x => x.LeaveTypeName)" />
+                                                break;
+
+                                            case "Year":
+                                                <PropertyColumn Title="Year" Property="@(x => x.Year)" Sortable="true" />
+                                                break;
+
+                                            case "TotalAllocatedLeave":
+                                                <PropertyColumn Title="Total Allocated Leave"
+                                                                Property="@(x => x.TotalAllocatedLeave)"
+                                                                Format="N2" />
+                                                break;
+
+                                            case "LeavesTaken":
+                                                <PropertyColumn Title="Leaves Taken"
+                                                                Property="@(x => x.LeavesTaken)"
+                                                                Format="N2" />
+                                                break;
+
+                                            case "Balance":
+                                                <PropertyColumn Title="Balance"
+                                                                Property="@(x => x.Balance)"
+                                                                Format="N2" />
+                                                break;
+
+                                            case "CreatedBy":
+                                                <PropertyColumn Title="Created By" Property="@(x => x.CreatedBy)" />
+                                                break;
+
+                                            case "CreatedDate":
+                                                <PropertyColumn Title="Created Date"
+                                                                Property="@(x => x.CreatedDate)"
+                                                                Format="dd/MM/yyyy" />
+                                                break;
+
+                                            case "ModifiedBy":
+                                                <PropertyColumn Title="Modified By" Property="@(x => x.ModifiedBy)" />
+                                                break;
+
+                                            case "ModifiedDate":
+                                                <PropertyColumn Title="Modified Date"
+                                                                Property="@(x => x.ModifiedDate)"
+                                                                Format="dd/MM/yyyy" />
+                                                break;
                                         }
 
-                                        @if (CanDelete)
-                                        {
-                                            <button class="btn btn-sm btn-outline-danger"
-                                                    title="Delete Leave Balance"
-                                                    @onclick="() => HandleDelete(e.LeaveBalanceID)">
-                                                <i class="bi bi-trash3"></i>
-                                            </button>
-                                        }
                                     </div>
-                                </TemplateColumn>
-                            </QuickGrid>
+                                }
+                            }
+
+                            <!-- ACTION COLUMN -->
+                            <TemplateColumn Title="Actions" Context="e">
+                                <div class="d-flex gap-2">
+
+                                    @if (CanEdit)
+                                    {
+                                        <a href="@($"EmployeeLeaveBalance/update/{e.LeaveBalanceID}")"
+                                           class="btn btn-sm btn-outline-primary"
+                                           title="Edit Leave Balance">
+                                            <i class="bi bi-pencil-square"></i>
+                                        </a>
+                                    }
+
+                                    @if (CanDelete)
+                                    {
+                                        <button class="btn btn-sm btn-outline-danger"
+                                                title="Delete Leave Balance"
+                                                @onclick="() => HandleDelete(e.LeaveBalanceID)">
+                                            <i class="bi bi-trash3"></i>
+                                        </button>
+                                    }
+                                </div>
+                            </TemplateColumn>
+                        </QuickGrid>
+                    </div>
+
+                    <!-- PAGINATION -->
+                    <div class="pagination-fixed bg-white shadow-sm py-2 border-top">
+                        <div class="d-flex align-items-center gap-2 justify-content-center">
+
+                            <button class="btn btn-outline-primary"
+                                    title="First Page"
+                                    @onclick="FirstPage"
+                                    disabled="@(currentPage == 1)">
+                                <i class="bi bi-skip-backward-fill"></i>
+                            </button>
+
+                            <button class="btn btn-outline-primary"
+                                    title="Previous Page"
+                                    @onclick="PreviousPage"
+                                    disabled="@(currentPage == 1)">
+                                <i class="bi bi-arrow-left-circle"></i>
+                            </button>
+
+                            <span class="px-3 fw-semibold">
+                                Page @currentPage of @totalPages
+                            </span>
+
+                            <button class="btn btn-outline-primary"
+                                    title="Next Page"
+                                    @onclick="NextPage"
+                                    disabled="@(currentPage >= totalPages)">
+                                <i class="bi bi-arrow-right-circle"></i>
+                            </button>
+
+                            <button class="btn btn-outline-primary"
+                                    title="Last Page"
+                                    @onclick="LastPage"
+                                    disabled="@(currentPage >= totalPages)">
+                                <i class="bi bi-skip-forward-fill"></i>
+                            </button>
+
                         </div>
-
-                        <!-- PAGINATION -->
-                        <div class="pagination-fixed bg-white shadow-sm py-2 border-top">
-                            <div class="d-flex align-items-center gap-2 justify-content-center">
-
-                                <button class="btn btn-outline-primary"
-                                        title="First Page"
-                                        @onclick="FirstPage"
-                                        disabled="@(currentPage == 1)">
-                                    <i class="bi bi-skip-backward-fill"></i>
-                                </button>
-
-                                <button class="btn btn-outline-primary"
-                                        title="Previous Page"
-                                        @onclick="PreviousPage"
-                                        disabled="@(currentPage == 1)">
-                                    <i class="bi bi-arrow-left-circle"></i>
-                                </button>
-
-                                <span class="px-3 fw-semibold">
-                                    Page @currentPage of @totalPages
-                                </span>
-
-                                <button class="btn btn-outline-primary"
-                                        title="Next Page"
-                                        @onclick="NextPage"
-                                        disabled="@(currentPage >= totalPages)">
-                                    <i class="bi bi-arrow-right-circle"></i>
-                                </button>
-
-                                <button class="btn btn-outline-primary"
-                                        title="Last Page"
-                                        @onclick="LastPage"
-                                        disabled="@(currentPage >= totalPages)">
-                                    <i class="bi bi-skip-forward-fill"></i>
-                                </button>
-
-                            </div>
-                        </div>
-                    }
-                    else
-                    {
-                        <p class="text-center">No Leave Balance records available.</p>
-                    }
+                    </div>
+                }
+                else
+                {
+                    <p class="text-center">No Leave Balance records available.</p>
+                }
 
 
             </div>
@@ -300,7 +299,7 @@ else
     public string? cancelReason { get; set; }
 
     // Instant Search filter parameter
-    [Parameter,SupplyParameterFromQuery] public string? Filter { get; set; }
+    [Parameter, SupplyParameterFromQuery] public string? Filter { get; set; }
     private Dictionary<string, object>? SearchFilters { get; set; } = new();
 
     private List<PageHeader.BreadcrumbItem> leavebalBreadcrumbs = new()
@@ -647,7 +646,7 @@ else
             if (!isConfirmed) return;
 
             isProcessing = true;
-           
+
             var deleted = await empLeaveBalService.DeleteEmpLeaveBalAsync(DeleteLeaveTypeId);
 
             if (deleted)

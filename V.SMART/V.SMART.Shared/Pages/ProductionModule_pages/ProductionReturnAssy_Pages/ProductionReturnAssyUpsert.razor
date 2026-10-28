@@ -2,6 +2,7 @@
 @page "/productionReturnAssy/update/{ReturnId:int}"
 
 @using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProductionService
+@using V.SMART.Shared.Services.Helper
 @using V.SMART.Shared.Services.ReportViewer
 @using V.SMART.Shared.ViewModels.PlanningViewModel.JobOrderViewModel
 @using V.SMART.Shared.ViewModels.ProductionViewModel.ProductionIssueWOAssyVM
@@ -1229,10 +1230,10 @@ else
                     RefIssueSubId = isReturnOrRejection ? refIssueSubId : null,
 
                     RefJobOrderNo = item.TryGetValue("RefJobNo", out var jno) ? jno?.ToString() : "",
-                    RefJobOrderDate = item.TryGetValue("RefJobDate", out var jdate) && jdate != null
-                                      ? Convert.ToDateTime(jdate)
-                                      : (DateTime?)null,
-
+                    // RefJobOrderDate = item.TryGetValue("RefJobDate", out var jdate) && jdate != null
+                    //                   ? Convert.ToDateTime(jdate)
+                    //                   : (DateTime?)null,
+                    RefJobOrderDate = CommonDateHelper.ParseDate(item["RefJobDate"]),
                     ItemId = itemId,
                     ItemCode = item.TryGetValue(isReturnOrRejection ? "ItemCode" : "Assy/SubAssyCode", out var icode)
                                 ? icode?.ToString()

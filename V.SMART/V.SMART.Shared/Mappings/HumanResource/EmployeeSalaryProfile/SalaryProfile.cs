@@ -17,7 +17,7 @@ namespace V.SMART.Shared.Mappings.HumanResource.EmployeeSalaryProfile
             // ========================
             // VM → Entity
             // ========================
-            CreateMap<SalaryVM, Salary>()
+            CreateMap<Salary, SalaryVM>()
                 .ForMember(dest => dest.RowId, opt => opt.MapFrom(src => src.RowId))
                 .ForMember(dest => dest.SalYear, opt => opt.MapFrom(src => src.SalYear))
                 .ForMember(dest => dest.SalMonth, opt => opt.MapFrom(src => src.SalMonth))
@@ -110,13 +110,15 @@ namespace V.SMART.Shared.Mappings.HumanResource.EmployeeSalaryProfile
                 .ForMember(dest => dest.EarnedMR, opt => opt.MapFrom(src => src.EarnedMR))
                 .ForMember(dest => dest.EarnedEA, opt => opt.MapFrom(src => src.EarnedEA))
                 .ForMember(dest => dest.PresentDays, opt => opt.MapFrom(src => src.PresentDays))
-                .ForMember(dest => dest.AbsentDays, opt => opt.MapFrom(src => src.AbsentDays))
+
+                .ForMember(dest => dest.StaffName, opt => opt.MapFrom(src => src.Staff!.StaffName))
+
                 .ForMember(dest => dest.Holidays, opt => opt.MapFrom(src => src.Holidays));
                //.ForAllOtherMembers(opt => opt.Ignore());
 
 
             // Entity → VM mapping
-            CreateMap<Salary, SalaryVM>()
+            CreateMap<SalaryVM, Salary>()
                 .ForMember(dest => dest.RowId, opt => opt.MapFrom(src => src.RowId))
                 .ForMember(dest => dest.SalYear, opt => opt.MapFrom(src => src.SalYear))
                 .ForMember(dest => dest.SalMonth, opt => opt.MapFrom(src => src.SalMonth))

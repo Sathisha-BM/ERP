@@ -19,6 +19,7 @@ namespace V.SMART.Shared.ViewModels.InspectionViewModel.IncomingInspectionVM
         public decimal? Qty { get; set; }
         public int? processId { get; set; }
         public string? processname {get; set;} = string.Empty;
+        public string? WONo {get; set;} = string.Empty;
 
         public int?  CommonGrnSubId { get; set; }
     }

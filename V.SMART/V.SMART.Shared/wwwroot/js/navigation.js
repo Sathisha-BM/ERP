@@ -153,20 +153,31 @@
 // NAVIGATION OUTSIDE CLICK
 // ============================================================
 
+
+/* ============================================================
+   NAV MENU OUTSIDE-CLICK HANDLER
+   ============================================================ */
+
 window.vsNavOutsideClickHandler = null;
 window.vsNavOutsideClickDotNet = null;
 window.vsNavOutsideClickActive = false;
+window.vsNavOutsideClickGeneration = 0;
 
 window.registerNavOutsideClick = function (dotNetHelper) {
     window.unregisterNavOutsideClick();
 
-    if (!dotNetHelper) return;
+    if (!dotNetHelper)
+        return;
+
+    const generation = ++window.vsNavOutsideClickGeneration;
 
     window.vsNavOutsideClickDotNet = dotNetHelper;
     window.vsNavOutsideClickActive = true;
 
-    window.vsNavOutsideClickHandler = async function (event) {
-        if (!window.vsNavOutsideClickActive) return;
+    window.vsNavOutsideClickHandler = function (event) {
+        if (!window.vsNavOutsideClickActive ||
+            generation !== window.vsNavOutsideClickGeneration)
+            return;
 
         const target = event.target;
 
@@ -174,18 +185,27 @@ window.registerNavOutsideClick = function (dotNetHelper) {
             return;
 
         if (target.closest(".vs-mini-item") ||
-            target.closest(".vs-flyout")) {
+            target.closest(".vs-flyout"))
             return;
-        }
 
         const helper = window.vsNavOutsideClickDotNet;
 
-        if (!helper) return;
+        if (!helper)
+            return;
 
+        // Avoid async event-handler races.
         try {
-            await helper.invokeMethodAsync("CloseFlyout");
+            const callback = helper.invokeMethodAsync("CloseFlyout");
+
+            callback.catch(function () {
+                if (generation === window.vsNavOutsideClickGeneration &&
+                    window.vsNavOutsideClickDotNet === helper) {
+                    window.unregisterNavOutsideClick();
+                }
+            });
         } catch {
-            if (window.vsNavOutsideClickDotNet === helper) {
+            if (generation === window.vsNavOutsideClickGeneration &&
+                window.vsNavOutsideClickDotNet === helper) {
                 window.unregisterNavOutsideClick();
             }
         }
@@ -198,7 +218,9 @@ window.registerNavOutsideClick = function (dotNetHelper) {
 };
 
 window.unregisterNavOutsideClick = function () {
+    // Invalidate callbacks before removing listeners.
     window.vsNavOutsideClickActive = false;
+    window.vsNavOutsideClickGeneration++;
 
     if (window.vsNavOutsideClickHandler) {
         document.removeEventListener(
@@ -212,9 +234,9 @@ window.unregisterNavOutsideClick = function () {
 };
 
 
-// ============================================================
-// SCROLL HANDLER
-// ============================================================
+/* ============================================================
+   SCROLL HANDLER
+   ============================================================ */
 
 window.vsScrollHandler = null;
 window.vsScrollDotNet = null;
@@ -222,11 +244,15 @@ window.vsScrollActive = false;
 window.vsScrollPending = false;
 window.vsScrollTimer = null;
 window.vsLastScrollTime = 0;
+window.vsScrollGeneration = 0;
 
 window.registerScrollHandler = function (dotNetHelper) {
     window.unregisterScrollHandler();
 
-    if (!dotNetHelper) return;
+    if (!dotNetHelper)
+        return;
+
+    const generation = ++window.vsScrollGeneration;
 
     window.vsScrollDotNet = dotNetHelper;
     window.vsScrollActive = true;
@@ -235,23 +261,23 @@ window.registerScrollHandler = function (dotNetHelper) {
 
     window.vsScrollHandler = function () {
         if (!window.vsScrollActive ||
+            generation !== window.vsScrollGeneration ||
             window.vsScrollPending ||
-            window.vsScrollTimer !== null) {
+            window.vsScrollTimer !== null)
             return;
-        }
 
         const delay = Math.max(
             0,
             100 - (Date.now() - window.vsLastScrollTime)
         );
 
-        window.vsScrollTimer = window.setTimeout(async function () {
+        window.vsScrollTimer = window.setTimeout(function () {
             window.vsScrollTimer = null;
 
             if (!window.vsScrollActive ||
-                window.vsScrollPending) {
+                generation !== window.vsScrollGeneration ||
+                window.vsScrollPending)
                 return;
-            }
 
             const helper = window.vsScrollDotNet;
 
@@ -263,15 +289,33 @@ window.registerScrollHandler = function (dotNetHelper) {
             window.vsScrollPending = true;
             window.vsLastScrollTime = Date.now();
 
+            let callback;
+
             try {
-                await helper.invokeMethodAsync("OnScroll");
+                callback = helper.invokeMethodAsync("OnScroll");
             } catch {
-                if (window.vsScrollDotNet === helper) {
+                if (generation === window.vsScrollGeneration &&
+                    window.vsScrollDotNet === helper) {
                     window.unregisterScrollHandler();
                 }
-            } finally {
+
                 window.vsScrollPending = false;
+                return;
             }
+
+            callback
+                .catch(function () {
+                    if (generation === window.vsScrollGeneration &&
+                        window.vsScrollDotNet === helper) {
+                        window.unregisterScrollHandler();
+                    }
+                })
+                .finally(function () {
+                    // Do not modify state belonging to a newer registration.
+                    if (generation === window.vsScrollGeneration) {
+                        window.vsScrollPending = false;
+                    }
+                });
         }, delay);
     };
 
@@ -283,7 +327,9 @@ window.registerScrollHandler = function (dotNetHelper) {
 };
 
 window.unregisterScrollHandler = function () {
+    // Invalidate pending timers and callbacks first.
     window.vsScrollActive = false;
+    window.vsScrollGeneration++;
 
     if (window.vsScrollHandler) {
         window.removeEventListener(

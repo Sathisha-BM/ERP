@@ -52,7 +52,7 @@ namespace V.SMART.Shared.ViewModels.OutSourcingViewModel.SubContractViewModel
 
         [Required(ErrorMessage = "Party DC Date is required.")]
         [DataType(DataType.Date)]
-        public DateTime? PartyDCDate { get; set; }
+        public DateTime? PartyDCDate { get; set; }= DateTime.Now;
 
         public bool GRNTally { get; set; } = false;
 

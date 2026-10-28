@@ -91,15 +91,7 @@ else
                                         <td class="text-secondary" style="width: 40%;"><strong>Currency</strong></td>
                                         <td>@(!string.IsNullOrEmpty(PurchaseInvoiceVMVMs?.CurrName) ? PurchaseInvoiceVMVMs.CurrName : "N/A")</td>
                                     </tr>
-                                    <tr>
-                                        <td class="text-secondary" style="width: 40%;"><strong>Ref SCN No.</strong></td>
-                                        <td>@refSCNNosDisplay</td>
-                                    </tr>
-
-                                    <tr>
-                                        <td class="text-secondary" style="width: 40%;"><strong>Ref SCN Dt.</strong></td>
-                                        <td>@refSCNDatesDisplay</td>
-                                    </tr>
+                                    
                                 </tbody>
                             </table>
                         </div>
@@ -160,7 +152,7 @@ else
 
                                     <tr>
                                         <td class="text-secondary" style="width: 40%;"><strong>Remarks</strong></td>
-                                        <td>@(PurchaseInvoiceVMVMs?.MainRemarks ?? "N/A")</td>
+                                        <td>@(PurchaseInvoiceVMVMs?.MainRemark ?? "N/A")</td>
                                     </tr>
 
                                 </tbody>
@@ -202,6 +194,8 @@ else
                                     }
                                 }
                                 <th>Remarks</th>
+                                <th>Ref SCN No.</th>
+                                <th>Ref SCN Dt.</th>
                             </tr>
                         </thead>
                         <tbody class="custom-size">
@@ -234,6 +228,8 @@ else
                                         }
 
                                         <td>@item.Remarks</td>
+                                        <td>@item.RefSCNNo</td>
+                                        <td>@item.RefSCNDate?.ToString("dd/MM/yyyy")</td>
                                     </tr>
                                 }
                             }

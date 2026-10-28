@@ -96,11 +96,11 @@ else
                         <table class="table table-sm table-borderless mb-0">
                             <tbody>
                                 <tr>
-                                    <td class="text-secondary" style="width: 40%;"><strong>GRN No</strong></td>
+                                    <td class="text-secondary" style="width: 40%;"><strong>Dc No</strong></td>
                                     <td>@(SubConDcOutVMs != null ? $"{SubConDcOutVMs.DcNo}{SubConDcOutVMs.Suffix}" : "N/A")</td>
                                 </tr>
                                 <tr>
-                                    <td class="text-secondary" style="width: 40%;"><strong>GRN Date</strong></td>
+                                    <td class="text-secondary" style="width: 40%;"><strong>Dc Date</strong></td>
                                     <td>@(SubConDcOutVMs?.DcDate.ToString("dd/MM/yyyy") ?? "N/A")</td>
                                 </tr>
 
@@ -166,7 +166,7 @@ else
                                     <td>@FormatDecimal(item.Qty * item.UnitPrice)</td>
                                     <td>@item.BalQty</td>
                                     <td>@item.RefPoNo</td>
-                                    <td>@item.RefPoDate</td>
+                                    <td>@(item.RefPoDate?.ToString("dd/MM/yyyy"))</td>
                                     <td>@item.BatchNo</td>
                                     <td>@item.HeatNo</td>
                                 </tr>

@@ -368,13 +368,22 @@ else
 
                                                                     case "Project_Initiated_Date":
 
-                                                                        @row.Project_Initiated_Date
+                                                                        @(
+                                                                        row.Project_Initiated_Date.HasValue
+                                                                        ? row.Project_Initiated_Date.Value.ToString("dd/MM/yyyy")
+                                                                        : ""
+                                                                        )
 
-                                                                        break;
+                                                                      break;
 
                                                                     case "Project_FinalShippedDate":
-                                                                        @row.Project_FinalShippedDate
-                                                                        break;
+
+                                                                        @(
+                                                                        row.Project_FinalShippedDate.HasValue
+                                                                        ? row.Project_FinalShippedDate.Value.ToString("dd/MM/yyyy")
+                                                                        : ""
+                                                                        )
+                                                                            break;
 
                                                                     case "OverdueDays":
                                                                         @row.OverdueDays
@@ -438,7 +447,11 @@ else
                                                                         break;
 
                                                                     case "ProjectDispatchDate":
-                                                                        @row.ProjectDispatchDate
+                                                                        @(
+                                                                        row.ProjectDispatchDate.HasValue
+                                                                        ? row.ProjectDispatchDate.Value.ToString("dd/MM/yyyy")
+                                                                        : ""
+                                                                        )
                                                                         break;
 
 

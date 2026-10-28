@@ -218,13 +218,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                         ps.PurchaseSCN.SCNDate,
                         ps.PurchaseSCN.MainRemarks,
 
-                        GRNNo = _unitOfWork.PurchaseGRNSubs.GetQueryable()
-                        .Where(gs => gs.GRNSubId == ps.RefGRNSubId)
-                        .Select(gs => _unitOfWork.PurchaseGRNs.GetQueryable()
-                            .Where(g => g.GRNId == gs.GRNId)
-                            .Select(g => g.GRNNo + g.Suffix)
-                            .FirstOrDefault())
-                        .FirstOrDefault(),
+                        GRNNo = ps.RefGRNSubId > 0 && ps.PurchaseGRNSub != null ? ps.PurchaseGRNSub.PurchaseGRN.GRNNo + " " + ps.PurchaseGRNSub.PurchaseGRN.Suffix : null,
+
                         ps.ItemId,
                         ps.Item.ItemCode,
                         ps.Item.ItemName,

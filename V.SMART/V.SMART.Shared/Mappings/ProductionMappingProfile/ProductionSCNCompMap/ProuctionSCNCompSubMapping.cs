@@ -29,6 +29,34 @@ namespace V.SMART.Shared.Mappings.ProductionMappingProfile.ProductionSCNCompMap
                             ? src.ProductionReturnCompSubs.ProductionReturnComp.ReturnDate
                             : (DateTime?)null))
 
+                .ForMember(dest => dest.PoNo,
+                    opt => opt.MapFrom(src =>
+                        src.MfgPoSub != null
+                            ? src.MfgPoSub.MfgPo != null
+                                ? src.MfgPoSub.MfgPo.PONo + src.MfgPoSub.MfgPo.Suffix
+                                : string.Empty
+                            : string.Empty))
+
+               .ForMember(dest => dest.PoDate,
+                    opt => opt.MapFrom(src =>
+                        src.MfgPoSub != null
+                            ? src.MfgPoSub.MfgPo.PODate
+                            : (DateTime?)null))
+
+                .ForMember(dest => dest.RcNo,
+                    opt => opt.MapFrom(src =>
+                        src.RouteCardSub != null
+                            ? src.RouteCardSub.RouteCard != null
+                                ? src.RouteCardSub.RouteCard.RCNo + src.RouteCardSub.RouteCard.Suffix
+                                : string.Empty
+                            : string.Empty))
+
+               .ForMember(dest => dest.RcDate,
+                    opt => opt.MapFrom(src =>
+                        src.RouteCardSub != null
+                            ? src.RouteCardSub.RouteCard.RCDate
+                            : (DateTime?)null))
+
                 .ForMember(dest => dest.ItemCode, opt => opt.MapFrom(src => src.Item != null ? src.Item.ItemCode : string.Empty))
                 .ForMember(dest => dest.ItemName, opt => opt.MapFrom(src => src.Item != null ? src.Item.ItemName : string.Empty))
                 .ForMember(dest => dest.MeasureUnit, opt => opt.MapFrom(src => src.Item != null ? src.Item.MeasureUnit : string.Empty))

@@ -211,6 +211,9 @@
         public string? FinSqrThk { get; set; }
         public string? CutSize { get; set; }
 
+
+        public bool IsInspection { get; set; } = false;
+
         /// </summary>
 
 

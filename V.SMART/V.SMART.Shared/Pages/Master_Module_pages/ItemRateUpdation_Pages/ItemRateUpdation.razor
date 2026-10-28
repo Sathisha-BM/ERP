@@ -296,7 +296,7 @@ else
             await _js.InvokeVoidAsync("HideConfirmationModal");
             if (!isConfirm) return;
 
-            var exportData = Item.Select(x => new ItemExportVM
+            var exportData = FilteredItems.Select(x => new ItemExportVM
             {
                 ItemId = x.ItemId,
                 ItemCode = x.ItemCode,

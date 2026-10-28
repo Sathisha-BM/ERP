@@ -436,5 +436,126 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.HumanResourceService.Atte
                 return false;
             }
         }
+
+        public async Task<(List<AttendanceVM> attendanceVMs, int TotalCount)>SearchWithDynamicFilterAsync(int pageNumber,int pageSize,Dictionary<string, object>? filters)
+        {
+            var query = _unitOfWork.Attendances
+                .GetQueryable()
+                .AsNoTracking()
+                .AsQueryable();
+
+            // Apply dynamic filters
+            if (filters != null)
+            {
+                foreach (var filter in filters)
+                {
+                    query = AttendanceFilterBuilder.ApplyFilter(
+                        query,
+                        filter.Key,
+                        filter.Value);
+                }
+            }
+
+            // Get the latest attendance ID for each Year + MonthId
+            var latestIdsQuery = query
+                .GroupBy(x => new { x.Year, x.MonthId })
+                .Select(g => g.Max(x => x.Id));
+
+            // Retrieve the selected attendance records with Staff details
+            var groupedQuery = _unitOfWork.Attendances
+                .GetQueryable()
+                .AsNoTracking()
+                .Where(x => latestIdsQuery.Contains(x.Id))
+                .Include(x => x.Staff);
+
+            // Count month/year records before pagination
+            var total = await groupedQuery.CountAsync();
+
+            // Pagination
+            var list = await groupedQuery
+                .OrderByDescending(x => x.Id)
+                .Skip((pageNumber - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync();
+
+            var vmList = _mapper.Map<List<AttendanceVM>>(list);
+
+            return (vmList, total);
+        }
+
+        public static class AttendanceFilterBuilder
+        {
+            public static IQueryable<Attendance> ApplyFilter(IQueryable<Attendance> query,string field,object value)
+            {
+                if (value == null ||
+                    string.IsNullOrWhiteSpace(value.ToString()))
+                {
+                    return query;
+                }
+
+                string val = value.ToString()!.Trim();
+
+                switch (field)
+                {
+                    case "StaffName":
+                        return query.Where(x =>
+                            x.Staff != null &&
+                            x.Staff.StaffName.Contains(val));
+
+                    case "MonthName":
+                        return query.Where(x =>
+                            x.MonthId.ToString().Contains(val));
+                    case "Reporting":
+                        return query.Where(x => x.Reporting.Contains(val));
+                    case "CreatedBy":
+                        return query.Where(x =>
+                            x.CreatedBy != null &&
+                            x.CreatedBy.Contains(val));
+
+                    case "FromDate":
+                        if (DateTime.TryParse(val, out var fromDate))
+                        {
+                            return query.Where(x =>
+                                x.CreatedDate >= fromDate);
+                        }
+                        break;
+
+                    case "ToDate":
+                        if (DateTime.TryParse(val, out var toDate))
+                        {
+                            // Include the entire selected date
+                            var nextDay = toDate.Date.AddDays(1);
+
+                            return query.Where(x =>
+                                x.CreatedDate < nextDay);
+                        }
+                        break;
+
+                    case "Status":
+                        return ApplyStatusFilter(query, val);
+                }
+
+                return query;
+            }
+
+            private static IQueryable<Attendance> ApplyStatusFilter(
+                IQueryable<Attendance> query,
+                string status)
+            {
+                return status switch
+                {
+                    "On Role" => query.Where(x =>
+                        x.Reporting == "On Role"),
+
+                    "Trainee" => query.Where(x =>
+                        x.Reporting == "Trainee"),
+
+                    "OutSourced" => query.Where(x =>
+                        x.Reporting == "OutSourced"),
+
+                    _ => query
+                };
+            }
+        }
     }
 }

@@ -1448,7 +1448,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                                         p.Suffix,
                                         p.PODate,
                                         ps.LineNo,
-
+                                        ps.WoNO,
                                         ps.ItemId,
                                         ps.Item.ItemCode,
                                         ps.Item.ItemName,
@@ -1544,6 +1544,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                     ["TotalQty"] = r.TotalQty,
                     ["CategoryCode"] = r.CategoryCode,
                     ["LineNo"] = r.LineNo,
+                    ["WONo"] = r.WoNO ?? string.Empty,
                     ["Customer"] = r.Customer.CustName ?? string.Empty,
                 }).ToList();
             }

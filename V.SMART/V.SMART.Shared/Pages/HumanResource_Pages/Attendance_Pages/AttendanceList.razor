@@ -18,6 +18,17 @@
          Title="Are you sure you want to delete this Attendance?">
 </BsModal>
 
+<MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="800px" OnClose="CloseModal">
+    @if (ActiveModal == "InstantSearch")
+    {
+        <InstantSearch isModelVisible="true"
+                       Screen="@ScreenName"
+                       Filters="SearchFilters"
+                       OnClose="CloseModal"
+                       OnSearch="ApplySearchFilters" />
+    }
+</MasterModal>
+
 <BsModal OnModalConfirmation="HandleModalConfirmation"
          Title="@ModalTitle"
          ButtonBootstrapStyle="@btnColor"
@@ -57,7 +68,7 @@ else
                                     OnChanged="HandleColumnChange" />
                     </div>
 
-                    <div class="col-12 col-lg-3">
+                    @* <div class="col-12 col-lg-3">
                         <div class="input-group input-group-sm">
                             <span class="input-group-text bg-white border-end-0">
                                 <i class="bi bi-search text-muted"></i>
@@ -68,6 +79,19 @@ else
                                        placeholder="Search data here"
                                        title="Filter data by EmployeeName, Designation, CreatedBy, etc." />
                         </div>
+                    </div> *@
+                    <div class="col-6 col-md-2">
+                        <button type="button" class="btn btn-outline-danger btn-sm w-100 shadow-sm"
+                                @onclick='() => OpenModal("InstantSearch")'>
+                            <i class="bi bi-search"></i> Search
+                        </button>
+                    </div>
+
+                    <div class="col-6 col-md-2">
+                        <button type="button" class="btn btn-outline-secondary btn-sm w-100 shadow-sm"
+                                @onclick="RefreshPage">
+                            <i class="bi bi-arrow-clockwise"></i> Refresh
+                        </button>
                     </div>
 
                     <div class="col-12 col-lg-2">
@@ -79,11 +103,22 @@ else
                             <option value="50">50 per page</option>
                         </select>
                     </div>
-
+                    @* 
                     <div class="col-12 col-lg-2">
                         <select class="form-select form-select-sm shadow-sm"
                                 @bind="selectedStatus"
                                 title="Select EmployeeType of records">
+                            <option value="">-- Select EmployeeType --</option>
+                            <option value="Trainee">Trainee</option>
+                            <option value="OnRole">On Role</option>
+                            <option value="OutSourced">Out Sourced</option>
+                        </select>
+                    </div> *@
+                    <div class="col-6 col-md-2">
+                        <select class="form-select form-select-sm shadow-sm"
+                                value="@selectedStatus"
+                                @onchange="OnStatusChanged"
+                                title="Select status of records">
                             <option value="">-- Select EmployeeType --</option>
                             <option value="Trainee">Trainee</option>
                             <option value="OnRole">On Role</option>
@@ -103,10 +138,10 @@ else
 
                 </div>
 
-                @if (filteredAttendance.Any())
+                @if (AttendaceVMs.Any())
                 {
                     <div class="table-responsive">
-                        <QuickGrid Items="filteredAttendance.AsQueryable()"
+                        <QuickGrid Items="AttendaceVMs.AsQueryable()"
                                    Pagination="@pagination"
                                    Class="quickgrid table table-bordered text-wrap">
 
@@ -121,13 +156,17 @@ else
                                                 <PropertyColumn Title="ID" Property="@(c => c.Id)" Sortable="true" />
                                                 break; *@
 
+                                            @*  case "StaffName":
+                                                <PropertyColumn Title="Staff Name" Property="@(c => c.StaffName)" Sortable="true" />
+                                                break; *@
+
                                             case "Year":
                                                 <PropertyColumn Title="Year" Property="@(c => c.Year)" />
                                                 break;
 
-                                            case "MonthId":
-                                                <PropertyColumn Title="Month Id" Property="@(c => c.MonthId)" />
-                                                break;  
+                                            case "MonthName":
+                                                <PropertyColumn Title="Month Name" Property="@(c => c.MonthName)" />
+                                                break;
 
                                             case "Reporting":
                                                 <TemplateColumn Title="Reporting" Context="c">
@@ -162,7 +201,7 @@ else
                                                 <PropertyColumn Title="Modified Date" Property="@(c => c.ModifiedDate)" Format="dd/MM/yyyy" />
                                                 break;
 
-                                            
+
 
                                         }
                                     </div>
@@ -222,16 +261,26 @@ else
     // private int ID = 0;
     private int DeleteId = 0;
     private PaginationState pagination = new() { ItemsPerPage = 10 };
+    // === Paging & Search ===
+    private int totalItems;
+    private int currentPage = 1;
+    private int pageSize { get; set; } = 10;
+    private int totalPages => (int)Math.Ceiling((double)totalItems / pageSize);
+
     public List<GridColumn> Columns { get; set; } = new();
     private IEnumerable<AttendanceVM> AttendaceVMs = new List<AttendanceVM>();
     private string selectedStatus = string.Empty;
 
     private List<PageHeader.BreadcrumbItem> AttendanceBreadcrumbs = new()
     {
-        
+
         new PageHeader.BreadcrumbItem { Text = "Human-Resource",Url="hr-home" },
         new PageHeader.BreadcrumbItem { Text = "Attendance", IsLast = true }
     };
+
+    // Instant Search filter parameter
+    [Parameter, SupplyParameterFromQuery] public string? Filter { get; set; }
+    private Dictionary<string, object>? SearchFilters { get; set; } = new();
 
     private bool isModalVisible = false;
     private string ActiveModal = "";
@@ -244,6 +293,8 @@ else
     private bool showCancelReasonBox = false;
     public string? cancelReason { get; set; }
 
+    private DateTime FromDate { get; set; } = DateTime.Today.Month >= 4 ? new DateTime(DateTime.Today.Year, 4, 1) : new DateTime(DateTime.Today.Year - 1, 4, 1);
+    private DateTime ToDate { get; set; } = DateTime.Today;
     private static string Normalize(string? value)
     => value?.Replace(" ", "") ?? "";
 
@@ -348,17 +399,77 @@ else
         }
     }
 
+    private async Task ApplySearchFilters(Dictionary<string, object> filters)
+    {
+        try
+        {
+            isProcessing = true;
+            SearchFilters = filters;
+            currentPage = 1;
+            await LoadAllStaffAsync();
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(ex, "Error applying search filters in Attendance List");
+            await _js.ToastrError("Failed to apply search filters.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+
+    }
+
+    // private async Task LoadAllStaffAsync()
+    // {
+    //     try
+    //     {
+    //         AttendaceVMs = await _attendanceService.GetAllAttendanceAsync();
+    //     }
+    //     catch (Exception ex)
+    //     {
+    //         await _logs.LogDeveloperError(ex, "LoadAllStaffAsync");
+    //         await _js.ToastrError("Failed to load attendance data.");
+    //     }
+    // }
+
     private async Task LoadAllStaffAsync()
     {
         try
         {
-            AttendaceVMs = await _attendanceService.GetAllAttendanceAsync();
+            var fromDate = FromDate;
+            var toDate = ToDate;
+            var result = await _attendanceService.SearchWithDynamicFilterAsync(
+                pageNumber: currentPage,
+                pageSize: pageSize,
+                filters: SearchFilters
+            // fromDate, toDate
+            );
+
+            AttendaceVMs = result.attendanceVMs;
+            totalItems = result.TotalCount;
         }
         catch (Exception ex)
         {
-            await _logs.LogDeveloperError(ex, "LoadAllStaffAsync");
-            await _js.ToastrError("Failed to load attendance data.");
+            await _logs.LogDeveloperError(ex, "Error loading data in Purchase Invoice List");
+            await _js.ToastrError("Failed to load Purchase Invoice List.");
         }
+    }
+
+    private async Task OnStatusChanged(ChangeEventArgs e)
+    {
+        selectedStatus = e.Value?.ToString() ?? "";
+
+
+        if (string.IsNullOrWhiteSpace(selectedStatus))
+            SearchFilters.Remove("Status");
+        else
+            SearchFilters["Status"] = selectedStatus;
+
+
+        currentPage = 1;
+        await LoadAllStaffAsync();
     }
 
     public async Task InitializeColumns(bool hidden)
@@ -370,14 +481,14 @@ else
                 // new() { Title = "Id", Field = "Id", IsVisible = false },
                 new() { Title = "Year", Field = "Year", IsVisible = true },
                 // new() { Title = "Staff Id", Field = "StaffId", IsVisible = true },
-                new() { Title = "Month Id", Field = "MonthId", IsVisible = true },
+                new() { Title = "Month Name", Field = "MonthName", IsVisible = true },
                 // new() { Title = "Ldetail", Field = "Ldetail", IsVisible = true },
                 // new() { Title = "Ot Detail", Field = "OtDetail", IsVisible = true },
                 // new() { Title = "In Time", Field = "InTime", IsVisible = true },
                 // new() { Title = "Out Time", Field = "OutTime", IsVisible = true },
                 // new() { Title = "BioMetric Id", Field = "BioMetricId", IsVisible = true },
                 new() { Title = "Reporting", Field = "Reporting", IsVisible = true },
-                // new() { Title = "Attendance Source", Field = "AttendanceSource", IsVisible = true },
+                new() { Title = "Staff Name", Field = "StaffName", IsVisible = true },
                 new() { Title = "Created By", Field = "CreatedBy", IsVisible = true },
                 new() { Title = "Created Date", Field = "CreatedDate", IsVisible = true },
                 new() { Title = "Modified By", Field = "ModifiedBy", IsVisible = true },
@@ -483,6 +594,26 @@ else
         }
     }
 
+    private async Task RefreshPage()
+    {
+        try
+        {
+            isProcessing = true;
+            SearchFilters = new Dictionary<string, object>();
+            await LoadAllStaffAsync();
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(ex, "Error refreshing Manufacturing Invoice List");
+            await _js.ToastrError("Failed to refresh page.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
     private async Task HandleDelete(int Id)
     {
         try
@@ -512,7 +643,7 @@ else
         }
     }
 
-   
+    
 
     private async Task ConfirmDelete_Click(bool isConfirmed)
     {

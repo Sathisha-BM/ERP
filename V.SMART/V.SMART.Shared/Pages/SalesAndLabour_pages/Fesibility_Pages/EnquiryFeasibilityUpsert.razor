@@ -377,8 +377,58 @@ else
                             <div class="col-xxl-12 col-12  mt-3">
                                 <div class="card h-100 shadow-sm">
 
-                                    <div class="card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
+                                   @*  <div class="card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
                                         <span class="fw-bold fs-6">Item Details</span>
+                                    </div> *@
+                                    <div class="card-header bg-primary-subtle text-dark">
+                                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                                            <span class="fw-bold fs-6">Item Details</span>
+
+                                            <div class="d-flex flex-wrap gap-2">
+                                                <select class="form-select form-select-sm"
+                                                        style="width:180px"
+                                                        @onchange="e => ApplyToAll(e, x => x.TypeOfProject = e.Value?.ToString())">
+                                                    <option value="">Type Of Project - All</option>
+                                                    <option value="Manufacturing">Manufacturing</option>
+                                                    <option value="Labour">Labour</option>
+                                                    <option value="Development">Development</option>
+                                                </select>
+
+                                                <select class="form-select form-select-sm"
+                                                        style="width:150px"
+                                                        @onchange="e => ApplyToAll(e, x => x.ToolRequired = e.Value?.ToString())">
+                                                    <option value="">Tool Required - All</option>
+                                                    <option value="Yes">YES</option>
+                                                    <option value="No">NO</option>
+                                                    <option value="Modify">MODIFY</option>
+                                                </select>
+
+                                                <select class="form-select form-select-sm"
+                                                        style="width:170px"
+                                                        @onchange="e => ApplyToAll(e, x => x.TechCapaBilities = e.Value?.ToString())">
+                                                    <option value="">Technical Capability - All</option>
+                                                    <option value="adequate">Adequate</option>
+                                                    <option value="nonadequate">Non Adequate</option>
+                                                </select>
+
+                                                <select class="form-select form-select-sm"
+                                                        style="width:160px"
+                                                        @onchange="e => ApplyToAll(e, x => x.RiskIfAny = e.Value?.ToString())">
+                                                    <option value="">Risk - All</option>
+                                                    <option value="Yes">YES</option>
+                                                    <option value="No">NO</option>
+                                                    <option value="Modify">MODIFY</option>
+                                                </select>
+
+                                                <select class="form-select form-select-sm"
+                                                        style="width:170px"
+                                                        @onchange="e => ApplyToAll(e, x => x.CompbltyConfm = e.Value?.ToString())">
+                                                    <option value="">Capability Confirmation - All</option>
+                                                    <option value="Capable">Capable</option>
+                                                    <option value="Out Of Scope">Out Of Scope</option>
+                                                </select>
+                                            </div>
+                                        </div>
                                     </div>
 
                                     <div class="card-body p-2">
@@ -1151,4 +1201,39 @@ else
         }
     }
     #endregion
+
+
+    private async Task ApplyToAll(ChangeEventArgs e, Action<EnquiryFeasibilitySubVM> updateProperty)
+    {
+        try
+        {
+            var value = e.Value?.ToString();
+
+            if (string.IsNullOrWhiteSpace(value))
+                return;
+
+            var items = EnquiryFeasibilityVMs?.EnquiryFeasibilitySubVM;
+
+            if (items == null || !items.Any())
+            {
+                await _JS.ToastrWarning("No items available.");
+                return;
+            }
+
+            foreach (var item in items)
+            {
+                updateProperty(item);
+            }
+
+            StateHasChanged();
+
+            await _JS.ToastrSuccess(
+                $"Selected value '{value}' applied to all items.");
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "ApplyToAll");
+            await _JS.ToastrError("Failed to update all items.");
+        }
+    }
 }

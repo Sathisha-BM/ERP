@@ -63,6 +63,8 @@ namespace V.SMART.Shared.ViewModels.MfgAndlabourViewModel.LabourSCN_VM
 
         public DateTime? DueDate { get; set; }
 
+        public string? WONo { get; set; }
+
         public int? CostId { get; set; }
         public string? ProjectNo { get; set; }
         

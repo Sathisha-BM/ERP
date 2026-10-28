@@ -21,6 +21,8 @@ namespace V.SMART.Shared.Mappings.OutsourcingMapping.PurchOrSubConPo
                 .ForMember(dest => dest.VendorAddress, opt => opt.MapFrom(src => src.Vendor != null ? src.Vendor.VendorAddress : null))
                 .ForMember(dest => dest.VendorPhoneNo, opt => opt.MapFrom(src => src.Vendor != null ? src.Vendor.ContactNo : null))
                 .ForMember(dest => dest.VendorGSTNO, opt => opt.MapFrom(src => src.Vendor != null ? src.Vendor.GSTNo : null))
+                .ForMember(dest => dest.TaxValidate, opt => opt.MapFrom(src => src.Vendor != null ? src.Vendor.TaxValidate : false))
+                .ForMember(dest => dest.BusiType, opt => opt.MapFrom(src => src.Vendor != null ? src.Vendor.BusiType : null))
                 .ForMember(dest => dest.NoOfItems, opt => opt.MapFrom(src => src.PurchPoSubs.Count))
 
                 // Child Collection

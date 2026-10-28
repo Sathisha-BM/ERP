@@ -2062,5 +2062,15 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
             }
         }
 
+        public async Task<bool> CheckItemInspectionRequiredAsync(int itemId)
+        {
+            return await _commonService.CheckItemInspectionRequiredAsync(itemId);
+        }
+
+        public async Task<bool> CheckInspectionForGrnAsync(int grnsubId, int itemId, string Type)
+        {
+            return await _commonService.CheckInspectionForGrnAsync(grnsubId, itemId, Type);
+        }
+
     }
 }

@@ -55,7 +55,7 @@ else
             <div class="col-md-6">
                 <div class="card border-1 shadow-sm rounded-3 h-100">
                     <div class="card-header bg-primary-subtle text-primary-emphasis fw-semibold p-2 small">
-                        Customer Details
+                        Supplier Details
                     </div>
                     <div class="card-body p-2 small">
                         <table class="table table-sm table-borderless mb-0">
@@ -104,7 +104,7 @@ else
         <!-- DC Items Section -->
         <div class="card border-1 shadow-sm rounded-3 mb-4">
             <div class="card-header bg-info-subtle text-info-emphasis fw-semibold p-2">
-                Purchase GRN Items
+                Subcontract SCN Items
             </div>
             <div class="table-responsive" style="overflow-x:auto;">
                 <table class="table table-bordered table-sm align-middle text-center mb-0" style="table-layout: fixed; min-width: 1700px;">
@@ -124,7 +124,7 @@ else
                             <th>Ref GRN Date</th>
                             @*        <th>Ref Dc No</th>
                             <th>Ref Dc Date</th> *@
-                            <th>Inspectio No.</th>
+                            <th>Inspection No.</th>
                             <th>NCR No.</th>
                             @*  <th>Batch No.</th> *@
                             @*   <th>Heat No.</th> *@
@@ -154,7 +154,7 @@ else
                                     @*            <td>@item.RefGRNNo </td>
                                     <td>@item.RefGRNDate </td> *@
                                     <td>@item.RefGRNNo</td>
-                                    <td>@item.RefGRNDate </td>
+                                    <td>@(item.RefGRNDate?.ToString("dd/MM/yyyy") ?? "")</td>
                                     <td>@item.InsNO </td>
                                     <td>@item.NCRNo </td>
                                     @* <td>@item.Batch </td> *@

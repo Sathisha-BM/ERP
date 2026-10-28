@@ -4,6 +4,7 @@
 
 @using MudBlazor
 @using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IEInvoiceAPI
+@using V.SMART.Shared.Services.Helper
 @using V.SMART.Shared.Services.ReportViewer
 @using V.SMART.Shared.ViewModels.MasterViewModel.AccountsViewModel
 @using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.LabourInvoiceVM
@@ -707,8 +708,9 @@ else
                                                     <th style="width:110px;">Ref DC No.</th>
                                                     <th style="width:110px;">Ref Dc Date</th>
                                                     <th style="width:110px;">Ref PO No.</th>
-                                                       <th style="width:110px;">LineNo</th>
-                                                        <th style="width:110px;">Ref PO Dt.</th>
+                                                    <th style="width:110px;">Ref PO Dt.</th>
+                                                    <th style="width:110px;">Line No.</th>
+                                                    <th style="width:80px;">WO No.</th>
                                                        
                                                     <th style="width:150px;">Cost-Center</th>
 
@@ -932,9 +934,10 @@ else
                                                         <!-- Ref Enquiry -->
                                                         <td>@subitem.RefDcNo</td>
                                                         <td>@subitem.RefDcDate?.ToString("dd/MM/yyyy")</td>
-                                                         <td>@subitem.RefPoNo</td>
-                                                         <td>@subitem.LineNo</td>
-                                                         <td>@subitem.RefPoDate?.ToString("dd/MM/yyyy")</td>
+                                                        <td>@subitem.RefPoNo</td>
+                                                        <td>@subitem.RefPoDate?.ToString("dd/MM/yyyy")</td>
+                                                        <td>@subitem.LineNo</td>
+                                                        <td>@subitem.WONo</td>
                                                          
 
                                                         <!-- Cost Center -->
@@ -3286,9 +3289,10 @@ if (savedDc != null)
                 {
                     RefDcSubId = RefDcSubId,
                     RefDcNo = item.ContainsKey("DcNo") ? item["DcNo"]?.ToString() : "",
-                    RefDcDate = item.ContainsKey("DcDate") && item["DcDate"] != null
-                        ? Convert.ToDateTime(item["DcDate"])
-                        : null,
+                    // RefDcDate = item.ContainsKey("DcDate") && item["DcDate"] != null
+                    //     ? Convert.ToDateTime(item["DcDate"])
+                    //     : null,
+                    RefDcDate=  CommonDateHelper.ParseDate(item["DcDate"]),
                     ItemId = itemId,
                     ItemCode = item.ContainsKey("ItemCode") ? item["ItemCode"]?.ToString() : "",
                     ItemName = item.ContainsKey("ItemName") ? item["ItemName"]?.ToString() : "",
@@ -3308,11 +3312,13 @@ if (savedDc != null)
                         ? item["RefPoNo"]?.ToString() 
                         : "",
 
-                    RefPoDate =  item.ContainsKey("RefPoDate") && item["RefPoDate"] != null
-                            ? Convert.ToDateTime(item["RefPoDate"])
-                            : null,
+                    // RefPoDate =  item.ContainsKey("RefPoDate") && item["RefPoDate"] != null
+                    //         ? Convert.ToDateTime(item["RefPoDate"])
+                    //         : null,
+                     RefPoDate = CommonDateHelper.ParseDate(item["RefPoDate"]),
 
                     LineNo =item.ContainsKey("LineNo") && item["LineNo"] != null ? Convert.ToInt32(item["LineNo"]) : 0,
+                    WONo = item.ContainsKey("WONo") ? item["WONo"]?.ToString() : "",
 
                     CreditNos = new List<string>(),    
                     CreditDates = new List<DateTime>(),

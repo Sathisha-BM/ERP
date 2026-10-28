@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 using QRCoder;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Text;
 using System.Text.Json;
@@ -33,16 +34,14 @@ using V.SMART.Shared.Data.Master.MasterScreeenManagement_Module;
 using V.SMART.Shared.Data.SalesAndLabour_Module.SalesQuotation;
 using V.SMART.Shared.Data.Utilities;
 using V.SMART.Shared.Repository.IRepository;
-
+using V.SMART.Shared.Services;
 using V.SMART.Shared.ViewModels;
+using V.SMART.Shared.ViewModels.InspectionViewModel.IncomingInspectionVM;
 using V.SMART.Shared.ViewModels.InspectionViewModel.MasterInspectionVM;
 using V.SMART.Shared.ViewModels.MasterViewModel.AccountsViewModel;
 using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
-
-using static MudBlazor.Icons;
-using V.SMART.Shared.Services;
 using V.SMART.Shared.ViewModels.MasterViewModel.HumanResourceViewModel;
-using V.SMART.Shared.ViewModels.InspectionViewModel.IncomingInspectionVM;
+using static MudBlazor.Icons;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService
 {
@@ -634,6 +633,15 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService
                 .ToListAsync();
 
             return items;
+        }
+        public async Task<bool> CheckItemInspectionRequiredAsync(int itemId)
+        {
+            bool isInspectionRequired = await _unitOfWork.ItemRepositories
+                .GetQueryable()
+                .Where(i => i.ItemId == itemId)
+                .Select(i => i.IsInspection)
+                .FirstOrDefaultAsync();
+            return isInspectionRequired;
         }
 
         #endregion
@@ -1228,6 +1236,30 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService
                 return 0;
             }
         }
+        public async Task<string> GetWONoByInspectionIdAsync(int ItemId, int CustId)
+        {
+            try
+            {
+                var woNo = await (
+                       from sub in _unitOfWork.MfgPoSubs.GetQueryable().AsNoTracking()
+                       join po in _unitOfWork.MfgPos.GetQueryable().AsNoTracking()
+                           on sub.PoId equals po.PoId
+                       where sub.ItemId == ItemId
+                             && po.CustId == CustId
+                       select sub.WoNO
+                   ).FirstOrDefaultAsync();
+
+                return woNo ?? string.Empty;
+
+               
+                
+            }
+            catch (Exception ex)
+            {
+                // Log the exception if required.
+                throw;
+            }
+        }
         #endregion
 
         #region Stores
@@ -1693,6 +1725,46 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService
             {
                 await _loggingService.LogDeveloperError(ex, "Error while getting the previous InspectionData in CommonService");
                 return 0;
+            }
+        }
+
+        public async Task<bool> CheckInspectionForGrnAsync(int grnsubId, int itemId, string Type)
+        {
+            try
+            {
+                if (Type == "PurchaseGRN")
+                {
+                    return await _unitOfWork.IncomingInspections
+                        .GetQueryable()
+                        .AnyAsync(g =>
+                            g.RefPurchaseGRNSubId == grnsubId &&
+                            g.ItemId == itemId);
+                }
+                else if (Type == "SubContractGRN")
+                {
+                    return await _unitOfWork.IncomingInspections
+                        .GetQueryable()
+                        .AnyAsync(g =>
+                            g.RefSubconGRNSubId == grnsubId &&
+                            g.ItemId == itemId);
+                }
+                else if (Type == "LabourGRN")
+                {
+                    return await _unitOfWork.IncomingInspections
+                    .GetQueryable()
+                    .AnyAsync(g =>
+                        g.RefLabGRNSubId == grnsubId &&
+                        g.ItemId == itemId);
+                }
+
+                return false;
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(
+                    ex, "Error while checking inspection for GRN in CommonService");
+
+                return false;
             }
         }
         #endregion
@@ -2770,5 +2842,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService
                 return false;
             }
         }
+
+        
     }
 }

@@ -1966,6 +1966,42 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
             }
         }
 
+        public async Task<List<CustomerVM>> GetPendingPOCustomerByIdAsync(bool MfgOrLab)
+        {
+            try
+            {
+                var cust = await _unitOfWork.MfgPos
+                    .GetQueryable()
+                    .Include(p => p.MfgPoSubs)
+                    .Include(p => p.Customer)
+                    .Where(p =>
+                        p.MfgORLab == MfgOrLab &&
+                         !p.PoTally &&
+                             !p.PoCancl &&
+                        !p.Customer.Inactive &&
+                        p.CustId.HasValue &&
+                        p.MfgPoSubs.Any(s =>
+                            s.RouteCardBalQty > 0 &&
+                            !s.ItemCancel))
+                    .Select(p => new CustomerVM
+                    {
+                        CustId = p.CustId.Value,
+                        CustName = p.Customer.CustName
+                    })
+                    .Distinct()
+                    .ToListAsync();
+
+                return cust;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(
+                    ex, "Error fetching active customers.");
+
+                return new List<CustomerVM>();
+            }
+        }
+
     }
 
 }

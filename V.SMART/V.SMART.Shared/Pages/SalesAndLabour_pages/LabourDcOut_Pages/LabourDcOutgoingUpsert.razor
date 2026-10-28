@@ -1025,6 +1025,7 @@ else
                                                         <th style="width:110px;">Ref PO No.</th>
                                                         <th style="width:110px;">Ref PO Dt.</th>
                                                         <th style="width:110px;">LineNo</th>
+                                                        <th style="width:110px;">WONo</th>
 
                                                         <th style="width:110px;">Ref GRN No.</th>
                                                         <th style="width:110px;">Ref GRN Dt.</th>
@@ -1189,6 +1190,7 @@ else
                                                             <td>@subitem.RefPoNo</td>
                                                             <td>@subitem.RefPoDate?.ToString("dd/MM/yyyy")</td>
                                                             <td>@subitem.LineNo</td>
+                                                            <td>@subitem.WONo</td>
 
                                                             <td>@subitem.RefGRNNo</td>
                                                             <td>@subitem.RefGRNDate?.ToString("dd/MM/yyyy")</td>
@@ -1663,7 +1665,7 @@ else
         "GRNSubId","GRNId","GRN No.", "GRN Date","Category","CategoryCode","ItemId",
         "Item Code", "Item Name","Item Specification","MeasureUnit", "HSN Code",
         "Qty", "Bal Qty", "Unit Price","Stock Qty","Ref Dc No.","Ref DcDate","RefPoSubId","Ref PO NO", "Ref PO Date","CostId",
-        "Project No", "Remarks","Source","LineNo","Customer"
+        "Project No", "Remarks","Source","LineNo","WONo","Customer"
     };
 
     // 🔹 Field Names (backend binding)
@@ -1672,7 +1674,7 @@ else
         "GRNSubId","GRNId","GRNNo", "GRNDate","Category","CategoryCode","ItemId",
         "ItemCode", "ItemName","ItemSpecification", "MeasureUnit", "HSNCode",
         "Qty", "BalQty", "UnitPrice","StockQty","RefDcNo","RefDcDate","RefPoSubId","RefPoNo","RefPoDate","CostId",
-        "ProjectNo", "Remarks","Source","LineNo","Customer"
+        "ProjectNo", "Remarks","Source","LineNo","WONo","Customer"
     };
 
     // 🔹 Hidden Columns (IDs and internal refs)
@@ -1715,14 +1717,14 @@ else
  // 🔹 Visible Column Titles
  private List<string> PoColumns = new()
  {
-     "LineNo","Ref PoNo","Ref Po Date","Item Code", "Item Name", "UOM", "HSN Code","Qty", "Bal Qty", "Unit Price","Stock Qty","ItemId",
+     "LineNo","WONo","Ref PoNo","Ref Po Date","Item Code", "Item Name", "UOM", "HSN Code","Qty", "Bal Qty", "Unit Price","Stock Qty","ItemId",
      "CostCenterId","Project No", "Remark","PoSubId","PoId", "IsOpenPo","RefRCSubID"
  };
 
  // 🔹 Field Names (backend binding)
  private List<string> PoFields = new()
  {
-     "LineNo","PoNo","PODate", "ItemCode", "ItemName", "UOM", "HSNCode", "Qty", "BalQty", "UnitPrice","Stock Qty","ItemId",
+     "LineNo","WONo","PoNo","PODate", "ItemCode", "ItemName", "UOM", "HSNCode", "Qty", "BalQty", "UnitPrice","Stock Qty","ItemId",
       "CostCenterId","ProjectNo", "Remark","PoSubId","PoId", "IsOpenPo","RefRCSubID"
  };
 
@@ -5603,7 +5605,7 @@ if (savedDC != null)
      }
  }
 
- private async Task OnPoSelectedAsync(List<Dictionary<string, object>> selectedItems)
+private async Task OnPoSelectedAsync(List<Dictionary<string, object>> selectedItems)
 {
     if (LabourDcOutgoingVMs.LabourDcOutgoingSubVMs == null)
         LabourDcOutgoingVMs.LabourDcOutgoingSubVMs = new List<LabourDcOutgoingSubVM>();
@@ -5771,6 +5773,7 @@ if (savedDC != null)
                 subVm.RefPoSubId = PoSubId;
                 subVm.RcSubIds = item.ContainsKey("RefRCSubID") ? item["RefRCSubID"]?.ToString() : "";
                 subVm.LineNo = LineNo;
+                subVm.WONo = item.TryGetValue("WONo", out var wono) ? wono?.ToString() : string.Empty;
                 subVm.RefPoNo = item.TryGetValue("PoNo", out var PONo) ? PONo?.ToString() +""+(PONo==null?"":Suffix) : string.Empty;
                //ubVm.RefPoDate = item.TryGetValue("PODate", out var PODate) && DateTime.TryParse(PODate?.ToString(), out var parsedPODate) ? parsedPODate : (DateTime?)null;
                subVm.RefPoDate = item.TryGetValue("PODate", out var PODate) &&

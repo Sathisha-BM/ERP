@@ -122,7 +122,34 @@ namespace V.SMART.Shared.Services.MultiCompanyService
 
 
 
-        private TenantConfig LoadTenantConfigFromJson()
+        //private TenantConfig LoadTenantConfigFromJson()
+        //{
+        //    if (_cachedTenantConfig != null)
+        //        return _cachedTenantConfig;
+
+        //    try
+        //    {
+        //        var basePath = AppContext.BaseDirectory;
+        //        var filePath = Path.Combine(basePath, "wwwroot", "config", "tenant.json");
+
+        //        if (!File.Exists(filePath))
+        //        {
+        //            Console.WriteLine($"[TenantProvider] tenant.json not found at: {filePath}");
+        //            return null;
+        //        }
+
+        //        var json = File.ReadAllText(filePath);
+        //        _cachedTenantConfig = JsonSerializer.Deserialize<TenantConfig>(json);
+        //        return _cachedTenantConfig;
+        //    }
+        //    catch (Exception ex)
+        //    {
+        //        Console.WriteLine($"[TenantProvider] Error reading tenant.json: {ex.Message}");
+        //        return null;
+        //    }
+        //}
+
+        private TenantConfig? LoadTenantConfigFromJson()
         {
             if (_cachedTenantConfig != null)
                 return _cachedTenantConfig;
@@ -130,23 +157,75 @@ namespace V.SMART.Shared.Services.MultiCompanyService
             try
             {
                 var basePath = AppContext.BaseDirectory;
-                var filePath = Path.Combine(basePath, "wwwroot", "config", "tenant.json");
+                var filePath = Path.Combine(
+                    basePath, "wwwroot", "config", "tenant.json");
 
                 if (!File.Exists(filePath))
                 {
-                    Console.WriteLine($"[TenantProvider] tenant.json not found at: {filePath}");
+                    Console.WriteLine(
+                        $"[TenantProvider] tenant.json not found at: {filePath}");
                     return null;
                 }
 
                 var json = File.ReadAllText(filePath);
-                _cachedTenantConfig = JsonSerializer.Deserialize<TenantConfig>(json);
+
+                // Remove a possible UTF-8 BOM and leading whitespace.
+                json = json.TrimStart('\uFEFF', ' ', '\t', '\r', '\n');
+
+                if (string.IsNullOrWhiteSpace(json))
+                {
+                    Console.WriteLine(
+                        $"[TenantProvider] tenant.json is empty: {filePath}");
+                    return null;
+                }
+
+                // Detect incorrect content before deserialization.
+                if (!json.StartsWith('{'))
+                {
+                    var preview = json[..Math.Min(json.Length, 150)];
+
+                    Console.WriteLine(
+                        $"[TenantProvider] Invalid tenant.json content. " +
+                        $"Expected JSON starting with '{{'. " +
+                        $"File: {filePath}. Actual content: {preview}");
+
+                    return null;
+                }
+
+                _cachedTenantConfig =
+                    JsonSerializer.Deserialize<TenantConfig>(
+                        json,
+                        new JsonSerializerOptions
+                        {
+                            PropertyNameCaseInsensitive = true
+                        });
+
+                if (_cachedTenantConfig == null)
+                {
+                    Console.WriteLine(
+                        "[TenantProvider] tenant.json deserialized to null.");
+                    return null;
+                }
+
+                Console.WriteLine(
+                    $"[TenantProvider] Tenant configuration loaded. " +
+                    $"Tenant: {_cachedTenantConfig.Tenant}");
+
                 return _cachedTenantConfig;
+            }
+            catch (JsonException ex)
+            {
+                Console.WriteLine(
+                    $"[TenantProvider] Invalid JSON in tenant.json: {ex.Message}");
+                return null;
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[TenantProvider] Error reading tenant.json: {ex.Message}");
+                Console.WriteLine(
+                    $"[TenantProvider] Error reading tenant.json: {ex}");
                 return null;
             }
         }
+
     }
 }

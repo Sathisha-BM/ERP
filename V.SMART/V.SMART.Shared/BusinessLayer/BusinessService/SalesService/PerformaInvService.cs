@@ -924,7 +924,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                     ["Selected"] = false,
                     ["PoSubId"] = r.PoSubId,
                     ["PoNo"] = $"{r.PONo}{r.Suffix}",
-                    ["PoDate"] = r.PODate,
+                    ["PoDate"] = r.PODate?.ToString("dd/MM/yyyy"),
                     ["ItemId"] = r.ItemId,
                     ["ItemCode"] = r.ItemCode ?? string.Empty,
                     ["ItemName"] = r.ItemName ?? string.Empty,

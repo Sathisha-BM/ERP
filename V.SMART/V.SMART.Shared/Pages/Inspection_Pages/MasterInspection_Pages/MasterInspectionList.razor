@@ -19,19 +19,30 @@
 @inject IJSRuntime _js
 @inject NavigationManager _navigation
 
-<MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="800px" OnClose="CloseModal">
+
+<BsModal OnModalConfirmation="HandleModalConfirmation"
+         Title="@ModalTitle"
+         ButtonBootstrapStyle="@btnColor"
+         ButtonText="@btnText"
+         ShowReasonBox="@showCancelReasonBox"
+         Reason="@cancelReason"
+         OnReasonChanged="(value) => cancelReason = value">
+</BsModal>
+
+
+<MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="1000px" OnClose="CloseModal">
     @if (ActiveModal == "InstantSearch")
     {
-        <MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="800px" OnClose="CloseModal">
-            @if (ActiveModal == "InstantSearch")
-            {
                 <InstantSearch isModelVisible="true"
                                Screen="@ScreenName"
                                Filters="SearchFilters"
                                OnClose="CloseModal"
                                OnSearch="ApplySearchFilters" />
-            }
-        </MasterModal>
+    }
+    else if (ActiveModal == "Attachments")
+    {
+        <CorrespondenceListByReference refType="Item" refId="@AttachItemSelected.ItemId"
+                                       refName="@AttachItemSelected.ItemCode" docType="Drawing" isModelVisible="true" />
     }
 </MasterModal>
 
@@ -157,8 +168,26 @@ else
 
                                             // Previous Date
                                             case "ItemCode":
-                                                <PropertyColumn Title="Itemcode/Part No."
-                                                                Property="@(c => c.ItemCode)" />
+                                               @*  <PropertyColumn Title="Itemcode/Part No."
+                                                                Property="@(c => c.ItemCode)" /> *@
+                                                <TemplateColumn Title="Item Code / Part No." Context="c">
+                                                    <div class="d-flex align-items-center justify-content-between">
+
+                                                        <!-- Item Code -->
+                                                        <span>@c.ItemCode</span>
+
+                                                        <!-- Attachment Icon -->
+                                                        @if (c.ItemId > 0 && attachmentCounts.TryGetValue(c.ItemId.HasValue ? c.ItemId.Value : 0, out var count) && count > 0)
+                                                        {
+                                                            <button class="btn btn-link p-0"
+                                                                    title="@($"This Item has {count} attachment(s). Click to view.")"
+                                                                    @onclick="() => OpenAttachmentButton(c.ItemId.GetValueOrDefault(0), count)">
+                                                                <i class="bi bi-paperclip fs-4"></i>
+                                                            </button>
+                                                        }
+
+                                                    </div>
+                                                </TemplateColumn>
                                                 break;
 
                                             // Report No.
@@ -295,6 +324,16 @@ else
     private string ActiveModal = "";
     private string MasterModalTitle = "";
 
+    private Dictionary<int, int> attachmentCounts = new();
+    private ItemVM? AttachItemSelected = null;
+    private string ModalTitle = string.Empty;
+    private string btnText = string.Empty;
+    private string confirmation = string.Empty;
+    private string btnColor = string.Empty;
+    private bool showCancelReasonBox = false;
+    public string? cancelReason { get; set; }
+
+
     private List<PageHeader.BreadcrumbItem> ScreenBreadcrumbs = new()
     {
        
@@ -410,7 +449,19 @@ else
             );
 
             InspectionList = result.FinalInspectionVMs;
+            if (InspectionList != null)
+            {
+                foreach (var item in InspectionList)
+                {
+                    if (item.ItemId > 0)
+                    {
+                        attachmentCounts[item.ItemId.Value] = await inspectionservice.GetCorrespondenceAttachmentsCountAsync(item.ItemId.GetValueOrDefault(), "Item");
+
+                    }
+                }
+            }
             totalItems = result.TotalCount;
+
         }
         catch (Exception ex)
         {
@@ -669,6 +720,7 @@ else
             MasterModalTitle = type switch
             {
                 "InstantSearch" => "Instant Search",
+                "Attachments" => "Attached Drawing's",
                 _ => "Modal"
             };
             isModalVisible = true;
@@ -732,4 +784,63 @@ else
     }
 
     #endregion
+    private async Task OpenAttachmentButton(int ItemId, int count)
+    {
+        try
+        {
+            if (ItemId == 0)
+            {
+                await _js.ToastrWarning("Please select an ItemCode/Part No.!");
+                return;
+            }
+
+            if (count == 0)
+            {
+                await _js.ToastrWarning("There are no attachments for this ItemCode/Part No.!");
+                return;
+            }
+
+            AttachItemSelected = await inspectionservice.GetItemByItemIdAsync(ItemId);
+
+            ModalTitle = "Are you sure you want to Open this Attachments";
+            btnColor = "btn-success";
+            btnText = "Yes! Open";
+            confirmation = "Open Files";
+
+            await _js.InvokeVoidAsync("ShowConfirmationModal");
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "OpenAttachmentButton");
+            await _js.ToastrError("Error while opening attachments.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task HandleModalConfirmation(bool isConfirmed)
+    {
+        try
+        {
+            await _js.InvokeVoidAsync("HideConfirmationModal");
+
+            if (!isConfirmed)
+                return;
+
+            
+            if (confirmation == "Open Files" && AttachItemSelected != null)
+            {
+                await OpenModal("Attachments");
+            }
+            else
+                await _js.ToastrWarning("Unknown confirmation action.");
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"HandleModalConfirmation failed for action: {confirmation}");
+            await _js.ToastrError("An error occurred while processing your action. Please try again.");
+        }
+    }
 }

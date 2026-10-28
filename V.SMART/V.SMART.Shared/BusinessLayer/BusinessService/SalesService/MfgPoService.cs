@@ -1997,6 +1997,112 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
             }
         }
 
+        public async Task<bool> IsWoNoDuplicateAsync(string woNo,int CustId)
+        {
+            if (string.IsNullOrWhiteSpace(woNo))
+                return false;
+
+            return await _unitOfWork.MfgPoSubs.AnyAsync(x =>
+           x.WoNO != null &&
+           x.WoNO.Trim() == woNo.Trim() &&
+           x.MfgPo != null &&
+           x.MfgPo.CustId == CustId);
+        }
+        public async Task<MfgPoVM> UpdateDCPONoAsync(MfgPoVM mfgPoVM)
+        {
+            try
+            {
+
+                var poSubIds = mfgPoVM.MfgPOSubVMs
+                    .Select(s => s.PoSubId)
+                    .ToList();
+
+
+                var MFGDC = await _unitOfWork.MfgDcs.GetQueryable()
+                 .Include(x => x.MfgDcSubs)
+                 .Where(x => x.MfgDcSubs.Any(sub =>
+                     sub.RefPoSubId.HasValue &&
+                     poSubIds.Contains(sub.RefPoSubId.Value)))
+                 .ToListAsync();
+
+                foreach (var dc in MFGDC)
+                {
+                    foreach (var dcSub in dc.MfgDcSubs)
+                    {
+                        if (dcSub.RefPoSubId.HasValue &&
+                            poSubIds.Contains(dcSub.RefPoSubId.Value))
+                        {
+                            dcSub.RefPoNo = mfgPoVM.PONo;
+                            dcSub.RefPoDate = mfgPoVM.PODate;
+                        }
+                        await _unitOfWork.MfgDcSubs.UpdateAsync(dcSub);
+                        await _unitOfWork.SaveAsync();
+
+                    }
+                }
+
+                return mfgPoVM;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Error in UpdateDCPONoAsync()");
+                throw;
+            }
+        }
+
+        public async Task<(bool CanchangePoNo, string Message)> CanChangeSalesOrderAsync(int poId)
+        {
+            try
+            {
+                var po = await _unitOfWork.MfgPos
+                                .GetQueryable()
+                                .Include(e => e.MfgPoSubs)
+                                .Where(e => e.PoId == poId).FirstOrDefaultAsync();
+
+                var PoSubIds = po.MfgPoSubs
+                    .Select(es => es.PoSubId)
+                    .ToList();
+
+                bool hasInvoice = await _unitOfWork.MfgDcSubs
+                   .GetQueryable()
+                   .AnyAsync(qs =>
+                       qs.RefPoSubId.HasValue &&
+                       PoSubIds.Contains(qs.RefPoSubId.Value) && qs.Qty != qs.BalQty);
+                if (hasInvoice)
+                    return (false, "Cannot delete this Sales Order as a  Sales Invoice transaction exists.");
+
+                bool hasDCCumInvoice = await _unitOfWork.MfgInvSubs
+                    .GetQueryable()
+                    .AnyAsync(qs =>
+                        qs.RefPoSubId.HasValue &&
+                        PoSubIds.Contains(qs.RefPoSubId.Value));
+                if (hasDCCumInvoice)
+                    return (false, "Cannot delete this Sales Order as a  Sales Invoice transaction exists.");
+                bool haslabInvoice = await _unitOfWork.LabourDcOutgoingSubs
+                   .GetQueryable()
+                   .AnyAsync(qs =>
+                       qs.RefPoSubId.HasValue &&
+                       PoSubIds.Contains(qs.RefPoSubId.Value) && qs.Qty != qs.BalQty);
+                if (haslabInvoice)
+                    return (false, "Cannot delete this Sales Order as a  Labour Invoice transaction exists.");
+
+                bool hasServiceInvoice = await _unitOfWork.ServiceBillsSubs
+                  .GetQueryable()
+                  .AnyAsync(qs =>
+                      qs.RefMfgPoSubId.HasValue &&
+                      PoSubIds.Contains(qs.RefMfgPoSubId.Value));
+                if (hasServiceInvoice)
+                    return (false, "Cannot delete this Sales Order as a  Service Invoice transaction exists.");
+
+                return (true, "Sales Order PO number can be changed.");
+            }
+            catch (Exception ex)
+            {
+
+                await _logs.LogDeveloperError(ex, "Error in CanChangeSalesOrderAsync()");
+                throw;
+            }
+        }
     }
 
 }

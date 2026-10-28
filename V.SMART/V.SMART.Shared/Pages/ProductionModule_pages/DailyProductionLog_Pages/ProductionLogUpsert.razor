@@ -449,14 +449,18 @@ else
                         <div class="col-12 mb-2">
                             <div class="card h-100 shadow-sm">
                                 <!-- Header -->
-                                <div class="card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
-                                    <span class="fw-bold fs-6">Production Details</span>
-                                    <button type="button" class="btn btn-danger btn-sm ms-auto"
-                                            @onclick='() => OpenModal("ProductionStopage")'>
-                                        Production Stopage
-                                    </button>
-                                </div>
+                                @if (ProductionLogVMs.LogId>0)
+                                {
+                                    <div class="card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
+                                        <span class="fw-bold fs-6">Production Details</span>
+                                        <button type="button" class="btn btn-danger btn-sm ms-auto"
+                                                @onclick='() => OpenModal("ProductionStopage")'>
+                                            Production Stoppage
+                                        </button>
+                                    </div>
 
+                                }
+                               
                                 <div class="card-body">
                                     <div class="row g-3">
 
@@ -593,6 +597,15 @@ else
                                             <label class="form-label small fw-semibold">M/C Idle Time (Min)</label>
                                             <input class="form-control form-control-sm bg-light" value="@ProductionLogVMs.MachineIdleTime"  readonly />
                                         </div>
+
+                                        @if (!string.IsNullOrEmpty(ProductionLogVMs.WONo))
+                                        {
+                                            <div class="col-sm-3">
+                                                <label class="form-label small fw-semibold">WO No.</label>
+                                                <input class="form-control form-control-sm bg-light" value="@ProductionLogVMs.WONo" readonly />
+                                            </div>
+                                        }
+                                        
 
                                         <div class="col-12"><hr class="my-2" /></div>
 
@@ -1777,6 +1790,11 @@ else
         //QC
         ProductionLogVMs.IsQcRequired = rcData.IsQcRequired;
 
+        if (ProductionLogVMs.CustId > 0 && ProductionLogVMs.ItemIdIn>0)
+        {
+            ProductionLogVMs.WONo = await productionLogService.GetWONoByInspectionIdAsync(ProductionLogVMs.ItemIdIn.GetValueOrDefault(), ProductionLogVMs.CustId.GetValueOrDefault());
+        }
+
 
         // =============================
         // VALIDATE & AUTO-ADJUST QTY
@@ -1796,6 +1814,15 @@ else
         ProductionLogVMs.ShiftEndTime,
         ProductionLogVMs.CycleTime,
         ProductionLogVMs.SettingTime);
+
+        if (ProductionLogVMs.Possible <= ProductionLogVMs.InputQty)
+        {
+            ProductionLogVMs.InputQty = ProductionLogVMs.Possible;
+            await ValidateAndAdjustQtyAsync(ProductionLogVMs);
+            await AutoSelectShiftAndTime();
+
+        }
+
 
         // =============================
         // FINAL CALCULATION

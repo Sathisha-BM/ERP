@@ -1,7 +1,9 @@
-﻿@implements IDisposable
+﻿@using Microsoft.Extensions.Logging
+@implements IDisposable
 @inject IJSRuntime JS
 @inject NavigationManager Nav
 @inject ThemeStateService ThemeStateService
+@inject ILogger<SmartBackButton> Logger
 
 <div class="clann-guard-root @(_isDark ? "theme-dark" : "theme-light")">
     @* @if (RenderAsLink)
@@ -66,12 +68,23 @@
     private bool _animateIn;
     private readonly string _instanceId = Guid.NewGuid().ToString("N")[..8];
 
-    protected override async Task OnAfterRenderAsync(bool firstRender)
+    // protected override async Task OnAfterRenderAsync(bool firstRender)
+    // {
+    //     if (!firstRender) return;
+    //     _isDark = ThemeStateService.IsDarkMode;
+    //     ThemeStateService.OnChange += ThemeChanged;
+    //     await JS.InvokeVoidAsync("ClannGuard.spawnParticles", $"clann-particles-{_instanceId}");
+    // }
+
+    protected override Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!firstRender) return;
-        _isDark = ThemeStateService.IsDarkMode;
-        ThemeStateService.OnChange += ThemeChanged;
-        await JS.InvokeVoidAsync("ClannGuard.spawnParticles", $"clann-particles-{_instanceId}");
+        if (firstRender)
+        {
+            _isDark = ThemeStateService.IsDarkMode;
+            ThemeStateService.OnChange += ThemeChanged;
+        }
+
+        return Task.CompletedTask;
     }
 
     private void ThemeChanged()

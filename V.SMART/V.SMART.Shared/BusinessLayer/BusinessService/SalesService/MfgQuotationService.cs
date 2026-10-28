@@ -1085,8 +1085,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                 {
                     ["Selected"] = false,
                     ["RefEnqSubId"] = r.EnquirySubId,
-                    ["EnquiryNo"] = $"{r.EnquiryNo}{r.Suffix}",
-                    ["EnquiryDate"] = r.EnquiryDate,
+                    ["EnquiryNo"] = $"{r.EnquiryNo ?? ""}{r.Suffix ?? ""}",
+                    ["EnquiryDate"] = r.EnquiryDate.ToString("dd/MM/yyyy"),
                     ["ItemId"] = r.ItemId,
                     ["ItemCode"] = r.ItemCode ?? string.Empty,
                     ["ItemName"] = r.ItemName ?? string.Empty,
@@ -1099,7 +1099,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                     ["ProjectNo"] = r.ProjectNo ?? string.Empty,
                     ["Customer"] = r.Customer.CustName ?? string.Empty,
                     ["EstimateNo"] = r.EstiamateNo == null ? string.Empty : $"{r.EstiamateNo}{r.Suffix}",
-                    ["EstimateDate"] =r.EstimateDate,
+                    ["EstimateDate"] =r.EstimateDate?.ToString("dd/MM/yyyy"),
                     ["EstimateValue"] =r.Grand,
                     ["EstiamateId"] =r.EstiamateId
                 }).ToList();
@@ -1270,7 +1270,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                 .GroupBy(s => new { s.EnquirySalesSub.EnquirySales.EnquiryNo, s.EnquirySalesSub.EnquirySales.Suffix, s.EnquirySalesSub.EnquirySales.EnquiryDate })
                 .Select(g => new MfgQuoteSubVM
                 {
-                    RefEnqNo = $"{g.Key.EnquiryNo}{g.Key.Suffix}",
+                    RefEnqNo = $"{g.Key.EnquiryNo ?? ""}{g.Key.Suffix ?? ""}",
                     RefEnqDate = g.Key.EnquiryDate
                 })
                 .ToListAsync();
@@ -1651,8 +1651,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                 {
                     ["Selected"] = false,
                     ["RefEnqSubId"] = r.EnquirySubId,
-                    ["EnquiryNo"] = $"{r.EnquiryNo}{r.Suffix}",
-                    ["EnquiryDate"] = r.EnquiryDate,
+                    ["EnquiryNo"] = $"{r.EnquiryNo ?? ""}{r.Suffix ?? ""}",
+                    ["EnquiryDate"] = r.EnquiryDate.ToString("dd/MM/yyyy"),
                     ["ItemId"] = r.ItemId,
                     ["ItemCode"] = r.ItemCode ?? string.Empty,
                     ["ItemName"] = r.ItemName ?? string.Empty,
@@ -1666,7 +1666,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                     ["Customer"] = r.Customer.CustName ?? string.Empty,
                     ["CustId"] = r.Customer.CustId,
                     ["EstimateNo"] = r.EstiamateNo == null ? string.Empty : $"{r.EstiamateNo}{r.Suffix}",
-                    ["EstimateDate"] = r.EstimateDate,
+                    ["EstimateDate"] = r.EstimateDate?.ToString("dd/MM/yyyy"),
                     ["EstimateValue"] = r.Grand,
                     ["EstiamateId"] = r.EstiamateId
                 }).ToList();

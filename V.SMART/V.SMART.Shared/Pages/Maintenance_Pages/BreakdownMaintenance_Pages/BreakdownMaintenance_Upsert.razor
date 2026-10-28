@@ -410,13 +410,15 @@ else
 
     #region Calculating the Time Differance
 
-    private async void CalculateTimeSpent()
+    private async Task CalculateTimeSpent()
     {
         try
         {
             var diff = _toDate - _fromDate;
+            await Task.Delay(2000);
 
             CostPerHour = await breakdownmaintenanceservice.GetMachinePrice(BreakdownMaintenance.MachineId);
+
             double totalHoursDecimal = diff.TotalHours;
 
             BreakdownMaintenance.Idlecost = Math.Round((decimal)totalHoursDecimal * CostPerHour);

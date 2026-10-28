@@ -1,4 +1,5 @@
 ﻿@page "/stockPositionInternalExternal"
+@using MudBlazor
 @using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IStockAddIss_Position
 @using V.SMART.Shared.ViewModels.InventoryViewModel.StockAddVM
 @using System.Dynamic
@@ -42,6 +43,7 @@
          ButtonText="@btnText"
          Title=@ModalTitle>
 </BsModal>
+
 <MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="1200px" OnClose="CloseModal">
 
     @if (ActiveModal == "Attachments")
@@ -81,7 +83,7 @@ else
                             <div class="card-body">
 
                                 <input class="form-control mb-2"
-                                       placeholder="Search Cagegories..."
+                                       placeholder="Search Categories..."
                                        value="@categorySearch"
                                        @oninput="OnCategorySearchChange" />
 
@@ -278,8 +280,19 @@ else
                                                     <td style="min-width:70px; text-align:left;">
                                                         @i
                                                     </td>
-                                                    <td style="min-width:280px; text-align:left;">
-                                                        @row.ItemDescription
+                                                   <td style="min-width:280px; text-align:left;">
+                                                        <div class="d-flex align-items-center justify-content-between gap-2">
+                                                            <span>@row.ItemDescription</span>
+
+                                                            @if (attachmentCounts.TryGetValue(row.ItemId, out var count) && count > 0)
+                                                            {
+                                                                <MudIconButton Icon="@Icons.Material.Filled.AttachFile"
+                                                                                Size="Size.Small"
+                                                                                Color="Color.Primary"
+                                                                                OnClick="@(async () => await OpenAttachmentButton(row.ItemId, count))"
+                                                                                Title="@($"{count} attachment(s)")" />
+                                                            }
+                                                        </div>
                                                     </td>
 
                                                     @foreach (var store in StockItemVMs)
@@ -397,7 +410,7 @@ else
 
     private List<PageHeader.BreadcrumbItem> StockPositionInernalBreadcrumbs { get; set; } = new()
     {
-      
+
         new PageHeader.BreadcrumbItem { Text = "Inventory",Url="inventory-home"},
         new PageHeader.BreadcrumbItem { Text = "Stock Position(Internal & External)", IsLast = true }
     };
@@ -485,6 +498,7 @@ else
             StockItemVMs.Clear();
             StockRows.Clear();
             availableStock = false;
+            searchText = "";
             if (category != null)
             {
                 SelectedItem = null;
@@ -527,6 +541,8 @@ else
     #region
     private void OnCategorySearchChange(ChangeEventArgs e)
     {
+        searchText = "";
+
         categorySearch = e.Value?.ToString() ?? "";
         if (string.IsNullOrWhiteSpace(categorySearch))
             return;
@@ -581,7 +597,18 @@ else
 
             StockItemVMs = AllStockItemVMs;   // columns
             StockRows = AllStockRows;      // row
-        }
+            if (AllStockRows != null && AllStockRows.Any())
+            {
+                foreach (var item in AllStockRows)
+                {
+                    if (item.ItemId > 0)
+                    {
+                        attachmentCounts[item.ItemId] = await _stockPosition.GetCorrespondenceAttachmentsCountAsync(item.ItemId, "Item");
+
+                    }
+                }
+            }
+        }   
         catch (Exception ex)
         {
             await _logs.LogDeveloperError(ex, "ViewReords");
@@ -878,7 +905,7 @@ else
             var exportData = new List<object>();
             int i = 1;
 
-            foreach (var row in AllStockRows)
+            foreach (var row in FilteredStockRows)
             {
                 dynamic expando = new ExpandoObject();
                 var dict = (IDictionary<string, object>)expando;
@@ -904,11 +931,7 @@ else
             var fileBytes = await CreateTemplateAsync("Stock Data", headers.ToArray(), exportData);
 
             var base64 = Convert.ToBase64String(fileBytes);
-            await _js.InvokeVoidAsync(
-                "downloadExcelFile",
-                base64,
-                "StockData(Internal and external).xlsx"
-            );
+            await _js.InvokeVoidAsync("downloadExcelFile", base64,"StockData(Internal and external).xlsx");
         }
         catch (Exception ex)
         {

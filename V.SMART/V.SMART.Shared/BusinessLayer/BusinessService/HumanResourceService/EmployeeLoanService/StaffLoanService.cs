@@ -120,7 +120,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.HumanResourceService.Empl
                 var query = _unitOfWork.StaffLoans
                     .GetQueryable()
                     .Include(x => x.StaffId)
-                   
+
                     .AsQueryable();
 
                 if (filters != null)
@@ -179,7 +179,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.HumanResourceService.Empl
                                 }
 
                                 return query.Where(x => (string.IsNullOrEmpty(part1) || x.LoanNo.StartsWith(part1))
-                                    
+
                                 );
                             }
 
@@ -267,53 +267,6 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.HumanResourceService.Empl
                 .GetQueryable()
                 .FirstOrDefaultAsync(s => s.StaffID == staffId);
         }
-
-        //public async Task<StaffLoanVM?> GetStaffLoanByLoanIdAsync(int loanId)
-        //{
-        //    try
-        //    {
-        //        var entity = await _unitOfWork.StaffLoans.GetQueryable()
-        //            .FirstOrDefaultAsync(q => q.LoanId == loanId);
-
-        //        return _mapper.Map<StaffLoanVM?>(entity);
-        //    }
-        //    catch (Exception ex)
-        //    {
-        //        await _logs.LogDeveloperError(ex, $"GetStaffLoanAsync({loanId})");
-        //        return null;
-        //    }
-        //}
-        //public async Task<StaffLoanVM?> GetStaffLoanByLoanIdAsync(int loanId)
-        //{
-        //    try
-        //    {
-        //        var entity = await _unitOfWork.StaffLoans.GetQueryable()
-        //            .FirstOrDefaultAsync(q => q.LoanId == loanId);
-
-        //        if (entity == null) return null;
-
-        //        var vm = _mapper.Map<StaffLoanVM>(entity);
-
-        //        // Manually populate LoanRows from the entity properties
-        //        // Example: assuming you have Amount, BalanceAmount, NumberOfMonthsRecoveries stored in StaffLoan itself
-        //        vm.LoanRows = new List<StaffLoanVM>
-        //        {
-        //            new StaffLoanVM
-        //            {
-        //                Amount = entity.Amount, // if exists
-        //                BalanceAmount = entity.BalanceAmount, // if exists
-        //                NumberOfMonthsRecoveries = entity.NumberOfMonthsRecoveries // if exists
-        //            }
-        //        };
-
-        //        return vm;
-        //    }
-        //    catch (Exception ex)
-        //    {
-        //        await _logs.LogDeveloperError(ex, $"GetStaffLoanAsync({loanId})");
-        //        return null;
-        //    }
-        //}
         public async Task<StaffLoanVM> GetStaffLoanByLoanIdAsync(int loanId)
         {
             var entity = await _unitOfWork.StaffLoans.GetAsync(loanId);
@@ -351,19 +304,6 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.HumanResourceService.Empl
 
             return vm;
         }
-
-        //public async Task<List<StaffLoanVM>> GetRecoveriesByLoanIdAsync(int loanId)
-        //{
-        //    return await _unitOfWork.StaffLoans.GetQueryable()
-        //        .Where(x => x.LoanId == loanId)
-        //        .Select(x => new StaffLoanVM
-        //        {
-        //            LoanDedId = x.LoanId,
-        //            LoanId = x.LoanId,
-        //            SalDate = x.DateOfIssue,
-        //            LoanAmtDed = x.Amount
-        //        }).ToListAsync();
-        //}
 
         public async Task<List<StaffLoanVM>> GetRecoveriesByLoanIdAsync(int loanId, int staffId)
         {
@@ -412,66 +352,52 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.HumanResourceService.Empl
             }
         }
 
-        //public async Task<StaffLoanVM?> GetStaffLoanByStaffIdAsync(int staffId)
-        //{
-        //    var entity = await _unitOfWork.StaffLoans.GetQueryable()
-        //        .Where(x => x.StaffId == staffId)
-        //        .FirstOrDefaultAsync();
-
-        //    if (entity == null) return null;
-
-        //    var vm = _mapper.Map<StaffLoanVM>(entity);
-
-        //    // Populate LoanRows
-        //    vm.LoanRows = new List<StaffLoanVM>
-        //    {
-        //        new StaffLoanVM
-        //        {
-        //            Amount = entity.Amount,
-        //            BalanceAmount = entity.BalanceAmount,
-        //            NumberOfMonthsRecoveries = entity.NumberOfMonthsRecoveries
-        //        }
-        //    };
-
-        //    // Add SlNo
-        //    for (int i = 0; i < vm.LoanRows.Count; i++)
-        //        vm.LoanRows[i].SlNo = i + 1;
-
-        //    return vm;
-        //}
-
         public async Task<StaffLoanVM?> GetStaffLoanByStaffIdAsync(int staffId)
         {
-            var entity = await _unitOfWork.StaffLoans.GetQueryable()
-                .Where(x => x.StaffId == staffId && x.BalanceAmount > 0)
-                .FirstOrDefaultAsync();
+            var entities = await _unitOfWork.StaffLoans
+                .GetQueryable()
+                .Where(x =>
+                    x.StaffId == staffId &&
+                    x.BalanceAmount > 0 &&
+                    !x.IsFinished &&
+                    x.Status == "Active")
+                .OrderBy(x => x.DateOfIssue)
+                .ToListAsync();
 
-            if (entity == null)
+            if (!entities.Any())
                 return null;
 
-            var vm = _mapper.Map<StaffLoanVM>(entity);
-
-            // Calculate EMI
-            decimal emi = 0;
-
-            if (entity.NumberOfMonthsRecoveries > 0)
+            var loanRows = entities.Select((entity, index) =>
             {
-                emi = entity.Amount / entity.NumberOfMonthsRecoveries;
-            }
+                decimal emi = 0;
 
-            // Populate LoanRows
-            vm.LoanRows = new List<StaffLoanVM>
-            {
-                new StaffLoanVM
+                if (entity.NumberOfMonthsRecoveries > 0)
                 {
-                    SlNo = 1,
+                    emi = Math.Round(
+                        entity.Amount / entity.NumberOfMonthsRecoveries,
+                        2,
+                        MidpointRounding.AwayFromZero);
+                }
+
+                return new StaffLoanVM
+                {
+                    SlNo = index + 1,
                     LoanId = entity.LoanId,
+                    StaffId = entity.StaffId,
+                    DateOfIssue = entity.DateOfIssue,
                     Amount = entity.Amount,
                     BalanceAmount = entity.BalanceAmount,
-                    NumberOfMonthsRecoveries = entity.NumberOfMonthsRecoveries,
-                    EMIAmount = emi
-                }
-            };
+                    NumberOfMonthsRecoveries =
+                        entity.NumberOfMonthsRecoveries,
+                    EMIAmount = emi,
+                    IsFinished = entity.IsFinished,
+                    Status = entity.Status
+                };
+            }).ToList();
+
+            var vm = _mapper.Map<StaffLoanVM>(entities.First());
+
+            vm.LoanRows = loanRows;
 
             return vm;
         }
@@ -579,7 +505,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.HumanResourceService.Empl
             }
         }
 
-        
+
         private string GetPropertyChanges<TSource, TTarget>(TSource entity, TTarget vm)
         {
             var sb = new StringBuilder();
@@ -635,119 +561,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.HumanResourceService.Empl
             }
         }
 
-        //public async Task DeleteAndResequenceAsync(MfgQuoteSubVM subitem, MfgQuoteVM quote)
-        //{
-        //    using var transaction = await _unitOfWork.BeginTransactionAsync();
-        //    var changes = new StringBuilder();
-
-        //    try
-        //    {
-        //        if (subitem.QuoteSubId > 0)
-        //        {
-        //            var entity = await _unitOfWork.MfgQuoteSubs.GetAsync(subitem.QuoteSubId);
-        //            if (entity == null)
-        //                throw new InvalidOperationException("Sub item not found.");
-
-        //            //if (entity.RefEnqSubId > 0)
-        //            //{
-        //            //    await AdjustEnquiryBalanceAsync(subitem.RefEnqSubId, entity.Qty, 0, "Quote Deletion");
-        //            //}
-        //            //else
-        //            //{
-        //            //    await UpdateCostCenterAsync(subitem.CostId, false, changes);
-        //            //}
-
-        //            await _unitOfWork.MfgQuoteSubs.DeleteAsync(entity);
-        //            await _unitOfWork.SaveAsync();
-
-        //            await _logs.LogUserAction(
-        //                await _currentUserService.GetUsernameAsync(),
-        //                _currentUserService.MachineName,
-        //                _currentUserService.IpAddress,
-        //                "Mfg Quote",
-        //                $"Deleted Item: {subitem.ItemCode}",
-        //                $"Quotation No: {quote?.QuoteNo}"
-        //            );
-        //        }
-        //        else
-        //        {
-        //            quote.MfgQuoteSubVM.Remove(subitem);
-        //            return;
-        //        }
-
-        //        var remaining = await _unitOfWork.MfgQuoteSubs
-        //            .GetQueryable()
-        //            .Where(x => x.QuoteId == quote.QuoteId)
-        //            .OrderBy(x => x.SlNo)
-        //            .ToListAsync();
-
-        //        int slno = 1;
-        //        foreach (var item in remaining)
-        //        {
-        //            item.SlNo = slno++;
-        //        }
-
-        //        await _unitOfWork.SaveAsync();
-
-        //        // Update Quotation Tally Status
-        //        await UpdateQuotationTallyStatusAsync(loan.LoanId);
-
-        //        await transaction.CommitAsync();
-        //    }
-        //    catch
-        //    {
-        //        await transaction.RollbackAsync();
-        //        throw;
-        //    }
-        //}
-
         public async Task<bool> DeleteStaffLoanByLoanIdAsync(int loanId)
         {
-            //using var transaction = await _unitOfWork.BeginTransactionAsync();
-            //try
-            //{
-            //    // Get the quotation with its sub-items
-            //    var loan = await _unitOfWork.StaffLoans
-            //        .GetQueryable()
-            //        .FirstOrDefaultAsync(e => e.LoanId == LoanId);
-
-            //    if (loan == null)
-            //    {
-            //        return false;
-            //    }
-
-            //    var changes = new StringBuilder();
-
-            //    //foreach (var sub in quotation.MfgQuoteSub)
-            //    //{
-            //    //    if (sub.RefEnqSubId > 0)
-            //    //    {
-            //    //        await AdjustEnquiryBalanceAsync(sub.RefEnqSubId, sub.Qty, 0, "Quote Deletion");
-            //    //    }
-            //    //    else
-            //    //    {
-            //    //        await UpdateCostCenterAsync(sub.CostId, false, changes);
-            //    //    }
-            //    //}
-
-            //    // Delete the quotation
-            //    await _unitOfWork.StaffLoans.DeleteAsync(loan);
-
-            //    await _unitOfWork.SaveAsync();
-            //    await transaction.CommitAsync();
-
-            //    // Log the user action
-            //    await _logs.LogUserAction(
-            //        UserName: await _currentUserService.GetUsernameAsync(),
-            //        Machine: _currentUserService.MachineName,
-            //        IP_Address: _currentUserService.IpAddress,
-            //        screen: "StaffLoan List",
-            //        action: $"Deleted StaffLoan: {loan.LoanNo}",
-            //        additionalInfo: $"StaffLoan Id: {loan.LoanId}\n{changes}"
-            //    );
-
-            //    return true;
-            //}
             await using var tx = await _unitOfWork.BeginTransactionAsync();
             try
             {
@@ -810,52 +625,5 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.HumanResourceService.Empl
                 throw new InvalidOperationException("Failed to retrieve loan sub-items. Please try again.");
             }
         }
-        
-        //public async Task<string> GetLoanNumberAsync()
-        //{
-        //    try
-        //    {
-        //        var lastLoan = await _unitOfWork.StaffLoans
-        //            .GetQueryable()
-        //            .OrderByDescending(q => q.LoanNo)
-        //            .FirstOrDefaultAsync();
-
-        //        int nextNumber = 1;
-        //        //if (lastLoan != null)
-        //        //{
-        //        //    var parts = lastLoan.LoanNo;
-        //        //    if (int.TryParse(parts[0], out int lastNumber))
-        //        //        nextNumber = lastNumber + 1;
-        //        //}
-
-        //        return $"{nextNumber}";
-        //    }
-        //    catch (Exception ex)
-        //    {
-        //        await _logs.LogDeveloperError(ex, $"Error generating staffloan number");
-        //        throw new InvalidOperationException("Failed to generate staffloan number.");
-        //    }
-        //}
-        
-        //public async Task<StaffLoanVM?> GetLoanDetailByLoanIdAsync(int loanId)
-        //{
-        //    try
-        //    {
-        //        return await _unitOfWork.StaffLoans
-        //            .GetQueryable()
-        //            .Where(q => q.LoanId == loanId)
-        //            .Select(q => new StaffLoanVM
-        //            {
-        //                Amount = q.Amount,
-        //                BalanceAmount = q.BalanceAmount
-        //            })
-        //            .FirstOrDefaultAsync();
-        //    }
-        //    catch (Exception ex)
-        //    {
-        //        await _logs.LogDeveloperError(ex, $"Error fetching loan sub item detail for LoanId: {loanId}");
-        //        throw new InvalidOperationException("Failed to retrieve loan sub-item details.");
-        //    }
-        //}
     }
 }

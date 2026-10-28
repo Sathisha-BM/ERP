@@ -22,6 +22,46 @@ namespace V.SMART.Shared.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("V.SMART.Shared.BusinessLayer.BusinessService.MasterService.InventoryService.AssemblyDefService+ExpAssyItemList", b =>
+                {
+                    b.Property<string>("AssemblyItemCode")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("AssemblyItemName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("Cancel")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("CategoryName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("IsLabourMaterial")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("PartItemCode")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("PartItemName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("RackNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Remarks")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("UOM")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal?>("UtilQty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.ToTable((string)null);
+
+                    b.ToView(null, (string)null);
+                });
+
             modelBuilder.Entity("V.SMART.Shared.Data.AccountsModule.Advaceadjustment", b =>
                 {
                     b.Property<int>("AdjumentId")
@@ -2291,6 +2331,8 @@ namespace V.SMART.Shared.Migrations
                         .HasColumnType("decimal(18,2)");
 
                     b.HasKey("RowId");
+
+                    b.HasIndex("StaffId");
 
                     b.ToTable("Salary");
                 });
@@ -5566,8 +5608,7 @@ namespace V.SMART.Shared.Migrations
 
                     b.Property<string>("PinCode")
                         .IsRequired()
-                        .HasMaxLength(6)
-                        .HasColumnType("nvarchar(6)");
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<bool>("RejectRetrac")
                         .HasColumnType("bit");
@@ -6677,6 +6718,14 @@ namespace V.SMART.Shared.Migrations
                     b.Property<bool>("DeductSalary")
                         .HasColumnType("bit");
 
+                    b.Property<string>("HalfDayAbsent")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("HalfDayLeave")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<bool>("IsCarryForward")
                         .HasColumnType("bit");
 
@@ -7559,6 +7608,9 @@ namespace V.SMART.Shared.Migrations
                     b.Property<decimal>("InnerDia")
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)");
+
+                    b.Property<bool>("IsInspection")
+                        .HasColumnType("bit");
 
                     b.Property<bool>("IsLabourItem")
                         .HasColumnType("bit");
@@ -24040,6 +24092,9 @@ namespace V.SMART.Shared.Migrations
                     b.Property<decimal?>("Dispatched_Total_Qty")
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<bool>("IsSelected")
+                        .HasColumnType("bit");
+
                     b.Property<int?>("No_of_Line_Items")
                         .HasColumnType("int");
 
@@ -27391,6 +27446,9 @@ namespace V.SMART.Shared.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<int?>("LineNo")
+                        .HasColumnType("int");
+
                     b.Property<decimal>("MOL")
                         .HasColumnType("decimal(18,2)");
 
@@ -27976,6 +28034,17 @@ namespace V.SMART.Shared.Migrations
                         .IsRequired();
 
                     b.Navigation("Process");
+
+                    b.Navigation("Staff");
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.Data.HumanResource.Salary.Salary", b =>
+                {
+                    b.HasOne("V.SMART.Shared.Data.Master.HumanResourceMaster_Module.V.SMART.Shared.Data.Master.HumanResourceMaster_Module.Staff", "Staff")
+                        .WithMany()
+                        .HasForeignKey("StaffId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.Navigation("Staff");
                 });

@@ -147,22 +147,23 @@ namespace V.SMART.Shared.ViewModels
         // Custom Validation
         public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
         {
-            // Machine or Vendor required
-            if ((!MachId.HasValue || MachId.Value == 0) &&
-                (!VendorCode.HasValue || VendorCode.Value == 0))
-            {
-                yield return new ValidationResult("Please select either a Machine or a Vendor.",
-                    new[] { nameof(MachId), nameof(VendorCode) }
-                );
-            }
+            //// Machine or Vendor required
+            //if ((!MachId.HasValue || MachId.Value == 0) &&
+            //    (!VendorCode.HasValue || VendorCode.Value == 0))
+            //{
+            //    //yield return new ValidationResult("Please select either a Machine or a Vendor.",
+            //    //    new[] { nameof(MachId), nameof(VendorCode) }
+            //    //);
+            //}
 
-            // Component cannot be heavier than RM
-            if (RmWt.HasValue && CompWt.HasValue && RmWt < CompWt)
-            {
-                yield return new ValidationResult("Component Weight cannot be greater than Raw Material Weight.",
-                    new[] { nameof(CompWt) }
-                );
-            }
+            //// Component cannot be heavier than RM
+            //if (RmWt.HasValue && CompWt.HasValue && RmWt < CompWt)
+            //{
+            //    //yield return new ValidationResult("Component Weight cannot be greater than Raw Material Weight.",
+            //    //    new[] { nameof(CompWt) }
+            //    //);
+            //}
+            return Enumerable.Empty<ValidationResult>();
         }
     }
 

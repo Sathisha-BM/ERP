@@ -1066,6 +1066,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                                 on g.AddStoreId equals s.StoreId
                             join i in _unitOfWork.ItemRepositories.GetQueryable().AsNoTracking()
                                 on gs.ItemId equals i.ItemId
+                            join p in _unitOfWork.MfgPoSubs.GetQueryable().AsNoTracking()
+                            on gs.ItemId equals p.ItemId into poGroup
+                            from p in poGroup.DefaultIfEmpty()
+
                             where g.CustId == CustId
                                     && !g.DcTally
                                     && !g.DcCancel
@@ -1105,7 +1109,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                                 BatchNo = gs.BatchNo,
                                 HeatNo = gs.HeatNo,
                                 StoreName = s.StoreName,
-                                Customer=g.Customer.CustName
+                                Customer=g.Customer.CustName,
+                                WONo = p != null ? p.WoNO : null
                             }
                         ).ToListAsync();
 
@@ -1160,6 +1165,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                         ["BatchNo"] = r.BatchNo,
                         ["HeatNo"] = r.HeatNo,
                         ["Customer"] = r.Customer ?? string.Empty,
+                        ["WONo"] = r.WONo ?? string.Empty,
                     };
                 }).ToList();
 
@@ -1185,6 +1191,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                                 on g.AddStoreId equals s.StoreId
                             join i in _unitOfWork.ItemRepositories.GetQueryable().AsNoTracking()
                                 on gs.ItemId equals i.ItemId
+
+                            join p in _unitOfWork.MfgPoSubs.GetQueryable().AsNoTracking()
+                                on gs.ItemId equals p.ItemId into poGroup
+                            from p in poGroup.DefaultIfEmpty()
+
                             where !g.DcTally
                                     && !g.DcCancel
                                     && !gs.ItemCancel && !g.ShortClose
@@ -1226,6 +1237,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                                 BatchNo = gs.BatchNo,
                                 HeatNo = gs.HeatNo,
                                 StoreName = s.StoreName,
+                                WONo = p != null ? p.WoNO : null
 
                             }
                         ).ToListAsync();
@@ -1280,7 +1292,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                         ["Store Name"] = r.StoreName,
 
                         ["BatchNo"] = r.BatchNo,
-                        ["HeatNo"] = r.HeatNo
+                        ["HeatNo"] = r.HeatNo,
+                        ["WONo"] = r.WONo?.ToString() ?? string.Empty,
                     };
                 }).ToList();
 
@@ -1882,6 +1895,15 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                 await _logs.LogDeveloperError(ex, "Error in IsDocumentUploaded()");
                 return false;
             }
+        }
+        public async Task<bool> CheckItemInspectionRequiredAsync(int itemId)
+        {
+            return await _commonService.CheckItemInspectionRequiredAsync(itemId);
+        }
+
+        public async Task<bool> CheckInspectionForGrnAsync(int grnsubId, int itemId, string Type)
+        {
+            return await _commonService.CheckInspectionForGrnAsync(grnsubId, itemId, Type);
         }
     }
 }

@@ -77,13 +77,50 @@ else
                             </div>
                         </div>
                         <div class="row g-3">
-                            <div class="col-md-6">
+                            @* <div class="col-md-6">
                                 <div class="form-floating">
                                     <TrimmedInputText @bind-Value="Vendor.VendorName" id="VendorName" class="form-control" placeholder="Vendor/Supplier Name" CssClass="form-control" maxlength="100" />
                                     <label for="VendorName">Vendor/Supplier Name</label>
                                 </div>
                                 <ValidationMessage For="@(() => Vendor.VendorName)" />
+                            </div> *@
+
+                            <div class="col-md-6">
+                                <div class="form-floating position-relative">
+                                    <input type="text"
+                                           class="form-control rounded-3"
+                                           id="VendorName"
+                                           placeholder="Vendor/Supplier Name"
+                                           value="@Vendor.VendorName"
+                                           @oninput="OnVendorNameInputAsync"
+                                           maxlength="100"
+                                           autocomplete="off"
+                                            />
+
+                                    <label for="VendorName">Vendor/Supplier Name</label>
+
+                                    <ValidationMessage For="@(() => Vendor.VendorName)" />
+
+                                    @if (ShowVendorSuggestions && MatchingVendors.Any())
+                                    {
+                                        <div class="list-group position-absolute w-100 shadow-sm"
+                                             style="z-index:1050; max-height:250px; overflow-y:auto;">
+
+                                            @foreach (var vendor in MatchingVendors)
+                                            {
+                                                <button type="button"
+                                                        class="list-group-item list-group-item-action"
+                                                        @key="vendor.VendorCode"
+                                                        @onclick="() => SelectVendor(vendor)">
+                                                    <strong>@vendor.VendorName</strong>
+                                                </button>
+                                            }
+                                        </div>
+                                    }
+                                </div>
                             </div>
+                            
+                            
                             <div class="col-md-6">
                                 <div class="form-floating">
                                     <InputTextArea @bind-Value="Vendor.VendorAddress" id="Address" class="form-control" placeholder="Vendor Address" maxlength="250" style="height: 50px;" />
@@ -825,6 +862,10 @@ else
     private List<VendorInDirect> _originalIndirects;
     private List<VendorContact> _originalContacts;
 
+    private List<Vendor> MatchingVendors = new();
+    private bool ShowVendorSuggestions;
+
+
     private string activeTab = "";
     private void SetTab(string tab) => activeTab = tab;
     private bool IsNoTabActive => string.IsNullOrEmpty(activeTab);
@@ -1309,6 +1350,95 @@ else
         catch (Exception ex)
         {
             await LoggingService.LogDeveloperError(ex, "An error occurred while handling the Vendor Consignee GST OnGstChanged event");
+        }
+    }
+
+    private async Task OnVendorNameInputAsync(ChangeEventArgs e)
+    {
+        try
+        {
+            Vendor.VendorName = e.Value?.ToString() ?? string.Empty;
+
+            if (!string.IsNullOrWhiteSpace(Vendor.VendorName))
+            {
+                await SearchVendorsAsync(Vendor.VendorName);
+            }
+            else
+            {
+                MatchingVendors.Clear();
+                ShowVendorSuggestions = false;
+                Vendor = new Vendor(); // Reset the Vendor object when input is cleared
+            }
+
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "An error occurred during the execution of the Vendor.OnVendorNameInputAsync() event");  
+            throw;
+        }
+    }
+
+
+    private async Task SearchVendorsAsync(string? searchText)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(searchText))
+            {
+                MatchingVendors.Clear();
+                ShowVendorSuggestions = false;
+                return;
+            }
+
+            MatchingVendors = await _unitOfWork.Vendors.GetQueryable()
+                .Where(v => v.VendorName != null &&
+                            v.VendorName.Contains(searchText))
+                .OrderBy(v => v.VendorName)
+                .Take(10)
+                .ToListAsync();
+
+            ShowVendorSuggestions = MatchingVendors.Any();
+
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "An error occurred during the execution of the Vendor.SearchVendorsAsync() event");
+            throw;
+        }
+    }
+
+    private async Task SelectVendor(Vendor vendor)
+    {
+        try
+        {
+            Vendor.VendorName = vendor.VendorName;
+            if (vendor.VendorCode > 0)
+            {
+                var existing = await _unitOfWork.Vendors.GetAsync(vendor.VendorCode);
+                if (existing != null)
+                {
+                    Vendor = existing;
+
+                    var indirects = await _unitOfWork.VendorInDirects.FindAsync(x => x.VendorCode == Vendor.VendorCode);
+                    Indirects = indirects?.ToList() ?? new();
+
+                    var contacts = await _unitOfWork.VendorContacts.FindAsync(x => x.VendorCode == Vendor.VendorCode);
+                    Contacts = contacts?.ToList() ?? new();
+
+                    _originalIndirects = Indirects.ToList();
+                    _originalContacts = Contacts.ToList();
+                }
+            }
+
+            MatchingVendors.Clear();
+            ShowVendorSuggestions = false;
+            vendor=new Vendor(); // Reset the vendor object after selection 
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "An error occurred during the execution of the Vendor.SelectVendor() event");
+            throw;
         }
     }
 }

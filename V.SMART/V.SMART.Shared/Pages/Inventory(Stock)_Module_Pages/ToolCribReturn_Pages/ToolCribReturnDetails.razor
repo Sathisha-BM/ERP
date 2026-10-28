@@ -58,15 +58,6 @@ else
                                         <td>@(TCRVMs?.TCReturnDate.ToString("dd/MM/yyyy") ?? "N/A")</td>
                                     </tr>
 
-                                    <tr>
-                                        <td class="text-secondary" style="width: 40%;"><strong>Ref Issue No.</strong></td>
-                                        <td>@refTCNosDisplay</td>
-                                    </tr>
-
-                                    <tr>
-                                        <td class="text-secondary" style="width: 40%;"><strong>Ref Issue Dt.</strong></td>
-                                        <td>@refTCDatesDisplay</td>
-                                    </tr>
                                 </tbody>
                             </table>
                         </div>
@@ -114,6 +105,8 @@ else
                         <thead class="custom-blue">
                             <tr>
                                 <th class="text-center">Sl No.</th>
+                                <th>Ref Issue No.</th>
+                                <th>Ref Issue Dt.</th>
                                 <th>Item Code</th>
                                 <th>Description</th>
                                 <th class="text-center">UOM</th>
@@ -133,6 +126,8 @@ else
                                 {
                                     <tr>
                                         <td class="text-center">@item.SlNo</td>
+                                        <td>@(item.RefTCIssueNo)</td>
+                                        <td>@(item.RefTCIssueDate?.ToString("dd/MM/yyyy"))</td>
                                         <td>@(item.ItemCode ?? "—")</td>
                                         <td>@(item.ItemName ?? "—")</td>
                                         <td class="text-center">@item.MeasureUnit</td>

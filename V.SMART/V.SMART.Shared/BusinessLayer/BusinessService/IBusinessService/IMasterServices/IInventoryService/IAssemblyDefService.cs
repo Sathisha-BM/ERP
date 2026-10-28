@@ -10,6 +10,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using V.SMART.Shared.Data.Master.Company_Module;
+using static V.SMART.Shared.BusinessLayer.BusinessService.MasterService.InventoryService.AssemblyDefService;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterServices.IInventoryService
 {
@@ -58,5 +59,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterS
 
         Task<int> GetMaxSlNoByAssemblyIdAsync(int assemblyId);
         Task<AssmblyDef> GetByAssemblyAndItemAsync(int assemblyId, int itemId);
+
+        Task<List<ExpAssyItemList>> GetAssemblyDefExcelAsync(string assemblyIds);
     }
 }
