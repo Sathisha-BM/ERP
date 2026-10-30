@@ -1,5 +1,5 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<Report ScriptLanguage="CSharp" DoublePass="true" ReportInfo.Created="01/12/2026 17:47:30" ReportInfo.Modified="11/16/2026 16:23:33" ReportInfo.CreatorVersion="2026.1.0.0">
+<Report ScriptLanguage="CSharp" DoublePass="true" ReportInfo.Created="01/12/2026 17:47:30" ReportInfo.Modified="10/29/2026 15:41:58" ReportInfo.CreatorVersion="2026.1.0.0">
   <ScriptText>using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -72,7 +72,7 @@ namespace FastReport
 }
 </ScriptText>
   <Dictionary>
-    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlqM7gJFg/iaLrqMhRfGy5lGpOa/+btLFV0xSLlkoVM4TvWo/fQ93r8jTbiKBdu/v7tNmm+j+B91GTBxeUyoUqC+Lbu5kNUAd32EBKGGgPPjug0FKArkEN/k3Qy2slv4ixGMbA1dqKg9Zi6wsjaOv9uzANwmu7Vqrlh4zwnvbQQvFmm1oLpQGukpf0O5GzYLTYMxsLVZ1zdHsq92sYJsmmvZTZguriMlosJt/z8A8Zp/0A=">
+    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlqM7gJFg/iaLrqMhRfGy5lGpOa/+btLFV0xSLlkoVM4TvWo/fQ93r8jTbiKBdu/v7tNmm+j+B91GTBxeUyoUqC+Lbu5kNUAd32EBKGGgPPjug0FKArkEN/k3Qy2slv4ixGMbA1dqKg9Zi6wsjaOv9uzANwmu7Vqrlh4zwnvbQQvFmm1oLpQGukpf0O5GzYLTYMxsLVZ1zdHsq92sYJsmmvZej1zGrb9xknIXQWqZ0GGWE=">
       <ProcedureDataSource Name="Sp_Print_CompanyDetails" DataType="System.Int32" Enabled="true" TableName="Sp_Print_CompanyDetails" SelectCommand="Sp_Print_CompanyDetails">
         <Column Name="CompanyName" DataType="System.String"/>
         <Column Name="RegisteredAddress" DataType="System.String"/>
@@ -183,7 +183,6 @@ namespace FastReport
         <Column Name="DamageLoss" DataType="System.Decimal"/>
         <Column Name="OtherDed" DataType="System.Decimal"/>
         <Column Name="LoanAmtDed" DataType="System.Decimal"/>
-        <Column Name="MonthName" DataType="System.String"/>
         <Column Name="SalMonthYear" DataType="System.String"/>
         <Column Name="NetPay" DataType="System.Decimal"/>
         <Column Name="TotalFixedEarnings" DataType="System.Decimal"/>
@@ -203,74 +202,74 @@ namespace FastReport
       <TextObject Left="139.62" Top="85.5" Width="46.92" Height="18.9" Tag="GSTIN" Text="GSTIN" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 12pt, style=Bold"/>
       <TextObject Name="Text1" Left="410.47" Top="85.5" Width="35.7" Height="18.9" Text="PAN" Padding="0, 0, 0, 0" HorzAlign="Right" VertAlign="Center" Font="Calibri, 12pt, style=Bold"/>
       <TextObject Name="txtGstin" Left="207.32" Top="85.5" Width="174.2" Height="18.9" Tag="GSTIN" Text="[Sp_Print_CompanyDetails.GSTIN]" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 12pt"/>
-      <TextObject Name="txtPan" Left="463.62" Top="85.5" Width="133.17" Height="18.9" Text="[Sp_Print_CompanyDetails.PAN]" Padding="0, 0, 0, 0" HorzAlign="Right" VertAlign="Center" Font="Calibri, 12pt"/>
+      <TextObject Name="txtPan" Left="463.62" Top="85.5" Width="133.17" Height="18.9" Text="[Sp_Print_CompanyDetails.PAN]" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 12pt"/>
       <TextObject Name="Text164" Left="190" Top="86.5" Width="13.23" Height="15.12" Text=":" Font="Arial, 10pt, style=Bold"/>
       <TextObject Name="Text165" Left="449.15" Top="86.5" Width="13.23" Height="15.12" Text=":" Font="Arial, 10pt, style=Bold"/>
       <PictureObject Name="Logo" Left="3.45" Top="3.45" Width="97.95" Height="94.5" DataColumn="Sp_Print_CompanyDetails.LogoPath" SizeMode="StretchImage"/>
     </ReportTitleBand>
     <PageHeaderBand Name="PageHeader1" Top="108.4" Width="718.2" Height="37.13">
-      <TextObject Name="Text2" Left="81.48" Top="2.45" Width="581.83" Height="34.68" Text="Salary Slip :- [Sp_Print_Salary_Multiple.SalMonthYear]" HorzAlign="Center" VertAlign="Center" Font="Calibri, 18pt, style=Bold"/>
+      <TextObject Name="Text2" Left="7.48" Top="2.45" Width="708.83" Height="34.68" Text="Salary Slip :- [Sp_Print_Salary_Multiple.SalMonthYear]" HorzAlign="Center" VertAlign="Center" Font="Calibri, 18pt, style=Bold"/>
       <LineObject Name="Line2" Width="718.2"/>
     </PageHeaderBand>
     <DataBand Name="Data1" Top="149.53" Width="718.2" Height="592.05" StartNewPage="true" Guides="302.4" DataSource="Sp_Print_Salary_Multiple">
-      <TableObject Name="tblEarnings" Left="2.45" Top="161.12" Width="353.65" Height="301.46" Border.Lines="All">
-        <TableColumn Name="Column6" Width="144.68"/>
-        <TableColumn Name="Column15"/>
-        <TableColumn Name="Column8" Width="142.82"/>
+      <TableObject Name="tblEarnings" Left="2.45" Top="161.12" Width="353.29" Height="295.42" Border.Lines="All">
+        <TableColumn Name="Column6" Width="121.65"/>
+        <TableColumn Name="Column15" Width="111.85"/>
+        <TableColumn Name="Column8" Width="119.79"/>
         <TableRow Name="Row20" MaxHeight="1075.79" Height="30.62">
           <TableCell Name="Cell73" Border.Lines="All" Font="Arial, 10pt">
-            <TextObject Name="Text222" Width="144.68" Height="30.62" Dock="Fill" Anchor="Left, Right" Text="Pay Components" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 12pt, style=Bold"/>
+            <TextObject Name="Text222" Width="121.65" Height="30.62" Dock="Fill" Anchor="Left, Right" Text="Pay Components" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 12pt, style=Bold"/>
           </TableCell>
-          <TableCell Name="Cell219" Border.Lines="Bottom" Text="Fixed" VertAlign="Center" Font="Calibri, 12pt, style=Bold"/>
+          <TableCell Name="Cell219" Border.Lines="Bottom" Text="Fixed" HorzAlign="Center" VertAlign="Center" Font="Calibri, 12pt, style=Bold"/>
           <TableCell Name="Cell75" Border.Lines="All" Font="Arial, 10pt">
-            <TextObject Name="Text224" Width="142.82" Height="30.62" Dock="Fill" Anchor="Left, Right" Text="Earned" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 12pt, style=Bold"/>
+            <TextObject Name="Text224" Width="119.79" Height="30.62" Dock="Fill" Anchor="Left, Right" Text="Earned" Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 12pt, style=Bold"/>
           </TableCell>
         </TableRow>
         <TableRow Name="rowBasic" Height="19.97">
           <TableCell Name="Cell153" Border.Lines="Right" Font="Arial, 10pt">
-            <TextObject Name="txtBasic" Width="144.68" Height="19.97" Dock="Fill" Text="Basic" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 11pt"/>
+            <TextObject Name="txtBasic" Width="121.65" Height="19.97" Dock="Fill" Text="Basic" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 11pt"/>
           </TableCell>
           <TableCell Name="Cell220" Border.Lines="Right" Text="[Sp_Print_Salary_Multiple.Basic]" HorzAlign="Right" VertAlign="Center" Font="Calibri, 11pt"/>
           <TableCell Name="txtAmtBasic" Border.Lines="Right" Text="[Sp_Print_Salary_Multiple.EarnedBasic]" HorzAlign="Right" VertAlign="Center" Font="Calibri, 11pt"/>
         </TableRow>
         <TableRow Name="rowDA" Height="20.46">
           <TableCell Name="Cell83" Border.Lines="Right" Font="Arial, 10pt">
-            <TextObject Name="txtDA" Width="144.68" Height="20.46" Dock="Fill" Text="D.A" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 11pt"/>
+            <TextObject Name="txtDA" Width="121.65" Height="20.46" Dock="Fill" Text="D.A" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 11pt"/>
           </TableCell>
           <TableCell Name="Cell221" Border.Lines="Right" Text="[Sp_Print_Salary_Multiple.DA]" HorzAlign="Right" VertAlign="Center" Font="Calibri, 11pt"/>
           <TableCell Name="Cell85" Border.Lines="Right" Text="[Sp_Print_Salary_Multiple.EarnedDA]" HorzAlign="Right" VertAlign="Center" Font="Calibri, 11pt"/>
         </TableRow>
         <TableRow Name="rowOthers" Height="20.46">
           <TableCell Name="Cell88" Border.Lines="Right" Font="Arial, 10pt">
-            <TextObject Name="txtOthers" Width="144.68" Height="20.46" Dock="Fill" Text="Others" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 11pt"/>
+            <TextObject Name="txtOthers" Width="121.65" Height="20.46" Dock="Fill" Text="Others" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 11pt"/>
           </TableCell>
           <TableCell Name="Cell222" Border.Lines="Right" Text="[Sp_Print_Salary_Multiple.Others]" HorzAlign="Right" VertAlign="Center" Font="Calibri, 11pt"/>
           <TableCell Name="Cell90" Border.Lines="Right" Text="[Sp_Print_Salary_Multiple.Others]" HorzAlign="Right" VertAlign="Center" Font="Calibri, 11pt"/>
         </TableRow>
         <TableRow Name="rowMiscellaneous" Height="20.46">
           <TableCell Name="Cell93" Border.Lines="Right" Font="Arial, 10pt">
-            <TextObject Name="txtMiscellaneous" Width="144.68" Height="20.46" Dock="Fill" Text="Miscellaneous" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 11pt"/>
+            <TextObject Name="txtMiscellaneous" Width="121.65" Height="20.46" Dock="Fill" Text="Miscellaneous" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 11pt"/>
           </TableCell>
           <TableCell Name="Cell223" Border.Lines="Right" Text="[Sp_Print_Salary_Multiple.Miscellaneous]" HorzAlign="Right" VertAlign="Center" Font="Calibri, 11pt"/>
           <TableCell Name="Cell95" Border.Lines="Right" Text="[Sp_Print_Salary_Multiple.Miscellaneous]" HorzAlign="Right" VertAlign="Center" Font="Calibri, 11pt"/>
         </TableRow>
         <TableRow Name="rowAttendanceBonus" Height="20.46">
           <TableCell Name="Cell98" Border.Lines="Right" Font="Arial, 10pt">
-            <TextObject Name="txtAttendanceBonus" Width="144.68" Height="20.46" Dock="Fill" Text="Attendance Bonus" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 11pt"/>
+            <TextObject Name="txtAttendanceBonus" Width="121.65" Height="20.46" Dock="Fill" Text="Attendance Bonus" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 11pt"/>
           </TableCell>
           <TableCell Name="Cell224" Border.Lines="Right" Text="[Sp_Print_Salary_Multiple.AttBonus]" HorzAlign="Right" VertAlign="Center" Font="Calibri, 11pt"/>
           <TableCell Name="Cell100" Border.Lines="Right" Text="[Sp_Print_Salary_Multiple.EarnedAttBonus]" HorzAlign="Right" VertAlign="Center" Font="Calibri, 11pt"/>
         </TableRow>
         <TableRow Name="rowLTA" Height="20.46">
           <TableCell Name="Cell103" Border.Lines="Right" Font="Arial, 10pt">
-            <TextObject Name="txtLTA" Width="144.68" Height="20.46" Dock="Fill" Text="LTA" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 11pt"/>
+            <TextObject Name="txtLTA" Width="121.65" Height="20.46" Dock="Fill" Text="LTA" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 11pt"/>
           </TableCell>
           <TableCell Name="Cell225" Border.Lines="Right" Text="[Sp_Print_Salary_Multiple.LTA]" HorzAlign="Right" VertAlign="Center" Font="Calibri, 11pt"/>
           <TableCell Name="Cell105" Border.Lines="Right" Text="[Sp_Print_Salary_Multiple.EarnedLTA]" HorzAlign="Right" VertAlign="Center" Font="Calibri, 11pt"/>
         </TableRow>
         <TableRow Name="rowHRA" Height="20.46">
           <TableCell Name="Cell108" Border.Lines="Right" Font="Arial, 10pt">
-            <TextObject Name="txtHRA" Width="144.68" Height="20.46" Dock="Fill" Text="H.R.A" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 11pt"/>
+            <TextObject Name="txtHRA" Width="121.65" Height="20.46" Dock="Fill" Text="H.R.A" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 11pt"/>
             <TextObject Name="Text298" Dock="Fill" Text="H.R.A" Padding="0, 0, 0, 0" Font="Calibri, 12pt"/>
           </TableCell>
           <TableCell Name="Cell226" Border.Lines="Right" Text="[Sp_Print_Salary_Multiple.HRA]" HorzAlign="Right" VertAlign="Center" Font="Calibri, 11pt"/>
@@ -278,42 +277,42 @@ namespace FastReport
         </TableRow>
         <TableRow Name="rowTA" Height="20.46">
           <TableCell Name="Cell113" Border.Lines="Right" Font="Arial, 10pt">
-            <TextObject Name="txtTA" Width="144.68" Height="20.46" Dock="Fill" Text="T.A" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 11pt"/>
+            <TextObject Name="txtTA" Width="121.65" Height="20.46" Dock="Fill" Text="T.A" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 11pt"/>
           </TableCell>
           <TableCell Name="Cell227" Border.Lines="Right" Text="[Sp_Print_Salary_Multiple.TA]" HorzAlign="Right" VertAlign="Center" Font="Calibri, 11pt"/>
           <TableCell Name="Cell115" Border.Lines="Right" Text="[Sp_Print_Salary_Multiple.EarnedTA]" HorzAlign="Right" VertAlign="Center" Font="Calibri, 11pt"/>
         </TableRow>
         <TableRow Name="rowMR" Height="20.46">
           <TableCell Name="Cell118" Border.Lines="Right" Font="Arial, 10pt">
-            <TextObject Name="txtMR" Width="144.68" Height="20.46" Dock="Fill" Text="MR" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 11pt"/>
+            <TextObject Name="txtMR" Width="121.65" Height="20.46" Dock="Fill" Text="MR" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 11pt"/>
           </TableCell>
           <TableCell Name="Cell228" Border.Lines="Right" Text="[Sp_Print_Salary_Multiple.MR]" HorzAlign="Right" VertAlign="Center" Font="Calibri, 11pt"/>
           <TableCell Name="Cell120" Border.Lines="Right" Text="[Sp_Print_Salary_Multiple.EarnedMR]" HorzAlign="Right" VertAlign="Center" Font="Calibri, 11pt"/>
         </TableRow>
         <TableRow Name="rowSpecialAllowance" Height="20.46">
           <TableCell Name="Cell123" Border.Lines="Right" Font="Arial, 10pt">
-            <TextObject Name="txtSpecialAllowance" Width="144.68" Height="20.46" Dock="Fill" Text="Special Allowance" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 11pt"/>
+            <TextObject Name="txtSpecialAllowance" Width="121.65" Height="20.46" Dock="Fill" Text="Special Allowance" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 11pt"/>
           </TableCell>
           <TableCell Name="Cell229" Border.Lines="Right" Text="[Sp_Print_Salary_Multiple.SplAllow]" HorzAlign="Right" VertAlign="Center" Font="Calibri, 11pt"/>
           <TableCell Name="Cell125" Border.Lines="Right" Text="[Sp_Print_Salary_Multiple.EarnedSplAllow]" HorzAlign="Right" VertAlign="Center" Font="Calibri, 11pt"/>
         </TableRow>
         <TableRow Name="rowEA" Height="20.46">
           <TableCell Name="Cell128" Border.Lines="Right" Font="Arial, 10pt">
-            <TextObject Name="txtEA" Width="144.68" Height="20.46" Dock="Fill" Text="EA" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 11pt"/>
+            <TextObject Name="txtEA" Width="121.65" Height="20.46" Dock="Fill" Text="EA" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 11pt"/>
           </TableCell>
           <TableCell Name="Cell230" Border.Lines="Right" Text="[Sp_Print_Salary_Multiple.EA]" HorzAlign="Right" VertAlign="Center" Font="Calibri, 11pt"/>
           <TableCell Name="Cell130" Border.Lines="Right" Text="[Sp_Print_Salary_Multiple.EarnedEA]" HorzAlign="Right" VertAlign="Center" Font="Calibri, 11pt"/>
         </TableRow>
         <TableRow Name="rowOverTime" Height="19.33">
           <TableCell Name="Cell133" Border.Lines="Right" Font="Arial, 10pt">
-            <TextObject Name="txtOverTime" Width="144.68" Height="19.33" Dock="Fill" Text="Over Time" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 11pt"/>
+            <TextObject Name="txtOverTime" Width="121.65" Height="19.33" Dock="Fill" Text="Over Time" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 11pt"/>
           </TableCell>
           <TableCell Name="Cell231" Border.Lines="Right" Text="[Sp_Print_Salary_Multiple.OT]" HorzAlign="Right" VertAlign="Center" Font="Calibri, 11pt"/>
           <TableCell Name="Cell135" Border.Lines="Right" Text="[Sp_Print_Salary_Multiple.EarnedOT]" HorzAlign="Right" VertAlign="Center" Font="Calibri, 11pt"/>
         </TableRow>
-        <TableRow Name="rowTotalEarnings" MaxHeight="1075.79" Height="26.94">
+        <TableRow Name="rowTotalEarnings" MaxHeight="1075.79" Height="20.9">
           <TableCell Name="Cell158" Border.Lines="Right" Font="Arial, 10pt">
-            <TextObject Name="txtTotalEranings" Width="144.68" Height="26.94" Dock="Fill" Border.Lines="Top" Text="Total Earnings" VertAlign="Center" Font="Calibri, 11pt, style=Bold"/>
+            <TextObject Name="txtTotalEranings" Width="121.65" Height="20.9" Dock="Fill" Border.Lines="Top" Text="Total Earnings" VertAlign="Center" Font="Calibri, 11pt, style=Bold"/>
           </TableCell>
           <TableCell Name="Cell232" Border.Lines="Right, Top" Text="[Sp_Print_Salary_Multiple.TotalFixedEarnings]" Format="Currency" Format.UseLocale="false" Format.DecimalDigits="2" Format.DecimalSeparator="." Format.GroupSeparator="," Format.CurrencySymbol="₹" Format.PositivePattern="0" Format.NegativePattern="0" HorzAlign="Right" VertAlign="Center" Font="Calibri, 11pt, style=Bold"/>
           <TableCell Name="Cell160" Border.Lines="Right, Top" Text="[Sp_Print_Salary_Multiple.TotalEarnings]" Format="Currency" Format.UseLocale="false" Format.DecimalDigits="2" Format.DecimalSeparator="." Format.GroupSeparator="," Format.CurrencySymbol="₹" Format.PositivePattern="0" Format.NegativePattern="0" HorzAlign="Right" VertAlign="Center" Font="Calibri, 11pt, style=Bold"/>
@@ -353,7 +352,7 @@ namespace FastReport
       <LineObject Name="Line1" Left="355.2" Top="-0.4" Height="162.95"/>
       <TextObject Name="Text210" Left="126.72" Top="105.53" Width="12.23" Height="18.12" Text=":" Font="Arial, 10pt, style=Bold"/>
       <TextObject Name="Text248" Left="546.1" Top="83.3" Width="169.5" Height="18.9" Anchor="Top, Right" Text="[Sp_Print_Salary_Multiple.AbsentDays]" Format="Number" Format.UseLocale="true" Format.DecimalDigits="2" HorzAlign="Right" WordWrap="false" Font="Calibri, 11pt" Trimming="EllipsisCharacter"/>
-      <TableObject Name="tblDeductions" Left="356.2" Top="162" Width="361.06" Height="300.39" Border.Lines="All" PrintOnParent="true">
+      <TableObject Name="tblDeductions" Left="356.2" Top="162" Width="361.06" Height="294.35" Border.Lines="All" PrintOnParent="true">
         <TableColumn Name="Column13" Width="180.53"/>
         <TableColumn Name="Column14" Width="180.53"/>
         <TableRow Name="Row38" MaxHeight="1075.79" Height="29.49">
@@ -428,18 +427,18 @@ namespace FastReport
           <TableCell Name="Cell213" Border.Lines="Right" Font="Arial, 10pt"/>
           <TableCell Name="Cell214" Font="Arial, 10pt"/>
         </TableRow>
-        <TableRow Name="rowTotalDeduction" MaxHeight="1075.79" Height="27.14">
+        <TableRow Name="rowTotalDeduction" MaxHeight="1075.79" Height="21.1">
           <TableCell Name="Cell217" Border.Lines="Right" Font="Arial, 10pt">
-            <TextObject Name="Text296" Width="180.53" Height="27.14" Dock="Fill" Border.Lines="Top" Text="Total Deductions" VertAlign="Center" Font="Calibri, 11pt, style=Bold"/>
+            <TextObject Name="Text296" Width="180.53" Height="21.1" Dock="Fill" Border.Lines="Top" Text="Total Deductions" VertAlign="Center" Font="Calibri, 11pt, style=Bold"/>
           </TableCell>
           <TableCell Name="Cell218" Border.Lines="Right, Top" Text="[Sp_Print_Salary_Multiple.TotalDed]" Format="Currency" Format.UseLocale="false" Format.DecimalDigits="2" Format.DecimalSeparator="." Format.GroupSeparator="," Format.CurrencySymbol="₹" Format.PositivePattern="0" Format.NegativePattern="0" HorzAlign="Right" VertAlign="Center" Font="Calibri, 11pt, style=Bold"/>
         </TableRow>
       </TableObject>
       <TextObject Name="Text49" Left="490.34" Top="566.5" Width="225.4" Height="18.9" Text="Authorised Signatory" HorzAlign="Center" VertAlign="Center" Font="Calibri, 12pt, style=Bold"/>
       <TextObject Name="Text51" Left="3.33" Top="568.5" Width="219.75" Height="17.01" Text="Employee's Signature" HorzAlign="Center" Font="Calibri, 11pt, style=Bold"/>
-      <TextObject Name="txtNetPayable" Left="188.9" Top="468.55" Width="103.5" Height="28.73" Text="Net Payable" VertAlign="Center" Font="Calibri, 12pt, style=Bold"/>
-      <TextObject Name="Text266" Left="301.85" Top="470.2" Width="16.23" Height="20.12" Text=":" VertAlign="Center" Font="Calibri, 12pt, style=Bold"/>
-      <TextObject Name="Text267" Left="325.75" Top="468.2" Width="214.1" Height="24.9" Text="[Sp_Print_Salary_Multiple.NetPay]" Format="Currency" Format.UseLocale="false" Format.DecimalDigits="2" Format.DecimalSeparator="." Format.GroupSeparator="," Format.CurrencySymbol="₹" Format.PositivePattern="0" Format.NegativePattern="0" VertAlign="Center" WordWrap="false" Font="Calibri, 12pt, style=Bold" Trimming="EllipsisCharacter"/>
+      <TextObject Name="txtNetPayable" Left="188.9" Top="486.55" Width="103.5" Height="28.73" Text="Net Payable" VertAlign="Center" Font="Calibri, 12pt, style=Bold"/>
+      <TextObject Name="Text266" Left="301.85" Top="488.2" Width="16.23" Height="20.12" Text=":" VertAlign="Center" Font="Calibri, 12pt, style=Bold"/>
+      <TextObject Name="Text267" Left="325.75" Top="486.2" Width="214.1" Height="24.9" Text="[Sp_Print_Salary_Multiple.NetPay]" Format="Currency" Format.UseLocale="false" Format.DecimalDigits="2" Format.DecimalSeparator="." Format.GroupSeparator="," Format.CurrencySymbol="₹" Format.PositivePattern="0" Format.NegativePattern="0" VertAlign="Center" WordWrap="false" Font="Calibri, 12pt, style=Bold" Trimming="EllipsisCharacter"/>
       <TextObject Name="Text299" Left="544.7" Top="137.21" Width="169.5" Height="18.9" Text="[Sp_Print_Salary_Multiple.DOJ]" Format="Date" Format.Format="d" VertAlign="Center" Font="Calibri, 11pt"/>
     </DataBand>
     <PageFooterBand Name="PageFooter1" Top="745.58" Width="718.2" Height="18.9" Border.Lines="Top">

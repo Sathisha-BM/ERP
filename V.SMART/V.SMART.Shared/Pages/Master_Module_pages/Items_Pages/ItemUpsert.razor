@@ -1931,17 +1931,19 @@ else
 
                                                                     </td>
 
+                                                            
                                                                     @* Cycle Time *@
                                                                     <td>
                                                                         @if (processFlow.IsEditable)
                                                                         {
-                                                                            <InputText class="form-control form-control-sm"
-                                                                                       placeholder="HH:MM or Min"
+                                                                            <InputText class="form-control form-control-sm" title="Enter Cycle Time in Seconds/HH:mm:ss format"
+                                                                                       placeholder="HH:mm:ss or Sec"
                                                                                        @bind-Value="processFlow.CycleTimeText" />
                                                                         }
                                                                         else
                                                                         {
-                                                                            <span>@processFlow.CycleTime?.ToString(@"hh\:mm")</span>
+                                                                            @* <span>@processFlow.CycleTime?.ToString(@"hh\:mm")</span> *@
+                                                                            <span>@processFlow.CycleTime?.ToString(@"hh\:mm\:ss")</span>
                                                                         }
                                                                         <ValidationMessage For="@(() => processFlow.CycleTime)" />
 
@@ -1951,13 +1953,14 @@ else
                                                                     <td>
                                                                         @if (processFlow.IsEditable)
                                                                         {
-                                                                            <InputText class="form-control form-control-sm"
-                                                                                       placeholder="HH:MM or Min"
+                                                                            <InputText class="form-control form-control-sm" title="Enter Setting Time in Seconds/HH:mm:ss format"
+                                                                                       placeholder="HH:mm:ss or Sec"
                                                                                        @bind-Value="processFlow.SettingTimeText" />
                                                                         }
                                                                         else
                                                                         {
-                                                                            <span>@processFlow.SettingTime?.ToString(@"hh\:mm")</span>
+                                                                            @* <span>@processFlow.SettingTime?.ToString(@"hh\:mm")</span> *@
+                                                                            <span>@processFlow.SettingTime?.ToString(@"hh\:mm\:ss")</span>
                                                                         }
                                                                         <ValidationMessage For="@(() => processFlow.SettingTime)" />
 
@@ -2291,8 +2294,8 @@ else
                                                                                 <td>
                                                                                     @if (row.IsEditable)
                                                                                     {
-                                                                                        <InputText class="form-control form-control-sm"
-                                                                                                   placeholder="HH:MM or Min"
+                                                                                        <InputText class="form-control form-control-sm" title="Enter Cycle Time in Seconds/HH:mm:ss format"
+                                                                                                   placeholder="HH:mm:ss or Sec"
                                                                                                    @bind-Value="row.CycleTimeText" disabled="@row.IsProdDaily" />
                                                                                     }
                                                                                     else
@@ -2307,8 +2310,8 @@ else
                                                                                 <td>
                                                                                     @if (row.IsEditable)
                                                                                     {
-                                                                                        <InputText class="form-control form-control-sm"
-                                                                                                   placeholder="HH:MM or Min"
+                                                                                        <InputText class="form-control form-control-sm" title="Enter Setting Time in Seconds/HH:mm:ss format"
+                                                                                                   placeholder="HH:mm:ss or Sec"
                                                                                                    @bind-Value="row.SettingTimeText" disabled="@row.IsProdDaily" />
                                                                                     }
                                                                                     else

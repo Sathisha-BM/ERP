@@ -71,6 +71,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
         public async Task<string> GetBasicDirectory()
           => await _commonService.GetBasicDirectory();
 
+        public Task<int> GetCorrespondenceAttachmentsCountAsync(int refId, string refType)
+          => _commonService.GetCorrespondenceAttachmentsCountAsync(refId, refType);
+
+
+
         public async Task UploadBomAsync(List<BomUploadRowViewModel> bomList)
         {
             if (bomList == null || !bomList.Any())
@@ -1394,8 +1399,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
             return scn;
         }
 
-        public async Task<(List<AssemblyDefVM> assemblyDefVMs, int TotalCount)>
-SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters)
+        public async Task<(List<AssemblyDefVM> assemblyDefVMs, int TotalCount)>SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters)
         {
             try
             {

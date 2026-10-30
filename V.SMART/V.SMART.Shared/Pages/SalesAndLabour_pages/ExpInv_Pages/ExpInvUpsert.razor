@@ -3435,11 +3435,11 @@ else
                     ItemId = itemId,
                     ItemCode = item.ContainsKey("ItemCode") ? item["ItemCode"]?.ToString() : "",
                     ItemName = item.ContainsKey("ItemName") ? item["ItemName"]?.ToString() : "",
-                    Qty = item.ContainsKey("BalQty") && item["BalQty"] != null ? Convert.ToInt32(item["BalQty"]) : 0,
-                    BalQty = item.ContainsKey("BalQty") && item["BalQty"] != null ? Convert.ToInt32(item["BalQty"]) : 0,
+                    Qty = item.ContainsKey("BalQty") && item["BalQty"] != null ? Convert.ToDecimal(item["BalQty"]) : 0,
+                    BalQty = item.ContainsKey("BalQty") && item["BalQty"] != null ? Convert.ToDecimal(item["BalQty"]) : 0,
                     UnitPrice = priceDict.TryGetValue(itemId, out var price) ? price : 0,
 
-                    CrBalQty=item.ContainsKey("BalQty") && item["BalQty"] != null ? Convert.ToInt32(item["BalQty"]) : 0,
+                    CrBalQty=item.ContainsKey("BalQty") && item["BalQty"] != null ? Convert.ToDecimal(item["BalQty"]) : 0,
 
                     CostId = item.ContainsKey("CostCenterId") && item["CostCenterId"] != null
                             ? (Convert.ToInt32(item["CostCenterId"]) == 0 ? (int?)null : Convert.ToInt32(item["CostCenterId"]))
@@ -3449,7 +3449,7 @@ else
                     Specification = item.ContainsKey("Specification") ? item["Specification"]?.ToString() : "",
                     MeasureUnit = item.ContainsKey("UOM") ? item["UOM"]?.ToString() : "",
                     HsnCode = item.ContainsKey("HSNCode") ? item["HSNCode"]?.ToString() : "",
-                    DcBalQty=item.ContainsKey("BalQty") && item["BalQty"] != null ? Convert.ToInt32(item["BalQty"]) : 0,
+                    DcBalQty=item.ContainsKey("BalQty") && item["BalQty"] != null ? Convert.ToDecimal(item["BalQty"]) : 0,
                     Category = item.ContainsKey("Category") ? item["Category"]?.ToString() : "",
                     PartWeight=weight,
 
@@ -3547,10 +3547,10 @@ else
                     ItemId = itemId,
                     ItemCode = item.ContainsKey("ItemCode") ? item["ItemCode"]?.ToString() : "",
                     ItemName = item.ContainsKey("ItemName") ? item["ItemName"]?.ToString() : "",
-                    Qty = item.ContainsKey("BalQty") && item["BalQty"] != null ? Convert.ToInt32(item["BalQty"]) : 0,
-                    BalQty = item.ContainsKey("BalQty") && item["BalQty"] != null ? Convert.ToInt32(item["BalQty"]) : 0,
+                    Qty = item.ContainsKey("BalQty") && item["BalQty"] != null ? Convert.ToDecimal(item["BalQty"]) : 0,
+                    BalQty = item.ContainsKey("BalQty") && item["BalQty"] != null ? Convert.ToDecimal(item["BalQty"]) : 0,
                     UnitPrice = priceDict.TryGetValue(itemId, out var price) ? price : 0,
-                    CrBalQty=item.ContainsKey("BalQty") && item["BalQty"] != null ? Convert.ToInt32(item["BalQty"]) : 0,
+                    CrBalQty=item.ContainsKey("BalQty") && item["BalQty"] != null ? Convert.ToDecimal(item["BalQty"]) : 0,
                     CostId = item.ContainsKey("CostCenterId") && item["CostCenterId"] != null
                             ? (Convert.ToInt32(item["CostCenterId"]) == 0 ? (int?)null : Convert.ToInt32(item["CostCenterId"]))
                             : (int?)null,
@@ -3561,8 +3561,8 @@ else
                     HsnCode = item.ContainsKey("HSNCode") ? item["HSNCode"]?.ToString() : "",
                     TypeOfPo = "General Po",
                     Category = item.ContainsKey("Category") ? item["Category"]?.ToString() : "",
-                    PoBalQty = item.ContainsKey("BalQty") && item["BalQty"] != null ? Convert.ToInt32(item["BalQty"]) : 0,
-                    StockQty = item.ContainsKey("StockQty") && item["StockQty"] != null ? Convert.ToInt32(item["StockQty"]) : 0,
+                    PoBalQty = item.ContainsKey("BalQty") && item["BalQty"] != null ? Convert.ToDecimal(item["BalQty"]) : 0,
+                    StockQty = item.ContainsKey("StockQty") && item["StockQty"] != null ? Convert.ToDecimal(item["StockQty"]) : 0,
                     PartWeight=weight,
                     RcSubIds = item.ContainsKey("RcSubId") ? item["RcSubId"]?.ToString() : "",
 

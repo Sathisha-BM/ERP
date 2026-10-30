@@ -909,7 +909,8 @@ else
                                                         }
                                                         else
                                                         {
-                                                            <span>@sub.CycleTime?.ToString(@"hh\:mm")</span>
+                                                            @* <span>@sub.CycleTime?.ToString(@"hh\:mm")</span> *@
+                                                            <span>@sub.CycleTime?.ToString(@"hh\:mm\:ss")</span>
                                                         }
                                                     </td>
 
@@ -921,7 +922,8 @@ else
                                                         }
                                                         else
                                                         {
-                                                            <span>@sub.SettingTime?.ToString(@"hh\:mm")</span>
+                                                            @* <span>@sub.SettingTime?.ToString(@"hh\:mm")</span> *@
+                                                            <span>@sub.SettingTime?.ToString(@"hh\:mm\:ss")</span>
                                                         }
                                                     </td>
 

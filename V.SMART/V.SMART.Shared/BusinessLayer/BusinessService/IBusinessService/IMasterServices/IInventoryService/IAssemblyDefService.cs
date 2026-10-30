@@ -25,6 +25,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterS
         Task<IEnumerable<ItemVM>> SearchBOMAssinedComponentItems(string searchText);
         Task<List<ItemVM>> GetAllSubAssembliesByAssyIdAsync(int assyId);
         Task<ItemVM?> GetItemByItemIdAsync(int? itemId);
+
         Task<IEnumerable<ItemVM>> SearchOnlyLabourItems(string searchText);
 
         Task<string> GetBasicDirectory();
@@ -61,5 +62,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterS
         Task<AssmblyDef> GetByAssemblyAndItemAsync(int assemblyId, int itemId);
 
         Task<List<ExpAssyItemList>> GetAssemblyDefExcelAsync(string assemblyIds);
+
+        Task<int> GetCorrespondenceAttachmentsCountAsync(int refId, string refType);
+        
     }
 }

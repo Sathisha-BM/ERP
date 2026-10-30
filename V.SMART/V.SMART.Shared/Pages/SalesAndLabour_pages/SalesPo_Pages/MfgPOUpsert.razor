@@ -3308,9 +3308,7 @@ else
                 case "ShortClose":
                     await ShortClosePo();
                     break;
-                case "ChangePONo":
-                    await ChangePoNo();
-                    break;
+               
 
                 default:
                     await _js.ToastrWarning("Unknown confirmation action.");
@@ -4622,20 +4620,10 @@ else
             return;
         }
 
-        ModalTitle = "Are you sure you want to Change The PONo.?";
-        btnColor = "btn-success";
-        btnText = "Yes! Change";
-        confirmation = "ChangePONo";
-        showCancelReasonBox = false;
-        await _js.InvokeVoidAsync("ShowConfirmationModal");
-
-
-    }
-
-    private async Task ChangePoNo()
-    {
         ModalTitle = "Purchase Order Edit";
         IsPOModalVisible = true;
     }
+
+    
 
 }

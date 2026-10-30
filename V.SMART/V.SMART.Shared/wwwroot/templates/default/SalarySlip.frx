@@ -1,5 +1,5 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<Report ScriptLanguage="CSharp" DoublePass="true" ReportInfo.Created="01/12/2026 17:47:30" ReportInfo.Modified="11/16/2026 16:22:20" ReportInfo.CreatorVersion="2026.1.0.0">
+<Report ScriptLanguage="CSharp" DoublePass="true" ReportInfo.Created="01/12/2026 17:47:30" ReportInfo.Modified="10/29/2026 15:41:20" ReportInfo.CreatorVersion="2026.1.0.0">
   <ScriptText>using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -72,7 +72,7 @@ namespace FastReport
 }
 </ScriptText>
   <Dictionary>
-    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlqM7gJFg/iaLrqMhRfGy5lGpOa/+btLFV0xSLlkoVM4TvWo/fQ93r8jTbiKBdu/v7tNmm+j+B91GTBxeUyoUqC+Lbu5kNUAd32EBKGGgPPjug0FKArkEN/k3Qy2slv4ixGMbA1dqKg9Zi6wsjaOv9uzKMT6wHSyehMtF445TxJfNTAQA+Ys6ZHRXnNH2i2LAAQyDjKcFHVa2OUU3//j83usAWhXfJJQmqXJVQJd2Obtp8=">
+    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlqM7gJFg/iaLrqMhRfGy5lGpOa/+btLFV0xSLlkoVM4TvWo/fQ93r8jTbiKBdu/v7tNmm+j+B91GTBxeUyoUqC+Lbu5kNUAd32EBKGGgPPjug0FKArkEN/k3Qy2slv4ixGMbA1dqKg9Zi6wsjaOv9uzKMT6wHSyehMtF445TxJfNTAQA+Ys6ZHRXnNH2i2LAAQyDjKcFHVa2OUU3//j83usFQEAWPX5y+ShFbGXLVKXFg=">
       <ProcedureDataSource Name="Sp_Print_CompanyDetails" DataType="System.Int32" Enabled="true" TableName="Sp_Print_CompanyDetails" SelectCommand="Sp_Print_CompanyDetails">
         <Column Name="CompanyName" DataType="System.String"/>
         <Column Name="RegisteredAddress" DataType="System.String"/>
@@ -181,7 +181,6 @@ namespace FastReport
         <Column Name="DamageLoss" DataType="System.Decimal"/>
         <Column Name="OtherDed" DataType="System.Decimal"/>
         <Column Name="LoanAmtDed" DataType="System.Decimal"/>
-        <Column Name="MonthName" DataType="System.String"/>
         <Column Name="SalMonthYear" DataType="System.String"/>
         <Column Name="NetPay" DataType="System.Decimal"/>
         <Column Name="EarnedESI" DataType="System.Decimal"/>
@@ -207,7 +206,7 @@ namespace FastReport
       <PictureObject Name="Logo" Left="3.45" Top="3.45" Width="97.95" Height="94.5" DataColumn="Sp_Print_CompanyDetails.LogoPath" SizeMode="StretchImage"/>
     </ReportTitleBand>
     <PageHeaderBand Name="PageHeader1" Top="108.4" Width="718.2" Height="27.13">
-      <TextObject Name="Text2" Left="176.48" Top="2.45" Width="343.73" Height="24.68" Text="Salary Slip :-[Sp_Print_Salary.MonthName]" HorzAlign="Center" VertAlign="Center" Font="Calibri, 18pt, style=Bold"/>
+      <TextObject Name="Text2" Left="4.48" Top="2.45" Width="712.73" Height="24.68" Text="Salary Slip :-[Sp_Print_Salary.SalMonthYear]" HorzAlign="Center" VertAlign="Center" Font="Calibri, 18pt, style=Bold"/>
       <LineObject Name="Line2" Width="718.2"/>
       <ChildBand Name="Child1" Top="139.53" Width="718.2" Height="115.95" Border.Lines="Top, Bottom">
         <TextObject Name="Text27" Left="1" Width="110.94" Height="17.9" Text="Employee Name" Padding="0, 0, 0, 0" Font="Calibri, 11pt, style=Bold"/>
@@ -254,18 +253,18 @@ namespace FastReport
         <TableColumn Name="Column8" Width="137.29"/>
         <TableRow Name="Row20" MaxHeight="1075.79" Height="26.37">
           <TableCell Name="Cell73" Border.Lines="All" Font="Arial, 10pt">
-            <TextObject Name="Text222" Width="127.25" Height="26.37" Dock="Fill" Text="Pay Components" Padding="0, 0, 0, 0" Font="Calibri, 12pt, style=Bold"/>
+            <TextObject Name="Text222" Width="127.25" Height="26.37" Dock="Fill" Text="Pay Components" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 12pt, style=Bold"/>
           </TableCell>
-          <TableCell Name="Cell219" Border.Lines="Bottom" Text="Fixed" Font="Calibri, 12pt, style=Bold"/>
+          <TableCell Name="Cell219" Border.Lines="Bottom" Text="Fixed" HorzAlign="Center" Font="Calibri, 12pt, style=Bold"/>
           <TableCell Name="Cell75" Border.Lines="All" Font="Arial, 10pt">
-            <TextObject Name="Text224" Width="137.29" Height="26.37" Dock="Fill" Text="Earned" Padding="0, 0, 0, 0" Font="Calibri, 12pt, style=Bold"/>
+            <TextObject Name="Text224" Width="137.29" Height="26.37" Dock="Fill" Text="Earned" Padding="0, 0, 0, 0" HorzAlign="Center" Font="Calibri, 12pt, style=Bold"/>
             <TableObject Name="tblDeductions" Left="136.79" Top="0.89" Width="360.06" Height="283.82" Border.Lines="All" PrintOnParent="true">
               <TableColumn Name="Column13" Width="180.03"/>
               <TableColumn Name="Column14" Width="180.03"/>
               <TableRow Name="Row38" MaxHeight="1075.79" Height="25.48">
                 <TableCell Name="Cell165" Border.Lines="All" Text="Ded Components" Font="Calibri, 12pt, style=Bold"/>
                 <TableCell Name="Cell166" Border.Lines="All" Font="Arial, 10pt">
-                  <TextObject Name="Text271" Width="180.03" Height="25.48" Dock="Fill" Text="Deductions" Padding="0, 0, 0, 0" Font="Calibri, 12pt, style=Bold"/>
+                  <TextObject Name="Text271" Width="180.03" Height="25.48" Dock="Fill" Text="Deductions" Padding="0, 0, 0, 0" HorzAlign="Right" VertAlign="Center" Font="Calibri, 12pt, style=Bold"/>
                 </TableCell>
               </TableRow>
               <TableRow Name="rowESI" Height="20.57">

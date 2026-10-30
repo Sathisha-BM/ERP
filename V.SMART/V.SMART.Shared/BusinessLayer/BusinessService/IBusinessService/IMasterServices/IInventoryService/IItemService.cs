@@ -95,6 +95,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterS
         Task<List<Item>> SearchItemsByCodeAsync(string searchText);
 
         Task<List<ProcessFlowChartVM>> GetPrevProcessFlowChartAsync();
+
+   
     }
 
 }

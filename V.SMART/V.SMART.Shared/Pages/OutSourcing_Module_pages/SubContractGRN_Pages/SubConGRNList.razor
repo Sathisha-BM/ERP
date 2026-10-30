@@ -1,4 +1,5 @@
 ﻿@page "/subConGrnList"
+@using V.SMART.Shared.Services.Helper
 @using static V.SMART.Shared.Components.DetailsModal
 
 @inherits BaseUserRightsComponent
@@ -66,6 +67,18 @@
               SelectionValidation="SelectionValidationType.Vendor"
               OnSelectedItems="OnDCSelectedAsync">
 </DetailsModal>
+
+<DetailsModal Title="Route Card Details"
+              Columns="@RcColumns"
+              ColumnFields="@RcFields"
+              HiddenColumns="@RcHiddenColumns"
+              Data="@RcData"
+              IsVisible="@IsRcModalVisible"
+              IsVisibleChanged="@((val) => IsRcModalVisible = val)"
+              OnSelectedItems="OnRcSelectedAsync">
+</DetailsModal>
+
+
 
 @if (isProcessing)
 {
@@ -468,6 +481,13 @@ else
                                     SubCon DC Pending Details
                                 </button>
 
+                                <button type="button"
+                                        class="btn btn-outline-success btn-sm shadow-sm"
+                                        @onclick="ShowRcDetails">
+                                    <i class="bi bi-hourglass-split me-1"></i>
+                                    Route Card Details
+                                </button>
+
                             </div>
                         </div>
 
@@ -532,19 +552,49 @@ else
 
     private SubConGRNVM SubConGRNVM { get; set; } = new();
 
+    public List<Machine> MachineList { get; set; } = new();
+    private VendorVM? SelectedVendor;
+
     private SubConDcOutVM SubConDcOutVMs { get; set; } = new();
     private List<Dictionary<string, object>>? DcData;
     private bool IsDcModalVisible = false;
     private List<string> DcColumns = new() { "Vendor","VendorCode","DcId","DcSubId", "DC No.", "Dc Date", "ItemId",
-"Item Code", "Item Name", "Measure Unit","CategoryCode","Category Name", "Qty", "Bal Qty", "Unit Price","Po Due Date","CostCenterId","Project No", "Remark"};
+                                    "Item Code", "Item Name", "Measure Unit","CategoryCode","Category Name", "Qty", "Bal Qty", "Unit Price","Po Due Date","CostCenterId","Project No", "Remark"};
 
     private List<string> DcFields = new() { "Vendor","VendorCode","DcId","DcSubId", "DcNo", "DcDate", "ItemId",
-"ItemCode", "ItemName", "MeasureUnit","CategoryCode", "CategoryName", "Qty", "BalQty",
-"UnitPrice","PoDuedate","CostCenterId", "ProjectNo", "Remark" };
+                                        "ItemCode", "ItemName", "MeasureUnit","CategoryCode", "CategoryName", "Qty", "BalQty",
+                                        "UnitPrice","PoDuedate","CostCenterId", "ProjectNo", "Remark" };
 
     private List<string> DcHiddenColumns = new() { "VendorCode", "DcId", "DcSubId", "ItemId", "CategoryCode", "CostCenterId" };
 
+    private bool IsRcModalVisible = false;
+    private List<Dictionary<string, object>>? RcData;
+    private List<string> RcColumns = new();
+    private List<string> RcFields = new();
+    private List<string> RcHiddenColumns = new();
 
+    private async Task ConfigureJobOrderColumns()
+    {
+        RcColumns = new List<string>
+        {
+           "Vendor","VendorCode", "RefRcSubId","ItemId","ProcessId","MachineId","CostCenterId","RC No.", "RC Date","Seq No.","Trans Type",
+            "Item Code", "Item Name", "UOM","CategoryCode","Category","Qty", "Utility","Unit Price","Process", "Machine","Cost Center"
+
+        };
+
+        RcFields = new List<string>
+        {
+           "Vendor","VendorCode", "RefRcSubId","ItemId","ProcessId","MachineId","CostCenterId","RCNo", "RCDt","SeqNo","TransType",
+            "ItemCode", "ItemName", "MeasureUnit","CategoryCode","Category", "Qty", "Utility","UnitPrice","ProcessName", "MachineName","CostCenter"
+        };
+
+        RcHiddenColumns = new List<string>
+        {
+            "RefRcSubId","ItemId","ProcessId","MachineId","CostCenterId","CategoryCode","VendorCode"
+        };
+
+        await InvokeAsync(StateHasChanged);
+    }
 
 
 
@@ -580,6 +630,7 @@ else
             {
                 SearchFilters = JsonSerializer.Deserialize<Dictionary<string, object>>(Filter);
             }
+            MachineList = await _grnService.GetAllActiveMachinesAsync();
 
             await LoadAllSubconGRNDetailsAsync();
             screenCode = await _grnService.GetScreenCodeByScreenNameAsync(ScreenName);
@@ -1302,4 +1353,263 @@ else
     {
         return Math.Truncate(val * 100) / 100;
     }
+
+
+    #region Route Card Details
+
+    private async Task ShowRcDetails()
+    {
+        try
+        {
+            isProcessing = true;
+            var fromDate = GrnFromDate;
+            var toDate = GrnToDate;
+            await ConfigureJobOrderColumns();
+
+            MachineList = await _grnService.GetAllActiveMachinesAsync();
+
+            RcData = await _grnService.GetAllOpenRcDetailsAsync(fromDate, toDate);
+            if (RcData != null && RcData.Count > 0)
+            {
+                IsRcModalVisible = true;
+            }
+            else
+            {
+                await _JS.ToastrWarning("No open Route Card found.");
+            }
+            
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "ShowRouteCardDetails failed.");
+            await _JS.ToastrError("Error fetching RouteCard Details list.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+
+    private async Task OnRcSelectedAsync(List<Dictionary<string, object>> selectedItems)
+    {
+        SubConGRNVM.SubConGRNSubVMs ??= new();
+
+        try
+        {
+            if (selectedItems == null || selectedItems.Count == 0)
+                return;
+
+            // Validate that all selected rows belong to the same vendor
+            var vendorCodes = selectedItems
+                .Where(x => x.TryGetValue("VendorCode", out var code)
+                            && code != null
+                            && !string.IsNullOrWhiteSpace(code.ToString()))
+                .Select(x => Convert.ToInt32(x["VendorCode"]))
+                .Distinct()
+                .ToList();
+
+            if (vendorCodes.Count > 1)
+            {
+                await _JS.ToastrWarning("Please select Route Cards from the same Vendor/Supplier only.");
+                return;
+            }
+
+
+            // =============================
+            // STEP 1: Collect all DcSubIds
+            // =============================
+            var dcSubIds = selectedItems
+                .Where(x => x.ContainsKey("RefRcSubId") && x["RefRcSubId"] != null)
+                .Select(x => Convert.ToInt32(x["RefRcSubId"]))
+                .Distinct()
+                .ToList();
+
+            var issueIds = await _grnService
+                          .GetDcIdsByRcSubIdsAsync(dcSubIds);
+            // =============================
+            // STEP 2: Fetch ALL issued data once
+            // =============================
+            // var allDcIds = await subConGRNService.GetDcIdsByDcSubIdsAsync(issueIds);
+
+            var issuedData = issueIds.Any()
+                ? await _grnService.GetSubConGrnSubVMsByDcIdsAsync(issueIds)
+                : new List<SubConGRNSubVM>();
+
+            var issuedLookup = issuedData
+                .GroupBy(x => x.ItemId)
+                .ToDictionary(g => g.Key,
+                    g => Math.Truncate(g.Sum(x => x.BalQty ?? 0m) * 100) / 100m);
+
+
+
+            foreach (var item in selectedItems)
+            {
+                if (!item.TryGetValue("ItemId", out var itemIdObj) || itemIdObj == null)
+                    continue;
+
+                int itemId = Convert.ToInt32(itemIdObj);
+
+                int rcSubId = item.TryGetValue("RefRcSubId", out var rcObj) && rcObj != null
+                    ? Convert.ToInt32(rcObj)
+                    : 0;
+
+                int issueSubId = item.TryGetValue("IssueSubId", out var issueObj) && issueObj != null
+                    ? Convert.ToInt32(issueObj)
+                    : 0;
+
+                int CategoryCode = item.TryGetValue("CategoryCode", out var catObj) && catObj != null
+                    ? Convert.ToInt32(catObj)
+                    : 0;
+
+                decimal balQty = item.TryGetValue("Qty", out var qtyObj) && qtyObj != null
+                    ? Convert.ToDecimal(qtyObj)
+                    : 0m;
+
+                decimal utility = item.TryGetValue("Utility", out var utilObj) && utilObj != null
+                    ? Convert.ToDecimal(utilObj)
+                    : 1m;
+
+                // avoid duplicates
+                if (SubConGRNVM.SubConGRNSubVMs
+                    .Any(x => x.ItemId == itemId && x.RefRcSubId == rcSubId))
+                    continue;
+
+                decimal qty = balQty;
+
+                
+
+                var subVm = new SubConGRNSubVM
+                {
+                    //TransType = isReturnOrRejection ? "In" : "Out",
+
+                    TransType = "In",
+                    ItemId = itemId,
+                    ItemCode = item.TryGetValue("ItemCode", out var c) ? c?.ToString() : null,
+                    ItemName = item.TryGetValue("ItemName", out var n) ? n?.ToString() : null,
+                    MeasureUnit = item.TryGetValue("MeasureUnit", out var u) ? u?.ToString() : null,
+                    CategoryCode = CategoryCode,
+
+                    Qty = qty,
+                    BalQty = balQty,
+                    PossibleQty = qty,
+
+                    UnitPrice = item.TryGetValue("UnitPrice", out var r) && r != null
+                        ? Convert.ToDecimal(r)
+                        : 0m,
+
+                    RefRcSubId = rcSubId,
+                    RefRCNo = item.TryGetValue("RCNo", out var rcNo) ? rcNo?.ToString() : null,
+
+
+                    RefRcDate = CommonDateHelper.ParseDate(item["RCDt"]),
+                    //Important IssueId Mapping
+                    RefDcSubId = issueSubId > 0 ? issueSubId : null,
+
+                    RefDcNo = item.TryGetValue("IssueNo", out var inNo) ? inNo?.ToString() : null,
+
+                    RefDCDate = item["IssueDt"] == null || string.IsNullOrWhiteSpace(item["IssueDt"].ToString()) ? null : CommonDateHelper.ParseDate(item["IssueDt"]),
+
+                    ProcessId = item.TryGetValue("ProcessId", out var pId) && pId != null
+                        ? Convert.ToInt32(pId)
+                        : (int?)null,
+
+                    ProcessName = item.TryGetValue("ProcessName", out var pNm)
+                        ? pNm?.ToString()
+                        : null,
+
+                    MachineId = item.TryGetValue("MachineId", out var mId) && mId != null
+                        ? Convert.ToInt32(mId)
+                        : (int?)null,
+
+                    MachineName = item.TryGetValue("MachineName", out var mNm)
+                        ? mNm?.ToString()
+                        : null,
+
+                    CostId = item.TryGetValue("CostCenterId", out var ccId) && ccId != null
+                        ? Convert.ToInt32(ccId)
+                        : (int?)null,
+
+                    ProjectNo = item.TryGetValue("ProjectNo", out var prj)
+                        ? prj?.ToString()
+                        : null,
+
+                    IsEditable = true
+                };
+
+                SubConGRNVM.SubConGRNSubVMs.Add(subVm);
+            }
+
+            if (issuedData.Any())
+            {
+                foreach (var outItem in issuedData)
+                {
+                    if (SubConGRNVM.SubConGRNSubVMs
+                        .Any(x => x.ItemId == outItem.ItemId && x.RefDcSubId == outItem.RefDcSubId))
+                        continue;
+
+                    SubConGRNVM.SubConGRNSubVMs.Add(new SubConGRNSubVM
+                    {
+                        TransType = "Out",
+                        RefDcSubId = outItem.RefDcSubId,
+                        ItemId = outItem.ItemId,
+                        ItemCode = outItem.ItemCode,
+                        ItemName = outItem.ItemName,
+                        MeasureUnit = outItem.MeasureUnit,
+
+                        Qty = outItem.Qty,
+                        PossibleQty = outItem.BalQty,
+                        UnitPrice = outItem.UnitPrice,
+
+                        RefDcNo = outItem.RefDcNo,
+                        RefDCDate = outItem.RefDCDate,
+
+                        ProjectNo = outItem.ProjectNo,
+                        Remarks = outItem.Remarks,
+                        IsEditable = true
+                    });
+                }
+            }
+           
+
+            await ResetSlno();
+            SubConGRNVM.VendorCode = selectedItems
+                    .Where(i => i.ContainsKey("VendorCode") && i["VendorCode"] != null)
+                    .Select(i => Convert.ToInt32(i["VendorCode"]))
+                    .FirstOrDefault(id => id > 0);
+
+            if (SubConGRNVM == null)
+                SubConGRNVM = new SubConGRNVM();
+
+            SubConGRNVM.Suffix = FinancialYearHelper.GetFinancialYearSuffix(DateTime.Now);
+            SubConGRNVM.GRNNo = await _grnService.GetSubconGRNNoAsync(SubConGRNVM.Suffix);
+
+            var MapStoreForProdReturn = await _grnService.GetMappedStoreForFormAsync("SubConGRNForm");
+
+            if (MapStoreForProdReturn.StoreId > 0)
+            {
+                SubConGRNVM.AddStoreId = MapStoreForProdReturn.StoreId;
+                SubConGRNVM.StoreName = MapStoreForProdReturn.StoreName;
+            }
+            else
+            {
+                SubConGRNVM.AddStoreId = null;
+                SubConGRNVM.StoreName = null;
+            }
+            NavigationState.Set("SubConGRN", SubConGRNVM);
+            _navigation.NavigateTo(
+                $"/DcSubConIncoming/create/{SubConGRNVM.VendorCode}");
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "OnRcSelectedAsync failed.");
+            await _JS.ToastrError("Error processing selected Route Card items.");
+        }
+    }
+
+
+
+    #endregion
+    
 }

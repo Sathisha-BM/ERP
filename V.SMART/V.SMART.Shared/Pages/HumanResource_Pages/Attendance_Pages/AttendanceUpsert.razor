@@ -1358,6 +1358,9 @@ else
 
     private string MapStatus(string status, BiometricExcelSetting setting)
     {
+        if (IsHalfDayLeaveOrAbsentCode(status))
+            return "HALFDAY";
+
         if (IsMatch(status, setting.P))
             return "P";
 
@@ -1372,12 +1375,6 @@ else
 
         if (IsMatch(status, setting.W))
             return "W";
-
-        // if (IsMatch(status, setting.M))
-        //     return "M";
-
-        // if (IsMatch(status, setting.N))
-        //     return "N";
 
         if (IsMatch(status, setting.O))
             return "O";
@@ -1415,135 +1412,75 @@ else
                 x.ToDate.Date >= attendanceDate.Date);
     }
 
-    // private async Task<bool> IsLeaveBalanceExceeded(int employeeId, string status)
-    // {
-    //     status = status?.Trim().ToUpper() ?? "";
-
-    //     if (string.IsNullOrWhiteSpace(status))
-    //         return false;
-
-    //     // Determine whether it's half-day
-    //     bool isHalfDay = status.StartsWith("1/2");
-
-    //     // Get actual attendance code
-    //     string attendanceCode = isHalfDay
-    //         ? status.Replace("1/2", "")
-    //         : status;
-
-    //     // Find Leave Type
-    //     var leaveType = await leaveTypeService.GetByAttendanceCode(attendanceCode);
-
-    //     if (leaveType == null)
-    //         return false;
-
-    //     // Unpaid leave - no balance validation
-    //     if (!leaveType.PaidLeave && leaveType.DeductSalary)
-    //         return false;
-
-    //     var balance = await leaveBalanceService.GetBalanceAsync(
-    //         employeeId,
-    //         leaveType.LeaveTypeId,
-    //         AttendanceVM.Year);
-
-    //     if (balance == null)
-    //         return true;
-
-    //     decimal used = 0m;
-
-    //     var employee = AttendanceVM.EmployeeList
-    //         .FirstOrDefault(x => x.StaffId == employeeId);
-
-    //     if (employee == null)
-    //         return true;
-
-    //     foreach (var value in employee.DailyStatus.Values)
-    //     {
-    //         string s = (value ?? "").Trim().ToUpper();
-
-    //         // Full-day leave
-    //         if (s == attendanceCode)
-    //         {
-    //             used += 1m;
-    //         }
-    //         // Half-day leaveUpdateLeaveBalanceFromAttendanceAsync
-    //         else if (s.StartsWith("1/2") &&
-    //                  s.Substring(3).Equals(attendanceCode, StringComparison.OrdinalIgnoreCase))
-    //         {
-    //             used += 0.5m;
-    //         }
-    //     }
-
-
-    //     return used > balance.Balance;
-    // }
+   
     private async Task<bool> IsLeaveBalanceExceeded(int employeeId, string status)
+{
+    status = status?.Trim().ToUpperInvariant() ?? "";
+
+    if (string.IsNullOrWhiteSpace(status))
+        return false;
+
+    // Get all Leave Types
+    var leaveTypes = await _unitOfWork.LeaveTypes.GetAllAsync();
+   
+
+    // Find the Leave Type whose full-day or half-day leave code matches
+    var leaveType = leaveTypes.FirstOrDefault(x =>
+        string.Equals(x.AttendanceCode?.Trim(), status,
+            StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(x.HalfDayLeave?.Trim(), status,
+            StringComparison.OrdinalIgnoreCase));
+
+    if (leaveType == null)
+        return false;
+
+    // HalfDayAbsent is an absence code, not a leave-balance deduction code
+    if (string.Equals(leaveType.HalfDayAbsent?.Trim(), status,
+        StringComparison.OrdinalIgnoreCase))
     {
-        status = status?.Trim().ToUpperInvariant() ?? "";
+        return false;
+    }
 
-        if (string.IsNullOrWhiteSpace(status))
-            return false;
+    // Unpaid leave - no balance validation
+    if (!leaveType.PaidLeave && leaveType.DeductSalary)
+        return false;
 
-        // Get all Leave Types
-        var leaveTypes = await _unitOfWork.LeaveTypes.GetAllAsync();
+    var balance = await leaveBalanceService.GetBalanceAsync(
+        employeeId,
+        leaveType.LeaveTypeId,
+        AttendanceVM.Year);
 
+    if (balance == null)
+        return true;
 
-        // Find the Leave Type whose full-day or half-day leave code matches
-        var leaveType = leaveTypes.FirstOrDefault(x =>
-            string.Equals(x.AttendanceCode?.Trim(), status,
-                StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(x.HalfDayLeave?.Trim(), status,
-                StringComparison.OrdinalIgnoreCase));
+    decimal used = 0m;
 
-        if (leaveType == null)
-            return false;
+    var employee = AttendanceVM.EmployeeList
+        .FirstOrDefault(x => x.StaffId == employeeId);
 
-        // HalfDayAbsent is an absence code, not a leave-balance deduction code
-        if (string.Equals(leaveType.HalfDayAbsent?.Trim(), status,
+    if (employee == null)
+        return true;
+
+    foreach (var value in employee.DailyStatus.Values)
+    {
+        string s = (value ?? "").Trim();
+
+        // Full-day leave: deduct 1 day
+        if (string.Equals(s, leaveType.AttendanceCode?.Trim(),
             StringComparison.OrdinalIgnoreCase))
         {
-            return false;
+            used += 1m;
         }
-
-        // Unpaid leave - no balance validation
-        if (!leaveType.PaidLeave && leaveType.DeductSalary)
-            return false;
-
-        var balance = await leaveBalanceService.GetBalanceAsync(
-            employeeId,
-            leaveType.LeaveTypeId,
-            AttendanceVM.Year);
-
-        if (balance == null)
-            return true;
-
-        decimal used = 0m;
-
-        var employee = AttendanceVM.EmployeeList
-            .FirstOrDefault(x => x.StaffId == employeeId);
-
-        if (employee == null)
-            return true;
-
-        foreach (var value in employee.DailyStatus.Values)
+        // Half-day leave: deduct 0.5 day
+        else if (string.Equals(s, leaveType.HalfDayLeave?.Trim(),
+            StringComparison.OrdinalIgnoreCase))
         {
-            string s = (value ?? "").Trim();
-
-            // Full-day leave: deduct 1 day
-            if (string.Equals(s, leaveType.AttendanceCode?.Trim(),
-                StringComparison.OrdinalIgnoreCase))
-            {
-                used += 1m;
-            }
-            // Half-day leave: deduct 0.5 day
-            else if (string.Equals(s, leaveType.HalfDayLeave?.Trim(),
-                StringComparison.OrdinalIgnoreCase))
-            {
-                used += 0.5m;
-            }
+            used += 0.5m;
         }
-
-        return used > balance.Balance;
     }
+
+    return used > balance.Balance;
+}
 
     private async Task LoadExistingAttendance(int attendanceId)
     {

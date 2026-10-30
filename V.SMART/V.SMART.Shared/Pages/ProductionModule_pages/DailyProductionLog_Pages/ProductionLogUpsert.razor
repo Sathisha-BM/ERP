@@ -415,7 +415,7 @@ else
                                         <div class="col-12 col-sm-3">
                                             <input type="time"
                                                    class="form-control form-control-sm rounded-3"
-                                                   value="@ProductionLogVMs.StartTime?.ToString("HH:mm")"
+                                                   value="@ProductionLogVMs.StartTime?.ToString("HH:mm:ss")"
                                                    @onchange="OnStartTimeChanged" />
                                             <ValidationMessage For="@(() => ProductionLogVMs.StartTime)" />
                                         </div>
@@ -424,7 +424,7 @@ else
                                         <div class="col-12 col-sm-3">
                                             <input type="time"
                                                    class="form-control form-control-sm rounded-3"
-                                                   value="@ProductionLogVMs.EndTime?.ToString("HH:mm")"
+                                                   value="@ProductionLogVMs.EndTime?.ToString("HH:mm:ss")"
                                                    @onchange="OnEndTimeChanged" />
                                             <ValidationMessage For="@(() => ProductionLogVMs.EndTime)" />
                                         </div>
@@ -449,7 +449,7 @@ else
                         <div class="col-12 mb-2">
                             <div class="card h-100 shadow-sm">
                                 <!-- Header -->
-                                @if (ProductionLogVMs.LogId>0)
+                                @if (ProductionLogVMs.LogId > 0)
                                 {
                                     <div class="card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
                                         <span class="fw-bold fs-6">Production Details</span>
@@ -460,7 +460,7 @@ else
                                     </div>
 
                                 }
-                               
+
                                 <div class="card-body">
                                     <div class="row g-3">
 
@@ -555,7 +555,7 @@ else
                                             </InputSelect>
                                         </div>
 
-                                       
+
 
                                         <div class="col-sm-3">
                                             <label class="form-label small fw-semibold">CostCentre No.</label>
@@ -579,23 +579,23 @@ else
                                         </div> *@
                                         <div class="col-sm-3">
                                             <label class="form-label small fw-semibold">Cycle Time</label>
-                                           
+
                                             <InputText class="form-control form-control-sm"
-                                                       placeholder="HH:MM or Min"
+                                                       placeholder="HH:mm:ss or Sec"
                                                        @bind-Value="ProductionLogVMs.CycleTimeText" disabled="@(!IsSubSequenceEnable)" />
                                         </div>
 
                                         <div class="col-sm-3">
                                             <label class="form-label small fw-semibold">Setting Time</label>
-                                           
+
                                             <InputText class="form-control form-control-sm"
-                                                       placeholder="HH:MM or Min"
+                                                       placeholder="HH:mm:ss or Sec"
                                                        @bind-Value="ProductionLogVMs.SettingTimeText" disabled="@(!IsSubSequenceEnable)" />
                                         </div>
 
                                         <div class="col-sm-3">
                                             <label class="form-label small fw-semibold">M/C Idle Time (Min)</label>
-                                            <input class="form-control form-control-sm bg-light" value="@ProductionLogVMs.MachineIdleTime"  readonly />
+                                            <input class="form-control form-control-sm bg-light" value="@ProductionLogVMs.MachineIdleTime" readonly />
                                         </div>
 
                                         @if (!string.IsNullOrEmpty(ProductionLogVMs.WONo))
@@ -605,7 +605,7 @@ else
                                                 <input class="form-control form-control-sm bg-light" value="@ProductionLogVMs.WONo" readonly />
                                             </div>
                                         }
-                                        
+
 
                                         <div class="col-12"><hr class="my-2" /></div>
 
@@ -718,7 +718,7 @@ else
                                                         class="form-control form-control-sm fw-bold"
                                                         @bind="ProductionLogVMs.RewProcessName" /> *@
 
-                                                    @if (ProductionLogVMs.AccQty<=0)
+                                                    @if (ProductionLogVMs.RewQty > 0)
                                                     {
                                                         <select class="form-control form-control-sm"
                                                                 @bind="ProductionLogVMs.RewProcessId"
@@ -742,7 +742,7 @@ else
                                                                class="form-control form-control-sm rounded-3"
                                                                value="@ProductionLogVMs.RewProcessName"
                                                                readonly />
-                                                        
+
                                                     }
 
 
@@ -1262,7 +1262,7 @@ else
                     return;
                 }
 
-                if (ProductionLogVMs.AccQty <= 0 &&  ProductionLogVMs.RejQty <= 0 && ProductionLogVMs.RewQty <= 0)
+                if (ProductionLogVMs.AccQty <= 0 && ProductionLogVMs.RejQty <= 0 && ProductionLogVMs.RewQty <= 0)
                 {
                     await _js.ToastrWarning("Please enter at least one: Accepted Qty, Rejected Qty, or Rework Qty");
                     return;
@@ -1388,7 +1388,7 @@ else
 
     private async Task ShowMachineStatus()
     {
-        if (ProductionLogVMs.MachineId == null ||  ProductionLogVMs.MachineId <= 0)
+        if (ProductionLogVMs.MachineId == null || ProductionLogVMs.MachineId <= 0)
         {
             await _js.ToastrWarning("Please select a machine.");
             return;
@@ -1415,7 +1415,7 @@ else
                 return;
             }
 
-            var isValid = await ValidateMachineAsync(machineId,row.LogNo,row.LogDate,row.LogId);
+            var isValid = await ValidateMachineAsync(machineId, row.LogNo, row.LogDate, row.LogId);
             if (isValid)
             {
                 row.MachineId = machineId;
@@ -1458,7 +1458,7 @@ else
 
     }
 
-    private async Task<bool> ValidateMachineAsync(int machineId,string productionNo,DateTime prodDate,long currentLogId = 0)
+    private async Task<bool> ValidateMachineAsync(int machineId, string productionNo, DateTime prodDate, long currentLogId = 0)
     {
         try
         {
@@ -1467,7 +1467,7 @@ else
                 return true;
 
             var isMachineInUse =
-                await productionLogService.IsMachineInUseAsync(machineId,currentLogId);
+                await productionLogService.IsMachineInUseAsync(machineId, currentLogId);
 
             if (isMachineInUse)
             {
@@ -1790,7 +1790,7 @@ else
         //QC
         ProductionLogVMs.IsQcRequired = rcData.IsQcRequired;
 
-        if (ProductionLogVMs.CustId > 0 && ProductionLogVMs.ItemIdIn>0)
+        if (ProductionLogVMs.CustId > 0 && ProductionLogVMs.ItemIdIn > 0)
         {
             ProductionLogVMs.WONo = await productionLogService.GetWONoByInspectionIdAsync(ProductionLogVMs.ItemIdIn.GetValueOrDefault(), ProductionLogVMs.CustId.GetValueOrDefault());
         }

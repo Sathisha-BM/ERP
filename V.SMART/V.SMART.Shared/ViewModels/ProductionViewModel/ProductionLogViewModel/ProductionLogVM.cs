@@ -59,64 +59,67 @@ namespace V.SMART.Shared.ViewModels.ProductionViewModel.ProductionLogViewModel
         public string CycleTimeText
         {
             get => CycleTime.HasValue
-                ? $"{(int)CycleTime.Value.TotalHours:D2}:{CycleTime.Value.Minutes:D2}"
+                ? FormatTime(CycleTime.Value)
                 : "";
 
-            set
-            {
-                if (string.IsNullOrWhiteSpace(value))
-                {
-                    CycleTime = null;
-                    return;
-                }
-
-                // 1440 = 1440 minutes = 24 hours
-                if (int.TryParse(value, out int minutes))
-                {
-                    if (minutes < 0)
-                    {
-                        CycleTime = null;
-                        return;
-                    }
-
-                    CycleTime = TimeSpan.FromMinutes(minutes);
-                    return;
-                }
-
-                CycleTime = null;
-            }
+            set => CycleTime = ParseTime(value);
         }
 
         public string SettingTimeText
         {
             get => SettingTime.HasValue
-                ? $"{(int)SettingTime.Value.TotalHours:D2}:{SettingTime.Value.Minutes:D2}"
+                ? FormatTime(SettingTime.Value)
                 : "";
 
-            set
-            {
-                if (string.IsNullOrWhiteSpace(value))
-                {
-                    SettingTime = null;
-                    return;
-                }
-
-                // 1440 = 1440 minutes = 24 hours
-                if (int.TryParse(value, out int minutes))
-                {
-                    if (minutes < 0)
-                    {
-                        SettingTime = null;
-                        return;
-                    }
-
-                    SettingTime = TimeSpan.FromMinutes(minutes);
-                    return;
-                }
-
-                SettingTime = null;
-            }
+            set => SettingTime = ParseTime(value);
         }
+
+        private static string FormatTime(TimeSpan time)
+        {
+            return $"{(int)time.TotalHours:D2}:{time.Minutes:D2}:{time.Seconds:D2}";
+        }
+
+        private static TimeSpan? ParseTime(string? value)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+                return null;
+
+            value = value.Trim();
+
+            // Numeric input means seconds: 30 = 00:00:30
+            if (int.TryParse(value, out int seconds))
+            {
+                if (seconds < 0)
+                    return null;
+
+                return TimeSpan.FromSeconds(seconds);
+            }
+
+            string[] parts = value.Split(':');
+
+            // MM:SS
+            if (parts.Length == 2 &&
+                int.TryParse(parts[0], out int minutes) &&
+                int.TryParse(parts[1], out int secs) &&
+                minutes >= 0 && secs >= 0 && secs < 60)
+            {
+                return new TimeSpan(0, minutes, secs);
+            }
+
+            // HH:MM:SS
+            if (parts.Length == 3 &&
+                int.TryParse(parts[0], out int hours) &&
+                int.TryParse(parts[1], out int mins) &&
+                int.TryParse(parts[2], out int secs2) &&
+                hours >= 0 && mins >= 0 && mins < 60 &&
+                secs2 >= 0 && secs2 < 60)
+            {
+                return new TimeSpan(hours, mins, secs2);
+            }
+
+            return null;
+        }
+
 
         // =========================
         // SHIFT & TIME
@@ -280,9 +283,9 @@ namespace V.SMART.Shared.ViewModels.ProductionViewModel.ProductionLogViewModel
         // =========================
         public IEnumerable<ValidationResult> Validate(ValidationContext context)
         {
-            if (CycleTime.HasValue && CycleTime <= TimeSpan.FromMinutes(1))
+            if (CycleTime.HasValue && CycleTime.Value <= TimeSpan.Zero)
                 yield return new ValidationResult(
-                    "Cycle Time must be greater than 1 minute",
+                    "Cycle Time must be greater than 0 seconds",
                     new[] { nameof(CycleTime) });
 
             if (SettingTime.HasValue && TotalTime > TimeSpan.Zero &&

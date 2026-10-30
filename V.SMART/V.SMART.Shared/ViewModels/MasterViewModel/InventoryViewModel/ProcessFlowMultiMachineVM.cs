@@ -39,68 +39,73 @@ namespace V.SMART.Shared.ViewModels.MasterViewModel.InventoryViewModel
         // Cycle Time
         public TimeSpan? CycleTime { get; set; }
 
+        // Setting Time
+        public TimeSpan? SettingTime { get; set; }
+
         public string CycleTimeText
         {
             get => CycleTime.HasValue
-                ? CycleTime.Value.ToString(@"hh\:mm")
+                ? FormatTime(CycleTime.Value)
                 : "";
 
-            set
-            {
-                if (string.IsNullOrWhiteSpace(value))
-                {
-                    CycleTime = null;
-                    return;
-                }
-
-                if (int.TryParse(value, out int minutes))
-                {
-                    CycleTime = TimeSpan.FromMinutes(minutes);
-                    return;
-                }
-
-                if (TimeSpan.TryParse(value, out TimeSpan ts))
-                {
-                    CycleTime = ts;
-                    return;
-                }
-
-                CycleTime = null;
-            }
+            set => CycleTime = ParseTime(value);
         }
-
-
-        // Setting Time
-        public TimeSpan? SettingTime { get; set; }
 
         public string SettingTimeText
         {
             get => SettingTime.HasValue
-                ? SettingTime.Value.ToString(@"hh\:mm")
+                ? FormatTime(SettingTime.Value)
                 : "";
 
-            set
+            set => SettingTime = ParseTime(value);
+        }
+
+        private static string FormatTime(TimeSpan time)
+        {
+            // Display total hours, including hours beyond 24
+            return $"{(int)time.TotalHours:00}:{time.Minutes:00}:{time.Seconds:00}";
+        }
+
+        private static TimeSpan? ParseTime(string? value)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+                return null;
+
+            value = value.Trim();
+
+            // A single number represents seconds: 30 = 00:00:30
+            if (int.TryParse(value, out int seconds))
             {
-                if (string.IsNullOrWhiteSpace(value))
-                {
-                    SettingTime = null;
-                    return;
-                }
+                if (seconds < 0)
+                    return null;
 
-                if (int.TryParse(value, out int minutes))
-                {
-                    SettingTime = TimeSpan.FromMinutes(minutes);
-                    return;
-                }
-
-                if (TimeSpan.TryParse(value, out TimeSpan ts))
-                {
-                    SettingTime = ts;
-                    return;
-                }
-
-                SettingTime = null;
+                return TimeSpan.FromSeconds(seconds);
             }
+
+            string[] parts = value.Split(':');
+
+            // MM:SS
+            if (parts.Length == 2 &&
+                int.TryParse(parts[0], out int minutes) &&
+                int.TryParse(parts[1], out int secs) &&
+                minutes >= 0 && secs >= 0 && secs < 60)
+            {
+                return new TimeSpan(0, minutes, secs);
+            }
+
+            // HH:MM:SS
+            if (parts.Length == 3 &&
+                int.TryParse(parts[0], out int hours) &&
+                int.TryParse(parts[1], out int mins) &&
+                int.TryParse(parts[2], out int secondsPart) &&
+                hours >= 0 &&
+                mins >= 0 && mins < 60 &&
+                secondsPart >= 0 && secondsPart < 60)
+            {
+                return new TimeSpan(hours, mins, secondsPart);
+            }
+
+            return null;
         }
 
 

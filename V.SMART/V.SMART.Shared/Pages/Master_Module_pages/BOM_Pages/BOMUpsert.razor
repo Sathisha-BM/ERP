@@ -19,6 +19,16 @@
          Title=@ModalTitle>
 </BsModal>
 
+<MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="1000px" OnClose="CloseModal">
+
+   @if (ActiveModal == "Attachments")
+    {
+    <CorrespondenceListByReference refType="Item" refId="@AttachItemSelected.ItemId"
+                                   refName="@AttachItemSelected.ItemCode" docType="Drawing" isModelVisible="true" />
+    }
+</MasterModal>
+
+
 @if (isProcessing)
 {
     <ProcessingOverlay Visible="@isProcessing" Message="Please wait..." />
@@ -65,34 +75,54 @@ else
                                             </label>
 
                                             <div class="col-md-4">
-                                                <MudAutocomplete T="ItemVM"
-                                                Value="assemblyDef.SelectedAssyItemVMs"
-                                                ValueChanged="@(async item =>
-                                                                                            {
-                                                    if (assemblyDef.IsComponent)
-                                                        await OnComponentChanged(item);
-                                                    else
-                                                        await OnAssemblyChanged(item);
-                                                })"
-                                                ToStringFunc="@(item => item?.ItemCode.Trim() ?? string.Empty)"
-                                                SearchFunc="@(assemblyDef.IsComponent
-                                                                                    ? SearchBOMAssinedComponentItems
-                                                                            : SearchAssySubAssyItems)"
-                                                Dense="true"
-                                                Variant="Variant.Outlined"
-                                                Placeholder="@(assemblyDef.IsComponent ? "Search Component Item" : "Search Assembly Item")"
-                                                Class="w-100 autocomplete-sm"
-                                                MaxItems="50"
-                                                OnBlur="@(e => TrimAutocompleteValue())" />
-                                                <ValidationMessage For="@(() => assemblyDef.AssmblyID)" />
+                                                <div class="d-flex align-items-start gap-1">
+                                                    <div class="flex-grow-1">
+                                                        <MudAutocomplete T="ItemVM"
+                                                                         Value="assemblyDef.SelectedAssyItemVMs"
+                                                                         ValueChanged="@(async item =>
+                                                                                              {
+                                                                             if (assemblyDef.IsComponent)
+                                                                                 await OnComponentChanged(item);
+                                                                             else
+                                                                                 await OnAssemblyChanged(item);
+                                                                         })"
+                                                                           ToStringFunc="@(item => item?.ItemCode?.Trim() ?? string.Empty)"
+                                                                           SearchFunc="@(assemblyDef.IsComponent
+                                                                                                   ? SearchBOMAssinedComponentItems
+                                                                                                  : SearchAssySubAssyItems)"
+                                                                 Dense="true"
+                                                                 Variant="Variant.Outlined"
+                                                                 Placeholder="@(assemblyDef.IsComponent
+                                                                                                  ? "Search Component Item"
+                                                                                                  : "Search Assembly Item")"
+                                                                 Class="w-100 autocomplete-sm"
+                                                                 MaxItems="50"
+                                                                 OnBlur="@(_ => TrimAutocompleteValue())" />
+
+                                                        <ValidationMessage For="@(() => assemblyDef.AssmblyID)" />
+                                                    </div>
+
+                                                   @if (assemblyDef.SelectedAssyItemVMs?.ItemId is int itemId
+                                                                                        && itemId > 0
+                                                                                        && attachmentCounts.TryGetValue(itemId, out var count)
+                                                                                        && count > 0)
+                                                    {
+                                                        <MudIconButton Icon="@Icons.Material.Filled.AttachFile"
+                                                                       Size="Size.Small"
+                                                                       Color="Color.Primary"
+                                                                       OnClick="@(async () => await OpenAttachmentButton(itemId, count))"
+                                                                       Title="@($"This item has {count} attachment(s). Click to view.")"
+                                                                       Class="mt-1" />
+                                                    }
+                                                </div>
                                             </div>
 
                                             <div class="col-md-4 ">
                                                 <div class="form-floating">
                                                     <InputText @bind-Value="assemblyDef.AssemblyItemName"
                                                                class="form-control rounded-3"
-                                                               id="Description" readonly/>
-                                                    
+                                                               id="Description" readonly />
+
                                                 </div>
                                             </div>
 
@@ -121,7 +151,7 @@ else
                                                         <th style="width: 240px;">Item Name</th>
                                                         <th style="width: 80px;">UOM</th>
                                                         <th style="width: 100px;">Utility Qty</th>
-                                                        @if (assemblyDef.IsComponent)
+                                                @if (assemblyDef.IsComponent)
                                                         {
                                                             <th style="width: 120px;">Process</th>
                                                         }
@@ -137,9 +167,9 @@ else
                                                             <div class="d-flex align-items-center justify-content-end gap-2">
 
                                                                 <button type="button" class="btn btn-sm @(IsAllEditable ? "btn-success" : "btn-danger")"
-                                                                        title="Lock / Unlock All Rows"  @onclick="ToggleAllEditable">
+                                                                        title="Lock / Unlock All Rows" @onclick="ToggleAllEditable">
 
-                                                                    <i class="bi @(IsAllEditable? "bi-unlock-fill" : "bi-lock-fill")"></i>
+                                                                    <i class="bi @(IsAllEditable ? "bi-unlock-fill" : "bi-lock-fill")"></i>
 
                                                                 </button>
 
@@ -158,27 +188,42 @@ else
                                                             <tr @ondblclick="() => OnRowDoubleClick(row)">
                                                                 <td>@row.SlNo</td>
                                                                 <td>
-                                                                    @if (row.IsEditable)
-                                                                    {
-                                                                        <MudAutocomplete T="ItemVM"
-                                                                                         Value="row.SelectedItemVMs"
-                                                                                         ValueChanged="@(async item => await OnItemChanged(row, item))"
-                                                                                         ToStringFunc="@(item => item?.ItemCode ?? string.Empty)"
-                                                                                         SearchFunc="@(assemblyDef.IsComponent
-                                                                                              ? SearchOnlyComponentItems
-                                                                                            : SearchSubAssyAndItemsAsync)"
-                                                                     Dense="true"
-                                                                     Variant="Variant.Outlined"
-                                                                     Placeholder="Search Item"
-                                                                     Class="w-100 autocomplete-sm"
-                                                                     MaxItems="50" />
-                                                                     <ValidationMessage For="@(() => row.ItemId)" />
-                                                                    }
-                                                                    else
-                                                                    {
+                                                                    <div class="row g-1 align-items-center">
+                                                                        <div class="col-10" id="itemTextbox">
+                                                                            @if (row.IsEditable)
+                                                                            {
+                                                                                <MudAutocomplete T="ItemVM"
+                                                                                                 Value="row.SelectedItemVMs"
+                                                                                                 ValueChanged="@(async item => await OnItemChanged(row, item))"
+                                                                                                 ToStringFunc="@(item => item?.ItemCode ?? string.Empty)"
+                                                                                                 SearchFunc="@(assemblyDef.IsComponent
+                                                                                                 ? SearchOnlyComponentItems
+                                                                                                 : SearchSubAssyAndItemsAsync)"
+                                                                                                 Dense="true"
+                                                                                                 Variant="Variant.Outlined"
+                                                                                                 Placeholder="Search Item"
+                                                                                                 Class="w-100 autocomplete-sm"
+                                                                                                 MaxItems="50" />
+                                                                                                 <ValidationMessage For="@(() => row.ItemId)" />
+                                                                            }
+                                                                            else
+                                                                            {
 
-                                                                        <span>@row.PartItemCode</span>
-                                                                    }
+                                                                                <span>@row.PartItemCode</span>
+                                                                            }
+                                                                        </div>
+                                                                        <div class="col-2 text-center">
+                                                                            @if (row.ItemId is not null && row.ItemId > 0 && attachmentCounts.TryGetValue(row.ItemId.Value, out var attachmentCount) && attachmentCount > 0)
+                                                                            {
+                                                                                <MudIconButton Icon="@Icons.Material.Filled.AttachFile"
+                                                                                               Size="Size.Small"
+                                                                                               Color="Color.Primary"
+                                                                                               OnClick="@(async () => await OpenAttachmentButton(row.ItemId.Value, attachmentCount))"
+                                                                                               Edge="Edge.End" Title="@($"This item has {attachmentCount} attachment(s). Click to view.")" />
+                                                                            }
+                                                                        </div>
+
+                                                                    </div>
                                                                 </td>
                                                                 <td class="text-start">@row.PartItemName</td>
                                                                 <td>@row.UOM</td>
@@ -332,7 +377,7 @@ else
                                                 <SmartBackButton Url="@($"/bomList?currentPage={currentPage}")" />
                                             </div>
                                         </div>
-                                     
+
                                     </EditForm>
                                 }
                             </div>
@@ -378,6 +423,13 @@ else
     private string confirmation = string.Empty;
     private string btnColor = string.Empty;
 
+    private bool isModalVisible = false;
+    private string ActiveModal = "";
+    private string MasterModalTitle = "";
+
+    private Dictionary<int, int> attachmentCounts = new();
+    private ItemVM? AttachItemSelected = null;
+
     private List<PageHeader.BreadcrumbItem> bomBreadcrumbs = new()
     {
         new PageHeader.BreadcrumbItem { Text = "Master",Url="master-home" },
@@ -420,12 +472,19 @@ else
                 assemblyDef.AssemblyItemCode = Assy.AssemblyItemCode;
                 assemblyDef.AssemblyItemName = Assy.AssemblyItemName;
                 assemblyDef.SelectedAssyItemVMs = await _assyDefService.GetItemByItemIdAsync(AssmblyID);
+                attachmentCounts[AssmblyID.GetValueOrDefault()] = await _assyDefService.GetCorrespondenceAttachmentsCountAsync(AssmblyID.GetValueOrDefault(), "Item");
 
                 assemblyDef.IsComponent = Assy.IsComponent;
 
                 await LoadSelectedProcessAsync(assemblyDef.AssmblyID.Value);
 
                 bomRows = await _assyDefService.GetAssemblyDefByAssemblyIdAsync(AssmblyID.Value);
+
+                foreach (var poSub in bomRows.Where(q => q.ItemId > 0))
+                {
+                    attachmentCounts[poSub.ItemId.Value] = await _assyDefService.GetCorrespondenceAttachmentsCountAsync(poSub.ItemId.Value, "Item");
+                }
+
                 IsAssyExistsinAssydef = await _assyDefService.IsAssyExistsInAssyDefAsync(assemblyDef.AssmblyID.Value);
 
             }
@@ -495,6 +554,8 @@ else
                 bomRows = await _assyDefService
                     .GetAssemblyDefByAssemblyIdAsync(item.ItemId);
 
+                attachmentCounts[item.ItemId] = await _assyDefService.GetCorrespondenceAttachmentsCountAsync(item.ItemId, "Item");
+
                 await ResetSlno();
 
                 IsAssyExistsinAssydef =
@@ -503,6 +564,7 @@ else
                             assemblyDef.AssmblyID.Value);
 
                 await AddRow();
+
             }
             else
             {
@@ -558,6 +620,7 @@ else
 
                     await LoadSelectedProcessAsync(item.ItemId);
 
+
                     await InvokeAsync(StateHasChanged);
                     return;
                 }
@@ -579,6 +642,8 @@ else
                             assemblyDef.AssmblyID.Value);
 
                 await LoadSelectedProcessAsync(item.ItemId);
+
+                attachmentCounts[item.ItemId] = await _assyDefService.GetCorrespondenceAttachmentsCountAsync(item.ItemId, "Item");
             }
             else
             {
@@ -716,6 +781,11 @@ else
                 subitem.PartItemCode = item.ItemCode;
                 subitem.PartItemName = item.ItemName;
                 subitem.UOM = item.MeasureUnit;
+
+                if (subitem.ItemId>0)
+                {
+                    attachmentCounts[subitem.ItemId.Value] = await _assyDefService.GetCorrespondenceAttachmentsCountAsync(subitem.ItemId.Value, "Item");
+                }
             }
             else
             {
@@ -804,7 +874,13 @@ else
                 Cancel = false
             };
 
+            
+
             bomRows.Add(newRow);
+            foreach (var poSub in bomRows.Where(q => q.ItemId > 0))
+            {
+                attachmentCounts[poSub.ItemId.Value] = await _assyDefService.GetCorrespondenceAttachmentsCountAsync(poSub.ItemId.Value, "Item");
+            }
 
             await ResetSlno();
             StateHasChanged();
@@ -1330,6 +1406,10 @@ else
                 case "Confirm_View":
                     await confirmViewRow_Click(true);
                     break;
+                case "Open Files":
+                    if (AttachItemSelected != null)
+                        await OpenModal("Attachments");
+                    break;
 
                 default:
                     await _js.ToastrWarning("Unknown confirmation action.");
@@ -1500,6 +1580,8 @@ else
         try
         {
             process = (await _assyDefService.LoadSelectedProcessAsync(itemId)).ToList();
+
+
         }
         catch (Exception ex)
         {
@@ -1590,7 +1672,7 @@ else
 
     }
 
- 
+
     private async Task CopyBOMToNewBOM()
     {
         try
@@ -1700,5 +1782,77 @@ else
     }
 
     #endregion
+
+    private async Task CloseModal()
+    {
+        try
+        {
+            isModalVisible = false;
+            ActiveModal = "";
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(ex, $"CloseModal failed for type: {ActiveModal}");
+            await _js.ToastrError("Failed to close modal. Please try again.");
+        }
+    }
+
+    private async Task OpenAttachmentButton(int ItemId, int count)
+    {
+        try
+        {
+            if (ItemId == 0)
+            {
+                await _js.ToastrWarning("Please select an ItemCode/Part No.!");
+                return;
+            }
+
+            if (count == 0)
+            {
+                await _js.ToastrWarning("There are no attachments for this ItemCode/Part No.!");
+                return;
+            }
+
+            AttachItemSelected = await _assyDefService.GetItemByItemIdAsync(ItemId);
+
+            ModalTitle = "Are you sure you want to Open this Attachments";
+            btnColor = "btn-success";
+            btnText = "Yes! Open";
+            confirmation = "Open Files";
+
+            await _js.InvokeVoidAsync("ShowConfirmationModal");
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(ex, "OpenAttachmentButton");
+            await _js.ToastrError("Error while opening attachments.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task OpenModal(string type)
+    {
+        try
+        {
+            ActiveModal = type;
+            MasterModalTitle = type switch
+            {
+               
+                "Attachments" => "Attached Drawings",
+                _ => "Modal"
+            };
+            isModalVisible = true;
+
+            await Task.CompletedTask;
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(ex, $"OpenModal failed for type: {type}");
+            await _js.ToastrError("Failed to open modal. Please try again.");
+        }
+    }
 }
 

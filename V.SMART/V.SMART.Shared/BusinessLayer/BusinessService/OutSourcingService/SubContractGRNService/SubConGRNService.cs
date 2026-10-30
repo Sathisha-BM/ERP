@@ -1627,6 +1627,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                 else
                 {
                     rcSubIds = await GetDistinctRcSubIdsWithPendingIssueDcAsync();
+                
                 }
 
                 if (!rcSubIds.Any())
@@ -5758,6 +5759,185 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
             {
                 await _logs.LogDeveloperError(ex, $"Error fetching DC details ");
                 throw new InvalidOperationException("Failed to retrieve DC details.", ex);
+            }
+        }
+
+
+        public async Task<List<Dictionary<string, object>>> GetAllOpenRcDetailsAsync(DateTime? fromDate = null, DateTime? toDate = null)
+        {
+            var result = new List<Dictionary<string, object>>();
+
+            try
+            {
+                bool powise = await IsPOWiseSubConDcOutEnabledAsync();
+
+                var subQuery = _unitOfWork.SubConDCOutSubs
+                    .GetQueryable()
+                    .AsNoTracking();
+                // Main table + Sub table
+                // Main table + Sub table
+                var issuedRcSubIds = await (
+                    from p in _unitOfWork.SubConDCOuts
+                        .GetQueryable()
+                        .Include(p => p.Vendor)
+                        .AsNoTracking()
+
+                    join ps in subQuery
+                        on p.DcId equals ps.DcId
+
+                    where ps.BalQty > 0
+                          && ps.RcSubId != null
+                          && (!fromDate.HasValue ||
+                              p.DcDate.Date >= fromDate.Value.Date)
+                          && (!toDate.HasValue ||
+                              p.DcDate.Date <= toDate.Value.Date)
+
+                    select new
+                    {
+                        RefRcSubId = ps.RcSubId.Value,
+                        VendorCode = p.VendorCode,
+                        Vendor = p.Vendor != null
+                            ? p.Vendor.VendorName
+                            : string.Empty
+                    }
+                )
+                .Distinct()
+                .ToListAsync();
+
+                if (!issuedRcSubIds.Any())
+                    return result;
+
+                // Extract RC Sub IDs for filtering
+                var rcSubIds = issuedRcSubIds
+                    .Select(x => x.RefRcSubId)
+                    .Distinct()
+                    .ToList();
+
+                // Load Route Card Sub records
+                var routeCardSubs = await _unitOfWork.RouteCardSubs
+                    .GetQueryable()
+                    .AsNoTracking()
+                    .Include(x => x.IncomingItem)
+                        .ThenInclude(i => i.Category)
+                    .Include(x => x.Process)
+                    .Include(x => x.Machine)
+                    .Include(x => x.RouteCard)
+                        .ThenInclude(r => r.CostCenter)
+                    .Where(x => rcSubIds.Contains(x.RCSubId))
+                    .ToListAsync();
+
+
+                var groupedData = routeCardSubs
+                    .GroupBy(x => new { x.ItemIdIn, x.RCSubId })
+                    .Select(g =>
+                    {
+                        var first = g.First();
+                        var vendorDetails = issuedRcSubIds.FirstOrDefault(x => x.RefRcSubId == first.RCSubId);
+                        var vendorName = vendorDetails?.Vendor ?? string.Empty;
+                        var vendorCode = vendorDetails?.VendorCode;
+
+                        var utility = first.SeqNo == 1
+                            ? (first.RouteCard?.RMWeight ?? 1)
+                            : 1;
+
+                        return new
+                        {
+                            Vendor = vendorName,
+                            VendorCode = vendorCode,
+                            ItemId = g.Key.ItemIdIn,
+                            RefRcSubId = g.Key.RCSubId,
+                            Qty = g.Sum(x => x.IssuedQty),
+
+                            SeqNo = first.SeqNo,
+                            Utility = utility,
+
+                            ItemCode = first.IncomingItem?.ItemCode ?? string.Empty,
+                            ItemName = first.IncomingItem?.ItemName ?? string.Empty,
+                            MeasureUnit = first.IncomingItem?.MeasureUnit ?? string.Empty,
+                            CategoryCode = first.IncomingItem?.CategoryCode,
+                            Category = first.IncomingItem?.Category?.CategoryName ?? string.Empty,
+
+                            RCNo = first.RouteCard != null
+                                ? $"{first.RouteCard.RCNo}{first.RouteCard.Suffix}"
+                                : string.Empty,
+
+                            RCDt = first.RouteCard?.RCDate,
+
+                            ProcessId = first.ProcessId,
+                            ProcessName = first.Process?.ProcessName ?? string.Empty,
+
+                            MachineId = first.MachineId,
+                            MachineName = first.Machine?.MachineName ?? string.Empty,
+
+                            CostCenterId = first.RouteCard?.CostId,
+                            CostCenter = first.RouteCard?.CostCenter?.ProjectNo ?? string.Empty
+                        };
+                    })
+                    .ToList();
+
+                var itemIds = groupedData
+                    .Where(x => x.ItemId.HasValue)
+                    .Select(x => x.ItemId!.Value)
+                    .Distinct()
+                    .ToList();
+
+                var unitPriceDict = await GetBulkLastUnitPricesAsync(itemIds, null);
+
+                foreach (var rcSub in groupedData)
+                {
+                    result.Add(new Dictionary<string, object>
+                    {
+                        ["Selected"] = false,
+                        ["Vendor"] = rcSub.Vendor,
+                        ["VendorCode"] = rcSub.VendorCode,
+                        ["RefRcSubId"] = rcSub.RefRcSubId,
+                        ["RCNo"] = rcSub.RCNo,
+                        ["RCDt"] = rcSub.RCDt?.ToString("dd/MM/yyyy") ?? string.Empty,
+
+                        ["TransType"] = "In",
+                        ["SeqNo"] = rcSub.SeqNo,
+
+                        ["IssueNo"] = string.Empty,
+                        ["IssueDt"] = string.Empty,
+
+                        ["ItemId"] = rcSub.ItemId,
+                        ["ItemCode"] = rcSub.ItemCode,
+                        ["ItemName"] = rcSub.ItemName,
+                        ["MeasureUnit"] = rcSub.MeasureUnit,
+
+                        ["CategoryCode"] = rcSub.CategoryCode,
+                        ["Category"] = rcSub.Category,
+
+                        ["Qty"] = rcSub.Qty,
+                        ["Utility"] = rcSub.Utility,
+
+                        ["UnitPrice"] = rcSub.ItemId.HasValue &&
+                                        unitPriceDict.TryGetValue(
+                                            rcSub.ItemId.Value, out var rate)
+                            ? rate
+                            : 0m,
+
+                        ["ProcessId"] = rcSub.ProcessId,
+                        ["ProcessName"] = rcSub.ProcessName,
+
+                        ["MachineId"] = rcSub.MachineId,
+                        ["MachineName"] = rcSub.MachineName,
+
+                        ["CostCenterId"] = rcSub.CostCenterId,
+                        ["CostCenter"] = rcSub.CostCenter
+                    });
+                }
+
+                return result;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(
+                    ex, "Error fetching open Route Card details");
+
+                throw new InvalidOperationException(
+                    "Failed to retrieve open Route Card details. Please try again.",
+                    ex);
             }
         }
     }

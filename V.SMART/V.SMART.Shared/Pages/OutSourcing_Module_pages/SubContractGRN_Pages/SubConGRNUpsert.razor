@@ -3653,74 +3653,74 @@ else
     await _js.ToastrError("Error processing selected SCN Selected items.");
     }
 }
- private async Task OnPoCheckedChanged(PurchPoVM po,bool isChecked)
- {
-     try  
+     private async Task OnPoCheckedChanged(PurchPoVM po,bool isChecked)
      {
-      po.IsSelected = isChecked;
+         try  
+         {
+          po.IsSelected = isChecked;
 
-     var selectedPoIds = FilteredPos
-         .Where(p => p.IsSelected)
-         .Select(p => p.PoId)
-         .ToList();
+         var selectedPoIds = FilteredPos
+             .Where(p => p.IsSelected)
+             .Select(p => p.PoId)
+             .ToList();
 
-     if (selectedPoIds.Count > 0)
-     {
-         DcOuts = await subConGRNService.LoadDcOutNumbersPoWiseAsync(selectedPoIds,"PO",SubConGRNVMs.IsReturn);
+         if (selectedPoIds.Count > 0)
+         {
+             DcOuts = await subConGRNService.LoadDcOutNumbersPoWiseAsync(selectedPoIds,"PO",SubConGRNVMs.IsReturn);
 
-         DcOuts = DcOuts
-            .GroupBy(x => x.DcId)
-            .Select(g => g.First())
-            .ToList();
-     }
-     else
-     {
-         DcOuts.Clear();
-     }
-       await InvokeAsync(StateHasChanged);
-     }
-       catch (Exception ex)
-    {
-        await logs.LogDeveloperError(ex, "OnPoCheckedChanged failed.");
-        await _js.ToastrError("Error fetching Show OnPoCheckedChanged details.");
-    }
-
- }
-
- private async Task OnDCCheckedChanged(SubConDcOutVM dc,bool isChecked)
- {
-     try
-     {
-      dc.IsSelected = isChecked;
-
-     var selectedGRNIds = FilteredDc
-         .Where(p => p.IsSelected)
-         .Select(p => p.DcId)
-         .ToList();
-
-     if (selectedGRNIds.Count > 0)
-     {
-         DcOuts = await subConGRNService.LoadDcOutNumbersPoWiseAsync(selectedGRNIds,"GRN",false);
-
-         DcOuts = DcOuts
-            .GroupBy(x => x.DcId)
-            .Select(g => g.First())
-            .ToList();
-     }
-     else
-     {
-         DcOuts.Clear();
-     }
-       await InvokeAsync(StateHasChanged);
+             DcOuts = DcOuts
+                .GroupBy(x => x.DcId)
+                .Select(g => g.First())
+                .ToList();
+         }
+         else
+         {
+             DcOuts.Clear();
+         }
+           await InvokeAsync(StateHasChanged);
+         }
+           catch (Exception ex)
+        {
+            await logs.LogDeveloperError(ex, "OnPoCheckedChanged failed.");
+            await _js.ToastrError("Error fetching Show OnPoCheckedChanged details.");
+        }
 
      }
-    catch (Exception ex)
-    {
-    await logs.LogDeveloperError(ex, "OnDCCheckedChanged failed.");
-    await _js.ToastrError("Error fetching Show OnDCCheckedChanged details.");
-    }
 
- }
+     private async Task OnDCCheckedChanged(SubConDcOutVM dc,bool isChecked)
+     {
+         try
+         {
+          dc.IsSelected = isChecked;
+
+         var selectedGRNIds = FilteredDc
+             .Where(p => p.IsSelected)
+             .Select(p => p.DcId)
+             .ToList();
+
+         if (selectedGRNIds.Count > 0)
+         {
+             DcOuts = await subConGRNService.LoadDcOutNumbersPoWiseAsync(selectedGRNIds,"GRN",false);
+
+             DcOuts = DcOuts
+                .GroupBy(x => x.DcId)
+                .Select(g => g.First())
+                .ToList();
+         }
+         else
+         {
+             DcOuts.Clear();
+         }
+           await InvokeAsync(StateHasChanged);
+
+         }
+        catch (Exception ex)
+        {
+        await logs.LogDeveloperError(ex, "OnDCCheckedChanged failed.");
+        await _js.ToastrError("Error fetching Show OnDCCheckedChanged details.");
+        }
+
+     }
     bool IsAllPoSelected = false;
     bool IsAllGRNSelected = false;
         public async Task ToggleAllPO(ChangeEventArgs e)

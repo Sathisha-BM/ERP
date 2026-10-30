@@ -458,12 +458,7 @@ else
                                                             style="min-width: 80px; text-align: center;">
                                                         <small>@PurchPoVMs.Suffix</small>
                                                     </span>
-                                                    @if (PoId > 0 &&(!PurchPoVMs.PoCancl || !PurchPoVMs.PoShortClose ||!PurchPoVMs.PurchPoSubVMs.Any(x => x.ItemCancel)))
-                                                    {
-                                                            <button type="button" class="btn btn-sm btn-outline-primary" title="Edit PO"   @onclick="TogglePoEdit">
-                                                            <i class="bi bi-pencil-square"></i>
-                                                            </button>
-                                                    }
+                                                   
                                                 </div>
 
                                                 <!-- Validation Messages -->
@@ -3755,9 +3750,7 @@ else
                 case "ShortClose":
                     await ShortClose();
                     break;
-                case "ChangePONo":
-                       await ChangePoNo();
-                       break;
+               
 
 
                 default:
@@ -4794,18 +4787,10 @@ else
             await _js.ToastrWarning(message);
             return;
         }
-          ModalTitle = "Are you sure you want to Change The PONo.?";
-                btnColor = "btn-success";
-                btnText = "Yes! Change";
-                confirmation = "ChangePONo";
-                showCancelReasonBox = false;
-        await _js.InvokeVoidAsync("ShowConfirmationModal");
-   
+          
+    ModalTitle="Purchase Order Edit";
+       IsPOModalVisible=true; 
   }
 
-  private async Task ChangePoNo()
-  {
-        ModalTitle="Purchase Order Edit";
-       IsPOModalVisible=true; 
-   }
+  
 }

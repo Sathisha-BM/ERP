@@ -368,18 +368,26 @@ else
             // UPDATE BiometricExcelSetting L FIELD
             // =========================================
 
-            // Get all leave names from LeaveType Master
             var leaveTypes = await _unitOfWork.LeaveTypes
-                .GetQueryable()
-                .Select(x => x.LeaveName)
-                .Where(x => x != null && x.Trim() != "")
-                .ToListAsync();
+                                .GetQueryable()
+                                .Select(x => new
+                                {
+                                    x.AttendanceCode,
+                                    x.HalfDayAbsent,
+                                    x.HalfDayLeave
+                                })
+                                .ToListAsync();
 
-            // Combine leave names into comma-separated text
             var leaveNames = string.Join(",",
-                leaveTypes
-                    .Select(x => x!.Trim())
-                    .Distinct(StringComparer.OrdinalIgnoreCase));
+                leaveTypes.SelectMany(x => new[]
+                {
+                x.AttendanceCode,
+                x.HalfDayAbsent,
+                x.HalfDayLeave
+                })
+                .Where(x => !string.IsNullOrWhiteSpace(x))
+                .Select(x => x!.Trim())
+                .Distinct(StringComparer.OrdinalIgnoreCase));
 
             // Get existing BiometricExcelSetting record
             var biometricSetting = await _unitOfWork.BiometricExcelSettings
