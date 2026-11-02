@@ -16,6 +16,9 @@ using V.SMART.Shared.BusinessLayer.BusinessService.CashFlowService;
 using V.SMART.Shared.BusinessLayer.BusinessService.DashboardService;
 using V.SMART.Shared.BusinessLayer.BusinessService.DBBackupSetting_Service;
 using V.SMART.Shared.BusinessLayer.BusinessService.EInvoiceAPIService;
+using V.SMART.Shared.BusinessLayer.BusinessService.FishService;
+using V.SMART.Shared.BusinessLayer.BusinessService.FishService.FishProductionService;
+using V.SMART.Shared.BusinessLayer.BusinessService.FishService.RawFishInspectionService;
 using V.SMART.Shared.BusinessLayer.BusinessService.HumanResourceService;
 using V.SMART.Shared.BusinessLayer.BusinessService.HumanResourceService.AttendanceService;
 using V.SMART.Shared.BusinessLayer.BusinessService.HumanResourceService.EmployeeLoanService;
@@ -27,6 +30,9 @@ using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ICashFlowSer
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IDashboardService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IDBBackupSetting_Service;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IEInvoiceAPI;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IFishService;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IFishService.IFishProductionService;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IFishService.IRawFishInspection;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IHumanResourceService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IHumanResourceService.IAttendanceService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IHumanResourceService.IEmployeeLoanService;
@@ -77,6 +83,7 @@ using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportServi
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesService.IEnquiryFesibility;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesService.ISalesExecutor;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISettingsService;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IStockAddIss_Position;
 using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISupplierDashBoardService;
@@ -128,6 +135,7 @@ using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.TaxDeatilsRepor
 using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.TrackReportService;
 using V.SMART.Shared.BusinessLayer.BusinessService.SalesService;
 using V.SMART.Shared.BusinessLayer.BusinessService.SalesService.EnqiryFeasibility;
+using V.SMART.Shared.BusinessLayer.BusinessService.SalesService.SalesExecutor;
 using V.SMART.Shared.BusinessLayer.BusinessService.SettingsService;
 using V.SMART.Shared.BusinessLayer.BusinessService.SuppilerDashBoardService;
 using V.SMART.Shared.Data;
@@ -139,6 +147,9 @@ using V.SMART.Shared.Repository.InventoryStockRepository;
 using V.SMART.Shared.Repository.InventoryStockRepository.StockAdditionRepository;
 using V.SMART.Shared.Repository.IRepository;
 using V.SMART.Shared.Repository.IRepository.IAccountRepository.IPaymentsRepository;
+using V.SMART.Shared.Repository.IRepository.IFishRepository;
+using V.SMART.Shared.Repository.IRepository.IFishRepository.IRawFishInspectionRepository;
+using V.SMART.Shared.Repository.IRepository.IFishRepository.IRawFishProductionRepository;
 using V.SMART.Shared.Repository.IRepository.IInventoryStockRepository;
 using V.SMART.Shared.Repository.IRepository.IInventoryStockRepository.IStockAdditionRepository;
 using V.SMART.Shared.Repository.IRepository.IMasterRepository.IAccounts;
@@ -691,9 +702,34 @@ namespace V.SMART
             builder.Services.AddScoped<IPOSummaryService, POSummaryService>();
             builder.Services.AddScoped<ISupplierPoTrackerService, SupplierPoTrackerService>();
             builder.Services.AddScoped<ISuppilerDashBoardService, SuppilerDashBoardService>();
+            builder.Services.AddScoped<IPoTrackerReportService, PotrackerReportService>();
+            builder.Services.AddScoped<ISalesExecutorService, SalesExecutorService>();
 
             //CustomScreenSetting Service
             builder.Services.AddScoped<ICustomScreenSettingService, CustomScreenSettingService>();
+
+
+            #region Raj Fish Udupi
+            builder.Services.AddScoped<IVendorCategorySerivce, VendorCategoryService>();
+            builder.Services.AddScoped<IUnitAndTankLinkService, UnitAndTankLinkService>();
+
+            builder.Services.AddScoped<IRawFishGRNService, RawFishGRNService>();
+
+            builder.Services.AddScoped<IRawFishGRNAllocationService, RawFishGRNAllocationService>();
+
+            builder.Services.AddScoped<IPurchaseRowFishInvoiceService, PurchaseRowFishInvoiceService>();
+
+            builder.Services.AddScoped<IFishMealOilFinalAnalysisReportService, FishMealOilFinalAnalysisReportService>();
+
+            builder.Services.AddScoped<IProductionReBaggingService, ProductionReBaggingService>();
+
+            builder.Services.AddScoped<IRawFishInspectionService, RawFishInspectionService>();
+
+            builder.Services.AddScoped<IRawFishProductionService, RawFishProductionService>();
+
+            #endregion
+
+
 
             //11072026-------------------------------------------------------------------
             builder.Services.AddScoped<IAppVersionService,AppVersionService>();

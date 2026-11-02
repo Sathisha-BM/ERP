@@ -2541,6 +2541,10 @@ else
                 decimal unitPrice = GetDecimal(item, "UnitPrice");
                 decimal altRate = GetDecimal(item, "AltRate");
 
+                decimal AcceptQty = GetDecimal(item, "AcceptQty");
+                decimal RejQty = GetDecimal(item, "RejQty");
+                decimal ReworkQty = GetDecimal(item, "ReworkQty");
+
                 //======== Important==============
                 // If alternate rate is available and conversion > 0, use alternate
                 if (altRate > 0 && unitConvert > 0)
@@ -2570,8 +2574,10 @@ else
                     Category = GetString(item, "Category"),
 
                     QtyReceived = qtyReceived,
-                    AcceptQty = totalQty,
-                    BalQty = totalQty,
+                    AcceptQty = AcceptQty<=0? totalQty:AcceptQty,
+                    BalQty = AcceptQty<=0? totalQty:AcceptQty,
+                    RejectQty=RejQty,
+                    ReworkQty=ReworkQty,
 
                     UnitPrice = unitPrice,
 
@@ -2586,6 +2592,7 @@ else
 
                     CostId = GetNullableInt(item, "CostCenterId"),
                     ProjectNo = GetString(item, "ProjectNo"),
+                    InspectionNo = GetString(item, "InspectionNo"),
 
                     WONo= GetString(item, "WONo"),
 

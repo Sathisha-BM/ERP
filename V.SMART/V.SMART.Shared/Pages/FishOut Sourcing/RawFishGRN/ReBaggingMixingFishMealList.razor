@@ -1,0 +1,722 @@
+﻿@page "/ReBaggingMixingFishMealList"
+
+@using System.Text.Json
+@using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IFishService
+@using V.SMART.Shared.ViewModels.FishViewModel.MasterViewModel
+
+@inherits BaseUserRightsComponent
+
+@inject ILoggingService LoggingService
+@inject CurrentUserService CurrentUserService
+@inject IJSRuntime _JS
+@inject IColumnPreferenceService PreferenceService
+@inject NavigationManager _navigation
+@inject IProductionReBaggingService ProductionReBaggingService
+
+<MasterModal IsVisible="isModalVisible"
+             Title="@MasterModalTitle"
+             MaxWidth="800px"
+             OnClose="CloseModal">
+
+    @if (ActiveModal == "InstantSearch")
+    {
+        <InstantSearch isModelVisible="true"
+                       Screen="@ScreenName"
+                       Filters="SearchFilters"
+                       OnClose="CloseModal"
+                       OnSearch="ApplySearchFilters" />
+    }
+</MasterModal>
+
+<BsModal OnModalConfirmation="HandleModalConfirmation"
+         Title="@ModalTitle"
+         ButtonBootstrapStyle="@btnColor"
+         ButtonText="@btnText"
+         ShowReasonBox="@showCancelReasonBox"
+         Reason="@cancelReason"
+         OnReasonChanged="@(value => cancelReason = value)" />
+
+@if (isProcessing)
+{
+    <ProcessingOverlay Visible="@isProcessing"
+                       Message="Please wait..." />
+}
+else if (!CanView)
+{
+    <RedirectToLogin />
+    return;
+}
+else
+{
+    <div class="container-fluid px-2 px-md-4 mt-4">
+
+        <div class="card shadow-sm border-0">
+
+            <PageHeader TitleText="Re-Bagging (Mixing) of Fish Meal"
+                        TitleIcon="bi bi-box-seam"
+                        Breadcrumbs="@RbfmBreadcrumbs" />
+
+            <div class="card-body p-3 p-md-4">
+
+                @* Toolbar *@
+                <div class="row g-2 mb-3">
+
+                    <div class="col-6 col-md-2">
+                        <ColumnMenu Columns="Columns"
+                                    ScreenName="@ScreenName"
+                                    UserId="@UserName"
+                                    MaxVisible="int.MaxValue"
+                                    OnChanged="HandleColumnChange" />
+                    </div>
+
+                    <div class="col-6 col-md-2">
+                        <button type="button"
+                                class="btn btn-outline-primary btn-sm w-100"
+                                @onclick='() => OpenModal("InstantSearch")'>
+                            <i class="bi bi-search me-1"></i>
+                            Search
+                        </button>
+                    </div>
+
+                    <div class="col-6 col-md-2">
+                        <button type="button"
+                                class="btn btn-outline-secondary btn-sm w-100"
+                                @onclick="RefreshPage">
+                            <i class="bi bi-arrow-clockwise me-1"></i>
+                            Refresh
+                        </button>
+                    </div>
+
+                    <div class="col-6 col-md-2">
+                        <select class="form-select form-select-sm"
+                                value="@pageSize"
+                                @onchange="OnPageSizeChanged">
+                            <option value="10">10 per page</option>
+                            <option value="20">20 per page</option>
+                            <option value="50">50 per page</option>
+                        </select>
+                    </div>
+
+                    @if (CanCreate)
+                    {
+                        <div class="col-12 col-md-4 text-md-end">
+                            <button type="button"
+                                    class="btn btn-success btn-sm w-100 w-md-auto"
+                                    @onclick="AddNewRBFM">
+                                <i class="bi bi-plus-circle me-1"></i>
+                                Add New RBFM
+                            </button>
+                        </div>
+                    }
+
+                </div>
+
+                @* RBFM table *@
+                @if (ProductionReBaggingLotVMs.Any())
+                {
+                    <div class="table-responsive">
+
+                        <QuickGrid TGridItem="ProductionReBaggingLotVM"
+                                   Items="@ProductionReBaggingLotVMs.AsQueryable()"
+                                   Class="table table-bordered table-hover align-middle text-nowrap">
+
+                            @foreach (var col in Columns.Where(c => c.IsVisible))
+                            {
+                                @switch (col.Field)
+                                {
+                                    case "RBFMId":
+                                        <PropertyColumn Title="Sl. No."
+                                                        Property="@(x => x.ReBaggingMixingFishMealId)"
+                                                        Sortable="true" />
+                                        break;
+
+                                    case "RBFMNo":
+                                        <PropertyColumn Title="RBFM No."
+                                                        Property="@(x => x.RBFMNo)"
+                                                        Sortable="true" />
+                                        break;
+
+                                    case "RBFMDate":
+                                        <PropertyColumn Title="Date"
+                                                        Property="@(x => x.RBFMDate)"
+                                                        Format="dd/MM/yyyy"
+                                                        Sortable="true" />
+                                        break;
+
+                                    case "CodeNo":
+                                        <PropertyColumn Title="Code No."
+                                                        Property="@(x => x.CodeNo)"
+                                                        Sortable="true" />
+                                        break;
+
+                                    case "BatchNo":
+                                        <PropertyColumn Title="Batch No."
+                                                        Property="@(x => x.BatchNo)"
+                                                        Sortable="true" />
+                                        break;
+
+                                    case "LotNo":
+                                        <TemplateColumn Title="Lot Numbers"
+                                                        Context="lotRow">
+                                            @{
+                                                var lotNumbers = lotRow.ProductionReBaggingLotSubVM?
+                                                .Where(s => !string.IsNullOrWhiteSpace(s.LotNo))
+                                                .Select(s => s.LotNo!)
+                                                .Distinct()
+                                                .ToList()
+                                                ?? new List<string>();
+                                            }
+
+                                            @if (lotNumbers.Any())
+                                            {
+                                                @string.Join(", ", lotNumbers)
+                                            }
+                                            else
+                                            {
+                                                <span class="text-muted">—</span>
+                                            }
+                                        </TemplateColumn>
+                                        break;
+
+                                    case "TotalBags":
+                                        <TemplateColumn Title="Total Bags"
+                                                        Align="Align.End"
+                                                        Context="bagRow">
+                                            @(bagRow.ProductionReBaggingLotSubVM?
+                                                                    .Sum(s => s.SelectedBags) ?? 0)
+                    </TemplateColumn>
+                                        break;
+
+                                    case "CheckedBy":
+                                        <PropertyColumn Title="Checked By"
+                                                        Property="@(x => x.CheckedBy)"
+                                                        Sortable="true" />
+                                        break;
+
+                                    case "VerifiedBy":
+                                        <PropertyColumn Title="Verified By"
+                                                        Property="@(x => x.VerifiedBy)"
+                                                        Sortable="true" />
+                                        break;
+                                }
+                            }
+
+                            @* Actions *@
+                            <TemplateColumn Title="Actions"
+                                            Context="row">
+                                <div class="d-flex gap-2">
+
+                                    @if (CanEdit)
+                                    {
+                                        <button type="button"
+                                                class="btn btn-sm btn-outline-primary"
+                                                title="Edit RBFM"
+                                                @onclick="() => EditRBFM(row.ReBaggingMixingFishMealId)">
+                                            <i class="bi bi-pencil-square"></i>
+                                        </button>
+                                    }
+
+                                    @if (CanDelete)
+                                    {
+                                        <button type="button"
+                                                class="btn btn-sm btn-outline-danger"
+                                                title="Delete RBFM"
+                                                @onclick="() => HandleDelete(row.ReBaggingMixingFishMealId)">
+                                            <i class="bi bi-trash3"></i>
+                                        </button>
+                                    }
+
+                                </div>
+                            </TemplateColumn>
+
+                        </QuickGrid>
+
+                    </div>
+
+                    @* Pagination *@
+                    <div class="d-flex flex-wrap justify-content-center align-items-center gap-2 mt-3">
+
+                        <button class="btn btn-outline-primary btn-sm"
+                                @onclick="FirstPage"
+                                disabled="@(currentPage <= 1)">
+                            <i class="bi bi-skip-backward-fill"></i>
+                        </button>
+
+                        <button class="btn btn-outline-primary btn-sm"
+                                @onclick="PreviousPage"
+                                disabled="@(currentPage <= 1)">
+                            <i class="bi bi-chevron-left"></i>
+                        </button>
+
+                        <span class="small fw-semibold">
+                            Page @currentPage of @totalPages
+                            <span class="text-muted">(@totalItems records)</span>
+                        </span>
+
+                        <button class="btn btn-outline-primary btn-sm"
+                                @onclick="NextPage"
+                                disabled="@(currentPage >= totalPages)">
+                            <i class="bi bi-chevron-right"></i>
+                        </button>
+
+                        <button class="btn btn-outline-primary btn-sm"
+                                @onclick="LastPage"
+                                disabled="@(currentPage >= totalPages)">
+                            <i class="bi bi-skip-forward-fill"></i>
+                        </button>
+
+                    </div>
+                }
+                else
+                {
+                    <div class="text-center py-5">
+                        <i class="bi bi-inbox display-5 text-muted"></i>
+                        <h6 class="mt-3">No RBFM records found</h6>
+                        <p class="text-muted mb-0">
+                            Try changing your search filters or add a new record.
+                        </p>
+                    </div>
+                }
+
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    #region Screen Configuration
+
+    protected override string ScreenName => "ReBaggingMixingFishMeal";
+
+    private bool isProcessing = true;
+    private string? UserName;
+    private int screenCode;
+
+    [SupplyParameterFromQuery]
+    public int currentPage { get; set; } = 1;
+
+    private int pageSize { get; set; } = 10;
+    private int totalItems;
+
+    private int totalPages =>
+        Math.Max(1, (int)Math.Ceiling((double)totalItems / pageSize));
+
+    private List<ProductionReBaggingLotVM> ProductionReBaggingLotVMs = new();
+
+    public List<GridColumn> Columns { get; set; } = new();
+
+    private Dictionary<string, object>? SearchFilters = new();
+
+    [Parameter, SupplyParameterFromQuery]
+    public string? Filter { get; set; }
+
+    private readonly List<PageHeader.BreadcrumbItem> RbfmBreadcrumbs = new()
+    {
+        new PageHeader.BreadcrumbItem
+        {
+            Text = "Production"
+        },
+        new PageHeader.BreadcrumbItem
+        {
+            Text = "Fish Meal"
+        },
+        new PageHeader.BreadcrumbItem
+        {
+            Text = "Re-Bagging (Mixing)",
+            IsLast = true
+        }
+    };
+
+    #endregion
+
+    #region Modal State
+
+    private bool isModalVisible;
+    private string ActiveModal = string.Empty;
+    private string MasterModalTitle = string.Empty;
+
+    private string ModalTitle = string.Empty;
+    private string btnText = string.Empty;
+    private string btnColor = string.Empty;
+    private string confirmation = string.Empty;
+
+    private bool showCancelReasonBox;
+    private string? cancelReason;
+
+    private int DeleteRBFMId;
+
+    #endregion
+
+    #region Initialization
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            await LoadRightsAsync();
+
+            if (!CanView)
+            {
+                _navigation.NavigateTo("/access-denied");
+                return;
+            }
+
+            InitializeColumns();
+
+            UserName = await CurrentUserService.GetUsernameAsync();
+
+            screenCode = await ProductionReBaggingService
+                .GetScreenCodeByScreenNameAsync(ScreenName);
+
+            if (!string.IsNullOrWhiteSpace(Filter))
+            {
+                SearchFilters =
+                    JsonSerializer.Deserialize<Dictionary<string, object>>(Filter)
+                    ?? new Dictionary<string, object>();
+            }
+
+            currentPage = Math.Max(1, currentPage);
+
+            await LoadColumnPreferences();
+            await LoadAllRBFM();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(
+                ex, "Error initializing RBFM list");
+
+            await _JS.ToastrError("Failed to initialize RBFM list.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    #endregion
+
+    #region Columns
+
+    private void InitializeColumns()
+    {
+        Columns = new List<GridColumn>
+        {
+            new() { Title = "Sl. No.", Field = "RBFMId", IsVisible = true },
+            new() { Title = "RBFM No.", Field = "RBFMNo", IsVisible = true },
+            new() { Title = "Date", Field = "RBFMDate", IsVisible = true },
+            new() { Title = "Code No.", Field = "CodeNo", IsVisible = true },
+            new() { Title = "Batch No.", Field = "BatchNo", IsVisible = true },
+            new() { Title = "Lot Numbers", Field = "LotNo", IsVisible = true },
+            new() { Title = "Total Bags", Field = "TotalBags", IsVisible = true },
+            new() { Title = "Checked By", Field = "CheckedBy", IsVisible = false },
+            new() { Title = "Verified By", Field = "VerifiedBy", IsVisible = false }
+        };
+    }
+
+    private async Task LoadColumnPreferences()
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(UserName))
+                return;
+
+            var saved = await PreferenceService.LoadPreferencesAsync(
+                ScreenName, UserName);
+
+            if (saved == null || !saved.Any())
+                return;
+
+            foreach (var col in Columns)
+            {
+                var match = saved.FirstOrDefault(x => x.Field == col.Field);
+
+                if (match != null)
+                    col.IsVisible = match.IsVisible;
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(
+                ex, "Error loading RBFM column preferences");
+        }
+    }
+
+    private Task HandleColumnChange(List<GridColumn> updated)
+    {
+        Columns = updated;
+        StateHasChanged();
+
+        return Task.CompletedTask;
+    }
+
+    #endregion
+
+    #region Data Loading
+
+    private async Task LoadAllRBFM()
+    {
+        try
+        {
+            var result = await ProductionReBaggingService
+                .SearchWithDynamicFilterAsync(
+                    pageNumber: currentPage,
+                    pageSize: pageSize,
+                    filters: SearchFilters);
+
+            ProductionReBaggingLotVMs = result.grnVMs
+                ?? new List<ProductionReBaggingLotVM>();
+
+            totalItems = result.TotalCount;
+
+            // Keep current page valid if the result count changes.
+            if (currentPage > totalPages)
+            {
+                currentPage = totalPages;
+
+                result = await ProductionReBaggingService
+                    .SearchWithDynamicFilterAsync(
+                        pageNumber: currentPage,
+                        pageSize: pageSize,
+                        filters: SearchFilters);
+
+                ProductionReBaggingLotVMs = result.grnVMs
+                    ?? new List<ProductionReBaggingLotVM>();
+
+                totalItems = result.TotalCount;
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(
+                ex, "Error loading RBFM records");
+
+            await _JS.ToastrError("Failed to load RBFM records.");
+        }
+    }
+
+    private void AddNewRBFM()
+    {
+        if (!CanCreate)
+            return;
+
+        _navigation.NavigateTo("/ReBaggingMixingFishMealUpsert");
+    }
+
+    private void EditRBFM(int id)
+    {
+        if (!CanEdit)
+            return;
+
+        _navigation.NavigateTo(
+            $"/ReBaggingMixingFishMealUpsert/{id}");
+    }
+
+    #endregion
+
+    #region Pagination
+
+    private async Task FirstPage()
+    {
+        if (currentPage <= 1)
+            return;
+
+        currentPage = 1;
+        await ReloadPage();
+    }
+
+    private async Task PreviousPage()
+    {
+        if (currentPage <= 1)
+            return;
+
+        currentPage--;
+        await ReloadPage();
+    }
+
+    private async Task NextPage()
+    {
+        if (currentPage >= totalPages)
+            return;
+
+        currentPage++;
+        await ReloadPage();
+    }
+
+    private async Task LastPage()
+    {
+        if (currentPage >= totalPages)
+            return;
+
+        currentPage = totalPages;
+        await ReloadPage();
+    }
+
+    private async Task OnPageSizeChanged(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out int size) &&
+            size > 0)
+        {
+            pageSize = size;
+            currentPage = 1;
+            await ReloadPage();
+        }
+    }
+
+    private async Task ReloadPage()
+    {
+        try
+        {
+            isProcessing = true;
+            await LoadAllRBFM();
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task RefreshPage()
+    {
+        SearchFilters = new Dictionary<string, object>();
+        currentPage = 1;
+
+        await ReloadPage();
+    }
+
+    #endregion
+
+    #region Search
+
+    private async Task OpenModal(string type)
+    {
+        ActiveModal = type;
+
+        MasterModalTitle = type switch
+        {
+            "InstantSearch" => "Search RBFM Records",
+            _ => "RBFM"
+        };
+
+        isModalVisible = true;
+
+        await Task.CompletedTask;
+    }
+
+    private Task CloseModal()
+    {
+        isModalVisible = false;
+        ActiveModal = string.Empty;
+
+        return Task.CompletedTask;
+    }
+
+    private async Task ApplySearchFilters(
+        Dictionary<string, object> filters)
+    {
+        SearchFilters = filters;
+        currentPage = 1;
+
+        isModalVisible = false;
+        ActiveModal = string.Empty;
+
+        await ReloadPage();
+    }
+
+    #endregion
+
+    #region Delete
+
+    // Only open the confirmation modal here.
+    // Do not delete the record before the user confirms.
+    private async Task HandleDelete(int rbfmId)
+    {
+        if (!CanDelete)
+        {
+            await _JS.ToastrWarning(
+                "You do not have permission to delete RBFM records.");
+
+            return;
+        }
+
+        DeleteRBFMId = rbfmId;
+
+        ModalTitle = "Are you sure you want to delete this RBFM record?";
+        btnColor = "btn-danger";
+        btnText = "Yes, Delete";
+        confirmation = "Delete";
+        showCancelReasonBox = false;
+
+        await _JS.InvokeVoidAsync("ShowConfirmationModal");
+    }
+
+    private async Task ConfirmDelete_Click(bool isConfirmed)
+    {
+        if (!isConfirmed)
+        {
+            DeleteRBFMId = 0;
+            return;
+        }
+
+        try
+        {
+            isProcessing = true;
+
+            // This method must return Task<(bool canDelete, string message)>.
+            var (canDelete, message) = await ProductionReBaggingService.DeleteRBFMByIdAsync(DeleteRBFMId, screenCode);
+
+            if (canDelete)
+            {
+                await _JS.ToastrSuccess(message);
+                await LoadAllRBFM();
+            }
+            else
+            {
+                await _JS.ToastrWarning(message);
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(
+                ex, $"Error deleting RBFM ID: {DeleteRBFMId}");
+
+            await _JS.ToastrError("Failed to delete the RBFM record.");
+        }
+        finally
+        {
+            DeleteRBFMId = 0;
+            isProcessing = false;
+        }
+    }
+
+    private async Task HandleModalConfirmation(bool isConfirmed)
+    {
+        try
+        {
+            await _JS.InvokeVoidAsync("HideConfirmationModal");
+
+            if (!isConfirmed)
+            {
+                DeleteRBFMId = 0;
+                return;
+            }
+
+            if (confirmation == "Delete")
+            {
+                await ConfirmDelete_Click(true);
+            }
+            else
+            {
+                await _JS.ToastrWarning("Unknown confirmation action.");
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(
+                ex, "Error handling RBFM confirmation");
+
+            await _JS.ToastrError("An error occurred. Please try again.");
+        }
+    }
+
+    #endregion
+}

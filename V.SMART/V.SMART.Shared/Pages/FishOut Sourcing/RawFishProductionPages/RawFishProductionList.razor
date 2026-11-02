@@ -1,0 +1,744 @@
+﻿@page "/fish-production"
+
+@using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IFishService.IFishProductionService
+@using V.SMART.Shared.Data.FishModel.RawFishProduction
+@using V.SMART.Shared.ViewModels.FishViewModel.RawFishViewModel
+
+@inherits BaseUserRightsComponent
+
+@inject ILoggingService LoggingService
+@inject CurrentUserService CurrentUserService
+@inject IJSRuntime _JS
+@inject IColumnPreferenceService PreferenceService
+@inject NavigationManager _navigation
+@inject IRawFishProductionService RawFishProductionService
+
+<MasterModal IsVisible="isModalVisible"
+             Title="@MasterModalTitle"
+             MaxWidth="800px"
+             OnClose="CloseModal">
+
+    @if (ActiveModal == "InstantSearch")
+    {
+        <InstantSearch isModelVisible="true"
+                       Screen="@ScreenName"
+                       Filters="SearchFilters"
+                       OnClose="CloseModal"
+                       OnSearch="ApplySearchFilters" />
+    }
+</MasterModal>
+
+<BsModal OnModalConfirmation="HandleModalConfirmation"
+         Title="@ModalTitle"
+         ButtonBootstrapStyle="@btnColor"
+         ButtonText="@btnText"
+         ShowReasonBox="@showCancelReasonBox"
+         Reason="@cancelReason"
+         OnReasonChanged="(value) => cancelReason = value">
+</BsModal>
+
+@if (isProcessing)
+{
+    <ProcessingOverlay Visible="@isProcessing"
+                       Message="Please wait..." />
+}
+else if (!CanView)
+{
+    <RedirectToLogin />
+    return;
+}
+else
+{
+    <div class="container-fluid px-2 px-md-5 mt-4">
+        <div class="card shadow-sm border-1">
+
+            <PageHeader TitleText="Fish Production List"
+                        TitleIcon="bi bi-water"
+                        Breadcrumbs="@Breadcrumbs" />
+
+            <div class="card-body p-4">
+
+                @* Toolbar *@
+                <div class="row g-2 mb-3">
+
+                    <div class="col-6 col-md-2">
+                        <ColumnMenu Columns="Columns"
+                                    ScreenName="@ScreenName"
+                                    UserId="@UserName"
+                                    MaxVisible="int.MaxValue"
+                                    OnChanged="HandleColumnChange" />
+                    </div>
+
+                    <div class="col-6 col-md-2">
+                        <button class="btn btn-outline-danger btn-sm w-100"
+                                @onclick='() => OpenModal("InstantSearch")'>
+                            <i class="bi bi-search me-1"></i> Search
+                        </button>
+                    </div>
+
+                    <div class="col-6 col-md-2">
+                        <button class="btn btn-outline-secondary btn-sm w-100"
+                                @onclick="RefreshPage">
+                            <i class="bi bi-arrow-clockwise me-1"></i> Refresh
+                        </button>
+                    </div>
+
+                    <div class="col-6 col-md-2">
+                        <select class="form-select form-select-sm"
+                                value="@pageSize"
+                                @onchange="OnPageSizeChanged">
+                            <option value="10">10 per page</option>
+                            <option value="20">20 per page</option>
+                            <option value="50">50 per page</option>
+                        </select>
+                    </div>
+
+                    <div class="col-6 col-md-2">
+                        <select class="form-select form-select-sm"
+                                value="@selectedStatus"
+                                @onchange="OnStatusChanged">
+                            <option value="">All Statuses</option>
+                            <option value="Draft">Draft</option>
+                            <option value="InProgress">In Progress</option>
+                            <option value="PendingVerification">Pending Verification</option>
+                            <option value="Verified">Verified</option>
+                            <option value="Completed">Completed</option>
+                            <option value="Cancelled">Cancelled</option>
+                        </select>
+                    </div>
+
+                    @if (CanCreate)
+                    {
+                        <div class="col-6 col-md-2">
+                            <button class="btn btn-success btn-sm w-100"
+                                    @onclick="AddNewProduction">
+                                <i class="bi bi-plus-square me-1"></i>
+                                Add New
+                            </button>
+                        </div>
+                    }
+                </div>
+
+                @* Production grid *@
+                @if (Productions.Any())
+                {
+                    <div class="table-responsive">
+                        <QuickGrid Items="Productions.AsQueryable()"
+                                   Class="quickgrid table table-bordered text-wrap">
+
+                            @foreach (var col in Columns.Where(c => c.IsVisible))
+                            {
+                                @switch (col.Field)
+                                {
+                                    case "FishProductionId":
+                                        <PropertyColumn Title="ID"
+                                                        Property="@(x => x.FishProductionId)" />
+                                        break;
+
+                                    case "ProductionNo":
+                                        <PropertyColumn Title="Production No"
+                                                        Property="@(x => x.ProductionNo)"
+                                                        Sortable="true" />
+                                        break;
+
+                                    case "ProductionDate":
+                                        <PropertyColumn Title="Production Date"
+                                                        Property="@(x => x.ProductionDate)"
+                                                        Format="dd/MM/yyyy"
+                                                        Sortable="true" />
+                                        break;
+
+                                    case "Plant":
+                                        <PropertyColumn Title="Plant"
+                                                        Property="@(x => x.Plant)"
+                                                        Sortable="true" />
+                                        break;
+
+                                    case "ProductionStartTime":
+                                        <PropertyColumn Title="Start Time"
+                                                        Property="@(x => x.ProductionStartTime)"
+                                                        Format="dd/MM/yyyy HH:mm" />
+                                        break;
+
+                                    case "ProductionEndTime":
+                                        <PropertyColumn Title="End Time"
+                                                        Property="@(x => x.ProductionEndTime)"
+                                                        Format="dd/MM/yyyy HH:mm" />
+                                        break;
+
+                                    case "CheckedBy":
+                                        <PropertyColumn Title="Checked By"
+                                                        Property="@(x => x.CheckedBy)" />
+                                        break;
+
+                                    case "VerifiedBy":
+                                        <PropertyColumn Title="Verified By"
+                                                        Property="@(x => x.VerifiedBy)" />
+                                        break;
+
+                                    case "Status":
+                                        <TemplateColumn Title="Status" Context="item">
+                                            @{
+                                                var status = item.Status.ToString();
+                                                var badgeClass = status switch
+                                                {
+                                                    "Completed" => "bg-success",
+                                                    "Verified" => "bg-primary",
+                                                    "Cancelled" => "bg-danger",
+                                                    "PendingVerification" => "bg-warning text-dark",
+                                                    "InProgress" => "bg-info text-dark",
+                                                    _ => "bg-secondary"
+                                                };
+                                            }
+
+                                            <span class="badge @badgeClass">
+                                                @status
+                                            </span>
+                                        </TemplateColumn>
+                                        break;
+
+                                    case "Remarks":
+                                        <PropertyColumn Title="Remarks"
+                                                        Property="@(x => x.Remarks)" />
+                                        break;
+
+                                    case "CreatedBy":
+                                        <PropertyColumn Title="Created By"
+                                                        Property="@(x => x.CreatedBy)" />
+                                        break;
+
+                                    case "CreatedDate":
+                                        <PropertyColumn Title="Created Date"
+                                                        Property="@(x => x.CreatedAt)"
+                                                        Format="dd/MM/yyyy" />
+                                        break;
+                                }
+                            }
+
+                            <TemplateColumn Title="Actions" Context="item">
+                                <div class="d-flex gap-2">
+
+                                    @if (CanEdit)
+                                    {
+                                        <button class="btn btn-sm btn-outline-primary"
+                                                title="Edit Production"
+                                                @onclick="() => EditProduction(item.FishProductionId)">
+                                            <i class="bi bi-pencil-square"></i>
+                                        </button>
+                                    }
+
+                                    @if (CanView)
+                                    {
+                                        <button class="btn btn-sm btn-outline-info"
+                                                title="View Production"
+                                                @onclick="() => ViewProduction(item.FishProductionId)">
+                                            <i class="bi bi-eye"></i>
+                                        </button>
+                                    }
+                                    @if (CanDelete)
+                                    {
+                                        <button class="btn btn-sm btn-outline-danger"
+                                                title="Delete Sales Order"
+                                                @onclick="() => HandleDelete(item.FishProductionId)">
+                                            <i class="bi bi-trash3"></i>
+                                        </button>
+                                    }
+
+                                </div>
+                            </TemplateColumn>
+
+                        </QuickGrid>
+                    </div>
+
+                    @* Pagination *@
+                    <div class="border-top py-3">
+                        <div class="d-flex justify-content-center align-items-center gap-2 flex-wrap">
+
+                            <button class="btn btn-outline-primary btn-sm"
+                                    @onclick="FirstPage"
+                                    disabled="@(currentPage <= 1)">
+                                <i class="bi bi-skip-backward-fill"></i>
+                            </button>
+
+                            <button class="btn btn-outline-primary btn-sm"
+                                    @onclick="PreviousPage"
+                                    disabled="@(currentPage <= 1)">
+                                <i class="bi bi-arrow-left-circle"></i>
+                            </button>
+
+                            <span class="small fw-semibold">
+                                Page @currentPage of @totalPages
+                                (@totalItems records)
+                            </span>
+
+                            <button class="btn btn-outline-primary btn-sm"
+                                    @onclick="NextPage"
+                                    disabled="@(currentPage >= totalPages)">
+                                <i class="bi bi-arrow-right-circle"></i>
+                            </button>
+
+                            <button class="btn btn-outline-primary btn-sm"
+                                    @onclick="LastPage"
+                                    disabled="@(currentPage >= totalPages)">
+                                <i class="bi bi-skip-forward-fill"></i>
+                            </button>
+
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <div class="text-center py-5">
+                        <i class="bi bi-inbox fs-1 text-secondary"></i>
+                        <p class="mt-2 mb-0">No fish production records found.</p>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    #region Configuration
+
+    protected override string ScreenName => "FishProduction";
+
+    private bool isProcessing = true;
+
+    private string? UserName;
+    private string selectedStatus = string.Empty;
+
+    private int currentPage = 1;
+    private int pageSize = 10;
+    private int totalItems;
+
+    private int totalPages =>
+        Math.Max(1, (int)Math.Ceiling((double)totalItems / pageSize));
+
+    private List<FishProduction> Productions = new();
+    private List<GridColumn> Columns = new();
+
+    // === Modal State ===
+
+    private bool isModalVisible = false;
+    private string ActiveModal = "";
+    private string MasterModalTitle = "";
+
+    private string ModalTitle = string.Empty;
+    private string btnText = string.Empty;
+    private string confirmation = string.Empty;
+    private string btnColor = string.Empty;
+    private bool showCancelReasonBox = false;
+    public string? cancelReason { get; set; }
+
+    private Dictionary<string, object>? SearchFilters = new();
+
+    private List<PageHeader.BreadcrumbItem> Breadcrumbs = new()
+    {
+        new() { Text = "Production" },
+        new() { Text = "Fish Production List", IsLast = true }
+    };
+
+    private int DeleteProductionId { get; set; }
+
+    private int screenCode { get; set; }
+
+    #endregion
+
+    #region Initialization
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            isProcessing = true;
+            await LoadRightsAsync();
+
+            if (!CanView)
+            {
+                _navigation.NavigateTo("/access-denied");
+                return;
+            }
+
+            screenCode = await RawFishProductionService.GetScreenCodeByScreenNameAsync(ScreenName);
+            UserName = await CurrentUserService.GetUsernameAsync();
+
+            InitializeColumns();
+
+            await LoadColumnPreferences();
+            await LoadProductions();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(
+                ex, "Error initializing Fish Production List");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private void InitializeColumns()
+    {
+        Columns = new List<GridColumn>
+        {
+            new() { Title = "Production ID", Field = "FishProductionId", IsVisible = false },
+            new() { Title = "Production No", Field = "ProductionNo", IsVisible = true },
+            new() { Title = "Production Date", Field = "ProductionDate", IsVisible = true },
+            new() { Title = "Plant", Field = "Plant", IsVisible = true },
+            new() { Title = "Start Time", Field = "ProductionStartTime", IsVisible = false },
+            new() { Title = "End Time", Field = "ProductionEndTime", IsVisible = false },
+            new() { Title = "Checked By", Field = "CheckedBy", IsVisible = true },
+            new() { Title = "Verified By", Field = "VerifiedBy", IsVisible = false },
+            new() { Title = "Status", Field = "Status", IsVisible = true },
+            new() { Title = "Remarks", Field = "Remarks", IsVisible = false },
+            new() { Title = "Created By", Field = "CreatedBy", IsVisible = false },
+            new() { Title = "Created Date", Field = "CreatedDate", IsVisible = false }
+        };
+    }
+
+    #endregion
+
+    #region Data Loading
+
+    private async Task LoadProductions()
+    {
+        try
+        {
+            var filters = SearchFilters is null
+                ? new Dictionary<string, object>()
+                : new Dictionary<string, object>(SearchFilters);
+
+            if (!string.IsNullOrWhiteSpace(selectedStatus))
+                filters["Status"] = selectedStatus;
+
+            var result =
+                await RawFishProductionService.SearchWithDynamicFilterAsync(
+                    pageNumber: currentPage,
+                    pageSize: pageSize,
+                    filters: filters);
+
+            Productions = result.fishProductionVMs ?? new();
+            totalItems = result.TotalCount;
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(
+                ex, "Error loading Fish Production List");
+
+            await _JS.ToastrError(
+                "Failed to load Fish Production List.");
+        }
+    }
+
+    #endregion
+
+    #region Navigation
+
+    private void AddNewProduction()
+    {
+        _navigation.NavigateTo("/fish-production/create");
+    }
+
+    private void EditProduction(int id)
+    {
+        _navigation.NavigateTo($"/fish-production/update/{id}");
+    }
+
+    private void ViewProduction(int id)
+    {
+        _navigation.NavigateTo($"/fish-production/details/{id}");
+    }
+
+    #endregion
+
+    #region Columns
+
+    private async Task LoadColumnPreferences()
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(UserName))
+                return;
+
+            var saved = await PreferenceService.LoadPreferencesAsync(
+                ScreenName, UserName);
+
+            if (saved == null || !saved.Any())
+                return;
+
+            foreach (var column in Columns)
+            {
+                var preference = saved.FirstOrDefault(
+                    x => x.Field == column.Field);
+
+                if (preference != null)
+                    column.IsVisible = preference.IsVisible;
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(
+                ex, "Error loading Fish Production column preferences");
+        }
+    }
+
+    private Task HandleColumnChange(List<GridColumn> updated)
+    {
+        Columns = updated;
+        StateHasChanged();
+        return Task.CompletedTask;
+    }
+
+    #endregion
+
+    #region Search and Status
+
+    private Task OpenModal(string type)
+    {
+        ActiveModal = type;
+        MasterModalTitle = type switch
+        {
+            "InstantSearch" => "Search Fish Production",
+            _ => "Search"
+        };
+
+        isModalVisible = true;
+        return Task.CompletedTask;
+    }
+
+    private Task CloseModal()
+    {
+        isModalVisible = false;
+        ActiveModal = string.Empty;
+        return Task.CompletedTask;
+    }
+
+    private async Task ApplySearchFilters(
+        Dictionary<string, object> filters)
+    {
+        SearchFilters = filters;
+        currentPage = 1;
+
+        isProcessing = true;
+        try
+        {
+            await LoadProductions();
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task OnStatusChanged(ChangeEventArgs e)
+    {
+        selectedStatus = e.Value?.ToString() ?? string.Empty;
+        currentPage = 1;
+
+        isProcessing = true;
+        try
+        {
+            await LoadProductions();
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task RefreshPage()
+    {
+        isProcessing = true;
+        try
+        {
+            SearchFilters = new();
+            selectedStatus = string.Empty;
+            currentPage = 1;
+
+            await LoadProductions();
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task OnPageSizeChanged(ChangeEventArgs e)
+    {
+        if (!int.TryParse(e.Value?.ToString(), out var size))
+            return;
+
+        pageSize = size;
+        currentPage = 1;
+
+        isProcessing = true;
+        try
+        {
+            await LoadProductions();
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    #endregion
+
+    #region Pagination
+
+    private async Task FirstPage()
+    {
+        if (currentPage <= 1)
+            return;
+
+        currentPage = 1;
+        await ReloadPage();
+    }
+
+    private async Task PreviousPage()
+    {
+        if (currentPage <= 1)
+            return;
+
+        currentPage--;
+        await ReloadPage();
+    }
+
+    private async Task NextPage()
+    {
+        if (currentPage >= totalPages)
+            return;
+
+        currentPage++;
+        await ReloadPage();
+    }
+
+    private async Task LastPage()
+    {
+        if (currentPage >= totalPages)
+            return;
+
+        currentPage = totalPages;
+        await ReloadPage();
+    }
+
+    private async Task ReloadPage()
+    {
+        isProcessing = true;
+        try
+        {
+            await LoadProductions();
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    #endregion
+
+    private async Task HandleDelete(int poId)
+    {
+        try
+        {
+            // var (canDelete, message) = await mfgPoService.CanDeleteSalesOrderAsync(poId);
+
+            // if (!canDelete)
+            // {
+            //     await _JS.ToastrWarning(message);
+            //     return;
+            // }
+
+            DeleteProductionId = poId;
+
+            ModalTitle = "Are you sure you want to delete this Production";
+            btnColor = "btn-danger";
+            btnText = "Yes! Delete";
+            confirmation = "Delete";
+            showCancelReasonBox = false;
+
+            await _JS.InvokeVoidAsync("ShowConfirmationModal");
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"Error initiating delete for PoId: {poId}");
+            await _JS.ToastrError("Failed to initiate delete operation.");
+        }
+    }
+
+    private async Task ConfirmDeleteProduction_Click(bool isConfirmed)
+    {
+        try
+        {
+            await _JS.InvokeVoidAsync("HideConfirmationModal");
+
+            if (!isConfirmed)
+                return;
+
+            if (DeleteProductionId <= 0)
+            {
+                await _JS.ToastrWarning("Invalid fish production selected.");
+                return;
+            }
+
+            isProcessing = true;
+            await InvokeAsync(StateHasChanged);
+
+            var deleted = await RawFishProductionService.DeleteProductionAsync(DeleteProductionId,screenCode);
+
+            if (deleted)
+            {
+                await _JS.ToastrSuccess("Fish production deleted successfully.");
+
+                DeleteProductionId = 0;
+
+                await LoadProductions();
+
+                await InvokeAsync(StateHasChanged);
+            }
+            else
+            {
+                await _JS.ToastrWarning("Fish production could not be deleted. It may not exist.");
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex,$"Error deleting FishProductionId: {DeleteProductionId}");
+            await _JS.ToastrError("Failed to delete fish production.");
+        }
+        finally
+        {
+            DeleteProductionId = 0;
+            isProcessing = false;
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private async Task HandleModalConfirmation(bool isConfirmed)
+    {
+        try
+        {
+            await _JS.InvokeVoidAsync("HideConfirmationModal");
+
+            if (!isConfirmed)
+                return;
+
+            if (confirmation == "Delete")
+                await ConfirmDeleteProduction_Click(isConfirmed);
+            else
+                await _JS.ToastrWarning("Unknown confirmation action.");
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"HandleModalConfirmation failed for action: {confirmation}");
+            await _JS.ToastrError("An error occurred while processing your action. Please try again.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+   
+}

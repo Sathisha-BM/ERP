@@ -596,10 +596,11 @@ else
                                                             @if (subitem.IsEditable)
                                                             {
                                                                 <input type="text"
-                                                                       class="form-control form-control-sm "
+                                                                       class="form-control form-control-sm"
                                                                        placeholder="Inspection No"
                                                                        title="Enter Inspection No"
-                                                                       @bind="subitem.InspectionNo"/>
+                                                                       @bind="subitem.InspectionNo"
+                                                                       readonly="@(!string.IsNullOrEmpty(subitem.InspectionNo))" />
                                                                 <ValidationMessage For="@(() => subitem.InspectionNo)" />
                                                             }
                                                             else
@@ -2629,6 +2630,10 @@ else
 
                 decimal unitPrice = GetDecimal(item, "UnitPrice");
                 decimal altRate = GetDecimal(item, "AltRate");
+
+                decimal AccQty = GetDecimal(item, "AccQty");
+                decimal RejQty = GetDecimal(item, "RejQty");
+                decimal RewQty = GetDecimal(item, "RewQty");
                 
                 //======== Important==============
                 // If alternate rate is available and conversion > 0, use alternate
@@ -2661,8 +2666,9 @@ else
                     HSNCode = GetString(item, "HSNCode"),
                     Category = GetString(item, "Category"),
 
-                    AcceptQty = balQty,
-                    BalQty = balQty,
+                    AcceptQty = string.IsNullOrWhiteSpace(GetString(item, "InspectionNo")) ? balQty : AccQty,
+                    BalQty = string.IsNullOrWhiteSpace(GetString(item, "InspectionNo")) ? balQty : AccQty,
+
                     StockQty = stockQty,
 
                     UnitPrice = unitPrice,
@@ -2679,6 +2685,9 @@ else
 
                     CostId = GetNullableInt(item, "CostId"),
                     ProjectNo = GetString(item, "ProjectNo"),
+
+                    InspectionNo = GetString(item, "InspectionNo"),
+
 
                     IsEditable = true
                 };

@@ -2103,6 +2103,24 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
                 throw;
             }
         }
+
+        public async Task<bool> CheckRajFishCompany()
+        {
+            try
+            {
+                return await _unitOfWork.ScreenManagements.GetQueryable()
+                    .Where(x => x.Display == "RajFish" && x.ScreenName == "RawFishGRN")
+                    .Select(x => x.Required)
+                    .FirstOrDefaultAsync();
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Error in EinvoiceCancelOption()");
+                return false;
+            }
+        }
+
+
     }
 
 }

@@ -6293,5 +6293,35 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
             }
         }
 
+
+        public async Task<bool> CheckInspectionExistAsync(int DcId)
+        {
+            try
+            {
+                var dcSubIds = await _unitOfWork.LabourDcOutgoingSubs
+                    .GetQueryable()
+                    .Where(s => s.DcId == DcId)
+                    .Select(s => s.DcSubId)
+                    .ToListAsync();
+
+                if (!dcSubIds.Any())
+                    return false;
+
+                return await _unitOfWork.FinalInspections
+                    .GetQueryable()
+                    .AnyAsync(i =>
+                        i.RefLabDcSubID.HasValue &&
+                        dcSubIds.Contains(i.RefLabDcSubID.Value));
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(
+                    ex,
+                    $"Error checking inspection for MfgDcId: {DcId}");
+
+                throw new InvalidOperationException(
+                    "Failed to check manufacturing DC inspection.");
+            }
+        }
     }
 }

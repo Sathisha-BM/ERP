@@ -214,62 +214,7 @@ else
                                     </div>
                                 </div>
 
-                                <!-- Item Code -->
-                                @* <div class="row mb-2 align-items-center">
-                                    <label class="col-sm-3 col-form-label">
-                                        Item Code <span class="text-danger">*</span>
-                                    </label>
-                                    <div class="col-sm-9">
-                                        @if (IsEditingMode)
-                                        {
-                                            <input type="text"
-                                                   class="form-control form-control-sm rounded-3"
-                                                   @bind-value="FinalInspectionVM.ItemCode"
-                                                   readonly />
-                                        }
-
-                                        @if (IsnotDc)
-                                        {
-                                            <select class="form-select form-select-sm rounded-3 w-100"
-                                                    value=@FinalInspectionVM.ItemId @onchange="OnItemCodeChanged">
-
-                                                <option value="">--Select Item Code--</option>
-
-                                                @foreach (var item in AllItems)
-                                                {
-                                                    <option value="@item.ItemId">@item.ItemCode</option>
-                                                }
-                                            </select>
-                                        }
-                                        @if (!IsnotDc && !IsEditingMode)
-                                        {
-                                            @if (FinalInspectionVM.DcType == "Manufacturing")
-                                            {
-                                                <select class="form-select form-select-sm rounded-3 w-100"
-                                                        value=@FinalInspectionVM.RefMfgDcSubID @onchange="OnItemCodeChanged">
-                                                    <option value="">--Select Item Code--</option>
-
-                                                    @foreach (var item in dcSubVMList)
-                                                    {
-                                                        <option value="@item.DcSubId">@item.ItemCode</option>
-                                                    }
-                                                </select>
-                                            }
-                                            else
-                                            {
-                                                <select class="form-select form-select-sm rounded-3 w-100"
-                                                        value=@FinalInspectionVM.RefLabDcSubID @onchange="OnItemCodeChanged">
-                                                    <option value="">--Select Item Code--</option>
-
-                                                    @foreach (var item in LabdcSubVMList)
-                                                    {
-                                                        <option value="@item.DcSubId">@item.ItemCode</option>
-                                                    }
-                                                </select>
-                                            }
-                                        }
-                                    </div>
-                                </div> *@
+                 
 
                                 <div class="row mb-2 align-items-center">
                                     <label class="col-sm-3 col-form-label">
@@ -918,7 +863,19 @@ else
 
                                                             <td class="@(row.Comp15 != null ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp15) ? "text-danger" : "text-success") : "")">@row.Comp15</td>
                                                         }
-                                                        <td>@row.Instrument</td>
+                                                        <td>@row.Instrument
+                                                            @if (!string.IsNullOrWhiteSpace(row.Instrument)
+                                                                                                            && InstrumentItemIds.TryGetValue(row.Instrument.Trim(), out var instrumentItemId)
+                                                                                                            && InsattachmentCounts.TryGetValue(instrumentItemId, out var attachmentCount)
+                                                                                                            && attachmentCount > 0)
+                                                            {
+                                                                <MudIconButton Icon="@Icons.Material.Filled.AttachFile"
+                                                                               Size="Size.Small"
+                                                                               Color="Color.Primary"
+                                                                               OnClick="@(async () => await OpenAttachmentButton(instrumentItemId, attachmentCount))"
+                                                                               Title="View Instrument Attachments" />
+                                                            }
+                                                       </td>
                                                         <td>@row.DefectName</td>
                                                         <td>@row.Remark</td>
 
@@ -1009,6 +966,9 @@ else
 
     private List<CustomerVM> AllCustomers = new();
     private List<Staff> AllStaff = new();
+
+    private Dictionary<string, int> InstrumentItemIds = new();
+    private Dictionary<int, int> InsattachmentCounts = new();
 
     public class SheetVM
     {
@@ -1141,6 +1101,23 @@ else
                 attachmentCounts[itemId.GetValueOrDefault()] = count;
                 
                 FinalInspectionVM.WONo = await FinalInspectionService.GetWONoByInspectionIdAsync(itemId.GetValueOrDefault(), FinalInspectionVM.CustId.GetValueOrDefault());
+            }
+
+            if (InspectionData?.Any() == true)
+            {
+                var itemCodes = InspectionData
+                    .Where(x => !string.IsNullOrWhiteSpace(x.Instrument))
+                    .Select(x => x.Instrument.Trim())
+                    .Distinct()
+                    .ToList();
+
+                var itemIds = await FinalInspectionService.GetItemIdsByItemCodesAsync(itemCodes);
+
+                InstrumentItemIds = itemIds.ToDictionary(x => x.Key, x => x.Value, StringComparer.OrdinalIgnoreCase);
+
+                var count = await FinalInspectionService.GetCorrespondenceAttachmentsCountAsync(InstrumentItemIds.Values.FirstOrDefault(), "Item");
+
+                InsattachmentCounts[InstrumentItemIds.Values.FirstOrDefault()] = count;
             }
         }
         catch (Exception ex)

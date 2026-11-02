@@ -64,5 +64,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInspect
         Task<int> GetCorrespondenceAttachmentsCountAsync(int refId, string refType);
 
         Task<string> GetWONoByInspectionIdAsync(int ItemId, int CustId);
+
+        Task<Dictionary<string, int>> GetItemIdsByItemCodesAsync(List<string> itemCodes);
     }
 }

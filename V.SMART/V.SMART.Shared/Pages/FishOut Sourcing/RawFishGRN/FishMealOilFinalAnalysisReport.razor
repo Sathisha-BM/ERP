@@ -1,0 +1,976 @@
+﻿@page "/FishMealOilFinalAnalysisReport"
+@page "/FishMealOilFinalAnalysisReport/{Id:int}"
+
+@using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IFishService
+@using V.SMART.Shared.Data.FishModel.RawFishProduction
+@using V.SMART.Shared.ViewModels.FishViewModel.MasterViewModel
+
+@inject IFishMealOilFinalAnalysisReportService ReportService
+@inject NavigationManager Navigation
+
+@inherits BaseUserRightsComponent
+
+<PageTitle>Fish Meal & Oil Final Analysis Report</PageTitle>
+
+@if (isProcessing)
+{
+    <ProcessingOverlay Visible="@isProcessing" Message="Please wait..." />
+}
+else
+{
+    @if (!CanView)
+    {
+        <RedirectToLogin />
+        return;
+    }
+    else
+    {
+
+
+<div class="container-fluid py-3 px-3 px-lg-4">
+
+    @* PAGE HEADER *@
+   @*  <div class="card border-0 shadow-sm mb-4">A
+        <div class="card-body p-3 p-lg-4">
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+
+                <div class="d-flex align-items-center gap-3">
+                    <div class="bg-primary bg-opacity-10 text-primary rounded-3 p-3">
+                        <i class="bi bi-clipboard2-pulse fs-3"></i>
+                    </div>
+
+                    <div>
+                        <h4 class="fw-bold text-dark mb-1">
+                            Fish Meal & Oil Final Analysis
+                        </h4>
+                        <div class="text-secondary small">
+                            Quality Control / Laboratory Analysis Report
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <span class="badge bg-primary bg-opacity-10 text-primary px-3 py-2">
+                        @(Id.HasValue && Id.Value > 0 ? "EDIT REPORT" : "NEW REPORT")
+                    </span>
+                </div>
+
+            </div>
+        </div>
+    </div> *@
+
+
+    
+    @* FISH MEAL & OIL ANALYSIS HEADER *@
+
+    
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4"
+         style="background:linear-gradient(115deg,#ffffff 0%,#f4f9ff 65%,#e4f5f5 100%);">
+
+        <div class="card-body p-4 p-lg-5">
+
+            <div class="row align-items-center g-4">
+
+                @* LEFT: REPORT INFORMATION *@
+                <div class="col-12 col-lg-8">
+
+                    <div class="d-flex align-items-center gap-3 mb-3">
+
+                        <div class="d-flex align-items-center justify-content-center
+                                rounded-4 shadow-sm flex-shrink-0"
+                             style="width:85px;height:85px;
+                                background:linear-gradient(145deg,#174a7e,#2476b8);">
+
+                            <i class="bi bi-clipboard2-pulse text-white"
+                               style="font-size:2.8rem;"></i>
+                        </div>
+
+                        <div>
+                            <div class="text-uppercase fw-bold mb-2"
+                                 style="font-size:.75rem;letter-spacing:2px;color:#3982c8;">
+                                Quality Control / Laboratory
+                            </div>
+
+                            <h2 class="fw-bold mb-2"
+                                style="color:#17365d;">
+                                Fish Meal &amp; Oil Final Analysis
+                            </h2>
+
+                            <p class="text-secondary mb-0">
+                                Analysis report for fish meal and fish oil quality
+                            </p>
+                        </div>
+                    </div>
+
+                    <hr class="my-4" style="border-color:#dbe5ef;" />
+
+                    <div class="d-flex flex-wrap gap-4">
+
+                        <div class="d-flex align-items-center gap-3">
+                            <i class="bi bi-calendar3 fs-3 text-secondary"></i>
+                            <div>
+                                <div class="small text-secondary">Report Date</div>
+                                <div class="fw-bold" style="color:#17365d;">
+                                    @(Model.FARDate?.ToString("dd MMM yyyy") ?? "-")
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="d-flex align-items-center gap-3">
+                            <i class="bi bi-eyedropper fs-3 text-secondary"></i>
+                            <div>
+                                <div class="small text-secondary">Department</div>
+                                <div class="fw-bold" style="color:#17365d;">
+                                    Quality Control
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="d-flex align-items-center gap-3">
+                            <i class="bi bi-file-earmark-text fs-3 text-secondary"></i>
+                            <div>
+                                <div class="small text-secondary">Report No.</div>
+                                <div class="fw-bold" style="color:#17365d;">
+                                    @(string.IsNullOrWhiteSpace(Model.FARNo)
+                                                                        ? "Pending"
+                                                                        : Model.FARNo)
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+                @* RIGHT: FISH MEAL AND OIL IMAGE *@
+                <div class="col-12 col-lg-4">
+
+                    <div class="position-relative rounded-4 overflow-hidden shadow-sm"
+                         style="height:250px;background:#eaf3f8;">
+
+                        <img src="_content/V.SMART.Shared/images/fish-meal-oil.jpg"
+                             alt="Fish meal powder and fish oil quality analysis"
+                             class="w-100 h-100"
+                             style="object-fit:cover;" />
+
+                        <div class="position-absolute bottom-0 start-0 w-100 p-3"
+                             style="background:linear-gradient(transparent,rgba(10,35,60,.85));">
+
+                            <div class="text-white fw-bold">
+                                Fish Meal &amp; Fish Oil
+                            </div>
+
+                            <div class="text-white small">
+                                Quality Assurance &amp; Laboratory Testing
+                            </div>
+                        </div>
+
+                    </div>
+
+                  @*   <div class="text-end mt-3">
+                        @if (Id.HasValue && Id.Value > 0)
+                        {
+                            <span class="badge rounded-pill px-3 py-2"
+                                  style="background:#dbeafe;color:#1d4ed8;">
+                                <i class="bi bi-pencil-square me-1"></i>
+                                EDIT REPORT
+                            </span>
+                        }
+                        else
+                        {
+                            <span class="badge rounded-pill px-3 py-2"
+                                  style="background:#d1fae5;color:#047857;">
+                                <i class="bi bi-file-earmark-plus me-1"></i>
+                                NEW REPORT
+                            </span>
+                        }
+                    </div> *@
+
+                </div>
+
+            </div>
+
+            <div class="mt-4 rounded-pill"
+                 style="height:4px;background:linear-gradient(90deg,#174a7e,#3b82f6,#14b8a6);">
+            </div>
+
+        </div>
+    </div>
+    
+   
+
+    @if (isProcessing)
+    {
+        <div class="card border-0 shadow-sm">
+            <div class="card-body text-center py-5">
+                <div class="spinner-border text-primary" role="status"></div>
+                <div class="text-secondary mt-3">Loading report details...</div>
+            </div>
+        </div>
+    }
+    else
+    {
+        <EditForm Model="@Model" OnValidSubmit="@SaveReportAsync">
+            <DataAnnotationsValidator />
+
+            @* STATUS MESSAGE *@
+            @if (!string.IsNullOrWhiteSpace(message))
+            {
+                <div class="alert @(isError ? "alert-danger" : "alert-success")
+                                    alert-dismissible d-flex align-items-center gap-2 mb-4"
+                     role="alert">
+                    <i class="bi @(isError ? "bi-exclamation-triangle-fill" : "bi-check-circle-fill")"></i>
+                    <div>@message</div>
+                </div>
+            }
+
+            <ValidationSummary class="alert alert-warning" />
+
+            @* REPORT INFORMATION *@
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white border-bottom py-3">
+                    <h6 class="fw-bold mb-0 text-dark">
+                        <i class="bi bi-file-earmark-text text-primary me-2"></i>
+                        Report Information
+                    </h6>
+                </div>
+
+                <div class="card-body p-3 p-lg-4">
+                    <div class="row g-3">
+
+                        <div class="col-md-6 col-xl-4">
+                            <label class="form-label fw-semibold small">
+                                FAR Number
+                            </label>
+                            <InputText class="form-control"
+                                       @bind-Value="Model.FARNo"
+                                       placeholder="Enter FAR number" />
+                            <ValidationMessage For="@(() => Model.FARNo)" />
+                        </div>
+
+                        <div class="col-md-6 col-xl-4">
+                            <label class="form-label fw-semibold small">
+                                FAR Date
+                            </label>
+                            <InputDate class="form-control"
+                                       @bind-Value="Model.FARDate" />
+                            <ValidationMessage For="@(() => Model.FARDate)" />
+                        </div>
+
+                        <div class="col-md-12 col-xl-4">
+                            <label class="form-label fw-semibold small">
+                                Report Type
+                            </label>
+                            <input class="form-control bg-light"
+                                   value="Final Analysis Report"
+                                   readonly />
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-4">
+
+                @* FISH MEAL *@
+                <div class="col-12 col-xl-6">
+                    <div class="card border-0 shadow-sm h-100">
+
+                        <div class="card-header bg-primary-subtle text-dark py-3">
+                            <div class="d-flex align-items-center gap-2">
+                                <i class="bi bi-box-seam fs-5"></i>
+                                <div>
+                                    <h6 class="fw-bold mb-0">Fish Meal Analysis</h6>
+                                    <small class="opacity-75">
+                                        Product details and quality parameters
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+
+
+                      
+
+                        <div class="card-body p-3 p-lg-4">
+
+                            <h6 class="text-primary fw-bold small mb-3">
+                                PRODUCT DETAILS
+                            </h6>
+
+                            <div class="row g-3">
+
+                                @* <div class="col-md-6">
+                                    <label class="form-label fw-semibold small">Lot Number</label>
+                                    <InputText class="form-control"
+                                               @bind-Value="Model.LotNumber"
+                                               placeholder="Enter lot number" />
+                                </div> *@
+                              @*   <div class="col-md-6">
+                                    <label class="form-label fw-semibold small">Lot Number</label>
+
+                                    <InputSelect class="form-select"
+                                                 @bind-Value="Model.LotNumber"
+                                                 @bind-Value:after="OnLotNumberChanged">
+
+                                        <option value="">-- Select Lot Number --</option>
+
+                                        @foreach (var lot in AvailableLots)
+                                        {
+                                            <option value="@lot.LotNumber">
+                                                @lot.LotNumber
+                                            </option>
+                                        }
+                                    </InputSelect>
+
+                                    <ValidationMessage For="@(() => Model.LotNumber)" />
+                                </div> *@
+
+
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold small">Lot Number</label>
+
+                                    <select class="form-select"
+                                            value="@Model.LotNumber"
+                                            @onchange="OnLotNumberChanged">
+
+                                        <option value="">-- Select Lot Number --</option>
+
+                                        @if (AvailableLots != null)
+                                        {
+                                            @foreach (var lot in AvailableLots)
+                                            {
+                                                <option value="@lot.LotNumber">
+                                                    @lot.LotNumber
+                                                </option>
+                                            }
+                                        }
+                                    </select>
+
+                                    <ValidationMessage For="@(() => Model.LotNumber)" />
+                                </div>
+
+
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold small">Quantity of Bags</label>
+                                    <InputNumber TValue="int?"
+                                                 class="form-control"
+                                                 @bind-Value="Model.FishMealQuantityOfBags"
+                                                 min="0"
+                                                 placeholder="Enter quantity" />
+                                </div>
+
+                            </div>
+
+                            <hr class="my-4" />
+
+                            <h6 class="text-primary fw-bold small mb-3">
+                                CHEMICAL ANALYSIS
+                            </h6>
+
+                            <div class="row g-3">
+
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold small">Moisture (%)</label>
+                                    <InputNumber TValue="decimal?" class="form-control"
+                                                 @bind-Value="Model.FishMealMoisture"
+                                                 step="0.01" placeholder="0.00" />
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold small">Protein (%)</label>
+                                    <InputNumber TValue="decimal?" class="form-control"
+                                                 @bind-Value="Model.Protein"
+                                                 step="0.01" placeholder="0.00" />
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold small">Fat (%)</label>
+                                    <InputNumber TValue="decimal?" class="form-control"
+                                                 @bind-Value="Model.Fat"
+                                                 step="0.01" placeholder="0.00" />
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold small">Ash (%)</label>
+                                    <InputNumber TValue="decimal?" class="form-control"
+                                                 @bind-Value="Model.Ash"
+                                                 step="0.01" placeholder="0.00" />
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold small">TVBN (mg/100g)</label>
+                                    <InputNumber TValue="decimal?" class="form-control"
+                                                 @bind-Value="Model.TVBN"
+                                                 step="0.01" placeholder="0.00" />
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold small">Sand & Silica (%)</label>
+                                    <InputNumber TValue="decimal?" class="form-control"
+                                                 @bind-Value="Model.SandAndSilica"
+                                                 step="0.01" placeholder="0.00" />
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold small">Density (g/cm³)</label>
+                                    <InputNumber TValue="decimal?" class="form-control"
+                                                 @bind-Value="Model.Density"
+                                                 step="0.01" placeholder="0.00" />
+                                </div>
+
+                            </div>
+
+                            <hr class="my-4" />
+
+                            <h6 class="text-primary fw-bold small mb-3">
+                                PHYSICAL & MICROBIOLOGICAL ANALYSIS
+                            </h6>
+
+                            <div class="row g-3">
+
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold small">Physical Form</label>
+                                    <InputText class="form-control"
+                                               @bind-Value="Model.FishMealPhysicalForm"
+                                               placeholder="Enter physical form" />
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold small">Mould Formation</label>
+                                    <InputText class="form-control"
+                                               @bind-Value="Model.FishMealMouldFormation"
+                                               placeholder="Enter observation" />
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold small">Salmonella</label>
+                                    <InputText class="form-control"
+                                               @bind-Value="Model.Salmonella"
+                                               placeholder="Enter result" />
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold small">Enterobacteriaceae</label>
+                                    <InputText class="form-control"
+                                               @bind-Value="Model.Enterobacteriaceae"
+                                               placeholder="Enter result" />
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold small">Clostridium Perfringens</label>
+                                    <InputText class="form-control"
+                                               @bind-Value="Model.ClostridiumPerfringens"
+                                               placeholder="Enter result" />
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold small">Odour</label>
+                                    <InputText class="form-control"
+                                               @bind-Value="Model.FishMealOdour"
+                                               placeholder="Enter observation" />
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold small">Colour</label>
+                                    <InputText class="form-control"
+                                               @bind-Value="Model.FishMealColour"
+                                               placeholder="Enter observation" />
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold small">Contamination</label>
+                                    <InputText class="form-control"
+                                               @bind-Value="Model.FishMealContamination"
+                                               placeholder="Nil / Pests / Glass / Metals..." />
+                                </div>
+
+                            </div>
+
+                            <hr class="my-4" />
+
+                            <h6 class="text-primary fw-bold small mb-3">
+                                QUALITY DISPOSITION
+                            </h6>
+
+                            <div class="row g-3">
+
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold small">Decision</label>
+                                    <InputSelect class="form-select"
+                                                 @bind-Value="Model.FishMealDecision">
+                                        <option value="">Select decision</option>
+                                        <option value="Accepted">Accepted</option>
+                                        <option value="Hold">Hold</option>
+                                        <option value="Reprocessing">Reprocessing</option>
+                                        <option value="Discard">Discard</option>
+                                    </InputSelect>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold small">Analyst Name</label>
+                                    <InputText class="form-control"
+                                               @bind-Value="Model.FishMealAnalystName"
+                                               placeholder="Enter analyst name" />
+                                </div>
+
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+
+                @* FISH OIL *@
+                <div class="col-12 col-xl-6">
+                    <div class="card border-0 shadow-sm h-100">
+
+                        <div class="card-header bg-success-subtle text-dark py-3">
+                            <div class="d-flex align-items-center gap-2">
+                                <i class="bi bi-droplet-half fs-5"></i>
+                                <div>
+                                    <h6 class="fw-bold mb-0">Fish Oil Analysis</h6>
+                                    <small>
+                                        Batch details and quality parameters
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card-body p-3 p-lg-4">
+
+                            <h6 class="text-primary fw-bold small mb-3">
+                                PRODUCT DETAILS
+                            </h6>
+
+                            <div class="row g-3">
+
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold small">Batch Number</label>
+                                    <InputText class="form-control"
+                                               @bind-Value="Model.BatchNumber"
+                                               placeholder="Enter batch number" />
+                                </div>
+
+                           @*      <div class="col-md-6">
+                                    <label class="form-label fw-semibold small">Batch Number</label>
+
+                                    <select class="form-select" @bind="@Model.BatchNumber">
+
+                                    </select>
+
+                                    <ValidationMessage For="@(() => Model.BatchNumber)" />
+                                </div> *@
+
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold small">Quantity of Bags</label>
+                                    <InputNumber TValue="int?"
+                                                 class="form-control"
+                                                 @bind-Value="Model.FishOilQuantityOfBags"
+                                                 min="0"
+                                                 placeholder="Enter quantity" />
+                                </div>
+
+                                <div class="col-12">
+                                    <label class="form-label fw-semibold small">Processing Plant</label>
+                                    <InputText class="form-control"
+                                               @bind-Value="Model.ProcessingPlant"
+                                               placeholder="Enter processing plant" />
+                                </div>
+
+                            </div>
+
+                            <hr class="my-4" />
+
+                            <h6 class="text-primary fw-bold small mb-3">
+                                CHEMICAL ANALYSIS
+                            </h6>
+
+                            <div class="row g-3">
+
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold small">Moisture (%)</label>
+                                    <InputNumber TValue="decimal?" class="form-control"
+                                                 @bind-Value="Model.FishOilMoisture"
+                                                 step="0.01" placeholder="0.00" />
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold small">FFA (%)</label>
+                                    <InputNumber TValue="decimal?" class="form-control"
+                                                 @bind-Value="Model.FFA"
+                                                 step="0.01" placeholder="0.00" />
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold small">Iodine Value</label>
+                                    <InputNumber TValue="decimal?" class="form-control"
+                                                 @bind-Value="Model.IodineValue"
+                                                 step="0.01" placeholder="0.00" />
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold small">Peroxide Value</label>
+                                    <InputNumber TValue="decimal?" class="form-control"
+                                                 @bind-Value="Model.PeroxideValue"
+                                                 step="0.01" placeholder="0.00" />
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold small">TVBN (mg/100g)</label>
+                                    <InputNumber TValue="decimal?" class="form-control"
+                                                 @bind-Value="Model.FishOilTVBN"
+                                                 step="0.01" placeholder="0.00" />
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold small">Sand & Silica (%)</label>
+                                    <InputNumber TValue="decimal?" class="form-control"
+                                                 @bind-Value="Model.FishOilSandAndSilica"
+                                                 step="0.01" placeholder="0.00" />
+                                </div>
+
+                            </div>
+
+                            <hr class="my-4" />
+
+                            <h6 class="text-primary fw-bold small mb-3">
+                                PHYSICAL & VISUAL ANALYSIS
+                            </h6>
+
+                            <div class="row g-3">
+
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold small">Mould Formation</label>
+                                    <InputText class="form-control"
+                                               @bind-Value="Model.FishOilMouldFormation"
+                                               placeholder="Enter observation" />
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold small">Physical Form</label>
+                                    <InputText class="form-control"
+                                               @bind-Value="Model.FishOilPhysicalForm"
+                                               placeholder="Enter physical form" />
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold small">Odour</label>
+                                    <InputText class="form-control"
+                                               @bind-Value="Model.FishOilOdour"
+                                               placeholder="Enter observation" />
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold small">Colour</label>
+                                    <InputText class="form-control"
+                                               @bind-Value="Model.FishOilColour"
+                                               placeholder="Enter observation" />
+                                </div>
+
+                                <div class="col-12">
+                                    <label class="form-label fw-semibold small">Contamination</label>
+                                    <InputText class="form-control"
+                                               @bind-Value="Model.FishOilContamination"
+                                               placeholder="Nil / Pests / Glass / Metals..." />
+                                </div>
+
+                                <hr class="my-4" />
+
+                                <h6 class="text-primary fw-bold small mb-3">
+                                    QUALITY DISPOSITION
+                                </h6>
+
+                                <div class="row g-3">
+
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-semibold small">Decision</label>
+                                        <InputSelect class="form-select"
+                                                     @bind-Value="Model.FishOilDecision">
+                                            <option value="">Select decision</option>
+                                            <option value="Accepted">Accepted</option>
+                                            <option value="Hold">Hold</option>
+                                            <option value="Reprocessing">Reprocessing</option>
+                                            <option value="Discard">Discard</option>
+                                        </InputSelect>
+                                    </div>
+
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-semibold small">Analyst Name</label>
+                                        <InputText class="form-control"
+                                                   @bind-Value="Model.FishOilAnalystName"
+                                                   placeholder="Enter analyst name" />
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                            <div class="alert alert-info bg-info bg-opacity-10 border-0 mt-4 mb-0">
+                                <div class="d-flex gap-2">
+                                    <i class="bi bi-info-circle-fill text-info"></i>
+                                    <small class="text-secondary">
+                                        Enter the measured values and observations
+                                        according to your laboratory testing procedure.
+                                    </small>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            @* FORM ACTIONS *@
+            <div class="card border-0 shadow-sm mt-4">
+                <div class="card-body p-3">
+                    <div class="d-flex flex-column flex-sm-row
+                                    justify-content-between align-items-sm-center gap-3">
+
+                        <div class="text-secondary small">
+                            <i class="bi bi-shield-check me-1"></i>
+                            Please verify analysis results before saving.
+                        </div>
+
+                        <div class="d-flex flex-wrap gap-2 justify-content-end">
+
+                            <button type="button"
+                                    class="btn btn-outline-secondary px-4"
+                                    @onclick="GoBack"
+                                    disabled="@isSaving">
+                                <i class="bi bi-arrow-left me-1"></i>
+                                Cancel
+                            </button>
+
+                            <button type="button"
+                                    class="btn btn-outline-primary px-4"
+                                    @onclick="ResetForm"
+                                    disabled="@isSaving">
+                                <i class="bi bi-arrow-counterclockwise me-1"></i>
+                                Clear
+                            </button>
+
+                            <button type="submit"
+                                    class="btn btn-primary px-4"
+                                    disabled="@isSaving">
+                                @if (isSaving)
+                                {
+                                    <span class="spinner-border spinner-border-sm me-2"></span>
+                                    <span>Saving...</span>
+                                }
+                                else
+                                {
+                                    <i class="bi bi-check2-circle me-1"></i>
+                                    <span>@(Id.HasValue && Id.Value > 0 ? "Update Report" : "Save Report")</span>
+                                }
+                            </button>
+
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </EditForm>
+    }
+
+</div>
+}
+}
+@code {
+
+    protected override string ScreenName => "FishMealOilFinalAnalysisReport";
+
+    [Parameter]
+    public int? Id { get; set; }
+
+    private int screenCode { get; set; }
+
+    private FishMealOilFinalAnalysisReportVM AvailableBatchNumbers = new();
+
+    private List<FishMealOilFinalAnalysisReportVM> AvailableLots = new();
+
+    private FishMealOilFinalAnalysisReportVM Model = new()
+    {
+        FARDate = DateTime.Today
+    };
+
+    private bool isProcessing;
+    private bool isSaving;
+    private bool isError;
+    private string? message;
+
+
+
+
+    protected override async Task OnParametersSetAsync()
+    {
+        isProcessing = true;
+        message = null;
+
+        try
+        {
+            await LoadRightsAsync();
+            if (!CanView)
+            {
+                Navigation.NavigateTo("/access-denied");
+                return;
+            }
+            screenCode = await ReportService.GetScreenCodeByScreenNameAsync(ScreenName);
+            if (Id.HasValue && Id.Value > 0)
+            {
+                var result = await ReportService.GetByIdAsync(Id.Value);
+
+                if (result == null)
+                {
+                    message = "Report not found.";
+                    isError = true;
+                }
+                else
+                {
+                    Model = result;
+                }
+            }
+            else
+            {
+
+                var nextFARNo = await ReportService.GetNextFARNoAsync();
+
+                AvailableLots = await ReportService.GetAvailableLotsAsync();
+
+                // AvailableBatchNumbers = await ReportService.GetFishOilBatchNumbersAsync();
+
+
+
+                Model = new FishMealOilFinalAnalysisReportVM
+                {
+                    FARDate = DateTime.Today,
+                    FARNo = nextFARNo
+                };
+            }
+        }
+        catch (Exception ex)
+        {
+            message = $"Unable to load report: {ex.Message}";
+            isError = true;
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    // private void OnLotNumberChanged()
+    // {
+    //     var selectedLot = AvailableLots
+    //         .FirstOrDefault(x => x.LotNumber == Model.LotNumber);
+
+    //     if (selectedLot != null)
+    //     {
+    //         Model.FishMealQuantityOfBags = selectedLot.FishMealQuantityOfBags;
+    //     }
+    //     else
+    //     {
+    //         Model.FishMealQuantityOfBags = 0;
+    //     }
+    // }
+
+    private async Task OnLotNumberChanged(ChangeEventArgs e)
+    {
+        Model.LotNumber = e.Value?.ToString();
+
+        var selectedLot = AvailableLots?
+            .FirstOrDefault(x => x.LotNumber == Model.LotNumber);
+
+        Model.FishMealQuantityOfBags = selectedLot?.FishMealQuantityOfBags ?? 0;
+
+        Model.refFishProductionId = selectedLot.refFishProductionId;
+
+        AvailableBatchNumbers = await ReportService.GetFishOilBatchNumbersAsync(Model.LotNumber ?? string.Empty);
+
+        Model.BatchNumber = AvailableBatchNumbers.BatchNumber;
+
+        Model.FishOilQuantityOfBags = AvailableBatchNumbers.FishOilQuantityOfBags;
+    }
+
+    private async Task SaveReportAsync()
+    {
+        isSaving = true;
+        message = null;
+
+        try
+        {
+            if (Id.HasValue && Id.Value > 0)
+                Model.Id = Id.Value;
+
+            var result = await ReportService.SaveAsync(Model,screenCode);
+
+            if (result)
+            {
+                Navigation.NavigateTo(
+                    "/FishMealOilFinalAnalysisReportList");
+            }
+            else
+            {
+                message = "Unable to save the report. Please check the record.";
+                isError = true;
+            }
+        }
+        catch (Exception ex)
+        {
+            message = ex.Message;
+            isError = true;
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+    private void ResetForm()
+    {
+        if (Id.HasValue && Id.Value > 0)
+        {
+            // Reload the saved record instead of clearing an edit form.
+            _ = ReloadExistingReportAsync();
+            return;
+        }
+
+        Model = new FishMealOilFinalAnalysisReportVM
+        {
+            FARDate = DateTime.Today
+        };
+
+        message = null;
+        isError = false;
+    }
+
+    private async Task ReloadExistingReportAsync()
+    {
+        isProcessing = true;
+
+        try
+        {
+            var result = await ReportService.GetByIdAsync(Id!.Value);
+
+            if (result != null)
+                Model = result;
+
+            message = null;
+            isError = false;
+        }
+        catch (Exception ex)
+        {
+            message = $"Unable to reload report: {ex.Message}";
+            isError = true;
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private void GoBack()
+    {
+        Navigation.NavigateTo(
+            "/FishMealOilFinalAnalysisReportList");
+    }
+
+}

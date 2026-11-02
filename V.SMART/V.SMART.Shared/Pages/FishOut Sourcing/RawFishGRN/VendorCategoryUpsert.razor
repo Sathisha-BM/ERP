@@ -1,0 +1,197 @@
+﻿@page "/VendorCategoryUpsert/create"
+@page "/VendorCategoryUpsert/update/{VendorCategoryCode:int}"
+
+@using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IFishService
+@using V.SMART.Shared.ViewModels.FishViewModel.MasterViewModel
+
+
+@inherits BaseUserRightsComponent
+
+@inject IVendorCategorySerivce VendorCategoryService
+
+@inject ILoggingService _logs
+@inject NavigationManager _navigationManager
+@inject IJSRuntime _js
+
+@if (isProcessing)
+{
+    <ProcessingOverlay Visible="@isProcessing" Message="Please wait..." />
+}
+else if (!CanView)
+{
+    <RedirectToLogin />
+}
+else
+{
+    <div class="container-fluid px-2 px-md-5 mt-4">
+        <div class="card shadow-sm border-1">
+            <PageHeader TitleText="@(VendorCategoryVMs.VendorCategoryCode > 0 ? "Update Vendor Category" : "Create Vendor Category")"
+                        TitleIcon="bi bi-tag"
+                        Breadcrumbs="@categoryFormBreadcrumbs" />
+
+            <div class="card-body">
+                <EditForm Model="VendorCategoryVMs" OnValidSubmit="SaveCategory">
+                    <DataAnnotationsValidator />
+                    <ValidationSummary />
+
+                    <div class="row g-3 text-end">
+
+                        <div class="col-12">
+                            <div class="form-floating">
+                                <input value="@VendorCategoryVMs.VendorCategoryName"
+                                       @oninput="OnValueChanged"
+                                       id="CategoryName"
+                                       placeholder="Category Name"
+                                       class="form-control" />
+
+                                <label for="CategoryName">Category Name</label>
+                                <ValidationMessage For="@(() => VendorCategoryVMs.VendorCategoryName)" />
+                            </div>
+                        </div>
+
+
+                        <div class="col-12">
+                            <div class="form-floating">
+                                <TrimmedInputText @bind-Value="VendorCategoryVMs.CategoryDesc"
+                                                  Id="CategoryDesc"
+                                                  Placeholder="Category Description"
+                                                  CssClass="form-control" />
+                                <label for="CategoryDesc">Category Description</label>
+                                <ValidationMessage For="@(() => VendorCategoryVMs.CategoryDesc)" />
+                            </div>
+                        </div>
+
+                        @if (CanCreate || CanEdit)
+                        {
+                            <div class="col-6 col-md-3 mt-3">
+                                <button type="submit" class="btn btn-primary w-100" disabled="@isProcessing">
+                                    <i class="bi bi-floppy2-fill me-1"></i> @(VendorCategoryVMs.VendorCategoryCode > 0 ? "Update" : "Create")
+                                </button>
+                            </div>
+                        }
+
+                        <div class="col-6 col-md-3 mt-3">
+                            <a href="/category" class="btn btn-secondary w-100">
+                                <i class="bi bi-arrow-bar-left me-1"></i> Back To List
+                            </a>
+                        </div>
+                    </div>
+
+                    @if (VendorCategoryVMs.VendorCategoryCode > 0)
+                    {
+                        <div class="mt-4 small text-muted">
+                            <p><strong>Created By:</strong> @VendorCategoryVMs.CreatedBy</p>
+                            <p><strong>Created Date:</strong> @VendorCategoryVMs.CreatedDate?.ToString("g")</p>
+                            <p><strong>Modified By:</strong> @VendorCategoryVMs.ModifiedBy</p>
+                            <p><strong>Modified Date:</strong> @VendorCategoryVMs.ModifiedDate?.ToString("g")</p>
+                        </div>
+                    }
+                </EditForm>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+
+    protected override string ScreenName => "VendorCategory";
+
+    [Parameter]
+    public int? VendorCategoryCode { get; set; }
+
+    private VendorCategoryVM VendorCategoryVMs { get; set; } = new();
+    private bool isProcessing = true;
+    private string currentUser = "";
+
+    private List<PageHeader.BreadcrumbItem> categoryFormBreadcrumbs = new()
+    {
+        new() { Text = "Master" },
+        new() { Text = "Inventory Master" },
+        new() { Text = "Vendor Category Master", IsLast = true }
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadRightsAsync();
+        if (!CanView)
+        {
+            _navigationManager.NavigateTo("/access-denied");
+            return;
+        }
+
+        await LoadCategory();
+        isProcessing = false;
+    }
+
+    private async Task LoadCategory()
+    {
+        try
+        {
+            if (VendorCategoryCode.HasValue && VendorCategoryCode.Value > 0)
+            {
+                var existing = await VendorCategoryService.GetCategoryAsync(VendorCategoryCode.Value);
+                VendorCategoryVMs = existing ?? new VendorCategoryVM();
+            }
+        }
+        catch (Exception ex)
+        {
+            await _js.ToastrError("Error loading category.");
+        }
+    }
+
+    private void OnValueChanged(ChangeEventArgs e)
+    {
+        VendorCategoryVMs.VendorCategoryName = e.Value?.ToString()?.Trim().ToUpper();
+    }
+
+    private async Task SaveCategory()
+    {
+        try
+        {
+            isProcessing = true;
+
+            bool isDuplicate = await VendorCategoryService
+                .IsDuplicateCategoryNameAsync(
+                    VendorCategoryVMs.VendorCategoryName,
+                    VendorCategoryVMs.VendorCategoryCode == 0 ? null : VendorCategoryVMs.VendorCategoryCode);
+
+            if (isDuplicate)
+            {
+                await _js.ToastrError("Category name already exists.");
+                return;
+            }
+
+            if (VendorCategoryVMs.VendorCategoryCode != 0 && VendorCategoryVMs.IsSystemDefined)
+            {
+                await _js.ToastrWarning("System-defined category cannot be modified.");
+                return;
+            }
+
+            bool isNew = VendorCategoryVMs.VendorCategoryCode == 0;
+
+            if (isNew)
+                await VendorCategoryService.CreateCategoryAsync(VendorCategoryVMs);
+            else
+                await VendorCategoryService.UpdateCategoryAsync(VendorCategoryVMs);
+
+            await _js.ToastrSuccess($"VendorCategory {(isNew ? "created" : "updated")} successfully.");
+
+            _navigationManager.NavigateTo("/VendorCategoryList");
+        }
+        catch (InvalidOperationException ex)
+        {
+            await _js.ToastrWarning(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(ex, "Error while saving category.");
+            await _js.ToastrError("An error occurred while saving the category.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+}
+

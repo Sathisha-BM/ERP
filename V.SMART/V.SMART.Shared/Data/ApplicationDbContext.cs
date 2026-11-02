@@ -9,6 +9,9 @@ using V.SMART.Shared.Data.Configuration.MasterConfiguration;
 using V.SMART.Shared.Data.DataSeeder;
 using V.SMART.Shared.Data.DcAutoRunning;
 using V.SMART.Shared.Data.Enum;
+using V.SMART.Shared.Data.FishModel.Master;
+using V.SMART.Shared.Data.FishModel.RawFishInspection;
+using V.SMART.Shared.Data.FishModel.RawFishProduction;
 using V.SMART.Shared.Data.GeneralSettingsMaster;
 using V.SMART.Shared.Data.HumanResource.AppointmentLetter;
 using V.SMART.Shared.Data.HumanResource.Attendance;
@@ -460,6 +463,47 @@ namespace V.SMART.Shared.Data
 
         public DbSet<RiskAnalysisReportSub> RiskAnalysisReportSub { get; set; }
         public DbSet<RiskAnalysisReport> RiskAnalysisReport { get; set; }
+
+
+        #region Raj Fish Udupi
+        public DbSet<VendorCategory> VendorCategory { get; set; }
+
+        public DbSet<UnitAndTankLink> UnitAndTankLinks { get; set; }
+
+        public DbSet<RawFishGRN> RawFishGRNs { get; set; }
+
+        public DbSet<RawFishGRNAllocation> RawFishGRNAllocation { get; set; }
+
+
+        public DbSet<RawFishGRNAllocationSub> RawFishGRNAllocationSub { get; set; }
+
+
+        public DbSet<PurchaseRowFishInvoice> purchaseRowFishInvoices { get; set; }
+
+        public DbSet<PurchaseRowFishInvoiceSub> purchaseRowFishInvoiceSubs { get; set; }
+
+        public DbSet<FishMealOilFinalAnalysisReport> FishMealOilFinalAnalysisReports { get; set; }
+
+
+        public DbSet<ReBaggingMixingFishMeal> ReBaggingMixingFishMeals { get; set; }
+
+        public DbSet<ReBaggingMixingFishMealSub> ReBaggingMixingFishMealSubs { get; set; }
+
+
+        public DbSet<RawFishInspection> RawFishInspections { get; set; }
+
+        public DbSet<RawFishInspectionSub> RawFishInspectionSubs { get; set; }
+
+        public DbSet<FishProduction> FishProductions { get; set; }
+
+        public DbSet<FishProductionPlan> FishProductionPlans { get; set; }
+
+        public DbSet<FishMealProduction> FishMealProductions { get; set; }
+
+        public DbSet<FishProductionMaterial> FishProductionMaterials { get; set; }
+
+        public DbSet<FishOilProduction> FishOilProductions { get; set; }
+        #endregion
 
 
         protected override void OnModelCreating(ModelBuilder builder)
@@ -1336,6 +1380,26 @@ namespace V.SMART.Shared.Data
             });
 
 
+            builder.Entity<RawFishGRNAllocation>()
+                .HasOne(x => x.RawFishGRN)
+                .WithMany()
+                .HasForeignKey(x => x.RefFishGRNCode)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            // VendorCategory relationship
+            builder.Entity<RawFishGRNAllocation>()
+                .HasOne(x => x.Vendorcategory)
+                .WithMany()
+                .HasForeignKey(x => x.VendorCategoryCode)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            // Vendor relationship
+            builder.Entity<RawFishGRNAllocation>()
+                .HasOne(x => x.Vendor)
+                .WithMany()
+                .HasForeignKey(x => x.SupplierId)
+                .OnDelete(DeleteBehavior.NoAction);
+
             // Avoid cascade
 
             // --- Global Restrict for all FKs unless explicitly set ---
@@ -1568,7 +1632,19 @@ namespace V.SMART.Shared.Data
                 new Screens { Id = 174, ScreenCode = 174, ScreenName = "Unit Price Comparison Report", IsPrintRequired = false , Navigation = "ratecomparisonRpt" },
                 new Screens { Id = 175, ScreenCode = 175, ScreenName = "RiskAnalysisMaster", IsPrintRequired = false, Navigation = "riskAnalysisMasterList", },
                 new Screens { Id = 176, ScreenCode = 176, ScreenName = "RiskAnalysisReport", IsPrintRequired = false, Navigation = "riskAnalysisReportList" },
-                new Screens { Id = 177, ScreenCode = 177, ScreenName = "Enquiry Feasibility Master", IsPrintRequired = false, Navigation = "FeasibilityStudyMasterList" }
+                new Screens { Id = 177, ScreenCode = 177, ScreenName = "Enquiry Feasibility Master", IsPrintRequired = false, Navigation = "FeasibilityStudyMasterList" },
+                new Screens { Id = 178, ScreenCode = 178, ScreenName = "Sales Order Executor", IsPrintRequired = false, Navigation= "SalesOrderExecutor" },
+                new Screens { Id = 179, ScreenCode = 179, ScreenName = "Po Tracker Report", IsPrintRequired = false, Navigation="PoTracker" },
+
+                new Screens { Id = 180, ScreenCode = 180, ScreenName = "VendorCategory", IsPrintRequired = false, Navigation = "VendorCategoryList" },
+                new Screens { Id = 181, ScreenCode = 181, ScreenName = "UnitAndTankLink", IsPrintRequired = false, Navigation = "UnitandTankLinkList" },
+                new Screens { Id = 182, ScreenCode = 182, ScreenName = "RawFishGRN", IsPrintRequired = false, Navigation = "RawFishGRNList" },
+                new Screens { Id = 183, ScreenCode = 183, ScreenName = "RawFishInspection", IsPrintRequired = false, Navigation = "rawfishinspectionlist" },
+                new Screens { Id = 184, ScreenCode = 184, ScreenName = "RawFishInvoice", IsPrintRequired = false, Navigation = "RowFishInvoiceList" },
+                new Screens { Id = 185, ScreenCode = 185, ScreenName = "FishMealOilFinalAnalysisReport", IsPrintRequired = false, Navigation = "FishMealOilFinalAnalysisReportList" },
+                new Screens { Id = 186, ScreenCode = 186, ScreenName = "ReBaggingMixingFishMeal", IsPrintRequired = false, Navigation = "ReBaggingMixingFishMealList" },
+                new Screens { Id = 187, ScreenCode = 187, ScreenName = "FishProduction", IsPrintRequired = false, Navigation = "fish-production" },
+                new Screens { Id = 188, ScreenCode = 188, ScreenName = "RawFishGRNAllocation", IsPrintRequired = false, Navigation = "RawFishGRNAllocationList" }
             );
 
 
@@ -2018,7 +2094,16 @@ namespace V.SMART.Shared.Data
                          Topic = "PO Quantity Increase Against Quote",
                          Description = "When enabled, the PO quantity can be manually increased beyond the quoted quantity.",
                          Required = false
-                     }
+                     },
+                      new ScreenManagement
+                      {
+                          Id = 46,
+                          ScreenName = "RawFishGRN",
+                          Display = "RajFish",
+                          Topic = "Enable Setting Based on RajFish Working Flow",
+                          Description = "When this setting is enabled, RajFishmeal & Oil Compamy Working Flow And Screens will be Work",
+                          Required = false
+                      }
           );
 
 

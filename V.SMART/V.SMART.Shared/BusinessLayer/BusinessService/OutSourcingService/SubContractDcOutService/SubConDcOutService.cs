@@ -546,7 +546,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                         .ThenInclude(s => s.Machine)
                     .Include(r => r.RouteCardSubs)
                         .ThenInclude(s => s.Process)
-                    .Where(r => r.RcStatus < 2)
+                    .Where(r => r.RcStatus < 2 && r.RMId != null && r.RMId != 0)
                     .ToListAsync();
 
                 var finalList = new List<Dictionary<string, object>>();

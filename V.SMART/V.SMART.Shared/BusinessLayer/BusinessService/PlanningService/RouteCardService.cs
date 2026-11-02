@@ -63,6 +63,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
         public Task<int> GetCorrespondenceAttachmentsCountAsync(int refId, string refType)
             => _commonService.GetCorrespondenceAttachmentsCountAsync(refId, refType);
 
+
         public async Task<Companydetails?> GetCompanyDetailsAsync()
             => await _commonService.GetCompanyDetailsAsync();
 
@@ -758,7 +759,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
                     .Include(rc => rc.SubAssemblyItem3)
                     .Include(rc => rc.ComponentItem)
                     .Include(rc => rc.RawMaterialItem)
-                    .Include(rc => rc.MfgPo);
+                    .Include(rc => rc.MfgPo).ThenInclude(p=>p.MfgPoSubs);
 
                 var entity = await query.FirstOrDefaultAsync(rc => rc.RCId == rcId);
 
@@ -1999,6 +2000,68 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
                     ex, "Error fetching active customers.");
 
                 return new List<CustomerVM>();
+            }
+        }
+
+
+        public async Task<decimal> GetRMStockQty(int rmId, int rcId)
+        {
+            try
+            {
+                var RouteCard = await _unitOfWork.RouteCards
+                    .GetQueryable()
+                    .Include(e => e.RouteCardSubs)
+                    .FirstOrDefaultAsync(e => e.RCId == rcId);
+
+
+                RouteCard.RMId = rmId;
+                if (RouteCard != null)
+                {
+                    var firstSub = RouteCard.RouteCardSubs
+                        .OrderBy(x => x.SlNo)
+                        .FirstOrDefault();
+
+                    if (firstSub != null)
+                    {
+                        firstSub.ItemIdOut = rmId;
+                    }
+
+                    await _unitOfWork.RouteCards.UpdateAsync(RouteCard);
+                    await _unitOfWork.SaveAsync();
+                }
+
+                var stock = await _stockManagerService.GetStockForItemAsync(rmId, null);
+                return stock;
+                
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Failed to load RM Details for RMId {rmId}");
+                throw;
+            }
+        }
+
+        public async Task<List<ItemVM>> GetRawMaterirasfromItem()
+        {
+            try
+            {
+                var result = await _unitOfWork.ItemRepositories.GetQueryable()
+                        .Where(j => j.CategoryCode == 1)
+                        .Select(j => new ItemVM
+                        {
+                            ItemId = j.ItemId,
+                            ItemCode = j.ItemCode,
+                            ItemName = j.ItemName
+                        })
+                        .ToListAsync();
+
+                return result;
+            }
+            catch (Exception ex)
+            {
+
+                await _logs.LogDeveloperError(ex, "Error fetching Existing BOM Details");
+                throw new InvalidOperationException("Failed to retrieve Existing BOM Details. Please try again.");
             }
         }
 

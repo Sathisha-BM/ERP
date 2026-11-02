@@ -1,0 +1,1571 @@
+﻿@page "/PoTracker"
+
+@using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IReportService.ITrackReportService
+@using V.SMART.Shared.BusinessLayer.BusinessService.ReportService.TrackReportService
+@using V.SMART.Shared.ViewModels.ReportViewModel.TrakReportsViewModel.PoTrackerViewModel
+
+@inherits BaseUserRightsComponent
+
+@inject ILoggingService LoggingService
+@inject CurrentUserService CurrentUserService
+@inject IJSRuntime _JS
+@inject NavigationManager _navigation
+@inject IPoTrackerReportService _PoTrackerService
+
+
+@inject ILoggingService _logs
+@inject IExcelTemplateService excelTemplateService
+
+<style>
+    .search-bar {
+        display: flex;
+        align-items: center;
+        width: 100%;
+        height: 40px;
+        background-color: #e5e5e5;
+        border: 1px solid #999;
+        box-sizing: border-box;
+    }
+
+    .search-label {
+        width: 95px;
+        min-width: 95px;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        padding-left: 8px;
+        border-right: 1px solid #999;
+        box-sizing: border-box;
+    }
+    /*  // */
+    .search-select {
+        padding: 2px;
+        box-sizing: border-box;
+    }
+
+        .search-select select {
+            width: 100%;
+            height: 36px;
+            border: 1px solid #c9c9c9;
+            border-radius: 6px;
+            padding: 4px 10px;
+            font-size: 14px;
+            background-color: #ffffff;
+            color: #333;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+            .search-select select:hover {
+                border-color: #999;
+            }
+
+            .search-select select:focus {
+                outline: none;
+                border-color: #0d6efd;
+                box-shadow: 0 0 0 2px rgba(13, 110, 253, 0.15);
+            }
+
+    /* Wider box for vendor names */
+    .vendor-name-select {
+        width: 240px;
+        min-width: 240px;
+    }
+
+    /* Compact box for the second dropdown */
+    .qty-select {
+        width: 150px;
+        min-width: 150px;
+    }
+
+
+    /* // */
+    .search-select {
+        width: 135px;
+        min-width: 135px;
+        padding: 2px;
+        box-sizing: border-box;
+    }
+
+        .search-select select {
+            width: 100%;
+            height: 34px;
+            border-radius: 0;
+            padding-top: 2px;
+            padding-bottom: 2px;
+        }
+
+    .pending-name {
+        width: 150px;
+        min-width: 150px;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        padding-left: 8px;
+        color: blue;
+        border-left: 1px solid #999;
+        border-right: 1px solid #999;
+        box-sizing: border-box;
+        white-space: nowrap;
+    }
+
+    .pending-count {
+        width: 60px;
+        min-width: 60px;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        padding-left: 8px;
+        border-right: 1px solid #999;
+        box-sizing: border-box;
+    }
+
+    .search-space {
+        flex: 1;
+        height: 100%;
+    }
+
+    .search-button {
+        padding: 2px 5px;
+        flex-shrink: 0;
+    }
+
+    .pending-btn {
+        width: 140px;
+        height: 32px;
+        background-color: #c6ffc6;
+        border: 1px solid #7abf7a;
+        color: black;
+        font-weight: bold;
+    }
+
+    .print-btn {
+        width: 75px;
+        height: 32px;
+        background-color: #ccccff;
+        border: 1px solid #999;
+        color: black;
+        font-weight: bold;
+    }
+
+    .close-btn {
+        width: 70px;
+        height: 32px;
+        background-color: #ff6666;
+        border: 1px solid #cc3333;
+        color: white;
+        font-weight: bold;
+    }
+
+    .clickable-cell {
+        cursor: pointer;
+        color: #0d6efd;
+        font-weight: bold;
+        text-decoration: underline;
+    }
+
+        .clickable-cell:hover {
+            background-color: #f0f7ff;
+        }
+
+
+    /* //11-09-2026 */
+    .search-bar-flex {
+        background-color: #e5e5e5;
+        border: 1px solid #999;
+        margin: 0;
+        padding: 8px 6px;
+        box-sizing: border-box;
+    }
+
+        .search-bar-flex select {
+            width: 100%;
+            max-width: 100%;
+        }
+
+</style>
+
+@if (isProcessing)
+{
+    <ProcessingOverlay Visible="@isProcessing" Message="Please wait..." />
+}
+else if (!CanView)
+{
+    <RedirectToLogin />
+    return;
+}
+else
+{
+    <div class="container-fluid px-2 px-md-5 mt-4">
+        <div class="card shadow-sm border-1">
+
+            <PageHeader TitleText="Sales Track"
+                        TitleIcon="bi bi-receipt-cutoff"
+                        Breadcrumbs="@materialIssueBreadcrumbs" />
+
+
+            <div class="card-body p-4">
+
+                <div class="search-bar">
+
+                    <!-- Search -->
+                    <div class="search-label">
+                        <strong>Search:-</strong>
+                    </div>
+
+
+
+                    <div class="search-select vendor-name-select">
+                        <select class="form-select" @bind="selectedVendorCode" @bind:after="OnVendorFilterChanged">
+                            <option value=""></option>
+                            @foreach (var vendor in VendorList)
+                            {
+                                <option value="@vendor.VendorCode">@vendor.VendorName</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="search-select qty-select">
+                        <select class="form-select" @onchange="VendorLoad">
+                            <option value=""></option>
+                            <option value="Project">Vendor & Qty</option>
+                        </select>
+                    </div>
+
+
+                    <!-- Pending Projects -->
+                    <div class="pending-name">
+                        <strong>Pending_Projects</strong>
+                    </div>
+
+                    <!-- Count -->
+                    <div class="pending-count">
+                        @pendingCount
+                    </div>
+
+                    <!-- Empty Space -->
+                    <div class="search-space"></div>
+
+                    <!-- Pending Projects Button -->
+                    <div class="search-button">
+                        <button class="btn btn-sm pending-btn" @onclick="PenndingProject">
+                            PendingProjects
+                        </button>
+                    </div>
+
+                    <!-- Print -->
+                    <div>
+                        <button class="btn btn-sm btn-success rounded-3 d-flex align-items-center fw-semibold"
+                                id="btnPRPrint" @onclick="Print"
+                                title="Export data to Excel from data grid">
+                            <i class="bi bi-file-earmark-excel-fill me-2"></i>
+                            Print
+                        </button>
+
+
+                    </div>
+                </div>
+
+            </div>
+
+            @if (FilteredDetails.Any())
+            {
+                <div class="card-body p-2">
+
+                    <div class="table-responsive border rounded" style="max-height:600px; overflow-x:auto; overflow-y:auto;">
+
+                        <table class="table table-bordered table-sm mb-0 align-middle" style="min-width:1900px; white-space:nowrap;">
+
+                            <thead class="custom-blue text-center align-middle sticky-top" style="z-index:0;">
+                                <tr>
+                                    @foreach (var col in Columns.Where(x => x.IsVisible))
+                                    {
+                                        <th style="min-width:@col.Width;" class="text-center">
+                                            @col.Title
+                                        </th>
+                                    }
+                                </tr>
+                            </thead>
+
+                            <tbody class="custom-size">
+                                @foreach (var row in FilteredDetails)
+                                {
+                                    <tr>
+                                        @foreach (var col in Columns.Where(x => x.IsVisible))
+                                        {
+                                            <td class="@col.Align">
+                                                @switch (col.Field)
+                                                {
+                                                    case "CustomerName":
+                                                        @row.CustomerName
+                                                        break;
+
+                                                    case "QuoteId":
+                                                        @row.QuoteId
+                                                        break;
+
+                                                    case "ProjectNo":
+                                                        @row.ProjectNo
+                                                        break;
+
+                                                    case "PONo":
+                                                        @row.PONo
+                                                        break;
+
+                                                    case "ProjectInitiatedDate":
+                                                        @row.ProjectInitiatedDate
+                                                        break;
+
+                                                    case "NoofLineItems":
+                                                        @*  @row.NoofLineItems
+                                                        break; *@
+                                                        @if (row.NoofLineItems > 0)
+                                                        {
+                                                            @*  <span class="clickable-cell"
+                                                                  @onclick="() => ShowLineItems(row.QuoteId, row.ProjectNo)">
+                                                                @row.NoofLineItems
+                                                            </span> *@
+
+                                                            <span class="clickable-cell" @onclick="() => ShowLineItems(row.ProjectNo)">
+                                                                @row.NoofLineItems
+                                                            </span>
+                                                        }
+                                                        else
+                                                        {
+                                                            @row.NoofLineItems
+                                                        }
+                                                        break;
+
+
+                                                    case "NoofLineItemsAssignedtoVendorPO":
+                                                        @*  @row.NoofLineItemsAssignedtoVendorPO *@
+                                                        if (row.NoofLineItemsAssignedtoVendorPO > 0)
+                                                        {
+                                                            <span class="clickable-cell" @onclick="() => ShowItemsAssignVendorPO(row.PONo)">
+                                                                @row.NoofLineItemsAssignedtoVendorPO
+                                                            </span>
+                                                        }
+                                                        else
+                                                        {
+                                                            @row.NoofLineItemsAssignedtoVendorPO
+                                                        }
+                                                        break;
+
+                                                    case "NoofLineItemsAssignedtoVendorWorkOrder":
+                                                        @* @row.NoofLineItemsAssignedtoVendorWorkOrder *@
+                                                        if (row.NoofLineItemsAssignedtoVendorWorkOrder > 0)
+                                                        {
+                                                            <span class="clickable-cell" @onclick="() => ShowItemsAssignedtoVendorWorkOrder(row.PONo)">
+                                                                @row.NoofLineItemsAssignedtoVendorWorkOrder
+                                                            </span>
+                                                        }
+                                                        else
+                                                        {
+                                                            @row.NoofLineItemsAssignedtoVendorWorkOrder
+                                                        }
+                                                        break;
+
+                                                    case "PendingforAssigning_Diff":
+                                                        @* @row.PendingforAssigning_Diff *@
+                                                        if (row.NoofLineItemsAssignedtoVendorWorkOrder > 0)
+                                                        {
+                                                            <span class="clickable-cell" @onclick="() => ShowPendingforAssigningDiff(row.ProjectNo)">
+                                                                @row.PendingforAssigning_Diff
+                                                            </span>
+                                                        }
+                                                        else
+                                                        {
+                                                            @row.PendingforAssigning_Diff
+                                                        }
+                                                        break;
+
+
+                                                    case "VendorAndQty":
+                                                        @row.VendorAndQty
+                                                        break;
+
+                                                    case "VendorPONos":
+                                                        @row.VendorPONos
+                                                        break;
+
+                                                    case "Status":
+                                                        @row.Status
+                                                        break;
+                                                }
+                                            </td>
+                                        }
+                                    </tr>
+                                }
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                </div>
+            }
+            else
+            {
+                <div class="alert alert-warning mt-3">
+                    No records found.
+                </div>
+            }
+        </div>
+    </div>
+}
+
+@if (IsLineItemModalVisible)
+{
+    <div class="modal fade show d-block"
+         tabindex="-1"
+         style="background-color: rgba(0,0,0,0.5);">
+
+        <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable mx-2 mx-sm-auto">
+
+            <div class="modal-content">
+
+                <!-- HEADER -->
+                <div class="modal-header py-2">
+
+                    <h5 class="modal-title fw-bold">
+                        Line Item Details
+                    </h5>
+
+                    <button type="button"
+                            class="btn-close"
+                            @onclick="AllPanelClose">
+                    </button>
+
+                </div>
+
+
+                <!-- BODY -->
+                <div class="modal-body p-2">
+
+                    @if (FilteredLineItemDetails.Any())
+                    {
+                        <!-- IMPORTANT:
+                        Table scrolls inside this area -->
+                        <div class="table-responsive">
+
+                            <table class="table table-bordered table-hover table-sm mb-0">
+
+                                <thead class="table-primary text-center">
+
+                                    <tr>
+
+                                        <th class="text-nowrap">
+                                            Sl.No
+                                        </th>
+
+                                        <th class="text-nowrap">
+                                            QuoteId
+                                        </th>
+
+                                        <th class="text-nowrap">
+                                            ProjectNo
+                                        </th>
+
+                                        <th class="text-nowrap">
+                                            Item Code
+                                        </th>
+
+                                        <th class="text-nowrap">
+                                            Item Name
+                                        </th>
+
+                                    </tr>
+
+                                </thead>
+
+                                <tbody>
+
+                                    @foreach (var item in FilteredLineItemDetails)
+                                    {
+                                        <tr>
+
+                                            <td class="text-center text-nowrap">
+                                                @item.SlNo
+                                            </td>
+
+                                            <td class="text-center text-nowrap">
+                                                @item.QuoteId
+                                            </td>
+
+                                            <td class="text-nowrap">
+                                                @item.ProjectNo
+                                            </td>
+
+                                            <td class="text-nowrap">
+                                                @item.ItemCode
+                                            </td>
+
+                                            <td class="text-nowrap">
+                                                @item.ItemName
+                                            </td>
+
+                                        </tr>
+                                    }
+
+                                </tbody>
+
+                            </table>
+
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="alert alert-warning mb-0">
+                            No line items found.
+                        </div>
+                    }
+
+                </div>
+
+
+                <!-- FOOTER -->
+                <div class="modal-footer py-2">
+
+                    <div class="container-fluid p-0">
+
+                        <div class="row g-2 align-items-center">
+
+                            <!-- SEARCH -->
+                            <div class="col-12 col-sm">
+
+                                <input type="text"
+                                       class="form-control form-control-sm"
+                                       placeholder="Search..."
+                                       @bind="searchText"
+                                       @bind:event="oninput" />
+
+                            </div>
+
+
+                            <!-- BUTTONS -->
+                            <div class="col-12 col-sm-auto">
+
+                                <div class="d-flex justify-content-end gap-2">
+
+                                    <!-- PRINT -->
+                                    <button type="button"
+                                            class="btn btn-sm btn-success"
+                                            id="btnPRPrint"
+                                            @onclick="NoOfLineItemsPrint"
+                                            title="Export data to Excel">
+
+                                        <i class="bi bi-file-earmark-excel-fill me-1"></i>
+                                        Print
+
+                                    </button>
+
+
+                                    <!-- CLOSE -->
+                                    <button type="button"
+                                            class="btn btn-sm btn-danger"
+                                            id="btnClose"
+                                            @onclick="AllPanelClose"
+                                            title="Close">
+
+                                        <i class="bi bi-x-lg me-1"></i>
+                                        Close
+
+                                    </button>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+}
+@if (IsItemsAssignVendorModalVisible)
+{
+    <div class="modal fade show d-block"
+         tabindex="-1"
+         style="background-color: rgba(0,0,0,0.5);">
+
+        <div class="modal-dialog modal-xl modal-dialog-centered">
+
+            <div class="modal-content">
+
+                <!-- Body -->
+                <div class="modal-body">
+
+
+                    @if (FilteredItemsAssignVendorPODetails.Any())
+                    {
+                        <div class="table-responsive">
+
+                            <table class="table table-bordered table-hover table-sm">
+
+                                <thead class="custom-blue text-center">
+                                    <tr>
+                                        <th style="width:80px;">
+                                            Sl.No
+                                        </th>
+
+                                        <th style="width:80px;">
+                                            VendorName
+                                        </th>
+
+                                        @* <th style="width:100px;">
+                                            ProjectNo
+                                        </th> *@
+
+                                        <th>
+                                            Item Code
+                                        </th>
+
+                                        <th>
+                                            Item Name
+                                        </th>
+                                        <th>
+                                            VendorPONos
+                                        </th>
+                                        <th>
+                                            VendorPODate
+                                        </th>
+                                        <th>
+                                            PoQty
+                                        </th>
+                                        <th>
+                                            Rate
+                                        </th>
+                                        <th>
+                                            Amount
+                                        </th>
+                                        <th>
+                                            PurchVal
+                                        </th>
+                                        <th>
+                                            Authorised
+                                        </th>
+                                        <th>
+                                            createdby
+                                        </th>
+                                        <th>
+                                            createddate
+                                        </th>
+                                        <th>
+                                            IsPurch
+                                        </th>
+                                        <th>
+                                            PoCancl
+                                        </th>
+                                        <th>
+                                            ItemCancel
+                                        </th>
+
+                                    </tr>
+                                </thead>
+
+                                <tbody>
+
+                                    @foreach (var item in FilteredItemsAssignVendorPODetails)
+                                    {
+                                        <tr>
+
+                                            <td class="text-center">
+                                                @item.SlNo
+                                            </td>
+
+                                            <td class="text-center">
+                                                @item.VendorName
+                                            </td>
+                                            @* <td>
+                                                @item.ProjectNo
+                                            </td> *@
+
+                                            <td>
+                                                @item.ItemCode
+                                            </td>
+
+                                            <td>
+                                                @item.ItemName
+                                            </td>
+                                            <td>
+                                                @item.VendorPONos
+                                            </td>
+                                            <td>
+                                                @item.VendorPODate
+                                            </td>
+
+                                            <td>
+                                                @item.PoQty
+                                            </td>
+                                            <td>
+                                                @item.Rate
+                                            </td>
+                                            <td>
+                                                @item.Amount
+                                            </td>
+                                            <td>
+                                                @item.PurchVal
+                                            </td>
+                                            <td>
+                                                @item.Authorised
+                                            </td>
+                                            <td>
+                                                @item.createdby
+                                            </td>
+                                            <td>
+                                                @item.createddate
+                                            </td>
+                                            <td>
+                                                @item.IsPurch
+                                            </td>
+                                            <td>
+                                                @item.PoCancl
+                                            </td>
+                                            <td>
+                                                @item.ItemCancel
+                                            </td>
+                                        </tr>
+                                    }
+
+                                </tbody>
+
+                            </table>
+
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="alert alert-warning">
+                            No line items found.
+                        </div>
+                    }
+
+                </div>
+
+                <!-- FOOTER -->
+                <div class="modal-footer py-2">
+
+                    <div class="container-fluid p-0">
+
+                        <div class="row g-2 align-items-center">
+
+                            <!-- SEARCH -->
+                            <div class="col-12 col-sm">
+
+                                <input type="text"
+                                       class="form-control form-control-sm"
+                                       placeholder="Search..."
+                                       @bind="searchText"
+                                       @bind:event="oninput" />
+
+                            </div>
+
+
+                            <!-- BUTTONS -->
+                            <div class="col-12 col-sm-auto">
+
+                                <div class="d-flex justify-content-end gap-2">
+
+                                    <!-- PRINT -->
+                                    <button type="button"
+                                            class="btn btn-sm btn-success"
+                                            id="btnPRPrint"
+                                            @onclick="ItemsAssignVendorPODetailsPrint"
+                                            title="Export data to Excel">
+
+                                        <i class="bi bi-file-earmark-excel-fill me-1"></i>
+                                        Print
+
+                                    </button>
+
+
+                                    <!-- CLOSE -->
+                                    <button type="button"
+                                            class="btn btn-sm btn-danger"
+                                            id="btnClose"
+                                            @onclick="AllPanelClose"
+                                            title="Close">
+
+                                        <i class="bi bi-x-lg me-1"></i>
+                                        Close
+
+                                    </button>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+            </div>
+        </div>
+    </div>
+}
+@if (IsPendingProjectDetailsModalVisible)
+{
+    <div class="modal fade show d-block"
+         tabindex="-1"
+         style="background-color: rgba(0,0,0,0.5);">
+
+        <div class="modal-dialog modal-xl modal-dialog-centered">
+
+            <div class="modal-content">
+
+                <!-- Body -->
+                <div class="modal-body">
+
+                    @if (FilteredPendingProjectDetails.Any())
+                    {
+                        <div class="table-responsive">
+
+                            <table class="table table-bordered table-hover table-sm">
+
+                                <thead class="custom-blue text-center">
+                                    <tr>
+                                        <th style="width:80px;">
+                                            Sl.No
+                                        </th>
+                                        <th style="width:80px;">
+                                            ProjectInitiatedDate
+                                        </th>
+
+                                        <th style="width:80px;">
+                                            PONo
+                                        </th>
+
+                                        <th style="width:100px;">
+                                            ProjectNo
+                                        </th>
+
+                                        <th>
+                                            Item Code
+                                        </th>
+
+                                        <th>
+                                            Item Name
+                                        </th>
+                                        <th>
+                                            QuoteQty
+                                        </th>
+                                        <th>
+                                            MfgBalQty
+                                        </th>
+                                        <th>
+                                            VendorPONos
+                                        </th>
+                                        <th>
+                                            VendorPODate
+                                        </th>
+                                        <th>
+                                            VendorName
+                                        </th>
+                                        <th>
+                                            DueDate
+                                        </th>
+                                        <th>
+                                            PoQty
+                                        </th>
+                                        <th>
+                                            PurchaseBalQty
+                                        </th>
+                                        <th>
+                                            FinalShippedDate
+                                        </th>
+                                        <th>
+                                            OverdueDays
+                                        </th>
+                                    </tr>
+                                </thead>
+
+                                <tbody>
+
+                                    @foreach (var item in FilteredPendingProjectDetails)
+                                    {
+                                        <tr>
+
+                                            <td class="text-center">
+                                                @item.SlNo
+                                            </td>
+                                            <td class="text-center">
+                                                @item.ProjectInitiatedDate
+                                            </td>
+
+                                            <td class="text-center">
+                                                @item.PONo
+                                            </td>
+                                            <td>
+                                                @item.ProjectNo
+                                            </td>
+
+                                            <td>
+                                                @item.ItemCode
+                                            </td>
+
+                                            <td>
+                                                @item.ItemName
+                                            </td>
+                                            <td>
+                                                @item.QuoteQty
+                                            </td>
+                                            <td>
+                                                @item.MfgBalQty
+                                            </td>
+                                            <td>
+                                                @item.VendorPONos
+                                            </td>
+                                            <td>
+                                                @item.VendorPODate
+                                            </td>
+                                            <td>
+                                                @item.VendorName
+                                            </td>
+                                            <td>
+                                                @item.DueDate
+                                            </td>
+                                            <td>
+                                                @item.PoQty
+                                            </td>
+                                            <td>
+                                                @item.PurchaseBalQty
+                                            </td>
+                                            <td>
+                                                @item.FinalShippedDate
+                                            </td>
+                                            <td>
+                                                @item.OverdueDays
+                                            </td>
+
+                                        </tr>
+                                    }
+
+                                </tbody>
+
+                            </table>
+
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="alert alert-warning">
+                            No line items found.
+                        </div>
+                    }
+
+                </div>
+
+                <!-- Footer -->
+                <!-- FOOTER -->
+                <div class="modal-footer py-2">
+
+                    <div class="container-fluid p-0">
+
+                        <div class="row g-2 align-items-center">
+
+                            <!-- SEARCH -->
+                            <div class="col-12 col-sm">
+
+                                <input type="text"
+                                       class="form-control form-control-sm"
+                                       placeholder="Search..."
+                                       @bind="searchText"
+                                       @bind:event="oninput" />
+
+                            </div>
+
+
+                            <!-- BUTTONS -->
+                            <div class="col-12 col-sm-auto">
+
+                                <div class="d-flex justify-content-end gap-2">
+
+                                    <!-- PRINT -->
+                                    <button type="button"
+                                            class="btn btn-sm btn-success"
+                                            id="btnPRPrint"
+                                            @onclick="PendingProjectDetailsPrint"
+                                            title="Export data to Excel">
+
+                                        <i class="bi bi-file-earmark-excel-fill me-1"></i>
+                                        Print
+
+                                    </button>
+
+
+                                    <!-- CLOSE -->
+                                    <button type="button"
+                                            class="btn btn-sm btn-danger"
+                                            id="btnClose"
+                                            @onclick="AllPanelClose"
+                                            title="Close">
+
+                                        <i class="bi bi-x-lg me-1"></i>
+                                        Close
+
+                                    </button>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+            </div>
+
+        </div>
+
+    </div>
+}
+
+
+
+
+@code {
+    protected override string ScreenName => "Po Tracker Report";
+    //protected override string ScreenName => "PoTrackerReport";
+
+
+    private bool isProcessing = true;
+    private string? UserName;
+
+    private DateTime? FromDate;
+    private DateTime? ToDate;
+
+    private string searchText;
+    //private string searchText;
+
+
+    private List<VendorVM> VendorList = new();
+    private string selectedVendorCode = string.Empty;
+    private string selectedVendorName = string.Empty;
+
+    private List<PotrackerVM> PotrackerDetails = new();
+    int pendingCount = 0;
+
+    private List<PotrackerVM> NoOfLineofDetails = new();
+    private bool IsLineItemModalVisible = false;
+    private List<PotrackerVM> ItemsAssignVendorPODetails = new();
+    private bool IsItemsAssignVendorModalVisible = false;
+    private List<PotrackerVM> PendingforAssigningDiff = new();
+    private bool IsPendingforAssigningDiffModalVisible = false;
+    private List<PotrackerVM> PendingProjectDetails = new();
+    private bool IsPendingProjectDetailsModalVisible = false;
+
+    private string[] excludedColumns = Array.Empty<string>();
+    private string[] includedColumns = Array.Empty<string>();
+
+    // private string[] headers = Array.Empty<string>();
+    // private List<Dictionary<string, object>> ExcelData = new();
+    // private string[] ExcelData = Array.Empty<string>();
+
+
+    public List<GridColumn> Columns { get; set; }
+
+    private List<PageHeader.BreadcrumbItem> materialIssueBreadcrumbs = new()
+    {
+        new PageHeader.BreadcrumbItem { Text = "Reports" },
+        new PageHeader.BreadcrumbItem { Text = "PoTrackerReport", IsLast = true }
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+
+            isProcessing = true;
+            await LoadRightsAsync();
+            if (!CanView)
+            {
+                _navigation.NavigateTo("/access-denied");
+                return;
+            }
+            await InitializeColumns(IsHidden);
+
+            UserName = await CurrentUserService.GetUsernameAsync();
+
+            PotrackerDetails = await _PoTrackerService.GetPotracker();
+            pendingCount = PotrackerDetails.Count(x => x.Status?.Equals("Pending", StringComparison.OrdinalIgnoreCase) == true);
+
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error in PoReport Init");
+        }
+        finally
+        {
+            isProcessing = false;
+            StateHasChanged();
+        }
+    }
+    public async Task VendorLoad()
+    {
+        VendorList = await _PoTrackerService.GetAllVendors();
+    }
+    private List<PotrackerVM> FilteredDetails
+    {
+        get
+        {
+            IEnumerable<PotrackerVM> data = PotrackerDetails;
+
+            // Filter by selected vendor (matches inside VendorAndQty column)
+            if (!string.IsNullOrWhiteSpace(selectedVendorName))
+            {
+                data = data.Where(x =>
+                    (x.VendorAndQty ?? "")
+                        .Contains(selectedVendorName, StringComparison.OrdinalIgnoreCase));
+            }
+
+            // Free-text search box (if you're using one elsewhere)
+            if (!string.IsNullOrWhiteSpace(searchText) && searchText.Length >= 3)
+            {
+                data = data.Where(x =>
+                    (x.VendorAndQty ?? "").Contains(searchText, StringComparison.OrdinalIgnoreCase)
+                );
+            }
+
+            return data.ToList();
+        }
+    }
+    private void OnVendorFilterChanged()
+    {
+        selectedVendorName = VendorList
+        .FirstOrDefault(v => v.VendorCode.ToString() == selectedVendorCode)
+        ?.VendorName ?? string.Empty;
+
+        StateHasChanged();
+    }
+    public async Task OnCellClick(string fieldName, PotrackerVM row)
+    {
+        if (fieldName != "NoofLineItems") return;
+        if (row.NoofLineItems <= 0) return;
+
+        await ShowLineItems(row.ProjectNo);
+    }
+    public async Task ShowLineItems(string ProjectNo)
+    {
+        NoOfLineofDetails = await _PoTrackerService.GetNooflineItemDetails(ProjectNo);//
+        IsLineItemModalVisible = true;
+    }
+    private List<PotrackerVM> FilteredLineItemDetails
+    {
+        get
+        {
+            if (string.IsNullOrWhiteSpace(searchText))
+                return NoOfLineofDetails;
+
+            return NoOfLineofDetails.Where(x =>
+                (x.SlNo?.ToString() ?? "").Contains(searchText, StringComparison.OrdinalIgnoreCase) ||
+                (x.QuoteId?.ToString() ?? "").Contains(searchText, StringComparison.OrdinalIgnoreCase) ||
+                (x.ProjectNo ?? "").Contains(searchText, StringComparison.OrdinalIgnoreCase) ||
+                (x.ItemCode ?? "").Contains(searchText, StringComparison.OrdinalIgnoreCase) ||
+                (x.ItemName ?? "").Contains(searchText, StringComparison.OrdinalIgnoreCase)
+            ).ToList();
+        }
+    }
+    public async Task NoOfLineItemsClose()
+    {
+        PotrackerDetails = await _PoTrackerService.GetPotracker();
+        pendingCount = PotrackerDetails.Count(x => x.Status?.Equals("Pending", StringComparison.OrdinalIgnoreCase) == true);
+        IsLineItemModalVisible = false;
+    }
+    public async Task ShowItemsAssignVendorPO(string PONo)//
+    {
+        ItemsAssignVendorPODetails = await _PoTrackerService.ItemsAssignVendorPODetails(PONo);
+        IsItemsAssignVendorModalVisible = true;
+    }
+    public async Task ShowItemsAssignedtoVendorWorkOrder(string PONo)
+    {
+        ItemsAssignVendorPODetails = await _PoTrackerService.ItemsAssignVendorPODetails(PONo);
+        IsItemsAssignVendorModalVisible = true;
+    }
+    private List<PotrackerVM> FilteredItemsAssignVendorPODetails
+    {
+        get
+        {
+            if (string.IsNullOrWhiteSpace(searchText))
+                return ItemsAssignVendorPODetails;
+
+            return ItemsAssignVendorPODetails.Where(x =>
+                (x.SlNo?.ToString() ?? "").Contains(searchText, StringComparison.OrdinalIgnoreCase) ||
+                (x.QuoteId?.ToString() ?? "").Contains(searchText, StringComparison.OrdinalIgnoreCase) ||
+                (x.VendorName ?? "").Contains(searchText, StringComparison.OrdinalIgnoreCase) ||
+                (x.ItemCode ?? "").Contains(searchText, StringComparison.OrdinalIgnoreCase) ||
+                (x.ItemName ?? "").Contains(searchText, StringComparison.OrdinalIgnoreCase) ||
+                (x.VendorPONos ?? "").Contains(searchText, StringComparison.OrdinalIgnoreCase) ||
+                (x.createdby ?? "").Contains(searchText, StringComparison.OrdinalIgnoreCase)
+            ).ToList();
+        }
+    }
+
+    public async Task ShowPendingforAssigningDiff(string ProjectNo)
+    {
+        PendingforAssigningDiff = await _PoTrackerService.PendingforAssigningDiff(ProjectNo);
+        IsPendingforAssigningDiffModalVisible = true;
+    }
+
+    public async Task PenndingProject()
+    {
+        try
+        {
+            PendingProjectDetails = await _PoTrackerService.PendingProjectDetails();
+            IsPendingProjectDetailsModalVisible = true;
+        }
+        catch (Exception ex)
+        {
+
+            await LoggingService.LogDeveloperError(ex, "Error in PenndingProject");
+        }
+    }
+    private List<PotrackerVM> FilteredPendingProjectDetails
+    {
+        get
+        {
+            if (string.IsNullOrWhiteSpace(searchText))
+                return PendingProjectDetails;
+
+            return PendingProjectDetails.Where(x =>
+                (x.SlNo?.ToString() ?? "").Contains(searchText, StringComparison.OrdinalIgnoreCase) ||
+                (x.QuoteId?.ToString() ?? "").Contains(searchText, StringComparison.OrdinalIgnoreCase) ||
+                (x.ProjectInitiatedDate?.ToString() ?? "").Contains(searchText, StringComparison.OrdinalIgnoreCase) ||
+                (x.ProjectNo ?? "").Contains(searchText, StringComparison.OrdinalIgnoreCase) ||
+                (x.PONo ?? "").Contains(searchText, StringComparison.OrdinalIgnoreCase) ||
+                (x.ItemCode ?? "").Contains(searchText, StringComparison.OrdinalIgnoreCase) ||
+                (x.ItemName ?? "").Contains(searchText, StringComparison.OrdinalIgnoreCase) ||
+                (x.VendorName ?? "").Contains(searchText, StringComparison.OrdinalIgnoreCase) ||
+                (x.VendorPONos ?? "").Contains(searchText, StringComparison.OrdinalIgnoreCase)
+            ).ToList();
+        }
+    }
+
+    public async Task AllPanelClose()
+    {
+        if (IsLineItemModalVisible)
+        {
+            PotrackerDetails = await _PoTrackerService.GetPotracker();
+            pendingCount = PotrackerDetails.Count(x => x.Status?.Equals("Pending", StringComparison.OrdinalIgnoreCase) == true);
+            IsLineItemModalVisible = false;
+        }
+        else if (IsItemsAssignVendorModalVisible)
+        {
+            PotrackerDetails = await _PoTrackerService.GetPotracker();
+            pendingCount = PotrackerDetails.Count(x => x.Status?.Equals("Pending", StringComparison.OrdinalIgnoreCase) == true);
+            IsItemsAssignVendorModalVisible = false;
+        }
+        else if (IsPendingforAssigningDiffModalVisible)
+        {
+            PotrackerDetails = await _PoTrackerService.GetPotracker();
+            pendingCount = PotrackerDetails.Count(x => x.Status?.Equals("Pending", StringComparison.OrdinalIgnoreCase) == true);
+            IsPendingforAssigningDiffModalVisible = false;
+        }
+        else if (IsPendingProjectDetailsModalVisible)
+        {
+            PotrackerDetails = await _PoTrackerService.GetPotracker();
+            pendingCount = PotrackerDetails.Count(x => x.Status?.Equals("Pending", StringComparison.OrdinalIgnoreCase) == true);
+            IsPendingProjectDetailsModalVisible = false;
+        }
+
+        searchText = string.Empty;
+        selectedVendorName = string.Empty;
+        selectedVendorCode = string.Empty;
+
+        StateHasChanged();
+
+    }
+
+    private async Task Print()
+    {
+        if (FilteredDetails == null || !FilteredDetails.Any())
+        {
+            await _JS.ToastrWarning("Sorry, no data available to print");
+            return;
+        }
+
+        await ExportToExcel();
+    }
+    private async Task ExportToExcel()
+    {
+        try
+        {
+            if (FilteredDetails == null || !FilteredDetails.Any())
+                return;
+
+            isProcessing = true;
+            await InvokeAsync(StateHasChanged);
+            excludedColumns = new[] { "VendorPODate", "SlNo", "ItemCode", "ItemName", "VendorName", "QuoteQty", "MfgBalQty",
+                                    "DueDate","PoQty","Rate","Amount","PurchVal","createdby","createddate","Authorised",
+                                    "IsPurch", "PoCancl", "ItemCancel","PurchaseBalQty" };
+
+            var headers = FilteredDetails.First().GetType()
+                                        .GetProperties()
+                                        .Select(p => p.Name)
+                                        .Except(excludedColumns)
+                                        .ToArray();
+            // Call your service
+            var fileBytes = await excelTemplateService.CreateTemplateAsync(
+                sheetName: "PoTrackerData",
+                headers: headers,
+                sampleData: FilteredDetails
+            );
+
+            // Convert to Base64 and trigger download via JS
+            var base64 = Convert.ToBase64String(fileBytes);
+            await _JS.InvokeVoidAsync("downloadExcelFile", base64, "PoTrackerData.xlsx");
+
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(ex, $"ExportStockLedgerDataToExcel in StockLedger");
+            await _JS.ToastrError("An error occurred while processing your action ExportStockLedgerDataToExcel in StockLedger. Please try again.");
+
+        }
+        finally
+        {
+            isProcessing = false;
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+
+    private async Task NoOfLineItemsPrint()
+    {
+        try
+        {
+            if (NoOfLineofDetails == null || !NoOfLineofDetails.Any())
+                return;
+
+            isProcessing = true;
+            await InvokeAsync(StateHasChanged);
+
+            includedColumns = new[] { "SlNo", "QuoteId", "ProjectNo", "ItemCode", "ItemName" };
+
+            var headers = includedColumns;
+
+            var NoOfLineofDetailsdata = NoOfLineofDetails
+                                    .Select(item => new
+                                    {
+                                        item.SlNo,
+                                        item.QuoteId,
+                                        item.ProjectNo,
+                                        item.ItemCode,
+                                        item.ItemName
+                                    })
+                                    .ToList();
+
+
+            // Call your service
+            var fileBytes = await excelTemplateService.CreateTemplateAsync(
+                sheetName: "NoOfLineofData",
+                headers: headers,
+                sampleData: NoOfLineofDetailsdata
+            );
+
+            // Convert to Base64 and trigger download via JS
+            var base64 = Convert.ToBase64String(fileBytes);
+            await _JS.InvokeVoidAsync("downloadExcelFile", base64, "NoOfLineofData.xlsx");
+
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(ex, $"NoOfLineofData");
+            await _JS.ToastrError("An error occurred while processing your action. Please try again.");
+
+        }
+        finally
+        {
+            isProcessing = false;
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private async Task ItemsAssignVendorPODetailsPrint()
+    {
+        try
+        {
+            if (ItemsAssignVendorPODetails == null || !ItemsAssignVendorPODetails.Any())
+                return;
+
+            isProcessing = true;
+            await InvokeAsync(StateHasChanged);
+            includedColumns = new[] { "SlNo", "VendorName", "ItemCode", "ItemName", "VendorPONos", "VendorPODate", "PoQty", "Rate", "Amount", "PurchVal", "Authorised", "createdby", "createddate", "IsPurch", "PoCancl", "ItemCancel" };
+
+            var headers = includedColumns;
+
+            var ItemsAssignVendorPODetailsdata = ItemsAssignVendorPODetails
+                                    .Select(item => new
+                                    {
+                                        item.SlNo,
+                                        item.VendorName,
+                                        item.ItemCode,
+                                        item.ItemName,
+                                        item.VendorPONos,
+                                        item.VendorPODate,
+                                        item.PoQty,
+                                        item.Rate,
+                                        item.Amount,
+                                        item.PurchVal,
+                                        item.Authorised,
+                                        item.createdby,
+                                        item.createddate,
+                                        item.IsPurch,
+                                        item.PoCancl,
+                                        item.ItemCancel
+                                    })
+                                    .ToList();
+
+
+            // Call your service
+            var fileBytes = await excelTemplateService.CreateTemplateAsync(
+                sheetName: "PoTrackerReport",
+                headers: headers,
+                sampleData: ItemsAssignVendorPODetailsdata
+            );
+
+            // Convert to Base64 and trigger download via JS
+            var base64 = Convert.ToBase64String(fileBytes);
+            await _JS.InvokeVoidAsync("downloadExcelFile", base64, "ItemsAssignVendorPODetailsdata.xlsx");
+
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(ex, $"ItemsAssignVendorPODetailsdata ");
+            await _JS.ToastrError("An error occurred while processing your action ItemsAssignVendorPODetailsdata  . Please try again.");
+
+        }
+        finally
+        {
+            isProcessing = false;
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+    private async Task PendingProjectDetailsPrint()
+    {
+        try
+        {
+            if (PendingProjectDetails == null || !PendingProjectDetails.Any())
+                return;
+
+            isProcessing = true;
+            await InvokeAsync(StateHasChanged);
+            includedColumns = new[] { "SlNo", "ProjectInitiatedDate", "PONo", "ProjectNo", "ItemCode", "ItemName",
+            "QuoteQty", "MfgBalQty", "VendorPONos", "VendorPODate", "VendorName", "DueDate", "PoQty",
+            "PurchaseBalQty" };//, "FinalShippedDate", "OverdueDays"
+
+            var headers = includedColumns;
+
+            var PendingProjectDetailsdata = PendingProjectDetails
+                                    .Select(item => new
+                                    {
+                                        item.SlNo,
+                                        item.ProjectInitiatedDate,
+                                        item.PONo,
+                                        item.ProjectNo,
+                                        item.ItemCode,
+                                        item.ItemName,
+                                        item.QuoteQty,
+                                        item.MfgBalQty,
+                                        item.VendorPONos,
+                                        item.VendorPODate,
+                                        item.VendorName,
+                                        item.DueDate,
+                                        item.PoQty,
+                                        item.PurchaseBalQty
+
+                                        // item.FinalShippedDate,
+                                        // item.OverdueDays
+                                    })
+                                    .ToList();
+
+
+            // Call your service
+            var fileBytes = await excelTemplateService.CreateTemplateAsync(
+                sheetName: "PendingProjectReport",
+                headers: headers,
+                sampleData: PendingProjectDetailsdata
+            );
+
+            // Convert to Base64 and trigger download via JS
+            var base64 = Convert.ToBase64String(fileBytes);
+            await _JS.InvokeVoidAsync("downloadExcelFile", base64, "PendingProjectReport.xlsx");
+
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(ex, $"ItemsAssignVendorPODetailsdata ");
+            await _JS.ToastrError("An error occurred while processing your action ItemsAssignVendorPODetailsdata  . Please try again.");
+
+        }
+        finally
+        {
+            isProcessing = false;
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+
+    public async Task InitializeColumns(bool Hidden)
+    {
+        try
+        {
+            Columns = new List<GridColumn>
+            {
+                 new() { Title="CustomerName", Field="CustomerName", Width="100px", Align="text-center", IsVisible = true },
+                 new() { Title="QuoteId", Field="QuoteId", Width="100px", Align="text-center", IsVisible = true },
+                 new() { Title="ProjectNo", Field="ProjectNo", Width="100px", Align="text-center", IsVisible = true },
+                 new() { Title="PONo", Field="PONo", Width="100px", Align="text-center", IsVisible = true },
+                 new() { Title="ProjectInitiatedDate", Field="ProjectInitiatedDate", Width="100px", Align="text-center", IsVisible = true },
+                 new() { Title="NoofLineItems", Field="NoofLineItems", Width="100px", Align="text-center", IsVisible = true },
+                 new() { Title="NoofLineItemsAssignedtoVendorPO", Field="NoofLineItemsAssignedtoVendorPO", Width="100px", Align="text-center", IsVisible = true },
+                 new() { Title="NoofLineItemsAssignedtoVendorWorkOrder", Field="NoofLineItemsAssignedtoVendorWorkOrder", Width="100px", Align="text-center", IsVisible = true },
+                 new() { Title="PendingforAssigning_Diff", Field="PendingforAssigning_Diff", Width="100px", Align="text-center", IsVisible = true },
+                 new() { Title="VendorAndQty", Field="VendorAndQty", Width="100px", Align="text-center", IsVisible = true },
+                 new() { Title="VendorPONos", Field="VendorPONos", Width="100px", Align="text-center", IsVisible = true },
+                 new() { Title="Status", Field="Status", Width="100px", Align="text-center", IsVisible = true },
+
+                 //Pending Projects
+                 // new() { Title="SlNo", Field="SlNo", Width="100px", Align="text-center", IsVisible = true },
+                 // new() { Title="ItemCode", Field="ItemCode", Width="100px", Align="text-center", IsVisible = true },
+                 // new() { Title="ItemName", Field="ItemName", Width="100px", Align="text-center", IsVisible = true },
+                 // new() { Title="QuoteQty", Field="QuoteQty", Width="100px", Align="text-center", IsVisible = true },
+                 // new() { Title="MfgBalQty", Field="MfgBalQty", Width="100px", Align="text-center", IsVisible = true },
+                 // new() { Title="PODate", Field="PODate", Width="100px", Align="text-center", IsVisible = true },
+                 // new() { Title="VendorName", Field="VendorName", Width="100px", Align="text-center", IsVisible = true },
+                 // new() { Title="DueDate", Field="DueDate", Width="100px", Align="text-center", IsVisible = true },
+                 // new() { Title="PoQty", Field="PoQty", Width="100px", Align="text-center", IsVisible = true },
+                 // new() { Title="PurchaseBalQty", Field="PurchaseBalQty", Width="100px", Align="text-center", IsVisible = true },
+
+            };
+
+
+            if (!Hidden)
+            {
+                // Columns.AddRange(new[]
+                // {
+                //     new GridColumn { Title = "Extra Column 1", Field = "Extra1", IsVisible = false },
+                //     new GridColumn { Title = "Extra Column 2", Field = "Extra2", IsVisible = false },
+                // });
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error in InitializeColumns()");
+        }
+    }
+
+}

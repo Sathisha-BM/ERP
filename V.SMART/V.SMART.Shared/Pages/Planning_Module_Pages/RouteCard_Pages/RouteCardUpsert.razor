@@ -470,28 +470,64 @@ else
                                                 }
 
                                                 <div class="mb-2 row">
-                                                    <label class="col-sm-3 col-form-label"><small>Component</small></label>
+                                                    <label class="col-sm-3 col-form-label">
+                                                        <small>Component</small>
+                                                    </label>
+
                                                     <div class="col-sm-9">
-                                                        @if(RouteCardVMs.RCId == 0)
-                                                        {
-                                                            <select class="form-select form-select-sm"
-                                                                    value="@RouteCardVMs.CompItemId"
-                                                                    @onchange="OnComponentChanged">
-                                                                <option value="">-- Select Component --</option>
-                                                                @foreach (var item in RouteCardVMs.CompItemVMs)
+                                                        <div class="d-flex align-items-center gap-2">
+                                                            <div class="flex-grow-1">
+                                                                @if (RouteCardVMs.RCId == 0)
                                                                 {
-                                                                    <option value="@item.ItemId">@item.ItemCode</option>
+                                                                    <select class="form-select form-select-sm"
+                                                                            value="@RouteCardVMs.CompItemId"
+                                                                            @onchange="OnComponentChanged">
+                                                                        <option value="">-- Select Component --</option>
+                                                                        @foreach (var item in RouteCardVMs.CompItemVMs)
+                                                                        {
+                                                                            <option value="@item.ItemId">@item.ItemCode</option>
+                                                                        }
+                                                                    </select>
                                                                 }
-                                                            </select>
-                                                        }
-                                                        else
-                                                        {
-                                                            <input type="text" class="form-select form-select-sm rounded-3"
-                                                                    @bind="RouteCardVMs.CompItemCode" readonly />
-                                                        }
+                                                                else
+                                                                {
+                                                                    <input type="text"
+                                                                            class="form-control form-control-sm"
+                                                                            @bind="RouteCardVMs.CompItemCode"
+                                                                            readonly />
+                                                                }
+                                                            </div>
+
+                                                            @if (RouteCardVMs.CompItemId is not null &&
+                                                                    RouteCardVMs.CompItemId > 0 &&
+                                                                    attachmentCounts.TryGetValue(
+                                                                        RouteCardVMs.CompItemId.Value, out var count) &&
+                                                                    count > 0)
+                                                            {
+                                                                <MudIconButton Icon="@Icons.Material.Filled.AttachFile"
+                                                                                Size="Size.Small"
+                                                                                Color="Color.Primary"
+                                                                                OnClick="@(async () => await OpenAttachmentButton(
+                                                                                    RouteCardVMs.CompItemId.Value, count))"
+                                                                                Title="@($"This Item has {count} attachment(s). Click to view.")" />
+                                                            }
+                                                        </div>
                                                     </div>
                                                 </div>
-
+                                                @if (!string.IsNullOrEmpty(RouteCardVMs.WONo))
+                                                {
+                                                    <div class="mb-2 row">
+                                                    <label class="col-sm-3 col-form-label"><small>WO No.</small></label>
+                                                    <div class="col-sm-9">
+                                                       
+                                                            <input type="text"
+                                                                   class="form-control form-control-sm rounded-3"
+                                                                   @bind="RouteCardVMs.WONo"
+                                                                   readonly />
+                                                    </div>
+                                                </div>
+                                                }
+                                                
                                                 @if (RouteCardVMs.CompItemId > 0)
                                                 {
                                                     <div class="mb-2 row">
@@ -657,8 +693,24 @@ else
                                                         }
                                                         else
                                                         {
-                                                            <input type="text" class="form-select form-select-sm rounded-3"
-                                                                @bind="RouteCardVMs.RMCode" readonly />
+                                                            @* <input type="text" class="form-select form-select-sm rounded-3"
+                                                                @bind="RouteCardVMs.RMCode" readonly /> *@
+                                                                if (RamMaterialList.Any() && RamMaterialList!=null)
+                                                                {
+                                                                    <select class="form-select form-select-sm"
+                                                                    @bind="@RouteCardVMs.RMId" @bind:after="OnRMStock" disabled="@(RouteCardVMs.RMId>0)">
+
+                                                                        @* @onchange="OnRMChanged" *@
+                                                                        <option value="">-- Select Raw Material --</option>
+                                                                        @if (RamMaterialList != null)
+                                                                        {
+                                                                            @foreach (var item in RamMaterialList)
+                                                                            {
+                                                                                <option value="@item.ItemId">@item.ItemCode</option>
+                                                                            }
+                                                                        }
+                                                                    </select>
+                                                                }
                                                         }
 
                                                     </td>
@@ -678,9 +730,25 @@ else
                                                     </td>
                                                 </tr>
 
-                                                <tr>
+                                                @* <tr>
                                                     <td><small>Weight/Piece</small></td>
                                                     <td><input type="number" class="form-control form-control-sm" @bind="RouteCardVMs.RMWeight" readonly /></td>
+                                                </tr> *@
+                                                <tr>
+                                                    <td><small>Weight/Piece</small></td>
+                                                   
+                                                     @if (RouteCardVMs.RMWeight ==0)
+                                                    {
+                                                        <td>
+                                                            <input type="number" class="form-control form-control-sm" @bind="RouteCardVMs.RMWeight"
+                                                            @bind:event="oninput"
+                                                            @bind:after="OnRawMaterialCalci" />
+                                                        </td>
+                                                    }
+                                                    else
+                                                    {
+                                                        <td><input type="number" class="form-control form-control-sm" @bind="RouteCardVMs.RMWeight" readonly /></td>
+                                                    }
                                                 </tr>
 
                                                 <tr>
@@ -1088,7 +1156,7 @@ else
     public int? RCId { get; set; }
 
     private bool isProcessing = true;
-     private string? pdfBase64;
+    private string? pdfBase64;
 
     private RouteCardVM RouteCardVMs { get; set; } = new();
     private RouteCardSubVM? rowToDelete;
@@ -1119,6 +1187,8 @@ else
 
     private ItemVM? AttachItemSelected = null;
     private Dictionary<int, int> attachmentCounts = new();
+
+    private List<ItemVM> RamMaterialList = new();
 
     private List<PageHeader.BreadcrumbItem> RCFormBreadcrumbs = new()
     {
@@ -1198,7 +1268,7 @@ else
         CustomerPendingPOs = new();
         PendingRcRelease = new();
         RouteCardVMs.SelectedCustomer = null;
-         CustomerList = await rcService.GetPendingPOCustomerByIdAsync(RouteCardVMs.MfgOrLab);
+        CustomerList = await rcService.GetPendingPOCustomerByIdAsync(RouteCardVMs.MfgOrLab);
     }
 
     private async Task OnLabourToggle(ChangeEventArgs e)
@@ -1225,7 +1295,7 @@ else
         PendingRcRelease = new();
 
         RouteCardVMs.SelectedCustomer = null;
-         CustomerList = await rcService.GetPendingPOCustomerByIdAsync(RouteCardVMs.MfgOrLab);
+        CustomerList = await rcService.GetPendingPOCustomerByIdAsync(RouteCardVMs.MfgOrLab);
     }
 
     private async Task OnManualJObToggle(ChangeEventArgs e)
@@ -1331,6 +1401,19 @@ else
 
             if (RouteCardVMs.SelectedCustomer != null)
                 await ApplyCustomerSelectionAsync(RouteCardVMs.SelectedCustomer);
+
+            RamMaterialList = await rcService.GetRawMaterirasfromItem();
+
+            RouteCardVMs.RMCode = RamMaterialList.FirstOrDefault(x => x.ItemId == RouteCardVMs.RMId)?.ItemCode;
+
+            if (RouteCardVMs.CompItemId > 0)
+            {
+                var itemId = RouteCardVMs.CompItemId ;
+                var count = await rcService.GetCorrespondenceAttachmentsCountAsync(itemId.GetValueOrDefault(), "Item");
+                attachmentCounts[itemId.GetValueOrDefault()] = count;
+                
+                
+            }
 
         }
         catch (Exception ex)
@@ -1738,7 +1821,7 @@ else
                     await _js.ToastrError("Please enter Valid RouteCard Quantity");
                     return;
                 }
-      
+
             }
 
             foreach (var line in  RouteCardVMs.RouteCardSubVMs)
@@ -2109,7 +2192,7 @@ else
                 }
                 else
                 {
-                     CustomerPendingPOs = await rcService.GetPendingPOsByCustomerAsync(RouteCardVMs.CustId.Value,"Labour");
+                    CustomerPendingPOs = await rcService.GetPendingPOsByCustomerAsync(RouteCardVMs.CustId.Value,"Labour");
                 }
 
 
@@ -2256,74 +2339,86 @@ else
 
     #region Component Changed
     private async Task OnComponentChanged(ChangeEventArgs e)
-{
-    if (e.Value == null || string.IsNullOrWhiteSpace(e.Value.ToString()))
     {
-        RouteCardVMs.CompItemId = 0;
-
-        RouteCardVMs.RcQty = 0;
-
-        RouteCardVMs.RMId = null;
-        RouteCardVMs.RMItemVMs = new List<ItemVM>();
-        RouteCardVMs.RMReqQty = 0;
-        RouteCardVMs.RMStockQty = 0;
-        RouteCardVMs.RMWeight = 0;
-        RouteCardVMs.RMBatchNo = string.Empty;
-
-        StateHasChanged();
-        return;
-    }
-
-    RouteCardVMs.CompItemId = Convert.ToInt32(e.Value);
-
-    if (RouteCardVMs.SelectedItemType == "COMP")
-    {
-        var mfgPoSub = await rcService.GetPOQtyAndRCBalQtyByPoIdAndItemId(
-                            RouteCardVMs.RefPoId.Value,
-                            RouteCardVMs.CompItemId.Value);
-
-        if (mfgPoSub != null)
+        if (e.Value == null || string.IsNullOrWhiteSpace(e.Value.ToString()))
         {
-            RouteCardVMs.RcQty = mfgPoSub.RouteCardBalQty;
-            RouteCardVMs.POQty = mfgPoSub.RouteCardBalQty;
+            RouteCardVMs.CompItemId = 0;
+
+            RouteCardVMs.RcQty = 0;
+
+            RouteCardVMs.RMId = null;
+            RouteCardVMs.RMItemVMs = new List<ItemVM>();
+            RouteCardVMs.RMReqQty = 0;
+            RouteCardVMs.RMStockQty = 0;
+            RouteCardVMs.RMWeight = 0;
+            RouteCardVMs.RMBatchNo = string.Empty;
+
+            StateHasChanged();
+            return;
+        }
+
+        RouteCardVMs.CompItemId = Convert.ToInt32(e.Value);
+
+        if (RouteCardVMs.SelectedItemType == "COMP")
+        {
+            var mfgPoSub = await rcService.GetPOQtyAndRCBalQtyByPoIdAndItemId(
+                                RouteCardVMs.RefPoId.Value,
+                                RouteCardVMs.CompItemId.Value);
+
+            if (mfgPoSub != null)
+            {
+                RouteCardVMs.RcQty = mfgPoSub.RouteCardBalQty;
+                RouteCardVMs.POQty = mfgPoSub.RouteCardBalQty;
+                RouteCardVMs.WONo = mfgPoSub.WoNO;
+            }
+            else
+            {
+                RouteCardVMs.RcQty = 0;
+                RouteCardVMs.POQty = 0;
+                RouteCardVMs.RcExtraQty = 0;
+            }
+        }
+        else if (RouteCardVMs.SelectedItemType == "ASSY")
+        {
+            var remainingQty = await rcService.GetRemainingQtyByAssyPoCompTrack(
+                        RouteCardVMs.RefRcReleseId.Value,
+                        RouteCardVMs.AssyId.Value,
+                        RouteCardVMs.CompItemId.Value);
+
+            RouteCardVMs.RcQty = remainingQty;
+            RouteCardVMs.POQty = remainingQty;
+        }
+
+        RouteCardVMs.RMItemVMs = await rcService.GetRawMaterialByCompItemId(RouteCardVMs.CompItemId.Value);
+
+        if (RouteCardVMs.CompItemId > 0)
+        {
+            var itemId = RouteCardVMs.CompItemId;
+
+            var count = await rcService.GetCorrespondenceAttachmentsCountAsync(RouteCardVMs.CompItemId.GetValueOrDefault(), "Item");
+
+            attachmentCounts[RouteCardVMs.CompItemId.GetValueOrDefault()] = count;
+
+        }
+
+
+        if (RouteCardVMs.RMItemVMs != null && RouteCardVMs.RMItemVMs.Count == 1)
+        {
+            var rm = RouteCardVMs.RMItemVMs.First();
+            RouteCardVMs.RMId = rm.ItemId;
+
+            await LoadRawMaterialDetails(rm.ItemId);
         }
         else
         {
-            RouteCardVMs.RcQty = 0;
-            RouteCardVMs.POQty = 0;
-            RouteCardVMs.RcExtraQty = 0;
+            RouteCardVMs.RMId = null;
+            RouteCardVMs.RMReqQty = 0;
+            RouteCardVMs.RMStockQty = 0;
+            RouteCardVMs.RMWeight = 0;
+            RouteCardVMs.RMBatchNo = string.Empty;
         }
+        StateHasChanged();
     }
-    else if (RouteCardVMs.SelectedItemType == "ASSY")
-    {
-        var remainingQty = await rcService.GetRemainingQtyByAssyPoCompTrack(
-                    RouteCardVMs.RefRcReleseId.Value,
-                    RouteCardVMs.AssyId.Value,
-                    RouteCardVMs.CompItemId.Value);
-
-        RouteCardVMs.RcQty = remainingQty;
-        RouteCardVMs.POQty = remainingQty;
-    }
-
-    RouteCardVMs.RMItemVMs = await rcService.GetRawMaterialByCompItemId(RouteCardVMs.CompItemId.Value);
-
-    if (RouteCardVMs.RMItemVMs != null && RouteCardVMs.RMItemVMs.Count == 1)
-    {
-        var rm = RouteCardVMs.RMItemVMs.First();
-        RouteCardVMs.RMId = rm.ItemId;
-
-        await LoadRawMaterialDetails(rm.ItemId);
-    }
-    else
-    {
-        RouteCardVMs.RMId = null;
-        RouteCardVMs.RMReqQty = 0;
-        RouteCardVMs.RMStockQty = 0;
-        RouteCardVMs.RMWeight = 0;
-        RouteCardVMs.RMBatchNo = string.Empty;
-    }
-    StateHasChanged();
-}
     // private async Task OnComponentChanged(ChangeEventArgs e)
     // {
     //     if (e.Value == null || string.IsNullOrWhiteSpace(e.Value.ToString()))
@@ -3031,7 +3126,7 @@ else
             MasterModalTitle = type switch
             {
                 "ProcessLog" => "View Log Details",
-
+                "Attachments" => "Attached Drawings",
                 _ => "Modal"
             };
             isModalVisible = true;
@@ -3100,8 +3195,13 @@ else
                         await ConfirmQualityCheck_Click();
                     break;
 
+                case "OpenFiles":
+                     if (AttachItemSelected != null)
+                        await OpenModal("Attachments");
+                    break;
+
                 default:
-                        await _js.ToastrWarning("Unknown confirmation action.");
+                    await _js.ToastrWarning("Unknown confirmation action.");
                     break;
             }
         }
@@ -3138,7 +3238,7 @@ else
         }
         finally
         {
-             rowToDelete = null;
+            rowToDelete = null;
             StateHasChanged();
         }
     }
@@ -3533,8 +3633,8 @@ else
                 return;
             }
 
-       
-           decimal balanceQty;
+
+            decimal balanceQty;
 
             if (vm.SelectedItemType == "COMP")
             {
@@ -3551,13 +3651,13 @@ else
                         vm.AssyId!.Value,
                         vm.CompItemId!.Value) ;
             }
-          
+
             balanceQty = Math.Max(0, balanceQty);
             var originalPoQty = await rcService.GetExistingPOQtyByRoutecard(RouteCardVMs.RCId);
 
-             decimal maxAllowedQty = originalPoQty.GetValueOrDefault() + balanceQty;
+            decimal maxAllowedQty = originalPoQty.GetValueOrDefault() + balanceQty;
 
-      
+
             if (newPoQty > maxAllowedQty)
             {
                 newPoQty = maxAllowedQty;
@@ -3580,11 +3680,11 @@ else
                 vm.POQty +
                 vm.RcExtraQty;
 
-       
+
 
             if (vm.RcQty < alreadyTransactedQty)
             {
-           
+
                 vm.RcExtraQty =  Math.Max( 0, alreadyTransactedQty - vm.POQty);
 
                 vm.RcQty = vm.POQty + vm.RcExtraQty;
@@ -3654,7 +3754,32 @@ else
             ?? false;
     }
 
+    private async Task OnRawMaterialCalci()
+    {
+        RouteCardVMs.RMReqQty = RouteCardVMs.RcQty * RouteCardVMs.RMWeight;
+    }
+    private async Task OnRMStock()
+    {
+        try
+        {
+            int rmId = Convert.ToInt32(RouteCardVMs.RMId);
+            int rcId = Convert.ToInt32(RouteCardVMs.RCId);
 
+            var rawStockDetails = await rcService.GetRMStockQty(rmId, rcId);
+            RouteCardVMs.RMStockQty = rawStockDetails;
+
+            RouteCardVMs.RMCode = RouteCardVMs.RMItemVMs.FirstOrDefault(x => x.ItemId == rmId)?.ItemCode;
+
+            await LoadExistingRouteCard(RCId.Value);
+
+        }
+        catch (Exception ex)
+        {
+            throw;
+        }
+
+        
+    }
 
 
 }

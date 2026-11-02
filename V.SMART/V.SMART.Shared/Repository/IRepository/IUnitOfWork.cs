@@ -6,6 +6,9 @@ using V.SMART.Shared.Repository.IRepository.IAccountRepository.IPaymentsReposito
 using V.SMART.Shared.Repository.IRepository.ICashFlowRepository.IServiceBillsRepository;
 using V.SMART.Shared.Repository.IRepository.IDBBackupSetting_Repository;
 using V.SMART.Shared.Repository.IRepository.IDcRunninigNo;
+using V.SMART.Shared.Repository.IRepository.IFishRepository;
+using V.SMART.Shared.Repository.IRepository.IFishRepository.IRawFishInspectionRepository;
+using V.SMART.Shared.Repository.IRepository.IFishRepository.IRawFishProductionRepository;
 using V.SMART.Shared.Repository.IRepository.IHumanResourceRepository.IAppointmentLetterRepository;
 using V.SMART.Shared.Repository.IRepository.IHumanResourceRepository.IAttendanceRepository;
 using V.SMART.Shared.Repository.IRepository.IHumanResourceRepository.IEmployeeRepository;
@@ -409,6 +412,49 @@ namespace V.SMART.Shared.Repository.IRepository
 
         IRiskAnalysisReportRepository RiskAnalysisReport { get; }
         IRiskAnalysisReportSubRepository RiskAnalysisReportSub { get; }
+
+
+
+        #region Raj Fish Udupi
+
+        IVendorCategoryRepository VendorCategories { get; }
+
+        IUnitAndTankLinkRepository UnitAndTankLinkRepository { get; }
+
+        IRawFishGRNRepository RawFishGRNRepositorys { get; }
+
+        IRawFishGRNAllocationRepository RawFishGRNAllocationRepositorys { get; }
+
+        IRawFishGRNAllocationSubRepository RawFishGRNAllocationSubRepository { get; }
+
+        IPurchaseRowFishInvoiceRepository PurchaseRowFishInvoiceRepositorys { get; }
+
+
+        IPurchaseRowFishInvoiceSubRepository PurchaseRowFishInvoiceSubRepositorys { get; }
+
+        IFishMealOilFinalAnalysisReportRepository FishMealOilFinalAnalysisReportRepositorys { get; }
+
+
+        IProductionReBaggingRepository ProductionReBaggingRepositorys { get; }
+
+
+        IProductionReBaggingSubRepository productionReBaggingSubRepositorys { get; }
+
+
+        IRawFishInspectionRepository RawFishInspections { get; }
+
+        IRawFishInspectionSubRepository RawFishInspectionSubs { get; }
+
+        IFishMealProductionRepository Fishmealproductions { get; }
+
+        IFishOilProductionRepository FishOilProductions { get; }
+
+        IFishProductionRepository Fishproductions { get; }
+
+        IFishProductionMaterialRepository FishProductionMaterials { get; }
+
+        IFishProductionPlanRepository FishProductionPlans { get; }
+        #endregion
 
     }
 }

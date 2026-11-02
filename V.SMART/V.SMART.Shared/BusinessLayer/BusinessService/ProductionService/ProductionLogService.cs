@@ -241,6 +241,18 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                 if (usedStock)
                     return (false, "Cannot delete Production Log. Some sub-items have already been transacted/issued.");
 
+                bool hasInspection = await _unitOfWork.IncomingInspections
+                   .GetQueryable()
+                   .AnyAsync(i =>
+                       i.ProductionLogId.HasValue &&
+                       ProdIds.Contains(i.ProductionLogId.Value));
+
+                if (hasInspection)
+                {
+                    return (false, "Cannot delete Production because inspection has already been done.");
+
+                }
+
 
                 var nextProcess = await _unitOfWork.RouteCardSubs
                     .GetQueryable()

@@ -316,6 +316,10 @@
                                             <MudNavLink Href="leaveType">Leave Master</MudNavLink>
                                             <MudNavLink Href="employeeLeaveBalance">Leave Allocation Master</MudNavLink>
                                             <MudNavLink Href="shiftAllocation">Shift Allocation Master</MudNavLink>
+                                            <MudNavLink Href="biometric-Excel">Biometric Excel Upload Setting</MudNavLink>
+                                            <MudNavLink Href="hr-masterr">HR Master Settings</MudNavLink>
+                                            <MudNavLink Href="print-salaryHeadSettings">Print Salary Head Settings</MudNavLink>
+
 
                                         </MudNavGroup>
                                         <MudNavGroup Title="Settings Master" Icon="@Icons.Material.Filled.ManageAccounts" Expanded="false">
@@ -343,6 +347,7 @@
                                         <MudNavLink Href="mfgPOList">Customer Sales Order</MudNavLink>
                                         <MudNavLink Href="contractReviewCheckList">Contract Review Check</MudNavLink>
                                         <MudNavLink Href="riskAnalysisReportList">Risk Analysis Report</MudNavLink>
+                                        <MudNavLink Href="SalesOrderExecutor">Sales Order Executor</MudNavLink>
                                         <MudNavLink Href="PerformaInvList">Proforma Invoice</MudNavLink>
                                         <MudNavGroup Title="Manufacturing Work" Expanded="false">
                                             <MudNavLink Href="mfgDcList">Delivery Challan</MudNavLink>
@@ -377,6 +382,22 @@
                                         </MudNavGroup>
                                         <MudNavLink Href="debitNoteList">Debit Note</MudNavLink>
                                     </MudNavGroup>
+
+                                    @if (isRajFishCompany)
+                                    {
+                                        <MudNavGroup Title="Fish Out Sourcing" Icon="@Icons.Material.Filled.LocalShipping" Expanded="false">
+                                            <MudNavLink Href="VendorCategoryList">VendorCategoryList</MudNavLink>
+                                            <MudNavLink Href="UnitandTankLinkList">UnitandTankLinkList</MudNavLink>
+                                            <MudNavLink Href="RawFishGRNList">RawFishGRNList</MudNavLink>
+                                            <MudNavLink Href="RawFishGRNAllocationList">RawFishGRNAllocationList</MudNavLink>
+                                            <MudNavLink Href="rawfishinspectionlist">Fish Inspection</MudNavLink>
+                                            <MudNavLink Href="fish-production">Fish Production</MudNavLink>
+                                            <MudNavLink Href="RowFishInvoiceList">RowFishInvoiceList</MudNavLink>
+                                            <MudNavLink Href="FishMealOilFinalAnalysisReportList">FishMealOilFinalAnalysisReportList</MudNavLink>
+                                            <MudNavLink Href="ReBaggingMixingFishMealList">ReBaggingMixingFishMealList</MudNavLink>
+
+                                        </MudNavGroup>
+                                    }
 
                                     <MudNavGroup Title="Production / Shop Floor" Icon="@Icons.Material.Filled.BuildCircle" Expanded="false">
                                         <MudNavGroup Title="Assembly" Expanded="false">
@@ -539,7 +560,7 @@
                                         <MudNavGroup Title="POSummary" Icon="@Icons.Material.Filled.Summarize" Expanded="false">
                                             <MudNavLink Href="PoSummaryReport">PoSummary Report</MudNavLink>
                                             <MudNavLink Href="SupplierPoTracker">Supplier Po Tracker</MudNavLink>
-
+                                            <MudNavLink Href="PoTracker">PoTracker</MudNavLink>
                                         </MudNavGroup>
 
                                     </MudNavGroup>
@@ -593,7 +614,7 @@
     private List<CustomScreenSettingVM> NavigationMenus = new();
     private bool isCustomNavigationRequired = false;
     private bool IsRequired { get; set; } = false;
-
+    private bool isRajFishCompany { get; set; }
 
 
     private CustomAuthStateProvider? CustomAuth => AuthenticationStateProvider as CustomAuthStateProvider;
@@ -696,8 +717,9 @@
             new("Attendance",                     "attendanceList"),
             new("Salary",                         "salaryList"),
             new("Staff Loan",                     "staffLoanList"),
-
-
+            new("Biometric Excel Upload Setting", "biometric-Excel"),
+            new("HR Master Settings",             "hr-masterr"),
+            new("Print Salary Head Settings",     "print-salaryHeadSettings"),
 
             // Settings
             new("Screen Manage Master",           "screenManagement"),
@@ -719,8 +741,9 @@
             new("Customer Sales Order",           "mfgPOList"),
             new("Contract Review Check",          "contractReviewCheckList"),
             new("Risk Analysis Report",          "riskAnalysisReportList"),
+            new("Sales Order Executor",          "SalesOrderExecutor"),
             new("Proforma Invoice",               "PerformaInvList"),
-
+          
 
             // Manufacturing
             new("Delivery Challan",               "mfgDcList"),
@@ -759,6 +782,16 @@
             new("Sub Contract Invoice",           "subConInvList"),
 
             new("Debit Note",                     "debitNoteList"),
+
+            new("Vendor Category",                  "VendorCategoryList"),
+            new("Unit and Tank Link",                "UnitandTankLinkList"),
+            new("Raw Fish GRN",                      "RawFishGRNList"),
+            new("Raw Fish GRN Allocation",           "RawFishGRNAllocationList"),
+            new("Fish Inspection",                   "rawfishinspectionlist"),
+            new("Fish Production",                   "fish-production"),
+            new("Raw Fish Invoice",                  "RowFishInvoiceList"),
+            new("Fish Meal Oil Final Analysis Report","FishMealOilFinalAnalysisReportList"),
+            new("Re-Bagging Mixing Fish Meal",       "ReBaggingMixingFishMealList"),
         }),
 
         // ═══════════════════════════════════════
@@ -940,6 +973,9 @@
 
             new("PoSummary Report",  "PoSummaryReport"),
             new("Supplier Po Tracker",  "SupplierPoTracker"),
+            new("Po Tracker",  "PoTracker"),
+
+            
 
 
 
@@ -1020,6 +1056,8 @@
             session.isCustomNavigationRequired = isCustomNavigationRequired;
 
             IsRequired =await MfgQuotationService.BatchNoOption();
+
+            isRajFishCompany = await MfgQuotationService.CheckRajFishCompany();
 
             NavigationMenus =
                 await _CustomScreenService.GetNavigationMenuAsync();

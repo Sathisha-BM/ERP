@@ -243,6 +243,18 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                 if (usedStock)
                     return (false, "Cannot delete Labour GRN. Some sub-items have already been transacted/issued.");
 
+                bool hasInspection = await _unitOfWork.IncomingInspections
+                    .GetQueryable()
+                    .AnyAsync(i =>
+                        i.RefLabGRNSubId.HasValue &&
+                        grnSubIds.Contains(i.RefLabGRNSubId.Value));
+
+                if (hasInspection)
+                {
+                    return(false,"Cannot delete GRN because inspection has already been done.");
+                    
+                }
+
                 return (true, "Labour GRN can be safely deleted.");
             }
             catch (Exception ex)

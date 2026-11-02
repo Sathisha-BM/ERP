@@ -48,5 +48,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInspect
         Task<IEnumerable<ItemVM>> SearchItemsAsync(string searchText);
 
         Task<string> GenerateNewInspectionNoAsync();
+
+        Task<Dictionary<string, int>> GetItemIdsByItemCodesAsync(List<string> itemCodes);
     }
 }

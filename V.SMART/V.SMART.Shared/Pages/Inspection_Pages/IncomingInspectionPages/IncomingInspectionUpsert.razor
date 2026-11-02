@@ -816,7 +816,7 @@ else
                                                                                                                                                                                                                           : "text-success")
                                                                                                                                                                                                                       : "")"
                                                        @bind="row.Comp15" />
-                                            </td>
+                                                       </td>
                                                                                         }
                                                         <td class="bg-warning-subtle">
                                                             <select class="form-select form-select-sm"
@@ -824,7 +824,7 @@ else
                                                                 <option value="">--Select Instrument--</option>
                                                                 @foreach (var item in InstrumentList)
                                                                 {
-                                                                    <option value="@item.ItemName">@item.ItemCode</option>
+                                                                    <option value="@item.ItemCode">@item.ItemCode</option>
                                                                 }
                                                             </select>
                                                         </td>
@@ -901,7 +901,19 @@ else
 
                                                             <td class="@(row.Comp15 != null ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp15) ? "text-danger" : "text-success") : "")">@row.Comp15</td>
                                                         }
-                                                        <td>@row.Instrument</td>
+                                                        <td>@row.Instrument
+                                                            @if (!string.IsNullOrWhiteSpace(row.Instrument)
+                                                                                                            && InstrumentItemIds.TryGetValue(row.Instrument.Trim(), out var instrumentItemId)
+                                                                                                            && InsattachmentCounts.TryGetValue(instrumentItemId, out var attachmentCount)
+                                                                                                            && attachmentCount > 0)
+                                                            {
+                                                                <MudIconButton Icon="@Icons.Material.Filled.AttachFile"
+                                                                               Size="Size.Small"
+                                                                               Color="Color.Primary"
+                                                                               OnClick="@(async () => await OpenAttachmentButton(instrumentItemId, attachmentCount))"
+                                                                               Title="View Instrument Attachments" />
+                                                            }
+                                                        </td>
                                                         <td>@row.DefectName</td>
                                                         <td>@row.Remark</td>
 
@@ -984,6 +996,9 @@ else
     private List<CostCenterVM> AllcostCenterVMs = new();
     private List<CustomerVM> AllCustomers = new();
     private List<Staff> AllStaff = new();
+
+    private Dictionary<string, int> InstrumentItemIds = new();
+    private Dictionary<int, int> InsattachmentCounts = new();
 
     //Sathish
     private bool buttondisable { get; set; } = false;
@@ -1142,6 +1157,25 @@ else
 
                 }
             }
+
+
+            if (InspectionData?.Any() == true)
+            {
+                var itemCodes = InspectionData
+                    .Where(x => !string.IsNullOrWhiteSpace(x.Instrument))
+                    .Select(x => x.Instrument.Trim())
+                    .Distinct()
+                    .ToList();
+
+                var itemIds = await IncomingInspectionService.GetItemIdsByItemCodesAsync(itemCodes);
+
+                InstrumentItemIds = itemIds.ToDictionary(x => x.Key, x => x.Value, StringComparer.OrdinalIgnoreCase);
+
+                var count = await IncomingInspectionService.GetCorrespondenceAttachmentsCountAsync(InstrumentItemIds.Values.FirstOrDefault(), "Item");
+
+                InsattachmentCounts[InstrumentItemIds.Values.FirstOrDefault()] = count;
+            }
+
 
 
         }

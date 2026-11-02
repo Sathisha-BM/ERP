@@ -12,7 +12,7 @@
 
 @inject IRouteCardService rcService
 
-<MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="800px" OnClose="CloseModal">
+<MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="1000px" OnClose="CloseModal">
     @if (ActiveModal == "InstantSearch")
     {
         <InstantSearch 
@@ -21,6 +21,11 @@
             Filters="SearchFilters"
             OnClose="CloseModal"
             OnSearch="ApplySearchFilters" />
+    }
+    else if (ActiveModal == "Attachments")
+    {
+        <CorrespondenceListByReference refType="Item" refId="@AttachItemSelected.ItemId"
+                                       refName="@AttachItemSelected.ItemCode" docType="Drawing" isModelVisible="true" />
     }
 </MasterModal>
 
@@ -186,7 +191,25 @@ else
                                         break;
 
                                     case "CompItemCode":
-                                        <PropertyColumn Title="Component" Property="@(c => c.CompItemCode)" />
+                                       @*  <PropertyColumn Title="Component" Property="@(c => c.CompItemCode)" /> *@
+                                            <TemplateColumn Title="Component" Context="c">
+                                                <div class="d-flex align-items-center justify-content-between">
+
+                                                    <!-- Item Code -->
+                                                    <span>@c.CompItemCode</span>
+
+                                                    <!-- Attachment Icon -->
+                                                    @if (c.CompItemId > 0 && attachmentCounts.TryGetValue(c.CompItemId.GetValueOrDefault(), out var count) && count > 0)
+                                                    {
+                                                        <button class="btn btn-link p-0"
+                                                                title="@($"This Item has {count} attachment(s). Click to view.")"
+                                                                @onclick="() => OpenAttachmentButton(c.CompItemId.GetValueOrDefault(), count)">
+                                                            <i class="bi bi-paperclip fs-4"></i>
+                                                        </button>
+                                                    }
+
+                                                </div>
+                                            </TemplateColumn>
                                         break;
 
                                     case "AssyId":
@@ -402,6 +425,9 @@ else
     private bool showCancelReasonBox = false;
     public string? cancelReason { get; set; }
 
+    private ItemVM? AttachItemSelected = null;
+    private Dictionary<int, int> attachmentCounts = new();
+
     // Instant Search filter parameter
     [Parameter,SupplyParameterFromQuery] public string? Filter { get; set; }
     private Dictionary<string, object>? SearchFilters { get; set; } = new();
@@ -469,6 +495,16 @@ else
             );
 
             RouteCardVMs = result.routeCardVMs;
+
+            if (RouteCardVMs != null || RouteCardVMs.Any())
+            {
+                foreach (var item in RouteCardVMs)
+                {
+                    attachmentCounts[item.CompItemId.GetValueOrDefault()] = await rcService.GetCorrespondenceAttachmentsCountAsync(item.CompItemId.GetValueOrDefault(), "Item");
+                }
+                
+            }
+
             totalItems = result.TotalCount;
         }
         catch (Exception ex)
@@ -816,7 +852,13 @@ else
                 return;
 
             if (confirmation == "Delete")
+            {
                 await ConfirmDelete_Click(isConfirmed);
+            }
+            else if (confirmation == "Open Files" && AttachItemSelected != null)
+            {
+                await OpenModal("Attachments");
+            }
             else
                 await _JS.ToastrWarning("Unknown confirmation action.");
         }
@@ -835,6 +877,7 @@ else
             MasterModalTitle = type switch
             {
                 "InstantSearch" => "Instant Search",
+                "Attachments" => "Attached Drawing's",
                 _ => "Modal"
             };
             isModalVisible = true;
@@ -924,5 +967,43 @@ else
     }
 
     #endregion 
+
+
+    private async Task OpenAttachmentButton(int ItemId, int count)
+    {
+        try
+        {
+            if (ItemId == 0)
+            {
+                await _JS.ToastrWarning("Please select an ItemCode/Part No.!");
+                return;
+            }
+
+            if (count == 0)
+            {
+                await _JS.ToastrWarning("There are no attachments for this ItemCode/Part No.!");
+                return;
+            }
+
+            AttachItemSelected = await rcService.GetItemByItemIdAsync(ItemId);
+
+            ModalTitle = "Are you sure you want to open these attachments?";
+            btnColor = "btn-success";
+            btnText = "Yes! Open";
+            confirmation = "Open Files";
+
+            await _JS.InvokeVoidAsync("ShowConfirmationModal");
+
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"OpenAttachmentButton failed for ItemId: {ItemId}");
+            await _JS.ToastrError("Error while opening attachments.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
 
 }

@@ -193,5 +193,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ILabourS
         Task<bool> IsDocumentUploaded(int dcId);
         Task<List<Dictionary<string, object>>> GetPOGRNSCNItemDetailsAsync(DateTime? fromDate, DateTime? toDate, int storeId);
 
+        Task<bool> CheckInspectionExistAsync(int DcId);
+
     }
 }

@@ -184,7 +184,7 @@ else
                                 <div class="card-body">
 
                                     <!-- RC No -->
-                                    <div class="mb-2 row">
+                                   @*  <div class="mb-2 row">
                                         <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
                                             <small>Route Card No.</small>
                                         </label>
@@ -206,6 +206,42 @@ else
                                             else
                                             {
                                                 <!-- Edit/View -->
+                                                <input type="text"
+                                                       class="form-control form-control-sm rounded-3"
+                                                       value="@ProductionLogVMs.RCNo"
+                                                       readonly />
+                                            }
+
+                                        </div>
+                                    </div> *@
+
+                                    <div class="mb-2 row">
+                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                            <small>Route Card No.</small>
+                                        </label>
+
+                                        <div class="col-12 col-sm-9">
+
+                                            @if (!LogId.HasValue || LogId == 0)
+                                            {
+                                                <MudAutocomplete T="RouteCardVM"
+                                                                 Value="@selectedRouteCard"
+                                                                 ValueChanged="OnRouteCardSelected"
+                                                                 SearchFunc="SearchRouteCards"
+                                                                 ToStringFunc="@(x => x?.RCNo ?? string.Empty)"
+                                                                 Placeholder="Search or select Route Card No."
+                                                                 Variant="Variant.Outlined"
+                                                                 Margin="Margin.Dense"
+                                                                 Dense="true"
+                                                                 FullWidth="true"
+                                                                 Clearable="true"
+                                                                 Strict="true"
+                                                                 MinCharacters="0"
+                                                                 MaxItems="50"
+                                                                 ResetValueOnEmptyText="true" />
+                                            }
+                                            else
+                                            {
                                                 <input type="text"
                                                        class="form-control form-control-sm rounded-3"
                                                        value="@ProductionLogVMs.RCNo"
@@ -855,6 +891,8 @@ else
     private List<ShiftAllocation> shifts = new();
     public List<string> Users { get; set; } = new();
     private List<ProductionLogSetting> productionLogSettings { get; set; }
+
+    private RouteCardVM? selectedRouteCard;
 
     private List<Store> IssueStores = new();
     private List<Store> AddStores = new();
@@ -2299,6 +2337,7 @@ else
         }
 
     }
+
     private async Task OnRewProcessChanged()
     {
         if (ProductionLogVMs.RewProcessId <= 0) return;
@@ -2431,4 +2470,65 @@ else
     }
     //------------------------------------------------------------------------------------------------------------
     #endregion
+
+
+
+    private Task<IEnumerable<RouteCardVM>> SearchRouteCards(string value, CancellationToken cancellationToken)
+    {
+        try
+        {
+            IEnumerable<RouteCardVM> result = routeCardVMs;
+
+            if (!string.IsNullOrWhiteSpace(value))
+            {
+                result = routeCardVMs.Where(x =>
+                    !string.IsNullOrWhiteSpace(x.RCNo) &&
+                    x.RCNo.Contains(
+                        value,
+                        StringComparison.OrdinalIgnoreCase));
+            }
+
+            return Task.FromResult(result);
+
+        }
+        catch (Exception ex)
+        {
+            
+            throw;
+        }
+    }
+
+
+    private async Task OnRouteCardSelected(RouteCardVM? selected)
+    {
+        try
+        {
+            selectedRouteCard = selected;
+
+            if (selected == null)
+            {
+                await ResetRcProcessFields();
+
+                ProductionLogVMs.RCNo = null;
+                processes.Clear();
+
+                await InvokeAsync(StateHasChanged);
+                return;
+            }
+
+            // Call your existing Route Card change logic
+            await OnRcChanged(new ChangeEventArgs
+            {
+                Value = selected.RCId.ToString()
+            });
+
+            await InvokeAsync(StateHasChanged);
+
+        }
+        catch (Exception ex)
+        {
+            
+            throw;
+        }
+    }
 }

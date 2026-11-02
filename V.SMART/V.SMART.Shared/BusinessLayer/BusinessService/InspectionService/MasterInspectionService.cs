@@ -58,7 +58,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InspectionService
 
         public async Task<ItemVM?> GetItemByItemIdAsync(int? itemId)
            => await _commonService.GetItemByItemIdAsync(itemId);
-
+        public async Task<Dictionary<string, int>> GetItemIdsByItemCodesAsync(List<string> itemCodes)
+        {
+            return await _commonService.GetItemIdsByItemCodesAsync(itemCodes);
+        }
 
         public Task<int> GetCorrespondenceAttachmentsCountAsync(int refId, string refType)
             => _commonService.GetCorrespondenceAttachmentsCountAsync(refId, refType);

@@ -1,5 +1,6 @@
 ﻿@page "/vendor/create"
 @page "/vendor/update/{VendorCode:int}"
+@using V.SMART.Shared.Data.FishModel.Master
 @using V.SMART.Shared.Data.Master.General
 @using V.SMART.Shared.Data.Master.General_Module
 @using System.Text.RegularExpressions
@@ -85,8 +86,10 @@ else
                                 <ValidationMessage For="@(() => Vendor.VendorName)" />
                             </div> *@
 
-                            <div class="col-md-6">
-                                <div class="form-floating position-relative">
+                            <div class="col-md-4">
+                                <div class="form-floating position-relative"
+                                     @onfocusout="OnVendorFocusOut">
+
                                     <input type="text"
                                            class="form-control rounded-3"
                                            id="VendorName"
@@ -94,8 +97,7 @@ else
                                            value="@Vendor.VendorName"
                                            @oninput="OnVendorNameInputAsync"
                                            maxlength="100"
-                                           autocomplete="off"
-                                            />
+                                           autocomplete="off" />
 
                                     <label for="VendorName">Vendor/Supplier Name</label>
 
@@ -119,9 +121,24 @@ else
                                     }
                                 </div>
                             </div>
-                            
-                            
-                            <div class="col-md-6">
+
+                            <!-- Category -->
+                            <div class="col-md-4">
+                                <div class="form-floating">
+                                    <InputSelect @bind-Value=Vendor.VendorCategoryCode" class="form-select">
+                                        <option value="">-- Select Category --</option>
+                                        @foreach (var cat in VendorCategories)
+                                        {
+                                            <option value="@cat.VendorCategoryCode">@cat.VendorCategoryName</option>
+                                        }
+                                    </InputSelect>
+                                    <label>Category</label>
+                                    <ValidationMessage For="@(() => Vendor.VendorCategoryCode)" />
+                                </div>
+                            </div>
+
+
+                            <div class="col-md-4">
                                 <div class="form-floating">
                                     <InputTextArea @bind-Value="Vendor.VendorAddress" id="Address" class="form-control" placeholder="Vendor Address" maxlength="250" style="height: 50px;" />
                                     <label for="Address">Vendor Address</label>
@@ -870,6 +887,8 @@ else
     private void SetTab(string tab) => activeTab = tab;
     private bool IsNoTabActive => string.IsNullOrEmpty(activeTab);
 
+    private List<VendorCategory> VendorCategories { get; set; } = new();
+
     private List<PageHeader.BreadcrumbItem> vendorBreadcrumbs = new()
     {
         new PageHeader.BreadcrumbItem { Text = "Master",Url="master-home" },
@@ -894,6 +913,7 @@ else
             }
 
             await LoadStates();
+            await LoadVendorCategory();
             await LoadCurrencies();
             await LoadVendorSupplierData();
 
@@ -1407,6 +1427,12 @@ else
         }
     }
 
+    private void OnVendorFocusOut(FocusEventArgs e)
+    {
+        ShowVendorSuggestions = false;
+        MatchingVendors.Clear();
+    }
+
     private async Task SelectVendor(Vendor vendor)
     {
         try
@@ -1439,6 +1465,22 @@ else
         {
             await LoggingService.LogDeveloperError(ex, "An error occurred during the execution of the Vendor.SelectVendor() event");
             throw;
+        }
+    }
+
+    private async Task LoadVendorCategory()
+    {
+        try
+        {
+            var existing = await _unitOfWork.VendorCategories.GetAllAsync();
+            if (existing != null)
+            {
+                VendorCategories = existing.ToList();
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "An error occurred while handling the Vendor LoadState() Method");
         }
     }
 }

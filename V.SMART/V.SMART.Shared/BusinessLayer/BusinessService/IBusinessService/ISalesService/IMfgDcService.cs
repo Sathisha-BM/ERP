@@ -123,5 +123,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
         Task<List<EWayDocument>> GetMfgDcByCustidAsync(int custId);
 
         Task<List<MfgDcPendingVM>> GetMfgDCPendingList(string status);
+
+        Task<bool> CheckInspectionExistAsync(int DcId);
     }
 }

@@ -181,10 +181,18 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.HRMasterSer
             return _mapper.Map<EmployeeLeaveBalanceVM>(entity);
         }
 
-       
         public async Task UpdateLeaveBalanceFromAttendanceAsync(int year)
         {
             var balances = await _unitOfWork.EmployeeLeaveBalances
+                .GetQueryable()
+                .Where(x => x.Year == year)
+                .ToListAsync();
+
+            var leaveTypes = (await _unitOfWork.LeaveTypes
+                .GetAllAsync())
+                .ToList();
+
+            var attendancesByEmployee = await _unitOfWork.Attendances
                 .GetQueryable()
                 .Where(x => x.Year == year)
                 .ToListAsync();
@@ -194,18 +202,28 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.HRMasterSer
                 if (!bal.LeaveTypeId.HasValue)
                     continue;
 
-                var leaveType = await _unitOfWork.LeaveTypes.GetAsync(bal.LeaveTypeId.Value);
+                var leaveType = leaveTypes.FirstOrDefault(x =>
+                    x.LeaveTypeId == bal.LeaveTypeId.Value);
 
                 if (leaveType == null)
                     continue;
 
-                string code = leaveType.AttendanceCode.Trim().ToUpper();
+                string code = (leaveType.AttendanceCode ?? "")
+                    .Trim()
+                    .ToUpperInvariant();
 
-                var attendances = await _unitOfWork.Attendances
-                    .GetQueryable()
-                    .Where(x => x.StaffId == bal.EmployeeID &&
-                                x.Year == year)
-                    .ToListAsync();
+                // Find half-day codes belonging to this leave type.
+                string halfDayLeaveCode = (leaveType.HalfDayLeave ?? "")
+                    .Trim()
+                    .ToUpperInvariant();
+
+                string halfDayAbsentCode = (leaveType.HalfDayAbsent ?? "")
+                    .Trim()
+                    .ToUpperInvariant();
+
+                var attendances = attendancesByEmployee
+                    .Where(x => x.StaffId == bal.EmployeeID)
+                    .ToList();
 
                 decimal taken = 0m;
 
@@ -214,63 +232,38 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.HRMasterSer
                     if (string.IsNullOrWhiteSpace(att.Ldetail))
                         continue;
 
-                    foreach (var value in att.Ldetail.Split(',', StringSplitOptions.RemoveEmptyEntries))
+                    foreach (var value in att.Ldetail.Split(
+                        ',',
+                        StringSplitOptions.RemoveEmptyEntries))
                     {
-                        string status = value.Trim().ToUpper();
+                        string status = value.Trim().ToUpperInvariant();
 
-                        // Full-day leave
+                        // Existing full-day leave: SL, CL, etc.
                         if (status == code)
                         {
-                            if (code == "L")
-                            {
-                                // Only one L can be deducted from balance in a month
-                                if (taken < 1m)
-                                    taken += 1m;
-                            }
-                            else
-                            {
-                                // SL, CL, EL... normal calculation
-                                taken += 1m;
-                            }
+                            taken += 1m;
                         }
-                        // Half-day leave entered as 1/2L
-                        //else if (status == $"1/2{code}")
-                        //{
-                        //    taken += 0.5m;
-                        //}
-                        else if (status == $"1/2{code}")
+                        // Half-day leave code, e.g. HSL or HCL.
+                        else if (!string.IsNullOrWhiteSpace(halfDayLeaveCode)
+                                 && status == halfDayLeaveCode)
                         {
-                            if (code == "L")
-                            {
-                                if (taken < 1m)
-                                {
-                                    taken += 0.5m;
-
-                                    if (taken > 1m)
-                                        taken = 1m;
-                                }
-                            }
-                            else
-                            {
-                                taken += 0.5m;
-                            }
+                            taken += 0.5m;
                         }
-                        // Half-day leave entered as M
-                        //else if (code == "L" && status == "M")
-                        //{
-                        //    taken += 0.5m;
-                        //}
-                        else if (code == "L" && status == "M")
+                        // Half-day absent is not automatically leave deduction.
+                        // Deduct it only if your leave policy treats it as leave.
+                        else if (!string.IsNullOrWhiteSpace(halfDayAbsentCode)
+                                 && status == halfDayAbsentCode)
                         {
-                            if (taken < 1m)
-                            {
-                                taken += 0.5m;
-
-                                if (taken > 1m)
-                                    taken = 1m;
-                            }
+                            // Add 0.5m here only if HalfDayAbsent should
+                            // consume this leave type's balance.
                         }
                     }
+                }
+
+                // Preserve the existing special rule for generic "L".
+                if (code == "L")
+                {
+                    taken = Math.Min(taken, 1m);
                 }
 
                 bal.LeavesTaken = taken;
@@ -281,5 +274,105 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.HRMasterSer
 
             await _unitOfWork.SaveAsync();
         }
+
+        //public async Task UpdateLeaveBalanceFromAttendanceAsync(int year)
+        //{
+        //    var balances = await _unitOfWork.EmployeeLeaveBalances
+        //        .GetQueryable()
+        //        .Where(x => x.Year == year)
+        //        .ToListAsync();
+
+        //    foreach (var bal in balances)
+        //    {
+        //        if (!bal.LeaveTypeId.HasValue)
+        //            continue;
+
+        //        var leaveType = await _unitOfWork.LeaveTypes.GetAsync(bal.LeaveTypeId.Value);
+
+        //        if (leaveType == null)
+        //            continue;
+
+        //        string code = leaveType.AttendanceCode.Trim().ToUpper();
+
+        //        var attendances = await _unitOfWork.Attendances
+        //            .GetQueryable()
+        //            .Where(x => x.StaffId == bal.EmployeeID &&
+        //                        x.Year == year)
+        //            .ToListAsync();
+
+        //        decimal taken = 0m;
+
+        //        foreach (var att in attendances)
+        //        {
+        //            if (string.IsNullOrWhiteSpace(att.Ldetail))
+        //                continue;
+
+        //            foreach (var value in att.Ldetail.Split(',', StringSplitOptions.RemoveEmptyEntries))
+        //            {
+        //                string status = value.Trim().ToUpper();
+
+        //                // Full-day leave
+        //                if (status == code)
+        //                {
+        //                    if (code == "L")
+        //                    {
+        //                        // Only one L can be deducted from balance in a month
+        //                        if (taken < 1m)
+        //                            taken += 1m;
+        //                    }
+        //                    else
+        //                    {
+        //                        // SL, CL, EL... normal calculation
+        //                        taken += 1m;
+        //                    }
+        //                }
+        //                // Half-day leave entered as 1/2L
+        //                //else if (status == $"1/2{code}")
+        //                //{
+        //                //    taken += 0.5m;
+        //                //}
+        //                else if (status == $"1/2{code}")
+        //                {
+        //                    if (code == "L")
+        //                    {
+        //                        if (taken < 1m)
+        //                        {
+        //                            taken += 0.5m;
+
+        //                            if (taken > 1m)
+        //                                taken = 1m;
+        //                        }
+        //                    }
+        //                    else
+        //                    {
+        //                        taken += 0.5m;
+        //                    }
+        //                }
+        //                // Half-day leave entered as M
+        //                //else if (code == "L" && status == "M")
+        //                //{
+        //                //    taken += 0.5m;
+        //                //}
+        //                else if (code == "L" && status == "M")
+        //                {
+        //                    if (taken < 1m)
+        //                    {
+        //                        taken += 0.5m;
+
+        //                        if (taken > 1m)
+        //                            taken = 1m;
+        //                    }
+        //                }
+        //            }
+        //        }
+
+        //        bal.LeavesTaken = taken;
+        //        bal.Balance = Math.Max(0m, bal.TotalAllocatedLeave - taken);
+
+        //        await _unitOfWork.EmployeeLeaveBalances.UpdateAsync(bal);
+        //    }
+
+        //    await _unitOfWork.SaveAsync();
+        //}
     }
 }

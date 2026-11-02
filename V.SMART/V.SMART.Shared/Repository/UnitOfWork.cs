@@ -13,6 +13,9 @@ using V.SMART.Shared.Repository.AccountsRepository;
 using V.SMART.Shared.Repository.CashFlowRepository.ServiceBillsRepository;
 using V.SMART.Shared.Repository.DBBackupSetting_Repository;
 using V.SMART.Shared.Repository.DcRunningNoRep;
+using V.SMART.Shared.Repository.FishRepository;
+using V.SMART.Shared.Repository.FishRepository.RawFishInspectionRepository;
+using V.SMART.Shared.Repository.FishRepository.RawFishProductionRepository;
 using V.SMART.Shared.Repository.HumanResourceRepository.AppointmentLetterRepository;
 using V.SMART.Shared.Repository.HumanResourceRepository.AttendanceRepository;
 using V.SMART.Shared.Repository.HumanResourceRepository.EmployeeLoanRepository;
@@ -36,6 +39,9 @@ using V.SMART.Shared.Repository.IRepository.IAccountRepository.IPaymentsReposito
 using V.SMART.Shared.Repository.IRepository.ICashFlowRepository.IServiceBillsRepository;
 using V.SMART.Shared.Repository.IRepository.IDBBackupSetting_Repository;
 using V.SMART.Shared.Repository.IRepository.IDcRunninigNo;
+using V.SMART.Shared.Repository.IRepository.IFishRepository;
+using V.SMART.Shared.Repository.IRepository.IFishRepository.IRawFishInspectionRepository;
+using V.SMART.Shared.Repository.IRepository.IFishRepository.IRawFishProductionRepository;
 using V.SMART.Shared.Repository.IRepository.IHumanResourceRepository.IAppointmentLetterRepository;
 using V.SMART.Shared.Repository.IRepository.IHumanResourceRepository.IAttendanceRepository;
 using V.SMART.Shared.Repository.IRepository.IHumanResourceRepository.IEmployeeRepository;
@@ -513,6 +519,45 @@ namespace V.SMART.Shared.Repository
         public IRiskAnalysisReportRepository RiskAnalysisReport { get; private set; }
         public IRiskAnalysisReportSubRepository RiskAnalysisReportSub { get; private set; }
 
+        #region Raj Fish Udupi
+        public IVendorCategoryRepository VendorCategories { get; private set; }
+
+        public IUnitAndTankLinkRepository UnitAndTankLinkRepository { get; private set; }
+
+        public IRawFishGRNRepository RawFishGRNRepositorys { get; private set; }
+
+        public IRawFishGRNAllocationRepository RawFishGRNAllocationRepositorys { get; private set; }
+
+
+        public IRawFishGRNAllocationSubRepository RawFishGRNAllocationSubRepository { get; private set; }
+
+        public IPurchaseRowFishInvoiceRepository PurchaseRowFishInvoiceRepositorys { get; private set; }
+
+
+        public IPurchaseRowFishInvoiceSubRepository PurchaseRowFishInvoiceSubRepositorys { get; private set; }
+
+        public IFishMealOilFinalAnalysisReportRepository FishMealOilFinalAnalysisReportRepositorys { get; private set; }
+
+
+        public IProductionReBaggingRepository ProductionReBaggingRepositorys { get; private set; }
+
+        public IProductionReBaggingSubRepository productionReBaggingSubRepositorys { get; private set; }
+
+        public IRawFishInspectionRepository RawFishInspections { get; private set; }
+
+        public IRawFishInspectionSubRepository RawFishInspectionSubs { get; private set; }
+
+        public IFishMealProductionRepository Fishmealproductions { get; private set; }
+
+        public IFishOilProductionRepository FishOilProductions { get; private set; }
+
+        public IFishProductionRepository Fishproductions { get; private set; }
+
+        public IFishProductionMaterialRepository FishProductionMaterials { get; private set; }
+
+        public IFishProductionPlanRepository FishProductionPlans { get; private set; }
+        #endregion
+
         // Reports 
         #region Track Reports
 
@@ -849,6 +894,35 @@ namespace V.SMART.Shared.Repository
             RiskAnalysisMasters = new RiskAnalysisMasterRepository(_db, loggingService, currentUserService);
             RiskAnalysisReport = new RiskAnalysisReportRepository(_db, loggingService, currentUserService);
             RiskAnalysisReportSub = new RiskAnalysisReportSubRepository(_db, loggingService, currentUserService);
+
+
+            #region Raj Fish Udupi
+            VendorCategories = new VendorCategoryRepository(_db, loggingService, currentUserService);
+            UnitAndTankLinkRepository = new UnitAndTankLinkRepository(_db, loggingService, currentUserService);
+            RawFishGRNRepositorys = new RawFishGRNRepository(_db, loggingService, currentUserService);
+            RawFishGRNAllocationRepositorys = new RawFishGRNAllocationRepository(_db, loggingService, currentUserService);
+            RawFishGRNAllocationSubRepository = new RawFishGRNAllocationSubRepository(_db, loggingService, currentUserService);
+
+            PurchaseRowFishInvoiceRepositorys = new PurchaseRowFishInvoiceRepository(_db, loggingService, currentUserService);
+            PurchaseRowFishInvoiceSubRepositorys = new PurchaseRowFishInvoiceSubRepository(_db, loggingService, currentUserService);
+
+
+            FishMealOilFinalAnalysisReportRepositorys = new FishMealOilFinalAnalysisReportRepository(_db, loggingService, currentUserService);
+
+            ProductionReBaggingRepositorys = new ProductionReBaggingRepository(_db, loggingService, currentUserService);
+
+
+            productionReBaggingSubRepositorys = new ProductionReBaggingSubRepository(_db, loggingService, currentUserService);
+
+            RawFishInspections = new RawFishInspectionRepository(_db, loggingService, currentUserService);
+            RawFishInspectionSubs = new RawFishInspectionSubRepository(_db, loggingService, currentUserService);
+
+            Fishmealproductions = new FishMealProductionRepository(_db, loggingService, currentUserService);
+            FishOilProductions = new FishOilProductionRepository(_db, loggingService, currentUserService);
+            Fishproductions = new FishProductionRepository(_db, loggingService, currentUserService);
+            FishProductionMaterials = new FishProductionMaterialRepository(_db, loggingService, currentUserService);
+            FishProductionPlans = new FishProductionPlanRepository(_db, loggingService, currentUserService);
+            #endregion
 
         }
 

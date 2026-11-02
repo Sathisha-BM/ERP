@@ -1400,6 +1400,148 @@ else
                                                                     @subitem.ProjectNo
                                                                 }
                                                             </td>
+
+                                                            @* MaterialCode *@
+                                                            <td>
+                                                                @if (subitem.IsEditable)
+                                                                {
+                                                                    <InputTextArea @bind-Value="subitem.MaterialCode"
+                                                                                   class="form-control form-control-sm"
+                                                                                   rows="1"
+                                                                                   placeholder="Enter Material Code" />
+                                                                    <ValidationMessage For="@(() => subitem.MaterialCode)" />
+                                                                }
+                                                                else
+                                                                {
+                                                                    @subitem.MaterialCode
+                                                                }
+                                                            </td>
+                                                            @* Weight *@
+                                                            <td>
+                                                                @if (subitem.IsEditable)
+                                                                {
+                                                                    <input type="number"
+                                                                           step="any"
+                                                                           class="form-control form-control-sm"
+                                                                           placeholder="Weight"
+                                                                           title="Enter Weight"
+                                                                           @bind="subitem.Weight"
+                                                                           @bind:event="oninput"
+                                                                           @onchange="@(e => OnWeightCalculateChange(e, subitem))" />
+                                                                    <ValidationMessage For="@(() => subitem.Weight)" />
+
+                                                                }
+                                                                else
+                                                                {
+                                                                    @subitem.Weight
+                                                                }
+                                                            </td>
+                                                            @* ProofSize *@
+                                                            <td>
+                                                                @if (subitem.IsEditable)
+                                                                {
+                                                                    <InputTextArea @bind-Value="subitem.ProofSize"
+                                                                                   class="form-control form-control-sm"
+                                                                                   rows="1"
+                                                                                   placeholder="Enter ProofSize" />
+                                                                    <ValidationMessage For="@(() => subitem.ProofSize)" />
+                                                                }
+                                                                else
+                                                                {
+                                                                    @subitem.ProofSize
+                                                                }
+                                                            </td>
+                                                            @* ForgingSize *@
+                                                            <td>
+                                                                @if (subitem.IsEditable)
+                                                                {
+                                                                    <InputTextArea @bind-Value="subitem.ForgingSize"
+                                                                                   class="form-control form-control-sm"
+                                                                                   rows="1"
+                                                                                   placeholder="Enter ForgingSize" />
+                                                                    <ValidationMessage For="@(() => subitem.ForgingSize)" />
+                                                                }
+                                                                else
+                                                                {
+                                                                    @subitem.ForgingSize
+                                                                }
+                                                            </td>
+                                                            @* CutSize *@
+                                                            <td>
+                                                                @if (subitem.IsEditable)
+                                                                {
+                                                                    <InputTextArea @bind-Value="subitem.CutSize"
+                                                                                   class="form-control form-control-sm"
+                                                                                   rows="1"
+                                                                                   placeholder="Enter CutSize" />
+                                                                    <ValidationMessage For="@(() => subitem.CutSize)" />
+                                                                }
+                                                                else
+                                                                {
+                                                                    @subitem.CutSize
+                                                                }
+                                                            </td>
+                                                            @* FinishSize *@
+                                                            <td>
+                                                                @if (subitem.IsEditable)
+                                                                {
+                                                                    <InputTextArea @bind-Value="subitem.FinishSize"
+                                                                                   class="form-control form-control-sm"
+                                                                                   rows="1"
+                                                                                   placeholder="Enter FinishSize" />
+                                                                    <ValidationMessage For="@(() => subitem.FinishSize)" />
+                                                                }
+                                                                else
+                                                                {
+                                                                    @subitem.FinishSize
+                                                                }
+                                                            </td>
+                                                            @* RMSize *@
+                                                            <td>
+                                                                @if (subitem.IsEditable)
+                                                                {
+                                                                    <InputTextArea @bind-Value="subitem.RMSize"
+                                                                                   class="form-control form-control-sm"
+                                                                                   rows="1"
+                                                                                   placeholder="Enter RMSize" />
+                                                                    <ValidationMessage For="@(() => subitem.RMSize)" />
+                                                                }
+                                                                else
+                                                                {
+                                                                    @subitem.RMSize
+                                                                }
+                                                            </td>
+                                                            @* RateKg *@
+                                                            <td>
+                                                                @if (subitem.IsEditable)
+                                                                {
+                                                                    <InputNumber @bind-Value="subitem.RateKg"
+                                                                                 class="form-control form-control-sm"
+                                                                                 rows="1"
+                                                                                 placeholder="Enter RateKg" />
+                                                                    <ValidationMessage For="@(() => subitem.RateKg)" />
+                                                                }
+                                                                else
+                                                                {
+                                                                    @subitem.RateKg
+                                                                }
+                                                            </td>
+                                                            @* DSP *@
+                                                            <td>
+                                                                @if (subitem.IsEditable)
+                                                                {
+                                                                    <InputTextArea @bind-Value="subitem.DSP"
+                                                                                   class="form-control form-control-sm"
+                                                                                   rows="1"
+                                                                                   placeholder="Enter DSP" />
+                                                                    <ValidationMessage For="@(() => subitem.DSP)" />
+                                                                }
+                                                                else
+                                                                {
+                                                                    @subitem.DSP
+                                                                }
+                                                            </td>
+
                                                         }
 
                                                        
@@ -4624,6 +4766,27 @@ else
         IsPOModalVisible = true;
     }
 
-    
+    private void OnWeightCalculateChange(ChangeEventArgs e, MfgPoSubVM SubVM)
+    {
+
+        if (decimal.TryParse(e.Value?.ToString(), out var weight))
+        {
+            SubVM.Weight = weight;
+        }
+        else
+        {
+            SubVM.Weight = null;
+        }
+
+
+        if (SubVM.Weight.HasValue && SubVM.Weight.Value != 0)
+        {
+            SubVM.RateKg = SubVM.UnitPrice / SubVM.Weight.Value;
+        }
+        else
+        {
+            SubVM.RateKg = 0;
+        }
+    }
 
 }

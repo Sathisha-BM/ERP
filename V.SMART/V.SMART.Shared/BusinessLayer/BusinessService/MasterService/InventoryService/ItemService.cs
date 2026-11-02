@@ -1788,16 +1788,43 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
         {
             try
             {
-                var query = _unitOfWork.ProcessFlowCharts.GetQueryable();
+                var data = await _unitOfWork.ProcessFlowCharts
+                    .GetQueryable()
+                    .AsNoTracking()
+                    .Include(p => p.Process)
+                    .Include(p => p.Machine)
+                    .Include(p => p.Vendor)
+                    .OrderByDescending(p => p.Id)
+                    .ThenBy(p => p.SlNo)
+                    .ToListAsync();
 
-                var maxId = await query
-                    .MaxAsync(p => (int?)p.Id);
+                return _mapper.Map<List<ProcessFlowChartVM>>(data);
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(
+                    ex,
+                    "Error fetching all ProcessFlowChart history");
 
-                if (maxId == null)
-                    return new List<ProcessFlowChartVM>();
+                throw;
+            }
+        }
 
-                var data = await query
-                    .Where(p => p.Id == maxId)
+
+        public async Task<List<ProcessFlowChartVM>> GetProcessFlowChartByCompMasterIdAsync(int compMasterId)
+        {
+            if (compMasterId <= 0)
+                return new List<ProcessFlowChartVM>();
+
+            try
+            {
+                var data = await _unitOfWork.ProcessFlowCharts
+                    .GetQueryable()
+                    .AsNoTracking()
+                    .Where(p => p.Id == compMasterId)
+                    .Include(p => p.Process)
+                    .Include(p => p.Machine)
+                    .Include(p => p.Vendor)
                     .OrderBy(p => p.SlNo)
                     .ToListAsync();
 
@@ -1807,9 +1834,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MasterService.InventorySe
             {
                 await _logs.LogDeveloperError(
                     ex,
-                    "Error fetching ProcessFlowChart for previous record");
+                    $"Error loading ProcessFlowChart for CompMaster ID {compMasterId}");
 
-                return new List<ProcessFlowChartVM>();
+                throw;
             }
         }
     }

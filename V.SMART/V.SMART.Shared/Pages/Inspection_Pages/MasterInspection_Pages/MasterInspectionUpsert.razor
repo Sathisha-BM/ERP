@@ -26,11 +26,11 @@
 
 <style>
     .freeze-last-col {
-  position: sticky;
-  right: 0;
-  background-color: #f8f9fa;
-  z-index: 10;
-}
+        position: sticky;
+        right: 0;
+        background-color: #f8f9fa;
+        z-index: 10;
+    }
 </style>
 
 <BsModal OnModalConfirmation="@HandleModalConfirmation"
@@ -43,12 +43,12 @@
 </BsModal>
 
 <MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="1200px" OnClose="CloseModal">
-    
-   @if (ActiveModal == "Attachments")
-   {
+
+    @if (ActiveModal == "Attachments")
+    {
         <CorrespondenceListByReference refType="Item" refId="@AttachItemSelected.ItemId"
                                        refName="@AttachItemSelected.ItemCode" docType="Drawing" isModelVisible="true" />
-   }
+    }
 </MasterModal>
 
 
@@ -68,8 +68,8 @@ else
     <div class="container-fluid px-2 px-md-5 mt-4">
         <div class="card shadow-sm border-1">
             <PageHeader TitleText="@(MasterInspectionVM.Id > 0 ? "Update Inspection" : "Create Inspection")"
-                                    TitleIcon="bi bi-tag"
-                                    Breadcrumbs="@InspectionFormBreadcrumbs" />
+                        TitleIcon="bi bi-tag"
+                        Breadcrumbs="@InspectionFormBreadcrumbs" />
 
             <!-- ================= HEADER FORM ================= -->
             <EditForm Model="MasterInspectionVM">
@@ -85,45 +85,11 @@ else
                                 <!-- Header -->
                                 <div class="card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
                                     <span class="fw-bold fs-6">Item Details</span>
-                                    @* <button type="button" class="btn btn-sm btn-success rounded-3" @onclick='() => OpenModal("Customer")'>
-                                        <i class="bi bi-person-add me-1"></i> Add Customer
-                                    </button> *@
+
                                 </div>
 
                                 <div class="card-body">
-                                        <!-- ItemCode -->
-                                       @*  <div class="mb-2 row">
-                                            <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                                <small>Item Code</small>
-                                            </label>
-                                            <div class="col-12 col-sm-9">
-                                                @if (IsEditingMode)
-                                                {
-                                                    <input type="text"
-                                                            class="form-control form-control-sm rounded-3"
-                                                            @bind-value="MasterInspectionVM.ItemCode"
-                                                            disabled />
-                                                }
-                                                else
-                                                {
-                                                          <MudAutocomplete T="ItemVM"
-                                                                            Value="MasterInspectionVM.SelectedItem"
-                                                                            ValueChanged="@(async item => await OnItemChanged(item))"
-                                                                            ToStringFunc="@(item => item?.ItemCode ?? string.Empty)"
-                                                                            SearchFunc="SearchItems"
-                                                                            Dense="true"
-                                                                            Variant="Variant.Outlined"
-                                                                            Placeholder="Search Item Code"
-                                                                            Title="Search At least 3 Letters in Item-Code"
-                                                                            Class="w-100 autocomplete-sm"
-                                                                            MaxItems="50"
-                                                                            Clearable="true" />
 
-                                                          <ValidationMessage For="@(() => MasterInspectionVM.SelectedItem)" />
-                                                }
-                                               
-                                            </div>
-                                        </div> *@
                                     <div class="mb-2 row">
                                         <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
                                             <small>Item Code</small>
@@ -172,65 +138,64 @@ else
                                                                        Title="@($"This Item has {count} attachment(s). Click to view.")" />
                                                     </div>
                                                 }
-                                                
+
                                             </div>
                                         </div>
                                     </div>
 
-                                        <!-- Item Name  -->
-                                        <div class="mb-2 row">
-                                            <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                                <small>Item Name</small>
-                                            </label>
-                                            <div class="col-12 col-sm-9">
+                                    <!-- Item Name  -->
+                                    <div class="mb-2 row">
+                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                            <small>Item Name</small>
+                                        </label>
+                                        <div class="col-12 col-sm-9">
+                                            <input type="text"
+                                                   class="form-control form-control-sm rounded-3"
+                                                   @bind-value="MasterInspectionVM.ItemName"
+                                                   disabled />
+                                            <ValidationMessage for="@(() => MasterInspectionVM.ItemName)" />
+                                        </div>
+                                    </div>
+
+                                    <!-- Process -->
+                                    <div class="mb-2 row">
+                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                            <small>Process</small>
+                                        </label>
+                                        <div class="col-12 col-sm-9">
+                                            @if (IsEditingMode)
+                                            {
                                                 <input type="text"
-                                                        class="form-control form-control-sm rounded-3"
-                                                        @bind-value="MasterInspectionVM.ItemName"
-                                                        disabled />
-                                                <ValidationMessage for="@(() => MasterInspectionVM.ItemName)" />
-                                            </div>
-                                        </div>
+                                                       class="form-control form-control-sm rounded-3"
+                                                       @bind-value="MasterInspectionVM.ProcessName"
+                                                       disabled />
+                                            }
+                                            else
+                                            {
+                                                <select class="form-select form-select-sm rounded-3 w-100"
+                                                        value="@MasterInspectionVM.processId" @onchange="OnProcessChanged">
 
-                                        <!-- Process -->
-                                        <div class="mb-2 row">
-                                                <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                                    <small>Process</small>
-                                                </label>
-                                                <div class="col-12 col-sm-9">
-                                                    @if (IsEditingMode)
+                                                    <option value="">--Select Process--</option>
+
+                                                    @foreach (var process in AllProcess)
                                                     {
-                                                        <input type="text"
-                                                               class="form-control form-control-sm rounded-3"
-                                                                 @bind-value="MasterInspectionVM.ProcessName"
-                                                               disabled />
+                                                        <option value="@process.ProcessId">@process.ProcessName</option>
                                                     }
-                                                    else
-                                                    {
-                                                        <select class="form-select form-select-sm rounded-3 w-100"
-                                                              value="@MasterInspectionVM.processId" @onchange="OnProcessChanged">
-
-                                                            <option value="">--Select Process--</option>
-
-                                                            @foreach (var process in AllProcess)
-                                                            {
-                                                                <option value="@process.ProcessId">@process.ProcessName</option>
-                                                            }
-                                                        </select>
-                                                    }
-                                                </div>
+                                                </select>
+                                            }
                                         </div>
+                                    </div>
 
-                                        <!-- Qty -->
-                                        <div class="mb-2 row">
-                                            <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                                <small>Qty</small>
-                                            </label>
-                                                <div class="col-12 col-sm-9">
-                                                    <input type="text" class="form-control form-control-sm rounded-3 w-100"
-                                                            @bind-value="MasterInspectionVM.Qty"
-                                                            />
-                                                </div>
+                                    <!-- Qty -->
+                                    <div class="mb-2 row">
+                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                            <small>Qty</small>
+                                        </label>
+                                        <div class="col-12 col-sm-9">
+                                            <input type="text" class="form-control form-control-sm rounded-3 w-100"
+                                                   @bind-value="MasterInspectionVM.Qty" />
                                         </div>
+                                    </div>
 
                                 </div>
                             </div>
@@ -263,7 +228,7 @@ else
                                             <ValidationMessage For="@(() => MasterInspectionVM.InspectNo)" />
                                         </div>
                                     </div>
-                                     
+
                                     <!-- Inspection Date -->
                                     <div class="mb-2 row">
                                         <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
@@ -300,7 +265,7 @@ else
                                         </label>
                                         <div class="col-12 col-sm-9">
                                             <textarea class="form-control form-control-sm rounded-3 w-100"
-                                                        rows="1"
+                                                      rows="1"
                                                       @bind="MasterInspectionVM.Remarks"></textarea>
                                             <ValidationMessage For="@(() => MasterInspectionVM.Remarks)" />
                                         </div>
@@ -308,387 +273,402 @@ else
                                 </div>
                             </div>
                         </div>
-                     </div>
+                    </div>
                 </div>
             </EditForm>
 
             <!-- ================= DIMENSION TABLE ================= -->
             <div class="row g-3 px-3">
-                    <div class="col-12">
-                           <div class="card shadow-sm border-1" style="background: linear-gradient(135deg, #f9f9f9, #ffffff); border: 1px solid #e0e6ed;">
-                                <div class="card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
-                                    <span class="fw-bold fs-6">Inspection Dimensions</span>
-                                </div>
-                                <div class="card-body px-1 py-1">
+                <div class="col-12">
+                    <div class="card shadow-sm border-1" style="background: linear-gradient(135deg, #f9f9f9, #ffffff); border: 1px solid #e0e6ed;">
+                        <div class="card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
+                            <span class="fw-bold fs-6">Inspection Dimensions</span>
+                        </div>
+                        <div class="card-body px-1 py-1">
 
-                                        <div class="table-responsive" style="overflow-x:auto">
-                                            <table class="table table-bordered table-sm text-center align-middle mb-0" style="min-width:2000px;">
-                                                <thead class="table-info align-middle">
-                                                    <tr class="text-center fw-semibold" style="font-size:13px;">
-                                                        <th style="width:60px;">Sl No.</th>
-                                                        <th style="width:120px;">Description</th>
-                                                        <th style="width:70px;">Dimens</th>
-                                                        <th style="width:90px;white-space:nowrap;">Lo Tol</th>
-                                                        <th style="width:90px; white-space:nowrap;">Hi Tol</th>
-                                                            @for (int i = 1; i <= noofsamples; i++)
-                                                            {
-                                                                <th style="width:70px; white-space:nowrap;">
-                                                                    Sample @i
-                                                                </th>
-                                                            }
-                                                        <th style="width:90px;">Instrument</th>
-                                                        <th style="width:90px;">Defect Name</th>
-                                                        <th style="width:90px;">Remarks</th>
-                                                        <th style="width:80px;" class="text-end">Action</th>
-                                                    </tr>
-                                                </thead>
+                            <div class="table-responsive" style="overflow-x:auto">
+                                <table class="table table-bordered table-sm text-center align-middle mb-0" style="min-width:2000px;">
+                                    <thead class="table-info align-middle">
+                                        <tr class="text-center fw-semibold" style="font-size:13px;">
+                                            <th style="width:60px;">Sl No.</th>
+                                            <th style="width:120px;">Description</th>
+                                            <th style="width:70px;">Dimens</th>
+                                            <th style="width:90px;white-space:nowrap;">Lo Tol</th>
+                                            <th style="width:90px; white-space:nowrap;">Hi Tol</th>
+                                            @for (int i = 1; i <= noofsamples; i++)
+                                            {
+                                                <th style="width:70px; white-space:nowrap;">
+                                                    Sample @i
+                                                </th>
+                                            }
+                                            <th style="width:200px;">Instrument</th>
+                                            <th style="width:90px;">Defect Name</th>
+                                            <th style="width:90px;">Remarks</th>
+                                            <th style="width:80px;" class="text-end">Action</th>
+                                        </tr>
+                                    </thead>
 
 
-                                                <tbody>
-                                                    @foreach (var row in InspectionData)
+                                    <tbody>
+                                        @foreach (var row in InspectionData)
+                                        {
+                                            <tr @key="row.RowId">
+
+                                                @if (row.IsEditable)
+                                                {
+
+                                                    <td class="bg-warning-subtle text-center">
+                                                        <input type="number" class="form-control form-control-sm" step="any"
+                                                               @bind-value="row.SlNo" readonly />
+                                                    </td>
+
+                                                    <td class="bg-warning-subtle">
+                                                        <input class="form-control form-control-sm"
+                                                               @bind="row.Desc" />
+                                                    </td>
+
+                                                    <td class="bg-warning-subtle">
+                                                        <input type="number" class="form-control form-control-sm" step="any"
+                                                               @bind="row.Dimens" />
+                                                    </td>
+
+                                                    <td class="bg-warning-subtle">
+                                                        <input type="number" class="form-control form-control-sm" step="any"
+                                                               @bind="row.LoTol" />
+                                                    </td>
+
+                                                    <td class="bg-warning-subtle">
+                                                        <input type="number" class="form-control form-control-sm" step="any"
+                                                               @bind="row.HiTol" />
+                                                    </td>
+
+                                                    <td class="bg-warning-subtle">
+                                                        <input type="text"
+                                                               inputmode="decimal"
+                                                               class="form-control form-control-sm text-center
+                                                              @(row.Comp1 != null
+                                                        ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp1)
+                                                            ? "text-danger"
+                                                            : "text-success")
+                                                        : "")"
+                                                            @bind="row.Comp1" />
+                                                    </td>
+
+                                                    <td class="bg-warning-subtle">
+                                                        <input type="text"
+                                                               inputmode="decimal"
+                                                               class="form-control form-control-sm text-center
+                                                               @(row.Comp2 != null
+                                                        ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp2)
+                                                            ? "text-danger"
+                                                            : "text-success")
+                                                        : "")"
+                                                            @bind="row.Comp2" />
+                                                    </td>
+
+                                                    <td class="bg-warning-subtle">
+                                                        <input type="text"
+                                                               inputmode="decimal"
+                                                               class="form-control form-control-sm text-center
+                                                               @(row.Comp3 != null
+                                                        ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp3)
+                                                            ? "text-danger"
+                                                            : "text-success")
+                                                        : "")"
+                                                            @bind="row.Comp3" />
+                                                    </td>
+
+                                                    <td class="bg-warning-subtle">
+                                                        <input type="text"
+                                                               inputmode="decimal"
+                                                               class="form-control form-control-sm text-center
+                                                               @(row.Comp4 != null
+                                                        ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp4)
+                                                            ? "text-danger"
+                                                            : "text-success")
+                                                        : "")"
+                                                            @bind="row.Comp4" />
+                                                    </td>
+
+
+                                                    <td class="bg-warning-subtle">
+                                                        <input type="text"
+                                                               inputmode="decimal"
+                                                               class="form-control form-control-sm text-center
+                                                                @(row.Comp5 != null
+                                                        ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp5)
+                                                            ? "text-danger"
+                                                            : "text-success")
+                                                        : "")"
+                                                            @bind="row.Comp5" />
+                                                    </td>
+
+                                                    <td class="bg-warning-subtle">
+                                                        <input type="text"
+                                                               inputmode="decimal"
+                                                               class="form-control form-control-sm text-center
+                                                               @(row.Comp6 != null
+                                                        ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp6)
+                                                            ? "text-danger"
+                                                            : "text-success")
+                                                        : "")"
+                                                            @bind="row.Comp6" />
+                                                    </td>
+
+                                                    <td class="bg-warning-subtle">
+                                                        <input type="text"
+                                                               inputmode="decimal"
+                                                               class="form-control form-control-sm text-center
+                                                                @(row.Comp7 != null
+                                                        ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp7)
+                                                            ? "text-danger"
+                                                            : "text-success")
+                                                        : "")"
+                                                            @bind="row.Comp7" />
+                                                    </td>
+
+                                                    <td class="bg-warning-subtle">
+                                                        <input type="text"
+                                                               inputmode="decimal"
+                                                               class="form-control form-control-sm text-center
+                                                               @(row.Comp8 != null
+                                                        ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp8)
+                                                            ? "text-danger"
+                                                            : "text-success")
+                                                        : "")"
+                                                            @bind="row.Comp8" />
+                                                    </td>
+
+                                                    <td class="bg-warning-subtle">
+                                                        <input type="text"
+                                                               inputmode="decimal"
+                                                               class="form-control form-control-sm text-center
+                                                                @(row.Comp9 != null
+                                                        ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp9)
+                                                            ? "text-danger"
+                                                            : "text-success")
+                                                        : "")"
+                                                            @bind="row.Comp9" />
+                                                    </td>
+
+                                                    <td class="bg-warning-subtle">
+                                                        <input type="text"
+                                                               inputmode="decimal"
+                                                               class="form-control form-control-sm text-center
+                                                                @(row.Comp10 != null
+                                                            ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp10)
+                                                                ? "text-danger"
+                                                                : "text-success")
+                                                            : "")"
+                                                            @bind="row.Comp10" />
+                                                    </td>
+                                                    @if (noofsamples == 15)
                                                     {
-                                                        <tr @key="row.RowId">
 
-                                                            @if (row.IsEditable)
-                                                            {
+                                                        <td class="bg-warning-subtle">
+                                                            <input type="text"
+                                                                   inputmode="decimal"
+                                                                   class="form-control form-control-sm text-center
+                                                                @(row.Comp11 != null
+                                                            ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp11)
+                                                                ? "text-danger"
+                                                                : "text-success")
+                                                            : "")"
+                                                                @bind="row.Comp11" />
+                                                        </td>
 
-                                                                <td class="bg-warning-subtle text-center">
-                                                        <input type="number" class="form-control form-control-sm" step="any"
-                                                                           @bind-value="row.SlNo" readonly />
-                                                                </td>
+                                                        <td class="bg-warning-subtle">
+                                                            <input type="text"
+                                                                   inputmode="decimal"
+                                                                   class="form-control form-control-sm text-center
+                                                                   @(row.Comp12 != null
+                                                            ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp12)
+                                                                ? "text-danger"
+                                                                : "text-success")
+                                                            : "")"
+                                                                @bind="row.Comp12" />
+                                                        </td>
 
-                                                                <td class="bg-warning-subtle">
-                                                                    <input class="form-control form-control-sm" 
-                                                                           @bind="row.Desc"/>
-                                                                </td>
+                                                        <td class="bg-warning-subtle">
+                                                            <input type="text"
+                                                                   inputmode="decimal"
+                                                                   class="form-control form-control-sm text-center
+                                                             @(row.Comp13 != null
+                                                            ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp13)
+                                                                ? "text-danger"
+                                                                : "text-success")
+                                                            : "")"
+                                                                @bind="row.Comp13" />
+                                                        </td>
 
-                                                                <td class="bg-warning-subtle">
-                                                        <input type="number" class="form-control form-control-sm" step="any"
-                                                                           @bind="row.Dimens"/>
-                                                                </td>
+                                                        <td class="bg-warning-subtle">
+                                                            <input type="text"
+                                                                   inputmode="decimal"
+                                                                   class="form-control form-control-sm text-center
+                                                             @(row.Comp14 != null
+                                                            ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp14)
+                                                                ? "text-danger"
+                                                                : "text-success")
+                                                            : "")"
+                                                                @bind="row.Comp14" />
+                                                        </td>
 
-                                                                <td class="bg-warning-subtle">
-                                                        <input type="number" class="form-control form-control-sm" step="any"
-                                                                           @bind="row.LoTol"/>
-                                                                </td>
-
-                                                                <td class="bg-warning-subtle">
-                                                        <input type="number" class="form-control form-control-sm" step="any"
-                                                                           @bind="row.HiTol"/>
-                                                                </td>
-
-                                                                <td class="bg-warning-subtle">
-                                                                    <input type="text"
-                                                                           inputmode="decimal"
-                                                                           class="form-control form-control-sm text-center
-                                                                                                    @(row.Comp1 != null
-                                                                        ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp1)
-                                                                            ? "text-danger"
-                                                                            : "text-success")
-                                                                        : "")"
-                                                                            @bind="row.Comp1"/>
-                                                                </td>
-
-                                                                <td class="bg-warning-subtle">
-                                                                    <input type="text"
-                                                                           inputmode="decimal"
-                                                                           class="form-control form-control-sm text-center
-                                                                                                    @(row.Comp2 != null
-                                                                        ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp2)
-                                                                            ? "text-danger"
-                                                                            : "text-success")
-                                                                        : "")"
-                                                                            @bind="row.Comp2"/>
-                                                                </td>
-
-                                                                <td class="bg-warning-subtle">
-                                                                    <input type="text"
-                                                                           inputmode="decimal"
-                                                                           class="form-control form-control-sm text-center
-                                                                                        @(row.Comp3 != null
-                                                                        ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp3)
-                                                                            ? "text-danger"
-                                                                            : "text-success")
-                                                                        : "")"
-                                                                            @bind="row.Comp3"/>
-                                                                </td>
-
-                                                                <td class="bg-warning-subtle">
-                                                                    <input type="text"
-                                                                           inputmode="decimal"
-                                                                           class="form-control form-control-sm text-center
-                                                                            @(row.Comp4 != null
-                                                                            ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp4)
-                                                                                ? "text-danger"
-                                                                                : "text-success")
-                                                                            : "")"
-                                                                                @bind="row.Comp4"/>
-                                                                </td>
-
-
-                                                                <td class="bg-warning-subtle">
-                                                                    <input type="text"
-                                                                            inputmode="decimal"
-                                                                            class="form-control form-control-sm text-center
-                                                                                                    @(row.Comp5 != null
-                                                                        ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp5)
-                                                                            ? "text-danger"
-                                                                            : "text-success")
-                                                                        : "")"
-                                                                            @bind="row.Comp5"/>
-                                                                </td>
-
-                                                                <td class="bg-warning-subtle">
-                                                                    <input type="text"
-                                                                           inputmode="decimal"
-                                                                           class="form-control form-control-sm text-center
-                                                                        @(row.Comp6 != null
-                                                                        ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp6)
-                                                                            ? "text-danger"
-                                                                            : "text-success")
-                                                                        : "")"
-                                                                            @bind="row.Comp6"/>
-                                                                </td>
-
-                                                                <td class="bg-warning-subtle">
-                                                                    <input type="text"
-                                                                           inputmode="decimal"
-                                                                           class="form-control form-control-sm text-center
-                                                                                        @(row.Comp7 != null
-                                                                        ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp7)
-                                                                            ? "text-danger"
-                                                                            : "text-success")
-                                                                        : "")"
-                                                                            @bind="row.Comp7"/>
-                                                                </td>
-
-                                                                <td class="bg-warning-subtle">
-                                                                    <input type="text"
-                                                                           inputmode="decimal"
-                                                                           class="form-control form-control-sm text-center
-                                                                                                    @(row.Comp8 != null
-                                                                        ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp8)
-                                                                            ? "text-danger"
-                                                                            : "text-success")
-                                                                        : "")"
-                                                                            @bind="row.Comp8"/>
-                                                                </td>
-
-                                                                <td class="bg-warning-subtle">
-                                                                    <input type="text"
-                                                                           inputmode="decimal"
-                                                                           class="form-control form-control-sm text-center
-                                                                                                    @(row.Comp9 != null
-                                                                        ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp9)
-                                                                            ? "text-danger"
-                                                                            : "text-success")
-                                                                        : "")"
-                                                                            @bind="row.Comp9"/>
-                                                                </td>
-
-                                                                <td class="bg-warning-subtle">
-                                                                    <input type="text"
-                                                                           inputmode="decimal"
-                                                                           class="form-control form-control-sm text-center
-                                                                                        @(row.Comp10 != null
-                                                                            ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp10)
-                                                                                ? "text-danger"
-                                                                                : "text-success")
-                                                                            : "")"
-                                                                           @bind="row.Comp10" />
-                                                                </td>
-                                                                @if (noofsamples == 15)
-                                                                {
-
-                                                                    <td class="bg-warning-subtle">
-                                                                        <input type="text"
-                                                                               inputmode="decimal"
-                                                                               class="form-control form-control-sm text-center
-                                                                                                        @(row.Comp11 != null
-                                                                            ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp11)
-                                                                                ? "text-danger"
-                                                                                : "text-success")
-                                                                            : "")"
-                                                                                @bind="row.Comp11"/>
-                                                                    </td>
-
-                                                                    <td class="bg-warning-subtle">
-                                                                        <input type="text"
-                                                                               inputmode="decimal"
-                                                                               class="form-control form-control-sm text-center
-                                                                                            @(row.Comp12 != null
-                                                                            ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp12)
-                                                                                ? "text-danger"
-                                                                                : "text-success")
-                                                                            : "")"
-                                                                                @bind="row.Comp12"/>
-                                                                    </td>
-
-                                                                    <td class="bg-warning-subtle">
-                                                                        <input type="text"
-                                                                               inputmode="decimal"
-                                                                               class="form-control form-control-sm text-center
-                                                                                                        @(row.Comp13 != null
-                                                                            ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp13)
-                                                                                ? "text-danger"
-                                                                                : "text-success")
-                                                                            : "")"
-                                                                                @bind="row.Comp13"/>
-                                                                    </td>
-
-                                                                    <td class="bg-warning-subtle">
-                                                                        <input type="text"
-                                                                               inputmode="decimal"
-                                                                               class="form-control form-control-sm text-center
-                                                                                                        @(row.Comp14 != null
-                                                                            ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp14)
-                                                                                ? "text-danger"
-                                                                                : "text-success")
-                                                                            : "")"
-                                                                                @bind="row.Comp14"/>
-                                                                    </td>
-
-                                                                    <td class="bg-warning-subtle">
-                                                                        <input type="text"
-                                                                               inputmode="decimal"
-                                                                               class="form-control form-control-sm text-center
-                                                                                            @(row.Comp15 != null
-                                                                                ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp15)
-                                                                                    ? "text-danger"
-                                                                                    : "text-success")
-                                                                                : "")"
-                                                                               @bind="row.Comp15"/>
-                                                                    </td>
-                                                                }
-                                                                <td class="bg-warning-subtle">
-                                                                    <select class="form-select form-select-sm"
-                                                                            @bind="row.Instrument">
-                                                                            <option value="">--Select Instrument--</option>
-                                                                            @foreach (var item in InstrumentList)
-                                                                            {
-                                                                                <option value="@item.ItemCode">@item.ItemCode</option>
-                                                                            }
-                                                                    </select>
-                                                                </td>
-                                                                <td class="bg-warning-subtle">
-                                                                    <select class="form-select form-select-sm"
-                                                                            @bind="row.DefectName">
-                                                                        <option value="">--Select Instrument--</option>
-                                                                        @foreach (var item in AllDefectInfoList)
-                                                                        {
-                                                                            <option value="@item.DefectName">@item.DefectName</option>
-                                                                        }
-                                                                    </select>
-
-                                                                </td>
-
-                                                                <td class="bg-warning-subtle">
-                                                                    <textarea class="form-control form-control-sm rounded-3 w-100"
-                                                                              rows="1"
-                                                                              @bind="row.Remark" data-enter-nav></textarea>
-                                                                </td>
-                                                                <td class="freeze-last-col text-end bg-warning-subtle">
-                                                                    <button type="button" class="btn btn-success btn-icon btn-sm" title="Save"
-                                                                            @onclick="() => SaveRow(row)">
-                                                                        <i class="bi bi-check-lg"></i>
-                                                                    </button>
-
-                                                                    <button type="button" class="btn btn-secondary btn-icon btn-sm" title="Cancel"
-                                                                            @onclick="() => CancelEdit(row)">
-                                                                        <i class="bi bi-x-lg"></i>
-                                                                    </button>
-                                                                </td>
-
-                                                            }
-                                                            else
-                                                            {
-                                                                <td>@row.SlNo</td>
-                                                                <td>@row.Desc</td>
-                                                                <td>@row.Dimens</td>
-                                                                <td>@row.LoTol</td>
-                                                                <td>@row.HiTol</td>
-                                                                <td class="@(row.Comp1!=null ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp1) ? "text-danger" : "text-success") : "")">@row.Comp1</td>
-
-                                                                <td class="@(row.Comp2!=null ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp2) ? "text-danger" : "text-success") : "")">@row.Comp2</td>
-
-                                                                <td class="@(row.Comp3!=null ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp3) ? "text-danger" : "text-success") : "")">@row.Comp3</td>
-
-                                                                <td class="@(row.Comp4!=null ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp4) ? "text-danger" : "text-success") : "")">@row.Comp4</td>
-
-                                                                <td class="@(row.Comp5!=null ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp5) ? "text-danger" : "text-success") : "")">@row.Comp5</td>
-
-                                                                <td class="@(row.Comp6!=null ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp6) ? "text-danger" : "text-success") : "")">@row.Comp6</td>
-
-                                                                <td class="@(row.Comp7!=null ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp7) ? "text-danger" : "text-success") : "")">@row.Comp7</td>
-
-                                                                <td class="@(row.Comp8!=null ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp8) ? "text-danger" : "text-success") : "")">@row.Comp8</td>
-
-                                                                <td class="@(row.Comp9!=null ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp9) ? "text-danger" : "text-success") : "")">@row.Comp9</td>
-
-                                                                <td class="@(row.Comp10!=null ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp10) ? "text-danger" : "text-success") : "")">@row.Comp10</td>
-
-
-                                                                if (noofsamples == 15)
-                                                                {
-                                                                    <td class="@(row.Comp11!=null ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp11) ? "text-danger" : "text-success") : "")">@row.Comp11</td>
-
-                                                                    <td class="@(row.Comp12!=null ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp12) ? "text-danger" : "text-success") : "")">@row.Comp12</td>
-
-                                                                    <td class="@(row.Comp13!=null ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp13) ? "text-danger" : "text-success") : "")">@row.Comp13</td>
-
-                                                                    <td class="@(row.Comp14!=null ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp14) ? "text-danger" : "text-success") : "")">@row.Comp14</td>
-
-                                                                    <td class="@(row.Comp15!=null ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp15) ? "text-danger" : "text-success") : "")">@row.Comp15</td>
-                                                                }
-                                                                <td>@row.Instrument</td>
-                                                                <td>@row.DefectName</td>
-                                                                <td>@row.Remark</td>
-                                                                <td class="freeze-last-col text-end ">
-                                                                    <button type="button" class="btn btn-primary btn-icon btn-sm" title="Edit"
-                                                                            @onclick="async () => await EditRowAsync(row)">
-                                                                        <i class="bi bi-pencil"></i>
-                                                                    </button>
-
-                                                                    <button type="button" class="btn btn-danger btn-icon btn-sm" title="Delete"
-                                                                            @onclick="async () => await RemoveRow(row)">
-                                                                        <i class="bi bi-trash"></i>
-                                                                    </button>
-                                                                </td>
-                                                            }
-                                                        </tr>
+                                                        <td class="bg-warning-subtle">
+                                                            <input type="text"
+                                                                   inputmode="decimal"
+                                                                   class="form-control form-control-sm text-center
+                                                                                                            @(row.Comp15 != null
+                                                                    ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp15)
+                                                                        ? "text-danger"
+                                                                        : "text-success")
+                                                                    : "")"
+                                                                   @bind="row.Comp15" />
+                                                        </td>
                                                     }
-                                                </tbody>
-                                            </table>
-                                        </div>
-                                        <button type="button"
-                                                class="btn btn-success btn-sm mt-2"
-                                                @onclick="AddRow">
-                                            + Add Dimension
-                                        </button>
+                                                    <td class="bg-warning-subtle">
+                                                        <select class="form-select form-select-sm"
+                                                                @bind="row.Instrument">
+                                                            <option value="">--Select Instrument--</option>
+                                                            @foreach (var item in InstrumentList)
+                                                            {
+                                                                <option value="@item.ItemCode">@item.ItemCode</option>
+                                                            }
+                                                        </select>
 
-                                </div>
-                           </div>
-                    </div>
+                                                    </td>
+                                                    <td class="bg-warning-subtle">
+                                                        <select class="form-select form-select-sm"
+                                                                @bind="row.DefectName">
+                                                            <option value="">--Select Instrument--</option>
+                                                            @foreach (var item in AllDefectInfoList)
+                                                            {
+                                                                <option value="@item.DefectName">@item.DefectName</option>
+                                                            }
+                                                        </select>
 
-                    <!--Action Buttons -->
-                    @if (CanCreate || CanEdit)
-                    {
-                            <div class="col-6 col-md-3 mt-3">
-                                <button type="submit"class="btn btn-primary w-100 rounded-3"
-                                @onclick="SaveInspection" 
-                                disabled="@isProcessing">
-                                    <i class="bi bi-floppy2-fill me-1"></i> @(MasterInspectionVM.Id > 0 ? "Update" : "Create")
-                                </button>
+                                                    </td>
+
+                                                    <td class="bg-warning-subtle">
+                                                        <textarea class="form-control form-control-sm rounded-3 w-100"
+                                                                  rows="1"
+                                                                  @bind="row.Remark" data-enter-nav></textarea>
+                                                    </td>
+                                                    <td class="freeze-last-col text-end bg-warning-subtle">
+                                                        <button type="button" class="btn btn-success btn-icon btn-sm" title="Save"
+                                                                @onclick="() => SaveRow(row)">
+                                                            <i class="bi bi-check-lg"></i>
+                                                        </button>
+
+                                                        <button type="button" class="btn btn-secondary btn-icon btn-sm" title="Cancel"
+                                                                @onclick="() => CancelEdit(row)">
+                                                            <i class="bi bi-x-lg"></i>
+                                                        </button>
+                                                    </td>
+
+                                                }
+                                                else
+                                                {
+                                                    <td>@row.SlNo</td>
+                                                    <td>@row.Desc</td>
+                                                    <td>@row.Dimens</td>
+                                                    <td>@row.LoTol</td>
+                                                    <td>@row.HiTol</td>
+                                                    <td class="@(row.Comp1 != null ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp1) ? "text-danger" : "text-success") : "")">@row.Comp1</td>
+
+                                                    <td class="@(row.Comp2 != null ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp2) ? "text-danger" : "text-success") : "")">@row.Comp2</td>
+
+                                                    <td class="@(row.Comp3 != null ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp3) ? "text-danger" : "text-success") : "")">@row.Comp3</td>
+
+                                                    <td class="@(row.Comp4 != null ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp4) ? "text-danger" : "text-success") : "")">@row.Comp4</td>
+
+                                                    <td class="@(row.Comp5 != null ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp5) ? "text-danger" : "text-success") : "")">@row.Comp5</td>
+
+                                                    <td class="@(row.Comp6 != null ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp6) ? "text-danger" : "text-success") : "")">@row.Comp6</td>
+
+                                                    <td class="@(row.Comp7 != null ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp7) ? "text-danger" : "text-success") : "")">@row.Comp7</td>
+
+                                                    <td class="@(row.Comp8 != null ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp8) ? "text-danger" : "text-success") : "")">@row.Comp8</td>
+
+                                                    <td class="@(row.Comp9 != null ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp9) ? "text-danger" : "text-success") : "")">@row.Comp9</td>
+
+                                                    <td class="@(row.Comp10 != null ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp10) ? "text-danger" : "text-success") : "")">@row.Comp10</td>
+
+
+                                                    if (noofsamples == 15)
+                                                    {
+                                                        <td class="@(row.Comp11 != null ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp11) ? "text-danger" : "text-success") : "")">@row.Comp11</td>
+
+                                                        <td class="@(row.Comp12 != null ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp12) ? "text-danger" : "text-success") : "")">@row.Comp12</td>
+
+                                                        <td class="@(row.Comp13 != null ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp13) ? "text-danger" : "text-success") : "")">@row.Comp13</td>
+
+                                                        <td class="@(row.Comp14 != null ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp14) ? "text-danger" : "text-success") : "")">@row.Comp14</td>
+
+                                                        <td class="@(row.Comp15 != null ? (IsOutOfRange(row.Dimens, row.LoTol, row.HiTol, row.Comp15) ? "text-danger" : "text-success") : "")">@row.Comp15</td>
+                                                    }
+                                                    <td>
+                                                        @row.Instrument
+
+                                                        @if (!string.IsNullOrWhiteSpace(row.Instrument)
+                                                                                                    && InstrumentItemIds.TryGetValue(row.Instrument.Trim(), out var instrumentItemId)
+                                                                                                    && InsattachmentCounts.TryGetValue(instrumentItemId, out var attachmentCount)
+                                                                                                    && attachmentCount > 0)
+                                                        {
+                                                            <MudIconButton Icon="@Icons.Material.Filled.AttachFile"
+                                                                           Size="Size.Small"
+                                                                           Color="Color.Primary"
+                                                                           OnClick="@(async () => await OpenAttachmentButton(instrumentItemId, attachmentCount))"
+                                                           Title="View Instrument Attachments" />
+                                                        }
+                                                    </td>
+                                                    <td>@row.DefectName</td>
+                                                    <td>@row.Remark</td>
+                                                    <td class="freeze-last-col text-end ">
+                                                        <button type="button" class="btn btn-primary btn-icon btn-sm" title="Edit"
+                                                                @onclick="async () => await EditRowAsync(row)">
+                                                            <i class="bi bi-pencil"></i>
+                                                        </button>
+
+                                                        <button type="button" class="btn btn-danger btn-icon btn-sm" title="Delete"
+                                                                @onclick="async () => await RemoveRow(row)">
+                                                            <i class="bi bi-trash"></i>
+                                                        </button>
+                                                    </td>
+                                                }
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
                             </div>
-                    }
+                            <button type="button"
+                                    class="btn btn-success btn-sm mt-2"
+                                    @onclick="AddRow">
+                                + Add Dimension
+                            </button>
 
-                    <div class="col-6 col-md-3 mt-3">
-                        <SmartBackButton Url="/MasterInspection" />
+                        </div>
                     </div>
+                </div>
+
+                <!--Action Buttons -->
+                @if (CanCreate || CanEdit)
+                {
+                    <div class="col-6 col-md-3 mt-3">
+                        <button type="submit" class="btn btn-primary w-100 rounded-3"
+                                @onclick="SaveInspection"
+                                disabled="@isProcessing">
+                            <i class="bi bi-floppy2-fill me-1"></i> @(MasterInspectionVM.Id > 0 ? "Update" : "Create")
+                        </button>
+                    </div>
+                }
+
+                <div class="col-6 col-md-3 mt-3">
+                    <SmartBackButton Url="/MasterInspection" />
+                </div>
             </div>
-       </div>
-  </div>
-} 
+        </div>
+    </div>
+}
 
 
 @code {
@@ -731,6 +711,10 @@ else
     private ItemVM? AttachItemSelected = null;
     private Dictionary<int, int> attachmentCounts = new();
 
+
+    private Dictionary<string, int> InstrumentItemIds = new();
+    private Dictionary<int, int> InsattachmentCounts = new();
+
     private List<PageHeader.BreadcrumbItem> InspectionFormBreadcrumbs = new()
     {
 
@@ -740,7 +724,7 @@ else
 
     // Modal state
     private bool isModalVisible = false;
-    private bool IsEditingMode= false;
+    private bool IsEditingMode = false;
     private string ActiveModal = "";
     private string MasterModalTitle = "";
 
@@ -810,7 +794,7 @@ else
     {
         try
         {
-            if(InspectId == null || InspectId <= 0)
+            if (InspectId == null || InspectId <= 0)
             {
                 await _js.ToastrWarning("Invalid Inspection Id.");
                 return;
@@ -826,17 +810,31 @@ else
                 // Load the selected item if it is not already populated
                 if (MasterInspectionVM.SelectedItem == null)
                 {
-                    MasterInspectionVM.SelectedItem =await masterInspectService.GetItemByItemIdAsync(itemId);
+                    MasterInspectionVM.SelectedItem = await masterInspectService.GetItemByItemIdAsync(itemId);
                 }
 
                 // Load attachment count for the existing item
-                var count = await masterInspectService
-                    .GetCorrespondenceAttachmentsCountAsync(itemId, "Item");
+                var count = await masterInspectService.GetCorrespondenceAttachmentsCountAsync(itemId, "Item");
 
                 attachmentCounts[itemId] = count;
             }
 
-            
+            if (InspectionData?.Any() == true)
+            {
+                var itemCodes = InspectionData
+                    .Where(x => !string.IsNullOrWhiteSpace(x.Instrument))
+                    .Select(x => x.Instrument.Trim())
+                    .Distinct()
+                    .ToList();
+
+                var itemIds = await masterInspectService.GetItemIdsByItemCodesAsync(itemCodes);
+
+                InstrumentItemIds = itemIds.ToDictionary(x => x.Key, x => x.Value, StringComparer.OrdinalIgnoreCase);
+
+                var count = await masterInspectService.GetCorrespondenceAttachmentsCountAsync(InstrumentItemIds.Values.FirstOrDefault(), "Item");
+
+                InsattachmentCounts[InstrumentItemIds.Values.FirstOrDefault()] = count;
+            }
 
             if (MasterInspectionVM == null)
             {
@@ -953,7 +951,7 @@ else
         try
         {
 
-            if(!await Validation())
+            if (!await Validation())
             {
                 return;
             }
@@ -963,10 +961,10 @@ else
                 return;
             }
             var row = new InspectionRowVM
-                {
-                    SlNo = InspectionData.Count + 1,
-                    IsEditable = true
-                };
+            {
+                SlNo = InspectionData.Count + 1,
+                IsEditable = true
+            };
 
             InspectionData = InspectionData.Append(row).ToList();
         }
@@ -1003,7 +1001,7 @@ else
     {
         try
         {
-            item.IsEditable = true;  
+            item.IsEditable = true;
         }
         catch (Exception ex)
         {
@@ -1195,7 +1193,7 @@ else
     }
     #endregion
 
-    #region for Itemcode Change 
+    #region for Itemcode Change
     private async Task OnItemChanged(ItemVM selectedItem)
     {
         try
@@ -1275,18 +1273,18 @@ else
                 await _js.ToastrError("Please Select the Item");
                 return;
             }
-                int.TryParse(e.Value?.ToString(), out int processid);
-            
-                MasterInspectionVM.processId = processid;
-                InspectionData = await masterInspectService.GetInspectionRowVMsAsync(MasterInspectionVM.ItemId ?? 0, MasterInspectionVM.processId ?? 0);
-                var selectedprocess = AllProcess.FirstOrDefault(x => x.ProcessId == processid);
-                if (selectedprocess != null)
-                {
-                    MasterInspectionVM.ItemCode = selectedprocess.ProcessName;
-                }
-        
+            int.TryParse(e.Value?.ToString(), out int processid);
+
+            MasterInspectionVM.processId = processid;
+            InspectionData = await masterInspectService.GetInspectionRowVMsAsync(MasterInspectionVM.ItemId ?? 0, MasterInspectionVM.processId ?? 0);
+            var selectedprocess = AllProcess.FirstOrDefault(x => x.ProcessId == processid);
+            if (selectedprocess != null)
+            {
+                MasterInspectionVM.ItemCode = selectedprocess.ProcessName;
+            }
+
         }
-        catch(Exception ex)
+        catch (Exception ex)
         {
             await LoggingService.LogDeveloperError(ex, "OnProcessChanged failed.");
             await _js.ToastrError("Error in OnProcessChanged in MasterInspection");
@@ -1297,7 +1295,7 @@ else
         }
     }
     #endregion
- 
+
 
     private async Task OpenAttachmentButton(int ItemId, int count)
     {
@@ -1346,7 +1344,7 @@ else
 
             switch (confirmation)
             {
-                
+
 
                 case "OpenFiles":
                     if (AttachItemSelected != null)
@@ -1364,6 +1362,6 @@ else
         }
     }
 
-    
-    
+
+
 }

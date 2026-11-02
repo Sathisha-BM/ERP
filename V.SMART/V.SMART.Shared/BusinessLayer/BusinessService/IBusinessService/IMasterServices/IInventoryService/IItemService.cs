@@ -96,7 +96,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IMasterS
 
         Task<List<ProcessFlowChartVM>> GetPrevProcessFlowChartAsync();
 
-   
+        Task<List<ProcessFlowChartVM>> GetProcessFlowChartByCompMasterIdAsync(int compMasterId);
+
+
+
     }
 
 }

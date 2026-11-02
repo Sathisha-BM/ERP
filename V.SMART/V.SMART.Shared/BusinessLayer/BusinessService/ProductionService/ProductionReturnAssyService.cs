@@ -452,6 +452,18 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                         return (false, "Cannot delete this Production Return. Some items have already been transacted in another screen.");
                 }
 
+                bool hasInspection = await _unitOfWork.IncomingInspections
+                   .GetQueryable()
+                   .AnyAsync(i =>
+                       i.RefProductionAssyGRNSubId.HasValue &&
+                       returnSubIds.Contains(i.RefProductionAssyGRNSubId.Value));
+
+                if (hasInspection)
+                {
+                    return (false, "Cannot delete Assembly GRN because inspection has already been done.");
+
+                }
+
                 return (true, "Production Return Assy can be safely deleted.");
             }
             catch (Exception ex)

@@ -1,0 +1,3376 @@
+﻿@page "/RawFishInvoiceUpsert/create"
+@page "/RawFishInvoiceUpsert/create/{VendorCode:int}"
+@page "/RawFishInvoiceUpsert/update/{InvId:int}"
+
+@using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IFishService
+@using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.IPurchase_Invoice_Service
+@using V.SMART.Shared.Data.FishModel.Master
+@using V.SMART.Shared.Pages.Master_Module_pages.VendorSupplier_Pages
+@using V.SMART.Shared.ViewModels.FishViewModel.MasterViewModel
+@using V.SMART.Shared.ViewModels.MasterViewModel.AccountsViewModel
+@using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel
+@using V.SMART.Shared.ViewModels.OutSourcingViewModel.PurchaseInvoiceVM
+@using MudBlazor
+
+@inherits BaseUserRightsComponent
+@inject ILoggingService LoggingService
+@inject CurrentUserService CurrentUserService
+@inject IJSRuntime _JS
+@inject ILoggingService _logs
+@inject IColumnPreferenceService PreferenceService
+@inject NavigationManager _navigation
+@inject IPurchaseRowFishInvoiceService _invService
+
+@inject ICalculationService _calculationService
+
+<BsModal OnModalConfirmation="@HandleModalConfirmation"
+         ButtonBootstrapStyle="@btnColor"
+         ButtonText="@btnText"
+         Title=@ModalTitle
+         ShowReasonBox="@showCancelReasonBox"
+         Reason="@cancelReason"
+         OnReasonChanged="(value) => cancelReason = value">
+</BsModal>
+
+<DetailsModal Title="Goods Recive Note(GRN) Details"
+              Columns="@SCNColumns"
+              ColumnFields="@SCNFields"
+              HiddenColumns="@SCNHiddenColumns"
+              Data="@SCNData"
+              IsVisible="@IsSCNModalVisible"
+              IsVisibleChanged="@((val) => IsSCNModalVisible = val)"
+              OnSelectedItems="OnSCNSelectedAsync">
+</DetailsModal>
+
+<!-- Shared Modal -->
+<MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="1200px" OnClose="CloseModal">
+    @if (ActiveModal == "Vendor")
+    {
+        <VendorUpsert isModelVisible=true OnClose="CloseModal" />
+    }
+    else if (ActiveModal == "Item")
+    {
+        <ItemUpsert isModelVisible=true OnClose="CloseModal" />
+    }
+    else if (ActiveModal == "Attachments")
+    {
+        <CorrespondenceListByReference refType="Item" refId="@AttachItemSelected.ItemId"
+                                       refName="@AttachItemSelected.ItemCode" docType="Drawing" isModelVisible="true" />
+    }
+</MasterModal>
+
+<style>
+    .freeze-last-col {
+        position: sticky;
+        right: 0;
+        background-color: #f8f9fa;
+        z-index: 10;
+    }
+</style>
+
+@if (isProcessing)
+{
+    <ProcessingOverlay Visible="@isProcessing" Message="Please wait..." />
+}
+else if (!CanView)
+{
+    <RedirectToLogin />
+}
+else
+{
+    <div class="container-fluid px-2 px-md-5 mt-4">
+        <div class="card shadow-sm border-1">
+
+            <!-- Cancelled Watermark -->
+            @if (PurchaseRowFishInvoiceVMs.InvCancel && !PurchaseRowFishInvoiceVMs.InvTally)
+            {
+                <div class="cancelWatermark">CANCELLED</div>
+            }
+
+            @if (PurchaseRowFishInvoiceVMs.ShortClose && !PurchaseRowFishInvoiceVMs.InvTally)
+            {
+                <div class="cancelWatermark">SHORT-CLOSED</div>
+            }
+
+            <PageHeader TitleText="@(PurchaseRowFishInvoiceVMs.InvId > 0 ? "Update RawFish Purchase Invoice" : "Create RawFish Purchase Invoice")"
+                        TitleIcon="bi bi-tag"
+                        Breadcrumbs="@PurchaseInvoiceBreadcrumbs" />
+            <div class="card-body bg-light">
+                <EditForm Model="PurchaseRowFishInvoiceVMs" OnValidSubmit="UpsertPurchaseInvoice">
+                    <ObjectGraphDataAnnotationsValidator />
+                    <ValidationSummary />
+
+                    <div class="row g-3 mb-2 align-items-center">
+
+                        @if (PurchaseRowFishInvoiceVMs.InvId > 0 && !string.IsNullOrWhiteSpace(PurchaseRowFishInvoiceVMs.InvNo))
+                        {
+                            <CorrespondenceStatus ReferenceType=@ScreenName
+                                                  ReferenceId="@PurchaseRowFishInvoiceVMs.InvId"
+                                                  ReferenceTypeName="@PurchaseRowFishInvoiceVMs.InvNo" />
+                        }
+
+                    </div>
+
+                    <div class="row g-3 mb-2">
+                        <!-- =================== Vendor Information Card =================== -->
+                        <div class="col-12 col-lg-6 mb-2">
+                            <div class="card h-100 shadow-sm">
+
+                                <!-- Header -->
+                                <div class="card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
+                                    <span class="fw-bold fs-6">Vendor Information</span>
+                                    <button type="button" class="btn btn-sm btn-success rounded-3" @onclick='() => OpenModal("Vendor")'>
+                                        <i class="bi bi-person-add me-1"></i> Add Vendor
+                                    </button>
+                                </div>
+
+                                <div class="card-body">
+
+
+                                    <!-- Customer Autocomplete -->
+                                    <div class="mb-2 row">
+                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                            <small>V.Cat.</small>
+                                        </label>
+                                        <div class="col-12 col-sm-9">
+                                            <MudAutocomplete T="VendorCategoryVM"
+                                                             Value="SelectedSupplierCategory"
+                                                             ValueChanged="OnSupplierCategoryChanged"
+                                                             SearchFunc="SearchSupplierCategories"
+                                                             ToStringFunc="@(x => x?.VendorCategoryName ?? string.Empty)"
+                                                             Dense="true"
+                                                             Variant="Variant.Outlined"
+                                                             Label="Supplier Category"
+                                                             Placeholder="Search Supplier Category"
+                                                             Class="w-100 autocomplete-sm"
+                                                             MaxItems="50"
+                                                             Clearable="true"
+                                                             ResetValueOnEmptyText="true"
+                                                             CoerceText="true"
+                                                             CoerceValue="false"
+                                                             AvoidSubmit="true" />
+
+                                            <ValidationMessage For="@(() =>
+                                              PurchaseRowFishInvoiceVMs.VendorCategoryCode)" />
+                                        </div>
+                                    </div>
+
+                                    <!-- Customer Autocomplete -->
+                                    <div class="mb-2 row">
+                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                            <small>M/S.*</small>
+                                        </label>
+                                        <div class="col-12 col-sm-9">
+                                           @*  <MudAutocomplete T="VendorVM"
+                                                             Value="SelectedVendor"
+                                                             ValueChanged="@(async c => await OnVendorChanged(c))"
+                                                             ToStringFunc="@(c => c?.VendorName ?? string.Empty)"
+                                                             SearchFunc="SearchVendors"
+                                                             Dense="true"
+                                                             Variant="Variant.Outlined"
+                                                             Placeholder="Search Vendor"
+                                                             Title="Search atleast 3 letters in Vendor"
+                                                             Class="w-100 autocomplete-sm"
+                                                             MaxItems="50"
+                                                             Clearable="true"
+                                                             ResetValueOnEmptyText="true"
+                                                             Required="true"
+                                                             AvoidSubmit="true" /> *@
+
+                                            <MudAutocomplete T="VendorVM"
+                                                             Value="SelectedVendor"
+                                                             ValueChanged="OnSupplierChanged"
+                                                             SearchFunc="SearchSuppliers"
+                                                             ToStringFunc="@(x => x?.VendorName ?? string.Empty)"
+                                                             Variant="Variant.Outlined"
+                                                             Label="Supplier Name"
+                                                             Placeholder="Search Supplier Name"
+                                                             Dense="true"
+                                                             Clearable="true"
+                                                             ResetValueOnEmptyText="true"
+                                                             CoerceText="true"
+                                                             CoerceValue="false"
+                                                             MaxItems="50"
+                                                             AvoidSubmit="true"
+                                                             Class="w-100 autocomplete-sm" />
+
+                                        @if (isLoadingSuppliers)
+                                            {
+                                                <small class="text-primary">
+                                                    <i class="bi bi-hourglass-split me-1"></i>
+                                                    Loading suppliers...
+                                                </small>
+                                            }
+
+                                            <ValidationMessage For="@(() =>
+                                             PurchaseRowFishInvoiceVMs.VendorCode)" />
+                                        </div>
+                                    </div>
+
+                                    <!-- Address -->
+                                    <div class="mb-2 row">
+                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                            <small>Address</small>
+                                        </label>
+                                        <div class="col-12 col-sm-9">
+                                            <textarea class="form-control form-control-sm rounded-3 w-100"
+                                                  rows="1" readonly>@PurchaseRowFishInvoiceVMs?.VendorAddress</textarea>
+                                        </div>
+                                    </div>
+
+                                  @*   <!-- GSTIN -->
+                                    <div class="mb-2 row">
+                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                            <small>GSTIN</small>
+                                        </label>
+                                        <div class="col-12 col-sm-9">
+                                            <input type="text" class="form-control form-control-sm rounded-3 w-100"
+                                                   value="@PurchaseRowFishInvoiceVMs?.VendorGstNo" readonly />
+                                        </div>
+                                    </div>
+
+                                    <!-- Phone -->
+                                    <div class="mb-2 row">
+                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                            <small>Phone No</small>
+                                        </label>
+                                        <div class="col-12 col-sm-9">
+                                            <input type="text" class="form-control form-control-sm rounded-3 w-100"
+                                                   value="@PurchaseRowFishInvoiceVMs?.VendorContactNo" readonly />
+                                        </div>
+                                    </div> *@
+
+
+                                    <!--vehicle no-->
+                                    <div class="mb-2 row">
+                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                            <small>VehicleNo</small>
+                                        </label>
+                                        <div class="col-12 col-sm-9">
+                                            <input type="text" class="form-control form-control-sm rounded-3 w-100"
+                                                   value="@PurchaseRowFishInvoiceVMs?.VehicleNo" readonly />
+                                        </div>
+                                    </div>
+
+
+
+                                   
+
+                                    <!-- Shipping Address -->
+                                    <div class="mb-2 row">
+                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                            <small>Shipping Address</small>
+                                        </label>
+                                        <div class="col-12 col-sm-9">
+                                            <div class="form-check form-switch d-flex align-items-center">
+                                                <input class="form-check-input" type="checkbox" id="SameAsShipping"
+                                                       checked="@PurchaseRowFishInvoiceVMs.IsSameAsShipping"
+                                                       @onchange="OnShippingChange" />
+                                                <label class="form-check-label ms-2 fw-semibold"
+                                                       for="SameAsShipping">Same as Shipping</label>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    @if (!PurchaseRowFishInvoiceVMs.IsSameAsShipping)
+                                    {
+                                        <!-- Shipping To -->
+                                        <div class="mb-2 row">
+                                            <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                                <small>Consignee From</small>
+                                            </label>
+                                            <div class="col-12 col-sm-9">
+                                                <select value="@PurchaseRowFishInvoiceVMs.ShipAddrsId"
+                                                        class="form-select form-select-sm rounded-3 w-100"
+                                                        @onchange="OnConsigneeChangedAsync">
+                                                    <option value="">Select Consignee Address</option>
+                                                    @foreach (var consine in consineeAddress)
+                                                    {
+                                                        <option value="@consine.AltVendorCode">@consine.AltVendorName</option>
+                                                    }
+                                                </select>
+                                            </div>
+                                        </div>
+
+                                        @if (PurchaseRowFishInvoiceVMs.ShipAddrsId > 0)
+                                        {
+                                            <div class="mb-2 row">
+                                                <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                                    <small>Address</small>
+                                                </label>
+                                                <div class="col-12 col-lg-9">
+                                                    <input type="text" class="form-control form-control-sm rounded-3 w-100"
+                                                           value="@PurchaseRowFishInvoiceVMs.ShippingAddress" readonly />
+                                                </div>
+                                            </div>
+
+                                            <div class="mb-2 row">
+                                                <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                                    <small>Contact No</small>
+                                                </label>
+                                                <div class="col-12 col-sm-9">
+                                                    <input type="text" class="form-control form-control-sm rounded-3 w-100"
+                                                           value="@PurchaseRowFishInvoiceVMs.ShippingContactNo" readonly />
+                                                </div>
+                                            </div>
+
+                                            <div class="mb-2 row">
+                                                <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                                    <small>GSTIN</small>
+                                                </label>
+                                                <div class="col-12 col-sm-9">
+                                                    <input type="text" class="form-control form-control-sm rounded-3 w-100"
+                                                           value="@PurchaseRowFishInvoiceVMs.ShippingGstin" readonly />
+                                                </div>
+                                            </div>
+                                        }
+                                    }
+
+                                    <!-- E-Way No -->
+                                    <div class="mb-2 row">
+                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                            <small>E-Way No.</small>
+                                        </label>
+                                        <div class="col-12 col-sm-9">
+                                            <div class="input-group input-group-sm flex-wrap w-100">
+                                                <input type="text"
+                                                       class="form-control form-control-sm"
+                                                       placeholder="eway No."
+                                                       @bind="PurchaseRowFishInvoiceVMs.EWayNo" maxlength="12" />
+                                            </div>
+                                            <ValidationMessage For="@(() => PurchaseRowFishInvoiceVMs.EWayNo)" />
+
+                                        </div>
+                                    </div>
+
+
+                                    
+
+                                    <!-- eway Date -->
+                                    <div class="mb-2 row">
+                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                            <small>E-Way Date</small>
+                                        </label>
+                                        <div class="col-12 col-sm-9">
+                                            <InputDate class="form-control form-control-sm rounded-3"
+                                                       @bind-Value="@PurchaseRowFishInvoiceVMs.EWayDate" />
+                                            <ValidationMessage For="@(() => PurchaseRowFishInvoiceVMs.EWayDate)" />
+                                        </div>
+                                    </div>
+
+                                    
+
+                                    <div class="row g-3 mb-5">
+
+                                        @* Checked By *@
+                                        <div class="col-md-6">
+                                            <div class="form-floating">
+                                                <input type="text"
+                                                       class="form-control fw-semibold"
+                                                       id="CheckedBy"
+                                                       @bind="PurchaseRowFishInvoiceVMs.CheckedBy"
+                                                       list="checkedByList"
+                                                       placeholder="Checked By"
+                                                       autocomplete="off" />
+
+                                                <datalist id="checkedByList">
+                                                    @foreach (var user in CheckedByUsers)
+                                                    {
+                                                        <option value="@user.CheckedBy"></option>
+                                                    }
+                                                </datalist>
+
+                                                <label for="CheckedBy">Checked By</label>
+                                            </div>
+
+                                            <ValidationMessage For="@(() => PurchaseRowFishInvoiceVMs.CheckedBy)" />
+                                        </div>
+
+                                        @* Verified By *@
+                                        <div class="col-md-6">
+                                            <div class="form-floating">
+                                                <input type="text"
+                                                       class="form-control fw-semibold"
+                                                       id="VerifiedBy"
+                                                       @bind="PurchaseRowFishInvoiceVMs.VerifiedBy"
+                                                       list="VerifiedByList"
+                                                       placeholder="Verified By"
+                                                       autocomplete="off" />
+
+                                                <datalist id="VerifiedByList">
+                                                    @foreach (var user in VerifiedByUsers)
+                                                    {
+                                                        <option value="@user.VerifiedBy"></option>
+                                                    }
+                                                </datalist>
+
+                                                <label for="VerifiedBy">Verified By</label>
+                                            </div>
+
+                                            <ValidationMessage For="@(() => PurchaseRowFishInvoiceVMs.VerifiedBy)" />
+                                        </div>
+
+                                    </div>
+
+
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- =================== Purchase Invoice Detail =================== -->
+                        <div class="col-12 col-lg-6 mb-2">
+                            <div class="card h-100 shadow-sm">
+                                <!-- Header -->
+                                <div class="card-header d-flex justify-content-between align-items-center bg-success-subtle text-dark">
+                                    <span class="fw-bold fs-6">Purchase Invoice Details</span>
+
+                                    @if (PurchaseRowFishInvoiceVMs.InvId > 0)
+                                    {
+                                        <div class="d-flex gap-2">
+
+                                            @* Cancel / Revert Button *@
+                                            @if (PurchaseRowFishInvoiceVMs.PurchaseRowFishInvoiceSubVMS == null ||
+                                                                                !PurchaseRowFishInvoiceVMs.PurchaseRowFishInvoiceSubVMS.Any(x => x.ItemCancel))
+                                            {
+                                                <button type="button"
+                                                        class="btn btn-sm rounded-3 @(PurchaseRowFishInvoiceVMs.InvCancel ? "btn-success" : "btn-danger")"
+                                                        @onclick="Cancel">
+
+                                                    @if (!PurchaseRowFishInvoiceVMs.InvCancel)
+                                                    {
+                                                        <i class="bi bi-x-circle me-1"></i>
+                                                        <span>Cancel</span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <i class="bi bi-arrow-counterclockwise me-1"></i>
+                                                        <span>Revert</span>
+                                                    }
+                                                </button>
+                                            }
+
+                                            @* Short Closed / Re-Open Button *@
+                                            <button type="button"
+                                                    class="btn btn-sm rounded-3 @(PurchaseRowFishInvoiceVMs.ShortClose ? "btn-success" : "btn-warning")"
+                                                    @onclick="() => AskToShortCloseAsync()"
+                                                    disabled="@PurchaseRowFishInvoiceVMs.InvCancel">
+
+                                                @if (!PurchaseRowFishInvoiceVMs.ShortClose)
+                                                {
+                                                    <i class="bi bi-box-seam me-1"></i>
+                                                    <span>Short Closed</span>
+                                                }
+                                                else
+                                                {
+                                                    <i class="bi bi-arrow-counterclockwise me-1"></i>
+                                                    <span>Re-Open</span>
+                                                }
+                                            </button>
+
+                                        </div>
+                                    }
+                                </div>
+
+
+                                <div class="card-body">
+                                    <!-- Purchase Invoice No. -->
+                                    <div class="mb-2 row">
+                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                            <small>Invoice No.</small>
+                                        </label>
+                                        <div class="col-12 col-sm-9">
+                                            <div class="input-group input-group-sm flex-wrap w-100">
+                                                <input type="text"
+                                                       class="form-control form-control-sm"
+                                                       placeholder="Inv No."
+                                                       @bind="PurchaseRowFishInvoiceVMs.InvNo" />
+
+                                                <span class="input-group-text rounded-end">@PurchaseRowFishInvoiceVMs.Suffix</span>
+                                            </div>
+                                            <ValidationMessage For="@(() => PurchaseRowFishInvoiceVMs.InvNo)" />
+                                            <ValidationMessage For="@(() => PurchaseRowFishInvoiceVMs.Suffix)" />
+                                        </div>
+                                    </div>
+
+                                    <!-- Invoice Date -->
+                                    <div class="mb-2 row">
+                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                            <small>Invoice Date</small>
+                                        </label>
+                                        <div class="col-12 col-sm-9">
+                                            <InputDate class="form-control form-control-sm rounded-3"
+                                                       @bind-Value="@PurchaseRowFishInvoiceVMs.InvDate" />
+                                            <ValidationMessage For="@(() => PurchaseRowFishInvoiceVMs.InvDate)" />
+                                        </div>
+                                    </div>
+
+                                    <!-- Reference SCN -->
+                                    @if (scnPendingCount > 0)
+                                    {
+                                        <div class="mb-2 row">
+                                            <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                                <small>Ref. SCN</small>
+                                            </label>
+                                            <div class="col-12 col-sm-9 position-relative">
+                                                <button type="button"
+                                                        class="btn btn-sm btn-primary w-100 d-flex align-items-center justify-content-center rounded-3"
+                                                        @onclick="ShowSCNDetails">
+                                                    <i class="bi bi-list-ul me-1"></i> GRN Details
+                                                </button>
+                                            </div>
+                                        </div>
+                                    }
+
+                                    <!-- Currency -->
+                                    <div class="mb-2 row">
+                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                            <small>Currency</small>
+                                        </label>
+                                        <div class="col-12 col-sm-9">
+                                            <select class="form-select form-select-sm rounded-3 w-100"
+                                                    value="@PurchaseRowFishInvoiceVMs.CurrId"
+                                                    @onchange="OnCurrencyChanged"
+                                                    disabled>
+                                                @foreach (var currency in Currencies)
+                                                {
+                                                    <option value="@currency.CurrId">@currency.CurrName</option>
+                                                }
+                                            </select>
+                                        </div>
+                                    </div>
+
+                                    <!-- Remarks -->
+                                    <div class="mb-2 row">
+                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                            <small>Remarks</small>
+                                        </label>
+                                        <div class="col-12 col-sm-9">
+                                            <textarea class="form-control form-control-sm rounded-3 w-100"
+                                                      rows="1"
+                                                      @bind="PurchaseRowFishInvoiceVMs.MainRemark"></textarea>
+                                            <ValidationMessage For="@(() => PurchaseRowFishInvoiceVMs.MainRemark)" />
+                                        </div>
+                                    </div>
+
+
+                                    <!-- SMS No -->
+                                    <div class="mb-2 row">
+                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                            <small>SMS Sent.</small>
+                                        </label>
+                                        <div class="col-12 col-sm-9">
+                                            <div class="input-group input-group-sm flex-wrap w-100">
+                                                <input type="text"
+                                                       class="form-control form-control-sm"
+                                                       placeholder="SMSSent."
+                                                       @bind="PurchaseRowFishInvoiceVMs.SMSSent" maxlength="12" />
+                                            </div>
+                                            <ValidationMessage For="@(() => PurchaseRowFishInvoiceVMs.SMSSent)" />
+
+                                        </div>
+                                    </div>
+
+                                    <div class="mb-2 row">
+                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                            <small>Weigh Bridge Slip No</small>
+                                        </label>
+                                        <div class="col-12 col-sm-9">
+                                            <div class="input-group input-group-sm flex-wrap w-100">
+                                                <input type="text"
+                                                       class="form-control form-control-sm"
+                                                       placeholder="WeightSlipNo."
+                                                       @bind="PurchaseRowFishInvoiceVMs.WeightSlipNo" maxlength="12" />
+                                            </div>
+                                            <ValidationMessage For="@(() => PurchaseRowFishInvoiceVMs.WeightSlipNo)" />
+
+                                        </div>
+                                    </div>
+
+
+                                    <div class="mb-2 row">
+                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                            <small>Unloading Slip No</small>
+                                        </label>
+                                        <div class="col-12 col-sm-9">
+                                            <div class="input-group input-group-sm flex-wrap w-100">
+                                                <input type="text"
+                                                       class="form-control form-control-sm"
+                                                       placeholder="UnloadingSlipNo."
+                                                       @bind="PurchaseRowFishInvoiceVMs.UnloadingSlipNo" maxlength="12" />
+                                            </div>
+                                            <ValidationMessage For="@(() => PurchaseRowFishInvoiceVMs.UnloadingSlipNo)" />
+
+                                        </div>
+                                    </div>
+
+@* 
+                                    <div class="mb-2 row">
+                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                            <small>UnLoadingTime</small>
+                                        </label>
+                                        <div class="col-12 col-sm-9">
+                                            <div class="input-group input-group-sm flex-wrap w-100">
+                                                <input type="text"
+                                                       class="form-control form-control-sm"
+                                                       placeholder="Unloadingtime"
+                                                       @bind="PurchaseRowFishInvoiceVMs.Unloadingtime" maxlength="12" />
+                                            </div>
+                                            <ValidationMessage For="@(() => PurchaseRowFishInvoiceVMs.Unloadingtime)" />
+
+                                        </div>
+                                    </div> *@
+
+                                    <!-- Time -->
+                                    <div class="mb-2 row">
+                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
+                                            <small>UnLoadingTime</small>
+                                        </label>
+                                        <div class="col-12 col-sm-9">
+                                            <input type="time"
+                                                   class="form-control form-control-sm rounded-3 w-100"
+                                                   @bind="PurchaseRowFishInvoiceVMs.Unloadingtime" />
+                                        </div>
+                                    </div>
+
+                                  
+
+                                    @if (PurchaseRowFishInvoiceVMs.InvId > 0)
+                                    {
+                                        <div class="accordion mb-3" id="tdsAccordion">
+                                            <div class="accordion-item border-0 shadow-sm rounded-3">
+                                                <h2 class="accordion-header" id="headingTDS">
+                                                    <button class="accordion-button collapsed fw-semibold text-primary"
+                                                            type="button"
+                                                            data-bs-toggle="collapse"
+                                                            data-bs-target="#collapseTDS"
+                                                            aria-expanded="false"
+                                                            aria-controls="collapseTDS">
+                                                        TDS Details
+                                                    </button>
+                                                </h2>
+
+                                                <div id="collapseTDS"
+                                                     class="accordion-collapse collapse"
+                                                     aria-labelledby="headingTDS"
+                                                     data-bs-parent="#tdsAccordion">
+
+                                                    <div class="accordion-body">
+
+                                                        <!-- TDS Amount Input -->
+                                                        <div class="mb-3 row align-items-center">
+                                                            <label class="col-12 col-sm-4 col-form-label fw-medium text-dark">
+                                                                TDS Amount (₹)
+                                                            </label>
+                                                            <div class="col-12 col-sm-8">
+                                                                <div class="input-group input-group-sm">
+                                                                    <span class="input-group-text bg-light border-1 rounded-start">₹</span>
+                                                                    <input type="number"
+                                                                           class="form-control rounded-end"
+                                                                           @bind="PurchaseRowFishInvoiceVMs.TDSAmount"
+                                                                           min="0"
+                                                                           step="0.01"
+                                                                           placeholder="Enter TDS Amount" />
+                                                                </div>
+                                                                <ValidationMessage For="@(() => PurchaseRowFishInvoiceVMs.TDSAmount)" />
+                                                            </div>
+                                                        </div>
+
+                                                    </div>
+
+                                                    <!-- Deduct TDS Button -->
+                                                    <div class="accordion-footer d-flex justify-content-center py-2 border-top">
+                                                        <button type="button" class="btn btn-warning btn-sm fw-semibold rounded-3 px-4"
+                                                                @onclick="TDS">
+                                                            <i class="bi bi-currency-rupee me-1"></i>
+                                                            Deduct TDS
+                                                            <i class="bi bi-dash-circle ms-1"></i>
+                                                        </button>
+                                                    </div>
+
+                                                </div>
+                                            </div>
+                                        </div>
+                                    }
+
+
+                                    <div class="card shadow-sm mb-3">
+                                        <div class="card-body py-2">
+                                            <div class="d-flex justify-content-between align-items-center">
+
+                                                <div class="me-3">
+                                                    <div class="fw-semibold text-danger">
+                                                        Enable Accept / Rework / Reject Qty
+                                                    </div>
+                                                    <small class="text-muted">
+                                                        Allows entry of Accepted, Reworked and Rejected quantities
+                                                    </small>
+                                                </div>
+
+                                                <div class="form-check form-switch m-0">
+                                                    <InputCheckbox class="form-check-input"
+                                                                   style="width: 1.8rem; height: 1rem; border: 1px solid #999; "
+                                                                   @bind-Value="PurchaseRowFishInvoiceVMs.IsAcptRejRewQtyRequired"
+                                                                   disabled="@IsSomeItemsTransMade" />
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- =================== Item Details =================== -->
+                        <div class="col-12">
+                            <div class="card shadow-sm border-1" style="background: linear-gradient(135deg, #f9f9f9, #ffffff); border: 1px solid #e0e6ed;">
+
+                                <div class="card-header bg-primary-subtle text-dark">
+                                    <div class="d-flex justify-content-between align-items-center flex-wrap">
+
+                                        <!-- Title -->
+                                        <span class="fw-bold fs-6">Item Details</span>
+
+                                        <!-- Right Controls -->
+                                        <div class="d-flex flex-wrap align-items-center gap-2">
+
+                                            <!-- Discount Toggle -->
+                                            <div class="d-flex align-items-center gap-2">
+                                                <label class="mb-0"><small>Discount:</small></label>
+                                                <div class="btn-group btn-group-sm rounded-pill border" role="group">
+                                                    <input type="radio" class="btn-check" name="toggleDiscount" id="discountToggleRs"
+                                                           @onchange='() => SetDiscountMode(true)'
+                                                           checked="@PurchaseRowFishInvoiceVMs.IsItemWiseDiscAmtOrPerReq" />
+                                                    <label class="btn btn-outline-primary rounded-start-pill" for="discountToggleRs">@PurchaseRowFishInvoiceVMs.Symbol</label>
+
+                                                    <input type="radio" class="btn-check" name="toggleDiscount" id="discountTogglePercent"
+                                                           @onchange='() => SetDiscountMode(false)'
+                                                           checked="@(!PurchaseRowFishInvoiceVMs.IsItemWiseDiscAmtOrPerReq)" />
+                                                    <label class="btn btn-outline-primary rounded-end-pill" for="discountTogglePercent">%</label>
+                                                </div>
+                                            </div>
+
+                                            <!-- Add Item Button -->
+                                            <button type="button" class="btn btn-sm btn-success rounded-3" @onclick='() => OpenModal("Item")'>
+                                                <i class="bi bi-plus-circle me-1"></i> Create New Item
+                                            </button>
+
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="card-body p-2">
+                                    <div class="table-responsive" style="overflow-x:auto;">
+                                        <table class="table table-bordered table-sm align-middle text-center mb-0" style="table-layout: fixed; min-width: 1700px;">
+                                            <thead class="custom-blue">
+                                                <tr>
+                                                    <th style="width:50px;">Sl.No</th>
+                                                    <th style="width:200px;">Item Code</th>
+                                                    <th style="width:170px;">Item Name</th>
+                                                    <th style="width:60px;">UOM</th>
+                                                    <th style="width:70px;">HSN</th>
+                                                    <th style="width:120px;">Count</th>
+                                                    <th style="width:120px;">ICE Deducted</th>
+                                                    <th style="width:120px;">Box (Nos)</th>
+                                                    <th style="width:120px;">Qty</th>
+                                                    <th style="width:120px;">Unit Price</th>
+                                                    <th style="width:130px;">Gross Amount</th>
+
+                                                    @if (!PurchaseRowFishInvoiceVMs.IsItemWiseDiscAmtOrPerReq)
+                                                    {
+                                                        <th style="width:110px;">Disc %</th>
+                                                        <th style="width:110px;">Disc Amt</th>
+                                                    }
+                                                    else
+                                                    {
+                                                        <th style="width:110px;">Disc Amt</th>
+                                                    }
+
+                                                    @if (SelectedVendor?.TaxValidate == false)
+                                                    {
+                                                        @if (SelectedVendor?.BusiType == "Local")
+                                                        {
+                                                            <th style="width:110px;">CGST %</th>
+                                                            <th style="width:110px;">SGST %</th>
+                                                        }
+                                                        else if (SelectedVendor?.BusiType == "InterState")
+                                                        {
+                                                            <th style="width:110px;">IGST %</th>
+                                                        }
+                                                    }
+
+                                                    <th style="width:130px;">Basic Amount</th>
+                                                    <th style="width:200px;">Remarks</th>
+                                                    <th style="width:110px;">Ref SCN No.</th>
+                                                    <th style="width:110px;">Ref SCN Dt.</th>
+                                                    <th style="width:150px;">Cost-Center</th>
+
+                                                    <th style="width:150px;">Category</th>
+                                                    <th style="width:150px;">Specification</th>
+
+
+                                                    @if (PurchaseRowFishInvoiceVMs?.PurchaseRowFishInvoiceSubVMS?.Any(x => x?.DebititNos != null && x.DebititNos.Count > 0) == true)
+                                                    {
+                                                        <th style="width:150px;">DebitNote No.</th>
+                                                        <th style="width:150px;">DebitNote Date</th>
+                                                    }
+
+                                                    <th style="width:90px;" class="freeze-last-col text-center">Action</th>
+
+
+                                                </tr>
+                                            </thead>
+
+                                            <tbody class="custom-size">
+                                                @foreach (var subitem in PurchaseRowFishInvoiceVMs.PurchaseRowFishInvoiceSubVMS)
+                                                {
+                                                    <tr @key="subitem">
+                                                        <td>@subitem.SlNo</td>
+
+                                                        <!-- Item Code + Attachments -->
+                                                        <td>
+                                                            <div class="row g-1 align-items-center">
+                                                                <div class="col-10">
+                                                                    @subitem.ItemCode
+                                                                </div>
+                                                                <div class="col-2 text-center">
+                                                                    @if (subitem.ItemId is not null && subitem.ItemId > 0
+                                                                                                                                && attachmentCounts.TryGetValue(subitem.ItemId.Value, out var count) && count > 0)
+                                                                    {
+                                                                        <MudIconButton Icon="@Icons.Material.Filled.AttachFile"
+                                                                                       Size="Size.Small"
+                                                                                       Color="Color.Primary"
+                                                                                       OnClick="@(async () => await OpenAttachmentButton(subitem.ItemId.Value, count))"
+                                                                                       Edge="Edge.End"
+                                                                                       Title=@($"This Item has {count} attachment(s). Click to view.") />
+                                                                    }
+                                                                </div>
+                                                            </div>
+                                                        </td>
+
+                                                        <td>@subitem.ItemName</td>
+                                                        <td>@subitem.MeasureUnit</td>
+                                                        <td>@subitem.HSNCode</td>
+                                                        <td>
+                                                            <input type="number"
+                                                                   class="form-control form-control-sm"
+                                                                   @bind="subitem.Count" />
+                                                        </td>
+
+                                                        <td>
+                                                            <input type="number"
+                                                                   class="form-control form-control-sm"
+                                                                   @bind="subitem.ICEDeducted" />
+                                                        </td>
+
+                                                        <td>
+                                                            <input type="number"
+                                                                   class="form-control form-control-sm"
+                                                                   @bind="subitem.BoxNos" />
+                                                        </td>
+                                                   
+
+                                                        <!-- Qty -->
+                                                        <td>
+
+                                                            @if (subitem.IsEditable)
+                                                            {
+                                                                <input type="number"
+                                                                       class="form-control form-control-sm"
+                                                                       placeholder="Qty"
+                                                                       step="any"
+                                                                       title="Enter Quantity"
+                                                                       @bind="subitem.Qty"
+                                                                       @bind:event="oninput"
+                                                                       @onchange="@(e => OnQtyChange(e, subitem))" />
+                                                                <ValidationMessage For="@(() => subitem.Qty)" />
+                                                            }
+                                                            else
+                                                            {
+                                                                <span>@subitem.Qty</span>
+                                                            }
+                                                        </td>
+
+                                                        <!-- Unit Price -->
+                                                        <td>
+                                                            @if (subitem.IsEditable)
+                                                            {
+                                                                <input type="number" class="form-control form-control-sm"
+                                                                       step="any"
+                                                                       placeholder="Price" title="Enter Unit Price"
+                                                                       @bind="subitem.UnitPrice" @bind:event="oninput"
+                                                                       @bind:after='() => _calculationService.UpdateTotalsAsync(PurchaseRowFishInvoiceVMs)' />
+                                                                <ValidationMessage For="@(() => subitem.UnitPrice)" />
+                                                            }
+                                                            else
+                                                            {
+                                                                @FormatDecimal(subitem.UnitPrice)
+                                                            }
+                                                        </td>
+
+                                                        <!-- Line Gross -->
+                                                        <td>@FormatDecimal(subitem.LineGross)</td>
+
+                                                        <!-- Discount -->
+                                                        @if (!PurchaseRowFishInvoiceVMs.IsItemWiseDiscAmtOrPerReq)
+                                                        {
+                                                            <td>
+                                                                @if (subitem.IsEditable)
+                                                                {
+                                                                    <input type="number" class="form-control form-control-sm"
+                                                                           step="any"
+                                                                           placeholder="Disc %" title="Enter Discount %"
+                                                                           @bind="subitem.LineDiscountPercent" @bind:event="oninput"
+                                                                           @bind:after='() => OnLineDiscountPercentChanged(subitem)' />
+                                                                    <ValidationMessage For="@(() => subitem.LineDiscountPercent)" />
+                                                                }
+                                                                else
+                                                                {
+                                                                    @FormatDecimal(subitem.LineDiscountPercent)
+                                                                }
+                                                            </td>
+                                                            <td>@FormatDecimal(subitem.LineDiscountAmount)</td>
+                                                        }
+                                                        else
+                                                        {
+                                                            <td>
+                                                                @if (subitem.IsEditable)
+                                                                {
+                                                                    <input type="number" class="form-control form-control-sm" placeholder="Disc Amt"
+                                                                           step="any" title="Enter Discount Amount"
+                                                                           @bind="subitem.LineDiscountAmount" @bind:event="oninput"
+                                                                           @bind:after='() => _calculationService.UpdateTotalsAsync(PurchaseRowFishInvoiceVMs)' />
+                                                                    <ValidationMessage For="@(() => subitem.LineDiscountAmount)" />
+                                                                }
+                                                                else
+                                                                {
+                                                                    @FormatDecimal(subitem.LineDiscountAmount)
+                                                                }
+                                                            </td>
+                                                        }
+
+                                                        <!-- Taxes -->
+                                                        @if (SelectedVendor?.TaxValidate == false)
+                                                        {
+                                                            @if (SelectedVendor?.BusiType == "Local")
+                                                            {
+                                                                <td>
+                                                                    @if (subitem.IsEditable)
+                                                                    {
+                                                                        <select class="form-select form-select-sm"
+                                                                                value="@subitem.LineCGSTRate"
+                                                                                @onchange="e => OnTaxRateChanged(e, subitem)">
+                                                                            <option value="" disabled selected>CGST %</option>
+                                                                            @foreach (var rate in CommonConstants.GSTRates)
+                                                                            {
+                                                                                <option value="@rate">@rate</option>
+                                                                            }
+                                                                        </select>
+                                                                        <ValidationMessage For="@(() => subitem.LineCGSTRate)" />
+                                                                    }
+                                                                    else
+                                                                    {
+                                                                        @FormatDecimal(subitem.LineCGSTRate)
+                                                                    }
+                                                                </td>
+                                                                <td>
+                                                                    @if (subitem.IsEditable)
+                                                                    {
+                                                                        <select class="form-select form-select-sm"
+                                                                                value="@subitem.LineSGSTRate"
+                                                                                @onchange="e => OnTaxRateChanged(e, subitem)">
+                                                                            <option value="" disabled selected>SGST %</option>
+                                                                            @foreach (var rate in CommonConstants.GSTRates)
+                                                                            {
+                                                                                <option value="@rate">@rate</option>
+                                                                            }
+                                                                        </select>
+                                                                        <ValidationMessage For="@(() => subitem.LineSGSTRate)" />
+
+                                                                    }
+                                                                    else
+                                                                    {
+                                                                        @FormatDecimal(subitem.LineSGSTRate)
+                                                                    }
+                                                                </td>
+                                                            }
+                                                            else if (SelectedVendor?.BusiType == "InterState")
+                                                            {
+                                                                <td>
+                                                                    @if (subitem.IsEditable)
+                                                                    {
+                                                                        <select class="form-select form-select-sm" @bind="subitem.LineIGSTRate" @bind:event="oninput"
+                                                                                @bind:after='() => _calculationService.UpdateTotalsAsync(PurchaseRowFishInvoiceVMs)'>
+                                                                            <option value="" disabled selected>IGST %</option>
+                                                                            @foreach (var rate in CommonConstants.IGSTRates)
+                                                                            {
+                                                                                <option value="@rate">@rate</option>
+                                                                            }
+                                                                        </select>
+                                                                        <ValidationMessage For="@(() => subitem.LineIGSTRate)" />
+                                                                    }
+                                                                    else
+                                                                    {
+                                                                        @FormatDecimal(subitem.LineIGSTRate)
+                                                                    }
+                                                                </td>
+                                                            }
+                                                        }
+
+                                                        <!-- Basic Amount -->
+                                                        <td>@FormatDecimal(subitem.LineBasicAmount)</td>
+
+                                                        <!-- Remarks -->
+                                                        <td>
+                                                            @if (subitem.IsEditable)
+                                                            {
+                                                                <InputTextArea @bind-Value="subitem.Remarks"
+                                                                               class="form-control form-control-sm"
+                                                                               placeholder="Enter Remarks"
+                                                                               rows="1" />
+                                                                <ValidationMessage For="@(() => subitem.Remarks)" />
+                                                            }
+                                                            else
+                                                            {
+                                                                @subitem.Remarks
+                                                            }
+                                                        </td>
+
+                                                        <!-- Ref PO -->
+                                                        <td>@subitem.RefGRNNo</td>
+                                                        <td>@subitem.RefGRNDate?.ToString("dd/MM/yyyy")</td>
+
+                                                        <!-- Cost Center -->
+                                                        <td>
+                                                            @subitem.ProjectNo
+                                                        </td>
+
+                                                        <td>
+                                                            @subitem.Category
+                                                        </td>
+                                                        <td>
+                                                            @subitem.Specification
+                                                        </td>
+
+                                                        @if (PurchaseRowFishInvoiceVMs?.PurchaseRowFishInvoiceSubVMS?.Any(x => x?.DebititNos != null && x.DebititNos.Count > 0) == true)
+                                                        {
+                                                            <td>@string.Join(", ", subitem.DebititNos)</td>
+                                                            <td>@string.Join(", ", subitem.DebititDates.Select(d => d.ToString("dd/MM/yyyy")))</td>
+                                                        }
+
+                                                        <!-- Action Buttons -->
+                                                        <td class="freeze-last-col text-end">
+                                                            @if (!PurchaseRowFishInvoiceVMs.InvCancel && !PurchaseRowFishInvoiceVMs.ShortClose)
+                                                            {
+                                                                @if (subitem.IsEditable)
+                                                                {
+                                                                    <button type="button" class="btn btn-success btn-icon btn-sm" title="Save"
+                                                                            @onclick="async () => await SaveRow(subitem)">
+                                                                        <i class="bi bi-check-lg"></i>
+                                                                    </button>
+                                                                    <button type="button" class="btn btn-secondary btn-icon btn-sm" title="Cancel"
+                                                                            @onclick="async () => await CancelEdit(subitem, PurchaseRowFishInvoiceVMs)">
+                                                                        <i class="bi bi-x-lg"></i>
+                                                                    </button>
+                                                                }
+                                                                else
+                                                                {
+                                                                    <button type="button" class="btn btn-primary btn-icon btn-sm" title="Edit"
+                                                                            @onclick="async () => await EditRowAsync(subitem)">
+                                                                        <i class="bi bi-pencil"></i>
+                                                                    </button>
+                                                                    <button type="button" class="btn btn-danger btn-icon btn-sm" title="Delete"
+                                                                            @onclick="async () => await RemoveRow(subitem)">
+                                                                        <i class="bi bi-trash"></i>
+                                                                    </button>
+                                                                }
+                                                            }
+                                                        </td>
+                                                    </tr>
+                                                }
+                                            </tbody>
+
+                                            <!-- Totals -->
+                                            @if (PurchaseRowFishInvoiceVMs.PurchaseRowFishInvoiceSubVMS?.Any() == true)
+                                            {
+                                                <tfoot class="table-warning text-dark">
+                                                    <tr>
+                                                        <td colspan="8" class="text-end fw-bold">
+                                                            Totals:
+                                                        </td>
+                                                        <td>@PurchaseRowFishInvoiceVMs.TotalQty</td>
+                                                        <td>Avg: @FormatDecimal(PurchaseRowFishInvoiceVMs.AvgUnitPrice)</td>
+                                                        <td>@FormatDecimal(PurchaseRowFishInvoiceVMs.TotalLineGross)</td>
+
+                                                        @if (!PurchaseRowFishInvoiceVMs.IsItemWiseDiscAmtOrPerReq)
+                                                        {
+                                                            <td></td>
+                                                            <td>@FormatDecimal(PurchaseRowFishInvoiceVMs.TotalLineDiscountAmount)</td>
+                                                        }
+                                                        else
+                                                        {
+                                                            <td>@FormatDecimal(PurchaseRowFishInvoiceVMs.TotalLineDiscountAmount)</td>
+                                                        }
+
+                                                        @if (SelectedVendor?.TaxValidate == false)
+                                                        {
+                                                            @if (SelectedVendor?.BusiType == "Local")
+                                                            {
+                                                                <td></td>
+                                                                <td></td>
+                                                            }
+                                                            else if (SelectedVendor?.BusiType == "InterState")
+                                                            {
+                                                                <td></td>
+                                                            }
+                                                        }
+
+                                                        <td>@FormatDecimal(PurchaseRowFishInvoiceVMs.TotalLineBasicAmount)</td>
+                                                        @if (PurchaseRowFishInvoiceVMs?.PurchaseRowFishInvoiceSubVMS?.Any(x => x?.DebititNos != null && x.DebititNos.Count > 0) == true)
+                                                        {
+                                                            <td colspan="12"></td>
+                                                        }
+                                                        else
+                                                        {
+                                                            <td colspan="10"></td>
+                                                        }
+
+                                                    </tr>
+                                                </tfoot>
+                                            }
+
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- ===================Other Details Terms and Conditions ===================-->
+                        <div class="col-12 col-lg-6 mb-3">
+                            <div class="card shadow-sm rounded-4 border-0">
+                                <div class="card-body">
+                                    <div class="row g-3">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- =================== Tax Details Section =================== -->
+                        <div class="col-12 col-lg-6">
+                            <div class="card shadow-sm rounded-4 border-0 p-3">
+
+                                <h6 class="fw-bold text-dark mb-3 border-bottom pb-2">
+                                    <i class="bi bi-receipt-cutoff me-1 text-primary"></i> Tax & Charges
+                                </h6>
+
+                                <!-- Total Gross -->
+                                <div class="row mb-2 gx-3">
+                                    <label for="TotalGross" class="col-5 col-md-4 col-form-label text-dark">
+                                        <small>Total Gross</small>
+                                    </label>
+                                    <div class="col-7 col-md-8">
+                                        <input id="TotalGross"
+                                               class="form-control form-control-sm rounded-3 text-end bg-warning-subtle"
+                                               type="number"
+                                               step="any"
+                                               value="@FormatDecimal(PurchaseRowFishInvoiceVMs.TotalGrossAmount)"
+                                               readonly />
+                                    </div>
+                                </div>
+
+                                <!-- Discount -->
+                                <div class="row mb-2 gx-2">
+                                    <label class="col-5 col-md-4 col-form-label text-dark"><small>Discount</small></label>
+                                    <div class="col-4 col-md-3">
+                                        <div class="btn-group btn-group-sm w-100" role="group">
+                                            <input type="radio" class="btn-check" name="discountToggle" id="discountRs"
+                                                   @onchange="() => SetDiscountType(true)"
+                                                   checked="@PurchaseRowFishInvoiceVMs.DiscAmtOrPer"
+                                                   disabled="@(PurchaseRowFishInvoiceVMs.TotalLineDiscountAmount > 0)" />
+                                            <label class="btn btn-outline-primary" for="discountRs">
+                                                <small>@PurchaseRowFishInvoiceVMs.Symbol</small>
+                                            </label>
+
+                                            <input type="radio" class="btn-check" name="discountToggle" id="discountPercent"
+                                                   @onchange="() => SetDiscountType(false)"
+                                                   checked="@(!PurchaseRowFishInvoiceVMs.DiscAmtOrPer)"
+                                                   disabled="@(PurchaseRowFishInvoiceVMs.TotalLineDiscountAmount > 0)" />
+                                            <label class="btn btn-outline-primary" for="discountPercent"><small>%</small></label>
+                                        </div>
+                                    </div>
+
+                                    <div class="col-3 col-md-5">
+                                        @if (PurchaseRowFishInvoiceVMs.DiscAmtOrPer)
+                                        {
+                                            <input class="form-control form-control-sm rounded-3 text-end"
+                                                   type="number"
+                                                   step="any"
+                                                   @bind="PurchaseRowFishInvoiceVMs.DiscountAmount"
+                                                   @bind:after='() => _calculationService.UpdateTotalsAsync(PurchaseRowFishInvoiceVMs)'
+                                                   disabled="@(PurchaseRowFishInvoiceVMs.TotalLineDiscountAmount > 0)" />
+                                            <ValidationMessage For="@(() => PurchaseRowFishInvoiceVMs.DiscountAmount)" />
+                                        }
+                                        else
+                                        {
+                                            <input class="form-control form-control-sm rounded-3 text-end"
+                                                   type="number"
+                                                   step="any"
+                                                   @bind="PurchaseRowFishInvoiceVMs.DiscountPercent"
+                                                   @bind:after="OnDiscountPercentChanged"
+                                                   disabled="@(PurchaseRowFishInvoiceVMs.TotalLineDiscountAmount > 0)" />
+                                            <ValidationMessage For="@(() => PurchaseRowFishInvoiceVMs.DiscountPercent)" />
+                                            <small class="text-muted d-block text-end">
+                                                Amt: @FormatDecimal(PurchaseRowFishInvoiceVMs.DiscountAmount)
+                                            </small>
+                                        }
+                                    </div>
+                                </div>
+
+                                <!-- SubTotal -->
+                                <div class="row mb-2 gx-2">
+                                    <label class="col-5 col-md-4 col-form-label text-dark"><small>SubTotal</small></label>
+                                    <div class="col-7 col-md-8">
+                                        <input class="form-control form-control-sm rounded-3 text-end bg-warning-subtle"
+                                               type="number"
+                                               step="any"
+                                               value="@FormatDecimal(PurchaseRowFishInvoiceVMs.TotalBasicAmount)"
+                                               readonly />
+                                    </div>
+                                </div>
+
+                                <!-- Freight Charges -->
+                                <div class="row mb-2 gx-2">
+                                    <label class="col-5 col-md-4 col-form-label text-dark"><small>Freight Charges</small></label>
+                                    <div class="col-7 col-md-8">
+                                        <input class="form-control form-control-sm rounded-3 text-end"
+                                               step="any"
+                                               type="number" @bind="PurchaseRowFishInvoiceVMs.FreightCharges"
+                                               @bind:after='() => _calculationService.UpdateTotalsAsync(PurchaseRowFishInvoiceVMs)' />
+                                        <ValidationMessage For="@(() => PurchaseRowFishInvoiceVMs.FreightCharges)" />
+                                    </div>
+                                </div>
+
+                                <!-- P & F Charges -->
+                                <div class="row mb-2 gx-2">
+                                    <label class="col-5 col-md-4 col-form-label text-dark"><small>P & F Charges</small></label>
+                                    <div class="col-4 col-md-3">
+                                        <div class="btn-group btn-group-sm w-100" role="group">
+                                            <input type="radio" class="btn-check" name="packingToggle" id="packingToggleRs"
+                                                   @onchange="() => SetPAndFType(true)" checked="@PurchaseRowFishInvoiceVMs.PackingAmtOrPer" />
+                                            <label class="btn btn-outline-primary" for="packingToggleRs"><small>@PurchaseRowFishInvoiceVMs.Symbol</small></label>
+
+                                            <input type="radio" class="btn-check" name="packingToggle" id="packingTogglePercent"
+                                                   @onchange="() => SetPAndFType(false)" checked="@(!PurchaseRowFishInvoiceVMs.PackingAmtOrPer)" />
+                                            <label class="btn btn-outline-primary" for="packingTogglePercent"><small>%</small></label>
+                                        </div>
+                                    </div>
+                                    <div class="col-3 col-md-5">
+                                        @if (PurchaseRowFishInvoiceVMs.PackingAmtOrPer)
+                                        {
+                                            <input class="form-control form-control-sm rounded-3 text-end"
+                                                   type="number" step="any" @bind="PurchaseRowFishInvoiceVMs.PackingCharges"
+                                                   @bind:after='() => _calculationService.UpdateTotalsAsync(PurchaseRowFishInvoiceVMs)' />
+                                            <ValidationMessage For="@(() => PurchaseRowFishInvoiceVMs.PackingCharges)" />
+                                        }
+                                        else
+                                        {
+                                            <input class="form-control form-control-sm rounded-3 text-end"
+                                                   type="number" step="any" @bind="PurchaseRowFishInvoiceVMs.PackingPercent"
+                                                   @bind:after="() => OnPandFPercentChanged()" />
+                                            <ValidationMessage For="@(() => PurchaseRowFishInvoiceVMs.PackingPercent)" />
+                                            <small class="text-muted d-block text-end">Amt: @FormatDecimal(PurchaseRowFishInvoiceVMs.PackingCharges)</small>
+                                        }
+                                    </div>
+                                </div>
+
+                                <!-- Insurance Charges -->
+                                <div class="row mb-2 gx-2">
+                                    <label class="col-5 col-md-4 col-form-label text-dark"><small>Insurance Charges</small></label>
+                                    <div class="col-4 col-md-3">
+                                        <div class="btn-group btn-group-sm w-100" role="group">
+                                            <input type="radio" class="btn-check" name="insuranceToggle" id="insuranceToggleRs"
+                                                   @onchange="() => SetInsuranceType(true)" checked="@PurchaseRowFishInvoiceVMs.InsuranceAmtOrPer" />
+                                            <label class="btn btn-outline-primary" for="insuranceToggleRs"><small>@PurchaseRowFishInvoiceVMs.Symbol</small></label>
+
+                                            <input type="radio" class="btn-check" name="insuranceToggle" id="insuranceTogglePercent"
+                                                   @onchange="() => SetInsuranceType(false)" checked="@(!PurchaseRowFishInvoiceVMs.InsuranceAmtOrPer)" />
+                                            <label class="btn btn-outline-primary" for="insuranceTogglePercent"><small>%</small></label>
+                                        </div>
+                                    </div>
+                                    <div class="col-3 col-md-5">
+                                        @if (PurchaseRowFishInvoiceVMs.InsuranceAmtOrPer)
+                                        {
+                                            <input class="form-control form-control-sm rounded-3 text-end"
+                                                   type="number" step="any" @bind="PurchaseRowFishInvoiceVMs.InsuranceCharges"
+                                                   @bind:after='() => _calculationService.UpdateTotalsAsync(PurchaseRowFishInvoiceVMs)' />
+                                            <ValidationMessage For="@(() => PurchaseRowFishInvoiceVMs.InsuranceCharges)" />
+                                        }
+                                        else
+                                        {
+                                            <input class="form-control form-control-sm rounded-3 text-end"
+                                                   type="number" step="any" @bind="PurchaseRowFishInvoiceVMs.InsurancePercent"
+                                                   @bind:after="() => OnInsurancePercentChanged()" />
+                                            <ValidationMessage For="@(() => PurchaseRowFishInvoiceVMs.InsurancePercent)" />
+                                            <small class="text-muted d-block text-end">Amt: @FormatDecimal(PurchaseRowFishInvoiceVMs.InsuranceCharges)</small>
+                                        }
+                                    </div>
+                                </div>
+
+                                <!-- Total Taxable -->
+                                <div class="row mb-2 gx-2">
+                                    <label class="col-5 col-md-4 col-form-label text-dark"><small>Total Taxable</small></label>
+                                    <div class="col-7 col-md-8">
+                                        <input class="form-control form-control-sm rounded-3 text-end bg-warning-subtle"
+                                               value="@FormatDecimal(PurchaseRowFishInvoiceVMs.TotalTaxable)"
+                                               readonly />
+                                    </div>
+                                </div>
+
+                                <!-- Taxes (CGST/SGST/IGST) -->
+                                @if (SelectedVendor?.TaxValidate == false)
+                                {
+                                    <div class="mb-2">
+                                        @if (SelectedVendor?.BusiType == "Local")
+                                        {
+                                            <!-- CGST -->
+                                            <div class="row mb-2 gx-2">
+                                                <label class="col-5 col-md-4 col-form-label text-dark"><small>CGST (%)</small></label>
+                                                <div class="col-3 col-md-4">
+                                                    @if (!PurchaseRowFishInvoiceVMs.HasItemWiseTax)
+                                                    {
+                                                        <select class="form-select form-select-sm rounded-3 w-100"
+                                                                @bind="PurchaseRowFishInvoiceVMs.CGstRate"
+                                                                @bind:after="() => OnMainTaxRateChanged(PurchaseRowFishInvoiceVMs.CGstRate)">
+                                                            <option value="0">-- Select CGST % --</option>
+                                                            @foreach (var rate in CommonConstants.GSTRates)
+                                                            {
+                                                                <option value="@((decimal)rate)">@rate</option>
+                                                            }
+                                                        </select>
+                                                        <ValidationMessage For="@(() => PurchaseRowFishInvoiceVMs.CGstRate)" />
+                                                    }
+                                                </div>
+                                                <div class="col-4">
+                                                    <input class="form-control form-control-sm text-end"
+                                                           value="@FormatDecimal(PurchaseRowFishInvoiceVMs.TotalCGSTAmount)"
+                                                           readonly />
+                                                </div>
+                                            </div>
+
+                                            <!-- SGST -->
+                                            <div class="row mb-2 gx-2">
+                                                <label class="col-5 col-md-4 col-form-label text-dark"><small>SGST (%)</small></label>
+                                                <div class="col-3 col-md-4">
+                                                    @if (!PurchaseRowFishInvoiceVMs.HasItemWiseTax)
+                                                    {
+                                                        <select class="form-select form-select-sm rounded-3 w-100"
+                                                                @bind="PurchaseRowFishInvoiceVMs.SGstRate"
+                                                                @bind:after="() => OnMainTaxRateChanged(PurchaseRowFishInvoiceVMs.SGstRate)">
+                                                            <option value="0">-- Select SGST % --</option>
+                                                            @foreach (var rate in CommonConstants.GSTRates)
+                                                            {
+                                                                <option value="@((decimal)rate)">@rate</option>
+                                                            }
+                                                        </select>
+                                                        <ValidationMessage For="@(() => PurchaseRowFishInvoiceVMs.SGstRate)" />
+                                                    }
+                                                </div>
+                                                <div class="col-4">
+                                                    <input class="form-control form-control-sm text-end"
+                                                           value="@FormatDecimal(PurchaseRowFishInvoiceVMs.TotalSGSTAmount)"
+                                                           readonly />
+                                                </div>
+                                            </div>
+                                        }
+                                        else if (SelectedVendor?.BusiType == "InterState")
+                                        {
+                                            <!-- IGST -->
+                                            <div class="row mb-2 gx-2">
+                                                <label class="col-5 col-md-4 col-form-label text-dark"><small>IGST (%)</small></label>
+                                                <div class="col-3 col-md-4">
+                                                    @if (!PurchaseRowFishInvoiceVMs.HasItemWiseTax)
+                                                    {
+                                                        <select class="form-select form-select-sm rounded-3 w-100"
+                                                                @bind="PurchaseRowFishInvoiceVMs.IGstRate"
+                                                                @bind:after="() => _calculationService.UpdateTotalsAsync(PurchaseRowFishInvoiceVMs)"
+                                                                disabled="@(SelectedVendor?.TaxValidate == true)">
+                                                            <option value="0">-- Select IGST % --</option>
+                                                            @foreach (var rate in CommonConstants.IGSTRates)
+                                                            {
+                                                                <option value="@((decimal)rate)">@rate</option>
+                                                            }
+                                                        </select>
+                                                        <ValidationMessage For="@(() => PurchaseRowFishInvoiceVMs.IGstRate)" />
+                                                    }
+                                                </div>
+                                                <div class="col-4">
+                                                    <input class="form-control form-control-sm text-end"
+                                                           value="@FormatDecimal(PurchaseRowFishInvoiceVMs.TotalIGSTAmount)"
+                                                           readonly />
+                                                </div>
+                                            </div>
+                                        }
+                                    </div>
+                                }
+
+                                <!-- TCS Charges -->
+                                <div class="row mb-2 gx-2">
+                                    <label class="col-5 col-md-4 col-form-label text-dark"><small>TCS Charges</small></label>
+                                    <div class="col-4 col-md-3">
+                                        <div class="btn-group btn-group-sm w-100" role="group">
+                                            <input type="radio" class="btn-check" name="tcsToggle" id="tcsToggleRs"
+                                                   @onchange="() => SetTCSType(true)" checked="@PurchaseRowFishInvoiceVMs.TCSAmtOrPer" />
+                                            <label class="btn btn-outline-primary" for="tcsToggleRs"><small>@PurchaseRowFishInvoiceVMs.Symbol</small></label>
+
+                                            <input type="radio" class="btn-check" name="tcsToggle" id="tcsTogglePercent"
+                                                   @onchange="() => SetTCSType(false)" checked="@(!PurchaseRowFishInvoiceVMs.TCSAmtOrPer)" />
+                                            <label class="btn btn-outline-primary" for="tcsTogglePercent"><small>%</small></label>
+                                        </div>
+                                    </div>
+                                    <div class="col-3 col-md-5">
+                                        @if (PurchaseRowFishInvoiceVMs.TCSAmtOrPer)
+                                        {
+                                            <input class="form-control form-control-sm rounded-3 text-end"
+                                                   type="number" step="any" @bind="PurchaseRowFishInvoiceVMs.TCSAmount"
+                                                   @bind:after='() => _calculationService.UpdateTotalsAsync(PurchaseRowFishInvoiceVMs)' />
+                                            <ValidationMessage For="@(() => PurchaseRowFishInvoiceVMs.TCSAmount)" />
+                                        }
+                                        else
+                                        {
+                                            <input class="form-control form-control-sm rounded-3 text-end"
+                                                   type="number" step="any" @bind="PurchaseRowFishInvoiceVMs.TCSPercent"
+                                                   @bind:after="() => OnTCSPercentChanged()" />
+                                            <ValidationMessage For="@(() => PurchaseRowFishInvoiceVMs.TCSPercent)" />
+                                            <small class="text-muted d-block text-end">Amt: @FormatDecimal(PurchaseRowFishInvoiceVMs.TCSAmount)</small>
+                                        }
+                                    </div>
+                                </div>
+
+                                <!-- Other Charges -->
+                                <div class="row mb-2 gx-2">
+                                    <label class="col-5 col-md-4 col-form-label text-dark"><small>Other Charges</small></label>
+                                    <div class="col-7 col-md-8">
+                                        <input class="form-control form-control-sm rounded-3 text-end"
+                                               type="number" step="any" @bind="PurchaseRowFishInvoiceVMs.OtherCharges"
+                                               @bind:after='() => _calculationService.UpdateTotalsAsync(PurchaseRowFishInvoiceVMs)' />
+                                        <ValidationMessage For="@(() => PurchaseRowFishInvoiceVMs.OtherCharges)" />
+                                    </div>
+                                </div>
+
+                                <!-- Round Off -->
+                                <div class="row mb-2 gx-2 align-items-center">
+                                    <div class="col-5 col-md-4 d-flex align-items-center">
+                                        <small class="me-2 text-dark">Round Off</small>
+                                        <div class="form-check form-switch">
+                                            <input class="form-check-input"
+                                                   type="checkbox"
+                                                   role="switch"
+                                                   id="roundOffSwitch"
+                                                   @bind="PurchaseRowFishInvoiceVMs.IsRoundOffEnabled"
+                                                   @bind:after="() => _calculationService.UpdateTotalsAsync(PurchaseRowFishInvoiceVMs)">
+                                            <label class="form-check-label" for="roundOffSwitch"></label>
+                                        </div>
+                                    </div>
+                                    <div class="col-7 col-md-8">
+                                        <input class="form-control form-control-sm rounded-3 text-end"
+                                               value="@FormatDecimal(PurchaseRowFishInvoiceVMs.RoundOff)"
+                                               readonly />
+                                    </div>
+                                </div>
+
+                                <!-- Grand Total -->
+                                <div class="row mb-2 gx-2">
+                                    <label class="col-5 col-md-4 col-form-label fw-bold text-dark">
+                                        <small>Grand Total</small>
+                                    </label>
+                                    <div class="col-7 col-md-8">
+                                        <input class="form-control form-control-sm rounded-3 fw-bold text-primary text-end bg-warning-subtle"
+                                               value="@FormatDecimal(PurchaseRowFishInvoiceVMs.GrandTotal)"
+                                               readonly />
+                                        @if (PurchaseRowFishInvoiceVMs.CurrId > 1)
+                                        {
+                                            <div class="mt-1 text-end">
+                                                <small class="text-muted d-block">
+                                                    Today's value: @PurchaseRowFishInvoiceVMs.TodayVal
+                                                </small>
+                                                <small class="fw-bold text-success d-block">
+                                                    Converted Value in Rs: @((PurchaseRowFishInvoiceVMs.GrandTotal * PurchaseRowFishInvoiceVMs.TodayVal).ToString("0.00"))
+                                                </small>
+                                            </div>
+                                        }
+                                    </div>
+                                </div>
+
+                                <!-- Amount in Words -->
+                                <div class="row mb-2 gx-2">
+                                    <label class="col-5 col-md-4 col-form-label text-dark"><small>Amount in Words</small></label>
+                                    <div class="col-7 col-md-8 pt-1">
+                                        @if (PurchaseRowFishInvoiceVMs.CurrId > 1)
+                                        {
+                                            <small class="fw-bold text-success d-block">
+                                                Converted Value in Rs: @FormatDecimal(PurchaseRowFishInvoiceVMs.GrandTotal * PurchaseRowFishInvoiceVMs.TodayVal)
+                                            </small>
+                                        }
+                                        else
+                                        {
+                                            <strong>@NumberToWordsHelper.ConvertNumberToWords(PurchaseRowFishInvoiceVMs.GrandTotal)</strong>
+                                        }
+                                    </div>
+                                </div>
+
+                            </div>
+                        </div>
+
+                        <div class="row g-3">
+                            <!-- Action Buttons -->
+                            @if (CanCreate || CanEdit)
+                            {
+                                @if (!PurchaseRowFishInvoiceVMs.InvCancel && !PurchaseRowFishInvoiceVMs.ShortClose)
+                                {
+                                    <div class="col-6 col-md-3 mt-3">
+                                        <button type="submit" class="btn btn-primary w-100 rounded-3" disabled="@isProcessing">
+                                            <i class="bi bi-floppy2-fill me-1"></i> @(PurchaseRowFishInvoiceVMs.InvId > 0 ? "Update" : "Create")
+                                        </button>
+                                    </div>
+                                }
+                            }
+
+                            <div class="col-6 col-md-3 mt-3">
+                                <a href="@($"/RowFishInvoiceList?currentPage={currentPage}")" class="btn btn-secondary w-100 rounded-3" disabled="@isProcessing">
+                                    <i class="bi bi-arrow-bar-left me-1"></i> Back To List
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </EditForm>
+            </div>
+        </div>
+    </div>
+}
+
+@code
+{
+    #region Parameters & Properties
+
+    protected override string ScreenName => "RawFishInvoice";
+    [Parameter] public int? InvId { get; set; }
+    [Parameter] public int VendorCode { get; set; }
+
+    private bool isProcessing = false;
+    private int screenCode { get; set; }
+    private PurchaseRowFishInvoiceVM PurchaseRowFishInvoiceVMs { get; set; } = new();
+    private PurchaseRowFishInvoiceSubVM? rowToDelete;
+    private PurchaseRowFishInvoiceSubVM? rowToCancel;
+    private List<VendorContact> contactPersons = new();
+    private List<VendorInDirect> consineeAddress = new();
+    private List<CostCenterVM> CostCenterVMs = new();
+
+    private List<Currency> Currencies = new();
+
+    private bool IsSomeItemsTransMade { get; set; } = false;
+
+    private VendorVM? SelectedVendor;
+
+    //private List<VendorVM> SelectedVendor = new();
+
+    //Sathish
+    [SupplyParameterFromQuery]
+    public int currentPage { get; set; } = 1;
+
+    // Modal properties
+    private string ModalTitle = string.Empty;
+    private string btnText = string.Empty;
+    private string confirmation = string.Empty;
+    private string btnColor = string.Empty;
+
+    private bool showCancelReasonBox = false;
+    public string? cancelReason { get; set; }
+
+    private int scnPendingCount = 0;
+    private ItemVM? AttachItemSelected = null;
+    private Dictionary<int, int> attachmentCounts = new();
+
+    private bool IsSCNModalVisible = false;
+    private List<Dictionary<string, object>>? SCNData;
+
+    private VendorCategoryVM? SelectedSupplierCategory;
+    private List<VendorCategoryVM> SupplierCategories { get; set; } = new();
+    private bool isLoadingSuppliers = false;
+    private List<VendorVM> Suppliers { get; set; } = new();
+
+    private List<PurchaseRowFishInvoice> CheckedByUsers = new();
+    private List<PurchaseRowFishInvoice> VerifiedByUsers = new();
+
+    // 🔹 Visible Column Titles
+    private List<string> SCNColumns = new()
+    {
+        "PoSubId","RawFishGRNSubCode","GRN No", "GRN Date","ItemId",
+        "Item Code", "Item Name","Specification", "UOM", "HSN Code","Category Name",
+        "Qty","Bal Qty", "Reject Qty", "Rew Qty","CostCenterId",
+        "Project No", "Remark","Unit Price","Disc. Percent","Disc Amount","CGST","SGST","IGST"
+    };
+
+    // 🔹 Field Names (backend binding)
+    private List<string> SCNFields = new()
+    {
+        "PoSubId","RawFishGRNSubCode","GRNNo", "GRNDate","ItemId",
+        "ItemCode", "ItemName","Specification", "UOM", "HSNCode","CategoryName",
+        "Qty","BalQty","RejectQty","RewQty" ,"CostCenterId",
+        "ProjectNo", "Remark", "PoUnitPrice","PoLineDiscountPercent","PoLineDiscountAmount","PoLineCGSTRate","PoLineSGSTRate","PoLineIGSTRate"
+    };
+
+    // 🔹 Hidden Columns (IDs and internal refs)
+    private List<string> SCNHiddenColumns = new()
+    {
+        "PoSubId","RawFishGRNSubCode","ItemId", "CostCenterId"
+    };
+
+    private List<PageHeader.BreadcrumbItem> PurchaseInvoiceBreadcrumbs = new()
+    {
+        new PageHeader.BreadcrumbItem { Text = "Purchase" },
+        new PageHeader.BreadcrumbItem { Text = "RawFish PurchaseInvoice", IsLast = true }
+    };
+
+    private int DecimalPlaces { get; set; } = 2;
+    // Modal state
+    private bool isModalVisible = false;
+    private string ActiveModal = "";
+    private string MasterModalTitle = "";
+
+    #endregion
+
+    #region Initialization
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            isProcessing = true;
+            await LoadRightsAsync();
+            if (!CanView)
+            {
+                _navigation.NavigateTo("/access-denied");
+                return;
+            }
+            Currencies = await _invService.GetCurrenciesAsync();
+            DecimalPlaces = await _invService.GetDecimalPlacesAsync();
+            screenCode = await _invService.GetScreenCodeByScreenNameAsync(ScreenName);
+
+            SupplierCategories = await _invService.GetAllSupplierCategoriesAsync();
+
+            CheckedByUsers = await _invService.GetCheckUsersAsync();
+
+            VerifiedByUsers = await _invService.GetVerifyUsersAsync();
+
+            if (InvId.HasValue)
+            {
+                await LoadExistingInvoice(InvId.Value);
+            }
+            else if (VendorCode > 0)
+            {
+                await InitializeNewGRN(VendorCode);
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "OnInitializedAsync failed.");
+        }
+        finally
+        {
+            isProcessing = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task LoadExistingInvoice(int InvId)
+    {
+        try
+        {
+            PurchaseRowFishInvoiceVMs = await _invService.GetPurchaseInvoiceByIdAsync(InvId);
+
+
+            if (PurchaseRowFishInvoiceVMs == null)
+            {
+                await _JS.ToastrWarning("Invoice not found.");
+                return;
+            }
+
+            SelectedVendor = await _invService.GetVendorByIdAsync(PurchaseRowFishInvoiceVMs.VendorCode.Value);
+            if (SelectedVendor != null)
+                 await ApplyVendorSelectionAsync(SelectedVendor);
+
+            // Restore supplier category
+            if (!string.IsNullOrWhiteSpace(PurchaseRowFishInvoiceVMs.SupplierCategory))
+            {
+                SelectedSupplierCategory =SupplierCategories.FirstOrDefault(x =>string.Equals(x.VendorCategoryName,PurchaseRowFishInvoiceVMs.SupplierCategory,StringComparison.OrdinalIgnoreCase));
+            }
+
+            foreach (var dcSub in PurchaseRowFishInvoiceVMs.PurchaseRowFishInvoiceSubVMS.Where(q => q.ItemId > 0))
+            {
+                attachmentCounts[dcSub.ItemId.Value] =await _invService.GetCorrespondenceAttachmentsCountAsync(dcSub.ItemId.Value, "Item");
+            }
+           
+          
+            PurchaseRowFishInvoiceVMs.VehicleNo = await _invService.GetVehicleNoByInvoiceIdAsync(InvId);
+           
+
+            //Check Transaction Completed flag
+            IsSomeItemsTransMade = await CheckIsTransMade();
+        }
+        catch (Exception ex)
+        {
+            await _JS.ToastrError("Failed to load Existing PurchaseGRN.");
+            await LoggingService.LogDeveloperError(ex, $"LoadExistingDc failed in PurchaseInvoice for InvId: {InvId}");
+        }
+    }
+
+    private async Task<bool> CheckIsTransMade()
+    {
+        try
+        {
+            if (!InvId.HasValue)
+                return false;
+
+            return await _invService.IsInvTransactionsMatchedAsync(InvId.Value, PurchaseRowFishInvoiceVMs);
+        }
+        catch (Exception ex)
+        {
+            await _JS.ToastrError("Failed to check transaction exists.");
+            await LoggingService.LogDeveloperError(ex, "[CheckIsTransMade] failed");
+            return false;
+        }
+    }
+
+    private async Task InitializeNewGRN(int vendorCode)
+    {
+        try
+        {
+            var vendor = await _invService.GetVendorByIdAsync(vendorCode);
+            if (vendor != null)
+                await ApplyVendorSelectionAsync(vendor);
+
+            PurchaseRowFishInvoiceVMs.Suffix = FinancialYearHelper.GetFinancialYearSuffix(DateTime.Now);
+
+        }
+        catch (Exception ex)
+        {
+            await _JS.ToastrError("Failed to initialize new po.");
+            await LoggingService.LogDeveloperError(ex, $"InitializeNewPo failed for VendorCode: {vendorCode}");
+        }
+    }
+    #endregion
+
+    #region Vendor data Handlers
+    // private async Task<IEnumerable<VendorVM>> SearchVendors(string value, CancellationToken token)
+    // {
+    //     if (string.IsNullOrWhiteSpace(value) || value.Length < 3)
+    //         return Enumerable.Empty<VendorVM>();
+
+    //     try
+    //     {
+    //         var results = await _invService.SearchVendorsAsync(value);
+    //         return results?.Take(50) ?? Enumerable.Empty<VendorVM>();
+    //     }
+    //     catch (OperationCanceledException)
+    //     {
+    //         return Enumerable.Empty<VendorVM>();
+    //     }
+    //     catch (Exception ex)
+    //     {
+    //         await LoggingService.LogDeveloperError(ex, $"In PurchaseInvoiceUpsert SearchVendors failed for value: {value}");
+    //         await _JS.ToastrError("Failed to search Vendors in PurchaseInvoiceUpsert. Please try again.");
+    //         return Enumerable.Empty<VendorVM>();
+    //     }
+    // }
+
+    // private async Task OnVendorChanged(VendorVM? vendor)
+    // {
+    //     try
+    //     {
+    //         await ApplyVendorSelectionAsync(vendor);
+    //     }
+    //     catch (Exception ex)
+    //     {
+    //         Console.Error.WriteLine($"Error in OnVendorChanged: {ex}");
+    //         await LoggingService.LogDeveloperError(ex, "Error in OnVendorChanged");
+    //         await _JS.ToastrError("Error while selecting");
+    //     }
+    // }
+
+
+    private async Task OnSupplierChanged(VendorVM? vendor)
+    {
+        SelectedVendor = vendor;
+
+        if (vendor == null)
+        {
+
+            PurchaseRowFishInvoiceVMs.VendorCode = 0;
+
+            PurchaseRowFishInvoiceVMs.SupplierName =
+                string.Empty;
+
+            PurchaseRowFishInvoiceVMs.VendorAddress =
+                string.Empty;
+
+
+
+
+
+
+            // return Task.CompletedTask;
+            return;
+        }
+
+
+        // IMPORTANT:
+        // This must be Vendor.VendorCode
+        PurchaseRowFishInvoiceVMs.VendorCode =
+            vendor.VendorCode;
+
+        PurchaseRowFishInvoiceVMs.SupplierName =vendor.VendorName ?? string.Empty;
+
+
+        PurchaseRowFishInvoiceVMs.VendorAddress =vendor.VendorAddress ?? string.Empty;
+
+        await ApplyVendorSelectionAsync(vendor);
+
+        PurchaseRowFishInvoiceVMs.Suffix = FinancialYearHelper.GetFinancialYearSuffix(DateTime.Now);
+
+
+
+
+        return;
+    }
+
+
+    private Task<IEnumerable<VendorVM>>
+    SearchSuppliers(
+        string value,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(value) ||
+            value.Length < 2)
+        {
+            return Task.FromResult(
+                Enumerable.Empty<VendorVM>());
+        }
+
+        var result =
+            Suppliers
+                .Where(x =>
+                    !string.IsNullOrWhiteSpace(x.VendorName) &&
+                    x.VendorName.Contains(
+                        value,
+                        StringComparison.OrdinalIgnoreCase))
+                .Take(50);
+
+
+
+        return Task.FromResult(
+            result.AsEnumerable());
+    }
+
+    private async Task ApplyVendorSelectionAsync(VendorVM? vendor)
+    {
+        try
+        {
+            SelectedVendor = vendor;
+            PurchaseRowFishInvoiceVMs.VendorCode = vendor?.VendorCode ?? 0;
+            PurchaseRowFishInvoiceVMs.VendorName = vendor?.VendorName;
+            PurchaseRowFishInvoiceVMs.SupplierName = vendor?.VendorName;
+            PurchaseRowFishInvoiceVMs.VendorAddress = vendor?.VendorAddress;
+            PurchaseRowFishInvoiceVMs.VendorGstNo = vendor?.GSTNo;
+            PurchaseRowFishInvoiceVMs.VendorContactNo = vendor?.ContactNo;
+            PurchaseRowFishInvoiceVMs.IsAcptRejRewQtyRequired = vendor?.IsAllowAccRejRew ?? false;
+
+            if (vendor == null)
+            {
+                contactPersons.Clear();
+                consineeAddress.Clear();
+                return;
+            }
+
+            contactPersons = await _invService.GetContactPersonsVendorAsync(vendor.VendorCode);
+            consineeAddress = await _invService.GetConsigneeAddressesAsync(vendor.VendorCode);
+
+            PurchaseRowFishInvoiceVMs.KindofAttention = contactPersons.Count == 1 ? contactPersons.First().ContactPerson : string.Empty;
+
+            // Tax logic
+            if (!vendor.TaxValidate)
+            {
+                var lastInv = await _invService.GetLastInvAsync(vendor.VendorCode);
+
+                if (lastInv != null)
+                {
+                    PurchaseRowFishInvoiceVMs.CGstRate = lastInv.CGstRate;
+                    PurchaseRowFishInvoiceVMs.SGstRate = lastInv.SGstRate;
+                    PurchaseRowFishInvoiceVMs.IGstRate = lastInv.IGstRate;
+                }
+                else
+                {
+                    if (string.Equals(vendor.BusiType, "Local", StringComparison.OrdinalIgnoreCase) && vendor.TaxValidate == false)
+                    {
+                        PurchaseRowFishInvoiceVMs.CGstRate = CommonConstants.GetGST(9.000m);
+                        PurchaseRowFishInvoiceVMs.SGstRate = CommonConstants.GetGST(9.000m);
+                        PurchaseRowFishInvoiceVMs.IGstRate = CommonConstants.GetIGST(0.000m);
+                    }
+                    else if (string.Equals(vendor.BusiType, "InterState", StringComparison.OrdinalIgnoreCase) && vendor.TaxValidate == false)
+                    {
+                        PurchaseRowFishInvoiceVMs.CGstRate = CommonConstants.GetGST(0.000m);
+                        PurchaseRowFishInvoiceVMs.SGstRate = CommonConstants.GetGST(0.000m);
+                        PurchaseRowFishInvoiceVMs.IGstRate = CommonConstants.GetIGST(18.000m);
+                    }
+                }
+
+            }
+
+            // Currency
+            PurchaseRowFishInvoiceVMs.CurrId = (vendor.CurrId.HasValue && vendor.CurrId > 0) ? vendor.CurrId.Value : 1;
+            await ApplyCurrencyChange(PurchaseRowFishInvoiceVMs.CurrId);
+
+            //Pending PoDetails
+            scnPendingCount = await _invService.GetPendingSCNCountAsync(vendor.VendorCode);
+
+            // Update totals
+            await _calculationService.UpdateTotalsAsync(PurchaseRowFishInvoiceVMs);
+
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"ApplyVendorSelectionAsync failed for VendorCode: {vendor?.VendorCode}");
+            await _JS.ToastrError("Failed to apply vendor selection. Please try again.");
+        }
+    }
+
+    private async Task OnCurrencyChanged(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out int selectedId))
+            await ApplyCurrencyChange(selectedId);
+    }
+
+    private async Task ApplyCurrencyChange(int currencyId)
+    {
+        var selectedCurrency = await _invService.GetCurrencyByIdAsync(currencyId);
+        if (selectedCurrency == null) return;
+
+        PurchaseRowFishInvoiceVMs.CurrName = selectedCurrency.CurrName;
+        PurchaseRowFishInvoiceVMs.Symbol = selectedCurrency.Symbol;
+        PurchaseRowFishInvoiceVMs.CurrId = selectedCurrency.CurrId;
+
+        if (currencyId > 1)
+            PurchaseRowFishInvoiceVMs.TodayVal = await _invService.GetLatestCurrencyValueAsync(currencyId) ?? 0m;
+    }
+
+    private async Task ResetQuoteDefaults()
+    {
+        PurchaseRowFishInvoiceVMs.CGstRate = 0m;
+        PurchaseRowFishInvoiceVMs.SGstRate = 0m;
+        PurchaseRowFishInvoiceVMs.IGstRate = 0m;
+    }
+
+    private async Task OnShippingChange(ChangeEventArgs e)
+    {
+        try
+        {
+            PurchaseRowFishInvoiceVMs.IsSameAsShipping = (bool)e.Value;
+
+            if (!PurchaseRowFishInvoiceVMs.IsSameAsShipping && SelectedVendor != null)
+            {
+                consineeAddress = await _invService.GetConsigneeAddressesAsync(SelectedVendor.VendorCode);
+            }
+            else
+            {
+                consineeAddress.Clear();
+                ResetShippingDefaults();
+            }
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"Error while toggling shipping address for VendorCode={SelectedVendor?.VendorCode}");
+        }
+    }
+
+    private void ResetShippingDefaults()
+    {
+        PurchaseRowFishInvoiceVMs.ShipAddrsId = null;
+        PurchaseRowFishInvoiceVMs.ShippingName = null;
+        PurchaseRowFishInvoiceVMs.ShippingAddress = null;
+        PurchaseRowFishInvoiceVMs.ShippingGstin = null;
+        PurchaseRowFishInvoiceVMs.ShippingContactNo = null;
+    }
+
+    private async Task OnConsigneeChangedAsync(ChangeEventArgs e)
+    {
+        try
+        {
+            if (!int.TryParse(e.Value?.ToString(), out var selectedId) || selectedId == 0)
+            {
+                PurchaseRowFishInvoiceVMs.IsSameAsShipping = true;
+                ResetShippingDefaults();
+
+                StateHasChanged();
+                return;
+            }
+
+            PurchaseRowFishInvoiceVMs.IsSameAsShipping = false;
+
+            var selectedConsignee = consineeAddress.FirstOrDefault(c => c.AltVendorCode == selectedId);
+            if (selectedConsignee == null)
+                return;
+
+            PurchaseRowFishInvoiceVMs.ShipAddrsId = selectedConsignee.AltVendorCode;
+            PurchaseRowFishInvoiceVMs.ShippingAddress = string.Join(" ",
+                new[] { selectedConsignee.AltVendorAddr1, selectedConsignee.AltVendorAddr2 }
+                    .Where(x => !string.IsNullOrWhiteSpace(x)));
+            PurchaseRowFishInvoiceVMs.ShippingGstin = selectedConsignee.GSTNo ?? string.Empty;
+            PurchaseRowFishInvoiceVMs.ShippingContactNo = selectedConsignee.ContactNo ?? string.Empty;
+
+            await _calculationService.UpdateTotalsAsync(PurchaseRowFishInvoiceVMs);
+
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error in OnConsigneeChangedAsync");
+        }
+    }
+    #endregion
+
+    #region Quantity Handlers
+
+    // private async Task OnQtyChange(ChangeEventArgs e, PurchaseRowFishInvoiceSubVM SubVM)
+    // {
+    //     try
+    //     {
+    //         if (!decimal.TryParse(e.Value?.ToString(), out var newQty) || newQty <= 0)
+    //         {
+    //             SubVM.Qty = 0;
+    //             await _JS.ToastrWarning("Qty must be a positive number.");
+    //             return;
+    //         }
+
+    //         decimal maxAllowedQty = 0;
+
+    //         if (SubVM.RawFishGRNSubCode > 0)
+    //         {
+    //             var scnQty = await _invService.GetSCNQtyDetailsFromSCNSubId(SubVM.RawFishGRNSubCode.Value);
+
+    //             // ===== NEW Invoice line =====
+    //             if (SubVM.InvSubId == 0)
+    //             {
+    //                 if (PurchaseRowFishInvoiceVMs.IsAcptRejRewQtyRequired)
+    //                 {
+    //                     maxAllowedQty = scnQty.BalQty.GetValueOrDefault() + scnQty.RejectQty.GetValueOrDefault() + scnQty.ReworkQty.GetValueOrDefault();
+    //                     SubVM.DbBalQty = maxAllowedQty;
+    //                 }
+    //                 else
+    //                 {
+    //                     maxAllowedQty = scnQty.AcceptQty.GetValueOrDefault();
+    //                     SubVM.DbBalQty = maxAllowedQty;
+    //                 }
+    //             }
+
+    //             // ==== EXISTING Invoice line ====
+    //             else
+    //             {
+    //                 var originalQty = await _invService.GetExistingPurchInvoiceQtyByInvSubId(SubVM.InvSubId);
+
+    //                 if (PurchaseRowFishInvoiceVMs.IsAcptRejRewQtyRequired)
+    //                 {
+    //                     maxAllowedQty = scnQty.BalQty.GetValueOrDefault() + scnQty.RejectQty.GetValueOrDefault() + scnQty.ReworkQty.GetValueOrDefault() + originalQty;
+    //                     SubVM.DbBalQty = maxAllowedQty;
+    //                 }
+    //                 else
+    //                 {
+    //                     maxAllowedQty = scnQty.BalQty.GetValueOrDefault() + originalQty;
+    //                     SubVM.DbBalQty = maxAllowedQty;
+    //                 }
+    //             }
+
+    //             if (newQty > maxAllowedQty)
+    //             {
+    //                 SubVM.Qty = maxAllowedQty;
+    //                 SubVM.DbBalQty = maxAllowedQty;
+    //                 await _JS.ToastrWarning($"Qty cannot be greater than SCN allowed Qty ({maxAllowedQty}).");
+    //             }
+    //             else
+    //             {
+    //                 SubVM.Qty = newQty;
+    //                 SubVM.DbBalQty = maxAllowedQty;
+    //             }
+    //         }
+    //         else
+    //         {
+    //             // No SCN reference
+    //             SubVM.Qty = newQty;
+    //             SubVM.DbBalQty = maxAllowedQty;
+    //         }
+
+    //         await _calculationService.UpdateTotalsAsync(PurchaseRowFishInvoiceVMs);
+    //     }
+    //     catch (Exception ex)
+    //     {
+    //         await LoggingService.LogDeveloperError(ex, $"OnQtyChange failed for InvSubId: {SubVM?.InvSubId}");
+    //         await _JS.ToastrError("Failed to update quantity. Please try again.");
+    //     }
+    // }
+
+    private async Task OnQtyChange(ChangeEventArgs e,PurchaseRowFishInvoiceSubVM SubVM)
+    {
+        try
+        {
+            if (!decimal.TryParse(e.Value?.ToString(), out var newQty)
+                || newQty <= 0)
+            {
+                SubVM.Qty = 0;
+                await _JS.ToastrWarning("Qty must be a positive number.");
+                return;
+            }
+
+            decimal maxAllowedQty = 0;
+
+            if (SubVM.RawFishGRNSubCode > 0)
+            {
+                // Get ONLY GRN quantity from your service.
+                // Replace this with your actual GRN Qty service/property.
+                var grnQty = await _invService.GetGRNQtyByGRNSubCode(SubVM.RawFishGRNSubCode.Value);
+
+                maxAllowedQty = grnQty;
+
+                // Existing invoice line: add its previously saved quantity
+                // so the user can edit the invoice without losing that allowance.
+                if (SubVM.InvSubId > 0)
+                {
+                    var originalQty = await _invService
+                        .GetExistingPurchInvoiceQtyByInvSubId(
+                            SubVM.InvSubId);
+
+                    maxAllowedQty += originalQty;
+                }
+
+                SubVM.DbBalQty = maxAllowedQty;
+
+                if (newQty > maxAllowedQty)
+                {
+                    SubVM.Qty = maxAllowedQty;
+
+                    await _JS.ToastrWarning(
+                        $"Qty cannot be greater than GRN Qty ({maxAllowedQty}).");
+                }
+                else
+                {
+                    SubVM.Qty = newQty;
+                }
+            }
+            else
+            {
+                // No GRN reference
+                SubVM.Qty = newQty;
+                SubVM.DbBalQty = 0;
+            }
+
+            await _calculationService.UpdateTotalsAsync(
+                PurchaseRowFishInvoiceVMs);
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(
+                ex,
+                $"OnQtyChange failed for InvSubId: {SubVM?.InvSubId}");
+
+            await _JS.ToastrError(
+                "Failed to update quantity. Please try again.");
+        }
+    }
+
+
+    #endregion
+
+    #region Row Operations
+
+    private async Task<bool> ValidateRowAsync(PurchaseRowFishInvoiceSubVM row)
+    {
+        try
+        {
+            var errors = new List<string>();
+
+            if (row.ItemId == null)
+                errors.Add("Please select an Item.");
+
+            if (row.Qty == null || row.Qty <= 0)
+                errors.Add("Quantity must be greater than 0.");
+
+            if (row.UnitPrice == null || row.UnitPrice <= 0)
+                errors.Add("Unit Price must be greater than 0.");
+
+            if (errors.Any())
+            {
+                var message = string.Join("<br>", errors);
+                await _JS.ToastrInfo(message);
+                return false;
+            }
+
+            return true;
+        }
+        catch (Exception ex)
+        {
+            await _JS.ToastrError("Error validating row.");
+            await LoggingService.LogDeveloperError(ex, "ValidateRowAsync failed.");
+            return false;
+        }
+    }
+
+    private async Task<bool> ValidateLastRowAsync()
+    {
+        try
+        {
+            var lastRow = PurchaseRowFishInvoiceVMs.PurchaseRowFishInvoiceSubVMS.LastOrDefault();
+            if (lastRow == null) return true;
+
+            if (!await ValidateRowAsync(lastRow)) return false;
+
+            lastRow.IsEditable = false;
+            return true;
+        }
+        catch (Exception ex)
+        {
+            await _JS.ToastrError("Error validating last row.");
+            await LoggingService.LogDeveloperError(ex, "ValidateLastRowAsync failed.");
+            return false;
+        }
+    }
+
+    private async Task SaveRow(PurchaseRowFishInvoiceSubVM item)
+    {
+        try
+        {
+            if (!await ValidateRowAsync(item))
+            {
+                item.IsEditable = true;
+                return;
+            }
+
+            item.IsEditable = false;
+
+            await ResetSlno();
+            await _calculationService.UpdateTotalsAsync(PurchaseRowFishInvoiceVMs);
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"SaveRow failed for InvSubId: {item?.InvSubId}");
+            await _JS.ToastrError("Failed to save the row. Please try again.");
+        }
+    }
+
+    private async Task EditRowAsync(PurchaseRowFishInvoiceSubVM item)
+    {
+        try
+        {
+            item.IsEditable = true;
+
+            if (item.SelectedItem == null && item.ItemId > 0)
+            {
+                item.SelectedItem = await _invService.GetItemByItemIdAsync(item.ItemId);
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"EditRowAsync failed for InvSubId: {item?.InvSubId}");
+            await _JS.ToastrError("Failed to edit the row. Please try again.");
+        }
+    }
+
+    private async Task CancelEdit(PurchaseRowFishInvoiceSubVM? item, PurchaseRowFishInvoiceVM? parentPerforma)
+    {
+        try
+        {
+            if (item == null || parentPerforma == null)
+                return;
+
+            bool isEmptyOrInvalid =
+                (item.ItemId <= 0) ||
+                (!item.Qty.HasValue || item.Qty.Value <= 0) ||
+                (!item.UnitPrice.HasValue || item.UnitPrice.Value <= 0);
+
+            if (isEmptyOrInvalid)
+            {
+                parentPerforma.PurchaseRowFishInvoiceSubVMS.Remove(item);
+                await ResetSlno();
+            }
+            else
+            {
+                item.IsEditable = false;
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"CancelEdit failed for PerformaSubId: {item?.InvSubId}");
+            await _JS.ToastrError("Failed to cancel edit. Please try again.");
+        }
+    }
+
+    private async Task RemoveRow(PurchaseRowFishInvoiceSubVM item)
+    {
+        try
+        {
+            if (PurchaseRowFishInvoiceVMs.PurchaseRowFishInvoiceSubVMS.Count == 1 && item.InvSubId > 0)
+            {
+                await _JS.ToastrWarning("At least 1 row item is required.");
+                return;
+            }
+
+            if ((PurchaseRowFishInvoiceVMs.InvTally || PurchaseRowFishInvoiceVMs.GrandTotal != PurchaseRowFishInvoiceVMs.Balance) && item.InvSubId > 0)
+            {
+                await _JS.ToastrError("Deletion not allowed. Payments have already been processed for this Purchase Invoice.");
+                return;
+
+            }
+
+            bool exist = false;
+            foreach (var refId in PurchaseRowFishInvoiceVMs.PurchaseRowFishInvoiceSubVMS)
+            {
+                exist = await _invService.HasAnyItemOrInvoiceDebitNoteAsync(refId.InvSubId);
+                if (exist)
+                {
+                    await _JS.ToastrWarning("Cannot remove this invoice. Debit Note already exists for this invoice or its items.");
+                    return;
+                }
+            }
+
+            if (item.ItemId == 0)
+            {
+                PurchaseRowFishInvoiceVMs.PurchaseRowFishInvoiceSubVMS.Remove(item);
+                await _JS.ToastrSuccess("New item row removed successfully.");
+
+                if (!PurchaseRowFishInvoiceVMs.PurchaseRowFishInvoiceSubVMS.Any())
+                    PurchaseRowFishInvoiceVMs.PurchaseRowFishInvoiceSubVMS = new List<PurchaseRowFishInvoiceSubVM>();
+
+                await ResetSlno();
+                await _calculationService.UpdateTotalsAsync(PurchaseRowFishInvoiceVMs);
+                StateHasChanged();
+                return;
+            }
+
+            rowToDelete = item;
+            ModalTitle = "Are you sure you want to delete this row?";
+            btnColor = "btn-danger";
+            btnText = "Yes! Delete";
+            confirmation = "confirmDeleteRow_Click";
+            await _JS.InvokeVoidAsync("ShowConfirmationModal");
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"RemoveRow failed for PerformaSubId: {item?.InvSubId}");
+            await _JS.ToastrError("Failed to remove the row. Please try again.");
+        }
+    }
+
+    private async Task ResetSlno()
+    {
+        try
+        {
+            int counter = 1;
+            foreach (var sub in PurchaseRowFishInvoiceVMs.PurchaseRowFishInvoiceSubVMS)
+            {
+                sub.SlNo = counter++;
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "ResetSlno failed.");
+            await _JS.ToastrError("Failed to reset row serial numbers.");
+        }
+    }
+
+    #endregion
+
+    #region Modal Handlers
+    private async Task OpenModal(string type)
+    {
+        try
+        {
+            ActiveModal = type;
+            MasterModalTitle = type switch
+            {
+                "Vendor" => "Add New Vendor",
+                "Item" => "Add New Item",
+                "Attachments" => "Attached Drawings",
+                _ => "Modal"
+            };
+            isModalVisible = true;
+
+            await Task.CompletedTask;
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"OpenModal failed for type: {type}");
+            await _JS.ToastrError("Failed to open modal. Please try again.");
+        }
+    }
+
+    private async Task CloseModal()
+    {
+        try
+        {
+            if (ActiveModal == "Attachments")
+            {
+                AttachItemSelected = null;
+            }
+
+            isModalVisible = false;
+            ActiveModal = "";
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"CloseModal failed for type in PurchasInvoiceUpsert: {ActiveModal}");
+            await _JS.ToastrError("Failed to close modal in PurchasInvoiceUpsert. Please try again.");
+        }
+    }
+
+    private async Task AskToShortCloseAsync()
+    {
+        try
+        {
+            if (PurchaseRowFishInvoiceVMs == null)
+            {
+                await _JS.ToastrError("Invalid Purchase Invoice selected.");
+                return;
+            }
+
+            if (!InvId.HasValue || InvId == 0)
+            {
+                await _JS.ToastrError("Quotation Short Closed is not allowed before saving the Quotation.");
+                return;
+            }
+
+            if (PurchaseRowFishInvoiceVMs.InvTally)
+            {
+                await _JS.ToastrWarning("This Purchase Invoice is already completed. Short-close or reopen action is not allowed.");
+                return;
+            }
+
+            if (PurchaseRowFishInvoiceVMs.InvCancel)
+            {
+                await _JS.ToastrWarning("This Purchase Invoice is already cancelled. Short-close or reopen action is not allowed.");
+                return;
+            }
+
+            if (!PurchaseRowFishInvoiceVMs.ShortClose)
+            {
+                ModalTitle = "Are you sure you want to Short-Close this Purchase Invoice?";
+                btnText = "Short Closed";
+                btnColor = "btn-danger";
+                confirmation = "ShortClose";
+                showCancelReasonBox = false;
+            }
+            else
+            {
+                showCancelReasonBox = false;
+                ModalTitle = "Do you want to ReOpen this Purchase Invoice?";
+                btnText = "Open";
+                btnColor = "btn-success";
+                confirmation = "ShortClose";
+            }
+
+            await _JS.InvokeVoidAsync("ShowConfirmationModal");
+        }
+        catch (Exception ex)
+        {
+            await _JS.ToastrError("An error occurred while AskToShortCloseAsync Purchase Invoice.");
+            await LoggingService.LogDeveloperError(ex, "Error in AskToShortCloseAsync()");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task Cancel()
+    {
+        try
+        {
+            if (!InvId.HasValue || InvId == 0)
+            {
+                await _JS.ToastrError("Invoice cancel is not allowed before saving the Purchase Invoice.");
+                return;
+            }
+
+            if (IsSomeItemsTransMade)
+            {
+                await _JS.ToastrError("Some Items Transaction Are Made!.. You Can't Cancel the Complete Purchase Invoice");
+                return;
+            }
+
+            if (PurchaseRowFishInvoiceVMs.ShortClose)
+            {
+                await _JS.ToastrError("Invoice is already short closed. You can't cancel it.");
+                return;
+            }
+
+            if (PurchaseRowFishInvoiceVMs.PurchaseRowFishInvoiceSubVMS?.Any(x => x.ItemCancel) == true)
+            {
+                await _JS.ToastrError("Some items are already cancelled. Complete Purchase Invoice cancellation is not allowed.");
+                return;
+            }
+
+            bool exist = false;
+            foreach (var refId in PurchaseRowFishInvoiceVMs.PurchaseRowFishInvoiceSubVMS)
+            {
+                exist = await _invService.HasAnyItemOrInvoiceDebitNoteAsync(refId.InvSubId);
+                if (exist)
+                {
+                    await _JS.ToastrWarning("Cannot Cancel this invoice. Debit Note already exists for this invoice or its items.");
+                    return;
+                }
+            }
+
+            if (PurchaseRowFishInvoiceVMs.InvCancel)
+            {
+                var subs = await _invService.GetInvSubByInvIdAsync(PurchaseRowFishInvoiceVMs.InvId);
+
+                foreach (var sub in subs)
+                {
+                    await _invService.ValidatePurchaseSCNBalanceBeforeRevertAsync(sub);
+                }
+            }
+
+            if (!PurchaseRowFishInvoiceVMs.InvCancel)
+            {
+                ModalTitle = "Are you sure you want to Cancel this Purchase Invoice?";
+                btnColor = "btn-danger";
+                btnText = "Yes! Cancel";
+                confirmation = "Cancel";
+                showCancelReasonBox = true;
+            }
+            else
+            {
+                ModalTitle = "Are you sure you want to Revert this Purchase Invoice?";
+                btnColor = "btn-success";
+                btnText = "Yes! Revert";
+                confirmation = "Revert";
+                showCancelReasonBox = false;
+            }
+
+            await _JS.InvokeVoidAsync("ShowConfirmationModal");
+        }
+        catch (InvalidOperationException ex)
+        {
+            if (InvId.HasValue || InvId > 0)
+                await LoadExistingInvoice(InvId.Value);
+
+            await _JS.ToastrWarning(ex.Message);
+            await LoggingService.LogDeveloperError(ex, $"Qty miss-match While cancelling");
+        }
+
+        catch (Exception ex)
+        {
+            await _JS.ToastrError("An error occurred while processing the Invoice.Cancel method");
+            await LoggingService.LogDeveloperError(ex, "Error in Purchase Invoice Cancel() method");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task HandleModalConfirmation(bool isConfirmed)
+    {
+
+        try
+        {
+            await _JS.InvokeVoidAsync("HideConfirmationModal");
+
+            if (!isConfirmed)
+                return;
+
+            switch (confirmation)
+            {
+                case "confirmDeleteRow_Click":
+                    await confirmDeleteRow_Click(true);
+                    break;
+
+                case "OpenFiles":
+                    if (AttachItemSelected != null)
+                        await OpenModal("Attachments");
+                    break;
+
+                case "Cancel":
+                case "Revert":
+                    await CancelInvoice();
+                    break;
+
+                case "ShortClose":
+                    await ShortCloseInvoice();
+                    break;
+
+                case "TDS":
+                    await UpdateTDS();
+                    break;
+
+                default:
+                    await _JS.ToastrWarning("Unknown confirmation action.");
+                    break;
+            }
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"HandleModalConfirmation failed for action in PurchaseGRNUpsert: {confirmation}");
+            await _JS.ToastrError("An error occurred while processing your action in PurchaseGRNUpsert. Please try again.");
+        }
+    }
+
+    private async Task ShortCloseInvoice()
+    {
+        if (PurchaseRowFishInvoiceVMs == null)
+        {
+            await _JS.ToastrError("No Purchase Invoice selected.");
+            return;
+        }
+        try
+        {
+            isProcessing = true;
+            PurchaseRowFishInvoiceVMs.ShortClose = !PurchaseRowFishInvoiceVMs.ShortClose;
+            await _invService.UpsertPurchaseInvShortCloseAsync(PurchaseRowFishInvoiceVMs);
+            StateHasChanged();
+
+            string msg = PurchaseRowFishInvoiceVMs.ShortClose
+                 ? "Purchase Invoice ShortClose Successfully!"
+                 : "Purchase Invoice ReOpen Successfully!";
+            await _JS.ToastrSuccess(msg);
+        }
+        catch (Exception ex)
+        {
+            await _JS.ToastrError("An error occurred while updating ShortClose.Purchase Invoice");
+            await LoggingService.LogDeveloperError(ex, "Error in ShortClose() Purchase Invoice");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+
+    private async Task CancelInvoice()
+    {
+        try
+        {
+            isProcessing = true;
+
+            var username = await _userService.GetUsernameAsync();
+            var machine = _userService.MachineName;
+            var ip = _userService.IpAddress;
+
+            if (!PurchaseRowFishInvoiceVMs.InvCancel)
+            {
+                PurchaseRowFishInvoiceVMs.InvCancel = true;
+                await _invService.UpdatedCancelStatusAndAddOrRevertQty(PurchaseRowFishInvoiceVMs, screenCode);
+
+                await LoggingService.LogUserAction(
+                    UserName: username,
+                    Machine: machine,
+                    IP_Address: ip,
+                    screen: "Purchase Invoice",
+                    action: $"Cancelled Purchase invoice No: {PurchaseRowFishInvoiceVMs.InvNo}",
+                    additionalInfo: $"Inv Id: {PurchaseRowFishInvoiceVMs.InvId}"
+                );
+
+                await _JS.ToastrSuccess("Purchase Invoice cancelled successfully.");
+            }
+            else
+            {
+                PurchaseRowFishInvoiceVMs.InvCancel = false;
+                await _invService.UpdatedCancelStatusAndAddOrRevertQty(PurchaseRowFishInvoiceVMs, screenCode);
+
+                await LoggingService.LogUserAction(
+                    UserName: username,
+                    Machine: machine,
+                    IP_Address: ip,
+                    screen: "Purchase Invoice",
+                    action: $"Reverted Purchase invoice No: {PurchaseRowFishInvoiceVMs.InvNo}",
+                    additionalInfo: $"Inv Id: {PurchaseRowFishInvoiceVMs.InvId}"
+                );
+
+                await _JS.ToastrSuccess("Purchase Invoice has been reverted successfully.");
+            }
+
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await _JS.ToastrError("An error occurred while cancelling/reverting the Purchase Invoice.");
+            await LoggingService.LogDeveloperError(ex, $"Cancel Purchase Invoice failed for InvId: {PurchaseRowFishInvoiceVMs.InvId}");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task confirmDeleteRow_Click(bool isConfirmed)
+    {
+        try
+        {
+            await _JS.InvokeVoidAsync("HideConfirmationModal");
+
+            if (!isConfirmed || rowToDelete == null)
+            {
+                await _JS.ToastrInfo("Action was not confirmed.");
+                return;
+            }
+
+            var deletedItemCode = rowToDelete.ItemCode;
+
+            if (rowToDelete.InvSubId > 0)
+            {
+                await _invService.DeleteAndResequenceAsync(rowToDelete, PurchaseRowFishInvoiceVMs);
+                if (InvId.HasValue || InvId > 0)
+                    await LoadExistingInvoice(InvId.Value);
+            }
+            else
+            {
+                PurchaseRowFishInvoiceVMs.PurchaseRowFishInvoiceSubVMS.Remove(rowToDelete);
+
+                if (!PurchaseRowFishInvoiceVMs.PurchaseRowFishInvoiceSubVMS.Any())
+                {
+                    PurchaseRowFishInvoiceVMs.PurchaseRowFishInvoiceSubVMS.Add(new PurchaseRowFishInvoiceSubVM
+                    {
+                        InvId = PurchaseRowFishInvoiceVMs.InvId,
+                        IsEditable = true,
+                        SlNo = 1
+                    });
+                }
+                else
+                {
+                    await ResetSlno();
+                }
+            }
+
+            await _calculationService.UpdateTotalsAsync(PurchaseRowFishInvoiceVMs);
+
+            await _JS.ToastrSuccess($"{deletedItemCode} deleted successfully.");
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"Error confirming deletion for InvId: {PurchaseRowFishInvoiceVMs.InvId}");
+            await _JS.ToastrError("An error occurred during deletion. Please try again.");
+        }
+        finally
+        {
+            rowToDelete = null;
+            StateHasChanged();
+        }
+    }
+
+    private async Task OpenAttachmentButton(int ItemId, int count)
+    {
+        try
+        {
+            if (ItemId == 0)
+            {
+                await _JS.ToastrWarning("Please select an ItemCode/Part No.!");
+                return;
+            }
+
+            if (count == 0)
+            {
+                await _JS.ToastrWarning("There are no attachments for this ItemCode/Part No.!");
+                return;
+            }
+
+            AttachItemSelected = await _invService.GetItemByItemIdAsync(ItemId);
+
+            ModalTitle = "Are you sure you want to open these attachments?";
+            btnColor = "btn-success";
+            btnText = "Yes! Open";
+            confirmation = "OpenFiles";
+
+            await _JS.InvokeVoidAsync("ShowConfirmationModal");
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"OpenAttachmentButton failed for ItemId: {ItemId}");
+            await _JS.ToastrError("Error while opening attachments.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task TDS()
+    {
+        try
+        {
+
+            if (PurchaseRowFishInvoiceVMs.InvCancel)
+            {
+                await _JS.ToastrWarning("You cannot be update TDS amount, This Invoice is already cancelled.");
+                return;
+            }
+
+            ModalTitle = "Are you sure you want to update this Invoice TDS?";
+            btnColor = "btn-success";
+            btnText = "Yes! Update";
+            confirmation = "TDS";
+
+            await _JS.InvokeVoidAsync("ShowConfirmationModal");
+        }
+        catch (Exception ex)
+        {
+            await _JS.ToastrError("An error occurred while processing the Purchase invoice update TDS method");
+            await LoggingService.LogDeveloperError(ex, "Error in Purchase invoice TDS() method");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    #endregion
+
+    #region Discount, P&F, Insurance, TCS
+
+    private void SetDiscountMode(bool isRs)
+    {
+        PurchaseRowFishInvoiceVMs.IsItemWiseDiscAmtOrPerReq = isRs;
+        _calculationService.UpdateTotalsAsync(PurchaseRowFishInvoiceVMs);
+    }
+
+    private void SetDiscountType(bool isAmount)
+    {
+        PurchaseRowFishInvoiceVMs.DiscAmtOrPer = isAmount;
+        _calculationService.UpdateTotalsAsync(PurchaseRowFishInvoiceVMs);
+        StateHasChanged();
+    }
+
+    private void SetPAndFType(bool isRs)
+    {
+        PurchaseRowFishInvoiceVMs.PackingAmtOrPer = isRs;
+        _calculationService.UpdateTotalsAsync(PurchaseRowFishInvoiceVMs);
+        StateHasChanged();
+    }
+
+    private void SetInsuranceType(bool isRs)
+    {
+        PurchaseRowFishInvoiceVMs.InsuranceAmtOrPer = isRs;
+        _calculationService.UpdateTotalsAsync(PurchaseRowFishInvoiceVMs);
+        StateHasChanged();
+    }
+
+    private void SetTCSType(bool isRs)
+    {
+        PurchaseRowFishInvoiceVMs.TCSAmtOrPer = isRs;
+        _calculationService.UpdateTotalsAsync(PurchaseRowFishInvoiceVMs);
+        StateHasChanged();
+    }
+
+    private void OnLineDiscountPercentChanged(PurchaseRowFishInvoiceSubVM subitem)
+    {
+        if (subitem.Qty > 0 && subitem.UnitPrice > 0)
+        {
+            var gross = subitem.Qty * subitem.UnitPrice;
+            subitem.LineDiscountAmount = (gross * subitem.LineDiscountPercent / 100m);
+        }
+        else
+        {
+            subitem.LineDiscountAmount = 0;
+        }
+        _calculationService.UpdateTotalsAsync(PurchaseRowFishInvoiceVMs);
+        StateHasChanged();
+    }
+
+    private void OnDiscountPercentChanged()
+    {
+        _calculationService.UpdateTotalsAsync(PurchaseRowFishInvoiceVMs);
+        StateHasChanged();
+    }
+
+    private void OnPandFPercentChanged()
+    {
+        _calculationService.UpdateTotalsAsync(PurchaseRowFishInvoiceVMs);
+        StateHasChanged();
+    }
+
+    private void OnInsurancePercentChanged()
+    {
+        _calculationService.UpdateTotalsAsync(PurchaseRowFishInvoiceVMs);
+        StateHasChanged();
+    }
+
+    private void OnTCSPercentChanged()
+    {
+        _calculationService.UpdateTotalsAsync(PurchaseRowFishInvoiceVMs);
+        StateHasChanged();
+    }
+
+    #endregion
+
+
+    #region Tax
+
+    private async Task OnTaxRateChanged(ChangeEventArgs e, PurchaseRowFishInvoiceSubVM subitem)
+    {
+        if (decimal.TryParse(e.Value?.ToString(), out decimal newRate))
+        {
+            subitem.LineCGSTRate = newRate;
+            subitem.LineSGSTRate = newRate;
+
+            await _calculationService.UpdateTotalsAsync(PurchaseRowFishInvoiceVMs);
+            StateHasChanged();
+        }
+    }
+
+    private async Task OnMainTaxRateChanged(decimal newRate)
+    {
+        PurchaseRowFishInvoiceVMs.CGstRate = newRate;
+        PurchaseRowFishInvoiceVMs.SGstRate = newRate;
+
+        await _calculationService.UpdateTotalsAsync(PurchaseRowFishInvoiceVMs);
+        StateHasChanged();
+    }
+
+    #endregion
+
+    #region Purchase-Invoice Operations
+
+    private async Task UpsertPurchaseInvoice()
+    {
+        try
+        {
+            isProcessing = true;
+
+            // Remove empty/invalid rows
+            PurchaseRowFishInvoiceVMs.PurchaseRowFishInvoiceSubVMS.ToList().RemoveAll(x =>
+                !x.ItemId.HasValue &&
+                (!x.Qty.HasValue || x.Qty == 0) &&
+                (!x.UnitPrice.HasValue || x.UnitPrice == 0));
+
+            if (!PurchaseRowFishInvoiceVMs.PurchaseRowFishInvoiceSubVMS.Any())
+            {
+                await _JS.ToastrError("Cannot save a Purchase-Invoice without valid items.");
+                return;
+            }
+
+            // Validate each line
+            foreach (var line in PurchaseRowFishInvoiceVMs.PurchaseRowFishInvoiceSubVMS)
+            {
+                bool isValid = await ValidateSCNLineAsync(line);
+                if (!isValid) return;
+            }
+
+            // Save
+            var isNewInv = PurchaseRowFishInvoiceVMs.InvId == 0;
+
+            if (isNewInv)
+            {
+                var isduplicate = await _invService.IsDuplicateInvoiceAsync(PurchaseRowFishInvoiceVMs.InvNo, PurchaseRowFishInvoiceVMs.Suffix, PurchaseRowFishInvoiceVMs.InvId, PurchaseRowFishInvoiceVMs.VendorCode);
+
+                if (isduplicate)
+                {
+                    await _JS.ToastrWarning("This invoice number already exists for the selected vendor. Please verify and try again.");
+                    return;
+                }
+            }
+
+            try
+            {
+                await _invService.UpsertPurchaseInvoice(PurchaseRowFishInvoiceVMs, screenCode);
+            }
+            catch (Exception ex)
+            {
+                await _JS.ToastrError(ex.Message);
+                return;
+            }
+
+            if (isNewInv)
+                await _JS.ToastrSuccess("Purchase Invoice saved successfully.");
+            else
+                await _JS.ToastrSuccess("Purchase Invoice updated successfully.");
+
+            _navigation.NavigateTo("/RowFishInvoiceList");
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "UpsertPurchaseInvoice failed.");
+            await _JS.ToastrError("Error saving purchase Invoice.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task<bool> ValidateSCNLineAsync(PurchaseRowFishInvoiceSubVM line)
+    {
+        try
+        {
+            if (!line.ItemId.HasValue)
+            {
+                await _JS.ToastrWarning("One or more items are missing Item selection.");
+                return false;
+            }
+
+            if (!line.Qty.HasValue || line.Qty <= 0)
+            {
+                await _JS.ToastrWarning($"Item {line.ItemCode}: Quantity must be greater than 0.");
+                return false;
+            }
+
+            if (!line.UnitPrice.HasValue || line.UnitPrice <= 0)
+            {
+                await _JS.ToastrWarning($"Item {line.ItemCode}: Unit Price must be greater than 0.");
+                return false;
+            }
+
+            decimal cgst = 0, sgst = 0, igst = 0, lcgst = 0, lsgst = 0, ligst = 0;
+
+            decimal.TryParse(PurchaseRowFishInvoiceVMs.CGstRate.ToString(), out cgst);
+            decimal.TryParse(PurchaseRowFishInvoiceVMs.SGstRate.ToString(), out sgst);
+            decimal.TryParse(PurchaseRowFishInvoiceVMs.IGstRate.ToString(), out igst);
+
+            decimal.TryParse(line.LineCGSTRate.ToString(), out lcgst);
+            decimal.TryParse(line.LineSGSTRate.ToString(), out lsgst);
+            decimal.TryParse(line.LineIGSTRate.ToString(), out ligst);
+
+            bool isCGST_SGST_Zero = (cgst + lcgst) == 0 && (sgst + igst) == 0;
+
+            bool isIGST_Zero = (igst + ligst) == 0;
+
+            if (!SelectedVendor.TaxValidate && (isCGST_SGST_Zero && isIGST_Zero))
+            {
+                await _JS.ToastrWarning("Please verify tax rates. Item-wise CGST/SGST/IGST cannot be empty or zero.");
+                return false;
+            }
+
+
+            if (line.InvSubId == 0 && line.RawFishGRNSubCode > 0)
+            {
+                var purchaseSCNSub = await _invService.GetSCNQtyDetailsFromSCNSubId(line.RawFishGRNSubCode.Value);
+
+                var SCNSubBalQty = PurchaseRowFishInvoiceVMs.IsAcptRejRewQtyRequired ? (purchaseSCNSub.BalQty) : purchaseSCNSub.BalQty;
+
+                if (line.Qty > SCNSubBalQty.GetValueOrDefault())
+                {
+                    line.Qty = SCNSubBalQty;
+                    await _JS.ToastrWarning($"Qty cannot exceed Purchase SCN Balance Qty ({SCNSubBalQty.GetValueOrDefault()}).");
+                    return false;
+                }
+            }
+            else if (line.InvSubId > 0)
+            {
+                var original = await _invService.GetInvSubItemDetailByInvSubIdAsync(line.InvSubId);
+                if (original != null)
+                {
+                    decimal origBalQty = original.BalQty.GetValueOrDefault();
+                    decimal origQty = original.Qty.GetValueOrDefault();
+                    var alreadyTransacted = origQty - origBalQty;
+
+                    if (line.Qty < alreadyTransacted)
+                    {
+                        line.Qty = alreadyTransacted;
+                        line.BalQty = 0m;
+                        await _JS.ToastrWarning($"Qty cannot be less than {alreadyTransacted} (already transacted).");
+                        return false;
+                    }
+                    else
+                    {
+                        var difference = line.Qty.GetValueOrDefault() - origQty;
+                        line.BalQty = Math.Max(0m, origBalQty + difference);
+                    }
+                }
+            }
+
+            return true;
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "ValidateSCNLineAsync failed.");
+            await _JS.ToastrError("Error Validate Purchase-SCN line.");
+            return false;
+        }
+    }
+
+    #endregion
+
+
+
+    #region Show SCNDetails
+
+    private async Task ShowSCNDetails()
+    {
+        if (PurchaseRowFishInvoiceVMs?.VendorCode != 0)
+        {
+            try
+            {
+                isProcessing = true;
+                if (PurchaseRowFishInvoiceVMs.VendorCode > 0)
+                {
+                    SCNData = await _invService.GetSCNDetailsByVendorCode(PurchaseRowFishInvoiceVMs.VendorCode.Value);
+
+                    PurchaseRowFishInvoiceVMs.VehicleNo =
+                                                    SCNData.FirstOrDefault()
+                                                        ?.TryGetValue("VehicleNo", out var vehicleNo) == true
+                                                            ? vehicleNo?.ToString() ?? string.Empty
+                                                            : string.Empty;
+
+                            
+
+                }
+                else
+                {
+                    await _JS.ToastrError("Select the Vendor First");
+                }
+                IsSCNModalVisible = true;
+            }
+            catch (Exception ex)
+            {
+                await LoggingService.LogDeveloperError(ex, "ShowSCNDetails failed.");
+                await _JS.ToastrError("Error fetching Show SCNDetails details.");
+            }
+            finally
+            {
+                isProcessing = false;
+            }
+        }
+    }
+
+    private async Task OnSCNSelectedAsync(List<Dictionary<string, object>> selectedItems)
+    {
+        if (PurchaseRowFishInvoiceVMs.PurchaseRowFishInvoiceSubVMS == null)
+            PurchaseRowFishInvoiceVMs.PurchaseRowFishInvoiceSubVMS = new List<PurchaseRowFishInvoiceSubVM>();
+
+        try
+        {
+            foreach (var item in selectedItems)
+            {
+                int itemId = item.TryGetValue("ItemId", out var itemObj) && int.TryParse(itemObj?.ToString(), out var id) ? id : 0;
+                int? scnSubId = item.TryGetValue("RawFishGRNSubCode", out var scnObj) && int.TryParse(scnObj?.ToString(), out var sid) ? sid : (int?)null;
+                int? poSubId = item.TryGetValue("PoSubId", out var poSubObj) && int.TryParse(poSubObj?.ToString(), out var psId) ? psId : (int?)null;
+
+                if (itemId == 0 || PurchaseRowFishInvoiceVMs.PurchaseRowFishInvoiceSubVMS.Any(x => x.ItemId == itemId && x.RawFishGRNSubCode == scnSubId))
+                    continue;
+
+                decimal balQty = TryDecimal(item, "BalQty");
+                decimal rejectQty = TryDecimal(item, "RejectQty");
+                decimal reworkQty = TryDecimal(item, "RewQty");
+
+                decimal poUnitPrice = TryDecimal(item, "PoUnitPrice");
+                decimal poDiscPercent = TryDecimal(item, "PoLineDiscountPercent");
+                decimal poDiscAmount = TryDecimal(item, "PoLineDiscountAmount");
+
+                decimal poCgstRate = TryDecimal(item, "PoLineCGSTRate");
+                decimal poSgstRate = TryDecimal(item, "PoLineSGSTRate");
+                decimal poIgstRate = TryDecimal(item, "PoLineIGSTRate");
+
+                // RECALCULATE DISCOUNT AMOUNT BASED ON CURRENT QTY
+                var gross = balQty * poUnitPrice;
+                var recalculatedDiscount = (gross * poDiscPercent) / 100m;
+
+                var sub = new PurchaseRowFishInvoiceSubVM
+                {
+                    RefPoSubId = poSubId,
+                    RawFishGRNSubCode = scnSubId,
+                    RefGRNNo = GetString(item, "GRNNo"),
+                    RefGRNDate = GetDate(item, "GRNDate"),
+
+                    ItemId = itemId,
+                    ItemCode = GetString(item, "ItemCode"),
+                    ItemName = GetString(item, "ItemName"),
+                    Specification = GetString(item, "Specification"),
+                    MeasureUnit = GetString(item, "UOM"),
+                    HSNCode = GetString(item, "HSNCode"),
+                    Category = GetString(item, "Category"),
+
+                    Qty = PurchaseRowFishInvoiceVMs.IsAcptRejRewQtyRequired ? balQty + rejectQty + reworkQty : balQty,
+                    BalQty = PurchaseRowFishInvoiceVMs.IsAcptRejRewQtyRequired ? balQty + rejectQty + reworkQty : balQty,
+                    DbBalQty = PurchaseRowFishInvoiceVMs.IsAcptRejRewQtyRequired ? balQty + rejectQty + reworkQty : balQty,
+                    UnitPrice = poUnitPrice,
+
+                    LineDiscountPercent = poDiscPercent,
+                    LineDiscountAmount = recalculatedDiscount,
+
+                    LineCGSTRate = CommonConstants.GetGST(poCgstRate),
+                    LineSGSTRate = CommonConstants.GetGST(poSgstRate),
+                    LineIGSTRate = CommonConstants.GetIGST(poIgstRate),
+
+                    CostId = TryInt(item, "CostCenterId"),
+                    ProjectNo = GetString(item, "ProjectNo"),
+
+                    IsEditable = true
+                };
+                PurchaseRowFishInvoiceVMs.PurchaseRowFishInvoiceSubVMS.Add(sub);
+            }
+
+            await ResetSlno();
+
+            if (await _invService.IsInvoiceExistsForVendorAsync(PurchaseRowFishInvoiceVMs.VendorCode.Value))
+            {
+                await _invService.LoadPreviousInvoiceHeaderAsync(PurchaseRowFishInvoiceVMs);
+            }
+            else
+            {
+                var poSubIds = PurchaseRowFishInvoiceVMs.PurchaseRowFishInvoiceSubVMS
+                                .Where(x => x.RefPoSubId.HasValue)
+                                .Select(x => x.RefPoSubId.Value)
+                                .Distinct()
+                                .ToList();
+
+                if (poSubIds.Any())
+                {
+                    var poIds = await _invService.GetPOIdsByPOSubIdsAsync(poSubIds);
+
+                    if (poIds.Distinct().Count() == 1)
+                    {
+                        await _invService.LoadPOHeaderToInvoiceAsync(PurchaseRowFishInvoiceVMs, poIds.First());
+                    }
+                }
+            }
+
+            await _calculationService.UpdateTotalsAsync(PurchaseRowFishInvoiceVMs);
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "OnSCNSelectedAsync failed.");
+            await _JS.ToastrError("Error processing SCN selected items.");
+        }
+    }
+
+    private decimal TryDecimal(Dictionary<string, object> dict, string key)
+    {
+        return dict.TryGetValue(key, out var value) &&
+               decimal.TryParse(value?.ToString(), out var result)
+               ? result
+               : 0m;
+    }
+
+    private int? TryInt(Dictionary<string, object> dict, string key)
+    {
+        return dict.TryGetValue(key, out var value) &&
+               int.TryParse(value?.ToString(), out var result)
+               ? result
+               : (int?)null;
+    }
+
+    private string GetString(Dictionary<string, object> dict, string key)
+    {
+        return dict.TryGetValue(key, out var value) ? value?.ToString() ?? "" : "";
+    }
+
+    private DateTime? GetDate(Dictionary<string, object> dict, string key)
+    {
+        return dict.TryGetValue(key, out var value) &&
+               DateTime.TryParse(value?.ToString(), out var dt)
+               ? dt
+               : (DateTime?)null;
+    }
+
+    #endregion
+
+    #region Formatting
+    // Common decimal formatter
+    private string FormatDecimal(decimal? value)
+    {
+        return value?.ToString($"F{DecimalPlaces}") ?? (0m).ToString($"F{DecimalPlaces}");
+    }
+
+    #endregion
+
+    #region TDS Deduct
+
+    private async Task UpdateTDS()
+    {
+        if (PurchaseRowFishInvoiceVMs == null)
+            return;
+        await _invService.UpdateTDSAmountAsync(PurchaseRowFishInvoiceVMs);
+        await _JS.ToastrSuccess($" TDS Amount {PurchaseRowFishInvoiceVMs.TDSAmount} ₹ Updated successfully.");
+    }
+
+
+
+
+    private async Task OnSupplierCategoryChanged(
+        VendorCategoryVM? category)
+    {
+        SelectedSupplierCategory = category;
+
+        Suppliers.Clear();
+
+        SelectedVendor = null;
+
+        PurchaseRowFishInvoiceVMs.VendorName =
+            string.Empty;
+
+        PurchaseRowFishInvoiceVMs.VendorAddress =
+            string.Empty;
+
+
+        if (category == null)
+        {
+
+            PurchaseRowFishInvoiceVMs.VendorCategoryCode = 0;
+            PurchaseRowFishInvoiceVMs.SupplierCategory =
+                string.Empty;
+
+            return;
+        }
+
+
+        // Database FK
+        PurchaseRowFishInvoiceVMs.VendorCategoryCode =
+            category.VendorCategoryCode;
+
+        // Display name
+        PurchaseRowFishInvoiceVMs.SupplierCategory =
+            category.VendorCategoryName ?? string.Empty;
+
+
+        isLoadingSuppliers = true;
+
+        try
+        {
+            Suppliers =await _invService.GetVendorsBySupplierCategoryAsync(category.VendorCategoryCode);
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError( ex,"Error loading vendors for supplier category.");
+            await _JS.ToastrError("Error loading suppliers.");
+        }
+        finally
+        {
+            isLoadingSuppliers = false;
+        }
+    }
+    #endregion
+
+    private Task<IEnumerable<VendorCategoryVM>>
+      SearchSupplierCategories(
+          string value,
+          CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(value) ||
+            value.Length < 2)
+        {
+            return Task.FromResult(
+                Enumerable.Empty<VendorCategoryVM>());
+        }
+
+        var result =
+            SupplierCategories
+                .Where(x =>
+                    !string.IsNullOrWhiteSpace(
+                        x.VendorCategoryName) &&
+                    x.VendorCategoryName.Contains(
+                        value,
+                        StringComparison.OrdinalIgnoreCase))
+                .Take(50);
+
+        return Task.FromResult(
+            result.AsEnumerable());
+    }
+}
+
+

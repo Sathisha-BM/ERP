@@ -1733,6 +1733,29 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
             }
         }
 
+        public async Task<bool> CheckRajFishCompany()
+        {
+            try
+            {
+                await _dbContextLock.WaitAsync();
+
+                return await _unitOfWork.ScreenManagements.GetQueryable()
+                    .Where(x => x.Display == "RajFish" && x.ScreenName == "RawFishGRN")
+                    .Select(x => x.Required)
+                    .FirstOrDefaultAsync();
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Error in EinvoiceCancelOption()");
+                return false;
+            }
+            finally
+            {
+                _dbContextLock.Release();
+            }
+        }
+
+
 
     }
 }

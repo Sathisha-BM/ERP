@@ -115,6 +115,16 @@ namespace V.SMART.Shared.Data.SalesAndLabour.SalesPo
 
         [StringLength(500)]
         public string? Remark { get; set; }
+
+        public string? MaterialCode { get; set; }
+        public decimal? Weight { get; set; }
+        public string? ProofSize { get; set; }
+        public string? ForgingSize { get; set; }
+        public string? CutSize { get; set; }
+        public string? FinishSize { get; set; }
+        public string? RMSize { get; set; }
+        public decimal? RateKg { get; set; }
+        public string? DSP { get; set; }
     }
 
 }

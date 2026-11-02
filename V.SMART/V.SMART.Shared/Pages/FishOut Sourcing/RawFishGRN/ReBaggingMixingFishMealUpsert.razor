@@ -1,0 +1,586 @@
+﻿@page "/ReBaggingMixingFishMealUpsert"
+@page "/ReBaggingMixingFishMealUpsert/{Id:int}"
+
+@using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IFishService
+@using V.SMART.Shared.Data.FishModel.Master
+@using V.SMART.Shared.ViewModels.FishViewModel.MasterViewModel
+
+@inherits BaseUserRightsComponent
+
+@inject ILoggingService LoggingService
+@inject CurrentUserService CurrentUserService
+@inject IJSRuntime _JS
+@inject IColumnPreferenceService PreferenceService
+@inject NavigationManager _navigation
+@inject ExcelExportService ExcelExportService
+@inject NavigationManager _navigationManager
+
+@inject IProductionReBaggingService ProductionReBaggingService
+
+
+@if (isProcessing)
+{
+    <ProcessingOverlay Visible="@isProcessing" Message="Please wait..." />
+}
+else
+{
+    @if (!CanView)
+    {
+        <RedirectToLogin />
+    }
+    else
+    {
+
+
+   <div class="container-fluid py-4 bg-light">
+
+    <!-- Highlighted page heading -->
+    <div class="card border-0 shadow-sm mb-4 overflow-hidden">
+        <div class="p-4 text-white"
+             style="background:linear-gradient(110deg,#123456,#176b87,#218c8d);">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                <div>
+                    <div class="small text-uppercase fw-semibold opacity-75 mb-2">
+                        Production Management / Fish Meal
+                    </div>
+                    <h3 class="fw-bold mb-1">
+                        <span class="me-2">♻</span>
+                        Re-Bagging (Mixing) of Fish Meal
+                    </h3>
+                    <div class="small opacity-75">
+                        Production lot selection and packing material management
+                    </div>
+                </div>
+
+                <div class="text-md-end">
+                    <span class="badge bg-white text-dark px-3 py-2">
+                        @(Id.HasValue ? "EDIT RECORD" : "NEW RECORD")
+                    </span>
+                    <div class="small mt-2">
+                        Document No: <strong>@RBFMNo</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Document information -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white py-3">
+            <h6 class="fw-bold mb-0 text-primary">
+                <span class="me-2">▣</span>Document Information
+            </h6>
+            <small class="text-muted">Enter the re-bagging document details</small>
+        </div>
+
+        <div class="card-body p-4">
+            <div class="row g-3">
+                <div class="col-lg-3 col-md-6">
+                    <label class="form-label fw-semibold">RBFM No.</label>
+                    <input class="form-control bg-light"
+                           @bind="RBFMNo" readonly />
+                </div>
+
+                <div class="col-lg-3 col-md-6">
+                    <label class="form-label fw-semibold">RBFM Date <span class="text-danger">*</span></label>
+                    <input type="date" class="form-control" @bind="RBFMDate" />
+                </div>
+
+                <div class="col-lg-3 col-md-6">
+                    <label class="form-label fw-semibold">Code No.</label>
+                    <input class="form-control" @bind="CodeNo"
+                           placeholder="Enter code number" />
+                </div>
+
+                <div class="col-lg-3 col-md-6">
+                    <label class="form-label fw-semibold">Batch No.</label>
+                    <input class="form-control" @bind="BatchNo"
+                           placeholder="Enter batch number" />
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main working area -->
+    <div class="row g-4 mb-4">
+
+        <!-- Lot selection -->
+        <div class="col-xl-7">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white py-3">
+                    <div class="d-flex justify-content-between align-items-center gap-2">
+                        <div>
+                            <h6 class="fw-bold text-primary mb-1">
+                                Production Lot Selection
+                            </h6>
+                            <small class="text-muted">Select multiple production lots</small>
+                        </div>
+                        <span class="badge rounded-pill px-3 py-2"
+                              style="background:#e0f2fe;color:#075985;">
+                            @SelectedLots.Count Selected
+                        </span>
+                    </div>
+                </div>
+
+                <div class="card-body">
+                    <input class="form-control mb-3"
+                           placeholder="⌕  Search lot number or batch number..."
+                           @bind="SearchText" @bind:event="oninput" />
+
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle">
+                            <thead style="background:#eef3f8;">
+                                <tr>
+                                    <th>Select</th>
+                                    <th>Lot Number</th>
+                                    @* <th>Production Date</th>
+                                    <th>Batch</th> *@
+                                    <th class="text-end">Available Bags</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var lot in FilteredLots)
+                                {
+                                    <tr @key="lot.Id">
+                                        <td>
+                                            <input type="checkbox"
+                                                   class="form-check-input"
+                                                   checked="@IsSelected(lot.Id)"
+                                                   @onchange="e => ToggleLot(lot,e)" />
+                                        </td>
+                                        <td class="fw-semibold">@lot.LotNo</td>
+                                       @*  <td>@lot.ProductionDate.ToString("dd/MM/yyyy")</td> *@
+                                        @* <td>
+                                            <span class="badge bg-light text-dark border">
+                                                @lot.BatchNo
+                                            </span>
+                                        </td> *@
+                                        <td class="text-end fw-semibold">
+                                            @lot.AvailableBags
+                                        </td>
+                                    </tr>
+                                }
+                                @if (!FilteredLots.Any())
+                                {
+                                    <tr>
+                                        <td colspan="5" class="text-center text-muted py-4">
+                                            No production lots found.
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Packing material -->
+        <div class="col-xl-5">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white py-3">
+                    <h6 class="fw-bold text-primary mb-1">
+                        Packing Material
+                    </h6>
+                    <small class="text-muted">Material requirements for re-bagging</small>
+                </div>
+
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead style="background:#eef3f8;">
+                                <tr>
+                                    <th style="width:60px">Sl. No.</th>
+                                    <th>Material Description</th>
+                                    <th style="width:100px">Qty.</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var material in PackingMaterials)
+                                {
+                                    <tr>
+                                        <td class="text-center">@material.SlNo</td>
+                                        <td class="fw-medium">@material.MaterialName</td>
+                                        <td>
+                                            <input type="number" min="0"
+                                                   class="form-control form-control-sm text-end"
+                                                   @bind="material.Qty" />
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="card-footer bg-white py-3">
+                    <small class="text-muted">
+                        Update quantities as required.
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Selected lots -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white py-3">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h6 class="fw-bold text-primary mb-1">
+                        Selected Lot Details
+                    </h6>
+                    <small class="text-muted">Review bag quantities before saving</small>
+                </div>
+                <span class="badge bg-primary">
+                    Total Bags: @SelectedLots.Sum(x => x.QuantityOfBags)
+                </span>
+            </div>
+        </div>
+
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead style="background:#eef3f8;">
+                        <tr>
+                            <th class="ps-4">Sl. No.</th>
+                            <th>Lot Number</th>
+                            <th>Available Bags</th>
+                            <th style="width:220px">Quantity of Bags</th>
+                            <th class="text-center">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @for (int i = 0; i < SelectedLots.Count; i++)
+                        {
+                            var lot = SelectedLots[i];
+                            <tr @key="lot.Id">
+                                <td class="ps-4">@(i + 1)</td>
+                                <td class="fw-semibold">@lot.LotNo</td>
+                                <td>@lot.AvailableBags</td>
+                                <td>
+                                    <input type="number" min="0"
+                                           max="@lot.AvailableBags"
+                                           class="form-control form-control-sm"
+                                           @bind="lot.QuantityOfBags" />
+                                </td>
+                                <td class="text-center">
+                                    <button class="btn btn-sm btn-outline-danger"
+                                            @onclick="() => RemoveLot(lot.Id)">
+                                        Remove
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                        @if (SelectedLots.Count == 0)
+                        {
+                            <tr>
+                                <td colspan="5" class="text-center text-muted py-4">
+                                    Select production lots above to add them here.
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Important note -->
+    <div class="alert border-0 shadow-sm d-flex align-items-center gap-3 mb-4"
+         style="background:#fff4e5;color:#92400e;">
+        <span class="fs-4">⚠</span>
+        <div>
+            <div class="fw-bold">Important Store Instruction</div>
+            <small>Existing bags should be returned to Store.</small>
+        </div>
+    </div>
+
+    <!-- Approval section -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white py-3">
+            <h6 class="fw-bold text-primary mb-0">Verification & Approval</h6>
+        </div>
+        <div class="card-body p-4">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold">Checked By</label>
+                    <input class="form-control" @bind="CheckedBy"
+                           placeholder="Enter checker name" />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold">Verified By</label>
+                    <input class="form-control" @bind="VerifiedBy"
+                           placeholder="Enter verifier name" />
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer actions -->
+    <div class="card border-0 shadow-sm">
+        <div class="card-body d-flex flex-wrap justify-content-between
+                    align-items-center gap-2">
+            <small class="text-muted">
+                <span class="text-danger">*</span> Required fields
+            </small>
+            <div class="d-flex gap-2">
+                <a href="/ReBaggingMixingFishMealList" class="btn btn-secondary w-100 rounded-3" disabled="@isProcessing">
+                    <i class="bi bi-arrow-bar-left me-1"></i> Back To List
+                </a>
+                <button class="btn btn-primary px-4"
+                        style="background:#176b87;border-color:#176b87;"
+                        @onclick="Save">
+                   Create
+                </button>
+            </div>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Message))
+    {
+        <div class="alert alert-info mt-3">@Message</div>
+    }
+</div>
+}
+}
+
+@code {
+    [Parameter] public int? Id { get; set; }
+
+    protected override string ScreenName => "ReBaggingMixingFishMeal";
+
+    private string RBFMNo = string.Empty;
+    private DateTime RBFMDate = DateTime.Today;
+    private string CodeNo = "";
+    private string BatchNo = "";
+    private string CheckedBy = "";
+    private string VerifiedBy = "";
+    private string SearchText = "";
+    private string Message = "";
+
+    private int screenCode { get; set; }
+
+    // Load actual data from the database
+    private List<LotRow> AvailableLots = new();
+
+    private List<SelectedLotRow> SelectedLots = new();
+
+    private List<PackingRow> PackingMaterials = new()
+    {
+        new() { SlNo = 1, MaterialName = "HDPE Re-Bagging Bags-50kg" },
+        new() { SlNo = 2, MaterialName = "HDPE Re-Bagging Bags-1000kgs" },
+        new() { SlNo = 3, MaterialName = "Feed additives- Antioxidant" },
+        new() { SlNo = 4, MaterialName = "Feed additives- Antimicrobial" }
+    };
+
+    private IEnumerable<LotRow> FilteredLots =>
+        AvailableLots.Where(x =>
+            string.IsNullOrWhiteSpace(SearchText) ||
+            (x.LotNo?.Contains(
+                SearchText, StringComparison.OrdinalIgnoreCase) ?? false) ||
+            (x.BatchNo?.Contains(
+                SearchText, StringComparison.OrdinalIgnoreCase) ?? false));
+
+    private bool IsSelected(int id) =>
+        SelectedLots.Any(x => x.Id == id);
+
+    private void ToggleLot(LotRow lot, ChangeEventArgs e)
+    {
+        bool selected = e.Value is bool value && value;
+
+        if (selected && !IsSelected(lot.Id))
+        {
+            SelectedLots.Add(new SelectedLotRow
+            {
+                Id = lot.Id,
+                LotNo = lot.LotNo,
+                AvailableBags = lot.AvailableBags,
+                QuantityOfBags = lot.AvailableBags
+            });
+        }
+        else if (!selected)
+        {
+            RemoveLot(lot.Id);
+        }
+
+        Message = "";
+    }
+
+    private void RemoveLot(int id)
+    {
+        SelectedLots.RemoveAll(x => x.Id == id);
+    }
+
+    // private void Save()
+    // {
+    //     if (SelectedLots.Count == 0)
+    //     {
+    //         Message = "Please select at least one lot.";
+    //         return;
+    //     }
+
+    //     if (SelectedLots.Any(x =>
+    //         x.QuantityOfBags <= 0 ||
+    //         x.QuantityOfBags > x.AvailableBags))
+    //     {
+    //         Message = "Enter a valid quantity for every selected lot.";
+    //         return;
+    //     }
+
+    //     // UI validation only. Database save is not implemented here.
+    //     Message = "Validation completed. No data was saved.";
+    // }
+
+
+    private bool isProcessing = true;
+
+
+    private async Task Save()
+    {
+        Message = "";
+
+        if (SelectedLots.Count == 0)
+        {
+            Message = "Please select at least one lot.";
+            return;
+        }
+
+        if (SelectedLots.Any(x =>
+            x.QuantityOfBags <= 0 ||
+            x.QuantityOfBags > x.AvailableBags))
+        {
+            Message = "Enter a valid quantity for every selected lot.";
+            return;
+        }
+
+        try
+        {
+            isProcessing = true;
+
+            var model = new ProductionReBaggingLotVM
+            {
+                ReBaggingMixingFishMealId = Id ?? 0,
+                RBFMNo = RBFMNo,
+                RBFMDate = RBFMDate,
+                CodeNo = CodeNo,
+                BatchNo = BatchNo,
+                CheckedBy = CheckedBy,
+                VerifiedBy = VerifiedBy,
+                PackingRows = PackingMaterials.ToList(),
+
+                ProductionReBaggingLotSubVM = SelectedLots.Select(x => new ProductionReBaggingLotSubVM
+                {
+                    RawFishGRNSubCode = x.Id,
+                    LotNo = x.LotNo,
+                    AvailableBags = x.AvailableBags,
+                    SelectedBags = x.QuantityOfBags,
+                    Quantity = x.QuantityOfBags
+                })
+                .ToList()
+            };
+
+            ProductionReBaggingLotVM result;
+
+            if (Id.HasValue && Id.Value > 0)
+            {
+                result = await ProductionReBaggingService.ModifyAsync(model);
+
+                Message = $"RBFM {result.RBFMNo} modified successfully.";
+            }
+            else
+            {
+                result = await ProductionReBaggingService.SaveAsync(model,screenCode);
+
+                Message = $"RBFM {result.RBFMNo} saved successfully.";
+
+                _navigation.NavigateTo(
+                    "/ReBaggingMixingFishMealList");
+            }
+
+            var data = await ProductionReBaggingService.GetAvailableLotsAsync();
+
+            AvailableLots = data.Select(x => new LotRow
+            {
+                Id = x.ReBaggingMixingFishMealId,
+                LotNo = x.LotNo ?? string.Empty,
+                AvailableBags = x.BalQty
+            }).ToList();
+
+            SelectedLots.Clear();
+        }
+        catch (Exception ex)
+        {
+            Message = $"Unable to save RBFM: {ex.Message}";
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private void Cancel()
+    {
+        SelectedLots.Clear();
+        Message = "";
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            isProcessing = true;
+             await LoadRightsAsync();
+             if (!CanView)
+             {
+                 _navigationManager.NavigateTo("/access-denied");
+                 return;
+             }
+            Message = "";
+
+            screenCode = await ProductionReBaggingService.GetScreenCodeByScreenNameAsync(ScreenName);
+
+            RBFMNo = await ProductionReBaggingService.GetNextRBFMNoAsync();
+
+            RBFMDate = DateTime.Today;
+
+            var data = await ProductionReBaggingService
+                .GetAvailableLotsAsync();
+
+            AvailableLots = data.Select(x => new LotRow
+            {
+                Id = x.Id,
+                LotNo = x.LotNo,
+                AvailableBags = x.BalQty
+            }).ToList();
+        }
+        catch (Exception ex)
+        {
+            AvailableLots.Clear();
+            Message = $"Unable to load lots: {ex.Message}";
+        }
+        finally
+        {
+            isProcessing=false;
+        }
+    }
+
+    private class LotRow
+    {
+        public int Id { get; set; }
+        public string LotNo { get; set; } = "";
+        public DateTime ProductionDate { get; set; }
+        public string BatchNo { get; set; } = "";
+        public decimal AvailableBags { get; set; }
+    }
+
+    private class SelectedLotRow
+    {
+        public int Id { get; set; }
+        public string LotNo { get; set; } = "";
+        public decimal AvailableBags { get; set; }
+        public decimal QuantityOfBags { get; set; }
+    }
+
+
+}

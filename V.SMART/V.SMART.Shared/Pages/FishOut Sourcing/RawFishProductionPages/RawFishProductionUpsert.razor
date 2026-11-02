@@ -1,0 +1,1948 @@
+﻿@page "/fish-production/create"
+@page "/fish-production/update/{ProductionId:int}"
+
+@using System.Globalization
+@using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IFishService.IFishProductionService
+@using V.SMART.Shared.Data.FishModel.RawFishProduction
+@using V.SMART.Shared.ViewModels.FishViewModel.RawFishViewModel
+@inject IJSRuntime JS
+
+@inject IRawFishProductionService RawFishProductionService
+@inject ILoggingService LoggingService
+@inject IJSRuntime _js
+@inherits BaseUserRightsComponent
+
+@inject NavigationManager _navigation
+
+<PageTitle>Fish Meal & Oil Production</PageTitle>
+
+<div class="production-page container-fluid py-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <h3 class="fw-bold mb-1">Fish Meal & Oil Production</h3>
+            <div class="text-secondary">Create and complete a production record step by step.</div>
+        </div>
+        <span class="badge rounded-pill px-3 py-2 @StatusClass">@Status</span>
+    </div>
+
+    <!-- Production header -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+            <div class="row g-3 align-items-end">
+                <div class="col-md-3">
+                    <label class="form-label">Production No.</label>
+                    <input class="form-control fw-semibold" @bind="ProductionNo" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Production Date</label>
+                    <input type="date" class="form-control" @bind="ProductionDate" />
+                </div>
+                <div class="col-md-2"></div>
+
+                <div class="col-md-4">
+                    <div class="raw-summary-card">
+                        <div class="raw-summary-icon bg-success-subtle text-success">
+                            <i class="bi bi-speedometer2"></i>
+                        </div>
+                        <div>
+                            <div class="text-muted small">Planned Raw Fish</div>
+                            <div class="fs-4 fw-bold">
+                                @TotalPlannedKg.ToString("N0")
+                                <small class="fs-6 text-muted">kg</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- Step progress -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+            <div class="wizard-progress">
+                @foreach (var item in Steps)
+                {
+                    var stepNumber = item.Number;
+                    var isActive = CurrentStep == stepNumber;
+                    var isComplete = CurrentStep > stepNumber;
+
+                    <button type="button"
+                            class="wizard-step @(isActive ? "active" : "") @(isComplete ? "complete" : "")"
+                            disabled="@(stepNumber > MaxStepReached)"
+                            @onclick="() => GoToStep(stepNumber)">
+                        <span class="step-circle">
+                            @(isComplete ? "✓" : stepNumber.ToString())
+                        </span>
+                        <span class="step-label">@item.Title</span>
+                    </button>
+                }
+            </div>
+
+            <div class="progress mt-3" style="height:6px">
+                <div class="progress-bar"
+                     role="progressbar"
+                     style="width:@ProgressPercent%">
+                </div>
+            </div>
+            <div class="d-flex justify-content-between mt-2 small text-secondary">
+                <span>Step @CurrentStep of @Steps.Count</span>
+                <span>@ProgressPercent% completed</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Step content -->
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-3 p-md-4">
+            @if (CurrentStep == 1)
+            {
+                <div class="production-step">
+                    <!-- Step heading -->
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="step-icon-box">
+                                <i class="bi bi-fish"></i>
+                            </div>
+                            <div>
+                                <h5 class="fw-bold mb-1">Meal - Raw Fish Planning</h5>
+                                <p class="text-muted mb-0 small">
+                                    Select available raw fish lots and add them to this production.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="d-flex gap-2">
+                            <span class="badge rounded-pill bg-light text-dark border px-3 py-2">
+                                <i class="bi bi-list-ul me-1"></i>
+                                Available: @FilteredRawFishLots.Count
+                            </span>
+                            <span class="badge rounded-pill bg-primary px-3 py-2">
+                                <i class="bi bi-check2-circle me-1"></i>
+                                Selected: @PlanRows.Count
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Summary cards -->
+                 @*    <div class="row g-3 mb-4">
+                        <div class="col-md-4">
+                            <div class="raw-summary-card">
+                                <div class="raw-summary-icon bg-primary-subtle text-primary">
+                                    <i class="bi bi-box-seam"></i>
+                                </div>
+                                <div>
+                                    <div class="text-muted small">Selected Lots</div>
+                                    <div class="fs-4 fw-bold">@PlanRows.Count</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-4">
+                            <div class="raw-summary-card">
+                                <div class="raw-summary-icon bg-success-subtle text-success">
+                                    <i class="bi bi-speedometer2"></i>
+                                </div>
+                                <div>
+                                    <div class="text-muted small">Planned Raw Fish</div>
+                                    <div class="fs-4 fw-bold">
+                                        @TotalPlannedKg.ToString("N0")
+                                        <small class="fs-6 text-muted">kg</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-4">
+                            <div class="raw-summary-card">
+                                <div class="raw-summary-icon bg-warning-subtle text-warning">
+                                    <i class="bi bi-truck"></i>
+                                </div>
+                                <div>
+                                    <div class="text-muted small">Selected Vehicles</div>
+                                    <div class="fs-4 fw-bold">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div> *@
+
+                    <div class="row g-3">
+                        <!-- LEFT: Available raw fish -->
+                        <div class="col-lg-4">
+                            <div class="raw-panel h-100">
+                                <div class="raw-panel-header">
+                                    <div>
+                                        <h6 class="fw-bold mb-1">
+                                            <i class="bi bi-inboxes me-2 text-primary"></i>
+                                            Available Raw Fish
+                                        </h6>
+                                        <small class="text-muted">
+                                            Choose a lot to include in production
+                                        </small>
+                                    </div>
+                                    <span class="badge bg-warning text-dark">
+                                        @FilteredRawFishLots.Count
+                                    </span>
+                                </div>
+
+                                <div class="p-3 border-bottom">
+                                    <div class="input-group">
+                                        <span class="input-group-text bg-white">
+                                            <i class="bi bi-search"></i>
+                                        </span>
+                                        <input class="form-control"
+                                               placeholder="Search lot, vehicle or fish..."
+                                               @bind="RawFishSearch"
+                                               @bind:event="oninput" />
+                                        @if (!string.IsNullOrWhiteSpace(RawFishSearch))
+                                        {
+                                            <button class="btn btn-outline-secondary"
+                                                    type="button"
+                                                    @onclick="() => RawFishSearch = string.Empty">
+                                                <i class="bi bi-x-lg"></i>
+                                            </button>
+                                        }
+                                    </div>
+                                </div>
+
+                                <div class="raw-available-list">
+                                    @if (!FilteredRawFishLots.Any())
+                                    {
+                                        <div class="raw-empty-state">
+                                            <i class="bi bi-search"></i>
+                                            <div class="fw-semibold mt-2">No raw fish lots found</div>
+                                            <small>Try another search term.</small>
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        @foreach (var lot in FilteredRawFishLots)
+                                        {
+                                            var alreadySelected = PlanRows.Any(x =>x.LotNo == lot.LotNo && x.VehicleNo == lot.VehicleNo && x.FishType == lot.FishType);
+
+                                            <div class="raw-lot-item">
+                                                <div class="d-flex justify-content-between align-items-start gap-2">
+                                                    <div class="flex-grow-1">
+                                                        <div class="fw-bold text-dark">
+                                                            @lot.LotNo
+                                                        </div>
+                                                        <div class="text-muted small mt-1">
+                                                            <i class="bi bi-truck me-1"></i>
+                                                            @lot.VehicleNo
+                                                        </div>
+                                                        <div class="mt-2">
+                                                            <span class="badge bg-light text-dark border">
+                                                                @lot.FishType
+                                                            </span>
+                                                        </div>
+                                                    </div>
+
+                                                    <div class="text-end">
+                                                        <div class="fw-bold text-primary">
+                                                            @lot.ActualQtyKg.ToString("N0")
+                                                        </div>
+                                                        <small class="text-muted">kg available</small>
+
+                                                        <div class="mt-2">
+                                                            @if (alreadySelected)
+                                                            {
+                                                                <button class="btn btn-sm btn-success"
+                                                                        disabled
+                                                                        title="Already selected">
+                                                                    <i class="bi bi-check2"></i>
+                                                                </button>
+                                                            }
+                                                            else
+                                                            {
+                                                                <button type="button"
+                                                                        class="btn btn-sm btn-primary"
+                                                                        title="Add to production"
+                                                                        @onclick="() => AddRawFishLot(lot)">
+                                                                    <i class="bi bi-plus-lg"></i>
+                                                                </button>
+                                                            }
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        }
+                                    }
+                                </div>
+
+                                <div class="raw-panel-footer">
+                                    <i class="bi bi-info-circle me-1"></i>
+                                    Only available raw fish lots should be selectable.
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- RIGHT: Selected production lots -->
+                        <div class="col-lg-8">
+                            <div class="raw-panel">
+                                <div class="raw-panel-header">
+                                    <div>
+                                        <h6 class="fw-bold mb-1">
+                                            <i class="bi bi-clipboard2-check me-2 text-success"></i>
+                                            Production Lots
+                                        </h6>
+                                        <small class="text-muted">
+                                            Review the lots and adjust planned quantities
+                                        </small>
+                                    </div>
+                                </div>
+
+                                @if (!PlanRows.Any())
+                                {
+                                    <div class="raw-empty-state py-5">
+                                        <i class="bi bi-basket"></i>
+                                        <h6 class="fw-bold mt-3">No raw fish selected</h6>
+                                        <p class="text-muted small mb-0">
+                                            Select a lot from the left panel to get started.
+                                        </p>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <div class="table-responsive">
+                                        <table class="table table-hover align-middle mb-0 raw-production-table">
+                                            <thead>
+                                                <tr>
+                                                    <th>Lot / Vehicle</th>
+                                                    <th>Fish Type</th>
+                                                    <th class="text-end">Available (kg)</th>
+                                                    <th style="min-width:100px" class="text-end">Planned (kg)</th>
+                                                    <th class="text-center">Action</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                @foreach (var row in PlanRows)
+                                                {
+                                                    <tr @key="row">
+                                                        <td>
+                                                            <div class="fw-semibold">@row.LotNo</div>
+                                                            <small class="text-muted">
+                                                                <i class="bi bi-truck me-1"></i>
+                                                                @row.VehicleNo
+                                                            </small>
+                                                        </td>
+                                                        <td>
+                                                            <span class="badge bg-light text-dark border">
+                                                                @row.FishType
+                                                            </span>
+                                                        </td>
+                                                        <td class="text-end text-muted">
+                                                            @(row.LotNo != null ? RawFishLots.FirstOrDefault(x => x.LotNo == row.LotNo && x.ActualQtyKg > 0 && x.VehicleNo == row.VehicleNo
+                                                                 && x.FishType == row.FishType)?.ActualQtyKg.ToString("N2") : "—")
+                                                        </td>
+
+                                                        <td class="text-end">
+                                                            <div class="d-flex justify-content-end">
+                                                                <input type="number" min="0.01" step="0.01" max="@(row.LotNo != null? RawFishLots.FirstOrDefault(x =>
+                                                                                  x.LotNo == row.LotNo && x.PlannedQtyKg > 0 && x.VehicleNo == row.VehicleNo &&  x.FishType == row.FishType)?.PlannedQtyKg : null)"
+                                                                   style="width: 100px;" class="form-control form-control-sm text-end planned-qty-input"  @bind="row.PlannedQtyKg" />
+                                                            </div>
+                                                        </td>
+
+                                                        <td class="text-center">
+                                                            <button class="btn btn-sm btn-outline-danger"
+                                                                    title="Remove from production"
+                                                                    @onclick="() => RemovePlanRow(row)">
+                                                                <i class="bi bi-trash"></i>
+                                                            </button>
+                                                        </td>
+
+                                                    </tr>
+                                                }
+                                            </tbody>
+                                            <tfoot>
+                                                <tr>
+                                                    <td colspan="3" class="fw-bold">
+                                                        Total Planned Quantity
+                                                    </td>
+                                                    <td class="text-end fw-bold text-primary">
+                                                        @TotalPlannedKg.ToString("N2") kg
+                                                    </td>
+                                                    <td></td>
+                                                </tr>
+                                            </tfoot>
+                                        </table>
+                                    </div>
+                                }
+
+                                <div class="raw-panel-footer d-flex flex-wrap justify-content-between gap-2">
+                                    <span class="text-muted small">
+                                        <i class="bi bi-check-circle me-1 text-success"></i>
+                                        Review quantities before continuing.
+                                    </span>
+                                    <span class="fw-semibold">
+                                        @PlanRows.Count lot(s) selected
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+
+            else if (CurrentStep == 2)
+            {
+                <div class="step-heading">
+                    <span class="step-heading-icon">2</span>
+                    <div>
+                        <h5 class="mb-1 fw-bold">Fish Meal Production</h5>
+                        <p class="text-secondary mb-0">
+                            Enter the actual fish meal quantity and number of bags produced for each lot.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="row g-3 mt-2 mb-3">
+                    <div class="col-md-4">
+                        <div class="summary-tile">
+                            <div class="text-secondary small">Planned Raw Fish</div>
+                            <div class="fs-4 fw-bold">@TotalPlannedKg.ToString("N0") kg</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="summary-tile">
+                            <div class="text-secondary small">Actual Fish Meal</div>
+                            <div class="fs-4 fw-bold">@TotalMealKg.ToString("N0") kg</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="summary-tile">
+                            <div class="text-secondary small">Total Bags Produced</div>
+                            <div class="fs-4 fw-bold">@TotalMealBags.ToString("N0")</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="alert alert-info">
+                    <strong>What to do:</strong> Enter the measured output. The meal lots below are
+                    created from Step 1. Quantities are demo values and can be edited.
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-bordered table-hover align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Lot No.</th>
+                                <th class="text-end">Raw Fish Planned (kg)</th>
+                                <th class="text-end">Meal Produced (kg)</th>
+                                <th class="text-end">Bags Produced</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var row in MealRows)
+                            {
+                                <tr @key="row">
+                                    <td>@row.LotNo</td>
+                                    <td class="text-end">@row.PlannedQtyKg.ToString("N2")</td>
+                                    <td>
+                                        <input type="number" min="0" step="0.01"
+                                               class="form-control form-control-sm text-end"
+                                               @bind="row.ProducedQtyKg" />
+                                    </td>
+                                    <td>
+                                        <input type="number" min="0" step="1"
+                                               class="form-control form-control-sm text-end"
+                                               @bind="row.BagsProduced" />
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                        <tfoot class="table-light fw-bold">
+                            <tr>
+                                <td>Total</td>
+                                <td class="text-end">@TotalPlannedKg.ToString("N2")</td>
+                                <td class="text-end">@TotalMealKg.ToString("N2")</td>
+                                <td class="text-end">@TotalMealBags</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+
+             @*    @if (TotalMealBags * BagWeightKg != TotalMealKg)
+                {
+                    <div class="alert alert-warning mb-0">
+                        <strong>Bag weight check:</strong> @TotalMealBags bags ×
+                        @BagWeightKg kg = @((TotalMealBags * BagWeightKg).ToString("N2")) kg,
+                        but recorded meal production is @TotalMealKg.ToString("N2") kg.
+                        Verify the difference before completing production.
+                    </div>
+                } *@
+            }
+            else if (CurrentStep == 3)
+            {
+                <div class="step-heading">
+                    <span class="step-heading-icon">3</span>
+                    <div>
+                        <h5 class="mb-1 fw-bold">Materials & Additives Used</h5>
+                        <p class="text-secondary mb-0">
+                            Record the packing materials and additives consumed during production.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="alert alert-info mt-4">
+                    <strong>What to do:</strong> Enter actual consumption and batch details where applicable.
+                    Leave quantity as zero if a material was not used.
+                </div>
+
+                <div class="table-responsive mt-3">
+                    <table class="table table-bordered table-hover align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="min-width:220px">Packing Material</th>
+                                <th style="min-width:130px">Lot No</th>
+                                <th style="min-width:75px">Stock Qty</th>
+                                <th style="min-width:75px" class="text-end">Qty Used</th>
+                                <th style="min-width:150px">Batch No.</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var row in MaterialRows)
+                            {
+                                <tr @key="row">
+                                    <td>
+                                        <input class="form-control form-control-sm"
+                                               @bind="row.MaterialName" />
+                                    </td>
+                                   
+                                    <td>
+                                        <input class="form-control form-control-sm"
+                                               @bind="row.LotNo" />
+                                    </td>
+
+                                    <td class="text-danger fw-bold">
+                                      @*   <input class="form-control form-control-sm"
+                                               @bind="@row.StockQty" /> *@
+
+                                        @row.StockQty
+                                        
+                                    </td>
+
+                                    <td>
+                                        <input type="number" min="0" step="0.01"
+                                               class="form-control form-control-sm text-end"
+                                               @bind="row.UsedQty" />
+                                    </td>
+
+                                    <td>
+                                        <input class="form-control form-control-sm"
+                                               @bind="row.BatchNo" />
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+                <button class="btn btn-outline-primary" @onclick="AddMaterial">
+                    + Add Material
+                </button>
+            }
+            else if (CurrentStep == 4)
+            {
+                <div class="step-heading">
+                    <span class="step-heading-icon">4</span>
+                    <div>
+                        <h5 class="mb-1 fw-bold">Fish Oil Production</h5>
+                        <p class="text-secondary mb-0">
+                            Record fish oil output and check the yield against raw fish received.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="alert alert-info mt-4">
+                    <strong>What to do:</strong> Select the raw fish lot, enter the raw quantity used
+                    for oil production and enter the actual oil output. Yield is calculated automatically.
+                </div>
+
+                <div class="table-responsive mt-3">
+                    <table class="table table-bordered table-hover align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="min-width:160px">Lot No.</th>
+                                <th style="min-width:130px">Fish Type</th>
+                                <th style="min-width:150px" class="text-end">Raw Qty (kg)</th>
+                                <th style="min-width:150px" class="text-end">Planned Oil (kg)</th>
+                                <th style="min-width:150px" class="text-end">Produced Oil (kg)</th>
+                                <th style="min-width:110px" class="text-end">Yield %</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var row in OilRows)
+                            {
+                                <tr @key="row">
+                                    <td>
+                                        <select class="form-select form-select-sm"
+                                                value="@row.LotNo"
+                                                @onchange="e => ChangeOilLot(row, e.Value?.ToString())">
+                                            <option value="">Select lot</option>
+                                            @foreach (var lot in PlanRows)
+                                            {
+                                                <option value="@lot.LotNo">@lot.LotNo</option>
+                                            }
+                                        </select>
+                                    </td>
+                                    <td>@row.FishType</td>
+                                    <td>
+                                        <input type="number" min="0" step="0.01"
+                                               class="form-control form-control-sm text-end"
+                                               @bind="row.RawQtyKg" />
+                                    </td>
+                                    <td>
+                                        <input type="number" min="0" step="0.01"
+                                               class="form-control form-control-sm text-end"
+                                               @bind="row.PlannedOilQtyKg" />
+                                    </td>
+                                    <td>
+                                        <input type="number" min="0" step="0.01"
+                                               class="form-control form-control-sm text-end"
+                                               @bind="row.ProducedOilQtyKg" />
+                                    </td>
+                                    <td class="text-end fw-semibold">
+                                        @row.YieldPercent.ToString("N2")%
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                        <tfoot class="table-light fw-bold">
+                            <tr>
+                                <td colspan="2">Total</td>
+                                <td class="text-end">@OilRows.Sum(x => x.RawQtyKg).ToString("N2")</td>
+                                <td class="text-end">@OilRows.Sum(x => x.PlannedOilQtyKg).ToString("N2")</td>
+                                <td class="text-end">@OilRows.Sum(x => x.ProducedOilQtyKg).ToString("N2")</td>
+                                <td class="text-end">@OverallOilYield.ToString("N2")%</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            }
+            else if (CurrentStep == 5)
+            {
+                <div class="step-heading">
+                    <span class="step-heading-icon final-icon">✓</span>
+                    <div>
+                        <h5 class="mb-1 fw-bold">Review & Complete Production</h5>
+                        <p class="text-secondary mb-0">
+                            Review the recorded values, production timings and verification details.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="row g-3 mt-2">
+                    <div class="col-md-3">
+                        <div class="summary-tile">
+                            <div class="text-secondary small">Raw Fish Planned</div>
+                            <div class="fs-5 fw-bold">@TotalPlannedKg.ToString("N2") kg</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="summary-tile">
+                            <div class="text-secondary small">Fish Meal Produced</div>
+                            <div class="fs-5 fw-bold">@TotalMealKg.ToString("N2") kg</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="summary-tile">
+                            <div class="text-secondary small">Bags Produced</div>
+                            <div class="fs-5 fw-bold">@TotalMealBags</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="summary-tile">
+                            <div class="text-secondary small">Fish Oil Produced</div>
+                            <div class="fs-5 fw-bold">@OilRows.Sum(x => x.ProducedOilQtyKg).ToString("N2") kg</div>
+                        </div>
+                    </div>
+                </div>
+
+                <h6 class="fw-bold mt-4 mb-3">Production Timing</h6>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label">Production Start Time</label>
+                        <input type="text" class="form-control" @bind="StartTime" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Production End Time</label>
+                        <input type="text" class="form-control" @bind="EndTime" />
+                    </div>
+                </div>
+
+                <h6 class="fw-bold mt-4 mb-3">Checking & Verification</h6>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label">Checked By</label>
+                        <input class="form-control" placeholder="Enter checker name" @bind="CheckedBy" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Verified By</label>
+                        <input class="form-control" placeholder="Enter verifier name" @bind="VerifiedBy" />
+                    </div>
+                </div>
+
+                <div class="alert alert-warning mt-4">
+                    <strong>Before completing:</strong> Confirm the meal quantity, bag count, material usage,
+                    oil yield and verification details. This demo does not post inventory transactions.
+                </div>
+
+                <div class="border rounded p-3 mt-3">
+                    <h6 class="fw-bold">Production checklist</h6>
+                    @foreach (var check in ReviewChecks)
+                    {
+                        <div class="d-flex align-items-center gap-2 py-2">
+                            <span class="text-success">✓</span>
+                            <span>@check</span>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+
+        <!-- Wizard navigation -->
+        <div class="card-footer bg-white p-3">
+            <div class="d-flex flex-wrap justify-content-between gap-2">
+                <div class="d-flex gap-2">
+                    <a href="/fish-production" class="btn btn-secondary w-100 rounded-3" disabled="@isProcessing">
+                        <i class="bi bi-arrow-bar-left me-1"></i> Back To List
+                    </a>
+                </div>
+
+                <div class="d-flex flex-wrap gap-2">
+                   <button class="btn btn-outline-secondary"
+                            disabled="@(CurrentStep == 1)"
+                            @onclick="PreviousStep">
+                        ← Previous Step
+                    </button>
+
+                    @if (CurrentStep < 5)
+                    {
+                        <button class="btn btn-primary px-4" @onclick="NextStep">
+                            Next Step →
+                        </button>
+                    }
+                    else
+                    {
+                        <button class="btn btn-outline-primary" @onclick="PrintReport">
+                            Print Review
+                        </button>
+                        <button class="btn btn-success px-4"
+                                disabled="@IsSaving"
+                                @onclick="CompleteProduction">
+                            @if (IsSaving)
+                            {
+                                <span class="spinner-border spinner-border-sm me-2"></span>
+                                <span>Saving...</span>
+                            }
+                            else
+                            {
+                                <span>Complete Production</span>
+                            }
+                        </button>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .production-page {
+        max-width: 1500px;
+        margin: auto;
+    }
+
+    .wizard-progress {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 8px;
+    }
+
+    .wizard-step {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        flex-direction: column;
+        gap: 8px;
+        border: 0;
+        background: transparent;
+        color: #6c757d;
+        padding: 0;
+        min-width: 0;
+    }
+
+        .wizard-step:disabled {
+            cursor: not-allowed;
+            opacity: .5;
+        }
+
+    .step-circle {
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #e9ecef;
+        color: #495057;
+        font-weight: 700;
+        border: 2px solid #e9ecef;
+    }
+
+    .wizard-step.active .step-circle {
+        background: #0d6efd;
+        color: white;
+        border-color: #0d6efd;
+    }
+
+    .wizard-step.complete .step-circle {
+        background: #198754;
+        color: white;
+        border-color: #198754;
+    }
+
+    .step-label {
+        text-align: center;
+        font-size: .85rem;
+        font-weight: 600;
+    }
+
+    .wizard-step.active .step-label {
+        color: #0d6efd;
+    }
+
+    .step-heading {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin-bottom: 20px;
+    }
+
+    .step-heading-icon {
+        width: 46px;
+        height: 46px;
+        border-radius: 12px;
+        background: #e7f1ff;
+        color: #0d6efd;
+        font-size: 1.2rem;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+    .final-icon {
+        background: #d1e7dd;
+        color: #146c43;
+    }
+
+    .summary-tile {
+        height: 100%;
+        border: 1px solid #e9ecef;
+        background: #f8f9fa;
+        border-radius: 10px;
+        padding: 16px;
+    }
+
+    .table th {
+        white-space: nowrap;
+        font-size: .875rem;
+    }
+
+    .table td {
+        font-size: .9rem;
+    }
+
+    @@media (max-width: 650px) {
+        .wizard-progress {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 6px;
+        }
+
+        .step-label {
+            font-size: .68rem;
+            overflow-wrap: anywhere;
+        }
+
+        .step-circle {
+            width: 32px;
+            height: 32px;
+        }
+    }
+
+
+    .step-icon-box {
+        width: 48px;
+        height: 48px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #e7f1ff;
+        color: #0d6efd;
+        font-size: 1.5rem;
+        flex-shrink: 0;
+    }
+
+    .raw-panel {
+        border: 1px solid #e5e7eb;
+        border-radius: 12px;
+        background: #fff;
+        overflow: hidden;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, .04);
+    }
+
+    .raw-panel-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        padding: 16px;
+        background: #fff;
+        border-bottom: 1px solid #e9ecef;
+    }
+
+    .raw-panel-footer {
+        padding: 12px 16px;
+        background: #f8fafc;
+        border-top: 1px solid #e9ecef;
+    }
+
+    .raw-available-list {
+        max-height: 520px;
+        overflow-y: auto;
+    }
+
+    .raw-lot-item {
+        padding: 16px;
+        border-bottom: 1px solid #edf0f2;
+        transition: background .15s ease;
+    }
+
+        .raw-lot-item:hover {
+            background: #f8fbff;
+        }
+
+        .raw-lot-item:last-child {
+            border-bottom: 0;
+        }
+
+    .raw-empty-state {
+        min-height: 220px;
+        padding: 32px 16px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        color: #6c757d;
+    }
+
+        .raw-empty-state > i {
+            font-size: 2.2rem;
+            color: #adb5bd;
+        }
+
+    .raw-summary-card {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        height: 100%;
+        padding: 16px;
+        background: #fff;
+        border: 1px solid #e5e7eb;
+        border-radius: 12px;
+    }
+
+    .raw-summary-icon {
+        width: 46px;
+        height: 46px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.35rem;
+        flex-shrink: 0;
+    }
+
+    .raw-production-table thead th {
+        background: #f8fafc;
+        color: #475569;
+        font-size: .78rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: .025em;
+        padding: 13px 12px;
+        white-space: nowrap;
+        border-bottom: 1px solid #e5e7eb;
+    }
+
+    .raw-production-table tbody td {
+        padding: 13px 12px;
+    }
+
+    .raw-production-table tfoot td {
+        padding: 15px 12px;
+        background: #f8fafc;
+        border-top: 1px solid #dee2e6;
+    }
+
+    .planned-qty-input {
+        min-width: 70px;
+    }
+
+    @@media (max-width: 991.98px) {
+        .raw-available-list {
+            max-height: 350px;
+        }
+    }
+
+    @@media print {
+        .wizard-progress, .progress, .card-footer, .production-page > .text-secondary, .btn, .alert-dismissible .btn-close {
+            display: none !important;
+        }
+
+        .card {
+            box-shadow: none !important;
+            border: 1px solid #ddd !important;
+        }
+
+        .production-page {
+            max-width: none;
+        }
+    }
+
+    /* Premium production workspace refinements */
+    .production-page {
+        color: #172033;
+        max-width: 1680px;
+    }
+
+        .production-page > .d-flex:first-child {
+            padding: 1.15rem 1.35rem;
+            border: 1px solid #e7edf5;
+            border-radius: 18px;
+            background: linear-gradient(120deg, #ffffff 0%, #f4f8ff 100%);
+            box-shadow: 0 8px 24px rgba(15, 35, 70, .055);
+        }
+
+        .production-page h3 {
+            letter-spacing: -.035em;
+            color: #14213d;
+        }
+
+        .production-page .card {
+            border: 1px solid #e7edf5 !important;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 7px 24px rgba(15, 35, 70, .055) !important;
+        }
+
+        .production-page .card-body {
+            padding: 1.35rem;
+        }
+
+        .production-page .form-label {
+            color: #475569;
+            font-size: .8rem;
+            font-weight: 700;
+            letter-spacing: .025em;
+            margin-bottom: .45rem;
+        }
+
+        .production-page .form-control,
+        .production-page .form-select,
+        .production-page .input-group-text {
+            min-height: 42px;
+            border-color: #dbe3ef;
+            border-radius: 9px;
+        }
+
+            .production-page .form-control:focus,
+            .production-page .form-select:focus {
+                border-color: #7aa7f8;
+                box-shadow: 0 0 0 .2rem rgba(37, 99, 235, .11);
+            }
+
+        .production-page .btn {
+            border-radius: 9px;
+            font-weight: 650;
+            transition: transform .15s ease, box-shadow .15s ease;
+        }
+
+            .production-page .btn:not(:disabled):hover {
+                transform: translateY(-1px);
+                box-shadow: 0 5px 12px rgba(15, 35, 70, .10);
+            }
+
+    .wizard-step {
+        padding: .25rem .35rem;
+    }
+
+    .step-circle {
+        width: 42px;
+        height: 42px;
+        border: 2px solid #e1e8f2;
+        background: #f1f5f9;
+        transition: all .2s ease;
+    }
+
+    .wizard-step.active .step-circle {
+        box-shadow: 0 0 0 5px rgba(13, 110, 253, .10);
+    }
+
+    .wizard-step.complete .step-circle {
+        box-shadow: 0 0 0 4px rgba(25, 135, 84, .09);
+    }
+
+    .step-label {
+        color: #64748b;
+        line-height: 1.25;
+    }
+
+    .raw-panel {
+        border-color: #e2e8f0;
+        border-radius: 15px;
+        box-shadow: 0 5px 18px rgba(15, 35, 70, .045);
+    }
+
+    .raw-panel-header {
+        padding: 18px;
+        background: linear-gradient(180deg, #ffffff 0%, #fbfdff 100%);
+    }
+
+        .raw-panel-header h6 {
+            color: #182844;
+            letter-spacing: -.01em;
+        }
+
+    .raw-lot-item {
+        padding: 12px 18px;
+        border-bottom-color: #edf2f7;
+    }
+
+        .raw-lot-item:hover {
+            background: #f5f9ff;
+        }
+
+        .raw-lot-item .text-primary {
+            color: #1d4ed8 !important;
+        }
+
+    .raw-summary-card {
+        border-color: #e3eaf4;
+        border-radius: 14px;
+        background: linear-gradient(145deg, #ffffff, #f8fbff);
+        box-shadow: 0 3px 12px rgba(15, 35, 70, .025);
+    }
+
+    .summary-tile {
+        border-color: #e3eaf4;
+        background: linear-gradient(145deg, #ffffff, #f7faff);
+        border-radius: 13px;
+    }
+
+    .raw-production-table thead th {
+        background: #f3f7fc;
+        color: #42526b;
+        padding: 15px 13px;
+    }
+
+    .raw-production-table tbody tr:hover,
+    .production-page .table-hover tbody tr:hover {
+        --bs-table-accent-bg: #f7faff;
+    }
+
+    .raw-production-table tfoot td {
+        background: #f3f7fc;
+    }
+
+    .raw-panel-footer {
+        background: #f7f9fc;
+    }
+
+    .production-page .alert {
+        border: 1px solid transparent;
+        border-radius: 12px;
+    }
+
+    .production-page .card-footer {
+        border-top: 1px solid #e7edf5;
+        background: #fbfcfe !important;
+    }
+
+    @@media (max-width: 767.98px) {
+        .production-page > .d-flex:first-child {
+            padding: 1rem;
+        }
+
+        .production-page .card-body {
+            padding: 1rem;
+        }
+
+        .wizard-progress {
+            gap: 2px;
+        }
+
+        .step-label {
+            font-size: .7rem;
+        }
+    }
+
+</style>
+
+@code {
+
+    protected override string ScreenName => "FishProduction";
+
+    [Parameter] public int? ProductionId { get; set; }
+
+    private int CurrentStep = 1;
+    private int MaxStepReached = 1;
+    private const decimal BagWeightKg = 50m;
+
+    private string ProductionNo = "FP-2026-001";
+    private string Suffix { get; set; } = string.Empty;
+    private DateTime ProductionDate = new(2026, 9, 24);
+    private string Plant = "Main Plant";
+    private string Status = "Draft";
+
+    private string StartTime = "08:00";
+    private string EndTime = "17:00";
+    private string CheckedBy = "";
+    private string VerifiedBy = "";
+
+    private string Message = "";
+    private string MessageClass = "alert-info";
+
+    private bool IsSaving;
+
+    private int screenCode { get; set; }
+
+
+    private List<WizardStep> Steps = new()
+    {
+        new(1, "Raw Fish"),
+        new(2, "Fish Meal"),
+        new(3, "Materials"),
+        new(4, "Fish Oil"),
+        new(5, "Review")
+    };
+
+    private List<FishProductionPlanVM> PlanRows = new();
+    private List<FishMealProduction> MealRows = new();
+    private List<FishProductionMaterial> MaterialRows = new()
+    {
+        new FishProductionMaterial
+        {
+            MaterialName = "HDPE Bags-50kg",
+            BatchNo = "",
+            LotNo = "",
+            UsedQty = 0
+        },
+        new FishProductionMaterial
+        {
+            MaterialName = "Feed additives- Antioxidand",
+            BatchNo = "",
+            LotNo = "",
+            UsedQty = 0
+        },
+        new FishProductionMaterial
+        {
+            MaterialName = "Feed additives- Antimicrobial",
+            BatchNo = "",
+            LotNo = "",
+            UsedQty = 0
+        }
+    };
+
+
+    private List<FishOilProduction> OilRows = new();
+
+    private bool isProcessing = true;
+
+    private bool IsEditMode => ProductionId.HasValue && ProductionId.Value > 0;
+
+    private decimal TotalPlannedKg => PlanRows.Sum(x => x.PlannedQtyKg);
+    private int SelectedVehicleCount => PlanRows
+        .Select(x => x.VehicleNo)
+        .Where(x => !string.IsNullOrWhiteSpace(x))
+        .Distinct(StringComparer.OrdinalIgnoreCase)
+        .Count();
+    private decimal TotalMealKg => MealRows.Sum(x => x.ProducedQtyKg);
+    private int TotalMealBags => MealRows.Sum(x => x.BagsProduced);
+
+    private decimal OverallOilYield =>
+        OilRows.Sum(x => x.RawQtyKg) <= 0
+            ? 0
+            : OilRows.Sum(x => x.ProducedOilQtyKg) /
+              OilRows.Sum(x => x.RawQtyKg) * 100m;
+
+    private int ProgressPercent => (int)((CurrentStep - 1) * 100.0 / 4);
+
+    private string StatusClass => Status switch
+    {
+        "Completed" => "text-bg-success",
+        "Verified" => "text-bg-primary",
+        _ => "text-bg-secondary"
+    };
+
+    private List<string> ReviewChecks => new()
+    {
+        $"{PlanRows.Count} raw fish lot(s) entered",
+        $"{MealRows.Count} fish meal output row(s) entered",
+        $"{MaterialRows.Count} material row(s) available",
+        $"{OilRows.Count} fish oil row(s) available",
+        "Production timings and verification details reviewed"
+    };
+
+    private bool IsLoadingLots;
+    private string LotLoadError = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            isProcessing = true;
+
+            await LoadLotNos();
+
+            screenCode = await RawFishProductionService.GetScreenCodeByScreenNameAsync(ScreenName);
+
+            Suffix = FinancialYearHelper.GetFinancialYearSuffix(DateTime.Now);
+            ProductionNo = await RawFishProductionService.GetProductionNumberAsync(Suffix);
+
+            foreach(var row in MaterialRows)
+            {
+                row.StockQty = await RawFishProductionService.GetStockForItemsAsync(row.MaterialName);
+            }
+
+            if (IsEditMode)
+            {
+                await LoadExistingProductionAsync(ProductionId!.Value);
+            }
+        }
+        catch(Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error loading production page");    
+        }
+        finally
+        {
+            isProcessing = false;
+        }   
+    }
+
+
+    private async Task NextStep()
+    {
+        //ClearMessage();
+
+        if (!await ValidateCurrentStep())
+            return;
+
+        CurrentStep = Math.Min(CurrentStep + 1, 5);
+        MaxStepReached = Math.Max(MaxStepReached, CurrentStep);
+    }
+
+    private void PreviousStep()
+    {
+        //ClearMessage();
+        CurrentStep = Math.Max(1, CurrentStep - 1);
+    }
+
+    private void GoToStep(int step)
+    {
+        if (step <= MaxStepReached && step >= 1 && step <= 5)
+        {
+            CurrentStep = step;
+            //ClearMessage();
+        }
+    }
+
+    private async Task<bool> ValidateCurrentStep()
+    {
+        if (string.IsNullOrWhiteSpace(ProductionNo))
+        {
+            await _js.ToastrWarning("Enter a production number.");
+            return false;
+        }
+
+        if (CurrentStep == 1)
+        {
+            if (PlanRows.Count == 0)
+            {
+                await _js.ToastrWarning("Add at least one raw fish lot.");
+                return false;
+            }
+
+            if (PlanRows.Any(x => string.IsNullOrWhiteSpace(x.LotNo) || string.IsNullOrWhiteSpace(x.VehicleNo)))
+            {
+                await _js.ToastrWarning("Enter the lot number and vehicle number for every row.");
+                return false;
+            }
+
+            if (PlanRows.Any(x => x.PlannedQtyKg <= 0))
+            {
+                await _js.ToastrWarning("Planned raw fish quantities must be greater than zero.");
+                return false;
+            }
+
+            SyncMealRows();
+            SyncOilRows();
+        }
+        else if (CurrentStep == 2)
+        {
+            if (MealRows.Any(x => x.ProducedQtyKg < 0 || x.BagsProduced < 0))
+            {
+                await _js.ToastrWarning("Fish meal quantity and bag count cannot be negative.");
+                return false;
+            }
+            if (MealRows.Any(x => x.ProducedQtyKg == 0))
+            {
+                await _js.ToastrWarning("Please Enter the Meal Produced");
+                return false;
+            }
+
+            if (MealRows.Any(x => x.BagsProduced == 0))
+            {
+                await _js.ToastrWarning("Please Enter No of Bags Produced");
+                return false;
+            }
+            if (MealRows.Any(x => x.BagsProduced > x.ProducedQtyKg))
+            {
+                await _js.ToastrWarning("No of Bags Can't be Greater than Meal Produced");
+                return false;
+            }
+        }
+        else if (CurrentStep == 3)
+        {
+            if (MaterialRows.Any(x => x.UsedQty < 0))
+            {
+                await _js.ToastrWarning("Material quantities cannot be negative.");
+                return false;
+            }
+
+            if (MaterialRows.Any(x => x.UsedQty == 0))
+            {
+                await _js.ToastrWarning("Please Enter Material quantities");
+                return false;
+            }
+            if (MaterialRows.Any(x => x.UsedQty > x.StockQty))
+            {
+                await _js.ToastrWarning("Ensure that Used Qty Cannot be greater then Stock Qty");
+                return false;
+            }
+        }
+        else if (CurrentStep == 4)
+        {
+            if (OilRows.Any(x => x.RawQtyKg < 0 || x.PlannedOilQtyKg < 0 || x.ProducedOilQtyKg < 0))
+            {
+                await _js.ToastrWarning("Fish oil quantities cannot be negative.");
+                return false;
+            }
+
+            if (OilRows.Any(x => x.PlannedOilQtyKg == 0))
+            {
+                await _js.ToastrWarning("Please Enter Planned Qty");
+                return false;
+            }
+            if (OilRows.Any(x =>  x.ProducedOilQtyKg == 0))
+            {
+                await _js.ToastrWarning("Please Enter Produced Qty");
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private void SyncMealRows()
+    {
+        var existing = MealRows.ToDictionary(x => x.LotNo, x => x);
+        var groupedPlans = PlanRows
+            .GroupBy(x => x.LotNo.Trim())
+            .Select(g => new { LotNo = g.Key, PlannedKg = g.Sum(x => x.PlannedQtyKg) })
+            .ToList();
+
+        MealRows = groupedPlans.Select((g, index) =>
+        {
+            if (existing.TryGetValue(g.LotNo, out var old))
+            {
+                old.PlannedQtyKg = g.PlannedKg;
+                return old;
+            }
+
+            return new FishMealProduction
+            {
+                FishMealProductionId = index + 1,
+                LotNo = g.LotNo,
+                PlannedQtyKg = g.PlannedKg,
+                ProducedQtyKg = 0,
+                BagsProduced = 0
+            };
+        }).ToList();
+    }
+
+    private void SyncOilRows()
+    {
+        var oldRows = OilRows.ToDictionary(x => x.LotNo, x => x);
+        OilRows = PlanRows
+            .GroupBy(x => x.LotNo.Trim())
+            .Select((g, index) =>
+            {
+                if (oldRows.TryGetValue(g.Key, out var old))
+                {
+                    old.RawQtyKg = g.Sum(x => x.PlannedQtyKg);
+                    old.FishType = g.First().FishType;
+                    return old;
+                }
+
+                return new FishOilProduction
+                {
+                    FishOilProductionId = index + 1,
+                    LotNo = g.Key,
+                    FishType = g.First().FishType,
+                    RawQtyKg = g.Sum(x => x.PlannedQtyKg),
+                    PlannedOilQtyKg = 0,
+                    ProducedOilQtyKg = 0
+                };
+            }).ToList();
+    }
+
+    private void AddPlanRow()
+    {
+        // PlanRows.Add(new PlanRow
+        // {
+        //     Id = PlanRows.Count == 0 ? 1 : PlanRows.Max(x => x.Id) + 1,
+        //     LotNo = $"DEMO-{PlanRows.Count + 1:000}",
+        //     VehicleNo = "",
+        //     FishType = "Bangda",
+        //     PlannedKg = 0
+        // });
+    }
+
+    private void RemovePlanRow(FishProductionPlanVM row)
+    {
+        PlanRows.Remove(row);
+        // Rebuild output rows when the user continues to the next step.
+    }
+
+    private void AddMaterial()
+    {
+        MaterialRows.Add(new FishProductionMaterial
+        {
+            FishProductionMaterialId = MaterialRows.Count == 0 ? 1 : MaterialRows.Max(x => x.FishProductionMaterialId) + 1,
+            MaterialName = "",
+            BatchNo = "",
+            LotNo = "Kg",
+            UsedQty = 0
+        });
+    }
+
+    private void ChangeOilLot(FishOilProduction row, string? lotNo)
+    {
+        row.LotNo = lotNo ?? "";
+        var source = PlanRows.FirstOrDefault(x => x.LotNo == row.LotNo);
+        if (source is not null)
+            row.FishType = source.FishType;
+    }
+
+
+
+
+    private async Task CompleteProduction()
+    {
+        if (IsSaving)
+            return;
+
+        int originalStep = CurrentStep;
+        IsSaving = true;
+        // ClearMessage();
+
+        try
+        {
+            // Validate every wizard step.
+            for (int step = 1; step <= 4; step++)
+            {
+                CurrentStep = step;
+
+                if (!await ValidateCurrentStep())
+                    return;
+            }
+
+            CurrentStep = 5;
+
+            if (string.IsNullOrWhiteSpace(ProductionNo))
+            {
+                await _js.ToastrWarning("Enter a production number.");
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(StartTime) || string.IsNullOrWhiteSpace(EndTime))
+            {
+                await _js.ToastrWarning("Enter both production start and end times.");
+                return;
+            }
+
+            if (!TimeOnly.TryParse(StartTime, out var start) ||
+                !TimeOnly.TryParse(EndTime, out var end))
+            {
+                await _js.ToastrWarning("Enter valid production start and end times.");
+                return;
+            }
+
+            if (end < start)
+            {
+                await _js.ToastrWarning("End time cannot be earlier than start time.");
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(CheckedBy) ||
+                string.IsNullOrWhiteSpace(VerifiedBy))
+            {
+                await _js.ToastrWarning("Enter both Checked By and Verified By.");
+                return;
+            }
+
+            // Final validation.
+            if (PlanRows.Count == 0)
+            {
+                await _js.ToastrWarning("Add at least one raw fish lot.");
+                return;
+            }
+
+            if (PlanRows.Any(x => x.PlannedQtyKg <= 0))
+            {
+                await _js.ToastrWarning("Planned raw fish quantities must be greater than zero.");
+                return;
+            }
+
+            if (MealRows.Any(x =>
+                x.ProducedQtyKg < 0 ||
+                x.BagsProduced < 0 ||
+                x.PlannedQtyKg < 0))
+            {
+                await _js.ToastrWarning("Fish meal quantities cannot be negative.");
+                return;
+            }
+
+            if (MaterialRows.Any(x => x.UsedQty < 0))
+            {
+                await _js.ToastrWarning("Material quantities cannot be negative.");
+                return;
+            }
+
+            if (OilRows.Any(x =>
+                x.RawQtyKg < 0 ||
+                x.PlannedOilQtyKg < 0 ||
+                x.ProducedOilQtyKg < 0))
+            {
+                await _js.ToastrWarning("Fish oil quantities cannot be negative.");
+                return;
+            }
+
+            // ProductionId = 0 means create; otherwise modify.
+            int existingProductionId = ProductionId ?? 0;
+            bool isNewProduction = existingProductionId == 0;
+
+            // Build the production request.
+            var request = new FishProduction
+        {
+            FishProductionId = existingProductionId,
+
+            ProductionNo = ProductionNo.Trim(),
+            Suffix = Suffix,
+            ProductionDate = ProductionDate,
+            Plant = Plant,
+
+            ProductionStartTime = DateTime.TryParse(
+                StartTime, out var startTime) ? startTime : null,
+
+            ProductionEndTime = DateTime.TryParse(
+                EndTime, out var endTime) ? endTime : null,
+
+            CheckedBy = CheckedBy.Trim(),
+            VerifiedBy = VerifiedBy.Trim(),
+
+            Plans = PlanRows.Select(x => new FishProductionPlan
+            {
+                LotNo = x.LotNo ?? string.Empty,
+                VehicleNo = x.VehicleNo ?? string.Empty,
+                FishType = x.FishType ?? string.Empty,
+                PlannedQtyKg = x.PlannedQtyKg,
+                RefinspectionSubid = x.RefinspectionSubid,
+                ItemId=x.ItemId
+            }).ToList(),
+
+            MealProductions = MealRows.Select(x =>
+                new FishMealProduction
+                {
+                    LotNo = x.LotNo,
+                    PlannedQtyKg = x.PlannedQtyKg,
+                    ProducedQtyKg = x.ProducedQtyKg,
+                    BagsProduced = x.BagsProduced,
+                    BagWeightKg = BagWeightKg
+                }).ToList(),
+
+            Materials = MaterialRows.Select(x =>
+                new FishProductionMaterial
+                {
+                    MaterialName = (x.MaterialName ?? string.Empty).Trim(),
+                    BatchNo = x.BatchNo,
+                    LotNo = x.LotNo,
+                    UsedQty = x.UsedQty
+                }).ToList(),
+
+            OilProductions = OilRows.Select(x =>
+                new FishOilProduction
+                {
+                    LotNo = x.LotNo,
+                    FishType = x.FishType,
+                    RawQtyKg = x.RawQtyKg,
+                    PlannedOilQtyKg = x.PlannedOilQtyKg,
+                    ProducedOilQtyKg = x.ProducedOilQtyKg
+                }).ToList()
+        };
+
+            // Save or update through the production service.
+            int savedProductionId = await RawFishProductionService.SaveProductionAsync(request, screenCode);
+
+            Status = "Completed";
+
+            await _js.ToastrSuccess(isNewProduction ? "Fish production saved successfully." : "Fish production updated successfully.");
+
+            // Navigate only after a successful database save.
+            _navigation.NavigateTo("/fish-production");
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"CompleteProduction failed: {ex}");
+
+            await _js.ToastrError("Unable to save fish production. Please check the server logs.");
+
+        }
+        finally
+        {
+            CurrentStep = originalStep;
+            IsSaving = false;
+        }
+    }
+
+
+
+    private async Task PrintReport()
+    {
+        await JS.InvokeVoidAsync("window.print");
+    }
+
+
+
+
+    private sealed class WizardStep(int number, string title)
+    {
+        public int Number { get; } = number;
+        public string Title { get; } = title;
+    }
+
+
+
+    private string RawFishSearch = string.Empty;
+
+    private List<FishProductionPlanVM> RawFishLots = new();
+
+    private List<FishProductionPlanVM> FilteredRawFishLots =>
+        RawFishLots
+            .Where(x =>
+                string.IsNullOrWhiteSpace(RawFishSearch) ||
+                (x.LotNo?.Contains(RawFishSearch, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                (x.VehicleNo?.Contains(RawFishSearch, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                (x.FishType?.Contains(RawFishSearch, StringComparison.OrdinalIgnoreCase) ?? false))
+            .ToList();
+
+
+
+    private async Task AddRawFishLot(FishProductionPlanVM? lot)
+    {
+        try
+        {
+            if (lot == null || string.IsNullOrWhiteSpace(lot.LotNo))
+            {
+                await _js.ToastrWarning("Invalid raw fish lot selected.");
+                return;
+            }
+
+            PlanRows ??= new List<FishProductionPlanVM>();
+
+            string lotNo = lot.LotNo.Trim();
+            string vehicleNo = lot.VehicleNo?.Trim() ?? string.Empty;
+            string fishType = lot.FishType?.Trim() ?? string.Empty;
+
+            // Prevent adding the same lot more than once.
+            bool alreadySelected = PlanRows.Any(x =>
+                x != null &&
+                string.Equals(
+                    x.LotNo?.Trim(),
+                    lotNo,
+                    StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(
+                    x.VehicleNo?.Trim() ?? string.Empty,
+                    vehicleNo,
+                    StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(
+                    x.FishType?.Trim() ?? string.Empty,
+                    fishType,
+                    StringComparison.OrdinalIgnoreCase));
+
+            if (alreadySelected)
+            {
+                await _js.ToastrWarning("This raw fish lot is already selected.");
+                return;
+            }
+
+            PlanRows.Add(new FishProductionPlanVM
+            {
+                LotNo = lotNo,
+                VehicleNo = lot.VehicleNo,
+                FishType = lot.FishType,
+                ActualQtyKg = lot.ActualQtyKg,
+                PlannedQtyKg = lot.PlannedQtyKg,
+                RefinspectionSubid=lot.RefinspectionSubid,
+                ItemId = lot.ItemId
+          
+            });
+
+            //ClearMessage();
+
+            return;
+        }
+        catch (Exception ex)
+        {
+            // Log the original exception; do not call JS interop from this catch.
+            Console.Error.WriteLine($"AddRawFishLot failed. Lot: {lot?.LotNo ?? "(null)"}. Exception: {ex}");
+            await _js.ToastrError( "Unable to add the selected lot. Check the server logs for details.");
+
+            return ;
+        }
+    }
+
+  
+
+    private async Task LoadLotNos()
+    {
+        IsLoadingLots = true;
+        LotLoadError = string.Empty;
+
+        try
+        {
+            var result = await RawFishProductionService.GetRawFishProductionByIdAsync();
+            RawFishLots = result ?? new List<FishProductionPlanVM>();
+        }
+        catch (Exception ex)
+        {
+            RawFishLots = new List<FishProductionPlanVM>();
+            LotLoadError = ex.Message;
+        }
+        finally
+        {
+            IsLoadingLots = false;
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private async Task LoadExistingProductionAsync(int productionId)
+    {
+        isProcessing = true;
+        LotLoadError = string.Empty;
+
+        try
+        {
+            var production = await RawFishProductionService.GetProductionForEditAsync(productionId);
+
+            if (production == null)
+            {
+                LotLoadError = $"Production ID {productionId} was not found.";
+                return;
+            }
+
+            // Header fields
+            ProductionNo = production.ProductionNo;
+            ProductionDate = production.ProductionDate;
+            Plant = production.Plant ?? string.Empty;
+            Status = production.Status.ToString();
+
+            StartTime = production.ProductionStartTime?.ToString("HH:mm") ?? "";
+            EndTime = production.ProductionEndTime?.ToString("HH:mm") ?? "";
+            CheckedBy = production.CheckedBy ?? "";
+            VerifiedBy = production.VerifiedBy ?? "";
+
+            // Load the saved raw fish plan rows, including their database IDs.
+            PlanRows = production.Plans.Select(x => new FishProductionPlanVM
+            {
+                FishProductionPlanId = x.FishProductionPlanId,
+                LotNo = x.LotNo,
+                VehicleNo = x.VehicleNo,
+                FishType = x.FishType,
+                PlannedQtyKg = x.PlannedQtyKg,
+                ActualQtyKg = x.ActualQtyKg,
+                RefinspectionSubid=x.RefinspectionSubid,
+                ItemId=x.ItemId
+            }).ToList();
+
+            // Preserve the saved fish meal output quantities and bag counts.
+            MealRows = production.MealProductions.Select(x => new FishMealProduction
+            {
+                FishProductionId = x.FishMealProductionId,
+                FishMealProductionId = x.FishMealProductionId,
+                FishProductionPlanId = x.FishProductionPlanId,
+                LotNo = x.LotNo,
+                PlannedQtyKg = x.PlannedQtyKg,
+                ProducedQtyKg = x.ProducedQtyKg,
+                BagsProduced = x.BagsProduced
+            }).ToList();
+
+            // Preserve the saved material usage.
+            MaterialRows = production.Materials.Select(x => new FishProductionMaterial
+            {
+                FishProductionId = x.FishProductionId,
+                FishProductionMaterialId = x.FishProductionMaterialId,
+                ItemId = x.ItemId,
+                MaterialName = x.MaterialName,
+                BatchNo = x.BatchNo ?? "",
+                LotNo = x.LotNo ?? "",
+                UsedQty = x.UsedQty
+            }).ToList();
+
+            // Preserve the saved fish oil quantities.
+            OilRows = production.OilProductions.Select(x => new FishOilProduction
+            {
+                FishProductionId = x.FishProductionId,
+                FishOilProductionId = x.FishOilProductionId,
+                LotNo = x.LotNo,
+                FishType = x.FishType,
+                RawQtyKg = x.RawQtyKg,
+                PlannedOilQtyKg = x.PlannedOilQtyKg,
+                ProducedOilQtyKg = x.ProducedOilQtyKg
+            }).ToList();
+
+            // Make all wizard steps available when editing.
+            MaxStepReached = 5;
+            CurrentStep = 1;
+        }
+        catch (Exception ex)
+        {
+            await JS.ToastrError("Failed to load the existing production.");
+           
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+}

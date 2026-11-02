@@ -97,6 +97,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPlannin
 
         Task<List<CustomerVM>> GetPendingPOCustomerByIdAsync(bool MfgOrLab);
 
+        Task<decimal> GetRMStockQty(int rmId, int rcId);
+        Task<List<ItemVM>> GetRawMaterirasfromItem();
+
     }
 
 

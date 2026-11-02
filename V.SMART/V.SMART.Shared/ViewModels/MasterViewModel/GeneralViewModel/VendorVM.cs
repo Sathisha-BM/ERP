@@ -15,6 +15,10 @@ namespace V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel
         [StringLength(150, ErrorMessage = "Supplier name cannot exceed 150 characters")]
         public string VendorName { get; set; }
 
+        public int? VendorCategoryCode { get; set; }
+
+        public string? VendorCategoryName { get; set; }
+
         [Required(ErrorMessage = "Supplier address is required")]
         [StringLength(300, ErrorMessage = "Address cannot exceed 300 characters")]
         public string VendorAddress { get; set; }

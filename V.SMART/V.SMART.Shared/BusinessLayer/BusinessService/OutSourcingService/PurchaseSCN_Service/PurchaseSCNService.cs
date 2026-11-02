@@ -466,60 +466,77 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
         {
             try
             {
-                var grnData = await _unitOfWork.PurchaseGRNs.GetQueryable()
-                    .Where(g =>
-                        g.VendorCode == vendorCode &&
-                        !g.ShortClose &&
-                        !g.GRNTally &&
-                        !g.GRNCancel &&
-                        g.AddStoreId == storeId && !g.ShortClose)
-                    .SelectMany(g => g.PurchaseGRNSubs
-                        .Where(gs => !gs.ItemCancel && (gs.BalQty > 0 || gs.ExtraBalQty > 0))
-                        .Select(gs => new
-                        {
-                            gs.GRNSubId,
-                            gs.RefPoSubId,
-                            g.GRNNo,
-                            g.Suffix,
-                            g.GRNDate,
+                var grnData = await (
+                     from g in _unitOfWork.PurchaseGRNs.GetQueryable()
+                     where g.VendorCode == vendorCode
+                           && !g.ShortClose
+                           && !g.GRNTally
+                           && !g.GRNCancel
+                           && g.AddStoreId == storeId
 
-                            gs.ItemId,
-                            ItemCode = gs.Item != null ? gs.Item.ItemCode : "",
-                            ItemName = gs.Item != null ? gs.Item.ItemName : "",
-                            Specification = gs.Item != null ? gs.Item.Specification : "",
-                            UOM = gs.Item != null ? gs.Item.MeasureUnit : "",
-                            PurchaseUnit = gs.Item != null ? gs.Item.PurchaseUnit : "",
-                            HSN = gs.Item != null ? gs.Item.HSNCode : "",
-                            CategoryName = gs.Item != null && gs.Item.Category != null ? gs.Item.Category.CategoryName : "",
+                     from gs in g.PurchaseGRNSubs
+                     where !gs.ItemCancel
+                           && (gs.BalQty > 0 || gs.ExtraBalQty > 0)
 
-                            UnitConvert = gs.Item != null ? gs.Item.UnitConvert : 0,
-                            AltRate = gs.Item != null ? gs.Item.AltRate : 0,
+                     join inspection in _unitOfWork.IncomingInspections.GetQueryable()
+                         on gs.GRNSubId equals inspection.RefPurchaseGRNSubId
+                         into inspectionGroup
 
-                            gs.Qty,
-                            gs.BalQty,
-                            gs.UnitPrice,
+                     from inspection in inspectionGroup.DefaultIfEmpty()
 
-                            g.RefDcNo,
-                            g.RefDcDate,
+                     select new
+                     {
+                         gs.GRNSubId,
+                         gs.RefPoSubId,
+                         g.GRNNo,
+                         g.Suffix,
+                         g.GRNDate,
 
-                            g.RefInvNo,
-                            g.RefInvDate,
+                         gs.ItemId,
+                         ItemCode = gs.Item != null ? gs.Item.ItemCode : "",
+                         ItemName = gs.Item != null ? gs.Item.ItemName : "",
+                         Specification = gs.Item != null ? gs.Item.Specification : "",
+                         UOM = gs.Item != null ? gs.Item.MeasureUnit : "",
+                         PurchaseUnit = gs.Item != null ? gs.Item.PurchaseUnit : "",
+                         HSN = gs.Item != null ? gs.Item.HSNCode : "",
+                         CategoryName = gs.Item != null && gs.Item.Category != null
+                             ? gs.Item.Category.CategoryName : "",
 
-                            CostCenterId = gs.CostId == 0 ? (int?)null : gs.CostId,
-                            ProjectNo = gs.CostCenter != null ? gs.CostCenter.ProjectNo : "",
+                         UnitConvert = gs.Item != null ? gs.Item.UnitConvert : 0,
+                         AltRate = gs.Item != null ? gs.Item.AltRate : 0,
 
-                            Remarks = g.MainRemarks ?? "",
+                         gs.Qty,
+                         gs.BalQty,
+                         gs.UnitPrice,
 
-                            gs.ExtraQty,
-                            gs.ExtraBalQty,
+                         g.RefDcNo,
+                         g.RefDcDate,
+                         g.RefInvNo,
+                         g.RefInvDate,
 
-                            gs.BatchNo,
-                            gs.HeatNo,
+                         CostCenterId = gs.CostId == 0 ? (int?)null : gs.CostId,
+                         ProjectNo = gs.CostCenter != null ? gs.CostCenter.ProjectNo : "",
 
-                            StoreName = g.Store != null ? g.Store.StoreName : ""
-                        }))
-                    .AsNoTracking()
-                    .ToListAsync();
+                         Remarks = g.MainRemarks ?? "",
+
+                         gs.ExtraQty,
+                         gs.ExtraBalQty,
+                         gs.BatchNo,
+                         gs.HeatNo,
+
+                         StoreName = g.Store != null ? g.Store.StoreName : "",
+
+                         // Inspection details
+                         AccQty = inspection != null ? inspection.AcceptQty : 0,
+                         RejQty = inspection != null ? inspection.RejQty : 0,
+                         RewQty = inspection != null ? inspection.ReWorkQty : 0,
+                         InspectionNo = inspection != null
+                             ? inspection.InspectNo.ToString() + (inspection.Suffix ?? "")
+                             : ""
+                     }
+                 )
+                 .AsNoTracking()
+                 .ToListAsync();
 
                 var itemIds = grnData.Select(x => x.ItemId).Distinct().ToList();
                 var stockDict = await _stockManager.GetStockForItemsAsync(itemIds, storeId);
@@ -567,7 +584,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                         ["StoreName"] = r.StoreName,
 
                         ["BatchNo"] = r.BatchNo ?? "",
-                        ["HeatNo"] = r.HeatNo ?? ""
+                        ["HeatNo"] = r.HeatNo ?? "",
+                        ["AccQty"] = r.AccQty,
+                        ["RejQty"] = r.RejQty,
+                        ["RewQty"] = r.RewQty,
+                        ["InspectionNo"] = r.InspectionNo,
                     };
                 }).ToList();
 
@@ -1742,6 +1763,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                     .AnyAsync(qs =>
                         qs.RefSCNSubId.HasValue &&
                         purchSubIds.Contains(qs.RefSCNSubId.Value));
+
+               
+
 
                 if (hasInvoice)
                     return (false, "Cannot delete this Purchase SCN as a Purchase Invoice transaction exists.");

@@ -337,7 +337,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                         .ThenInclude(s => s.Machine)
                     .Include(r => r.RouteCardSubs)
                         .ThenInclude(s => s.Process)
-                    .Where(r => r.RcStatus < 2);
+                    .Where(r => r.RcStatus < 2 && r.RMId != null && r.RMId != 0);
 
                 // =============================
                 // APPLY CUSTOMER FILTER

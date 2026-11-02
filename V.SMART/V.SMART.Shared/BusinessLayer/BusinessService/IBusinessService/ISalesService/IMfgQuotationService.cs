@@ -91,6 +91,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
         Task<bool> GetExcelUploadSettingAsync();
 
         Task<bool> ForgingOption();
+
+        Task<bool> CheckRajFishCompany();
     }
 
 }

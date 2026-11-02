@@ -2209,6 +2209,35 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
             }
         }
 
+        public async Task<bool> CheckInspectionExistAsync(int DcId)
+        {
+            try
+            {
+                var dcSubIds = await _unitOfWork.MfgDcSubs
+                    .GetQueryable()
+                    .Where(s => s.DcId == DcId)
+                    .Select(s => s.DcSubId)
+                    .ToListAsync();
+
+                if (!dcSubIds.Any())
+                    return false;
+
+                return await _unitOfWork.FinalInspections
+                    .GetQueryable()
+                    .AnyAsync(i =>
+                        i.RefMfgDcSubID.HasValue &&
+                        dcSubIds.Contains(i.RefMfgDcSubID.Value));
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(
+                    ex,
+                    $"Error checking inspection for MfgDcId: {DcId}");
+
+                throw new InvalidOperationException(
+                    "Failed to check manufacturing DC inspection.");
+            }
+        }
 
 
         //------------**********DC Details for EWAY *****-----------------------\\

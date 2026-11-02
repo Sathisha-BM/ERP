@@ -24,6 +24,14 @@ namespace V.SMART.Shared.Mappings.PlanningMappingProfile.RouteCardMappingProfile
              .ForMember(dest => dest.RefPoDate,
                  opt => opt.MapFrom(src => src.MfgPo != null ? src.MfgPo.PODate : (DateTime?)null))
 
+            .ForMember(dest => dest.WONo,
+                opt => opt.MapFrom(src =>
+                    src.MfgPo != null && src.MfgPo.MfgPoSubs != null
+                        ? src.MfgPo.MfgPoSubs
+                            .Select(x => x.WoNO)
+                            .FirstOrDefault() ?? string.Empty
+                        : string.Empty))
+
 
              // ---------------- Rc Release NO -------------
 

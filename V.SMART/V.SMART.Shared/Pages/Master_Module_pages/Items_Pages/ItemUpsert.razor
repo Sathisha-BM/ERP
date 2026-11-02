@@ -246,7 +246,7 @@ else
                                                        checked="@IsManufacturing"
                                                        @onchange="ToggleManufacturingAsync" />
                                                 <label class="form-check-label fw-semibold text-dark" for="MFG">
-                                                    Manufacturing/Labour
+                                                    Mfg/Labour
                                                 </label>
                                             </div>
                                         </div>
@@ -321,7 +321,8 @@ else
                                                             <label for="ItemCode">Item Code / Part No.</label>
                                                             <ValidationMessage For="@(() => Items.ItemCode)" />
                                                         </div> *@
-                                                        <div class="form-floating position-relative">
+                                                        <div class="form-floating position-relative"  @onfocusout="OnItemCodeFocusOut">
+
                                                             <input type="text"
                                                                    class="form-control rounded-3"
                                                                    id="ItemCode"
@@ -339,6 +340,7 @@ else
                                                             {
                                                                 <div class="list-group position-absolute w-100 shadow-sm"
                                                                      style="z-index:1050; max-height:250px; overflow-y:auto;">
+
                                                                     @foreach (var item in MatchingItems)
                                                                     {
                                                                         <button type="button"
@@ -1628,35 +1630,83 @@ else
                                                     </div>
                                                 </div>
 
-                                                @* @if (compMaster.Id == 0 && PreviousProcessAllocatedCount > 0)
+                                                @if (Items != null && Items.ItemId > 0)
                                                 {
-                                                    <!-- Dropdown -->
-                                                    <div class="col-12 col-md-6">
-                                                        <div class="form-floating">
-                                                            <select class="form-control form-control-sm"
-                                                                    id="PrevProcess"
-                                                                    @bind="compMaster.PrevProcessFlowRMId">
-                                                                <option value="">-- Select Previous RM --</option>
-                                                                @foreach (var rm in PrevProcessRawMaterials)
-                                                                {
-                                                                    <option value="@rm.RMId">@rm.RMCode</option>
-                                                                }
-                                                            </select>
-                                                            <label for="PrevProcess">Select Previous RM</label>
-                                                        </div>
-                                                    </div>
+                                                    <div class="d-flex align-items-center gap-2 mt-2 mb-3">
 
-                                                    <div class="col-12 col-md-6 align-self-end">
+                                                        @* First *@
                                                         <button type="button"
-                                                                class="btn btn-primary w-100"
-                                                                @onclick="LoadSelectedCompMaster"
-                                                                disabled="@(!compMaster.PrevProcessFlowRMId.HasValue)">
-                                                            <i class="bi bi-arrow-counterclockwise me-2"></i>
-                                                            Load Previous Raw Material Process
+                                                                class="btn btn-outline-primary btn-sm history-icon-btn"
+                                                                @onclick="LoadFirstHistory"
+                                                                disabled="@(IsProcessHistoryLoading ||
+                                                                (ProcessHistoryRecords.Count > 0 &&
+                                                                    ProcessHistoryIndex == 0))"
+                                                                title="First"
+                                                                aria-label="First">
+                                                            <i class="bi bi-skip-start-fill"></i>
                                                         </button>
+
+                                                        @* Previous *@
+                                                        <button type="button"
+                                                                class="btn btn-outline-primary btn-sm history-icon-btn"
+                                                                @onclick="LoadPreviousHistory"
+                                                                disabled="@(IsProcessHistoryLoading ||
+                                                                (ProcessHistoryRecords.Count > 0 &&
+                                                                    ProcessHistoryIndex <= 0))"
+                                                                title="Previous"
+                                                                aria-label="Previous">
+                                                            <i class="bi bi-chevron-left"></i>
+                                                        </button>
+
+                                                        @* Next *@
+                                                        <button type="button"
+                                                                class="btn btn-outline-primary btn-sm history-icon-btn"
+                                                                @onclick="LoadNextHistory"
+                                                                disabled="@(IsProcessHistoryLoading ||
+                                                                (ProcessHistoryRecords.Count > 0 &&
+                                                                    ProcessHistoryIndex >= ProcessHistoryRecords.Count - 1))"
+                                                                title="Next"
+                                                                aria-label="Next">
+                                                            <i class="bi bi-chevron-right"></i>
+                                                        </button>
+
+                                                        @* Last *@
+                                                        <button type="button"
+                                                                class="btn btn-outline-secondary btn-sm history-icon-btn"
+                                                                @onclick="LoadLastHistory"
+                                                                disabled="@(IsProcessHistoryLoading ||
+                                                                (ProcessHistoryRecords.Count > 0 &&
+                                                                    ProcessHistoryIndex == ProcessHistoryRecords.Count - 1))"
+                                                                title="Last"
+                                                                aria-label="Last">
+                                                            <i class="bi bi-skip-end-fill"></i>
+                                                        </button>
+
+                                                        @* Download / Load This Process *@
+                                                        <button type="button"
+                                                                class="btn btn-success btn-sm d-flex align-items-center gap-2"
+                                                                @onclick="LoadSelectedHistoryProcess"
+                                                                disabled="@(IsProcessHistoryLoading || SelectedHistoryRecord == null)"
+                                                                title="Load This Process">
+
+                                                            <i class="bi bi-arrow-down-circle"></i>
+                                                            Load This Process
+
+                                                        </button>
+
                                                     </div>
 
-                                                } *@
+                                                    @if (SelectedHistoryRecord != null)
+                                                    {
+                                                        <div class="small text-muted mb-2">
+                                                            Historical Record ID: @SelectedHistoryRecord.Id
+                                                            (@(ProcessHistoryIndex + 1) of @ProcessHistoryRecords.Count)
+                                                        </div>
+                                                    }
+                                                }
+
+
+
 
                                                 @if (compMaster.Id == 0 && PreviousProcessAllocatedCount > 0)
                                                 {
@@ -1676,6 +1726,9 @@ else
                                                             <label for="PrevProcess">Select Previous RM</label>
                                                         </div>
                                                     </div>
+
+
+
 
                                                     <div class="col-12 col-md-6 align-self-end">
                                                         <button type="button"
@@ -1749,17 +1802,6 @@ else
                                                                         @if (processFlow.IsEditable)
                                                                         {
 
-                                                                            @*  <select class="form-control form-control-sm"
-                                                                                    @ref="processSelectRef"
-                                                                                    value="@processFlow.ProcId"
-                                                                                    @onchange="e => OnProcessChanged(e, processFlow)">
-                                                                                <option value="0">-- Select Process --</option>
-                                                                                @foreach (var process in _process)
-                                                                                {
-                                                                                    <option value="@process.ProcessId">@process.ProcessName</option>
-                                                                                }
-                                                                            </select> *@
-
                                                                             <MudAutocomplete T="int"
                                                                                              Label="Select Process"
                                                                                              SearchFunc="SearchProcesses"
@@ -1801,10 +1843,7 @@ else
                                                                     <td>
                                                                         @if (processFlow.IsEditable)
                                                                         {
-                                                                            @* <InputNumber class="form-control form-control-sm"
-                                                                            @bind-Value="processFlow.CompWt"
-                                                                            placeholder="Comp Wt" 
-                                                                            readonly = "@compMaster.LabWORM" /> *@
+                                                                           
                                                                             <InputNumber TValue="decimal?"
                                                                                          class="form-control form-control-sm"
                                                                                          Value="processFlow.CompWt"
@@ -2166,14 +2205,6 @@ else
                                                                 <i class="bi bi-cpu me-2"></i>
                                                                 Multi Machine
                                                             </h5>
-
-                                                            @* <button type="button"
-                                                                    class="btn btn-light btn-sm"
-                                                                    @onclick="AddMultiMachineRow">
-
-                                                                <i class="bi bi-plus-circle me-1"></i>
-                                                                Add Machine
-                                                            </button> *@
 
                                                         </div>
                                                     </div>
@@ -2854,7 +2885,7 @@ else
     public List<Process> Process { get; set; } = new();
 
     private List<ProcessFlowMultiMachineVM> multiMachineRows = new();
-    private ProcessFlowMultiMachineVM? DeleteMultiMachineRow;
+    private ProcessFlowMultiMachineVM? selectedMultiMachineRow;
 
     private decimal RmRate = 0;
     private decimal RMCost => RmRate * (compMaster.Weight);
@@ -5153,6 +5184,10 @@ else
                     await CopyItem();
                     break;
 
+                case "MultiMachineDelete":
+                    DeleteMultiMachineRow();
+                    break;
+
                 default:
                     await _js.ToastrWarning("Unknown confirmation action.");
                     break;
@@ -5166,7 +5201,18 @@ else
     }
 
     #endregion
+    private async Task DeleteMultiMachineRow()
+    {
+        if (selectedMultiMachineRow == null)
+            return;
 
+        if (selectedMultiMachineRow.IsProdDaily)
+            return;
+
+        multiMachineRows.Remove(selectedMultiMachineRow);
+
+        selectedMultiMachineRow = null;
+    }
 
     #region Item Revision
 
@@ -6118,15 +6164,14 @@ else
     {
         try
         {
-            DeleteMultiMachineRow = row;
+            selectedMultiMachineRow = row;
             var compId = compMaster.CompItemId;
             bool exists = await itemService.IsProductionLogExistsAsync(row.ProcId, row.MachId.GetValueOrDefault(), compId.GetValueOrDefault());
 
             if (exists)
             {
 
-                await _js.ToastrWarning(
-                    "Multi Machine cannot be delete because this machine is already used in Production Log.");
+                await _js.ToastrWarning("Multi Machine cannot be delete because this machine is already used in Production Log.");
 
                 return;
             }
@@ -6277,6 +6322,14 @@ else
             throw;
         }
     }
+
+    private void OnItemCodeFocusOut(FocusEventArgs e)
+    {
+        ShowItemSuggestions = false;
+        MatchingItems.Clear();
+    }
+
+
     private async Task SearchItemCodesAsync(string? searchText)
     {
         if (string.IsNullOrWhiteSpace(searchText))
@@ -6378,6 +6431,289 @@ else
         finally
         {
             isProcessing = false;
+        }
+    }
+
+
+
+        private List<CompMasterVM> ProcessHistoryRecords = new();
+    private int ProcessHistoryIndex = -1;
+    private bool IsProcessHistoryLoading = false;
+
+    private CompMasterVM? SelectedHistoryRecord =>
+        ProcessHistoryIndex >= 0 &&
+        ProcessHistoryIndex < ProcessHistoryRecords.Count
+            ? ProcessHistoryRecords[ProcessHistoryIndex]
+            : null;
+
+
+    private async Task LoadProcessHistoryAsync(bool selectLast = false)
+    {
+        try
+        {
+            if (Items == null || Items.ItemId <= 0)
+            {
+                await _js.ToastrWarning("Please select or save an item first.");
+                return;
+            }
+
+            IsProcessHistoryLoading = true;
+
+            // Get process rows from ALL saved CompMaster records.
+            var allRows = await itemService.GetPrevProcessFlowChartAsync();
+
+            // One history entry per distinct parent CompMaster ID.
+            ProcessHistoryRecords = allRows?
+                .Where(x => x.Id > 0 && x.Id != compMaster.Id)
+                .Select(x => x.Id)
+                .Distinct()
+                .OrderBy(id => id)
+                .Select(id => new CompMasterVM { Id = id })
+                .ToList() ?? new List<CompMasterVM>();
+
+            if (ProcessHistoryRecords.Count == 0)
+            {
+                ProcessHistoryIndex = -1;
+                await _js.ToastrWarning("No historical process records found.");
+                return;
+            }
+
+            // Latest record or oldest record, depending on the caller.
+            ProcessHistoryIndex = selectLast
+                ? ProcessHistoryRecords.Count - 1
+                : 0;
+
+            await _js.ToastrSuccess(
+                $"Loaded {ProcessHistoryRecords.Count} historical process records.");
+        }
+        catch (Exception ex)
+        {
+            await _logger.LogDeveloperError(
+                ex, "Error loading ProcessFlow history");
+
+            await _js.ToastrError("Unable to load process history.");
+        }
+        finally
+        {
+            IsProcessHistoryLoading = false;
+            StateHasChanged();
+        }
+    }
+
+
+    // Preview the selected saved record in the ProcessFlowChart grid.
+    private async Task PreviewSelectedHistoryProcess()
+    {
+        try
+        {
+            var selected = SelectedHistoryRecord;
+
+            if (selected == null || selected.Id <= 0)
+            {
+                await _js.ToastrWarning(
+                    "Please select a historical process record.");
+                return;
+            }
+
+            IsProcessHistoryLoading = true;
+
+            var rows =
+                await itemService.GetProcessFlowChartByCompMasterIdAsync(
+                    selected.Id);
+
+            if (rows == null || rows.Count == 0)
+            {
+                compMaster.ProcessFlowCharts =
+                    new List<ProcessFlowChartVM>();
+
+                await _js.ToastrWarning(
+                    $"No process rows found for record ID {selected.Id}.");
+
+                return;
+            }
+
+            // Preview only. Do not reset the saved IDs here.
+            foreach (var row in rows)
+            {
+                row.IsEditable = false;
+            }
+
+            compMaster.ProcessFlowCharts = rows;
+
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await _logger.LogDeveloperError(
+                ex, "Error previewing historical ProcessFlowChart");
+
+            await _js.ToastrError(
+                "Unable to display historical process rows.");
+        }
+        finally
+        {
+            IsProcessHistoryLoading = false;
+            StateHasChanged();
+        }
+    }
+
+
+    private bool IsHistoryNavigationRunning = false;
+
+    private async Task LoadFirstHistory()
+    {
+        if (IsProcessHistoryLoading)
+            return;
+
+        // Load the history list if it has not been loaded.
+        if (ProcessHistoryRecords.Count == 0)
+        {
+            await LoadProcessHistoryAsync(selectLast: false);
+
+            if (ProcessHistoryRecords.Count == 0)
+                return;
+        }
+        else
+        {
+            // Select the first (oldest) historical record.
+            ProcessHistoryIndex = 0;
+        }
+
+        // Display its ProcessFlowChart rows.
+        await PreviewSelectedHistoryProcess();
+    }
+
+    private async Task LoadPreviousHistory()
+    {
+        if (IsProcessHistoryLoading)
+            return;
+
+        // Load the history list only when it has not been loaded yet.
+        if (ProcessHistoryRecords.Count == 0)
+        {
+            await LoadProcessHistoryAsync(selectLast: true);
+
+            if (ProcessHistoryRecords.Count == 0)
+                return;
+        }
+        else if (ProcessHistoryIndex > 0)
+        {
+            ProcessHistoryIndex--;
+        }
+        else
+        {
+            await _js.ToastrInfo("Already at the oldest process record.");
+            return;
+        }
+
+        await LoadSelectedHistoryProcess();
+    }
+
+
+    private async Task LoadNextHistory()
+    {
+        if (IsProcessHistoryLoading)
+            return;
+
+        if (ProcessHistoryRecords.Count == 0)
+        {
+            await LoadProcessHistoryAsync();
+
+            if (ProcessHistoryRecords.Count == 0)
+                return;
+        }
+        else if (ProcessHistoryIndex < ProcessHistoryRecords.Count - 1)
+        {
+            ProcessHistoryIndex++;
+        }
+
+        await PreviewSelectedHistoryProcess();
+    }
+
+
+    private async Task LoadLastHistory()
+    {
+        if (IsProcessHistoryLoading)
+            return;
+
+        await LoadProcessHistoryAsync(selectLast: true);
+
+        if (SelectedHistoryRecord != null)
+            await PreviewSelectedHistoryProcess();
+    }
+
+
+    // Copy the selected historical process into the current record.
+    private async Task LoadSelectedHistoryProcess()
+    {
+        try
+        {
+            var selected = SelectedHistoryRecord;
+
+            if (selected == null || selected.Id <= 0)
+            {
+                await _js.ToastrWarning(
+                    "Please select a historical process record.");
+                return;
+            }
+
+            if (!compMaster.RMId.HasValue || compMaster.RMId.Value <= 0)
+            {
+                await _js.ToastrWarning(
+                    "Please select the process allocating Raw Material first.");
+                return;
+            }
+
+            IsProcessHistoryLoading = true;
+
+            // Fetch a fresh copy from the database.
+            var rows =
+                await itemService.GetProcessFlowChartByCompMasterIdAsync(
+                    selected.Id);
+
+            if (rows == null || rows.Count == 0)
+            {
+                await _js.ToastrWarning(
+                    $"No process rows found for record ID {selected.Id}.");
+
+                return;
+            }
+
+            var currentWeight = compMaster.Weight;
+
+            foreach (var row in rows)
+            {
+                // Reset IDs so saving creates rows for the current record.
+                row.Id = 0;
+                row.SubId = 0;
+
+                row.CompItemId = Items.ItemId;
+                row.RMId = compMaster.RMId;
+
+                row.RmWt = currentWeight;
+                row.CompWt = currentWeight;
+
+                row.IsEditable = true;
+            }
+
+            compMaster.ProcessFlowCharts = rows;
+            IsPreviousProcessLoaded = true;
+
+            await _js.ToastrSuccess(
+                "Selected historical process copied successfully.");
+        }
+        catch (Exception ex)
+        {
+            await _logger.LogDeveloperError(
+                ex, "Error copying historical process");
+
+            await _js.ToastrError(
+                "Unable to load the selected process.");
+        }
+        finally
+        {
+            IsProcessHistoryLoading = false;
+            StateHasChanged();
         }
     }
 }

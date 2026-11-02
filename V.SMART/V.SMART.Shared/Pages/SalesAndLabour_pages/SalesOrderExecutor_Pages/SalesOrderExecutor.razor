@@ -1,0 +1,671 @@
+﻿@page "/SalesOrderExecutor"
+@using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesService.ISalesExecutor
+@using V.SMART.Shared.Services.ReportViewer
+
+@inherits BaseUserRightsComponent
+
+@inject IJSRuntime _js
+@inject ILoggingService LoggingService
+@inject NavigationManager _navigationManager
+@inject ISalesExecutorService _salesExecutorService
+@inject ILoggingService _logs
+@inject ReportService reportService
+
+<BsModal OnModalConfirmation="@HandleModalConfirmation"
+         ButtonBootstrapStyle="@btnColor"
+         ButtonText="@btnText"
+         Title="@ModalTitle" />
+
+@if (isProcessing)
+{
+    <ProcessingOverlay Visible="@isProcessing" Message="Please wait..." />
+}
+else if (!CanView)
+{
+    <RedirectToLogin />
+}
+else
+{
+    <div class="container-fluid px-3 px-md-5 mt-4">
+
+        <div class="card shadow-sm border-0">
+
+            <PageHeader TitleText="SalesOrderExecutor"
+            TitleIcon="bi bi-gear-fill"
+            Breadcrumbs="@SalesOrderExecutorFormBreadcrumbs" />
+
+            <div class="card-body" >
+                <div class="row g-3 justify-content-center">
+
+
+                    <div class="card shadow-sm mt-3">
+                        <div class="card-header bg-white">
+                            <div class="d-flex flex-wrap gap-2">
+                                <button type="button" style="background-color:#24B1B1"
+                                class="btn @(activeTab == "Order Booking" ? "btn-primary" : "")"
+                                @onclick="@(() => SetTab("Order Booking"))">
+                                    Order Booking
+                                </button>
+
+                                @*  <button type="button"
+                                        class="btn @(activeTab == "Job Order" ? "btn-primary" : "")"
+                                        @onclick="@(() => SetTab("Job Order"))">
+                                    Job Order
+                                </button> *@
+
+                                <button type="button" style="background-color:#22396F;color:antiquewhite"
+                                class="btn @(activeTab == "Cutting Schedule" ? "btn-primary" : "")"
+                                @onclick="@(() => SetTab("Cutting Schedule"))">
+                                    Cutting Schedule
+                                </button>
+
+                                <button type="button" style="background-color:#EB455F"
+                                class="btn @(activeTab == "Routecard Workorder" ? "btn-primary" : "")"
+                                @onclick="@(() => SetTab("Routecard Workorder"))">
+                                    Routecard Workorder
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="card-body">
+                            @if (activeTab == "Order Booking")
+                            {
+
+                                <div class="card mt-3 shadow-sm">
+
+                                    <div class="card-header text-white" style="background-color:#24B1B1">
+                                        <p class="mb-0">Order Booking</p>
+                                    </div>
+
+                                    <div class="card-body" style="background-color:#FCF1D0">
+                                        <div class="container-fluid">
+                                            <div class="row align-items-end g-3">
+
+                                                <div class="col-md-2">
+                                                    <label class="form-label">From Date</label>
+                                                    <input type="date"
+                                                    class="form-control"
+                                                    @bind="fromDate" />
+                                                </div>
+
+                                                <div class="col-md-2">
+                                                    <label class="form-label">To Date</label>
+                                                    <input type="date"
+                                                    class="form-control"
+                                                    @bind="toDate" />
+                                                </div>
+
+                                                <div class="col-md-3">
+                                                    <label class="form-label">From Work Order No.</label>
+                                                    <input type="text"
+                                                    class="form-control"
+                                                    @bind="fromWorkOrderNo"
+                                                    placeholder="Enter From Work Order No." />
+                                                </div>
+
+                                                <div class="col-md-3">
+                                                    <label class="form-label">To Work Order No.</label>
+                                                    <input type="text"
+                                                    class="form-control"
+                                                    @bind="toWorkOrderNo"
+                                                    placeholder="Enter To Work Order No." />
+                                                </div>
+
+                                                <div class="col-md-2">
+                                                    <button type="button"
+                                                    class="btn btn-primary w-100"
+                                                            @onclick="PrintOrder">
+                                                        <i class="bi bi-printer"></i> Print
+                                                    </button>
+                                                </div>
+
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                </div>
+                            }
+                            else if (activeTab == "Job Order")
+                            {
+                                @* Job Order content *@
+                            }
+                            else if (activeTab == "Cutting Schedule")
+                            {
+                                <div class="card mt-3 shadow-sm">
+
+                                    <div class="card-header text-white" style="background-color:#22396F">
+                                        <h5 class="mb-0">Cutting Schedule</h5>
+                                    </div>
+
+                                    <div class="card-body" style="background-color:#FCF1D0">
+                                        <div class="container-fluid">
+                                            <div class="row align-items-end g-3">
+
+                                                <div class="col-md-2">
+                                                    <label class="form-label">From Date</label>
+                                                    <input type="date"
+                                                    class="form-control"
+                                                    @bind="fromDate" />
+                                                </div>
+
+                                                <div class="col-md-2">
+                                                    <label class="form-label">To Date</label>
+                                                    <input type="date"
+                                                    class="form-control"
+                                                    @bind="toDate" />
+                                                </div>
+
+                                                <div class="col-md-3">
+                                                    <label class="form-label">From Work Order No.</label>
+                                                    <input type="text"
+                                                    class="form-control"
+                                                    @bind="fromWorkOrderNo"
+                                                    placeholder="Enter From Work Order No." />
+                                                </div>
+
+                                                <div class="col-md-3">
+                                                    <label class="form-label">To Work Order No.</label>
+                                                    <input type="text"
+                                                    class="form-control"
+                                                    @bind="toWorkOrderNo"
+                                                    placeholder="Enter To Work Order No." />
+                                                </div>
+
+                                                <div class="col-md-2">
+                                                    <button type="button"
+                                                    class="btn btn-primary w-100"
+                                                            @onclick="PrintSchedule">
+                                                        <i class="bi bi-printer"></i> Print
+                                                    </button>
+                                                </div>
+
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                </div>
+                            }
+                            else if (activeTab == "Routecard Workorder")
+                            {
+                                <div class="card mt-3 shadow-sm">
+
+                                    <div class="card-header text-white" style="background-color:#EB455F">
+                                        <p class="mb-0">Route Card (Work-Order)</p>
+                                    </div>
+
+                                    <div class="card-body" style="background-color:#FCF1D0">
+                                        <div class="row align-items-end g-3">
+
+                                            <div class="col-md-3">
+                                                <label class="form-label">Customer</label>
+
+                                                <select class="form-select"
+                                                @bind="selectedCustId"
+                                                @bind:after="LoadPONumbers">
+                                                    <option value="">SelectCustomer</option>
+                                                    @foreach (var customer in customers)
+                                                    {
+                                                        <option value="@customer.CustId">
+                                                            @customer.CustName
+                                                        </option>
+                                                    }
+                                                </select>
+                                            </div>
+
+                                            <div class="col-md-3">
+                                                <label class="form-label">PONo</label>
+                                                <select class="form-select"
+                                                @bind="selectedPONo"
+                                                @bind:after="LoadMaterialGrades">
+                                                    @* @bind:after="LoadMaterialGrades" *@
+                                                    <option value="">-- Select PONO --</option>
+                                                    @foreach (var po in poNumbers)
+                                                    {
+                                                        <option value="@po.PoId">@po.PONo</option>
+                                                    }
+                                                </select>
+                                            </div>
+
+
+
+                                            <div class="col-md-3">
+                                                <label class="form-label">Material-Grade</label>
+
+                                                <select class="form-select"
+                                                @bind="selectedMaterialCode"
+                                                @bind:after="LoadWoNo">
+
+                                                    <option value="">-- Select MaterialGrade --</option>
+
+                                                    @foreach (var grade in materialGrades.Select(x => x.MaterialCode).Distinct())
+                                                    {
+                                                        <option value="@grade">@grade</option>
+                                                    }
+                                                </select>
+                                            </div>
+
+
+
+                                            <div class="col-md-3">
+                                                <label class="form-label">WONO</label>
+                                                <input type="text"
+                                                class="form-control"
+                                                placeholder="Enter Route No."
+                                                @bind="  MfgPoSubVM.WoNO" readonly />
+                                            </div>
+
+                                            <div class="d-flex justify-content-end mt-4">
+                                                <button type="button"
+                                                @onclick="GenerateRouteCardsAsync"
+                                                style="background: linear-gradient(135deg, #171717 0%, #1F06AC 50%, #70452e 100%);
+                                                        color: #ffffff;
+                                                        border: 1px solid #79513a;
+                                                        border-radius: 10px;
+                                                        padding: 11px 28px;
+                                                        font-size: 15px;
+                                                        font-weight: 600;
+                                                        letter-spacing: 0.4px;
+                                                        box-shadow: 0 4px 10px rgba(45, 27, 18, 0.28);
+                                                        cursor: pointer;
+                                                        transition: all 0.25s ease;"
+                                                onmouseover="this.style.background='linear-gradient(135deg, #38251e 0%, #70452e 100%)'; this.style.transform='translateY(-2px)'"
+                                                onmouseout="this.style.background='linear-gradient(135deg, #171717 0%, #38251e 50%, #70452e 100%)'; this.style.transform='translateY(0)'">
+
+                                                    <i class="bi bg-info me-2"></i>
+                                                    Generate Route Card
+                                                </button>
+                                            </div>
+
+                                        </div>
+                                    </div>
+
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+}
+
+
+
+@code {
+    protected override string ScreenName => "Sales Order Executor";
+    private bool isProcessing = true;
+    private List<PageHeader.BreadcrumbItem> SalesOrderExecutorFormBreadcrumbs = new()
+    {
+        new PageHeader.BreadcrumbItem { Text = "Sales" },
+        new PageHeader.BreadcrumbItem { Text = "Sales Order Executor", IsLast = true }
+    };
+    private string activeTab = "";
+    private DateTime? fromDate = DateTime.Today;
+    private DateTime? toDate = DateTime.Today;
+    private string fromWorkOrderNo = string.Empty;
+    private string toWorkOrderNo = string.Empty;
+    private List<CustomerVM> customers = new();
+    private List<MfgPoVM> poNumbers = new();
+    private List<MfgPoSubVM> materialGrades = new();
+
+    private MfgPoSubVM MfgPoSubVM = new MfgPoSubVM();
+    private int selectedCustId = 0;
+    private string selectedPONo = string.Empty;
+    private int selectedPoSubId;
+    public string? WoNO { get; set; }
+    //private string selectedRemark = string.Empty;
+    private string selectedMaterialCode = string.Empty;
+    private string ModalTitle = string.Empty;
+    private string btnText = string.Empty;
+    private string confirmation = string.Empty;
+    private string btnColor = string.Empty;
+
+
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            await LoadRightsAsync();
+
+            if (!CanView)
+            {
+                _navigationManager.NavigateTo("/access-denied");
+                return;
+            }
+            isProcessing = false;
+            await LoadCustomers();
+
+
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "Error in OnInitializedAsync() - DefectInfo");
+        }
+    }
+    private void SetTab(string tab)
+    {
+        activeTab = tab;
+    }
+ 
+
+    private async Task LoadCustomers()
+    {
+        customers = await _salesExecutorService.GetOrderBookingCustomersAsync();
+    }
+    private async Task LoadPONumbers()
+    {
+        poNumbers.Clear();
+        materialGrades.Clear();
+
+        selectedPONo = string.Empty;
+        MfgPoSubVM.PoSubId = 0;
+        MfgPoSubVM.WoNO = string.Empty;
+
+        if (selectedCustId > 0)
+        {
+            poNumbers = await _salesExecutorService
+                .GetPONumbersAsync(selectedCustId);
+        }
+    }
+
+    private async Task LoadMaterialGrades()
+    {
+        materialGrades.Clear();
+        MfgPoSubVM.PoSubId = 0;
+        MfgPoSubVM.WoNO = string.Empty;
+
+        if (int.TryParse(selectedPONo, out int poId))
+        {
+            materialGrades = await _salesExecutorService
+                .GetMaterialGradesAsync(poId);
+        }
+    }
+    private async Task LoadWoNo()
+    {
+        if (string.IsNullOrWhiteSpace(selectedMaterialCode))
+        {
+            MfgPoSubVM.WoNO = string.Empty;
+            return;
+        }
+        if (int.TryParse(selectedPONo, out int poId))
+        {
+            MfgPoSubVM.WoNO = await _salesExecutorService.GetWoNoByMaterialGradeAsync(selectedMaterialCode, poId) ?? string.Empty;
+        }
+        
+    }
+    private async Task GenerateRouteCardsAsync()
+    {
+        try
+        {
+            // Get the work order numbers from your view model.
+            var woNumbers = MfgPoSubVM.WoNO;
+
+            if (string.IsNullOrWhiteSpace(woNumbers))
+            {
+                // Display a validation message using your existing UI mechanism.
+                return;
+            }
+
+            // Call the service to generate Route Cards.
+            var generatedRouteCards = await _salesExecutorService.AutoGenerateRouteCardsAsync(woNumbers);
+
+            // Refresh your Route Card list or grid here if required.
+
+            // Display success using your existing notification mechanism.
+
+            //await _js.ToastrSuccess($"Material Requisition {generatedRouteCards.RCNo}/{generatedRouteCards.Suffix} generated successfully.");
+           // _navigationManager.NavigateTo("/materialRequisitionList");
+            await _js.ToastrSuccess($"RouteCard generated successfully.");
+            // _navigationManager.NavigateTo("/routeCardList");
+        }
+        catch (Exception ex)
+        {
+            // Display or log the error using your application's existing mechanism.
+            Console.WriteLine(ex.Message);
+        }
+    }
+
+
+
+    private async void PrintOrder()
+    {
+        ModalTitle = "Are you sure you want to export Order Booking to Excel?";
+        btnColor = "btn-success";
+        btnText = "Yes";
+        confirmation = "ExportOrderBooking";
+
+        //await _js.InvokeVoidAsync("ShowConfirmationModal");
+
+        await _js.InvokeVoidAsync("ShowConfirmationModal");
+    }
+
+    private async Task HandleModalConfirmation(bool isConfirmed)
+    {
+        try
+        {
+            await _js.InvokeVoidAsync("HideConfirmationModal");
+
+            if (isConfirmed && confirmation == "ExportOrderBooking")
+            {
+                await ExportOrderBookingToExcel();
+                confirmation = "";
+            }
+            else
+            {
+                await ExportScheduleDetails();
+                confirmation = "";
+            }
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(
+                ex, "Error while handling Order Booking confirmation");
+
+            await _js.ToastrError("Error while exporting Order Booking");
+        }
+    }
+
+    private async Task confirmation_Click(bool isConfirmed)
+    {
+        try
+        {
+            await _js.InvokeVoidAsync("HideConfirmationModal");
+
+            if (!isConfirmed)
+                return;
+
+            if (confirmation == "ExportOrderBooking")
+            {
+                await ExportOrderBookingToExcel();
+                confirmation = "";
+            }
+            else
+            {
+                await ExportScheduleDetails();
+                confirmation = "";
+            }
+
+            // Keep your existing Tax Details export conditions here.
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(
+                ex, "Error while handling confirmation_Click");
+
+            await _js.ToastrError("Error while exporting data");
+        }
+    }
+
+    private async Task ExportOrderBookingToExcel()
+    {
+        try
+        {
+            isProcessing = true;
+
+            var data = await _salesExecutorService.GetMfgposubByWoNoAsync(fromWorkOrderNo, toWorkOrderNo);
+
+            if (data == null || !data.Any())
+            {
+                await _js.ToastrWarning("No data available to export");
+                return;
+            }
+
+
+            // var templatePath = Path.GetFullPath(
+            //   Path.Combine(
+            //       Environment.CurrentDirectory,
+            //       "..",
+            //       "V.SMART.Shared",
+            //       "wwwroot",
+            //       "templates",
+            //       "OrderBooking.xlsx"));
+
+            // if (!File.Exists(templatePath))
+            // {
+            //     await _js.ToastrError("Order Booking template not found");
+            //     return;
+            // }
+
+            // using var workbook = new XLWorkbook(templatePath);
+            // var worksheet = workbook.Worksheet(1);
+
+            var templateBytes = await reportService.GetExcelTemplateAsync("OrderBooking.xlsx");
+
+
+            if (templateBytes == null || templateBytes.Length == 0)
+            {
+                await _js.ToastrError("Order Booking template not found");
+                return;
+            }
+
+            using var templateStream = new MemoryStream(templateBytes);
+
+            using var workbook = new XLWorkbook(templateStream);
+
+            var worksheet = workbook.Worksheet(1);
+
+
+
+            // We'll map your data to the template in Step 7.
+            int row = 11;
+            foreach (var item in data)
+            {
+                worksheet.Cell(row, 1).Value = item.MfgPoSub.WoNO;
+                worksheet.Cell(row, 3).Value = item.MfgPo.PONo;
+                worksheet.Cell(row, 4).Value = item.MfgPo.PODate;
+                //worksheet.Cell(row, 3).Value = item.;
+                row++;
+            }
+
+
+            using var stream = new MemoryStream();
+            workbook.SaveAs(stream);
+
+            var base64 = Convert.ToBase64String(stream.ToArray());
+
+            await _js.DownloadExcelAsync(base64, "OrderBooking.xlsx");
+            await _js.ToastrSuccess("Order Booking exported successfully");
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(
+                ex, "ExportOrderBookingToExcel");
+
+            await _js.ToastrError("Error while exporting Order Booking!");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task ExportScheduleDetails()
+    {
+        try
+        {
+            isProcessing = true;
+
+            var data = await _salesExecutorService.GetMfgposubByWoNoAsync(fromWorkOrderNo, toWorkOrderNo);
+
+            if (data == null || !data.Any())
+            {
+                await _js.ToastrWarning("No data available to export");
+                return;
+            }
+
+
+            // var templatePath = Path.GetFullPath(
+            //   Path.Combine(
+            //       Environment.CurrentDirectory,
+            //       "..",
+            //       "V.SMART.Shared",
+            //       "wwwroot",
+            //       "templates",
+            //       "CuttingShedule.xlsx"));
+
+            var templateBytes = await reportService.GetExcelTemplateAsync("CuttingShedule.xlsx");
+
+
+            if (templateBytes == null || templateBytes.Length == 0)
+            {
+                await _js.ToastrError("CuttingShedule template not found");
+                return;
+            }
+
+            using var templateStream = new MemoryStream(templateBytes);
+
+            using var workbook = new XLWorkbook(templateStream);
+
+            var worksheet = workbook.Worksheet(1);
+
+            // using var workbook = new XLWorkbook(templateBytes);
+            // var worksheet = workbook.Worksheet(1);
+
+            // We'll map your data to the template in Step 7.
+            int row = 11;
+            foreach (var item in data)
+            {
+                worksheet.Cell(row, 1).Value = item.MfgPoSub.WoNO;
+                worksheet.Cell(row, 3).Value = item.MfgPo.PONo;
+                worksheet.Cell(row, 4).Value = item.MfgPo.PODate;
+                //worksheet.Cell(row, 3).Value = item.;
+                row++;
+            }
+
+
+            using var stream = new MemoryStream();
+            workbook.SaveAs(stream);
+
+            var base64 = Convert.ToBase64String(stream.ToArray());
+
+            await _js.DownloadExcelAsync(base64, "CuttingShedule.xlsx");
+            await _js.ToastrSuccess("CuttingShedule exported successfully");
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(
+                ex, "ExportOrderBookingToExcel");
+
+            await _js.ToastrError("Error while exporting Order Booking!");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task PrintSchedule()
+    {
+        ModalTitle = "Are you sure you want to export Tax Details to Excel?";
+        btnColor = "btn-success";
+        btnText = "Yes";
+
+        confirmation = "ExportScheduleDetails";
+
+        await _js.InvokeVoidAsync("ShowConfirmationModal");
+    }
+
+
+}

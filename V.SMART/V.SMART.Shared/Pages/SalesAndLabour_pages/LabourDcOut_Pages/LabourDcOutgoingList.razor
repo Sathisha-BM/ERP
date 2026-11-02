@@ -1991,6 +1991,14 @@ else
                 return;
             }
 
+            bool exist = await _dcService.CheckInspectionExistAsync(dc.DcId);
+            if (exist)
+            {
+                await _JS.ToastrWarning("Cannot delete DC because inspection has already been done.");
+                return;
+
+            }
+
             if (!string.IsNullOrEmpty(dc.EwayNo))
             {
                 await _JS.ToastrWarning("This Dc cannot be delete because Eway transactions are done.");

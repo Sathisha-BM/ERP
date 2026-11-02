@@ -1545,6 +1545,18 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Purcha
                                 sa.BalQty < sa.AddQty)
                                 .AnyAsync();
 
+                bool hasInspection = await _unitOfWork.IncomingInspections
+                .GetQueryable()
+                .AnyAsync(i =>
+                    i.RefPurchaseGRNSubId.HasValue &&
+                    grnSubIds.Contains(i.RefPurchaseGRNSubId.Value));
+
+                if (hasInspection)
+                {
+                    return(false,"Cannot delete GRN because inspection has already been done.");
+                    
+                }
+
                 if (usedStock)
                     return (false, "Cannot delete Purchase GRN. Some sub-items have already been transacted/issued.");
 

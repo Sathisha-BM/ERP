@@ -66,6 +66,7 @@ namespace V.SMART.Shared.ViewModels.PlanningViewModel.RouteCardViewModel
         [Required(ErrorMessage = "Select Component Item is required")]
         public int? CompItemId { get; set; }
         public string? CompItemCode { get; set; }
+        public string? WONo { get; set; }
         public List<ItemVM> CompItemVMs { get; set; } = new();
         public ItemVM? SelectedComponent { get; set; }
         public bool IsCancel { get; set; } = false;

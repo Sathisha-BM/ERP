@@ -786,6 +786,18 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                 if (usedStock)
                     return (false, "Cannot delete Production Return. Some sub-items have already been transacted/issued.");
 
+                bool hasInspection = await _unitOfWork.IncomingInspections
+                   .GetQueryable()
+                   .AnyAsync(i =>
+                       i.RefProductionCompGRNSubId.HasValue &&
+                       grnSubIds.Contains(i.RefProductionCompGRNSubId.Value));
+
+                if (hasInspection)
+                {
+                    return (false, "Cannot delete Production Component GRN because inspection has already been done.");
+
+                }
+
                 return (true, "Production Return can be safely deleted.");
               
                

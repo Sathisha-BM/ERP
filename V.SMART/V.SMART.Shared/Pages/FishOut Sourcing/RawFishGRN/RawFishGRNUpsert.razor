@@ -1,0 +1,1439 @@
+﻿@page "/RawFishGRNUpsert/create"
+@page "/RawFishGRNUpsert/update/{RawFishGRNCode:int}"
+
+@using System.ComponentModel.DataAnnotations
+@using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IFishService
+@using V.SMART.Shared.ViewModels.FishViewModel.MasterViewModel
+
+@inherits BaseUserRightsComponent
+
+@inject IRawFishGRNService RawFishGRNService
+@inject ILoggingService _logs
+@inject NavigationManager _navigationManager
+@inject IJSRuntime _js
+
+
+@if (!string.IsNullOrWhiteSpace(ErrorMessage))
+{
+    <div class="alert alert-danger alert-dismissible fade show">
+        @ErrorMessage
+
+        <button type="button"
+                class="btn-close"
+                @onclick="ClearError">
+        </button>
+    </div>
+}
+
+@if (isProcessing)
+{
+    <ProcessingOverlay Visible="@isProcessing"
+                       Message="Please wait..." />
+}
+else if (!CanView)
+{
+    <RedirectToLogin />
+}
+else
+{
+    <div class="container-fluid px-2 px-md-5 mt-4">
+
+        <div class="card shadow-sm border-0">
+
+            <!-- ========================================================= -->
+            <!-- PAGE HEADER -->
+            <!-- ========================================================= -->
+
+            <PageHeader TitleText="@(RawFishGRNVM.RawFishGRNCode > 0
+                              ? "Update Raw Fish GRN"
+                              : "Create Raw Fish GRN")"
+                        TitleIcon="bi bi-receipt"
+                        Breadcrumbs="@breadcrumbs" />
+
+            <div class="card-body bg-light">
+
+                <EditForm Model="RawFishGRNVM"
+                          OnValidSubmit="SaveRawFishGRN">
+
+                    <DataAnnotationsValidator />
+
+                    <ValidationSummary />
+
+
+                    <!-- ========================================================= -->
+                    <!-- SUPPLIER + GRN INFORMATION -->
+                    <!-- ========================================================= -->
+
+                    <div class="row g-3 mb-3">
+
+                        <!-- ===================================================== -->
+                        <!-- SUPPLIER INFORMATION -->
+                        <!-- ===================================================== -->
+
+                        <div class="col-12 col-lg-6">
+
+                            <div class="card h-100 shadow-sm border-0">
+
+                                <div class="card-header d-flex align-items-center
+                                            bg-primary-subtle text-primary-emphasis
+                                            border-bottom border-primary">
+
+                                    <i class="bi bi-person-vcard-fill me-2 fs-5"></i>
+
+                                    <span class="fw-bold fs-6">
+                                        Supplier Information
+                                    </span>
+
+                                </div>
+
+
+                                <div class="card-body">
+
+                                    <div class="row g-3">
+
+                                        <!-- ================================================= -->
+                                        <!-- SUPPLIER CATEGORY -->
+                                        <!-- ================================================= -->
+
+                                        <div class="col-12 col-md-6">
+                                            <MudBlazor.MudAutocomplete T="VendorCategoryVM"
+                                                                       Value="SelectedSupplierCategory"
+                                                                       ValueChanged="OnSupplierCategoryChanged"
+                                                                       SearchFunc="SearchSupplierCategories"
+                                                                       ToStringFunc="@(x => x?.VendorCategoryName ?? string.Empty)"
+                                                                       Dense="true"
+                                                                       Variant="MudBlazor.Variant.Outlined"
+                                                                       Label="Supplier Category"
+                                                                       Placeholder="Search Supplier Category"
+                                                                       Class="w-100 autocomplete-sm"
+                                                                       MaxItems="50"
+                                                                       Clearable="true"
+                                                                       ResetValueOnEmptyText="true"
+                                                                       CoerceText="true"
+                                                                       CoerceValue="false"
+                                                                       AvoidSubmit="true" />
+
+                                            <ValidationMessage For="@(() =>
+                                             RawFishGRNVM.VendorCategoryCode)" />
+
+                                    </div>
+
+
+
+                                        <!-- ================================================= -->
+                                        <!-- SUPPLIER NAME -->
+                                        <!-- ================================================= -->
+
+                                        @* <div class="col-12 col-md-6">
+                                            <MudBlazor.MudAutocomplete T="VendorVM"
+                                             Value="SelectedSupplier"
+                                             ValueChanged="OnSupplierChanged"
+                                             SearchFunc="SearchSuppliers"
+                                             Variant="MudBlazor.Variant.Outlined"
+                                             Label="Supplier Name"
+                                             Dense="true"
+                                             Clearable="true"
+                                             ResetValueOnEmptyText="true"
+                                             CoerceText="true"
+                                             CoerceValue="false"
+                                             MaxItems="50"
+                                             AvoidSubmit="true" />
+
+
+                                            @if (isLoadingSuppliers)
+                                            {
+                                                <small class="text-primary">
+                                                    <i class="bi bi-hourglass-split me-1"></i>
+                                                    Loading suppliers...
+                                                </small>
+                                            }
+
+                                            <ValidationMessage For="@(() =>
+                                                RawFishGRNVM.SupplierName)" />
+
+                                        </div> *@
+
+
+                                        <div class="col-12 col-md-6">
+
+                                            <MudBlazor.MudAutocomplete T="VendorVM"
+                                                                       Value="SelectedSupplier"
+                                                                       ValueChanged="OnSupplierChanged"
+                                                                       SearchFunc="SearchSuppliers"
+                                                                       ToStringFunc="@(x => x?.VendorName ?? string.Empty)"
+                                                                       Variant="MudBlazor.Variant.Outlined"
+                                                                       Label="Supplier Name"
+                                                                       Placeholder="Search Supplier Name"
+                                                                       Dense="true"
+                                                                       Clearable="true"
+                                                                       ResetValueOnEmptyText="true"
+                                                                       CoerceText="true"
+                                                                       CoerceValue="false"
+                                                                       MaxItems="50"
+                                                                       AvoidSubmit="true"
+                                                                       Class="w-100 autocomplete-sm" />
+
+                                        @if (isLoadingSuppliers)
+                                            {
+                                                <small class="text-primary">
+                                                    <i class="bi bi-hourglass-split me-1"></i>
+                                                    Loading suppliers...
+                                                </small>
+                                            }
+
+                                            <ValidationMessage For="@(() =>
+                                                  RawFishGRNVM.SupplierId)" />
+
+                                        </div>
+
+
+                                        <!-- ================================================= -->
+                                        <!-- VEHICLE NUMBER -->
+                                        <!-- ================================================= -->
+
+                                        <div class="col-12 col-md-6">
+
+                                            <div class="form-floating">
+
+                                                <input type="text"
+                                                       class="form-control fw-semibold text-uppercase"
+                                                       id="VehicleNo"
+                                                       @bind="RawFishGRNVM.VehicleNo"
+                                                       list="vehicleList"
+                                                       placeholder="Vehicle No"
+                                                       autocomplete="off" />
+
+                                                <datalist id="vehicleList">
+                                                @foreach (var user in Vechiclenumber)
+                                                    {
+                                                        <option value="@user.VehicleNo"></option>
+                                                    }
+                                                </datalist>
+
+                                                <label for="VehicleNo">
+                                                    Vehicle No
+                                                </label>
+
+                                            </div>
+
+                                            <ValidationMessage For="@(() =>
+                                                RawFishGRNVM.VehicleNo)" />
+
+                                        </div>
+
+
+                                        <!-- ================================================= -->
+                                        <!-- PLANT -->
+                                        <!-- ================================================= -->
+
+                                        @* <div class="col-12 col-md-6">
+
+                                            <div class="form-floating">
+
+                                                <input type="text"
+                                                       class="form-control fw-semibold"
+                                                       id="Plant"
+                                                       @bind="RawFishGRNVM.Plant"
+                                                       placeholder="Plant"
+                                                       autocomplete="off" />
+
+                                                <label for="Plant">
+                                                    Plant
+                                                </label>
+
+                                            </div>
+
+                                            <ValidationMessage For="@(() =>
+                                                RawFishGRNVM.Plant)" />
+
+                                        </div> *@
+
+                                        <div class="col-12 col-md-6">
+
+                                            <div class="form-floating">
+
+                                                <input type="text"
+                                                        class="form-control fw-semibold"
+                                                        id="Plant"
+                                                        @bind="RawFishGRNVM.Plant"
+                                                        placeholder="Plant"
+                                                        autocomplete="off"
+                                                        list="plantList" />
+
+                                                <label for="Plant">
+                                                    Plant
+                                                </label>
+
+                                            </div>
+
+                                            <datalist id="plantList">
+                                            @foreach (var plant in Plants)
+                                                {
+                                                    if (!string.IsNullOrWhiteSpace(plant.UnitCode))
+                                                    {
+                                                        <option value="@plant.UnitCode"></option>
+                                                    }
+                                                }
+                                            </datalist>
+
+                                            <ValidationMessage For="@(() => RawFishGRNVM.Plant)" />
+
+                                        </div>
+
+
+                                        @* <div class="col-12 col-md-6">
+
+                                            <MudBlazor.MudAutocomplete T="UnitAndTankLinkVM"
+                                                                       Value="SelectedPlant"
+                                                                       ValueChanged="OnPlantChanged"
+                                                                       SearchFunc="SearchPlants"
+                                                                       ToStringFunc="@(x => x?.UnitCode ?? string.Empty)"
+                                                                       Variant="MudBlazor.Variant.Outlined"
+                                                                       Label="Plant"
+                                                                       Dense="true"
+                                                                       Clearable="true"
+                                                                       ResetValueOnEmptyText="true"
+                                                                       CoerceText="true"
+                                                                       CoerceValue="true"
+                                                                       MaxItems="50"
+                                                                       AvoidSubmit="true"
+                                                                       Class="w-100 autocomplete-sm" />
+
+                                            <ValidationMessage For="@(() =>
+                                            RawFishGRNVM.Plant)" />
+
+                                            </div> *@
+
+
+
+                                        <!-- ================================================= -->
+                                        <!-- ADDRESS -->
+                                        <!-- ================================================= -->
+
+                                        <div class="col-12">
+
+                                            <div class="form-floating">
+
+                                                <textarea class="form-control fw-semibold"
+                                                          id="Address"
+                                                          @bind="RawFishGRNVM.Address"
+                                                          placeholder="Address"
+                                                          style="height:100px;">
+                                                </textarea>
+
+                                                <label for="Address">
+                                                    Address
+                                                </label>
+
+                                            </div>
+
+                                            <ValidationMessage For="@(() =>
+                                                RawFishGRNVM.Address)" />
+
+                                        </div>
+
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+
+                        <!-- ===================================================== -->
+                        <!-- GRN INFORMATION -->
+                        <!-- ===================================================== -->
+
+                        <div class="col-12 col-lg-6">
+
+                            <div class="card h-100 shadow-sm border-0">
+
+                                <div class="card-header d-flex align-items-center
+                                            bg-success-subtle text-success-emphasis
+                                            border-bottom border-success">
+
+                                    <i class="bi bi-file-earmark-text-fill me-2 fs-5"></i>
+
+                                    <span class="fw-bold fs-6">
+                                        GRN Information
+                                    </span>
+
+                                </div>
+
+
+                                <div class="card-body">
+
+                                    <div class="row g-3">
+
+                                        <!-- ================================================= -->
+                                        <!-- GRN NUMBER -->
+                                        <!-- ================================================= -->
+
+                                        <div class="col-12 col-md-6">
+
+                                            <div class="form-floating">
+
+                                                <input type="text"
+                                                       class="form-control fw-bold bg-light"
+                                                       id="GRNNo"
+                                                       value="@RawFishGRNVM.GRNNo"
+                                                       readonly />
+
+                                                <label for="GRNNo">
+                                                    GRN No
+                                                </label>
+
+                                            </div>
+
+                                        </div>
+
+
+                                        <!-- ================================================= -->
+                                        <!-- GRN DATE -->
+                                        <!-- ================================================= -->
+
+                                        <div class="col-12 col-md-6">
+
+                                            <div class="form-floating">
+
+                                                <input type="date"
+                                                       class="form-control fw-semibold"
+                                                       id="GRNDate"
+                                                       @bind="RawFishGRNVM.GRNDate" />
+
+                                                <label for="GRNDate">
+                                                    GRN Date
+                                                </label>
+
+                                            </div>
+
+                                            <ValidationMessage For="@(() =>
+                                                RawFishGRNVM.GRNDate)" />
+
+                                        </div>
+
+
+                                        <!-- ================================================= -->
+                                        <!-- BILL NUMBER -->
+                                        <!-- ================================================= -->
+
+                                        <div class="col-12 col-md-6">
+
+                                            <div class="form-floating">
+
+                                                <input type="text"
+                                                       class="form-control fw-semibold"
+                                                       id="BillNo"
+                                                       @bind="RawFishGRNVM.BillNo"
+                                                       placeholder="Bill No"
+                                                       autocomplete="off" />
+
+                                                <label for="BillNo">
+                                                    Bill No
+                                                </label>
+
+                                            </div>
+
+                                            <ValidationMessage For="@(() =>
+                                                RawFishGRNVM.BillNo)" />
+
+                                        </div>
+
+
+                                        <!-- ================================================= -->
+                                        <!-- BILL DATE -->
+                                        <!-- ================================================= -->
+
+                                        <div class="col-12 col-md-6">
+
+                                            <div class="form-floating">
+
+                                                <input type="date"
+                                                       class="form-control fw-semibold"
+                                                       id="BillDate"
+                                                       @bind="RawFishGRNVM.BillDate" />
+
+                                                <label for="BillDate">
+                                                    Bill Date
+                                                </label>
+
+                                            </div>
+
+                                            <ValidationMessage For="@(() =>
+                                                RawFishGRNVM.BillDate)" />
+
+                                        </div>
+
+
+                                        <!-- ================================================= -->
+                                        <!-- INFORMATION -->
+                                        <!-- ================================================= -->
+
+                                        <div class="col-12">
+
+                                            <div class="alert alert-info d-flex align-items-center
+                                                        mb-0 py-2 rounded-3">
+
+                                                <i class="bi bi-info-circle-fill me-2"></i>
+
+                                                <small>
+                                                    GRN number is generated automatically
+                                                    during creation.
+                                                </small>
+
+                                            </div>
+
+                                        </div>
+
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- ========================================================= -->
+                    <!-- VERIFICATION INFORMATION -->
+                    <!-- ========================================================= -->
+
+                    <div class="card mb-3 shadow-sm border-0">
+
+                        <div class="card-header d-flex align-items-center
+                                    bg-warning-subtle text-warning-emphasis
+                                    border-bottom border-warning">
+
+                            <i class="bi bi-person-check-fill me-2 fs-5"></i>
+
+                            <span class="fw-bold fs-6">
+                                Verification Information
+                            </span>
+
+                        </div>
+
+
+                        <div class="card-body">
+
+                            <div class="row g-3">
+
+                                <!-- ================================================= -->
+                                <!-- CHECKED BY -->
+                                <!-- ================================================= -->
+
+                               @*  <div class="col-12 col-md-6">
+
+                                    <div class="form-floating">
+
+                                        <input type="text"
+                                               class="form-control fw-semibold"
+                                               id="CheckedBy"
+                                               @bind="RawFishGRNVM.CheckedBy"
+                                               placeholder="Checked By"
+                                               autocomplete="off" />
+
+                                       
+
+                                        <label for="CheckedBy">
+                                            Checked By
+                                        </label>
+
+                                    </div>
+
+                                    <ValidationMessage For="@(() =>
+                                        RawFishGRNVM.CheckedBy)" />
+
+                                </div> *@
+
+                                <div class="col-12 col-md-6">
+                                    <div class="form-floating">
+
+                                        <input type="text"
+                                                class="form-control fw-semibold"
+                                                id="CheckedBy"
+                                                @bind="RawFishGRNVM.CheckedBy"
+                                                list="checkedByList"
+                                                placeholder="Checked By"
+                                                autocomplete="off" />
+
+                                        <datalist id="checkedByList">
+                                        @foreach (var user in CheckedByUsers)
+                                            {
+                                                <option value="@user.CheckedBy"></option>
+                                            }
+                                        </datalist>
+
+                                        <label for="CheckedBy">
+                                            Checked By
+                                        </label>
+
+                                    </div>
+
+                                    <ValidationMessage For="@(() => RawFishGRNVM.CheckedBy)" />
+                                </div>
+
+
+
+                                <!-- ================================================= -->
+                                <!-- VERIFIED BY -->
+                                <!-- ================================================= -->
+
+                                <div class="col-12 col-md-6">
+
+                                    <div class="form-floating">
+
+                                        <input type="text"
+                                               class="form-control fw-semibold"
+                                               id="VerifiedBy"
+                                               @bind="RawFishGRNVM.VerifiedBy"
+                                               list="VarifiedByList"
+                                               placeholder="Verified By"
+                                               autocomplete="off" />
+
+                                        <datalist id="VarifiedByList">
+                                            @foreach (var user in VerifiedByUsers)
+                                            {
+                                                <option value="@user.VerifiedBy"></option>
+                                            }
+                                        </datalist>
+
+                                        <label for="VerifiedBy">
+                                            Verified By
+                                        </label>
+
+                                    </div>
+
+                                    <ValidationMessage For="@(() =>
+                                        RawFishGRNVM.VerifiedBy)" />
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- ========================================================= -->
+                    <!-- AUDIT INFORMATION -->
+                    <!-- ========================================================= -->
+
+                    @if (RawFishGRNVM.RawFishGRNCode > 0)
+                    {
+                        <div class="card mb-3 shadow-sm border-0">
+
+                            <div class="card-header d-flex align-items-center
+                                        bg-secondary-subtle text-secondary-emphasis
+                                        border-bottom border-secondary">
+
+                                <i class="bi bi-clock-history me-2"></i>
+
+                                <span class="fw-bold">
+                                    Audit Information
+                                </span>
+
+                            </div>
+
+
+                            <div class="card-body">
+
+                                <div class="row g-3">
+
+                                    <!-- CREATED BY -->
+
+                                    <div class="col-12 col-md-3">
+
+                                        <div class="form-floating">
+
+                                            <input type="text"
+                                                   class="form-control bg-light fw-semibold"
+                                                   id="CreatedBy"
+                                                   value="@RawFishGRNVM.CreatedBy"
+                                                   readonly />
+
+                                            <label for="CreatedBy">
+                                                Created By
+                                            </label>
+
+                                        </div>
+
+                                    </div>
+
+
+                                    <!-- CREATED DATE -->
+
+                                    <div class="col-12 col-md-3">
+
+                                        <div class="form-floating">
+
+                                            <input type="text"
+                                                   class="form-control bg-light fw-semibold"
+                                                   id="CreatedDate"
+                                                   value="@RawFishGRNVM.CreatedDate?.ToString("dd-MM-yyyy HH:mm:ss")"
+                                                   readonly />
+
+                                            <label for="CreatedDate">
+                                                Created Date
+                                            </label>
+
+                                        </div>
+
+                                    </div>
+
+
+                                    <!-- MODIFIED BY -->
+
+                                    <div class="col-12 col-md-3">
+
+                                        <div class="form-floating">
+
+                                            <input type="text"
+                                                   class="form-control bg-light fw-semibold"
+                                                   id="ModifiedBy"
+                                                   value="@RawFishGRNVM.ModifiedBy"
+                                                   readonly />
+
+                                            <label for="ModifiedBy">
+                                                Modified By
+                                            </label>
+
+                                        </div>
+
+                                    </div>
+
+
+                                    <!-- MODIFIED DATE -->
+
+                                    <div class="col-12 col-md-3">
+
+                                        <div class="form-floating">
+
+                                            <input type="text"
+                                                   class="form-control bg-light fw-semibold"
+                                                   id="ModifiedDate"
+                                                   value="@RawFishGRNVM.ModifiedDate?.ToString("dd-MM-yyyy HH:mm:ss")"
+                                                   readonly />
+
+                                            <label for="ModifiedDate">
+                                                Modified Date
+                                            </label>
+
+                                        </div>
+
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+                    }
+
+
+                    <!-- ========================================================= -->
+                    <!-- ACTION BUTTONS -->
+                    <!-- ========================================================= -->
+
+                    <div class="card shadow-sm border-0">
+
+                        <div class="card-body">
+
+                            <div class="row g-3">
+
+                                @if (CanCreate || CanEdit)
+                                {
+                                    <div class="col-12 col-md-3">
+
+                                        <button type="submit"
+                                                class="btn btn-primary w-100 rounded-3 py-2 fw-semibold"
+                                                disabled="@isProcessing">
+
+                                            <i class="bi bi-floppy2-fill me-1"></i>
+
+                                            @(RawFishGRNVM.RawFishGRNCode > 0
+                                                ? "Update GRN"
+                                                : "Create GRN")
+
+                                        </button>
+
+                                    </div>
+                                }
+
+
+                                <div class="col-12 col-md-3">
+
+                                    <a href="/RawFishGRNList"
+                                       class="btn btn-secondary w-100 rounded-3 py-2 fw-semibold">
+
+                                        <i class="bi bi-arrow-bar-left me-1"></i>
+
+                                        Back To List
+
+                                    </a>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </EditForm>
+
+            </div>
+
+        </div>
+
+    </div>
+}
+
+
+
+@code {
+
+    // ============================================================
+    // SCREEN
+    // ============================================================
+
+    protected override string ScreenName => "RawFishGRN";
+
+
+    // ============================================================
+    // PARAMETERS
+    // ============================================================
+
+    [Parameter]
+    public int? RawFishGRNCode { get; set; }
+
+
+    // ============================================================
+    // VIEW MODEL
+    // ============================================================
+
+    private RawFishGRNVM RawFishGRNVM { get; set; } = new();
+
+    private List<V.SMART.Shared.Data.FishModel.Master.RawFishGRN> CheckedByUsers = new();
+
+    private List<V.SMART.Shared.Data.FishModel.Master.RawFishGRN> VerifiedByUsers = new();
+
+    private List<V.SMART.Shared.Data.FishModel.Master.RawFishGRN> Vechiclenumber = new();
+
+
+
+
+
+
+    // ============================================================
+    // PROCESSING
+    // ============================================================
+
+    private bool isProcessing = true;
+
+    private bool isLoadingSuppliers = false;
+
+
+    // ============================================================
+    // SUPPLIER CATEGORY
+    // ============================================================
+
+    private VendorCategoryVM? SelectedSupplierCategory;
+
+    private List<VendorCategoryVM> SupplierCategories { get; set; } = new();
+
+
+    // ============================================================
+    // SUPPLIER / VENDOR
+    // ============================================================
+
+    private VendorVM? SelectedSupplier;
+
+    private List<VendorVM> Suppliers { get; set; } = new();
+
+    private List<UnitAndTankLinkVM> Plants { get; set; } = new();
+
+    private UnitAndTankLinkVM? SelectedPlant;
+
+    private string ErrorMessage = string.Empty;
+
+
+    // ============================================================
+    // BREADCRUMBS
+    // ============================================================
+
+    private List<PageHeader.BreadcrumbItem> breadcrumbs = new()
+    {
+        new()
+        {
+            Text = "Purchase"
+        },
+
+        new()
+        {
+            Text = "Raw Fish GRN"
+        },
+
+        new()
+        {
+            Text = "Raw Fish GRN",
+            IsLast = true
+        }
+    };
+
+
+    // ============================================================
+    // PAGE LOAD
+    // ============================================================
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            isProcessing = true;
+
+            // Load user rights
+            await LoadRightsAsync();
+
+            if (!CanView)
+            {
+                _navigationManager.NavigateTo("/access-denied");
+                return;
+            }
+
+            // Load existing GRN / create new GRN
+            await LoadRawFishGRN();
+
+            // var savedCheckedBy = await _js.InvokeAsync<string>(
+            // "localStorage.getItem",
+            // "CheckedBy");
+
+            // if (!string.IsNullOrWhiteSpace(savedCheckedBy))
+            // {
+            //     RawFishGRNVM.CheckedBy = savedCheckedBy;
+            // }
+
+            // Load supplier categories
+            SupplierCategories = await RawFishGRNService.GetAllSupplierCategoriesAsync();
+
+            Plants = await RawFishGRNService.GetPlantCodesAsync();
+
+            CheckedByUsers = await RawFishGRNService.GetCheckUsersAsync();
+            VerifiedByUsers = await RawFishGRNService.GetVerifyUsersAsync();
+            Vechiclenumber = await RawFishGRNService.GetVechicleAsync();
+            // ========================================================
+            // UPDATE MODE
+            // Restore category and supplier selections
+            // ========================================================
+
+            if (RawFishGRNVM.RawFishGRNCode > 0)
+            {
+                // Restore selected supplier category
+                if (!string.IsNullOrWhiteSpace(
+                    RawFishGRNVM.SupplierCategory))
+                {
+                    SelectedSupplierCategory =
+                        SupplierCategories.FirstOrDefault(x =>
+                            string.Equals(
+                                x.VendorCategoryName,
+                                RawFishGRNVM.SupplierCategory,
+                                StringComparison.OrdinalIgnoreCase));
+                }
+
+
+                // Load suppliers for selected category
+                if (SelectedSupplierCategory != null)
+                {
+                    Suppliers =await RawFishGRNService.GetVendorsBySupplierCategoryAsync(SelectedSupplierCategory.VendorCategoryCode);
+                }
+
+
+                // Restore selected supplier
+                if (!string.IsNullOrWhiteSpace(
+                    RawFishGRNVM.SupplierName))
+                {
+                    SelectedSupplier =
+                        Suppliers.FirstOrDefault(x =>
+                            string.Equals(
+                                x.VendorName,
+                                RawFishGRNVM.SupplierName,
+                                StringComparison.OrdinalIgnoreCase));
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(
+                ex,
+                "Error while initializing Raw Fish GRN.");
+
+            await _js.ToastrError(
+                "Error loading Raw Fish GRN.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+
+    // ============================================================
+    // LOAD GRN
+    // ============================================================
+
+    // private async Task LoadRawFishGRN()
+    // {
+    //     try
+    //     {
+    //         // ========================================================
+    //         // UPDATE
+    //         // ========================================================
+
+    //         if (RawFishGRNCode.HasValue &&
+    //             RawFishGRNCode.Value > 0)
+    //         {
+    //             var existing =
+    //                 await RawFishGRNService
+    //                     .GetRawFishGRNAsync(
+    //                         RawFishGRNCode.Value);
+
+    //             if (existing != null)
+    //             {
+    //                 RawFishGRNVM = existing;
+    //             }
+    //             else
+    //             {
+    //                 RawFishGRNVM = new RawFishGRNVM
+    //                 {
+    //                     GRNDate = DateTime.Today
+    //                 };
+    //             }
+    //         }
+
+    //         // ========================================================
+    //         // CREATE
+    //         // ========================================================
+
+    //         else
+    //         {
+    //             RawFishGRNVM = new RawFishGRNVM
+    //             {
+    //                 GRNDate = DateTime.Today,
+
+    //                 // GRN number generated by service/database
+    //                 GRNNo = string.Empty
+    //             };
+    //         }
+    //     }
+    //     catch (Exception ex)
+    //     {
+    //         await _logs.LogDeveloperError(
+    //             ex,
+    //             "Error while loading Raw Fish GRN.");
+
+    //         await _js.ToastrError(
+    //             "Error loading Raw Fish GRN.");
+    //     }
+    // }
+
+
+    private async Task LoadRawFishGRN()
+    {
+        try
+        {
+            // UPDATE
+            if (RawFishGRNCode.HasValue &&
+                RawFishGRNCode.Value > 0)
+            {
+                var existing =
+                    await RawFishGRNService.GetRawFishGRNAsync(
+                        RawFishGRNCode.Value);
+
+                if (existing != null)
+                {
+                    RawFishGRNVM = existing;
+                }
+                else
+                {
+                    RawFishGRNVM = new RawFishGRNVM
+                    {
+                        GRNDate = DateTime.Today
+                    };
+                }
+            }
+            else
+            {
+                // CREATE
+                RawFishGRNVM = new RawFishGRNVM
+                {
+                    GRNDate = DateTime.Today
+                };
+
+                RawFishGRNVM = new RawFishGRNVM
+                {
+                    BillDate = DateTime.Today
+                };
+
+                // Generate GRN number during form load
+                RawFishGRNVM.GRNNo =
+                    await RawFishGRNService.GenerateRawFishGRNNoAsync();
+            }
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(
+                ex,
+                "Error while loading Raw Fish GRN.");
+
+            // Avoid JS interop here if prerendering is enabled.
+        }
+    }
+
+
+
+    // ============================================================
+    // SEARCH SUPPLIER CATEGORY
+    // Minimum 2 characters
+    // ============================================================
+
+    private Task<IEnumerable<VendorCategoryVM>> SearchSupplierCategories(
+    string value,
+    CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(value) || value.Length < 2)
+        {
+            return Task.FromResult(
+                Enumerable.Empty<VendorCategoryVM>());
+        }
+
+        var result = SupplierCategories
+            .Where(x =>
+                !string.IsNullOrWhiteSpace(x.VendorCategoryName) &&
+                x.VendorCategoryName.Contains(
+                    value,
+                    StringComparison.OrdinalIgnoreCase))
+            .Take(50);
+
+        return Task.FromResult(
+            result.AsEnumerable());
+    }
+
+
+
+    // ============================================================
+    // SUPPLIER CATEGORY CHANGED
+    // ============================================================
+
+    private async Task OnSupplierCategoryChanged(
+        VendorCategoryVM? category)
+    {
+        SelectedSupplierCategory = category;
+
+        // Clear old suppliers
+        Suppliers.Clear();
+
+        // Clear old selected supplier
+        SelectedSupplier = null;
+
+        // Clear supplier information
+        RawFishGRNVM.SupplierName = string.Empty;
+        RawFishGRNVM.Address = string.Empty;
+
+
+        // ========================================================
+        // CATEGORY CLEARED
+        // ========================================================
+
+        if (category == null)
+        {
+            RawFishGRNVM.VendorCategoryCode = 0;
+            RawFishGRNVM.SupplierCategory = string.Empty;
+
+            return;
+        }
+
+
+        // ========================================================
+        // SET CATEGORY NAME
+        // ========================================================
+
+
+        // Database FK
+        RawFishGRNVM.VendorCategoryCode =
+            category.VendorCategoryCode;
+
+        RawFishGRNVM.SupplierCategory =
+            category.VendorCategoryName ?? string.Empty;
+
+
+        isLoadingSuppliers = true;
+
+
+        try
+        {
+            // ====================================================
+            // LOAD VENDORS BY CATEGORY
+            // ====================================================
+
+            Suppliers =
+                await RawFishGRNService
+                    .GetVendorsBySupplierCategoryAsync(
+                        category.VendorCategoryCode);
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(
+                ex,
+                "Error loading vendors for supplier category.");
+
+            await _js.ToastrError(
+                "Error loading suppliers.");
+        }
+        finally
+        {
+            isLoadingSuppliers = false;
+        }
+    }
+
+
+    // ============================================================
+    // SEARCH SUPPLIERS
+    // ============================================================
+
+    // private Task<IEnumerable<VendorVM>>
+    //     SearchSuppliers(
+    //         string value,
+    //         CancellationToken cancellationToken)
+    // {
+    //     // No category selected
+    //     if (SelectedSupplierCategory == null)
+    //     {
+    //         return Task.FromResult(
+    //             Enumerable.Empty<VendorVM>());
+    //     }
+
+
+    //     // Minimum 2 characters
+    //     if (string.IsNullOrWhiteSpace(value) ||
+    //         value.Length < 2)
+    //     {
+    //         return Task.FromResult(
+    //             Enumerable.Empty<VendorVM>());
+    //     }
+
+
+    //     var result =
+    //         Suppliers
+    //             .Where(x =>
+    //                 !string.IsNullOrWhiteSpace(
+    //                     x.VendorName) &&
+
+    //                 x.VendorName.Contains(
+    //                     value,
+    //                     StringComparison.OrdinalIgnoreCase))
+    //             .Take(50);
+
+
+    //     return Task.FromResult(
+    //         result.AsEnumerable());
+    // }
+
+    private Task<IEnumerable<VendorVM>> SearchSuppliers(
+    string value,
+    CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(value) || value.Length < 2)
+        {
+            return Task.FromResult(
+                Enumerable.Empty<VendorVM>());
+        }
+
+        var result = Suppliers
+            .Where(x =>
+                !string.IsNullOrWhiteSpace(x.VendorName) &&
+                x.VendorName.Contains(
+                    value,
+                    StringComparison.OrdinalIgnoreCase))
+            .Take(50);
+
+        return Task.FromResult(
+            result.AsEnumerable());
+    }
+
+
+
+    // ============================================================
+    // SUPPLIER CHANGED
+    // ============================================================
+
+    private Task OnSupplierChanged(
+        VendorVM? vendor)
+    {
+        SelectedSupplier = vendor;
+
+
+        // ========================================================
+        // SUPPLIER CLEARED
+        // ========================================================
+
+        if (vendor == null)
+        {
+
+            RawFishGRNVM.SupplierId = 0;
+            RawFishGRNVM.SupplierName = string.Empty;
+
+            RawFishGRNVM.Address = string.Empty;
+
+            return Task.CompletedTask;
+        }
+
+
+        // ========================================================
+        // SET SUPPLIER NAME
+        // ========================================================
+
+
+        // IMPORTANT:
+        // This must be Vendor.VendorCode
+        RawFishGRNVM.SupplierId =
+            vendor.VendorCode;
+
+        RawFishGRNVM.SupplierName =
+            vendor.VendorName ?? string.Empty;
+
+
+        // ========================================================
+        // SET ADDRESS FROM VENDOR MASTER
+        // ========================================================
+
+        RawFishGRNVM.Address = vendor.VendorAddress ?? string.Empty;
+
+
+        return Task.CompletedTask;
+    }
+
+
+    // ============================================================
+    // SAVE
+    // ============================================================
+
+    private async Task SaveRawFishGRN()
+    {
+        try
+        {
+            isProcessing = true;
+
+            var isNew =
+                RawFishGRNVM.RawFishGRNCode == 0;
+
+            // ========================================================
+            // CREATE
+            // ========================================================
+
+            if (isNew)
+            {
+                await RawFishGRNService.CreateRawFishGRNAsync(RawFishGRNVM);
+            }
+
+
+            // ========================================================
+            // UPDATE
+            // ========================================================
+
+            else
+            {
+                await RawFishGRNService.UpdateRawFishGRNAsync(RawFishGRNVM);
+            }
+
+
+            // ========================================================
+            // SUCCESS
+            // ========================================================
+
+            var action = isNew ? "created" : "updated";
+
+            await _js.ToastrSuccess(
+                $"Raw Fish GRN {action} successfully.");
+
+            
+
+
+
+            _navigationManager.NavigateTo(
+                "/RawFishGRNList");
+        }
+        catch (Exception ex)
+        {
+            // await _logs.LogDeveloperError(
+            //     ex,
+            //     "Error while saving Raw Fish GRN.");
+
+            // await _js.ToastrError(
+            //     "Error while saving Raw Fish GRN.");
+
+            ErrorMessage = ex.Message;
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    
+}
+
+    private Task<IEnumerable<UnitAndTankLinkVM>> SearchPlants(
+      string value,
+      CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return Task.FromResult(
+                Plants.AsEnumerable());
+        }
+
+        var result = Plants
+            .Where(x =>
+                !string.IsNullOrWhiteSpace(x.UnitCode) &&
+                x.UnitCode.Contains(
+                    value,
+                    StringComparison.OrdinalIgnoreCase))
+            .Take(50);
+
+        return Task.FromResult(
+            result.AsEnumerable());
+    }
+
+
+    private Task OnPlantChanged(UnitAndTankLinkVM? plant)
+    {
+        SelectedPlant = plant;
+
+        RawFishGRNVM.Plant = plant?.UnitCode ?? string.Empty;
+
+        return Task.CompletedTask;
+    }
+
+
+    // protected override async Task OnAfterRenderAsync(bool firstRender)
+    // {
+    //     if (firstRender)
+    //     {
+    //         var savedCheckedBy = await _js.InvokeAsync<string>(
+    //             "localStorage.getItem",
+    //             "CheckedBy");
+
+    //         if (!string.IsNullOrWhiteSpace(savedCheckedBy))
+    //         {
+    //             RawFishGRNVM.CheckedBy = savedCheckedBy;
+    //             StateHasChanged();
+    //         }
+    //     }
+    // }
+
+    private void ClearError()
+    {
+        ErrorMessage = string.Empty;
+    }
+}

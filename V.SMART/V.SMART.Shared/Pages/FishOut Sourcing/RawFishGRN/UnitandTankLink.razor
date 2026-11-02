@@ -1,0 +1,267 @@
+﻿@page "/UnitandTankLink/create"
+@page "/UnitandTankLink/update/{UnitAndTankLinkCode:int}"
+
+@using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IFishService
+@using V.SMART.Shared.ViewModels.FishViewModel.MasterViewModel
+
+@inherits BaseUserRightsComponent
+
+@inject IUnitAndTankLinkService UnitAndTankLinkService
+@inject ILoggingService _logs
+@inject NavigationManager _navigationManager
+@inject IJSRuntime _js
+
+@if (isProcessing)
+{
+    <ProcessingOverlay Visible="@isProcessing" Message="Please wait..." />
+}
+else if (!CanView)
+{
+    <RedirectToLogin />
+}
+else
+{
+    <div class="container-fluid px-2 px-md-5 mt-4">
+        <div class="card shadow-sm border-1">
+
+            <PageHeader TitleText="@(UnitAndTankLinkVM.UnitAndTankLinkCode > 0
+                                        ? "Update Unit and Tank Link"
+                                        : "Create Unit and Tank Link")"
+                                         TitleIcon="bi bi-link-45deg"
+                                         Breadcrumbs="@breadcrumbs" />
+
+            <div class="card-body">
+
+                <EditForm Model="UnitAndTankLinkVM"
+                          OnValidSubmit="SaveUnitAndTankLink">
+
+                    <DataAnnotationsValidator />
+                    <ValidationSummary />
+
+                    <div class="row g-3">
+
+                        <!-- Add your Unit field here -->
+                        <div class="col-12 col-md-6">
+                            <div class="form-floating">
+
+                                <input value="@UnitAndTankLinkVM.UnitCode"
+                                       @oninput="OnUnitChanged"
+                                       id="UnitName"
+                                       placeholder="Unit"
+                                       class="form-control" />
+
+                                <label for="UnitName">Unit</label>
+
+                                <ValidationMessage For="@(() =>
+                                 UnitAndTankLinkVM.UnitCode)" />
+
+                        </div>
+                    </div>
+
+                    <!-- Add your Tank field here -->
+                    <div class="col-12 col-md-6">
+                        <div class="form-floating">
+
+                            <input value="@UnitAndTankLinkVM.TankCode"
+                                   @oninput="OnTankChanged"
+                                   id="TankName"
+                                   placeholder="Tank"
+                                   class="form-control" />
+
+                            <label for="TankName">Tank</label>
+
+                            <ValidationMessage For="@(() =>
+                             UnitAndTankLinkVM.TankCode)" />
+
+                        </div>
+                    </div>
+
+                    @if (CanCreate || CanEdit)
+                        {
+                            <div class="col-6 col-md-3 mt-3">
+                                <button type="submit"
+                                        class="btn btn-primary w-100"
+                                        disabled="@isProcessing">
+
+                                    <i class="bi bi-floppy2-fill me-1"></i>
+
+                                    @(UnitAndTankLinkVM.UnitAndTankLinkCode > 0
+                                                                ? "Update"
+                                                                : "Create")
+                        </button>
+                    </div>
+                                        }
+
+                        <div class="col-6 col-md-3 mt-3">
+                            <a href="/UnitandTankLinkList"
+                               class="btn btn-secondary w-100">
+
+                                <i class="bi bi-arrow-bar-left me-1"></i>
+                                Back To List
+
+                            </a>
+                        </div>
+
+                    </div>
+
+                    @if (UnitAndTankLinkVM.UnitAndTankLinkCode > 0)
+                    {
+                        <div class="mt-4 small text-muted">
+
+                            <p>
+                                <strong>Created By:</strong>
+                                @UnitAndTankLinkVM.CreatedBy
+                            </p>
+
+                            <p>
+                                <strong>Created Date:</strong>
+                                @UnitAndTankLinkVM.CreatedDate?.ToString("g")
+                            </p>
+
+                            <p>
+                                <strong>Modified By:</strong>
+                                @UnitAndTankLinkVM.ModifiedBy
+                            </p>
+
+                            <p>
+                                <strong>Modified Date:</strong>
+                                @UnitAndTankLinkVM.ModifiedDate?.ToString("g")
+                            </p>
+
+                        </div>
+                    }
+
+                </EditForm>
+
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+
+    protected override string ScreenName => "UnitAndTankLink";
+
+    [Parameter]
+    public int? UnitAndTankLinkCode { get; set; }
+
+    private UnitAndTankLinkVM UnitAndTankLinkVM { get; set; } = new();
+
+    private bool isProcessing = true;
+
+    private List<PageHeader.BreadcrumbItem> breadcrumbs = new()
+    {
+        new() { Text = "Master" },
+        new() { Text = "Inventory Master" },
+        new() { Text = "Unit And Tank Link", IsLast = true }
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadRightsAsync();
+
+        if (!CanView)
+        {
+            _navigationManager.NavigateTo("/access-denied");
+            return;
+        }
+
+        await LoadUnitAndTankLink();
+
+        isProcessing = false;
+    }
+
+    private async Task LoadUnitAndTankLink()
+    {
+        try
+        {
+            if (UnitAndTankLinkCode.HasValue &&
+                UnitAndTankLinkCode.Value > 0)
+            {
+                var existing = await UnitAndTankLinkService.GetUnitAndTankLinkAsync(UnitAndTankLinkCode.Value);
+
+                UnitAndTankLinkVM =existing ?? new UnitAndTankLinkVM();
+            }
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(
+                ex,"Error while loading Unit And Tank Link.");
+
+            await _js.ToastrError("Error loading Unit And Tank Link.");
+        }
+    }
+
+    private void OnUnitChanged(ChangeEventArgs e)
+    {
+        UnitAndTankLinkVM.UnitCode =e.Value?.ToString()?.Trim().ToUpper();
+    }
+
+    private void OnTankChanged(ChangeEventArgs e)
+    {
+        UnitAndTankLinkVM.TankCode =e.Value?.ToString()?.Trim().ToUpper();
+    }
+
+   
+    
+    private async Task SaveUnitAndTankLink()
+    {
+        try
+        {
+            isProcessing = true;
+
+            var isNew =
+                UnitAndTankLinkVM.UnitAndTankLinkCode == 0;
+
+          //  ✅ Correct
+            var isDuplicate =
+                await UnitAndTankLinkService
+                    .IsDuplicateUnitAndTankLinkAsync(
+                        UnitAndTankLinkVM.UnitCode,
+                        UnitAndTankLinkVM.TankCode,
+                        isNew
+                            ? null
+                            : UnitAndTankLinkVM.UnitAndTankLinkCode);
+
+           
+
+
+            if (isDuplicate)
+            {
+                await _js.ToastrError(
+                    "Unit and Tank Link already exists.");
+
+                return;
+            }
+
+            if (isNew)
+            {
+                await UnitAndTankLinkService.CreateUnitAndTankLinkAsync(UnitAndTankLinkVM);
+            }
+            else
+            {
+                await UnitAndTankLinkService.UpdateUnitAndTankLinkAsync(UnitAndTankLinkVM);
+            }
+
+            await _js.ToastrSuccess(
+                $"Unit and Tank Link {(isNew ? "created" : "updated")} successfully.");
+
+            _navigationManager.NavigateTo(
+                "/UnitandTankLinkList");
+        }
+        catch (Exception ex)
+        {
+            await _logs.LogDeveloperError(
+                ex,
+                "Error while saving Unit and Tank Link.");
+
+            await _js.ToastrError(
+                "Error while saving Unit and Tank Link.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+}

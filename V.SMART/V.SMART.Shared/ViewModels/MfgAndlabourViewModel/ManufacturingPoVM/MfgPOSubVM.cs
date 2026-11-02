@@ -100,6 +100,17 @@ namespace V.SMART.Shared.ViewModels.MfgAndlabourViewModel.ManufacturingPoVM
         public decimal? LabourCost { get; set; }
 
 
+        public string? MaterialCode { get; set; }
+        public decimal? Weight { get; set; }
+        public string? ProofSize { get; set; }
+        public string? ForgingSize { get; set; }
+        public string? CutSize { get; set; }
+        public string? FinishSize { get; set; }
+        public string? RMSize { get; set; }
+        public decimal? RateKg { get; set; }
+        public string? DSP { get; set; }
+
+
         public string? PriceCompare =>
             UnitPrice < LabourCost
             ? $"UnitPrice {UnitPrice:0.00} is less than LabourCost {LabourCost:0.00}"

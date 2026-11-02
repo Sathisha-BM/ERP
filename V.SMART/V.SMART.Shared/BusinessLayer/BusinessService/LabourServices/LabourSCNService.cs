@@ -1058,23 +1058,63 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
             try
             {
 
+                //var grnData = await (
+                //            from g in _unitOfWork.LabourGRNs.GetQueryable().AsNoTracking()
+                //            join gs in _unitOfWork.LabourGRNSubs.GetQueryable().AsNoTracking()
+                //                on g.GRNId equals gs.GRNId
+                //            join s in _unitOfWork.Stores.GetQueryable().AsNoTracking()
+                //                on g.AddStoreId equals s.StoreId
+                //            join i in _unitOfWork.ItemRepositories.GetQueryable().AsNoTracking()
+                //                on gs.ItemId equals i.ItemId
+                //            join p in _unitOfWork.MfgPoSubs.GetQueryable().AsNoTracking()
+                //            on gs.ItemId equals p.ItemId into poGroup
+                //            from p in poGroup.DefaultIfEmpty()
+
+                //            where g.CustId == CustId
+                //                    && !g.DcTally
+                //                    && !g.DcCancel
+                //                    && !gs.ItemCancel
+                //                    && gs.ItemId.HasValue &&gs.TransType=="In" && gs.BalQty>0 && !g.ShortClose
+
                 var grnData = await (
                             from g in _unitOfWork.LabourGRNs.GetQueryable().AsNoTracking()
+
                             join gs in _unitOfWork.LabourGRNSubs.GetQueryable().AsNoTracking()
                                 on g.GRNId equals gs.GRNId
+
                             join s in _unitOfWork.Stores.GetQueryable().AsNoTracking()
                                 on g.AddStoreId equals s.StoreId
+
                             join i in _unitOfWork.ItemRepositories.GetQueryable().AsNoTracking()
                                 on gs.ItemId equals i.ItemId
+
                             join p in _unitOfWork.MfgPoSubs.GetQueryable().AsNoTracking()
-                            on gs.ItemId equals p.ItemId into poGroup
+                                on gs.ItemId equals p.ItemId into poGroup
                             from p in poGroup.DefaultIfEmpty()
 
+                                // LEFT JOIN IncomingInspections
+                            join ii in _unitOfWork.IncomingInspections.GetQueryable().AsNoTracking()
+                                on new
+                                {
+                                    GRNSubId = (int?)gs.GRNSubId,
+                                    ItemId = (int?)gs.ItemId
+                                }
+                                equals new
+                                {
+                                    GRNSubId = (int?)ii.RefLabGRNSubId,
+                                    ItemId = (int?)ii.ItemId
+                                } into iiGroup
+                            from ii in iiGroup.DefaultIfEmpty()
+
                             where g.CustId == CustId
-                                    && !g.DcTally
-                                    && !g.DcCancel
-                                    && !gs.ItemCancel
-                                    && gs.ItemId.HasValue &&gs.TransType=="In" && gs.BalQty>0 && !g.ShortClose
+                                  && !g.DcTally
+                                  && !g.DcCancel
+                                  && !gs.ItemCancel
+                                  && gs.ItemId.HasValue
+                                  && gs.TransType == "In"
+                                  && gs.BalQty > 0
+                                  && !g.ShortClose
+
                             select new
                             {
                                 gs.GRNSubId,
@@ -1110,7 +1150,16 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                                 HeatNo = gs.HeatNo,
                                 StoreName = s.StoreName,
                                 Customer=g.Customer.CustName,
-                                WONo = p != null ? p.WoNO : null
+                                WONo = p != null ? p.WoNO : null,
+
+                                InspectionNo = ii != null ? ii.InspectNo.ToString() + (ii.Suffix ?? "")
+                                    : "",
+
+                                AcceptQty = ii != null ? ii.AcceptQty : 0,
+
+                                RejQty = ii != null ? ii.RejQty : 0,
+
+                                ReworkQty = ii != null ? ii.ReWorkQty : 0
                             }
                         ).ToListAsync();
 
@@ -1166,6 +1215,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                         ["HeatNo"] = r.HeatNo,
                         ["Customer"] = r.Customer ?? string.Empty,
                         ["WONo"] = r.WONo ?? string.Empty,
+
+                        ["InspectionNo"] = r.InspectionNo,
+                        ["AcceptQty"] = r.AcceptQty,
+                        ["RejQty"] = r.RejQty,
+                        ["ReworkQty"] = r.ReworkQty,
                     };
                 }).ToList();
 
@@ -1195,6 +1249,19 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                             join p in _unitOfWork.MfgPoSubs.GetQueryable().AsNoTracking()
                                 on gs.ItemId equals p.ItemId into poGroup
                             from p in poGroup.DefaultIfEmpty()
+
+                            join ii in _unitOfWork.IncomingInspections.GetQueryable().AsNoTracking()
+                                on new
+                                {
+                                    GRNSubId = (int?)gs.GRNSubId,
+                                    ItemId = (int?)gs.ItemId
+                                }
+                                equals new
+                                {
+                                    GRNSubId = (int?)ii.RefLabGRNSubId,
+                                    ItemId = (int?)ii.ItemId
+                                } into iiGroup
+                            from ii in iiGroup.DefaultIfEmpty()
 
                             where !g.DcTally
                                     && !g.DcCancel
@@ -1237,7 +1304,17 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                                 BatchNo = gs.BatchNo,
                                 HeatNo = gs.HeatNo,
                                 StoreName = s.StoreName,
-                                WONo = p != null ? p.WoNO : null
+
+                                WONo = p != null ? p.WoNO : null,
+
+                                InspectionNo = ii != null ? ii.InspectNo.ToString() + (ii.Suffix ?? "")
+                                    : "",
+
+                                AcceptQty = ii != null ? ii.AcceptQty : 0,
+
+                                RejQty = ii != null ? ii.RejQty : 0,
+
+                                ReworkQty = ii != null ? ii.ReWorkQty : 0
 
                             }
                         ).ToListAsync();
@@ -1294,6 +1371,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                         ["BatchNo"] = r.BatchNo,
                         ["HeatNo"] = r.HeatNo,
                         ["WONo"] = r.WONo?.ToString() ?? string.Empty,
+
+                        ["InspectionNo"] = r.InspectionNo,
+                        ["AcceptQty"] = r.AcceptQty,
+                        ["RejQty"] = r.RejQty,
+                        ["ReworkQty"] = r.ReworkQty,
                     };
                 }).ToList();
 

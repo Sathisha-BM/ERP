@@ -31,6 +31,7 @@ namespace V.SMART.Shared.ViewModels.InspectionViewModel.MasterInspectionVM
         public String? Comp14 { get; set; }
         public String? Comp15 { get; set; }
         public string? Instrument { get; set; }
+       
         public string? DefectName { get; set; }
 
         public string? Remark { get; set; } = string.Empty;

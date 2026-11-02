@@ -4,6 +4,7 @@ using V.SMART.Shared.Data.Master.Inventory_module;
 using Microsoft.EntityFrameworkCore;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using V.SMART.Shared.Data.FishModel.Master;
 
 namespace V.SMART.Shared.Data.Master.General
 {
@@ -14,6 +15,12 @@ namespace V.SMART.Shared.Data.Master.General
 
         [Required, StringLength(150)]
         public string VendorName { get; set; }
+
+        public int? VendorCategoryCode { get; set; }
+
+        [ForeignKey(nameof(VendorCategoryCode))]
+
+        public VendorCategory? Category { get; set; }
 
         [Required, StringLength(300)]
         public string VendorAddress { get; set; }

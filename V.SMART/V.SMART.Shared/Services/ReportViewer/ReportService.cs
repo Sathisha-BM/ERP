@@ -795,6 +795,60 @@ namespace V.SMART.Shared.Services.ReportViewer
         }
 
 
+        public async Task<byte[]> GetExcelTemplateAsync(string fileName)
+        {
+            try
+            {
+                // Tenant Validation
+                var tenant = _tenantProvider.GetCurrentTenant();
+
+                if (tenant == null ||
+                    string.IsNullOrWhiteSpace(tenant.ConnectionString))
+                {
+                    throw new InvalidOperationException(
+                        "Tenant is not configured.");
+                }
+
+                // Tenant Folder
+                string tenantFolder = tenant.Hostname ?? "default";
+
+                // File Path
+                string templatePath = Path.Combine(
+                    _reportFolder,
+                    tenantFolder,
+                    fileName
+                );
+
+                // Default Folder Fallback
+                if (!File.Exists(templatePath))
+                {
+                    templatePath = Path.Combine(
+                        _reportFolder,
+                        "default",
+                        fileName
+                    );
+                }
+
+                // File Existence Check
+                if (!File.Exists(templatePath))
+                {
+                    throw new FileNotFoundException(
+                        $"Excel template '{fileName}' does not exist.");
+                }
+
+                // Read Excel Template
+                return await File.ReadAllBytesAsync(templatePath);
+            }
+            catch (Exception ex)
+            {
+                await _logger.LogDeveloperError(
+                    ex,
+                    "Error in ReportService.GetExcelTemplateAsync()"
+                );
+
+                throw;
+            }
+        }
 
     }
 

@@ -840,6 +840,13 @@ else
                 await _js.ToastrWarning("Cannot delete this dc. Dc or item already cancelled.");
                 return;
             }
+            bool exist =await _mfgDcService.CheckInspectionExistAsync(dc.DcId);
+            if (exist)
+            {
+                await _js.ToastrWarning("Cannot delete DC because inspection has already been done.");
+                return;
+                
+            }
 
             if (!string.IsNullOrEmpty(dc.EwayBillNo))
             {

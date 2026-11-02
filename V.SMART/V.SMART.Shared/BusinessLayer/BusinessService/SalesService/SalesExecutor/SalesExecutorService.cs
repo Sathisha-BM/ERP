@@ -1,0 +1,411 @@
+﻿using AutoMapper;
+using DocumentFormat.OpenXml.InkML;
+using Microsoft.EntityFrameworkCore;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService;
+using V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesService.ISalesExecutor;
+using V.SMART.Shared.Data;
+using V.SMART.Shared.Data.SalesAndLabour.SalesPo;
+using V.SMART.Shared.Repository.IRepository;
+using V.SMART.Shared.Services;
+using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
+using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.ManufacturingPoVM;
+using V.SMART.Shared.ViewModels.PlanningViewModel.RouteCardViewModel;
+using V.SMART.Shared.Data.Planning.ComponentRouteCard;
+using V.SMART.Shared.ViewModels.PlanningViewModel.RouteCardViewModel;
+using V.SMART.Shared.ViewModels;
+
+
+namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService.SalesExecutor
+{
+	public class SalesExecutorService : ISalesExecutorService
+	{
+		private readonly IUnitOfWork _unitOfWork;
+		private readonly ICommonService _commonService;
+		private readonly CurrentUserService _currentUserService;
+		private readonly ILoggingService _logs;
+		private readonly IMapper _mapper;
+        private readonly BarcodeService _barcodeService;
+
+        public SalesExecutorService(IUnitOfWork unitOfWork, ICommonService commonService, CurrentUserService userService, ILoggingService logs, IMapper mapper, BarcodeService barcodeService)
+		{
+
+			_unitOfWork = unitOfWork;
+			_commonService = commonService;
+			_currentUserService = userService;
+			_logs = logs;
+			_mapper = mapper;
+            _barcodeService = barcodeService;
+
+
+        }
+		public async Task<List<RouteCardVM>> AutoGenerateRouteCardsAsync(string woNumbers)
+        {
+			var now = DateTime.Now;
+			var suffix = FinancialYearHelper.GetFinancialYearSuffix(now);
+			var currentUser = await _currentUserService.GetUsernameAsync();
+
+			using var transaction = await _unitOfWork.BeginTransactionAsync();
+
+			try
+			{
+				// STEP 1: Split the textbox value into individual WONos.
+				var woNoList = (woNumbers ?? string.Empty)
+					.Split(
+						new[] { ',', ';', '\n', '\r' },
+						StringSplitOptions.RemoveEmptyEntries)
+					.Select(x => x.Trim())
+					.Where(x => !string.IsNullOrWhiteSpace(x))
+					.Distinct(StringComparer.OrdinalIgnoreCase)
+					.ToList();
+
+				if (woNoList.Count == 0)
+				{
+					throw new InvalidOperationException(
+						"Please enter at least one Work Order Number.");
+				}
+
+				// STEP 2: Fetch PO subrecords and their related MfgPo records.
+				var woDetails = await _unitOfWork.MfgPoSubs
+					.GetQueryable()
+					.Include(x => x.MfgPo)
+					.Where(x => woNoList.Contains(x.WoNO))
+					.ToListAsync();
+
+				if (woDetails.Count == 0)
+				{
+					throw new InvalidOperationException(
+						"No matching work order records were found.");
+				}
+
+				// STEP 3: Validate that every requested WONo exists.
+				var foundWoNos = woDetails
+					.Where(x => !string.IsNullOrWhiteSpace(x.WoNO))
+					.Select(x => x.WoNO!)
+					.ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+				var missingWoNos = woNoList
+					.Where(x => !foundWoNos.Contains(x))
+					.ToList();
+
+				if (missingWoNos.Count > 0)
+				{
+					throw new InvalidOperationException(
+						$"Work orders not found: {string.Join(", ", missingWoNos)}");
+				}
+
+				// STEP 4: Confirm each WONo matches exactly one PO subrecord.
+				foreach (var woNo in woNoList)
+				{
+					var count = woDetails.Count(x =>
+						string.Equals(
+							x.WoNO,
+							woNo,
+							StringComparison.OrdinalIgnoreCase));
+
+					if (count != 1)
+					{
+						throw new InvalidOperationException(
+							$"Work order {woNo} matches {count} PO subrecords. " +
+							"Resolve the matching records before generating Route Cards.");
+					}
+				}
+
+				// STEP 5: Get the first available Route Card number.
+				var nextNumberString =await _unitOfWork.RouteCards.GetLastRcNoAsync(suffix);
+
+				if (!int.TryParse(nextNumberString, out int nextNumber))
+				{
+					throw new InvalidOperationException(
+						"Unable to generate the next Route Card number.");
+				}
+				nextNumberString = nextNumber.ToString("D3");
+
+				var generatedRouteCards = new List<RouteCard>();
+                var processFlows = await GetAllProcessFlowAsync();
+
+                // STEP 6: Generate one Route Card for each WONo.
+                foreach (var woNo in woNoList)
+				{
+					var poSub = woDetails.First(x =>
+						string.Equals(
+							x.WoNO,
+							woNo,
+							StringComparison.OrdinalIgnoreCase));
+
+                    // Confirm the appropriate quantity source for your application.
+
+                    var itemId = poSub.ItemId;
+                    var rcQty = poSub.RouteCardBalQty;
+					//var rcQty = poSub.WOBalQty;
+
+					if (rcQty <= 0)
+					{
+						throw new InvalidOperationException(
+							$"No remaining work order quantity for {woNo}.");
+					}
+
+                    // STEP 7: Generate the Route Card number.
+                    string rcNo = nextNumber.ToString("D3");
+
+                    // Combine RC number and financial year suffix.
+                    string fullRC = $"{rcNo}{suffix}";
+
+                    // Generate barcode and QR code as PNG byte arrays.
+                    byte[] barcodeBytes = _barcodeService.GenerateBarcodeBytes(fullRC);
+
+                    byte[] qrCodeBytes = _barcodeService.GenerateQrBytes(fullRC);
+
+
+
+
+                    // STEP 7: Create the database entity, not the view model.
+                    var routeCard = new RouteCard
+					{
+						RCNo = nextNumber.ToString("D3"),
+						Suffix = suffix,
+
+						RCDate = now,
+						RCDateNow = now,
+
+						MfgOrLab = true,
+						IsManual = false,
+						RcType = 1,
+						RcStatus = 0,
+						SelectedItemType = "COMP",
+					
+
+
+						// Map fields from MfgPoSub and MfgPo.
+						RefPoId = poSub.PoId,
+						CompItemId = poSub.ItemId,
+						CustId = poSub.MfgPo.CustId,
+						CostId = poSub.CostId,
+						RcQty = rcQty,
+
+                        // Save generated images with the Route Card.
+                        BarCodeImage = barcodeBytes,
+                        QrCodeImage = qrCodeBytes,
+
+
+                        CreatedBy = currentUser,
+						CreatedDate = now,
+
+                        // Process rows must be populated using your routing logic.
+                        //RouteCardSubs = new List<RouteCardSub>()
+                        RouteCardSubs = processFlows
+                        .Select((pf, index) => new RouteCardSub
+                            
+							{
+								SlNo = pf.SlNo,
+								UseSameSeq = pf.UseSameSubProcess,
+								GroupKey = "NULL",
+								SeqNo = pf.SlNo,
+
+								ProcessId = pf.ProcId ?? 0,
+
+								ItemIdIn = poSub.ItemId,
+								//ItemIdIn = pf.CompItemId,
+								ItemIdOut = poSub.ItemId,
+								//ItemIdOut = pf.CompItemId,
+
+								TotalQty = poSub.RouteCardBalQty,
+								//TotalQty = poSub.WOBalQty,
+
+                                BalQty = poSub.RouteCardBalQty,
+                                //BalQty = poSub.WOBalQty,
+
+
+                                IssuedQty = 0,
+								WipQty = 0,
+								AccQty = 0,
+								RejQty = 0,
+								RewQty = 0,
+								NextProcessQty = 0,
+
+								MachineId = pf.MachId,
+								VendorId = null,
+
+								ProcessCost = pf.UnitPrice ?? 0m,
+								CycleTime = pf.CycleTime,
+								SettingTime = pf.SettingTime,
+
+								IsBOM = pf.BOM,
+								IsInspection = pf.Inspection,
+								IsProcessSkip = pf.ProcessSkip,
+
+                               
+
+                                ProcessSkipReason = null,
+								//IsFinalProcess = false,
+								ProcessStatus = 0,
+								 // Mark only the last row as the final process.
+                                IsFinalProcess = index == processFlows.Count - 1,
+                            })
+						   .ToList()
+
+                 
+
+
+
+                    };
+
+					generatedRouteCards.Add(routeCard);
+
+                   
+                    // NEW: set this work order's RouteCardBalQty to 0
+                    var rowToUpdate = woDetails.FirstOrDefault(x =>
+									string.Equals(x.WoNO, woNo, StringComparison.OrdinalIgnoreCase)
+									&& x.ItemId == itemId);
+
+                    if (rowToUpdate == null)
+                    {
+                        throw new InvalidOperationException(
+                            $"PO subrecord not found for WoNo {woNo} and ItemId {itemId}.");
+                    }
+
+
+                    rowToUpdate.RouteCardBalQty = 0;
+                    _unitOfWork.MfgPoSubs.UpdateAsync(rowToUpdate);
+                    await _unitOfWork.SaveAsync();
+
+                    //
+
+                    // Assign the next number to the next Route Card in this batch.
+                    nextNumber++;
+				}
+
+				// STEP 8: Add all generated entities to the repository.
+				foreach (var routeCard in generatedRouteCards)
+				{
+					await _unitOfWork.RouteCards.CreateAsync(routeCard);
+				}
+
+				// STEP 9: Save the Route Card headers.
+				await _unitOfWork.SaveAsync();
+
+				// STEP 10: Commit the transaction after successful saving.
+				await transaction.CommitAsync();
+
+				// STEP 11: Convert database entities to view models for the caller.
+				return _mapper.Map<List<RouteCardVM>>(generatedRouteCards);
+			}
+			catch (Exception ex)
+			{
+				await transaction.RollbackAsync();
+
+				await _logs.LogDeveloperError(
+					ex,
+					"Failed to auto-generate Route Cards");
+
+				throw new InvalidOperationException(
+					"Failed to auto-generate Route Cards.", ex);
+			}
+		}
+
+		public async Task<List<MfgPoSubVM>> GetMaterialGradesAsync(int RefPoSubId)
+		{
+
+			return await _unitOfWork.MfgPoSubs
+			 .GetQueryable()
+			 .Where(m => m.PoId == RefPoSubId)
+			 .Select(m => new MfgPoSubVM
+			 {
+                 MaterialCode = m.MaterialCode
+             })
+			 .Distinct()
+			 .ToListAsync();
+		}
+
+		public async Task<List<CustomerVM>> GetOrderBookingCustomersAsync()
+		{
+			return await (
+			from m in _unitOfWork.MfgPos.GetQueryable()
+			join c in _unitOfWork.Customers.GetQueryable()
+			on m.CustId equals c.CustId
+			where m.PoTally == false
+			&& m.PoCancl == false
+			select new CustomerVM
+			{
+				CustId = c.CustId,
+				CustName = c.CustName
+			}
+			)
+			.Distinct()
+			.ToListAsync();
+		}
+
+		public async Task<List<MfgPoVM>> GetPONumbersAsync(int custId)
+		{
+            return await _unitOfWork.MfgPos.GetQueryable()
+						.Where(m => m.PoTally == false
+								 && m.PoCancl == false
+								 && m.CustId == custId
+								 && _unitOfWork.MfgPoSubs.GetQueryable()
+										.Any(s => s.PoId == m.PoId
+											   && s.RouteCardBalQty > 0))
+						.Select(m => new MfgPoVM
+						{
+							PONo = m.PONo,
+							PoId = m.PoId
+						})
+						.ToListAsync();
+
+
+
+            
+        }
+
+		public async Task<string?> GetWoNoByMaterialGradeAsync(string MaterialCode, int Poid)
+		{
+			var woNos = await _unitOfWork.MfgPoSubs.GetQueryable()
+			.Where(x => x.MaterialCode == MaterialCode && x.PoId == Poid && x.RouteCardBalQty > 0)
+			.Select(x => x.WoNO )
+			.ToListAsync();
+
+				return string.Join(",", woNos);
+		}
+
+        public async Task<List<ProcessFlowChartVM>> GetAllProcessFlowAsync()
+        {
+            var processFlows = await _unitOfWork.ProcessFlowCharts
+                .GetQueryable()
+                .OrderBy(x => x.Id)
+                .ThenBy(x => x.SlNo)
+                .ToListAsync();
+
+            return _mapper.Map<List<ProcessFlowChartVM>>(processFlows);
+        }
+
+        public async Task<List<(MfgPoSubVM MfgPoSub, MfgPoVM MfgPo)>> GetMfgposubByWoNoAsync(string fromWoNo, string toWoNo)
+        {
+            var data = await(from ms in _unitOfWork.MfgPoSubs.GetQueryable()
+                             join m in _unitOfWork.MfgPos.GetQueryable()
+                                 on ms.PoId equals m.PoId
+                             where string.Compare(ms.WoNO, fromWoNo) >= 0
+                                && string.Compare(ms.WoNO, toWoNo) <= 0
+                             select new
+                             {
+                                 Sub = new MfgPoSubVM
+                                 {
+                                     WoNO = ms.WoNO
+                                 },
+                                 Po = new MfgPoVM
+                                 {
+                                     PONo = m.PONo,
+                                     PODate = m.PODate ?? DateTime.MinValue
+                                 }
+                             }
+            ).ToListAsync();
+
+            return data.Select(x => (
+                MfgPoSub: x.Sub,
+                MfgPo: x.Po
+            )).ToList();
+        }
+    }
+}

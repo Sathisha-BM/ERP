@@ -85,5 +85,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IInspect
         Task<List<LabourGRNVM>> GetAllLabourGRNsAsync();
 
         Task<string> GetWONoByInspectionIdAsync(int ItemId, int CustId);
+
+        Task<Dictionary<string, int>> GetItemIdsByItemCodesAsync(List<string> itemCodes);
     }
 }

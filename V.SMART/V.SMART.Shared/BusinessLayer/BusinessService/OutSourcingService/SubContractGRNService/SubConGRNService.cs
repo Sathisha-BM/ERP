@@ -1481,6 +1481,18 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                 if (usedStock)
                     return (false, "Cannot delete Subcontract GRN. Some sub-items have already been transacted/issued.");
 
+                bool hasInspection = await _unitOfWork.IncomingInspections
+                   .GetQueryable()
+                   .AnyAsync(i =>
+                       i.RefSubconGRNSubId.HasValue &&
+                       grnSubIds.Contains(i.RefSubconGRNSubId.Value));
+
+                if (hasInspection)
+                {
+                    return (false, "Cannot delete GRN because inspection has already been done.");
+
+                }
+
                 return (true, "Subcontract GRN can be safely deleted.");
             }
             catch (Exception ex)

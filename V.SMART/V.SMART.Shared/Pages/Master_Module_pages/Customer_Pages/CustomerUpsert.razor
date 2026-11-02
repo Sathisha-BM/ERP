@@ -124,8 +124,10 @@ else
                                 </div>
                                 <ValidationMessage For="@(() => Customer.CustName)" />
                             </div> *@
-                            
-                            <div class="form-floating position-relative">
+
+                            <div class="form-floating position-relative"
+                                 @onfocusout="OnCustomerFocusOut">
+
                                 <input type="text"
                                        class="form-control rounded-3"
                                        id="CustomerName"
@@ -1406,6 +1408,12 @@ else
             await LoggingService.LogDeveloperError(ex, "An error occurred while searching for customers");
             throw;
         }
+    }
+
+    private void OnCustomerFocusOut(FocusEventArgs e)
+    {
+        ShowCustomerSuggestions = false;
+        MatchingCustomers.Clear();
     }
 
     private async Task SelectCustomer(Customer customer)

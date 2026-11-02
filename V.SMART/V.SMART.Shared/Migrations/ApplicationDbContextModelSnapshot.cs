@@ -22,6 +22,95 @@ namespace V.SMART.Shared.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("RawFishGRNAllocation", b =>
+                {
+                    b.Property<int>("RawFishGRNCode")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("RawFishGRNCode"));
+
+                    b.Property<string>("CatchingTime")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("CheckedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime?>("CreatedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("GRNDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("GRNNo")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime?>("LotDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("LotNo")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime?>("ModifiedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("PlaceCatchingArea")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("Plant")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int?>("RawFishGRNCode1")
+                        .HasColumnType("int");
+
+                    b.Property<int>("RefFishGRNCode")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SupplierId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Tank")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("VendorCategoryCode")
+                        .HasColumnType("int");
+
+                    b.Property<string>("VerifiedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("VesselRegistrationNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("RawFishGRNCode");
+
+                    b.HasIndex("RawFishGRNCode1");
+
+                    b.HasIndex("RefFishGRNCode");
+
+                    b.HasIndex("SupplierId");
+
+                    b.HasIndex("VendorCategoryCode");
+
+                    b.ToTable("RawFishGRNAllocation");
+                });
+
             modelBuilder.Entity("V.SMART.Shared.BusinessLayer.BusinessService.MasterService.InventoryService.AssemblyDefService+ExpAssyItemList", b =>
                 {
                     b.Property<string>("AssemblyItemCode")
@@ -899,6 +988,1169 @@ namespace V.SMART.Shared.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("DcRunningNumber");
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.Data.FishModel.Master.FishMealOilFinalAnalysisReport", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal?>("Ash")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("BatchNumber")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("CheckedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ClostridiumPerfringens")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("CreatedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal?>("Density")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Enterobacteriaceae")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("FARDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("FARNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal?>("FFA")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("Fat")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("FishMealAnalystName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("FishMealColour")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("FishMealContamination")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("FishMealDecision")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal?>("FishMealMoisture")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("FishMealMouldFormation")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("FishMealOdour")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("FishMealPhysicalForm")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("FishMealQuantityOfBags")
+                        .HasColumnType("int");
+
+                    b.Property<string>("FishOilAnalystName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("FishOilColour")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("FishOilContamination")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("FishOilDecision")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal?>("FishOilMoisture")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("FishOilMouldFormation")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("FishOilOdour")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("FishOilPhysicalForm")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("FishOilQuantityOfBags")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("FishOilSandAndSilica")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("FishOilTVBN")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("IodineValue")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("LotNumber")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("ModifiedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("OilTransferredto")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal?>("PeroxideValue")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("ProcessingPlant")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal?>("Protein")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Salmonella")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal?>("SandAndSilica")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("Saponificationvalue")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("TVBN")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("VerifiedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("refFishProductionId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("refFishProductionId");
+
+                    b.ToTable("FishMealOilFinalAnalysisReports");
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.Data.FishModel.Master.PackingRow", b =>
+                {
+                    b.Property<int>("id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("id"));
+
+                    b.Property<string>("MaterialName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("Qty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("RefRebaggingid")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SlNo")
+                        .HasColumnType("int");
+
+                    b.HasKey("id");
+
+                    b.HasIndex("RefRebaggingid");
+
+                    b.ToTable("PackingRow");
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.Data.FishModel.Master.PurchaseRowFishInvoice", b =>
+                {
+                    b.Property<int>("InvId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("InvId"));
+
+                    b.Property<decimal>("Balance")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal>("CGstRate")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<DateTime?>("CancelDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CancelReason")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("CanceledBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("CheckedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("CurrId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("DiscAmtOrPer")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal>("DiscountAmount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal>("DiscountPercent")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<DateTime?>("EWayDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("EWayNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("FreightCharges")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal>("GrandTotal")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal>("IGstRate")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<bool>("InsuranceAmtOrPer")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal>("InsuranceCharges")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal>("InsurancePercent")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<bool>("InvCancel")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("InvDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("InvDateNow")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("InvNo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<bool>("InvTally")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsItemWiseDiscAmtOrPerReq")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsRoundOffEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsSameAsShipping")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("MainRemark")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime?>("ModifiedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("NoOfItems")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("OtherCharges")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<bool>("PackingAmtOrPer")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal>("PackingCharges")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal>("PackingPercent")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<string>("PaymentTerms")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("RoundOff")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal>("SGstRate")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<string>("SMSSent")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("ShipAddrsId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("ShortClose")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Suffix")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<decimal>("TCSAmount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<bool>("TCSAmtOrPer")
+                        .HasMaxLength(10)
+                        .HasColumnType("bit");
+
+                    b.Property<decimal>("TCSPercent")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal>("TDSAmount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<int?>("TermsId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("TodayVal")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("TotalBasicAmount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal>("TotalCGSTAmount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal>("TotalGrossAmount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal>("TotalIGSTAmount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal>("TotalSGSTAmount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal>("TotalTaxable")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<string>("UnloadingSlipNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<TimeOnly>("Unloadingtime")
+                        .HasColumnType("time");
+
+                    b.Property<int?>("VendorCode")
+                        .HasColumnType("int");
+
+                    b.Property<string>("VerifiedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("WeightSlipNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("InvId");
+
+                    b.HasIndex("CurrId");
+
+                    b.HasIndex("ShipAddrsId");
+
+                    b.HasIndex("VendorCode");
+
+                    b.ToTable("purchaseRowFishInvoices");
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.Data.FishModel.Master.PurchaseRowFishInvoiceSub", b =>
+                {
+                    b.Property<int>("InvSubId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("InvSubId"));
+
+                    b.Property<decimal>("BalQty")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<decimal?>("BoxNos")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("CancelItemReason")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<decimal?>("Count")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("ICEDeducted")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("InvId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("ItemCancel")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("ItemId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("LineBasicAmount")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<decimal?>("LineCGSTRate")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<decimal?>("LineDiscountAmount")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<decimal?>("LineDiscountPercent")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<decimal?>("LineIGSTRate")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<decimal?>("LineSGSTRate")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<decimal>("Qty")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<int?>("RawFishGRNSubCode")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Remarks")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<int>("SlNo")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("UnitPrice")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.HasKey("InvSubId");
+
+                    b.HasIndex("InvId");
+
+                    b.HasIndex("ItemId");
+
+                    b.HasIndex("RawFishGRNSubCode");
+
+                    b.ToTable("purchaseRowFishInvoiceSubs");
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.Data.FishModel.Master.RawFishGRN", b =>
+                {
+                    b.Property<int>("RawFishGRNCode")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("RawFishGRNCode"));
+
+                    b.Property<string>("Address")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime?>("BillDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("BillNo")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("CheckedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime?>("CreatedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("GRNDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("GRNNo")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<bool>("GRNTally")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime?>("ModifiedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Plant")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("SupplierId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("VehicleNo")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<int>("VendorCategoryCode")
+                        .HasColumnType("int");
+
+                    b.Property<string>("VerifiedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.HasKey("RawFishGRNCode");
+
+                    b.HasIndex("SupplierId");
+
+                    b.HasIndex("VendorCategoryCode");
+
+                    b.ToTable("RawFishGRNs");
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.Data.FishModel.Master.RawFishGRNAllocationSub", b =>
+                {
+                    b.Property<int>("RawFishGRNSubCode")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("RawFishGRNSubCode"));
+
+                    b.Property<decimal?>("BalQty")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<decimal?>("InvBalQty")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<int>("ItemId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("Qty")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<int>("RawFishGRNCode")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Remark")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("SlNo")
+                        .HasColumnType("int");
+
+                    b.HasKey("RawFishGRNSubCode");
+
+                    b.HasIndex("ItemId");
+
+                    b.HasIndex("RawFishGRNCode");
+
+                    b.ToTable("RawFishGRNAllocationSub");
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.Data.FishModel.Master.ReBaggingMixingFishMeal", b =>
+                {
+                    b.Property<int>("ReBaggingMixingFishMealId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ReBaggingMixingFishMealId"));
+
+                    b.Property<string>("BatchNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("CheckedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("CodeNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("ModifiedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("RBFMDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("RBFMNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("VerifiedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("ReBaggingMixingFishMealId");
+
+                    b.ToTable("ReBaggingMixingFishMeals");
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.Data.FishModel.Master.ReBaggingMixingFishMealSub", b =>
+                {
+                    b.Property<int>("ReBaggingMixingFishMealSubId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ReBaggingMixingFishMealSubId"));
+
+                    b.Property<decimal>("AvailableBags")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("LotNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("Quantity")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("RawFishGRNSubCode")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ReBaggingMixingFishMealId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("SelectedBags")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.HasKey("ReBaggingMixingFishMealSubId");
+
+                    b.HasIndex("RawFishGRNSubCode");
+
+                    b.HasIndex("ReBaggingMixingFishMealId");
+
+                    b.ToTable("ReBaggingMixingFishMealSubs");
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.Data.FishModel.Master.UnitAndTankLink", b =>
+                {
+                    b.Property<int>("UnitAndTankLinkCode")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("UnitAndTankLinkCode"));
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("CreatedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsSystemDefined")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("ModifiedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("TankCode")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("UnitCode")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("UnitAndTankLinkCode");
+
+                    b.ToTable("UnitAndTankLinks");
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.Data.FishModel.Master.VendorCategory", b =>
+                {
+                    b.Property<int>("VendorCategoryCode")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("VendorCategoryCode"));
+
+                    b.Property<string>("CategoryDesc")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("CreatedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsSystemDefined")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("ModifiedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("VendorCategoryName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("VendorCategoryCode");
+
+                    b.ToTable("VendorCategory");
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.Data.FishModel.RawFishInspection.RawFishInspection", b =>
+                {
+                    b.Property<int>("InspectionId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("InspectionId"));
+
+                    b.Property<string>("CheckedBy")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime?>("CreatedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Decision")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("InspectionDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("InspectionDateNow")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("InspectionNo")
+                        .IsRequired()
+                        .HasMaxLength(15)
+                        .HasColumnType("nvarchar(15)");
+
+                    b.Property<bool>("InspectionTally")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("MainRemarks")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime?>("ModifiedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("NoOfItems")
+                        .HasColumnType("int");
+
+                    b.Property<int>("RefRawFishGRNCode")
+                        .HasColumnType("int");
+
+                    b.Property<TimeOnly>("StartTime")
+                        .HasColumnType("time");
+
+                    b.Property<string>("Suffix")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<int>("Vendorcode")
+                        .HasColumnType("int");
+
+                    b.Property<string>("VerifiedBy")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("InspectionId");
+
+                    b.HasIndex("RefRawFishGRNCode");
+
+                    b.HasIndex("Vendorcode");
+
+                    b.ToTable("RawFishInspections");
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.Data.FishModel.RawFishInspection.RawFishInspectionSub", b =>
+                {
+                    b.Property<int>("InspectionSubId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("InspectionSubId"));
+
+                    b.Property<decimal>("AcceptQty")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<decimal>("BalQty")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Blood")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("Count")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("Decomposition")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("InspectionId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ItemId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("RejectQty")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<string>("Remark")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<decimal>("ReworkQty")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<int>("SlNo")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Smell")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("Temperature")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.HasKey("InspectionSubId");
+
+                    b.HasIndex("InspectionId");
+
+                    b.HasIndex("ItemId");
+
+                    b.ToTable("RawFishInspectionSubs");
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.Data.FishModel.RawFishProduction.FishMealProduction", b =>
+                {
+                    b.Property<int>("FishMealProductionId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("FishMealProductionId"));
+
+                    b.Property<decimal>("BagWeightKg")
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<int>("BagsProduced")
+                        .HasColumnType("int");
+
+                    b.Property<int>("FishProductionId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("FishProductionPlanId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("LotNo")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<decimal>("PlannedQtyKg")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("ProducedQtyKg")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<bool>("ProductionMealTally")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Remarks")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.HasKey("FishMealProductionId");
+
+                    b.HasIndex("FishProductionId");
+
+                    b.HasIndex("FishProductionPlanId");
+
+                    b.ToTable("FishMealProductions");
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.Data.FishModel.RawFishProduction.FishOilProduction", b =>
+                {
+                    b.Property<int>("FishOilProductionId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("FishOilProductionId"));
+
+                    b.Property<int>("FishProductionId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("FishType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("LotNo")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<decimal>("PlannedOilQtyKg")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("ProducedOilQtyKg")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<bool>("ProductionOilTally")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal>("RawQtyKg")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Remarks")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.HasKey("FishOilProductionId");
+
+                    b.HasIndex("FishProductionId");
+
+                    b.ToTable("FishOilProductions");
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.Data.FishModel.RawFishProduction.FishProduction", b =>
+                {
+                    b.Property<int>("FishProductionId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("FishProductionId"));
+
+                    b.Property<string>("CheckedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Plant")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime>("ProductionDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("ProductionEndTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ProductionNo")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<DateTime?>("ProductionStartTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("ProductionTally")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Remarks")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Suffix")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("VerifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("VerifiedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("FishProductionId");
+
+                    b.ToTable("FishProductions");
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.Data.FishModel.RawFishProduction.FishProductionMaterial", b =>
+                {
+                    b.Property<int>("FishProductionMaterialId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("FishProductionMaterialId"));
+
+                    b.Property<string>("BatchNo")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<int>("FishProductionId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("ItemId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("LotNo")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("MaterialName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<decimal>("PlannedQty")
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<string>("Remarks")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<decimal>("UsedQty")
+                        .HasColumnType("decimal(18,3)");
+
+                    b.HasKey("FishProductionMaterialId");
+
+                    b.HasIndex("FishProductionId");
+
+                    b.ToTable("FishProductionMaterials");
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.Data.FishModel.RawFishProduction.FishProductionPlan", b =>
+                {
+                    b.Property<int>("FishProductionPlanId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("FishProductionPlanId"));
+
+                    b.Property<decimal>("ActualQtyKg")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("FishProductionId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("FishType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int?>("ItemId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("LotNo")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<decimal>("PlannedQtyKg")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int?>("RefinspectionSubid")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Remarks")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("VehicleNo")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.HasKey("FishProductionPlanId");
+
+                    b.HasIndex("FishProductionId");
+
+                    b.HasIndex("RefinspectionSubid");
+
+                    b.ToTable("FishProductionPlans");
                 });
 
             modelBuilder.Entity("V.SMART.Shared.Data.GeneralSettingsMaster.BiometricExcelSetting", b =>
@@ -6231,6 +7483,9 @@ namespace V.SMART.Shared.Migrations
                         .HasMaxLength(300)
                         .HasColumnType("nvarchar(300)");
 
+                    b.Property<int?>("VendorCategoryCode")
+                        .HasColumnType("int");
+
                     b.Property<string>("VendorName")
                         .IsRequired()
                         .HasMaxLength(150)
@@ -6245,6 +7500,8 @@ namespace V.SMART.Shared.Migrations
                     b.HasIndex("CurrId");
 
                     b.HasIndex("StateCode");
+
+                    b.HasIndex("VendorCategoryCode");
 
                     b.ToTable("Vendor");
                 });
@@ -9677,6 +10934,15 @@ namespace V.SMART.Shared.Migrations
                             Required = false,
                             ScreenName = "Sales-Order",
                             Topic = "PO Quantity Increase Against Quote"
+                        },
+                        new
+                        {
+                            Id = 46,
+                            Description = "When this setting is enabled, RajFishmeal & Oil Compamy Working Flow And Screens will be Work",
+                            Display = "RajFish",
+                            Required = false,
+                            ScreenName = "RawFishGRN",
+                            Topic = "Enable Setting Based on RajFish Working Flow"
                         });
                 });
 
@@ -11122,6 +12388,94 @@ namespace V.SMART.Shared.Migrations
                             Navigation = "FeasibilityStudyMasterList",
                             ScreenCode = 177,
                             ScreenName = "Enquiry Feasibility Master"
+                        },
+                        new
+                        {
+                            Id = 178,
+                            IsPrintRequired = false,
+                            Navigation = "SalesOrderExecutor",
+                            ScreenCode = 178,
+                            ScreenName = "Sales Order Executor"
+                        },
+                        new
+                        {
+                            Id = 179,
+                            IsPrintRequired = false,
+                            Navigation = "PoTracker",
+                            ScreenCode = 179,
+                            ScreenName = "Po Tracker Report"
+                        },
+                        new
+                        {
+                            Id = 180,
+                            IsPrintRequired = false,
+                            Navigation = "VendorCategoryList",
+                            ScreenCode = 180,
+                            ScreenName = "VendorCategory"
+                        },
+                        new
+                        {
+                            Id = 181,
+                            IsPrintRequired = false,
+                            Navigation = "UnitandTankLinkList",
+                            ScreenCode = 181,
+                            ScreenName = "UnitAndTankLink"
+                        },
+                        new
+                        {
+                            Id = 182,
+                            IsPrintRequired = false,
+                            Navigation = "RawFishGRNList",
+                            ScreenCode = 182,
+                            ScreenName = "RawFishGRN"
+                        },
+                        new
+                        {
+                            Id = 183,
+                            IsPrintRequired = false,
+                            Navigation = "rawfishinspectionlist",
+                            ScreenCode = 183,
+                            ScreenName = "RawFishInspection"
+                        },
+                        new
+                        {
+                            Id = 184,
+                            IsPrintRequired = false,
+                            Navigation = "RowFishInvoiceList",
+                            ScreenCode = 184,
+                            ScreenName = "RawFishInvoice"
+                        },
+                        new
+                        {
+                            Id = 185,
+                            IsPrintRequired = false,
+                            Navigation = "FishMealOilFinalAnalysisReportList",
+                            ScreenCode = 185,
+                            ScreenName = "FishMealOilFinalAnalysisReport"
+                        },
+                        new
+                        {
+                            Id = 186,
+                            IsPrintRequired = false,
+                            Navigation = "ReBaggingMixingFishMealList",
+                            ScreenCode = 186,
+                            ScreenName = "ReBaggingMixingFishMeal"
+                        },
+                        new
+                        {
+                            Id = 187,
+                            IsPrintRequired = false,
+                            Navigation = "fish-production",
+                            ScreenCode = 187,
+                            ScreenName = "FishProduction"
+                        },
+                        new
+                        {
+                            Id = 188,
+                            IsPrintRequired = false,
+                            Navigation = "RawFishGRNAllocationList",
+                            ScreenCode = 188,
+                            ScreenName = "RawFishGRNAllocation"
                         });
                 });
 
@@ -11631,6 +12985,9 @@ namespace V.SMART.Shared.Migrations
                         .HasPrecision(18, 4)
                         .HasColumnType("decimal(18,4)");
 
+                    b.Property<int?>("PurchaseRowFishInvoiceSubInvSubId")
+                        .HasColumnType("int");
+
                     b.Property<decimal>("Qty")
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)");
@@ -11670,6 +13027,8 @@ namespace V.SMART.Shared.Migrations
                     b.HasIndex("DbId");
 
                     b.HasIndex("ItemId");
+
+                    b.HasIndex("PurchaseRowFishInvoiceSubInvSubId");
 
                     b.HasIndex("RefPurchInvSubId");
 
@@ -20353,8 +21712,20 @@ namespace V.SMART.Shared.Migrations
                     b.Property<int?>("CostId")
                         .HasColumnType("int");
 
+                    b.Property<string>("CutSize")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("DSP")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<DateTime>("DueDate")
                         .HasColumnType("datetime2");
+
+                    b.Property<string>("FinishSize")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ForgingSize")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<decimal>("IndentBalQty")
                         .HasPrecision(18, 3)
@@ -20407,6 +21778,9 @@ namespace V.SMART.Shared.Migrations
                         .HasPrecision(18, 4)
                         .HasColumnType("decimal(18,4)");
 
+                    b.Property<string>("MaterialCode")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<decimal>("PerformaBalQty")
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)");
@@ -20424,9 +21798,18 @@ namespace V.SMART.Shared.Migrations
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)");
 
+                    b.Property<string>("ProofSize")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<decimal>("Qty")
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)");
+
+                    b.Property<string>("RMSize")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal?>("RateKg")
+                        .HasColumnType("decimal(18,2)");
 
                     b.Property<int?>("RefQuoteSubId")
                         .HasColumnType("int");
@@ -20449,6 +21832,9 @@ namespace V.SMART.Shared.Migrations
                     b.Property<decimal>("WOBalQty")
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)");
+
+                    b.Property<decimal?>("Weight")
+                        .HasColumnType("decimal(18,2)");
 
                     b.Property<string>("WoNO")
                         .HasColumnType("nvarchar(max)");
@@ -27748,6 +29134,38 @@ namespace V.SMART.Shared.Migrations
                     b.ToView(null, (string)null);
                 });
 
+            modelBuilder.Entity("RawFishGRNAllocation", b =>
+                {
+                    b.HasOne("V.SMART.Shared.Data.FishModel.Master.RawFishGRN", null)
+                        .WithMany("RawFishGRNAllocations")
+                        .HasForeignKey("RawFishGRNCode1")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("V.SMART.Shared.Data.FishModel.Master.RawFishGRN", "RawFishGRN")
+                        .WithMany()
+                        .HasForeignKey("RefFishGRNCode")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("V.SMART.Shared.Data.Master.General.Vendor", "Vendor")
+                        .WithMany()
+                        .HasForeignKey("SupplierId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("V.SMART.Shared.Data.FishModel.Master.VendorCategory", "Vendorcategory")
+                        .WithMany()
+                        .HasForeignKey("VendorCategoryCode")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("RawFishGRN");
+
+                    b.Navigation("Vendor");
+
+                    b.Navigation("Vendorcategory");
+                });
+
             modelBuilder.Entity("V.SMART.Shared.Data.AccountsModule.Advaceadjustment", b =>
                 {
                     b.HasOne("V.SMART.Shared.Data.Master.Accounts_Module.Banks", "Banks")
@@ -27933,6 +29351,232 @@ namespace V.SMART.Shared.Migrations
                     b.Navigation("PurchPoSub");
 
                     b.Navigation("ServiceBills");
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.Data.FishModel.Master.FishMealOilFinalAnalysisReport", b =>
+                {
+                    b.HasOne("V.SMART.Shared.Data.FishModel.RawFishProduction.FishMealProduction", "FishMealProduction")
+                        .WithMany()
+                        .HasForeignKey("refFishProductionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("FishMealProduction");
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.Data.FishModel.Master.PackingRow", b =>
+                {
+                    b.HasOne("V.SMART.Shared.Data.FishModel.Master.ReBaggingMixingFishMeal", "RefRebagging")
+                        .WithMany("PackingRows")
+                        .HasForeignKey("RefRebaggingid")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("RefRebagging");
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.Data.FishModel.Master.PurchaseRowFishInvoice", b =>
+                {
+                    b.HasOne("V.SMART.Shared.Data.Master.Accounts.Currency", "Currency")
+                        .WithMany()
+                        .HasForeignKey("CurrId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("V.SMART.Shared.Data.Master.General_Module.VendorInDirect", "Consinee")
+                        .WithMany()
+                        .HasForeignKey("ShipAddrsId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("V.SMART.Shared.Data.Master.General.Vendor", "Vendor")
+                        .WithMany()
+                        .HasForeignKey("VendorCode")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Consinee");
+
+                    b.Navigation("Currency");
+
+                    b.Navigation("Vendor");
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.Data.FishModel.Master.PurchaseRowFishInvoiceSub", b =>
+                {
+                    b.HasOne("V.SMART.Shared.Data.FishModel.Master.PurchaseRowFishInvoice", "PurchaseRowFishInvoice")
+                        .WithMany("PurchaseRowFishInvoiceSubs")
+                        .HasForeignKey("InvId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("V.SMART.Shared.Data.Master.Inventory.Item", "Item")
+                        .WithMany()
+                        .HasForeignKey("ItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("V.SMART.Shared.Data.FishModel.Master.RawFishGRNAllocationSub", "RawFishGRNAllocationSub")
+                        .WithMany()
+                        .HasForeignKey("RawFishGRNSubCode")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Item");
+
+                    b.Navigation("PurchaseRowFishInvoice");
+
+                    b.Navigation("RawFishGRNAllocationSub");
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.Data.FishModel.Master.RawFishGRN", b =>
+                {
+                    b.HasOne("V.SMART.Shared.Data.Master.General.Vendor", "Vendor")
+                        .WithMany()
+                        .HasForeignKey("SupplierId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("V.SMART.Shared.Data.FishModel.Master.VendorCategory", "Vendorcategory")
+                        .WithMany()
+                        .HasForeignKey("VendorCategoryCode")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Vendor");
+
+                    b.Navigation("Vendorcategory");
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.Data.FishModel.Master.RawFishGRNAllocationSub", b =>
+                {
+                    b.HasOne("V.SMART.Shared.Data.Master.Inventory.Item", "Item")
+                        .WithMany()
+                        .HasForeignKey("ItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("RawFishGRNAllocation", "RawFishGRNAllocation")
+                        .WithMany("RawFishGRNAllocationSub")
+                        .HasForeignKey("RawFishGRNCode")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Item");
+
+                    b.Navigation("RawFishGRNAllocation");
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.Data.FishModel.Master.ReBaggingMixingFishMealSub", b =>
+                {
+                    b.HasOne("V.SMART.Shared.Data.FishModel.Master.FishMealOilFinalAnalysisReport", "RawFishGRNAllocationSub")
+                        .WithMany()
+                        .HasForeignKey("RawFishGRNSubCode")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("V.SMART.Shared.Data.FishModel.Master.ReBaggingMixingFishMeal", "ReBaggingMixingFishMeal")
+                        .WithMany("ReBaggingMixingFishMealSubs")
+                        .HasForeignKey("ReBaggingMixingFishMealId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("RawFishGRNAllocationSub");
+
+                    b.Navigation("ReBaggingMixingFishMeal");
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.Data.FishModel.RawFishInspection.RawFishInspection", b =>
+                {
+                    b.HasOne("RawFishGRNAllocation", "RefRawFishGRN")
+                        .WithMany()
+                        .HasForeignKey("RefRawFishGRNCode")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("V.SMART.Shared.Data.Master.General.Vendor", "Vendor")
+                        .WithMany()
+                        .HasForeignKey("Vendorcode")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("RefRawFishGRN");
+
+                    b.Navigation("Vendor");
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.Data.FishModel.RawFishInspection.RawFishInspectionSub", b =>
+                {
+                    b.HasOne("V.SMART.Shared.Data.FishModel.RawFishInspection.RawFishInspection", "RawFishInspection")
+                        .WithMany("RawInspectionsubs")
+                        .HasForeignKey("InspectionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("V.SMART.Shared.Data.Master.Inventory.Item", "Item")
+                        .WithMany()
+                        .HasForeignKey("ItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Item");
+
+                    b.Navigation("RawFishInspection");
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.Data.FishModel.RawFishProduction.FishMealProduction", b =>
+                {
+                    b.HasOne("V.SMART.Shared.Data.FishModel.RawFishProduction.FishProduction", "FishProduction")
+                        .WithMany("MealProductions")
+                        .HasForeignKey("FishProductionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("V.SMART.Shared.Data.FishModel.RawFishProduction.FishProductionPlan", "FishProductionPlan")
+                        .WithMany()
+                        .HasForeignKey("FishProductionPlanId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("FishProduction");
+
+                    b.Navigation("FishProductionPlan");
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.Data.FishModel.RawFishProduction.FishOilProduction", b =>
+                {
+                    b.HasOne("V.SMART.Shared.Data.FishModel.RawFishProduction.FishProduction", "FishProduction")
+                        .WithMany("OilProductions")
+                        .HasForeignKey("FishProductionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("FishProduction");
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.Data.FishModel.RawFishProduction.FishProductionMaterial", b =>
+                {
+                    b.HasOne("V.SMART.Shared.Data.FishModel.RawFishProduction.FishProduction", "FishProduction")
+                        .WithMany("Materials")
+                        .HasForeignKey("FishProductionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("FishProduction");
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.Data.FishModel.RawFishProduction.FishProductionPlan", b =>
+                {
+                    b.HasOne("V.SMART.Shared.Data.FishModel.RawFishProduction.FishProduction", "FishProduction")
+                        .WithMany("Plans")
+                        .HasForeignKey("FishProductionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("V.SMART.Shared.Data.FishModel.RawFishInspection.RawFishInspectionSub", "RefInspectionSub")
+                        .WithMany()
+                        .HasForeignKey("RefinspectionSubid")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("FishProduction");
+
+                    b.Navigation("RefInspectionSub");
                 });
 
             modelBuilder.Entity("V.SMART.Shared.Data.GeneralSettingsMaster.StoreMap", b =>
@@ -28826,6 +30470,13 @@ namespace V.SMART.Shared.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("V.SMART.Shared.Data.FishModel.Master.VendorCategory", "Category")
+                        .WithMany("Vendors")
+                        .HasForeignKey("VendorCategoryCode")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Category");
+
                     b.Navigation("Currency");
 
                     b.Navigation("State");
@@ -29337,6 +30988,11 @@ namespace V.SMART.Shared.Migrations
                         .HasForeignKey("ItemId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.HasOne("V.SMART.Shared.Data.FishModel.Master.PurchaseRowFishInvoiceSub", null)
+                        .WithMany("DebitNoteSubs")
+                        .HasForeignKey("PurchaseRowFishInvoiceSubInvSubId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("V.SMART.Shared.Data.OutSourcing.Purchase_Invoice.PurchaseInvoiceSub", "PurchaseInvoiceSub")
                         .WithMany("DebitNoteSubs")
@@ -32166,6 +33822,11 @@ namespace V.SMART.Shared.Migrations
                     b.Navigation("MfgQuote");
                 });
 
+            modelBuilder.Entity("RawFishGRNAllocation", b =>
+                {
+                    b.Navigation("RawFishGRNAllocationSub");
+                });
+
             modelBuilder.Entity("V.SMART.Shared.Data.AccountsModule.Advaceadjustment", b =>
                 {
                     b.Navigation("AdvaceadjustmentSubs");
@@ -32184,6 +33845,49 @@ namespace V.SMART.Shared.Migrations
             modelBuilder.Entity("V.SMART.Shared.Data.CashFlow.ServiceBills.ServiceBills", b =>
                 {
                     b.Navigation("ServiceBillSub");
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.Data.FishModel.Master.PurchaseRowFishInvoice", b =>
+                {
+                    b.Navigation("PurchaseRowFishInvoiceSubs");
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.Data.FishModel.Master.PurchaseRowFishInvoiceSub", b =>
+                {
+                    b.Navigation("DebitNoteSubs");
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.Data.FishModel.Master.RawFishGRN", b =>
+                {
+                    b.Navigation("RawFishGRNAllocations");
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.Data.FishModel.Master.ReBaggingMixingFishMeal", b =>
+                {
+                    b.Navigation("PackingRows");
+
+                    b.Navigation("ReBaggingMixingFishMealSubs");
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.Data.FishModel.Master.VendorCategory", b =>
+                {
+                    b.Navigation("Vendors");
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.Data.FishModel.RawFishInspection.RawFishInspection", b =>
+                {
+                    b.Navigation("RawInspectionsubs");
+                });
+
+            modelBuilder.Entity("V.SMART.Shared.Data.FishModel.RawFishProduction.FishProduction", b =>
+                {
+                    b.Navigation("Materials");
+
+                    b.Navigation("MealProductions");
+
+                    b.Navigation("OilProductions");
+
+                    b.Navigation("Plans");
                 });
 
             modelBuilder.Entity("V.SMART.Shared.Data.HumanResource.AppointmentLetter.AppointmentLetter", b =>
