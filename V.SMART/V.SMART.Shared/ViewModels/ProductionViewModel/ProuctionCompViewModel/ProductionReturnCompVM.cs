@@ -50,6 +50,7 @@ namespace V.SMART.Shared.ViewModels.ProductionViewModel.ProuctionCompViewModel
         [Required(ErrorMessage = "Add Store is required.")]
         [Range(1, int.MaxValue, ErrorMessage = "Please select a valid Add Store.")]
         public int? AddStoreId { get; set; }
+       
 
         public string? AddStoreName { get; set; }
 

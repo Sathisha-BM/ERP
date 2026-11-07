@@ -31,11 +31,14 @@
 
 <!-- Shared Modal -->
 <MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="1200px" OnClose="CloseModal">
-    @if (ActiveModal == "Attachments")
-    {
-        <CorrespondenceListByReference refType="Item" refId="@AttachItemSelected.ItemId"
-        refName="@AttachItemSelected.ItemCode" docType="Drawing" isModelVisible="true" />
-    }
+ @if (ActiveModal == "Attachments" || ActiveModal == "ProcessAttachments")
+ {
+     <CorrespondenceListByReference refType="@AttachRefType"
+                                    refId="@AttachRefId"
+                                    refName="@AttachRefName"
+                                    docType="@AttachDocType"
+                                    isModelVisible="true" />
+ }
     @if (ActiveModal == "ProcessLog")
     {
         <ProcessLogDetails RcSubId=@rowToViewLogs.RCSubId isModelVisible="true" />
@@ -78,7 +81,9 @@ else
                                     <div class="form-check form-switch">
                                         <input class="form-check-input" type="checkbox" id="ManufacturingSwitch"
                                                checked="@RouteCardVMs.MfgOrLab"
-                                               @onchange="(e) => OnManufacturingToggle(e)" />
+                                               @onchange="OnManufacturingToggle"
+                                               title="Select Manufacturing when the route card involves manufacturing work." />
+
                                         <label class="form-check-label fw-semibold @(RouteCardVMs.MfgOrLab ? "text-success" : "")"
                                                for="ManufacturingSwitch">
                                             <i class="bi bi-gear-fill me-1"></i> Manufacturing
@@ -87,13 +92,16 @@ else
 
                                     <div class="form-check form-switch">
                                         <input class="form-check-input" type="checkbox" id="LabourSwitch"
-                                               checked="@(!RouteCardVMs.MfgOrLab)"
-                                               @onchange="(e) => OnLabourToggle(e)" />
-                                        <label class="form-check-label fw-semibold @(!RouteCardVMs.MfgOrLab ? "text-danger" : "")"
+                                               checked="@IsLabourSelected"
+                                               @onchange="OnLabourToggle"
+                                               title="Select Labour when the route card involves labour work." />
+
+                                        <label class="form-check-label fw-semibold @(IsLabourSelected ? "text-danger" : "")"
                                                for="LabourSwitch">
                                             <i class="bi bi-people-fill me-1"></i> Labour
                                         </label>
                                     </div>
+
                                 </div>
                                 <ValidationMessage For="@(() => RouteCardVMs.MfgOrLab)" />
                             </div>
@@ -887,6 +895,18 @@ else
 
                                                                 <ValidationMessage For="@(() => sub.ProcessId)" class="text-danger small" />
                                                             </div>
+                                                             <div class="col-2 text-center">
+                   
+                                                                @if (sub.ProcessflowchartSubId > 0 && processAttachmentCounts.TryGetValue(sub.ProcessflowchartSubId.Value, out var count) && count > 0)
+                                                                {
+                                                                    <MudIconButton Icon="@Icons.Material.Filled.AttachFile"
+                                                                                Size="Size.Small"
+                                                                                Color="Color.Primary"
+                                                                                OnClick="@(async () => await OpenProcessAttachmentButton(sub.ProcessflowchartSubId.Value, count))"
+                                                                                Edge="Edge.End"
+                                                                                Title=@($"This Process has {count} attachment(s). Click to view.") />
+                                                                }
+                                                              </div>
 
                                                             <!-- RIGHT : Eye Button -->
                                                             <div class="d-flex justify-content-center align-items-center">
@@ -1203,6 +1223,17 @@ else
     private bool IsSubSequenceEnable;
 
     private List<CustomerVM> CustomerList = new();
+    private Dictionary<int, int> processAttachmentCounts = new();
+
+
+    private RouteCardSubVM? ProcessAttachItemSelected = null;
+
+
+    private string AttachRefType = "";
+    private int AttachRefId;
+    private string AttachRefName = "";
+    private string AttachDocType = "Correspondence";
+
 
     #endregion
 
@@ -1244,11 +1275,17 @@ else
     #endregion
 
     #region Toggles
+    private bool IsLabourSelected { get; set; } = false;
+
+    private bool IsSelectionValid => RouteCardVMs.MfgOrLab || IsLabourSelected;
 
     private async Task OnManufacturingToggle(ChangeEventArgs e)
     {
-        bool isChecked = (bool)e.Value;
+        bool isChecked = Convert.ToBoolean(e.Value);
         RouteCardVMs.MfgOrLab = isChecked;
+
+        if (isChecked)
+            IsLabourSelected = false;
 
         // Selected Items
         RouteCardVMs.CompItemId = null;
@@ -1273,8 +1310,13 @@ else
 
     private async Task OnLabourToggle(ChangeEventArgs e)
     {
-        bool isChecked = (bool)e.Value;
-        RouteCardVMs.MfgOrLab = !isChecked;
+        bool isChecked = Convert.ToBoolean(e.Value);
+        IsLabourSelected = isChecked;
+
+        if (isChecked)
+            RouteCardVMs.MfgOrLab = false;
+
+
 
         // Selected Items
         RouteCardVMs.CompItemId = null;
@@ -1411,9 +1453,30 @@ else
                 var itemId = RouteCardVMs.CompItemId ;
                 var count = await rcService.GetCorrespondenceAttachmentsCountAsync(itemId.GetValueOrDefault(), "Item");
                 attachmentCounts[itemId.GetValueOrDefault()] = count;
-                
-                
+
+
             }
+            if (RouteCardVMs != null && RouteCardVMs.RouteCardSubVMs != null && RouteCardVMs.RcType == 1)
+            {
+                foreach (var process in RouteCardVMs.RouteCardSubVMs)
+                {
+                    process.ProcessflowchartSubId =
+                        await rcService.GetProcessflowchatSubidAsync(
+                            RouteCardVMs.CompItemId.Value,
+                            process.ProcessId.Value,
+                            RouteCardVMs.RMId.Value);
+
+                    if (process.ProcessId > 0)
+                    {
+                        processAttachmentCounts[process.ProcessflowchartSubId.Value] =
+                            await rcService.GetCorrespondenceAttachmentsCountAsync(
+                                process.ProcessflowchartSubId.Value, "ProcessFlowChart");
+                    }
+                }
+            }
+
+
+
 
         }
         catch (Exception ex)
@@ -1518,6 +1581,14 @@ else
     {
         try
         {
+            if (!IsSelectionValid)
+            {
+
+                await _js.ToastrWarning("Please select First either Manufacturing or Labour.");
+                return;
+            }
+
+
             if (!RouteCardVMs.RMId.HasValue || RouteCardVMs.RMId <= 0)
             {
                 await _js.ToastrWarning("Please select Raw Material first.");
@@ -1734,6 +1805,14 @@ else
         //     await _js.ToastrError("Failed to search customers. Please try again.");
         //     return Enumerable.Empty<CustomerVM>();
         // }
+        if (!IsSelectionValid)
+        {
+            await _js.ToastrWarning("Please select either Manufacturing or Labour first.");
+
+            return Enumerable.Empty<CustomerVM>();
+        }
+
+
 
         if (string.IsNullOrWhiteSpace(value) || value.Length < 3)
             return CustomerList;
@@ -1758,6 +1837,14 @@ else
     {
         try
         {
+            if (!IsSelectionValid)
+            {
+
+                await _js.ToastrWarning("Please select First either Manufacturing or Labour.");
+                return;
+            }
+
+
             await ApplyCustomerSelectionAsync(customer);
             if (customer != null&& customer.CustId > 0 && RouteCardVMs.MfgOrLab)
             {
@@ -1799,6 +1886,13 @@ else
     {
         try
         {
+            if (!IsSelectionValid)
+            {
+
+                await _js.ToastrWarning("Please select First either Manufacturing or Labour.");
+                return;
+            }
+
             isProcessing = true;
 
             if (RouteCardVMs.RcType == 2 && !RouteCardVMs.RouteCardSubVMs.Any(x => x.IsFinalProcess))
@@ -2032,6 +2126,10 @@ else
             }
 
             AttachItemSelected = await rcService.GetItemByItemIdAsync(ItemId);
+            AttachRefType = "Item";
+            AttachRefId = ItemId;
+            AttachRefName = AttachItemSelected.ItemCode;
+            AttachDocType = "Drawing";
 
             ModalTitle = "Are you sure you want to open these attachments?";
             btnColor = "btn-success";
@@ -2663,6 +2761,15 @@ else
 
     private async Task<IEnumerable<ItemVM>> SearchItems(string value, CancellationToken token)
     {
+
+        if (!IsSelectionValid)
+        {
+            await _js.ToastrWarning("Please select either Manufacturing or Labour first.");
+
+            return Enumerable.Empty<ItemVM>();
+        }
+
+
         if (string.IsNullOrWhiteSpace(value) || value.Length < 3)
             return Enumerable.Empty<ItemVM>();
 
@@ -2689,6 +2796,14 @@ else
     {
         try
         {
+
+            if (!IsSelectionValid)
+            {
+                await _js.ToastrWarning("Please select either Manufacturing or Labour first.");
+
+                return;
+            }
+
             if (item == null)
             {
                 routeCardVM.SelectedComponent = null;
@@ -2828,6 +2943,12 @@ else
 
             int finalSlNo = flowList.Max(x => x.SlNo);
 
+            foreach (var p in flowList)
+{
+    processAttachmentCounts[p.SubId] =
+        await rcService.GetCorrespondenceAttachmentsCountAsync(
+            p.SubId, "ProcessFlowChart");
+}
             RouteCardVMs.RouteCardSubVMs = flowList
                 .OrderBy(x => x.SlNo)
                 .Select(p =>
@@ -2875,7 +2996,8 @@ else
 
                         IsFinalProcess = (p.SlNo == finalSlNo),
                         ProcessStatus = 0,
-                        IsMultiMachineEnable=p.MultiMachineEnable
+                        IsMultiMachineEnable=p.MultiMachineEnable,
+                        ProcessflowchartSubId=p.SubId 
                     };
                 })
                 .ToList();
@@ -3127,6 +3249,7 @@ else
             {
                 "ProcessLog" => "View Log Details",
                 "Attachments" => "Attached Drawings",
+                 "ProcessAttachments" => "ProcessAttachments",
                 _ => "Modal"
             };
             isModalVisible = true;
@@ -3199,6 +3322,11 @@ else
                      if (AttachItemSelected != null)
                         await OpenModal("Attachments");
                     break;
+                    case "Open Process Files":
+                    {
+                     await OpenModal("ProcessAttachments");
+                     break;
+                    }
 
                 default:
                     await _js.ToastrWarning("Unknown confirmation action.");
@@ -3780,6 +3908,50 @@ else
 
         
     }
+
+     private async Task OpenProcessAttachmentButton(int subid, int count)
+     {
+         try
+         {
+             if (subid == 0)
+             {
+                 await _js.ToastrWarning("Please select an ItemCode/Part No.!");
+                 return;
+             }
+
+             if (count == 0)
+             {
+                 await _js.ToastrWarning("There are no attachments for this ItemCode/Part No.!");
+                 return;
+             }
+
+             
+
+              AttachRefType = "ProcessFlowChart";
+            AttachRefId = subid;
+            AttachRefName =  RouteCardVMs.RouteCardSubVMs?
+                 .FirstOrDefault(x => x.ProcessflowchartSubId == subid)
+                 ?.ProcessName   
+             ?? string.Empty;
+            AttachDocType = "Correspondence";
+
+             ModalTitle = "Are you sure you want to Open this Attachments";
+             btnColor = "btn-success";
+             btnText = "Yes! Open";
+             confirmation = "Open Process Files";
+
+             await _js.InvokeVoidAsync("ShowConfirmationModal");
+         }
+         catch (Exception ex)
+         {
+             await LoggingService.LogDeveloperError(ex, "OpenAttachmentButton");
+             await _js.ToastrError("Error while opening attachments.");
+         }
+         finally
+         {
+             isProcessing = false;
+         }
+     }
 
 
 }

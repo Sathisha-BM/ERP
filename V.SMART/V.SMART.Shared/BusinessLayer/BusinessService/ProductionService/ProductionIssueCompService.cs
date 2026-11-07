@@ -22,6 +22,7 @@ using V.SMART.Shared.ViewModels;
 using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
 using V.SMART.Shared.ViewModels.MasterViewModel.InventoryViewModel;
 using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.LabourGRN_VM;
+using V.SMART.Shared.ViewModels.PlanningViewModel.RouteCardViewModel;
 using V.SMART.Shared.ViewModels.ProductionViewModel.ProductionIssueWOAssyVM;
 using V.SMART.Shared.ViewModels.ProductionViewModel.ProuctionCompViewModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.ProdCompStatusVM;
@@ -123,6 +124,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
         {
             return await _stockManagerService.GetStockForItemAsync(itemId, storeId);
         }
+
+        public async Task<RouteCardVM?> GetRouteCardbyRCIdAsync(int? RcSubId)
+            => await _commonService.GetRouteCardbyRCIdAsync(RcSubId.Value);
+        public async Task<int> GetProcessflowchatSubidAsync(int? compid, int? processid, int? rawid)
+           => await _commonService.GetProcessflowchatSubidAsync(compid.Value, processid.Value, rawid.Value);
 
         public async Task<bool> IsPOWiseProductionDcOutEnabledAsync()
        => await _commonService.GetScreenPermissionsAsync("Production Issue WO Component", "PO Wise Production Issue WO Component");
@@ -442,7 +448,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                             ["RcId"] = rc.RCId,
                             ["RcSubId"] = s.RCSubId,
                             ["RefRCNo"] = $"{rc.RCNo}{rc.Suffix}",
-                            ["RefRCDate"] = rc.RCDate,
+                            ["RefRCDate"] = rc.RCDate.ToString("dd/MM/yyyy"),
 
                             ["ItemIdIn"] = s.ItemIdIn,
                             ["ItemCodeIn"] = s.IncomingItem?.ItemCode ?? "",

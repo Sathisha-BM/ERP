@@ -663,6 +663,8 @@ else
         {
             ProductionReturnAssyVMs = await prodReturnAssyService.GetProductionByReturnIdAsync(returnId);
 
+            SelectedStaff = StaffList.FirstOrDefault(x => x.StaffName == ProductionReturnAssyVMs.ReturnBy);
+
             if (ProductionReturnAssyVMs == null)
             {
                 await _js.ToastrWarning("Production Return Assembly not found.");
@@ -981,7 +983,12 @@ else
                 await _js.ToastrWarning("One or more items have associated transactions. Row deletion is not allowed to maintain transaction history.");
                 return;
             }
+            if (await prodReturnAssyService.IsAssemblyTransactionsMatchedRowRemoveAsync(item?.ReturnSubId, ProductionReturnAssyVMs))
+            {
+                await _js.ToastrWarning("One or more items have associated transactions. Row deletion is not allowed to maintain transaction history.");
+                return;
 
+            }
             var result = await prodReturnAssyService.ValidateDeleteAsync(item.RefJobOrderId.Value, item.ItemId.Value, 
                                 item.QtyReturned.GetValueOrDefault(), ProductionReturnAssyVMs.AddStoreId.Value);
 

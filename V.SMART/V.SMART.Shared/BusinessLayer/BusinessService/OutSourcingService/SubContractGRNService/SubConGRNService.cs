@@ -33,6 +33,7 @@ using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
 using V.SMART.Shared.ViewModels.MasterViewModel.InventoryViewModel;
 using V.SMART.Shared.ViewModels.OutSourcingViewModel.PurchPoVM;
 using V.SMART.Shared.ViewModels.OutSourcingViewModel.SubContractViewModel;
+using V.SMART.Shared.ViewModels.PlanningViewModel.RouteCardViewModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.OutSourcingRptVM;
 
 
@@ -100,6 +101,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
         public async Task<ItemVM?> GetItemByItemIdAsync(int? itemId)
             => await _commonService.GetItemByItemIdAsync(itemId);
 
+
+
         // 🔹 Terms
         public async Task<List<TermsAndConditions>> GetTermsAsync()
             => await _commonService.GetAllActiveTermsAsync();
@@ -163,6 +166,12 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                 => _commonService.GetAllMachineAsync();
         public async Task<bool> IsPOWiseSubConDcOutEnabledAsync()
         => await _commonService.GetScreenPermissionsAsync("Sub-Contract DC-Out", "PO Wise Sub-Contract DC Outgoing");
+
+
+        public async Task<RouteCardVM?> GetRouteCardbyRCIdAsync(int? RcSubId)
+          => await _commonService.GetRouteCardbyRCIdAsync(RcSubId);
+        public async Task<int> GetProcessflowchatSubidAsync(int? compid, int? processid, int? rawid)
+           => await _commonService.GetProcessflowchatSubidAsync(compid, processid, rawid);
 
 
         // 🔹 Subcontract GRN operations
@@ -5952,5 +5961,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                     ex);
             }
         }
+
+        
     }
 }

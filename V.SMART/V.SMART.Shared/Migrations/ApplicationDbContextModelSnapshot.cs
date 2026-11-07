@@ -10943,6 +10943,15 @@ namespace V.SMART.Shared.Migrations
                             Required = false,
                             ScreenName = "RawFishGRN",
                             Topic = "Enable Setting Based on RajFish Working Flow"
+                        },
+                        new
+                        {
+                            Id = 47,
+                            Description = "When enabled, manually entered Work Order Numbers in the Sales Order screen will be validated customer-wise, allowing the same Work Order Number for different customers but preventing duplicate Work Order Numbers for the same customer.",
+                            Display = "Manual Work Order",
+                            Required = false,
+                            ScreenName = "Sales-Order",
+                            Topic = "Customer-Wise Work Order Number"
                         });
                 });
 

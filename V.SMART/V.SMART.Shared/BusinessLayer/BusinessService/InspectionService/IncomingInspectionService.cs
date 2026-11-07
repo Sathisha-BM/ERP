@@ -365,7 +365,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InspectionService
                         return await _unitOfWork.PurchaseSCNSubs.GetQueryable()
                                .AnyAsync(scn =>
                                    _unitOfWork.PurchaseGRNSubs.GetQueryable()
-                                       .Where(sub => sub.GRNSubId == scn.RefGRNSubId && sub.ItemId == data.ItemId)
+                                       .Where(sub => sub.GRNSubId == scn.RefGRNSubId && sub.ItemId == data.ItemId && scn.RefGRNSubId == data.RefPurchaseGRNSubId)
                                        .Join(_unitOfWork.PurchaseGRNs.GetQueryable(),
                                              sub => sub.GRNId,
                                              grn => grn.GRNId,
@@ -381,7 +381,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InspectionService
                         return await _unitOfWork.ProductionSCNCompSubs.GetQueryable()
                                .AnyAsync(scn =>
                                    _unitOfWork.ProductionReturnCompSubs.GetQueryable()
-                                       .Where(sub => sub.ReturnSubId == scn.RefReturnSubId && sub.ItemId == data.ItemId)
+                                       .Where(sub => sub.ReturnSubId == scn.RefReturnSubId && sub.ItemId == data.ItemId && scn.RefReturnSubId == data.RefProductionCompGRNSubId)
                                        .Join(_unitOfWork.ProductionReturnComps.GetQueryable(),
                                              sub => sub.ReturnId,
                                              grn => grn.ReturnId,
@@ -397,7 +397,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InspectionService
                         return await _unitOfWork.ProductionSCNAssySubs.GetQueryable()
                                .AnyAsync(scn =>
                                    _unitOfWork.ProductionReturnAssySubs.GetQueryable()
-                                       .Where(sub => sub.ReturnSubId == scn.RefReturnSubId && sub.ItemId == data.ItemId)
+                                       .Where(sub => sub.ReturnSubId == scn.RefReturnSubId && sub.ItemId == data.ItemId && scn.RefReturnSubId == data.RefProductionAssyGRNSubId)
                                        .Join(_unitOfWork.ProductionReturnAssys.GetQueryable(),
                                              sub => sub.ReturnId,
                                              grn => grn.ReturnId,
@@ -427,7 +427,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InspectionService
                         return await _unitOfWork.SubConSCNSubs.GetQueryable()
                                .AnyAsync(scn =>
                                    _unitOfWork.SubConGRNSubs.GetQueryable()
-                                       .Where(sub => sub.GRNSubId == scn.RefGRNSubId && sub.ItemId == data.ItemId)
+                                       .Where(sub => sub.GRNSubId == scn.RefGRNSubId && sub.ItemId == data.ItemId && scn.RefGRNSubId == data.RefSubconGRNSubId)
                                        .Join(_unitOfWork.SubConGRNs.GetQueryable(),
                                              sub => sub.GRNId,
                                              grn => grn.GRNId,
@@ -442,7 +442,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.InspectionService
                         return await _unitOfWork.LabourSCNSubs.GetQueryable()
                                .AnyAsync(scn =>
                                    _unitOfWork.LabourGRNSubs.GetQueryable()
-                                       .Where(sub => sub.GRNSubId == scn.RefGRNSubId && sub.ItemId == data.ItemId)
+                                       .Where(sub => sub.GRNSubId == scn.RefGRNSubId && sub.ItemId == data.ItemId && scn.RefGRNSubId == data.RefLabGRNSubId)
                                        .Join(_unitOfWork.LabourGRNs.GetQueryable(),
                                              sub => sub.GRNId,
                                              grn => grn.GRNId,

@@ -2120,7 +2120,56 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.SalesService
             }
         }
 
+        public async Task<bool> WoNoOption()
+        {
+            try
+            {
+                return await _unitOfWork.ScreenManagements.GetQueryable()
+                    .Where(x => x.Display == "Manual Work Order" && x.ScreenName == "Sales-Order")
+                    .Select(x => x.Required)
+                    .FirstOrDefaultAsync();
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, "Error in WorkOrderOption()");
+                return false;
+            }
+        }
 
+        public async Task<string> GenerateNextWoNoAsync(IEnumerable<MfgPoSubVM> existingSubItems, int custId)
+        {
+            var previousItem = existingSubItems?
+                .LastOrDefault(x => !string.IsNullOrWhiteSpace(x.WoNO));
+
+            if (previousItem != null)
+            {
+                return GenerateNextWoNo(previousItem.WoNO);
+            }
+
+            var lastWoNoFromDb = await GetLastWoNoAsync(custId);
+
+            if (!string.IsNullOrEmpty(lastWoNoFromDb))
+            {
+                return GenerateNextWoNo(lastWoNoFromDb);
+            }
+
+            return "1";
+        }
+
+        public async Task<string?> GetLastWoNoAsync(int customerId)
+        {
+            return await (
+                from sub in _unitOfWork.MfgPoSubs.GetQueryable()
+                join po in _unitOfWork.MfgPos.GetQueryable()
+                    on sub.PoId equals po.PoId
+                where po.CustId == customerId
+                      && !string.IsNullOrEmpty(sub.WoNO)
+                orderby sub.PoSubId descending
+                select sub.WoNO
+            ).FirstOrDefaultAsync();
+        }
+
+       
     }
 
 }

@@ -85,5 +85,6 @@ namespace V.SMART.Shared.ViewModels.ProductionViewModel.ProuctionCompViewModel
         public TimeOnly? EndTime { get; set; }
 
         public TimeOnly? PlatedTime { get; set; }
+        public int? ProcessflowchartSubId { get; set; }
     }
 }

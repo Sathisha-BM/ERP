@@ -19,7 +19,7 @@ namespace V.SMART.Shared.ViewModels.PlanningViewModel.RouteCardViewModel
     {
 
         public int RCId { get; set; }
-        public bool MfgOrLab { get; set; } = true;
+        public bool MfgOrLab { get; set; } = false;
         public bool IsManual { get; set; } = false;
 
         [Required(ErrorMessage = "Route Card No is required.")]

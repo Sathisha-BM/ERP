@@ -92,5 +92,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProduct
 
         Task<List<ProductionReturnAssyStatusVM>> GetProductionReturnAssyStatusListAsync(string status);
 
+        Task<bool> IsAssemblyTransactionsMatchedRowRemoveAsync(int? returnSubId, ProductionReturnAssyVM ProductionReturnassy);
+
     }
 }

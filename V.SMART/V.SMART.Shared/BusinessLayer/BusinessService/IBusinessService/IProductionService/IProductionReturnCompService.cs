@@ -22,6 +22,7 @@ using V.SMART.Shared.ViewModels.MasterViewModel.InventoryViewModel;
 using V.SMART.Shared.Data.Production.ProductionComponent;
 using V.SMART.Shared.Data.Master.HumanResourceMaster_Module;
 using V.SMART.Shared.Data.Master.HumanResourceMaster_Module.V.SMART.Shared.Data.Master.HumanResourceMaster_Module;
+using V.SMART.Shared.ViewModels.PlanningViewModel.RouteCardViewModel;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProductionService
 {
@@ -127,5 +128,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProduct
         Task<CustomerVM> GetCustomersByBatchNo(string Batchno);
 
         Task<string> GetIssueNo(string batchNo);
+
+        Task<bool> IsCompTransactionsMatchedRowRemoveAsync(int? returnSubId, ProductionReturnCompVM ProductionReturnComp);
+        Task<RouteCardVM> GetRouteCardbyRCIdAsync(int? rcSubId);
+        Task<int> GetProcessflowchatSubidAsync(int? compid, int? processid, int? rawid);
     }
 }

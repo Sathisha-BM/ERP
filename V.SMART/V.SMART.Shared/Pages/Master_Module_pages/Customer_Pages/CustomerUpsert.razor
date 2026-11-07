@@ -134,7 +134,7 @@ else
                                        placeholder="Customer Name"
                                        value="@Customer.CustName"
                                        @oninput="OnCustomerNameInputAsync"
-                                       autocomplete="off" />
+                                       autocomplete="off" readonly="@(userId > 1 && Customer.CustId > 0)" />
 
                                 <label for="CustomerName">Customer Name</label>
 
@@ -751,6 +751,7 @@ else
     public List<string> CustomerTypes { get; set; } = new();
 
     private string username;
+    private int userId = 0;
 
     private bool CheckTransExist { get; set; } = false;
 
@@ -855,6 +856,7 @@ else
                 _navigationManager.NavigateTo("/access-denied");
                 return;
             }
+            userId = await _userService.GetUserIdAsync();
 
             // var loadTasks = new List<Task>
             // {
@@ -1005,14 +1007,27 @@ else
         using var transaction = await _unitOfWork.BeginTransactionAsync();
         try
         {
-            bool isDuplicate = await _unitOfWork.Customers.ExistsByNameAsync("CustName", Customer.CustName?.Trim(), "CustId", Customer.CustId == 0 ? null : Customer.CustId);
-            if (isDuplicate)
+            if (Customer.CustId <= 0)
             {
-                await _js.ToastrError("Customer name already exists.");
-                isProcessing = false;
-                return;
+                bool isDuplicate = await _unitOfWork.Customers.ExistsByNameAsync("CustName", Customer.CustName?.Trim(), "CustId", Customer.CustId == 0 ? null : Customer.CustId);
+                if (isDuplicate)
+                {
+                    await _js.ToastrError("Customer name already exists.");
+                    isProcessing = false;
+                    return;
+                }
             }
-            await OnPinCodeChanged();
+            
+
+            if (Customer.BusiType == "Local" || Customer.BusiType == "InterState")
+            {
+                if (!string.IsNullOrWhiteSpace(Customer.PinCode) && !System.Text.RegularExpressions.Regex.IsMatch(Customer.PinCode, @"^[1-9][0-9]{5}$"))
+                {
+                    await _js.ToastrWarning("PIN Code must be exactly 6 digits and must not start with 0.");
+                    Customer.PinCode = string.Empty;
+                    return;
+                }
+            }
 
             var errors = ValidateCustomer(Customer);
             if (errors.Any())
@@ -1452,12 +1467,12 @@ else
             throw;
         }
     }
-    private string PinCodeError = string.Empty;
+   
     private async Task OnPinCodeChanged()
     {
         try
         {
-            PinCodeError = string.Empty;
+           
 
             if (Customer.BusiType == "Local" || Customer.BusiType == "InterState")
             {

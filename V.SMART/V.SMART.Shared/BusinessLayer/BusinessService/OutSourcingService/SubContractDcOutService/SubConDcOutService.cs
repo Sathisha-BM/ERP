@@ -23,6 +23,7 @@ using V.SMART.Shared.ViewModels.EWayModel;
 using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
 using V.SMART.Shared.ViewModels.MasterViewModel.InventoryViewModel;
 using V.SMART.Shared.ViewModels.OutSourcingViewModel.SubContractViewModel;
+using V.SMART.Shared.ViewModels.PlanningViewModel.RouteCardViewModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.OutSourcingRptVM;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubContractDcOutService
@@ -137,7 +138,13 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
         {
             return await _stockManagerService.GetStockForItemAsync(itemId, storeId);
         }
-   
+
+
+        public async Task<RouteCardVM?> GetRouteCardbyRCIdAsync(int? RcSubId)
+           => await _commonService.GetRouteCardbyRCIdAsync(RcSubId.Value);
+        public async Task<int> GetProcessflowchatSubidAsync(int? compid, int? processid, int? rawid)
+           => await _commonService.GetProcessflowchatSubidAsync(compid.Value, processid.Value, rawid.Value);
+
 
         //SubContract DC-OUT Operations
 
@@ -1860,7 +1867,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
 
                     where p.VendorCode == VendorCode
                           && !p.PoTally
-                          && !p.PoCancl
+                          && !p.PoCancl && !p.PurchORSubCon
                           && !ps.ItemCancel
                           && ps.BalQty > 0 && ps.RCId == null && p.Authorized
                     select new
@@ -3024,7 +3031,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
 
                     where (!fromDate.HasValue || p.PODate.Date >= fromDate.Value.Date) &&
                           (!toDate.HasValue || p.PODate.Date <= toDate.Value.Date)
-                          && !p.PoTally
+                          && !p.PoTally && !p.PoShortClose && !p.PurchORSubCon
                           && !p.PoCancl && p.Authorized 
                           && !ps.ItemCancel
                           && ps.BalQty > 0 && ps.RCId == null
@@ -3133,5 +3140,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
                 return false;
             }
         }
+
+       
     }
 }

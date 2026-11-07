@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 
 namespace V.SMART.Shared.ViewModels.PlanningViewModel.RouteCardViewModel
 {
-    public class RouteCardSubVM : IValidatableObject
+    public class RouteCardSubVM //: IValidatableObject
     {
         public int RCSubId { get; set; }
 
@@ -162,18 +162,20 @@ namespace V.SMART.Shared.ViewModels.PlanningViewModel.RouteCardViewModel
         public bool IsEditable { get; set; } = false;
 
         public bool IsMultiMachineEnable { get; set; } = false;
+        public int? ProcessflowchartSubId { get; set; }
 
-        public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
-        {
-            // Either Machine or Vendor must be selected
-            if (MachineId == null && VendorId == null)
-            {
-                yield return new ValidationResult(
-                    "Either Machine or Vendor selection is required.",
-                    new[] { nameof(MachineId), nameof(VendorId) }
-                );
-            }
-        }
+        //public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+        //{
+        //    // Either Machine or Vendor must be selected
+        //    if (MachineId == null && VendorId == null)
+        //    {
+        //        yield return new ValidationResult(
+        //            "Either Machine or Vendor selection is required.",
+        //            new[] { nameof(MachineId), nameof(VendorId) }
+        //        );
+        //    }
+
+        //}
 
     }
 }

@@ -39,10 +39,10 @@
 
 <!-- Shared Modal -->
 <MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="800px" OnClose="CloseModal">
-    @if (ActiveModal == "Attachments")
+    @if (ActiveModal == "Attachments" || ActiveModal == "ProcessAttachments")
     {
-        <CorrespondenceListByReference refType="Item" refId="@AttachItemSelected.ItemId"
-                                       refName="@AttachItemSelected.ItemCode" docType="Drawing" isModelVisible="true" />
+        <CorrespondenceListByReference refType="@AttachRefType" refId="@AttachRefId" refName="@AttachRefName" docType="@AttachDocType" isModelVisible="true" />
+
     }
 </MasterModal>
 
@@ -498,7 +498,18 @@ else
 
                                                         <td>@subitem.RcNo</td>
                                                         <td>@subitem.RcDate?.ToString("dd/MM/yyyy")</td>
-                                                        <td>@subitem.Process</td>
+                                                        <td>
+                                                            @subitem.Process
+                                                            @if (subitem.ProcessflowchartSubId > 0 && processAttachmentCounts.TryGetValue(subitem.ProcessflowchartSubId.Value, out var count1) && count1 > 0)
+                                                            {
+                                                                <MudIconButton Icon="@Icons.Material.Filled.AttachFile"
+                                                                               Size="Size.Small"
+                                                                               Color="Color.Primary"
+                                                                               OnClick="@(async () => await OpenProcessAttachmentButton(subitem.ProcessflowchartSubId.Value, count1, subitem.Process))"
+                                                                               Edge="Edge.End"
+                                                                               Title=@($"This Process has {count1} attachment(s). Click to view.") />
+                                                            }
+                                                        </td>
                                                         <td>@subitem.ProjectNo</td>
 
                                                         <!-- Remarks -->
@@ -621,6 +632,13 @@ else
     private ItemVM? AttachItemSelected = null;
     private Dictionary<int, int> attachmentCounts = new();
 
+    private Dictionary<int, int> processAttachmentCounts = new();
+
+    private string AttachRefType = "";
+    private int AttachRefId;
+    private string AttachRefName = "";
+    private string AttachDocType = "Correspondence";
+
     private List<string> ProdReturnColumns = new() 
     {
         "RefReturnSubId","ReturnNo", "ReturnDate","RCSubId", "RC No.","RC Dt.","POSubId", "PO No.","PO Dt.","ItemId", "ItemCode", "ItemName",
@@ -718,8 +736,28 @@ else
 
             foreach (var sub in ProductionSCNCompVMs.ProductionSCNCompSubVMs.Where(q => q.ItemId > 0))
             {
-                attachmentCounts[sub.ItemId.Value] =
-                    await productionSCNService.GetCorrespondenceAttachmentsCountAsync(sub.ItemId.Value, "Item");
+                attachmentCounts[sub.ItemId.Value] =await productionSCNService.GetCorrespondenceAttachmentsCountAsync(sub.ItemId.Value, "Item");
+
+                if (!sub.RcSubId.HasValue || sub.RcSubId.Value <= 0)
+                    continue;
+
+                var routeCard = await productionSCNService.GetRouteCardbyRCIdAsync(sub.RcSubId.Value);
+
+                var processId = routeCard.RouteCardSubVMs.Where(x => x.ProcessId.HasValue).Select(x => x.ProcessId).FirstOrDefault();
+                if (routeCard == null || !routeCard.CompItemId.HasValue || !routeCard.RMId.HasValue || !processId.HasValue)
+                    continue;
+
+
+                sub.ProcessflowchartSubId = await productionSCNService.GetProcessflowchatSubidAsync(routeCard.CompItemId.Value, processId.Value, routeCard.RMId.Value);
+
+
+                if (!sub.ProcessflowchartSubId.HasValue || sub.ProcessflowchartSubId.Value <= 0)
+                    continue;
+
+                int processSubId = sub.ProcessflowchartSubId.Value;
+
+                // Process Attachments
+                processAttachmentCounts[processSubId] = await productionSCNService.GetCorrespondenceAttachmentsCountAsync(processSubId, "ProcessFlowChart");
             }
 
             IsSomeItemsTransMade = await productionSCNService.CheckIfTransactionsMadeAsync(
@@ -1108,6 +1146,7 @@ else
             MasterModalTitle = type switch
             {
                 "Attachments" => "Attached Drawings",
+                "ProcessAttachments" => "Process Attachments",
                 _ => "Modal"
             };
             isModalVisible = true;
@@ -1158,6 +1197,9 @@ else
                 case "OpenFiles":
                     if (AttachItemSelected != null)
                         await OpenModal("Attachments");
+                    break;
+                case "OpenProcessFiles":
+                    await OpenModal("ProcessAttachments");
                     break;
 
                 default:
@@ -1244,7 +1286,10 @@ else
             }
 
             AttachItemSelected = await productionSCNService.GetItemByItemIdAsync(ItemId);
-
+            AttachRefType = "Item";
+            AttachRefId = AttachItemSelected.ItemId;
+            AttachRefName = AttachItemSelected.ItemCode;
+            AttachDocType = "Drawing";
             ModalTitle = "Are you sure you want to open these attachments?";
             btnColor = "btn-success";
             btnText = "Yes! Open";
@@ -1826,6 +1871,45 @@ else
         {
             await LoggingService.LogDeveloperError(ex, "Error in GenerateAndOpenPdf Production SCN Component details");
             await _js.ToastrError("An unexpected error occurred while generating the PDF in Production SCN Component details.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task OpenProcessAttachmentButton(int subid, int count, string processName)
+    {
+        try
+        {
+            if (subid == 0)
+            {
+                await _js.ToastrWarning("Please select an ItemCode/Part No.!");
+                return;
+            }
+
+            if (count == 0)
+            {
+                await _js.ToastrWarning("There are no attachments for this ItemCode/Part No.!");
+                return;
+            }
+
+            AttachRefType = "ProcessFlowChart";
+            AttachRefId = subid;
+            AttachRefName = processName;
+            AttachDocType = "Correspondence";
+
+            ModalTitle = "Are you sure you want to Open this Attachments";
+            btnColor = "btn-success";
+            btnText = "Yes! Open";
+            confirmation = "OpenProcessFiles";
+
+            await _js.InvokeVoidAsync("ShowConfirmationModal");
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "OpenAttachmentButton");
+            await _js.ToastrError("Error while opening attachments.");
         }
         finally
         {

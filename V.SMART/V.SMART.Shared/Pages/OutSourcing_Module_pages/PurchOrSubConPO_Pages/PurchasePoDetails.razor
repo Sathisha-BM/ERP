@@ -808,56 +808,23 @@ else
         }
     }
 
-    private async Task GenerateAndOpenPdf()
-    {
-        try
-        {
-            isProcessing = true;
-            pdfBase64 = null;
-
-            var pdfBytes = await reportService.Generate_Report(PoId, "PurchaseOrder.frx", "PoId", PurchPoVMs.PoCancl, ScreenName, "Sp_Print_PurchasePo");
-
-            if (pdfBytes == null || pdfBytes.Length == 0)
-            {
-                await _js.ToastrError("PDF generation failed.");
-                return;
-            }
-
-            pdfBase64 = Convert.ToBase64String(pdfBytes);
-            await _js.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
-        }
-        catch (InvalidOperationException ex)
-        {
-            await _js.ToastrError(ex.Message);
-        }
-        catch (Exception ex)
-        {
-            await LoggingService.LogDeveloperError(ex, "Error in GenerateAndOpenPdf Manufacturing Invoice");
-            await _js.ToastrError("An unexpected error occurred while generating the PDF in Manufacturing Invoice.");
-        }
-        finally
-        {
-            isProcessing = false;
-        }
-    }
-
     // private async Task GenerateAndOpenPdf()
     // {
     //     try
     //     {
     //         isProcessing = true;
+    //         pdfBase64 = null;
 
-    //         var vendorName = PurchPoVMs.VendorName;
-    //         var poNo = PurchPoVMs.PONo;
+    //         var pdfBytes = await reportService.Generate_Report(PoId, "PurchaseOrder.frx", "PoId", PurchPoVMs.PoCancl, ScreenName, "Sp_Print_PurchasePo");
 
-    //         var url =
-    //             $"/purchase-order-pdf/{PoId}" +
-    //             $"?vendorName={Uri.EscapeDataString(vendorName ?? "")}" +
-    //             $"&poNo={Uri.EscapeDataString(poNo ?? "")}" +
-    //             $"&cancel={PurchPoVMs.PoCancl.ToString().ToLower()}" +
-    //             $"&screenName={Uri.EscapeDataString(ScreenName ?? "")}";
+    //         if (pdfBytes == null || pdfBytes.Length == 0)
+    //         {
+    //             await _js.ToastrError("PDF generation failed.");
+    //             return;
+    //         }
 
-    //         await _js.InvokeVoidAsync("openPdf", url);
+    //         pdfBase64 = Convert.ToBase64String(pdfBytes);
+    //         await _js.InvokeVoidAsync("openPdfFromBase64", pdfBase64);
     //     }
     //     catch (InvalidOperationException ex)
     //     {
@@ -865,18 +832,55 @@ else
     //     }
     //     catch (Exception ex)
     //     {
-    //         await LoggingService.LogDeveloperError(
-    //             ex,
-    //             "Error in GenerateAndOpenPdf Purchase Order");
-
-    //         await _js.ToastrError(
-    //             "An unexpected error occurred while generating the Purchase Order PDF.");
+    //         await LoggingService.LogDeveloperError(ex, "Error in GenerateAndOpenPdf Manufacturing Invoice");
+    //         await _js.ToastrError("An unexpected error occurred while generating the PDF in Manufacturing Invoice.");
     //     }
     //     finally
     //     {
     //         isProcessing = false;
     //     }
     // }
+
+    private async Task GenerateAndOpenPdf()
+    {
+        try
+        {
+            isProcessing = true;
+
+            var vendorName = PurchPoVMs.VendorName;
+            var poNo = PurchPoVMs.PONo;
+            var suffix = PurchPoVMs.Suffix;
+
+            var url =
+                $"/purchase-order-pdf/{PoId}" +
+                $"?vendorName={Uri.EscapeDataString(vendorName ?? "")}" +
+                $"&poNo={Uri.EscapeDataString(poNo ?? "")}" +
+                $"&suffix={Uri.EscapeDataString(suffix ?? "")}" +
+                $"&cancel={PurchPoVMs.PoCancl.ToString().ToLower()}" +
+                $"&screenName={Uri.EscapeDataString(ScreenName ?? "")}";
+
+            await _js.InvokeVoidAsync("openPdf", url);
+        }
+        catch (InvalidOperationException ex)
+        {
+            await _js.ToastrError(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(
+                ex,
+                "Error in GenerateAndOpenPdf Purchase Order");
+
+            await _js.ToastrError(
+                "An unexpected error occurred while generating the Purchase Order PDF.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    
 
     private async Task GenerateAndOpenEmail()
     {

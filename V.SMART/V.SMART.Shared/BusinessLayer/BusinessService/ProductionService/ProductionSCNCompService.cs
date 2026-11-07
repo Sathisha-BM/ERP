@@ -21,6 +21,7 @@ using System.Threading.Tasks;
 using V.SMART.Shared.ViewModels.ReportViewModel.ProdCompStatusVM;
 using V.SMART.Shared.Data.AccountsModule;
 using V.SMART.Shared.Data.Master.HumanResourceMaster_Module.V.SMART.Shared.Data.Master.HumanResourceMaster_Module;
+using V.SMART.Shared.ViewModels.PlanningViewModel.RouteCardViewModel;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
 {
@@ -94,6 +95,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
         public async Task<bool> GetRejectionSelectionEnableAsync()
             => await _commonService.GetRejectionSelectionEnableAsync();
 
+        public async Task<RouteCardVM?> GetRouteCardbyRCIdAsync(int? RcSubId)
+     => await _commonService.GetRouteCardbyRCIdAsync(RcSubId.Value);
+        public async Task<int> GetProcessflowchatSubidAsync(int? compid, int? processid, int? rawid)
+           => await _commonService.GetProcessflowchatSubidAsync(compid.Value, processid.Value, rawid.Value);
 
 
         // 🔹 Production Assembly SCN operations
@@ -436,6 +441,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                     .Include(q => q.IssueStore)
                     .Include(q => q.ProductionSCNCompSubs).ThenInclude(p=>p.MfgPoSub).ThenInclude(p=>p.MfgPo)
                     .Include(q => q.ProductionSCNCompSubs).ThenInclude(p=>p.RouteCardSub).ThenInclude(p=>p.RouteCard)
+                    .Include(q => q.ProductionSCNCompSubs).ThenInclude(p=>p.RouteCardSub).ThenInclude(p=>p.Process)
+                    .Include(q => q.ProductionSCNCompSubs).ThenInclude(p=>p.ProductionReturnCompSubs).ThenInclude(p=>p.ProductionReturnComp)
                     .FirstOrDefaultAsync(q => q.SCNId == scnId);
 
                 if (entity == null)

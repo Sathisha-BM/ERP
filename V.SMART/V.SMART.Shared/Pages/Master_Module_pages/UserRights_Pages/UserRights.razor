@@ -37,9 +37,7 @@ else
     {
         <div class="container-fluid px-2 px-md-5 mt-4">
             <div class="card shadow-sm border-1">
-                <PageHeader TitleText="@UserRightsTitle"
-                            TitleIcon="bi bi-person-fill-lock"
-                            Breadcrumbs="@userRightsBreadcrumbs" />
+                <Component />
 
                 <div class="card-body">
                     <EditForm Model="userRights" OnValidSubmit="UpsertUserRights">
@@ -80,12 +78,71 @@ else
                                                            @bind:event="oninput" />
                                                 </div>
                                             </th>
-                                            <th>Can View</th>
+                                            @* <th>Can View</th>
                                             <th>Can Create</th>
                                             <th>Can Edit</th>
                                             <th>Can Delete</th>
                                             <th>Is Hidden</th>
-                                            <th>All</th>
+                                            <th>All</th> *@
+                                            <th class="text-center">
+                                                <div class="d-flex align-items-center justify-content-center gap-2">
+                                                    <span>Can View</span>
+                                                    <input type="checkbox" class="form-check-input mt-0"
+                                                           checked='@IsColumnChecked("CanView")'
+                                                           @onchange='e => ToggleColumn("CanView", (bool)e.Value!)'
+                                                           disabled="@(!CanEditRights)" />
+                                                </div>
+                                            </th>
+
+                                            <th class="text-center">
+                                                <div class="d-flex align-items-center justify-content-center gap-2">
+                                                    <span>Can Create</span>
+                                                    <input type="checkbox" class="form-check-input mt-0"
+                                                           checked='@IsColumnChecked("CanCreate")'
+                                                           @onchange='e => ToggleColumn("CanCreate", (bool)e.Value!)'
+                                                           disabled="@(!CanEditRights)" />
+                                                </div>
+                                            </th>
+
+                                            <th class="text-center">
+                                                <div class="d-flex align-items-center justify-content-center gap-2">
+                                                    <span>Can Edit</span>
+                                                    <input type="checkbox" class="form-check-input mt-0"
+                                                           checked='@IsColumnChecked("CanEdit")'
+                                                           @onchange='e => ToggleColumn("CanEdit", (bool)e.Value!)'
+                                                           disabled="@(!CanEditRights)" />
+                                                </div>
+                                            </th>
+
+                                            <th class="text-center">
+                                                <div class="d-flex align-items-center justify-content-center gap-2">
+                                                    <span>Can Delete</span>
+                                                    <input type="checkbox" class="form-check-input mt-0"
+                                                           checked='@IsColumnChecked("CanDelete")'
+                                                           @onchange='e => ToggleColumn("CanDelete", (bool)e.Value!)'
+                                                           disabled="@(!CanEditRights)" />
+                                                </div>
+                                            </th>
+
+                                            <th class="text-center">
+                                                <div class="d-flex align-items-center justify-content-center gap-2">
+                                                    <span>Is Hidden</span>
+                                                    <input type="checkbox" class="form-check-input mt-0"
+                                                           checked='@IsColumnChecked("IsHide")'
+                                                           @onchange='e => ToggleColumn("IsHide", (bool)e.Value!)'
+                                                           disabled="@(!CanEditRights)" />
+                                                </div>
+                                            </th>
+
+                                            <th class="text-center">
+                                                <div class="d-flex align-items-center justify-content-center gap-2">
+                                                    <span>All</span>
+                                                    <input type="checkbox" class="form-check-input mt-0"
+                                                           checked="@IsAllChecked()"
+                                                           @onchange='e => ToggleAllColumns((bool)e.Value!)'
+                                                           disabled="@(!CanEditRights)" />
+                                                </div>
+                                            </th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -529,4 +586,107 @@ else
             isProcessing = false;
         }
     }
+
+
+    private bool CanEditRights =>IsAdminWithEditRights && selectedUserId != 1 &&  !isUserReadOnly;
+
+
+    // Get rights for currently filtered screens
+    private List<UserRight> GetFilteredRights()
+    {
+        return FilteredScreens
+            .Select(screen => userRights.FirstOrDefault(
+                r => r.ScreenId == screen.Id))
+            .Where(right => right != null)
+            .Select(right => right!)
+            .ToList();
+    }
+
+
+    // Toggle individual column
+    private void ToggleColumn(string column, bool value)
+    {
+        foreach (var right in GetFilteredRights())
+        {
+            switch (column)
+            {
+                case "CanView":
+                    right.CanView = value;
+                    break;
+
+                case "CanCreate":
+                    right.CanCreate = value;
+                    break;
+
+                case "CanEdit":
+                    right.CanEdit = value;
+                    break;
+
+                case "CanDelete":
+                    right.CanDelete = value;
+                    break;
+
+                case "IsHide":
+                    right.IsHide = value;
+                    break;
+            }
+
+            // Only enable View when Create/Edit/Delete is checked.
+            if (value && column != "CanView" && column != "IsHide")
+            {
+                right.CanView = true;
+            }
+        }
+    }
+
+
+    // Check whether all cells in a particular column are checked
+    private bool IsColumnChecked(string column)
+    {
+        var rights = GetFilteredRights();
+
+        if (!rights.Any())
+            return false;
+
+        return column switch
+        {
+            "CanView" => rights.All(r => r.CanView),
+            "CanCreate" => rights.All(r => r.CanCreate),
+            "CanEdit" => rights.All(r => r.CanEdit),
+            "CanDelete" => rights.All(r => r.CanDelete),
+            "IsHide" => rights.All(r => r.IsHide),
+            _ => false
+        };
+    }
+
+
+    // Toggle all permission columns
+    private void ToggleAllColumns(bool value)
+    {
+        foreach (var right in GetFilteredRights())
+        {
+            right.CanView = value;
+            right.CanCreate = value;
+            right.CanEdit = value;
+            right.CanDelete = value;
+            right.IsHide = value;
+        }
+    }
+
+
+    // Check whether all permission columns are checked
+    private bool IsAllChecked()
+    {
+        var rights = GetFilteredRights();
+
+        return rights.Any() && rights.All(r =>
+            r.CanView &&
+            r.CanCreate &&
+            r.CanEdit &&
+            r.CanDelete &&
+            r.IsHide);
+    }
+
+
+    
 }

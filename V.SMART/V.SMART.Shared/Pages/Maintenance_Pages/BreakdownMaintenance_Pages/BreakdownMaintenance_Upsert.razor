@@ -218,6 +218,8 @@ else
     }
     #endregion
 
+    private readonly SemaphoreSlim _calculateTimeSpentLock = new(1, 1);
+
     #region On DateChange Value will be assigned in Variable
 
     public DateTime ToDate
@@ -412,6 +414,9 @@ else
 
     private async Task CalculateTimeSpent()
     {
+        if (!await _calculateTimeSpentLock.WaitAsync(0))
+            return;
+
         try
         {
             var diff = _toDate - _fromDate;
@@ -445,10 +450,17 @@ else
                 TimeSpent = $"{totalMinutes} min(s)";
             }
         }
-        catch(Exception ex)
+        catch (Exception ex)
         {
-            await LoggingService.LogDeveloperError(ex, "An error occurred while handling the CalculateTimeSpent()");
-            await _js.ToastrError("An error occurred while handling the CalculateTimeSpent()");
+            await LoggingService.LogDeveloperError(
+                ex, "An error occurred while handling CalculateTimeSpent()");
+
+            await _js.ToastrError(
+                "An error occurred while calculating time spent.");
+        }
+        finally
+        {
+            _calculateTimeSpentLock.Release();
         }
     }
     #endregion

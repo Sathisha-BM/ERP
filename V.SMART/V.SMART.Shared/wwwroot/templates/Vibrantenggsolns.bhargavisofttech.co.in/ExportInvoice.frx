@@ -1,0 +1,526 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Report ScriptLanguage="CSharp" DoublePass="true" ReportInfo.Created="01/12/2026 17:47:30" ReportInfo.Modified="10/29/2026 14:31:02" ReportInfo.CreatorVersion="2026.1.0.0">
+  <ScriptText>using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Windows.Forms;
+using System.Drawing;
+using System.Data;
+using FastReport;
+using FastReport.Data;
+using FastReport.Dialog;
+using FastReport.Barcode;
+using FastReport.Table;
+using FastReport.Utils;
+
+namespace FastReport
+{
+ public class ReportScript
+ {
+  // =========================================================
+  // AMOUNT TO WORDS
+  // =========================================================
+
+  public static string AmountToWords(decimal amount, string currency)
+  {
+   long wholePart = (long)Math.Truncate(amount);
+
+   int decimalPart = (int)Math.Round(
+    (amount - wholePart) * 100
+    );
+
+   // Handle rounding
+   if (decimalPart == 100)
+   {
+    wholePart++;
+    decimalPart = 0;
+   }
+
+   string currencyName = currency ?? &quot;&quot;;
+
+   currencyName = currencyName.Trim().ToLower();
+
+   string wholeText = NumberToWords(wholePart);
+
+   string result;
+
+   // =====================================================
+   // INDIAN RUPEE
+   // =====================================================
+
+   if (currencyName.Contains(&quot;rupee&quot;) ||
+    currencyName.Contains(&quot;inr&quot;) ||
+    currencyName == &quot;rs&quot; ||
+    currencyName == &quot;₹&quot;)
+   {
+    result = wholeText + &quot; Rupees&quot;;
+
+    if (decimalPart &gt; 0)
+    {
+     result += &quot; and &quot; +
+      NumberToWords(decimalPart) +
+      &quot; Paise&quot;;
+    }
+   }
+
+    // =====================================================
+    // EURO
+    // =====================================================
+
+   else if (currencyName.Contains(&quot;euro&quot;) ||
+    currencyName.Contains(&quot;eur&quot;))
+   {
+    result = wholeText + &quot; Euros&quot;;
+
+    if (decimalPart &gt; 0)
+    {
+     result += &quot; and &quot; +
+      NumberToWords(decimalPart) +
+      &quot; Cents&quot;;
+    }
+   }
+
+    // =====================================================
+    // US DOLLAR
+    // =====================================================
+
+   else if (currencyName.Contains(&quot;dollar&quot;) ||
+    currencyName.Contains(&quot;usd&quot;))
+   {
+    result = wholeText + &quot; Dollars&quot;;
+
+    if (decimalPart &gt; 0)
+    {
+     result += &quot; and &quot; +
+      NumberToWords(decimalPart) +
+      &quot; Cents&quot;;
+    }
+   }
+
+    // =====================================================
+    // POUND
+    // =====================================================
+
+   else if (currencyName.Contains(&quot;pound&quot;) ||
+    currencyName.Contains(&quot;gbp&quot;))
+   {
+    result = wholeText + &quot; Pounds&quot;;
+
+    if (decimalPart &gt; 0)
+    {
+     result += &quot; and &quot; +
+      NumberToWords(decimalPart) +
+      &quot; Pence&quot;;
+    }
+   }
+
+    // =====================================================
+    // YEN
+    // =====================================================
+
+   else if (currencyName.Contains(&quot;yen&quot;) ||
+    currencyName.Contains(&quot;jpy&quot;))
+   {
+    result = wholeText + &quot; Yen&quot;;
+   }
+
+    // =====================================================
+    // DEFAULT
+    // =====================================================
+
+   else
+   {
+    result = wholeText + &quot; &quot; + currency;
+
+    if (decimalPart &gt; 0)
+    {
+     result += &quot; and &quot; +
+      NumberToWords(decimalPart) +
+      &quot; Cents&quot;;
+    }
+   }
+
+   return result + &quot; Only&quot;;
+  }
+
+
+  // =========================================================
+  // NUMBER TO WORDS
+  // =========================================================
+
+  public static string NumberToWords(long number)
+  {
+   if (number == 0)
+    return &quot;Zero&quot;;
+
+   if (number &lt; 0)
+    return &quot;Minus &quot; + NumberToWords(Math.Abs(number));
+
+   string[] units =
+    {
+    &quot;&quot;,
+    &quot;One&quot;,
+    &quot;Two&quot;,
+    &quot;Three&quot;,
+    &quot;Four&quot;,
+    &quot;Five&quot;,
+    &quot;Six&quot;,
+    &quot;Seven&quot;,
+    &quot;Eight&quot;,
+    &quot;Nine&quot;,
+    &quot;Ten&quot;,
+    &quot;Eleven&quot;,
+    &quot;Twelve&quot;,
+    &quot;Thirteen&quot;,
+    &quot;Fourteen&quot;,
+    &quot;Fifteen&quot;,
+    &quot;Sixteen&quot;,
+    &quot;Seventeen&quot;,
+    &quot;Eighteen&quot;,
+    &quot;Nineteen&quot;
+    };
+
+   string[] tens =
+    {
+    &quot;&quot;,
+    &quot;&quot;,
+    &quot;Twenty&quot;,
+    &quot;Thirty&quot;,
+    &quot;Forty&quot;,
+    &quot;Fifty&quot;,
+    &quot;Sixty&quot;,
+    &quot;Seventy&quot;,
+    &quot;Eighty&quot;,
+    &quot;Ninety&quot;
+    };
+
+   // 1 - 19
+   if (number &lt; 20)
+    return units[number];
+
+   // 20 - 99
+   if (number &lt; 100)
+   {
+    return tens[number / 10] +
+     ((number % 10 &gt; 0)
+     ? &quot; &quot; + units[number % 10]
+     : &quot;&quot;);
+   }
+
+   // 100 - 999
+   if (number &lt; 1000)
+   {
+    return units[number / 100] +
+     &quot; Hundred&quot; +
+     ((number % 100 &gt; 0)
+     ? &quot; &quot; + NumberToWords(number % 100)
+     : &quot;&quot;);
+   }
+
+   // Thousand
+   if (number &lt; 100000)
+   {
+    return NumberToWords(number / 1000) +
+     &quot; Thousand&quot; +
+     ((number % 1000 &gt; 0)
+     ? &quot; &quot; + NumberToWords(number % 1000)
+     : &quot;&quot;);
+   }
+
+   // Lakh
+   if (number &lt; 10000000)
+   {
+    return NumberToWords(number / 100000) +
+     &quot; Lakh&quot; +
+     ((number % 100000 &gt; 0)
+     ? &quot; &quot; + NumberToWords(number % 100000)
+     : &quot;&quot;);
+   }
+
+   // Crore
+   return NumberToWords(number / 10000000) +
+    &quot; Crore&quot; +
+    ((number % 10000000 &gt; 0)
+    ? &quot; &quot; + NumberToWords(number % 10000000)
+    : &quot;&quot;);
+  }
+ }
+}</ScriptText>
+  <Dictionary>
+    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlq2jCPgMCWS43ol1bwV7cIFyRP+DzwUQuEZV/D6eh7ZVixMewZKw27dV03aPzA+kahTVoBtYJcC0XKvGJAchSPTwQrIKFNpCvsxa3RSi97vyNOFeJquVOWKhTsn23PyUT2zUDqFVt5l0lfPruPqtYa2AkdVmC4dlf/l23LmjoY6yi7LN2xi6ZerCzlVcGTyfUxkGGibwHq1a94+lEggC4rx8JbVU4czacuQkA4WwuZHzI=">
+      <ProcedureDataSource Name="Sp_ExportInv" DataType="System.Int32" Enabled="true" TableName="Sp_ExportInv" SelectCommand="Sp_ExportInv">
+        <Column Name="SlNo" DataType="System.Int64"/>
+        <Column Name="ExpInvNo" DataType="System.String"/>
+        <Column Name="ExpInvDate" DataType="System.String"/>
+        <Column Name="VehicleNo" DataType="System.String"/>
+        <Column Name="Symbol" DataType="System.String"/>
+        <Column Name="ItemCode" DataType="System.String"/>
+        <Column Name="Qty" DataType="System.Decimal"/>
+        <Column Name="UnitPrice" DataType="System.Decimal"/>
+        <Column Name="Amount" DataType="System.Decimal"/>
+        <Column Name="Remarks" DataType="System.String"/>
+        <Column Name="HSNCode" DataType="System.String"/>
+        <Column Name="PartWeight" DataType="System.Decimal"/>
+        <Column Name="Weight" DataType="System.Decimal"/>
+        <Column Name="PO Qty" DataType="System.String"/>
+        <Column Name="MainRemark" DataType="System.String"/>
+        <Column Name="CustName" DataType="System.String"/>
+        <Column Name="CustAddr" DataType="System.String"/>
+        <Column Name="GSTNo" DataType="System.String"/>
+        <Column Name="PANNo" DataType="System.String"/>
+        <Column Name="VendorCode" DataType="System.String"/>
+        <Column Name="StateCode" DataType="System.String"/>
+        <Column Name="OtherCharges" DataType="System.Decimal"/>
+        <Column Name="FreightCharges" DataType="System.Decimal"/>
+        <Column Name="PackSymbol" DataType="System.String"/>
+        <Column Name="PackAmount" DataType="System.String"/>
+        <Column Name="DiscSymbol" DataType="System.String"/>
+        <Column Name="DiscountAmount" DataType="System.String"/>
+        <Column Name="InsuranceCharges" DataType="System.Decimal"/>
+        <Column Name="TCSAmount" DataType="System.Decimal"/>
+        <Column Name="Symbol1" DataType="System.String"/>
+        <Column Name="CurrName" DataType="System.String"/>
+        <Column Name="CurrSub" DataType="System.String"/>
+        <Column Name="AltCustName" DataType="System.String"/>
+        <Column Name="ConsigneeAddress" DataType="System.String"/>
+        <Column Name="InvoiceRemovalDate" DataType="System.String"/>
+        <Column Name="GoodsRemovalDate" DataType="System.String"/>
+        <Column Name="ACKNO" DataType="System.String"/>
+        <Column Name="ACKNODate" DataType="System.String"/>
+        <Column Name="IRNNo" DataType="System.String"/>
+        <Column Name="CompanyType" DataType="System.String"/>
+        <Column Name="Incoterm" DataType="System.String"/>
+        <Column Name="CountryOfOrigin" DataType="System.String"/>
+        <Column Name="CountryOfDestination" DataType="System.String"/>
+        <Column Name="KindAttention" DataType="System.String"/>
+        <Column Name="PO Details" DataType="System.String"/>
+        <Column Name="PONo" DataType="System.String"/>
+        <Column Name="PreCarriage" DataType="System.String"/>
+        <Column Name="PlaceOfReceipt" DataType="System.String"/>
+        <Column Name="FlightOrVesselNo" DataType="System.String"/>
+        <Column Name="PortOfLoading" DataType="System.String"/>
+        <Column Name="PortOfDischarge" DataType="System.String"/>
+        <Column Name="FinalDestination" DataType="System.String"/>
+        <Column Name="GrossWeight" DataType="System.String"/>
+        <Column Name="NetWeight" DataType="System.String"/>
+        <Column Name="PackageDetails" DataType="System.String"/>
+        <Column Name="TransporterName" DataType="System.String"/>
+        <Column Name="TransporterAddress" DataType="System.String"/>
+        <Column Name="DocketNumber" DataType="System.String"/>
+        <Column Name="TotalGrossAmount" DataType="System.Decimal"/>
+        <Column Name="TotalBasicAmount" DataType="System.Decimal"/>
+        <Column Name="TotalCGSTAmount" DataType="System.Decimal"/>
+        <Column Name="TotalSGSTAmount" DataType="System.Decimal"/>
+        <Column Name="TotalIGSTAmount" DataType="System.Decimal"/>
+        <Column Name="TotalTaxable" DataType="System.Decimal"/>
+        <Column Name="RoundOff" DataType="System.Decimal"/>
+        <Column Name="GrandTotal" DataType="System.Decimal"/>
+        <Column Name="DelPay" DataType="System.String"/>
+        <Column Name="SignedInvoiceQrCode" DataType="System.String"/>
+        <ProcedureParameter Name="@ExpInvId" DataType="8" DefaultValue="2" Direction="Input"/>
+      </ProcedureDataSource>
+      <ProcedureDataSource Name="Sp_Print_CompanyDetails" DataType="System.Int32" Enabled="true" TableName="Sp_Print_CompanyDetails" SelectCommand="Sp_Print_CompanyDetails">
+        <Column Name="CompanyName" DataType="System.String"/>
+        <Column Name="RegisteredAddress" DataType="System.String"/>
+        <Column Name="BillingAddress" DataType="System.String"/>
+        <Column Name="ShippingAddress" DataType="System.String"/>
+        <Column Name="City" DataType="System.String"/>
+        <Column Name="StateName" DataType="System.String"/>
+        <Column Name="Country" DataType="System.String"/>
+        <Column Name="ZipCode" DataType="System.String"/>
+        <Column Name="Website" DataType="System.String"/>
+        <Column Name="GSTIN" DataType="System.String"/>
+        <Column Name="PAN" DataType="System.String"/>
+        <Column Name="IECNumber" DataType="System.String"/>
+        <Column Name="IsEOURegistered" DataType="System.Boolean" BindableControl="CheckBox"/>
+        <Column Name="LUTNumber" DataType="System.String"/>
+        <Column Name="BankAuthorizedDealerCode" DataType="System.String"/>
+        <Column Name="EOURegistrationNo" DataType="System.String"/>
+        <Column Name="EOURegistrationDate" DataType="System.DateTime"/>
+        <Column Name="EOUStatus" DataType="System.String"/>
+        <Column Name="EOUValidityTill" DataType="System.DateTime"/>
+        <Column Name="FinancialYearType" DataType="System.String"/>
+        <Column Name="OpeningBalance" DataType="System.Decimal"/>
+        <Column Name="OpeningBalanceDate" DataType="System.DateTime"/>
+        <Column Name="LogoPath" DataType="System.String"/>
+        <Column Name="LogoUrl" DataType="System.String"/>
+        <Column Name="IsoLogoPath" DataType="System.String"/>
+        <Column Name="IsoLogoUrl" DataType="System.String"/>
+        <Column Name="CurrencyCode" DataType="System.Int32"/>
+        <Column Name="TimeZone" DataType="System.String"/>
+        <Column Name="CIN" DataType="System.String"/>
+        <Column Name="TIN" DataType="System.String"/>
+        <Column Name="BankName" DataType="System.String"/>
+        <Column Name="BankBranch" DataType="System.String"/>
+        <Column Name="BankAccountNumber" DataType="System.String"/>
+        <Column Name="BankAddress" DataType="System.String"/>
+        <Column Name="BankCity" DataType="System.String"/>
+        <Column Name="BankState" DataType="System.String"/>
+        <Column Name="AccountType" DataType="System.String"/>
+        <Column Name="IFSCCode" DataType="System.String"/>
+        <Column Name="MICRCode" DataType="System.String"/>
+        <Column Name="SWIFTCode" DataType="System.String"/>
+        <Column Name="UdyamNumber" DataType="System.String"/>
+        <Column Name="PFRegistrationNumber" DataType="System.String"/>
+        <Column Name="ESIRegistrationNumber" DataType="System.String"/>
+        <Column Name="ShopEstablishmentNumber" DataType="System.String"/>
+        <Column Name="ExciseRegistrationNumber" DataType="System.String"/>
+        <Column Name="SEZRegistrationNumber" DataType="System.String"/>
+        <Column Name="CustomsRegistrationNumber" DataType="System.String"/>
+        <Column Name="AlternateEmail" DataType="System.String"/>
+        <Column Name="ContactPersonName" DataType="System.String"/>
+        <Column Name="CustomFinancialYearType" DataType="System.String"/>
+        <Column Name="CustomBusinessType" DataType="System.String"/>
+        <Column Name="CustomIndustryType" DataType="System.String"/>
+        <Column Name="IsActive" DataType="System.Boolean" BindableControl="CheckBox"/>
+        <Column Name="DecimalPlaces" DataType="System.Int32"/>
+        <Column Name="CreatedBy" DataType="System.String"/>
+        <Column Name="CreatedDate" DataType="System.DateTime"/>
+        <Column Name="ModifiedBy" DataType="System.String"/>
+        <Column Name="ModifiedDate" DataType="System.DateTime"/>
+      </ProcedureDataSource>
+    </MsSqlDataConnection>
+    <Parameter Name="ExpInvId" DataType="System.String" Expression="[ExpInvId]"/>
+    <Total Name="TotQty" Expression="[Sp_ExportInv.Qty]" Evaluator="Data1"/>
+    <Total Name="TotRate" Expression="[Sp_ExportInv.UnitPrice]" Evaluator="Data1"/>
+    <Total Name="TotAmount" Expression="[Sp_ExportInv.Amount]" Evaluator="Data1"/>
+  </Dictionary>
+  <ReportPage Name="Page1" Border.Lines="All" Watermark.Font="Arial, 60pt">
+    <ReportTitleBand Name="ReportTitle1" Width="718.2" Height="365.42" Border.Lines="Left">
+      <TextObject Name="txtCompName" Left="1.73" Top="37.47" Width="300" Height="15.76" Fill.Color="White" Text="[Sp_Print_CompanyDetails.CompanyName]" VertAlign="Center" Font="Times New Roman, 10pt, style=Bold"/>
+      <TextObject Name="txtAdd" Left="1.58" Top="53.02" Width="299.83" Height="59.55" Text="[Sp_Print_CompanyDetails.RegisteredAddress]" Font="Times New Roman, 9pt, style=Bold"/>
+      <LineObject Name="Line12" Left="0.76" Top="17.85" Width="717.47"/>
+      <TextObject Name="Text216" Left="307.84" Top="0.37" Width="67.22" Height="14.59" Text="INVOICE" HorzAlign="Center" Font="Calibri, 11pt, style=Bold"/>
+      <TextObject Name="Text217" Left="0.76" Top="19.94" Width="301.22" Height="15.86" Fill.Color="White" Text="Exporter" Font="Times New Roman, 11pt, style=Bold"/>
+      <TextObject Name="Text218" Left="2.25" Top="116.37" Width="63.13" Height="13.58" Tag="GSTIN" Text="Ph: " Padding="0, 0, 0, 0" VertAlign="Center" Font="Times New Roman, 10pt, style=Bold"/>
+      <TextObject Name="txtGstin" Left="64.75" Top="116.37" Width="237.79" Height="13.58" Tag="GSTIN" Text="[Sp_Print_CompanyDetails.GSTIN]" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 10pt"/>
+      <TextObject Name="Text219" Left="1.52" Top="132.63" Width="60.3" Height="19.26" Fill.Color="White" Text="Email:" Font="Times New Roman, 10pt, style=Bold"/>
+      <TextObject Name="Text220" Left="63.48" Top="133.03" Width="238.9" Height="18.12" Fill.Color="White" Text="[Sp_Print_CompanyDetails.LUTNumber]" Font="Calibri, 10pt"/>
+      <LineObject Name="Line13" Left="302.83" Top="-1.15" Height="366.57"/>
+      <LineObject Name="Line14" Left="718.24" Top="51.77" Width="-414.39"/>
+      <TextObject Name="Text223" Left="305.06" Top="20.88" Width="121.86" Height="12.44" Text="Export Invoice No." HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>
+      <LineObject Name="Line15" Left="428.27" Top="21.13" Height="31.64"/>
+      <TextObject Name="Text225" Left="429.81" Top="19.78" Width="96.02" Height="11.68" Text="Date" HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>
+      <LineObject Name="Line16" Left="528.12" Top="21.12" Height="30.88"/>
+      <TextObject Name="Text227" Left="530.32" Top="19.67" Width="185.6" Height="11.54" Text="Our IEC No:" HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>
+      <LineObject Name="Line17" Left="528.46" Top="31.72" Width="190.49"/>
+      <TextObject Name="Text228" Left="530.06" Top="33.25" Width="81.58" Height="14.34" Fill.Color="White" Text="IEC Code No:" Font="Calibri, 10pt, style=Bold"/>
+      <TextObject Name="Text229" Left="613.15" Top="32.88" Width="104.38" Height="14.58" Fill.Color="White" Text="[Sp_Print_CompanyDetails.IECNumber]" Font="Calibri, 10pt"/>
+      <TextObject Name="Text230" Left="305.42" Top="52.59" Width="411.29" Height="15.86" Text="Buyer's Order No. &amp; Date" Font="Calibri, 10pt, style=Bold"/>
+      <TextObject Name="Text231" Left="306.17" Top="69.43" Width="409.73" Height="15.36" Text="[Sp_ExportInv.PO Details]" Font="Calibri, 10pt"/>
+      <LineObject Name="Line18" Left="304.71" Top="151.06" Width="414.31"/>
+      <TextObject Name="Text232" Left="305.4" Top="168.31" Width="66.66" Height="14.34" Fill.Color="White" Text="Kind Attn:" Font="Calibri, 10pt, style=Bold"/>
+      <TextObject Name="Text233" Left="372.73" Top="168.32" Width="171.39" Height="13.58" Fill.Color="White" Text="[Sp_ExportInv.KindAttention]" Font="Calibri, 10pt"/>
+      <LineObject Name="Line19" Left="304.64" Top="200.93" Width="413.31"/>
+      <TextObject Name="Text234" Left="305.62" Top="239.67" Width="191.94" Height="15.1" Fill.Color="White" Text="Terms of delivery and Payment:" Font="Calibri, 10pt, style=Bold"/>
+      <TextObject Name="Text235" Left="306.41" Top="257.79" Width="409.25" Height="103.1" Text="SUPPLY MEANT FOR EXPORT UNDER LETTER OF UNDERTAKING WITHOUT PAYMENT OF INTEGRATED TAX" Font="Calibri, 6.5pt"/>
+      <LineObject Name="Line1" Left="1" Top="364.62" Width="718.2"/>
+      <TextObject Name="Text289" Left="305.42" Top="33.64" Width="122.55" Height="16.9" Text="[Sp_ExportInv.ExpInvNo]" HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt"/>
+      <TextObject Name="Text290" Left="430.14" Top="32.13" Width="95.68" Height="18.9" Text="[Sp_ExportInv.ExpInvDate]" HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt"/>
+      <TextObject Name="Text291" Left="304.98" Top="184.92" Width="66.66" Height="14.34" Fill.Color="White" Text="A.R.E.No:" Font="Calibri, 10pt, style=Bold"/>
+      <TextObject Name="Text292" Left="374.31" Top="184.93" Width="170.39" Height="13.58" Fill.Color="White" Text="[Sp_ExportInv.KindAttention]" Font="Calibri, 10pt"/>
+      <TextObject Name="Text293" Left="305.15" Top="151.9" Width="66.66" Height="14.34" Fill.Color="White" Text="E.C.C.No:" Font="Calibri, 10pt, style=Bold"/>
+      <TextObject Name="Text294" Left="374.48" Top="153.04" Width="169.39" Height="13.58" Fill.Color="White" Text="[Sp_ExportInv.KindAttention]" Font="Calibri, 10pt"/>
+      <TextObject Name="Text295" Left="305.08" Top="202.74" Width="161.94" Height="15.1" Fill.Color="White" Text="Country of Orgin of Goods:" Font="Calibri, 10pt, style=Bold"/>
+      <TextObject Name="Text296" Left="547" Top="201.9" Width="171.94" Height="18.1" Fill.Color="White" Text="Country of Final Destination:" Font="Calibri, 10pt, style=Bold"/>
+      <TextObject Name="Text297" Left="572.16" Top="153.01" Width="109.94" Height="15.1" Fill.Color="White" Text="Exporter's Ref:" Font="Calibri, 10pt, style=Bold"/>
+      <LineObject Name="Line36" Left="545.05" Top="151.91" Height="83.99"/>
+      <LineObject Name="Line37" Left="0.96" Top="237.01" Width="716.98"/>
+      <TextObject Name="Text239" Left="306.35" Top="87.04" Width="408.59" Height="15.1" Text="Buyer (if other than consignee)" Font="Calibri, 10pt, style=Bold"/>
+      <TextObject Name="Text240" Left="306.3" Top="101.85" Width="409.21" Height="16.24" Text="[Sp_ExportInv.AltCustName]" Font="Calibri, 10pt, style=Bold"/>
+      <TextObject Name="Text288" Left="305.93" Top="116.8" Width="409.48" Height="32.45" Text="[Sp_ExportInv.ConsigneeAddress]" Font="Calibri, 9pt"/>
+      <TextObject Name="Text236" Left="2.59" Top="154.02" Width="297.61" Height="15.86" Text="Buyer's" Font="Calibri, 10pt, style=Bold"/>
+      <TextObject Name="Text237" Left="2.75" Top="168.47" Width="296.91" Height="15.48" Text="[Sp_ExportInv.CustName]" Font="Calibri, 10pt, style=Bold"/>
+      <TextObject Name="Text238" Left="2.03" Top="185.94" Width="298.98" Height="46.57" Text="[Sp_ExportInv.CustAddr]" Font="Calibri, 9pt"/>
+      <LineObject Name="Line40" Left="146.99" Top="238.13" Height="124.94"/>
+      <TextObject Name="Text242" Left="3.24" Top="238.55" Width="140.71" Height="17.38" Fill.Color="White" Text="Pre-carriage by" HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>
+      <TextObject Name="Text243" Left="149.71" Top="238.56" Width="149.74" Height="17.38" Fill.Color="White" Text=" Place of Receipt by Pre-Carrier" Font="Calibri, 8pt, style=Bold"/>
+      <TextObject Name="Text244" Left="3.11" Top="257.74" Width="141.7" Height="17.38" Fill.Color="White" Text="[Sp_ExportInv.PreCarriage]" HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt"/>
+      <TextObject Name="Text245" Left="150.45" Top="258.6" Width="149.22" Height="15.86" Fill.Color="White" Text="[Sp_ExportInv.PlaceOfReceipt]" HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt"/>
+      <TextObject Name="Text246" Left="1.73" Top="278.12" Width="143.75" Height="16.62" Fill.Color="White" Text="Vessel/Flight No." HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>
+      <TextObject Name="Text248" Left="148.64" Top="278.1" Width="150.75" Height="16.62" Fill.Color="White" Text=" Port of Loading" HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>
+      <TextObject Name="Text247" Left="1.76" Top="296.01" Width="143.98" Height="18.86" Fill.Color="White" Text="[Sp_ExportInv.FlightOrVesselNo]" HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt"/>
+      <TextObject Name="Text249" Left="149.67" Top="296.99" Width="148.98" Height="15.86" Fill.Color="White" Text="[Sp_ExportInv.PortOfLoading]" HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt"/>
+      <TextObject Name="Text252" Left="148.95" Top="320.1" Width="150.51" Height="16.62" Fill.Color="White" Text=" Final Destination" HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>
+      <TextObject Name="Text250" Left="3.27" Top="318.8" Width="141.47" Height="16.62" Fill.Color="White" Text="Port of Discharge" HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>
+      <TextObject Name="Text251" Left="2.54" Top="338.3" Width="142.46" Height="22.86" Fill.Color="White" Text="[Sp_ExportInv.PortOfDischarge]" HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt"/>
+      <TextObject Name="Text253" Left="148.98" Top="337.75" Width="149.74" Height="22.86" Fill.Color="White" Text="[Sp_ExportInv.FinalDestination]" HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt"/>
+      <LineObject Name="Line23" Left="-1.04" Top="277.11" Width="302.72"/>
+      <LineObject Name="Line24" Left="2.18" Top="316.04" Width="300.72"/>
+      <TextObject Name="Text266" Left="306.23" Top="219.85" Width="237.14" Height="15.86" Text="[Sp_ExportInv.CountryOfOrigin]" HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt"/>
+      <TextObject Name="Text267" Left="546.1" Top="220.97" Width="172.02" Height="15.1" Text="[Sp_ExportInv.CountryOfDestination]" HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt"/>
+      <LineObject Name="Line52" Left="717" Top="86.18" Width="-414.39"/>
+    </ReportTitleBand>
+    <PageHeaderBand Name="PageHeader1" Top="369.42" Width="718.2" Border.Lines="Left, Right" Fill.Color="White"/>
+    <ColumnHeaderBand Name="ColumnHeader1" Top="373.42" Width="718.2" Height="127.7" Border.Lines="Left, Right, Bottom" Fill.Color="White" Guides="24.57">
+      <LineObject Name="Line4" Left="0.88" Top="-1" Width="718.2"/>
+      <TextObject Name="Text37" Left="-0.27" Top="104.89" Width="125.28" Height="19.98" Text="Sl. No." Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 11pt, style=Bold"/>
+      <TextObject Name="Text44" Left="619.7" Top="0.85" Width="97.55" Height="34.1" Text="Amount In&#13;&#10;[Sp_ExportInv.Symbol]" Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 11pt, style=Bold"/>
+      <TextObject Name="Text42" Left="491.34" Top="0.85" Width="59.59" Height="34.02" Text="Qty.&#13;&#10;Nos" Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 11pt, style=Bold"/>
+      <TextObject Name="Text43" Left="551.36" Top="0.85" Width="67.92" Height="34.02" Text="Rate In&#13;&#10;[Sp_ExportInv.Symbol]" Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 11pt, style=Bold"/>
+      <TextObject Name="Text39" Left="125.75" Top="104.89" Width="115.09" Height="19.98" Text="PO Item Sl No." Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 11pt, style=Bold"/>
+      <LineObject Name="Line32" Left="717.77" Top="127.03" Width="-718.13"/>
+      <LineObject Name="Line31" Left="-1.53" Top="-0.48" Width="722.01"/>
+      <TextObject Name="Text264" Left="0.74" Top="41.14" Width="123.84" Height="57.86" Text="[Sp_ExportInv.PackageDetails]" HorzAlign="Center" Font="Calibri, 10pt"/>
+      <TextObject Name="Text265" Left="125.26" Top="41.6" Width="117.34" Height="57.24" Text="[Sp_ExportInv.DocketNumber]" HorzAlign="Center" Font="Calibri, 10pt"/>
+      <TextObject Name="Text260" Left="0.75" Top="1.19" Width="124.09" Height="34.86" Text="Container No./Total No. of Boxes" HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>
+      <TextObject Name="Text261" Left="125.36" Top="1.95" Width="116.34" Height="34.1" Text=" No. &amp; Kind of Packing" HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>
+      <TextObject Name="Text268" Left="246.35" Top="1.16" Width="242.09" Height="33.72" Border.Lines="Right" Fill.Color="White" Text="Description of Goods" HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>
+      <TextObject Name="Text298" Left="245.14" Top="42.07" Width="246.09" Height="38.72" Fill.Color="White" Text="Description of Goods" HorzAlign="Center" VertAlign="Bottom" Font="Calibri, 10pt, style=Bold"/>
+      <TextObject Name="Text299" Left="245.86" Top="84.94" Width="245.09" Height="37.72" Fill.Color="White" Text="Description of Goods" HorzAlign="Center" VertAlign="Bottom" Font="Calibri, 10pt, style=Bold"/>
+      <LineObject Name="Line42" Left="-1.77" Top="39.01" Width="719.36"/>
+      <LineObject Name="Line43" Left="-469.71" Top="102.06" Width="714.81"/>
+      <LineObject Name="Line44" Left="125.85" Top="1.91" Height="123.91"/>
+      <LineObject Name="Line45" Left="243.01" Top="-0.35" Height="126.05"/>
+      <LineObject Name="Line46" Left="491.05" Top="-0.39" Height="125"/>
+      <LineObject Name="Line47" Left="551.1" Top="1.9" Height="125.06"/>
+      <LineObject Name="Line48" Left="619.9" Top="2.68" Height="123.87"/>
+    </ColumnHeaderBand>
+    <DataBand Name="Data1" Top="505.12" Width="718.2" Height="32.88" Border.Lines="Left, Right, Bottom" CanGrow="true" CanShrink="true" DataSource="Sp_ExportInv" KeepTogether="true" KeepDetail="true">
+      <LineObject Name="Line6" Width="718.2"/>
+      <TextObject Name="Text277" Left="2.04" Top="1.87" Width="122.74" Height="29.68" Border.Lines="Right" CanGrow="true" GrowToBottom="true" Text="[Sp_ExportInv.SlNo]" Font="Calibri, 10pt"/>
+      <TextObject Name="Text282" Left="124.89" Top="2.19" Width="116.82" Height="30.2" Border.Lines="Right" CanGrow="true" GrowToBottom="true" Text="[Sp_ExportInv.PONo]" Font="Calibri, 10pt"/>
+      <TextObject Name="Text287" Left="241.55" Top="2.28" Width="248.45" Height="29.32" Border.Lines="Right" CanGrow="true" GrowToBottom="true" Text="[Sp_ExportInv.ItemCode]" VertAlign="Center" Font="Calibri, 10pt"/>
+      <TextObject Name="Text279" Left="489.71" Top="2.03" Width="62.42" Height="30.3" Border.Lines="Right" CanGrow="true" GrowToBottom="true" Text="[Sp_ExportInv.Qty]" Format="Number" Format.UseLocale="true" Format.DecimalDigits="0" HorzAlign="Right" WordWrap="false" Font="Calibri, 10pt" Trimming="EllipsisCharacter"/>
+      <TextObject Name="Text280" Left="551.82" Top="1.57" Width="69.22" Height="30.54" Border.Lines="Right" CanGrow="true" GrowToBottom="true" Text="[Sp_ExportInv.UnitPrice]" Format="Number" Format.UseLocale="true" Format.DecimalDigits="2" HorzAlign="Right" WordWrap="false" Font="Calibri, 10pt" Trimming="EllipsisCharacter"/>
+      <TextObject Name="Text281" Left="621.11" Top="1.57" Width="97.32" Height="30.54" CanGrow="true" GrowToBottom="true" Text="[Sp_ExportInv.Amount]" Format="Number" Format.UseLocale="true" Format.DecimalDigits="2" HorzAlign="Right" WordWrap="false" Font="Calibri, 10pt" Trimming="EllipsisCharacter"/>
+    </DataBand>
+    <ReportSummaryBand Name="ReportSummary1" Top="561.09" Width="718.2" Height="231.05" Border.Lines="Top, Bottom" CanShrink="true" PrintOnBottom="true" Guides="255.15" KeepWithData="true">
+      <LineObject Name="Line10" Left="299.14" Top="75.65" Height="110.45"/>
+      <TextObject Name="Text195" Left="-0.26" Top="78.45" Width="69.5" Height="13.2" Text="ACK No. :" Font="Calibri, 8pt, style=Bold"/>
+      <TextObject Name="Text196" Left="-0.26" Top="92.54" Width="69.5" Height="13.2" Text="ACK Date :" Font="Calibri, 8pt, style=Bold"/>
+      <TextObject Name="Text201" Left="71.6" Top="78.04" Width="224.04" Height="13.82" Text="[Sp_ExportInv.ACKNO]" Font="Calibri, 8pt"/>
+      <TextObject Name="Text202" Left="71.98" Top="94.2" Width="223.66" Height="13.82" Text="[Sp_ExportInv.ACKNODate]" Font="Calibri, 8pt"/>
+      <TextObject Name="Text168" Left="0.34" Top="-0.19" Width="619.58" Height="18.93" Text="[ReportScript.AmountToWords([Sp_ExportInv.TotalTaxable], [Sp_ExportInv.CurrName])]" Font="Calibri, 10pt, style=Bold"/>
+      <LineObject Name="Line33" Top="54.3" Width="717.92"/>
+      <TextObject Name="Text194" Left="-0.02" Top="107.04" Width="69.5" Height="13.2" Text="IRN No." Font="Calibri, 8pt, style=Bold"/>
+      <TextObject Name="Text200" Left="71.8" Top="108.89" Width="224.04" Height="35.48" Text="[Sp_ExportInv.IRNNo]" Font="Calibri, 8pt"/>
+      <LineObject Name="Line9" Left="421.38" Top="80.64" Height="139.07"/>
+      <TextObject Name="txtFor" Left="423.8" Top="77.75" Width="292.93" Height="18.9" Text="For [Sp_Print_CompanyDetails.CompanyName]" HorzAlign="Center" VertAlign="Center" Font="Calibri, 10pt, style=Bold"/>
+      <LineObject Name="Line35" Left="0.01" Top="187.14" Width="420.88"/>
+      <TextObject Name="Text276" Left="1.52" Top="189.74" Width="416.97" Height="33.74" Fill.Color="White" Text="We declare that this invoice shows the actual price of the goods described and that all &#13;&#10;particulars are true and correct" Font="Calibri, 9pt"/>
+      <TextObject Name="Text49" Left="427.92" Top="200.17" Width="288.1" Height="18.9" Text="Authorised Signatory" HorzAlign="Center" VertAlign="Center" Font="Calibri, 12pt, style=Bold"/>
+      <BarcodeObject Name="Barcode1" Left="302.06" Top="76.55" Width="116" Height="109" DataColumn="Sp_ExportInv.SignedInvoiceQrCode" Text="" AllowExpressions="true" Barcode="QR Code" Barcode.ErrorCorrection="L" Barcode.Encoding="UTF8" Barcode.QuietZone="true" Barcode.ShowMarker="false"/>
+      <TextObject Name="Text305" Left="1.07" Top="21.06" Width="95.72" Height="13.9" Text="GROSS WEIGHT:" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 10pt"/>
+      <TextObject Name="Text306" Left="1.19" Top="36.12" Width="95.72" Height="15.9" Text="NET WEIGHT" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 10pt"/>
+      <LineObject Name="Line49" Left="1.98" Top="19.92" Width="715.92"/>
+      <TextObject Name="Text258" Left="99.96" Top="21.19" Width="112.67" Height="15.9" Fill.Color="White" Text="[Sp_ExportInv.NetWeight]" Format="Number" Format.UseLocale="true" Format.DecimalDigits="2" Font="Calibri, 10pt"/>
+      <TextObject Name="Text259" Left="99.82" Top="37.93" Width="112.66" Height="14.9" Fill.Color="White" Text="[Sp_ExportInv.GrossWeight]" Format="Number" Format.UseLocale="true" Format.DecimalDigits="2" Font="Calibri, 10pt"/>
+      <TextObject Name="Text307" Left="227.86" Top="27.12" Width="98.72" Height="17.9" Text="DECLARATION:" Padding="0, 0, 0, 0" VertAlign="Center" Font="Calibri, 11pt, style=Bold"/>
+      <LineObject Name="Line50" Left="622.85" Top="-1.13" Height="20.81"/>
+      <TextObject Name="Text308" Left="626.19" Top="0.49" Width="90.5" Height="18.9" Text="[Sp_ExportInv.GrandTotal]" Format="Currency" Format.UseLocale="true" Format.DecimalDigits="2" HorzAlign="Right" VertAlign="Center" WordWrap="false" Font="Calibri, 11pt, style=Bold" Trimming="EllipsisCharacter"/>
+      <LineObject Name="Line51" Left="1.16" Top="74.91" Width="717.92"/>
+    </ReportSummaryBand>
+    <ColumnFooterBand Name="ColumnFooter1" Top="542" Width="718.2" Height="15.09" Fill.Color="WhiteSmoke">
+      <TextObject Name="Text300" Left="3.17" Top="2.19" Width="310.5" Height="12.9" Border.Lines="Right" Text="LABOUR CHARGES/SALE OF EXCISABLE COMMODITY" VertAlign="Center" Font="Calibri, 10pt"/>
+      <TextObject Name="Text301" Left="410.82" Top="0.94" Width="78.5" Height="13.9" Border.Lines="Right" Text="Total" HorzAlign="Right" VertAlign="Center" Font="Calibri, 10pt"/>
+      <TextObject Name="Text302" Left="621.81" Top="1" Width="94.5" Height="13.9" Text="[TotAmount]" HorzAlign="Right" VertAlign="Center" Font="Calibri, 10pt"/>
+      <TextObject Name="Text303" Left="552.86" Top="1.11" Width="69.5" Height="13.9" Border.Lines="Right" Text="[TotRate]" HorzAlign="Right" VertAlign="Center" Font="Calibri, 10pt"/>
+      <TextObject Name="Text304" Left="489.13" Top="0.87" Width="63.5" Height="13.9" Border.Lines="Right" Text="[TotQty]" HorzAlign="Right" VertAlign="Center" Font="Calibri, 10pt"/>
+    </ColumnFooterBand>
+    <PageFooterBand Name="PageFooter1" Top="796.14" Width="718.2" Height="18.9" Border.Lines="Top">
+      <TextObject Name="Text3" Left="252.25" Width="151.2" Height="18.9" Text="[PageNofM]" HorzAlign="Center" VertAlign="Center" Font="Calibri, 12pt, style=Bold"/>
+    </PageFooterBand>
+  </ReportPage>
+</Report>

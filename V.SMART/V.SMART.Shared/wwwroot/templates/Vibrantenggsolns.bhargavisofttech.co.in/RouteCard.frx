@@ -1,0 +1,212 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Report ScriptLanguage="CSharp" DoublePass="true" ReportInfo.Created="01/12/2026 17:47:30" ReportInfo.Modified="11/02/2026 15:52:24" ReportInfo.CreatorVersion="2026.2.8.0">
+  <Dictionary>
+    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlq2jCPgMCWS43ol1bwV7cIFyRP+DzwUQuEZV/D6eh7ZVixMewZKw27dV03aPzA+kahTVoBtYJcC0XKvGJAchSPTwQrIKFNpCvsxa3RSi97vyNOFeJquVOWKhTsn23PyUT2zUDqFVt5l0lfPruPqtYa2AkdVmC4dlf/l23LmjoY6ygyw8GsbWulspfJvY56Quaro7ro6v4AdbDUe8bDecSyKpeG5/CgRiPWAty5TTLpKgM=">
+      <ProcedureDataSource Name="Sp_Print_CompanyDetails" DataType="System.Int32" Enabled="true" TableName="Sp_Print_CompanyDetails" SelectCommand="Sp_Print_CompanyDetails">
+        <Column Name="CompanyName" DataType="System.String"/>
+        <Column Name="RegisteredAddress" DataType="System.String"/>
+        <Column Name="BillingAddress" DataType="System.String"/>
+        <Column Name="ShippingAddress" DataType="System.String"/>
+        <Column Name="City" DataType="System.String"/>
+        <Column Name="StateName" DataType="System.String"/>
+        <Column Name="Country" DataType="System.String"/>
+        <Column Name="ZipCode" DataType="System.String"/>
+        <Column Name="Website" DataType="System.String"/>
+        <Column Name="GSTIN" DataType="System.String"/>
+        <Column Name="PAN" DataType="System.String"/>
+        <Column Name="IECNumber" DataType="System.String"/>
+        <Column Name="IsEOURegistered" DataType="System.Boolean" BindableControl="CheckBox"/>
+        <Column Name="LUTNumber" DataType="System.String"/>
+        <Column Name="BankAuthorizedDealerCode" DataType="System.String"/>
+        <Column Name="EOURegistrationNo" DataType="System.String"/>
+        <Column Name="EOURegistrationDate" DataType="System.DateTime"/>
+        <Column Name="EOUStatus" DataType="System.String"/>
+        <Column Name="EOUValidityTill" DataType="System.DateTime"/>
+        <Column Name="FinancialYearType" DataType="System.String"/>
+        <Column Name="OpeningBalance" DataType="System.Decimal"/>
+        <Column Name="OpeningBalanceDate" DataType="System.DateTime"/>
+        <Column Name="LogoPath" DataType="System.String"/>
+        <Column Name="LogoUrl" DataType="System.String"/>
+        <Column Name="IsoLogoPath" DataType="System.String"/>
+        <Column Name="IsoLogoUrl" DataType="System.String"/>
+        <Column Name="CurrencyCode" DataType="System.Int32"/>
+        <Column Name="TimeZone" DataType="System.String"/>
+        <Column Name="CIN" DataType="System.String"/>
+        <Column Name="TIN" DataType="System.String"/>
+        <Column Name="BankName" DataType="System.String"/>
+        <Column Name="BankBranch" DataType="System.String"/>
+        <Column Name="BankAccountNumber" DataType="System.String"/>
+        <Column Name="BankAddress" DataType="System.String"/>
+        <Column Name="BankCity" DataType="System.String"/>
+        <Column Name="BankState" DataType="System.String"/>
+        <Column Name="AccountType" DataType="System.String"/>
+        <Column Name="IFSCCode" DataType="System.String"/>
+        <Column Name="MICRCode" DataType="System.String"/>
+        <Column Name="SWIFTCode" DataType="System.String"/>
+        <Column Name="UdyamNumber" DataType="System.String"/>
+        <Column Name="PFRegistrationNumber" DataType="System.String"/>
+        <Column Name="ESIRegistrationNumber" DataType="System.String"/>
+        <Column Name="ShopEstablishmentNumber" DataType="System.String"/>
+        <Column Name="ExciseRegistrationNumber" DataType="System.String"/>
+        <Column Name="SEZRegistrationNumber" DataType="System.String"/>
+        <Column Name="CustomsRegistrationNumber" DataType="System.String"/>
+        <Column Name="AlternateEmail" DataType="System.String"/>
+        <Column Name="ContactPersonName" DataType="System.String"/>
+        <Column Name="CustomFinancialYearType" DataType="System.String"/>
+        <Column Name="CustomBusinessType" DataType="System.String"/>
+        <Column Name="CustomIndustryType" DataType="System.String"/>
+        <Column Name="IsActive" DataType="System.Boolean" BindableControl="CheckBox"/>
+        <Column Name="DecimalPlaces" DataType="System.Int32"/>
+        <Column Name="CreatedBy" DataType="System.String"/>
+        <Column Name="CreatedDate" DataType="System.DateTime"/>
+        <Column Name="ModifiedBy" DataType="System.String"/>
+        <Column Name="ModifiedDate" DataType="System.DateTime"/>
+      </ProcedureDataSource>
+      <ProcedureDataSource Name="Sp_Print_RouteCard" DataType="System.Int32" Enabled="true" TableName="Sp_Print_RouteCard" SelectCommand="Sp_Print_RouteCard">
+        <Column Name="RCNo" DataType="System.String"/>
+        <Column Name="RCDate" DataType="System.String"/>
+        <Column Name="RcQty" DataType="System.Decimal"/>
+        <Column Name="SelectedItemType" DataType="System.String"/>
+        <Column Name="MainRemarks" DataType="System.String"/>
+        <Column Name="RMReqQty" DataType="System.Decimal"/>
+        <Column Name="CustName" DataType="System.String"/>
+        <Column Name="PONo" DataType="System.String"/>
+        <Column Name="POQty" DataType="System.Decimal"/>
+        <Column Name="ComponentName" DataType="System.String"/>
+        <Column Name="RawMaterialName" DataType="System.String"/>
+        <Column Name="ItemIn" DataType="System.String"/>
+        <Column Name="ItemOut" DataType="System.String"/>
+        <Column Name="SlNo" DataType="System.String"/>
+        <Column Name="TotalQty" DataType="System.Decimal"/>
+        <Column Name="AccQty" DataType="System.Decimal"/>
+        <Column Name="RejQty" DataType="System.Decimal"/>
+        <Column Name="CycleTime" DataType="System.TimeSpan"/>
+        <Column Name="SettingTime" DataType="System.TimeSpan"/>
+        <Column Name="ProcessCost" DataType="System.Decimal"/>
+        <Column Name="MachineName" DataType="System.String"/>
+        <Column Name="ProcessedDate" DataType="System.String"/>
+        <Column Name="ProcessName" DataType="System.String"/>
+        <Column Name="BarCodeImage" DataType="System.Byte[]" BindableControl="Picture"/>
+        <Column Name="QrCodeImage" DataType="System.Byte[]" BindableControl="Picture"/>
+        <Column Name="CreatedBy" DataType="System.String"/>
+        <Column Name="Operator" DataType="System.String"/>
+        <Column Name="ItemName" DataType="System.String"/>
+        <Column Name="InspectNo" DataType="System.String"/>
+        <Column Name="DueDate" DataType="System.String"/>
+        <Column Name="Details" DataType="System.String"/>
+        <Column Name="FinishDia" DataType="System.String"/>
+        <Column Name="FinishLength" DataType="System.String"/>
+        <Column Name="CutSizeR" DataType="System.String"/>
+        <Column Name="RMWeightR" DataType="System.String"/>
+        <Column Name="OuterDiaR" DataType="System.String"/>
+        <Column Name="LengthR" DataType="System.String"/>
+        <Column Name="FinishSqrLength" DataType="System.String"/>
+        <Column Name="FinishSqrWidth" DataType="System.String"/>
+        <Column Name="FinishSqrThickness" DataType="System.String"/>
+        <Column Name="CutSizeSP" DataType="System.String"/>
+        <Column Name="RmSqL" DataType="System.String"/>
+        <Column Name="RmSqT" DataType="System.String"/>
+        <Column Name="RmSqW" DataType="System.String"/>
+        <Column Name="RMWeightSP" DataType="System.String"/>
+        <Column Name="DrawingNo" DataType="System.String"/>
+        <ProcedureParameter Name="@RCId" DataType="8" DefaultValue="20" Direction="Input"/>
+      </ProcedureDataSource>
+    </MsSqlDataConnection>
+    <Parameter Name="RCId" DataType="System.String" AsString=""/>
+    <Parameter Name="Parameter" DataType="System.String" AsString=""/>
+  </Dictionary>
+  <ReportPage Name="Page1" RawPaperSize="9" Border.Lines="All" Watermark.Font="Arial, 60pt">
+    <ReportTitleBand Name="ReportTitle1" Width="718.2" Height="74.46" Guides="141.75">
+      <PictureObject Name="Logo" Left="2.48" Top="2.58" Width="235.8" Height="70.21" Border.Lines="Right, Bottom" DataColumn="Sp_Print_CompanyDetails.LogoPath"/>
+      <TextObject Name="Text147" Left="236.84" Top="-2.43" Width="138" Height="75.66" Border.Lines="Right, Bottom" Text="ROUTE CARD" HorzAlign="Center" VertAlign="Center" Font="Arial Black, 10pt, style=Bold"/>
+      <TextObject Name="Text149" Left="568.23" Top="1.42" Width="150.36" Height="43.98" Text="PR/R/03" HorzAlign="Center" VertAlign="Center" Font="Arial Black, 10pt, style=Bold"/>
+      <TextObject Name="Text152" Left="380.58" Top="43.65" Width="92.98" Height="26.12" Border.Lines="Right" Text="Rev No." Font="Calibri, 9pt, style=Bold"/>
+      <TextObject Name="Text153" Left="376.52" Top="3.53" Width="192.54" Height="42.84" Border.Lines="Right" Text="Doc No." HorzAlign="Center" VertAlign="Center" Font="Arial Black, 10pt, style=Bold"/>
+      <LineObject Name="Line22" Left="366.3" Top="73.49" Width="349.56"/>
+      <LineObject Name="Line10" Left="375.44" Top="42.92" Width="339.03"/>
+      <TextObject Name="Text150" Left="569.07" Top="44.65" Width="94.12" Height="26.88" Border.Lines="Left, Right" Text="Rev date" Font="Calibri, 9pt, style=Bold"/>
+      <ChildBand Name="Child1" Top="77.66" Width="718.2" Height="199.8">
+        <TextObject Name="Text154" Left="4.43" Top="2.66" Width="105.1" Height="33.72" Text="CUSTOMER" Font="Calibri, 8pt, style=Bold"/>
+        <TextObject Name="Text155" Left="2.75" Top="42.46" Width="106.21" Height="29.92" Text="PART NO&#13;&#10;" Font="Calibri, 8pt, style=Bold"/>
+        <TextObject Name="Text156" Left="3.6" Top="78.66" Width="105.14" Height="28.78" Text="PART NAME" Font="Calibri, 8pt, style=Bold"/>
+        <TextObject Name="Text158" Left="5.61" Top="145.47" Width="102.48" Height="21.94" Text="Drawing REV" Font="Calibri, 8pt, style=Bold"/>
+        <TextObject Name="Text159" Left="2.57" Top="174.53" Width="104.71" Height="23.84" Text="Item" Font="Calibri, 8pt, style=Bold"/>
+        <TextObject Name="Text160" Left="5.71" Top="110.25" Width="103.24" Height="31.44" Text="Drawing No.&#13;&#10;" Font="Calibri, 8pt, style=Bold"/>
+        <LineObject Name="Line11" Left="0.54" Top="35.61" Width="714"/>
+        <LineObject Name="Line12" Left="2.18" Top="72.02" Width="710.97"/>
+        <LineObject Name="Line13" Left="2.53" Top="106.34" Width="711.4"/>
+        <LineObject Name="Line15" Left="-4.29" Top="166.5" Width="242.13"/>
+        <TextObject Name="Text161" Left="241.7" Top="-1.51" Width="134.53" Height="40.01" Text="Customer Process Sheet Ref&#13;&#10;No / REV No or Customer&#13;&#10;Drawing No / REV No" Font="Calibri, 8pt, style=Bold"/>
+        <TextObject Name="Text162" Left="241.61" Top="43.68" Width="133.8" Height="30.22" Text="Customer Tool List Ref No /&#13;&#10;REV No." Font="Calibri, 8pt, style=Bold"/>
+        <TextObject Name="Text163" Left="242.57" Top="77.96" Width="131.15" Height="28.78" Text="CUST WO NO.&#13;&#10;&#13;&#10;" Font="Calibri, 8pt, style=Bold"/>
+        <TextObject Name="Text164" Left="241.77" Top="114" Width="132.65" Height="24.6" Text="Raw Material" Font="Calibri, 8pt, style=Bold"/>
+        <TextObject Name="Text165" Left="241.87" Top="145.74" Width="103.4" Height="18.66" Text="PO NO.7Date :&#13;&#10;" Font="Calibri, 8pt, style=Bold"/>
+        <TextObject Name="Text167" Left="475.02" Top="-1.25" Width="94.5" Height="30.3" Text="Route Card No." Font="Calibri, 8pt, style=Bold"/>
+        <TextObject Name="Text168" Left="475.04" Top="38.01" Width="94.5" Height="28.78" Text="Route Card Date&#13;&#10;" Font="Calibri, 8pt, style=Bold"/>
+        <TextObject Name="Text169" Left="476.05" Top="75.26" Width="90.58" Height="25.36" Text="Route Card Qty.&#13;&#10;&#13;&#10;" Font="Calibri, 8pt, style=Bold"/>
+        <TextObject Name="Text170" Left="475.31" Top="108.02" Width="92.98" Height="24.98" Text="Weight&#13;&#10;" Font="Calibri, 8pt, style=Bold"/>
+        <TextObject Name="Text171" Left="475.2" Top="142.04" Width="94.5" Height="19.66" Text="Created By" Font="Calibri, 8pt, style=Bold"/>
+        <LineObject Name="Line17" Left="237.51" Top="-1.2" Height="196.89"/>
+        <LineObject Name="Line18" Left="374.64" Top="-0.99" Height="199.83"/>
+        <LineObject Name="Line20" Left="475.09" Top="-3.1" Height="202.74"/>
+        <LineObject Name="Line21" Left="569.1" Top="-1.09" Height="200.89"/>
+        <LineObject Name="Line19" Left="109.62" Top="-3.31" Height="200.17"/>
+        <LineObject Name="Line14" Left="3.6" Top="137.47" Width="713.85"/>
+        <TextObject Name="Text182" Left="113.78" Top="1.89" Width="122.08" Height="31.06" Text="[Sp_Print_RouteCard.CustName]" Font="Calibri, 10pt, style=Bold"/>
+        <TextObject Name="Text183" Left="111.89" Top="80.51" Width="124.35" Height="18.9" Text="[Sp_Print_RouteCard.ItemName]" Font="Calibri, 10pt, style=Bold"/>
+        <TextObject Name="Text184" Left="587.03" Top="5.29" Width="94.5" Height="18.9" Text="[Sp_Print_RouteCard.RCNo]" Font="Calibri, 10pt, style=Bold"/>
+        <TextObject Name="Text185" Left="593.84" Top="41.58" Width="94.5" Height="18.9" Text="[Sp_Print_RouteCard.RCDate]" Font="Calibri, 10pt, style=Bold"/>
+        <TextObject Name="Text186" Left="594.22" Top="83.54" Width="94.5" Height="18.9" Text="[Sp_Print_RouteCard.RcQty]" Format="Number" Format.UseLocale="true" Format.DecimalDigits="2" HorzAlign="Right" WordWrap="false" Font="Calibri, 10pt, style=Bold" Trimming="EllipsisCharacter"/>
+        <TextObject Name="Text187" Left="598" Top="142.51" Width="94.5" Height="18.9" Text="[Sp_Print_RouteCard.createdby]" Font="Calibri, 10pt, style=Bold"/>
+        <TextObject Name="Text188" Left="377.8" Top="142.51" Width="94.5" Height="54.9" Text="[Sp_Print_RouteCard.PONo]" Font="Calibri, 10pt, style=Bold"/>
+        <TextObject Name="Text190" Left="381.78" Top="109.62" Width="94.5" Height="18.9" Text="[Sp_Print_RouteCard.RawMaterialName]" Font="Calibri, 10pt, style=Bold"/>
+        <TextObject Name="Text191" Left="116.05" Top="41.2" Width="94.5" Height="18.9" Text="[Sp_Print_RouteCard.ComponentName]" Font="Calibri, 10pt, style=Bold"/>
+        <TextObject Name="Text196" Left="572.69" Top="105.09" Width="148.11" Height="30.99" Text="[Sp_Print_RouteCard.RMWeightR]" Font="Calibri, 10pt, style=Bold"/>
+        <TextObject Name="Text173" Left="481.91" Top="170.1" Width="86.14" Height="18.9" Text="Approved by" Font="Calibri, 8pt, style=Bold"/>
+        <TextObject Name="Text204" Left="113.77" Top="109.22" Width="121.1" Height="24.6" Fill.Color="White" Text="[Sp_Print_RouteCard.DrawingNo]" Font="Calibri, 9pt, style=Bold"/>
+        <LineObject Name="Line23" Left="474.79" Top="163.68" Width="245.13"/>
+      </ChildBand>
+    </ReportTitleBand>
+    <ColumnHeaderBand Name="ColumnHeader1" Top="280.66" Width="718.2" Height="34.6" Fill.Color="White" Guides="24.57">
+      <LineObject Name="Line4" Left="0.88" Top="-1" Width="718.2"/>
+      <TextObject Name="Text37" Left="1.11" Top="-0.11" Width="22.8" Height="34.02" Border.Lines="Left, Right, Bottom" Text="OP&#13;&#10;NO" Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 8pt, style=Bold"/>
+      <TextObject Name="Text38" Left="24.13" Top="-0.11" Width="92.5" Height="34.02" Border.Lines="Right, Bottom" Text="OPERATION&#13;&#10;DESCRIPTION" Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 8pt, style=Bold"/>
+      <TextObject Name="Text43" Left="321.81" Top="-0.11" Width="48.3" Height="34.02" Border.Lines="Right, Bottom" Text="END&#13;&#10;DATE&#13;&#10;" Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 8pt, style=Bold"/>
+      <TextObject Name="Text39" Left="169.63" Top="-0.11" Width="49.55" Height="34.02" Border.Lines="Right, Bottom" Text="Setting&#13;&#10;Time&#13;&#10;" Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 8pt, style=Bold"/>
+      <TextObject Name="Text42" Left="266.87" Top="0.02" Width="54.96" Height="34.02" Border.Lines="Right, Bottom" Text="START&#13;&#10;DATE&#13;&#10;" Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 8pt, style=Bold"/>
+      <TextObject Name="Text135" Left="370.45" Width="56" Height="34.02" Border.Lines="Right, Bottom" Text="Works&#13;&#10;Center" Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 8pt, style=Bold"/>
+      <TextObject Name="Text136" Left="426.05" Width="64.43" Height="34.02" Border.Lines="Right, Bottom" Text="EMPL. NAME &amp; SIGN&#13;&#10;&#13;&#10;" Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 8pt, style=Bold"/>
+      <TextObject Name="Text138" Left="117.3" Width="52.55" Height="34.02" Border.Lines="Right, Bottom" Text="Remarks" Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 8pt, style=Bold"/>
+      <TextObject Name="Text174" Left="219.33" Top="0.25" Width="48.16" Height="34.02" Border.Lines="Right, Bottom" Text="Tot Cycle&#13;&#10;Time" Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 8pt, style=Bold"/>
+      <TextObject Name="Text175" Left="490.2" Top="0.39" Width="71.55" Height="34.02" Border.Lines="Right, Bottom" Text="SUPERVISOR&#13;&#10;NAME &amp; SIGN&#13;&#10;" Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 8pt, style=Bold"/>
+      <TextObject Name="Text176" Left="561.82" Top="0.4" Width="36.71" Height="34.02" Border.Lines="Right, Bottom" Text="PROD QTY&#13;&#10;" Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 8pt, style=Bold"/>
+      <TextObject Name="Text177" Left="599.87" Top="0.38" Width="36.71" Height="34.02" Border.Lines="Right, Bottom" Text="ACC QTY" Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 8pt, style=Bold"/>
+      <TextObject Name="Text178" Left="637.12" Top="-0.12" Width="37.71" Height="34.02" Border.Lines="Right, Bottom" Text="REW QTY&#13;&#10;" Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 8pt, style=Bold"/>
+      <TextObject Name="Text179" Left="675.46" Top="0.38" Width="42.57" Height="34.22" Border.Lines="Right, Bottom" Text="REJ QTY&#13;&#10;&#13;&#10;" Padding="0, 0, 0, 0" HorzAlign="Center" VertAlign="Center" Font="Calibri, 8pt, style=Bold"/>
+    </ColumnHeaderBand>
+    <DataBand Name="Data1" Top="318.46" Width="718.2" Height="35.94" DataSource="Sp_Print_RouteCard">
+      <LineObject Name="Line6" Width="718.2"/>
+      <TextObject Name="Text116" Width="24.5" Height="35.9" Border.Lines="Right, Bottom" Text="[Sp_Print_RouteCard.SlNo]" Font="Calibri, 11.25pt"/>
+      <TextObject Name="Text117" Left="23.8" Width="93.5" Height="35.9" Border.Lines="Right, Bottom" Text="[Sp_Print_RouteCard.ProcessName]" Font="Calibri, 11.25pt"/>
+      <TextObject Name="Text118" Left="170.3" Width="48.5" Height="35.9" Border.Lines="Right, Bottom" Text="[Sp_Print_RouteCard.AccQty]" Font="Calibri, 11.25pt"/>
+      <TextObject Name="Text139" Left="116.85" Width="53.5" Height="35.9" Border.Lines="Right, Bottom" Text="[Sp_Print_RouteCard.TotalQty]" Font="Calibri, 11.25pt"/>
+      <TextObject Name="Text192" Left="637.68" Top="-0.68" Width="38.62" Height="36.62" Border.Lines="Left, Right, Bottom" Text="[Sp_Print_RouteCard.AccQty]" Format="Number" Format.UseLocale="true" Format.DecimalDigits="2" HorzAlign="Right" WordWrap="false" Font="Calibri, 11pt" Trimming="EllipsisCharacter"/>
+      <TextObject Name="Text193" Left="676.18" Top="0.05" Width="42.06" Height="35.28" Border.Lines="All" Text="[Sp_Print_RouteCard.RejQty]" Format="Number" Format.UseLocale="true" Format.DecimalDigits="2" HorzAlign="Right" WordWrap="false" Font="Calibri, 11pt" Trimming="EllipsisCharacter"/>
+      <TextObject Name="Text195" Left="599.52" Top="-0.24" Width="38.08" Height="35.62" Border.Lines="Right, Bottom" Text="[Sp_Print_RouteCard.TotalQty]" Format="Number" Format.UseLocale="true" Format.DecimalDigits="2" HorzAlign="Right" WordWrap="false" Font="Calibri, 11pt" Trimming="EllipsisCharacter"/>
+      <TextObject Name="Text197" Left="322.62" Top="-0.36" Width="47.5" Height="35.9" Border.Lines="Right, Bottom" Text="[Sp_Print_RouteCard.AccQty]" Font="Calibri, 11.25pt"/>
+      <TextObject Name="Text198" Left="269.17" Top="-0.36" Width="53.5" Height="35.9" Border.Lines="Right, Bottom" Text="[Sp_Print_RouteCard.TotalQty]" Font="Calibri, 11.25pt"/>
+      <TextObject Name="Text199" Left="370.46" Top="-0.31" Width="56.3" Height="35.62" Border.Lines="Left, Right, Bottom" Text="[Sp_Print_RouteCard.CycleTime]" Font="Calibri, 11pt"/>
+      <TextObject Name="Text200" Left="489.55" Top="-0.35" Width="73.5" Height="35.9" Border.Lines="Right, Bottom" Text="[Sp_Print_RouteCard.AccQty]" Font="Calibri, 11.25pt"/>
+      <TextObject Name="Text201" Left="427.1" Top="-0.35" Width="63.5" Height="35.9" Border.Lines="Right, Bottom" Text="[Sp_Print_RouteCard.TotalQty]" Font="Calibri, 11.25pt"/>
+      <TextObject Name="Text202" Left="218.96" Top="1.12" Width="49.28" Height="34.48" Border.Lines="Right, Bottom" Font="Arial, 10pt"/>
+      <TextObject Name="Text203" Left="564.07" Top="0.24" Width="35.02" Height="35.24" Border.Lines="Right, Bottom" Font="Arial, 10pt"/>
+    </DataBand>
+    <ReportSummaryBand Name="ReportSummary1" Top="357.6" Width="718.2" Height="114.96" Border.Lines="Top, Bottom" PrintOnBottom="true">
+      <TextObject Name="Text181" Left="0.93" Top="24.88" Width="715.76" Height="90.08" Text="REV 0 - INITIAL RELEASE&#13;&#10;REV 1 - COOLANT CONCENTRATION LEVEL ADDED&#13;&#10;REV 2 - Customer Process Sheet Ref No / Rev No , Customer tool List Ref No / REV No, WEIGHT , DC NO, DC Date &amp; REW QTY Added. Process Sheet NO,&#13;&#10;Process Sheet REV Removed. RAW Spec Changed to Raw Material , Raw Batch No Changed To RAW Material Batch No.&#13;&#10;REV 3 - Customer Process Sheet Ref No / Rev No Changed to Customer Process Sheet Ref No / REV No or Customer Drawing No / REV No&#13;&#10;" Font="Calibri, 9pt, style=Bold"/>
+      <TextObject Name="Text180" Left="4.55" Top="2.64" Width="48.06" Height="18.9" Text="Note:" Font="Calibri, 10pt, style=Bold"/>
+    </ReportSummaryBand>
+    <PageFooterBand Name="PageFooter1" Top="475.76" Width="718.2" Height="18.9" Border.Lines="Top">
+      <TextObject Name="Text3" Left="236.25" Width="151.2" Height="18.9" Text="[PageNofM]" HorzAlign="Center" VertAlign="Center" Font="Calibri, 12pt, style=Bold"/>
+    </PageFooterBand>
+  </ReportPage>
+</Report>

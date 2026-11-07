@@ -305,16 +305,16 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
 
         public async Task<(List<MaterialReqVM> mreqVMs, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters)
         {
-            var query = _unitOfWork.MaterialReqs.GetQueryable()
-                .Include(j => j.MaterialReqSubs)
-                    .ThenInclude(s => s.Item)
-                .Include(j => j.MaterialReqSubs)
-                    .ThenInclude(s => s.Customer)
-                .Include(j => j.MaterialReqSubs)
-                    .ThenInclude(s => s.Vendor)
-                .Include(j => j.MaterialReqSubs)
-                    .ThenInclude(s => s.MfgPo)
+            var query = _unitOfWork.MaterialReqs.GetQueryable().AsNoTracking().AsSplitQuery()
+                .Include(j => j.MaterialReqSubs).ThenInclude(s => s.Item).ThenInclude(i => i.Category)
+                .Include(j => j.MaterialReqSubs).ThenInclude(s => s.Customer)
+                .Include(j => j.MaterialReqSubs).ThenInclude(s => s.Vendor)
+                .Include(j => j.MaterialReqSubs).ThenInclude(s => s.MfgPo)
+                .Include(j => j.MaterialReqSubs).ThenInclude(s => s.CostCenter)
                 .AsQueryable();
+
+
+
 
             // Apply dynamic filters
             if (filters != null)
@@ -337,8 +337,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.Materi
 
         public static class MreqFilterBuilder
         {
-            public static IQueryable<MaterialReq> ApplyFilter(
-                IQueryable<MaterialReq> query, string field, object value)
+            public static IQueryable<MaterialReq> ApplyFilter(IQueryable<MaterialReq> query, string field, object value)
             {
                 if (value == null || string.IsNullOrWhiteSpace(value.ToString()))
                     return query;

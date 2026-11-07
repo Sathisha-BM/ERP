@@ -229,6 +229,9 @@ else
     public decimal Width { get; set; }
     public string Process { get; set; }
 
+    public int itemid { get; set; }
+
+
     protected override async Task OnInitializedAsync()
     {
         try
@@ -262,6 +265,14 @@ else
                         Width = item.Width;
                         Process = item.Remarks;
                     }
+                }
+                else if (refType == "ProcessFlowChart")
+                {
+                    itemid = await _unitOfWork.ProcessFlowCharts
+                        .GetQueryable()
+                        .Where(p => p.Id == refId)
+                        .Select(p => p.CompItemId)
+                        .FirstOrDefaultAsync();
                 }
             }
         }
@@ -433,6 +444,11 @@ else
             "Service Bills" => $"serviceBills/update/{refId}",
             "Receipts" => $"receipts/update/{refId}",
             "Payments" => $"payments/update/{refId}",
+
+            "FinalInspection" => $"FinalInspection/update/{refId}",
+            "IncomingInspection" => $"IncomingInspection/update/{refId}",
+            "CalibrationHistoryAndMaintenance" => $"CalibrationMaintenance/update/{refId}",
+            "ProcessFlowChart" => $"item/update/{itemid}",
 
             _ => null
         };

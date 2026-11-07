@@ -162,6 +162,57 @@ else
                     </div>
 
 
+                    <div class="d-flex justify-content-end mb-3">
+                        <button class="btn btn-outline-primary"
+                                @onclick="ToggleDueDateInstructions">
+                            <i class="bi bi-info-circle me-1"></i>
+                            Due Date Instructions
+                        </button>
+                    </div>
+
+                    @if (ShowDueDateInstructions)
+                    {
+                        <div class="card shadow-sm mb-3 border-primary">
+                            <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                                <strong>
+                                    <i class="bi bi-info-circle me-2"></i>
+                                    Due Date Color Instructions
+                                </strong>
+
+                                <button class="btn btn-sm btn-light"
+                                        @onclick="ToggleDueDateInstructions">
+                                    <i class="bi bi-x-lg"></i> Close
+                                </button>
+                            </div>
+
+                            <div class="card-body">
+                                <div class="row g-3">
+
+                                    <div class="col-md-6">
+                                        <span class="badge bg-success p-2">GREEN</span>
+                                        <span class="ms-2">Above 30 Days</span>
+                                    </div>
+
+                                    <div class="col-md-6">
+                                        <span class="badge bg-warning text-dark p-2">YELLOW</span>
+                                        <span class="ms-2">16 to 30 Days</span>
+                                    </div>
+
+                                    <div class="col-md-6">
+                                        <span class="badge bg-danger p-2">RED</span>
+                                        <span class="ms-2">0 to 15 Days</span>
+                                    </div>
+
+                                    <div class="col-md-6">
+                                        <span class="badge bg-dark p-2">BLACK</span>
+                                        <span class="ms-2">Below 0 Days (Overdue)</span>
+                                    </div>
+
+                                </div>
+                            </div>
+                        </div>
+                    }
+
 
                 </div>
 
@@ -405,6 +456,14 @@ else
 
     private List<PoPendingDetailsVM> PoPendingDetailsVMs = new();
 
+    private bool ShowDueDateInstructions = false;
+
+    private void ToggleDueDateInstructions()
+    {
+        ShowDueDateInstructions = !ShowDueDateInstructions;
+    }
+
+
     protected override async Task OnInitializedAsync()
     {
         try
@@ -634,7 +693,7 @@ else
             SelectedId = Convert.ToInt32(e.Value);
 
             // Auto display 7 days
-            NoOfDays = 7;
+            NoOfDays = 30;
 
             if (isProcessing)
                 return;
@@ -661,29 +720,7 @@ else
         }
     }
 
-    private double NoOfDays = 7;
-
-    private string GetDueDateClass(DateTime dueDate)
-    {
-        try
-        {
-            // Number of days overdue
-            int overdueDays = (DateTime.Today - dueDate.Date).Days;
-
-            // Highlight if overdue by NoOfDays or more
-            if (overdueDays >= NoOfDays && NoOfDays > 0)
-            {
-                return "bg-danger text-white fw-bold";
-            }
-
-            return string.Empty;
-        }
-        catch
-        {
-            return string.Empty;
-        }
-    }
-
+    private double NoOfDays = 30;
 
     // EXPORT
     private async Task OnPrintPendingTrack()
@@ -752,5 +789,19 @@ else
         {
             isProcessing = false;
         }
+    }
+
+
+    private string GetDueDateClass(DateTime dueDate)
+    {
+        var remainingDays = (dueDate.Date - DateTime.Today).Days;
+
+        return remainingDays switch
+        {
+            > 30 => "bg-success text-white fw-bold",
+            > 15 => "bg-warning text-dark fw-bold",
+            >= 0 => "bg-danger text-white fw-bold",
+            _ => "bg-dark text-white fw-bold"
+        };
     }
 }

@@ -17,6 +17,7 @@ using System.Text;
 using System.Threading.Tasks;
 using V.SMART.Shared.ViewModels.OutSourcingViewModel.PurchPoVM;
 using V.SMART.Shared.ViewModels.ReportViewModel.OutSourcingRptVM;
+using V.SMART.Shared.ViewModels.PlanningViewModel.RouteCardViewModel;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.ISubContractGRNService
 {
@@ -131,5 +132,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<List<Dictionary<string, object>>> GetDCDetailsByVendorId(DateTime? fromDate = null, DateTime? toDate = null);
 
         Task<List<Dictionary<string, object>>> GetAllOpenRcDetailsAsync(DateTime? fromDate = null, DateTime? toDate = null);
+
+        Task<RouteCardVM> GetRouteCardbyRCIdAsync(int? rcSubId);
+        Task<int> GetProcessflowchatSubidAsync(int? compid, int? processid, int? rawid);
     }
 }

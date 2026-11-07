@@ -66,25 +66,52 @@ else
                 <ValidationSummary />
 
                 <!-- 🔀 Inspection Type Toggle -->
-                <div class="d-flex justify-content-center my-3">
-                    <div class="btn-group shadow-sm rounded-pill">
-                        @* Sathish *@
-                        <button type="button"
-                                class="btn px-4 py-2 rounded-start-pill
-                                                        @(Mode == InspectionMode.Random ? "btn-primary" : "btn-outline-primary")" disabled=@(InspectId > 0 && buttondisable)
-                                @onclick="RandomInspectionClick">
-                            <i class="bi bi-shuffle me-1"></i>
-                            Random Inspection
-                        </button>
+                <!-- Inspection Type Toggle -->
+                <div class="row align-items-center my-3 g-2">
 
-                        <button type="button"
-                                class="btn px-4 py-2 rounded-end-pill
-                                                        @(Mode == InspectionMode.Individual ? "btn-primary" : "btn-outline-primary")" disabled=@(InspectId > 0 && !buttondisable)
-                                @onclick="IndividualInspectionClick">
-                            <i class="bi bi-person-check me-1"></i>
-                            Individual Inspection
-                        </button>
+                    @* Left spacer - Desktop only *@
+                    <div class="col-md-4 d-none d-md-block"></div>
+
+                    @* Center - Inspection Toggle *@
+                    <div class="col-12 col-md-4 d-flex justify-content-center">
+
+                        <div class="btn-group shadow-sm rounded-pill">
+
+                            <button type="button"
+                                    class="btn px-4 py-2 rounded-start-pill
+                        @(Mode == InspectionMode.Random ? "btn-primary" : "btn-outline-primary")"
+                                    disabled="@(InspectId > 0 && buttondisable)"
+                                    @onclick="RandomInspectionClick">
+                                <i class="bi bi-shuffle me-1"></i>
+                                Random Inspection
+                            </button>
+
+                            <button type="button"
+                                    class="btn px-4 py-2 rounded-end-pill
+                        @(Mode == InspectionMode.Individual ? "btn-primary" : "btn-outline-primary")"
+                                    disabled="@(InspectId > 0 && !buttondisable)"
+                                    @onclick="IndividualInspectionClick">
+                                <i class="bi bi-person-check me-1"></i>
+                                Individual Inspection
+                            </button>
+
+                        </div>
+
                     </div>
+
+                    @* Right - Correspondence Status *@
+                    <div class="col-12 col-md-4 d-flex justify-content-end align-items-center">
+
+                        @if (IncomingInspectionVM.Id > 0 &&
+                                            !string.IsNullOrWhiteSpace(IncomingInspectionVM.InspectNo))
+                        {
+                            <CorrespondenceStatus ReferenceType="@ScreenName"
+                                                  ReferenceId="@IncomingInspectionVM.Id"
+                                                  ReferenceTypeName="@IncomingInspectionVM.InspectNo" />
+                        }
+
+                    </div>
+
                 </div>
 
                 <div class="row g-3 px-3">
@@ -197,7 +224,7 @@ else
                                         {
                                             <select class="form-select form-select-sm"
                                                     @bind="IncomingInspectionVM.SuppId">
-                                                <option value="">-- Select Customer --</option>
+                                                <option value="">--Select @Customer --</option>
                                                 @foreach (var customer in AllCustomers)
                                                 {
                                                     <option value="@customer.CustId">@customer.CustName</option>
@@ -208,47 +235,7 @@ else
                                 </div>
 
                                 <!-- Item Code -->
-                               @*  <div class="row mb-2 align-items-center">
-                                    <label class="col-sm-3 col-form-label">
-                                        Item Code <span class="text-danger">*</span>
-                                    </label>
-                                    <div class="col-sm-9">
-                                        @if (IsEditingMode)
-                                        {
-                                            <input type="text"
-                                                   class="form-control form-control-sm rounded-3"
-                                                   @bind-value="IncomingInspectionVM.ItemCode"
-                                                   readonly />
-                                        }
-
-                                        @if (IsnotDc)
-                                        {
-                                            <select class="form-select form-select-sm rounded-3 w-100"
-                                                    value=@IncomingInspectionVM.ItemId @onchange="OnItemCodeChanged">
-
-                                                <option value="">--Select Item Code--</option>
-
-                                                @foreach (var item in AllItems)
-                                                {
-                                                    <option value="@item.ItemId">@item.ItemCode</option>
-                                                }
-                                            </select>
-                                        }
-                                        @if (!IsnotDc && !IsEditingMode)
-                                        {
-                                            <select class="form-select form-select-sm rounded-3 w-100"
-                                                    value=@IncomingInspectionVM.Commongrnid @onchange="OnItemCodeChanged">
-                                                <option value="">--Select Item Code--</option>
-
-                                                @foreach (var item in GrnSubList)
-                                                {
-                                                    <option value="@item.CommonGrnSubId">@item.ItemCode</option>
-                                                }
-                                            </select>
-                                        }
-                                    </div>
-                                </div> *@
-
+                               
                                 <div class="row mb-2 align-items-center">
                                     <label class="col-sm-3 col-form-label">
                                         Item Code <span class="text-danger">*</span>
@@ -1151,11 +1138,10 @@ else
 
                 attachmentCounts[itemId.GetValueOrDefault()] = count;
 
-                if (IncomingInspectionVM.DcType == "Labour")
-                {
-                    IncomingInspectionVM.WONo = await IncomingInspectionService.GetWONoByInspectionIdAsync(IncomingInspectionVM.ItemId.GetValueOrDefault(), IncomingInspectionVM.SuppId.GetValueOrDefault());
+             
+                 IncomingInspectionVM.WONo = await IncomingInspectionService.GetWONoByInspectionIdAsync(IncomingInspectionVM.ItemId.GetValueOrDefault(), IncomingInspectionVM.SuppId.GetValueOrDefault());
 
-                }
+                
             }
 
 
@@ -1253,7 +1239,7 @@ else
                                 break;
 
                             case "Production_Assy":
-                                IncomingInspectionVM.RefProductionAssyGRNId = selectedItem.CommonGrnSubId;
+                                IncomingInspectionVM.RefProductionAssyGRNSubId = selectedItem.CommonGrnSubId;
                                 break;
 
                             case "Production_Comp":
@@ -1281,11 +1267,10 @@ else
                     var count = await IncomingInspectionService.GetCorrespondenceAttachmentsCountAsync(itemId.GetValueOrDefault(), "Item");
 
                     attachmentCounts[itemId.GetValueOrDefault()] = count;
-                    if (IncomingInspectionVM.DcType == "Labour")
-                    {
-                        IncomingInspectionVM.WONo = await IncomingInspectionService.GetWONoByInspectionIdAsync(IncomingInspectionVM.ItemId.GetValueOrDefault(), IncomingInspectionVM.SuppId.GetValueOrDefault());
+                    
+                    IncomingInspectionVM.WONo = await IncomingInspectionService.GetWONoByInspectionIdAsync(IncomingInspectionVM.ItemId.GetValueOrDefault(), IncomingInspectionVM.SuppId.GetValueOrDefault());
                         
-                    }
+                    
                 }
 
 
@@ -1320,7 +1305,7 @@ else
             IncomingInspectionVM.DcType = selectedValue;
             if (selectedValue == "SubContract")
             {
-                Customer = "Vendor";
+                Customer = "Supplier";
 
                 SubConGRNList = await IncomingInspectionService.GetAllSubcontractGRNsAsync();
 
@@ -1357,7 +1342,7 @@ else
 
             else if (selectedValue == "Labour")
             {
-                Customer = "Vendor";
+                Customer = "Customer";
                 LabourGRNList = await IncomingInspectionService.GetAllLabourGRNsAsync();
 
                 GrnLists = LabourGRNList.Select(x => new IncomingInspectionHelpVM
@@ -1381,7 +1366,7 @@ else
             }
             else if (selectedValue == "Purchase")
             {
-                Customer = "Customer";
+                Customer = "Vendor";
                 PurchaseGRNList = await IncomingInspectionService.GetAllPurchaseGRNsAsync();
 
                 GrnLists = PurchaseGRNList.Select(x => new IncomingInspectionHelpVM
@@ -1596,7 +1581,7 @@ else
                                 break;
 
                             case "Production_Assy":
-                                IncomingInspectionVM.RefProductionAssyGRNId = selecteddc.Items[0].CommonGrnSubId;
+                                IncomingInspectionVM.RefProductionAssyGRNSubId = selecteddc.Items[0].CommonGrnSubId;
                                 break;
 
                             case "Production_Comp":
@@ -1636,11 +1621,10 @@ else
 
                     attachmentCounts[itemId.GetValueOrDefault()] = count;
 
-                    if (IncomingInspectionVM.DcType == "Labour")
-                    {
-                        IncomingInspectionVM.WONo = await IncomingInspectionService.GetWONoByInspectionIdAsync(IncomingInspectionVM.ItemId.GetValueOrDefault(), IncomingInspectionVM.SuppId.GetValueOrDefault());
+                 
+                    IncomingInspectionVM.WONo = await IncomingInspectionService.GetWONoByInspectionIdAsync(IncomingInspectionVM.ItemId.GetValueOrDefault(), IncomingInspectionVM.SuppId.GetValueOrDefault());
 
-                    }
+                    
                 }
 
             }

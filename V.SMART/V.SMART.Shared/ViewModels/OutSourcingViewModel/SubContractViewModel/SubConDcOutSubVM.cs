@@ -71,6 +71,7 @@ namespace V.SMART.Shared.ViewModels.OutSourcingViewModel.SubContractViewModel
         public string? ProcessName { get; set; }
 
         public int? MachineId { get; set; }
+        public int? ProcessflowchartSubId { get; set; }
         public string? MachineName { get; set; }
 
         // ===== PO Reference =====

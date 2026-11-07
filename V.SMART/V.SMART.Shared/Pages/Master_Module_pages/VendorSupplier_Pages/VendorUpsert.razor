@@ -97,7 +97,7 @@ else
                                            value="@Vendor.VendorName"
                                            @oninput="OnVendorNameInputAsync"
                                            maxlength="100"
-                                           autocomplete="off" />
+                                           autocomplete="off" readonly="@(userId > 1 && Vendor.VendorCode > 0)" />
 
                                     <label for="VendorName">Vendor/Supplier Name</label>
 
@@ -882,7 +882,7 @@ else
     private List<Vendor> MatchingVendors = new();
     private bool ShowVendorSuggestions;
 
-
+    private int userId=0;
     private string activeTab = "";
     private void SetTab(string tab) => activeTab = tab;
     private bool IsNoTabActive => string.IsNullOrEmpty(activeTab);
@@ -911,6 +911,7 @@ else
                 _navigationManager.NavigateTo("/access-denied");
                 return;
             }
+            userId = await _userService.GetUserIdAsync();
 
             await LoadStates();
             await LoadVendorCategory();
@@ -1003,12 +1004,15 @@ else
         try
         {
             // --- Validation ---
-            bool isDuplicate = await _unitOfWork.Vendors.ExistsByNameAsync("VendorName", Vendor.VendorName?.Trim(), "VendorCode", Vendor.VendorCode == 0 ? null : Vendor.VendorCode);
-            if (isDuplicate)
+            if (Vendor.VendorCode<=0)
             {
-                await _JS.ToastrError("Vendor Name already exists.");
-                isProcessing = false;
-                return;
+                bool isDuplicate = await _unitOfWork.Vendors.ExistsByNameAsync("VendorName", Vendor.VendorName?.Trim(), "VendorCode", Vendor.VendorCode == 0 ? null : Vendor.VendorCode);
+                if (isDuplicate)
+                {
+                    await _JS.ToastrError("Vendor Name already exists.");
+                    isProcessing = false;
+                    return;
+                }
             }
 
             var errors = new List<string>();

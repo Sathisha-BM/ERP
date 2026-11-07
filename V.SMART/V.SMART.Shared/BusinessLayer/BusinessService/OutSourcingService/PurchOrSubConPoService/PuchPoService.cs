@@ -235,40 +235,51 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
         {
             try
             {
-                var entity = await _unitOfWork.PurchPos.GetQueryable()
-                             .AsNoTracking().Include(q => q.PurchPoSubs)
-                             .ThenInclude(s => s.Item)
-                             .Include(q => q.PurchPoSubs)
-                             .ThenInclude(s => s.CostCenter)
-                             .Include(q => q.PurchPoSubs)
-                             .ThenInclude(s => s.Process)
-                             .Include(q => q.PurchPoSubs)
-                             .ThenInclude(s => s.RouteCardS)
-                             .Include(q => q.PurchPoSubs)
-                             .ThenInclude(s => s.PurchaseQuoteSub)
-                             .ThenInclude(s => s.PurchaseQuote)
-                             .Include(q => q.PurchPoSubs)
-                             .ThenInclude(s => s.MaterialReqSub)
-                             .ThenInclude(s => s.MaterialReq)
-                             .Include(q => q.Vendor)
-                             .ThenInclude(c => c.VendorContacts)
-                             .FirstOrDefaultAsync(q => q.PoId == PoId);
+                var entity = await _unitOfWork.PurchPos
+                    .GetQueryable()
+                    .AsNoTracking()
+                    .AsSplitQuery()
+                    .Include(q => q.PurchPoSubs)
+                        .ThenInclude(s => s.Item)
+                    .Include(q => q.PurchPoSubs)
+                        .ThenInclude(s => s.CostCenter)
+                    .Include(q => q.PurchPoSubs)
+                        .ThenInclude(s => s.Process)
+                    .Include(q => q.PurchPoSubs)
+                        .ThenInclude(s => s.RouteCardS)
+                    .Include(q => q.PurchPoSubs)
+                        .ThenInclude(s => s.PurchaseQuoteSub)
+                            .ThenInclude(s => s.PurchaseQuote)
+                    .Include(q => q.PurchPoSubs)
+                        .ThenInclude(s => s.MaterialReqSub)
+                            .ThenInclude(s => s.MaterialReq)
+                    .Include(q => q.Vendor)
+                        .ThenInclude(c => c.VendorContacts)
+                    .FirstOrDefaultAsync(q => q.PoId == PoId);
 
-                var terms = await _unitOfWork.TermsAndConditions.GetQueryable()
-                         .AsNoTracking()
-                         .FirstOrDefaultAsync(t => t.Id == entity.TermsId);
+                if (entity == null)
+                    return null;
 
-                var vl = _mapper.Map<PurchPoVM?>(entity);
+                var vl = _mapper.Map<PurchPoVM>(entity);
 
-                if (terms != null)
-                    vl.Details = terms.Details;
+                if (entity.TermsId != null)
+                {
+                    var terms = await _unitOfWork.TermsAndConditions
+                        .GetQueryable()
+                        .AsNoTracking()
+                        .FirstOrDefaultAsync(t => t.Id == entity.TermsId);
 
-                return _mapper.Map<PurchPoVM?>(vl);
+                    if (terms != null)
+                        vl.Details = terms.Details;
+                }
 
+                return vl;
             }
             catch (Exception ex)
             {
-                await _loggingService.LogDeveloperError(ex, "Error in getGetPurchPoByIdAsync()");
+                await _loggingService.LogDeveloperError(
+                    ex, "Error in GetPurchPoByIdAsync");
+
                 throw;
             }
         }
@@ -2433,28 +2444,26 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                 .ThenBy(x => x.Rate)
                 .ToList();
         }
-      
+
         public async Task<(List<PurchPoVM> purchPos, int TotalCount)> SearchWithDynamicFilterAsync(int pageNumber, int pageSize, Dictionary<string, object>? filters)
         {
             var query = _unitOfWork.PurchPos
-                         .GetQueryable()
-                         .AsSplitQuery()
-                         .Include(e => e.Vendor)
-                        .Include(e => e.PurchPoSubs)
-                             .ThenInclude(s => s.Item)
-                         .Include(e => e.PurchPoSubs)
-                             .ThenInclude(s => s.CostCenter)
-                         .AsQueryable();
+                .GetQueryable()
+                .AsNoTracking() // IMPORTANT: Prevent stale tracked records
+                .AsSplitQuery()
+                .Include(e => e.Vendor)
+                .Include(e => e.PurchPoSubs)
+                    .ThenInclude(s => s.Item)
+                .Include(e => e.PurchPoSubs)
+                    .ThenInclude(s => s.CostCenter)
+                .AsQueryable();
 
-            string? status = null;
-            // Apply Dynamic Filters
             if (filters != null)
             {
                 foreach (var f in filters)
                 {
-
-                    query = PurchaseOrderFilterBuilder.ApplyFilter(query, f.Key, f.Value);
-
+                    query = PurchaseOrderFilterBuilder.ApplyFilter(
+                        query, f.Key, f.Value);
                 }
             }
 
@@ -2466,7 +2475,6 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.PurchO
                 .Take(pageSize)
                 .ToListAsync();
 
-            // Use AutoMapper
             var vmList = _mapper.Map<List<PurchPoVM>>(list);
 
             return (vmList, total);

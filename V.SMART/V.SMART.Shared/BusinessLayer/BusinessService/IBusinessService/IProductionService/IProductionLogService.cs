@@ -85,5 +85,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProduct
         Task<bool> IsMachineInUseAsync(int machineId, long currentLogId);
         Task<int?> GetPendingProductionLogIdAsync(string operatorName);
 
+        Task<RouteCardVM> GetRouteCardbyRCIdAsync(int rcId);
+        Task<int> GetProcessflowchatSubidAsync(int compid, int processid, int rawid);
+
     }
 }

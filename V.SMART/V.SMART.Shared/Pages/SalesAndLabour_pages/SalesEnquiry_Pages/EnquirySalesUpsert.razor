@@ -99,8 +99,10 @@ else
                                         <div class="form-check form-switch">
                                             <input class="form-check-input" type="checkbox" id="ManufacturingSwitch"
                                                    checked="@EnquirySalesVM.MfgORLab"
-                                                   @onchange="(e) => OnManufacturingToggle(e)"
-                                                   disabled="@IsSomeItemsTransMade" title="Select Manufacturing when the enquiry involves manufacturing work." />
+                                                   @onchange="OnManufacturingToggle"
+                                                   disabled="@IsSomeItemsTransMade"
+                                                   title="Select Manufacturing when the enquiry involves manufacturing work." />
+
                                             <label class="form-check-label fw-semibold @(EnquirySalesVM.MfgORLab ? "text-success" : "")"
                                                    for="ManufacturingSwitch">
                                                 <i class="bi bi-gear-fill me-1"></i> Manufacturing
@@ -109,10 +111,12 @@ else
 
                                         <div class="form-check form-switch">
                                             <input class="form-check-input" type="checkbox" id="LabourSwitch"
-                                                   checked="@(!EnquirySalesVM.MfgORLab)"
-                                                   @onchange="(e) => OnLabourToggle(e)"
-                                                   disabled="@IsSomeItemsTransMade" title="Select Labour when the enquiry involves labour work." />
-                                            <label class="form-check-label fw-semibold @(!EnquirySalesVM.MfgORLab ? "text-danger" : "")"
+                                                   checked="@IsLabourSelected"
+                                                   @onchange="OnLabourToggle"
+                                                   disabled="@IsSomeItemsTransMade"
+                                                   title="Select Labour when the enquiry involves labour work." />
+
+                                            <label class="form-check-label fw-semibold @(IsLabourSelected ? "text-danger" : "")"
                                                    for="LabourSwitch">
                                                 <i class="bi bi-people-fill me-1"></i> Labour
                                             </label>
@@ -843,16 +847,28 @@ else
         new PageHeader.BreadcrumbItem { Text = "Enquiry-Inward", IsLast = true }
     };
 
+    private bool IsLabourSelected { get; set; } = false;
+
+    private bool IsSelectionValid => EnquirySalesVM.MfgORLab || IsLabourSelected;
+
     private void OnManufacturingToggle(ChangeEventArgs e)
     {
-        bool isChecked = (bool)e.Value;
+        bool isChecked = Convert.ToBoolean(e.Value);
+
         EnquirySalesVM.MfgORLab = isChecked;
+
+        if (isChecked)
+            IsLabourSelected = false;
     }
 
     private void OnLabourToggle(ChangeEventArgs e)
     {
-        bool isChecked = (bool)e.Value;
-        EnquirySalesVM.MfgORLab = !isChecked;
+        bool isChecked = Convert.ToBoolean(e.Value);
+
+        IsLabourSelected = isChecked;
+
+        if (isChecked)
+            EnquirySalesVM.MfgORLab = false;
     }
 
     private async Task<bool> CheckIsTransMade()
@@ -873,6 +889,8 @@ else
         try
         {
             isProcessing = true;
+
+           
             await LoadRightsAsync();
             if (!CanView)
             {
@@ -889,6 +907,9 @@ else
             else if (CustId > 0)
             {
                 await LoadNewEnquiry(CustId.Value);
+                EnquirySalesVM.MfgORLab = false;
+                IsLabourSelected = false;
+
             }
         }
         catch (Exception ex)
@@ -910,6 +931,8 @@ else
 
             if (EnquirySalesVM != null)
             {
+                IsLabourSelected = !EnquirySalesVM.MfgORLab;
+
                 SelectedCustomer = await enquiryService.GetCustomerByIdAsync(EnquirySalesVM.CustId);
                 if (SelectedCustomer != null)
                     await ApplyCustomerSelectionAsync(SelectedCustomer);
@@ -1031,6 +1054,12 @@ else
     #region Row Handling
     private async Task AddRow()
     {
+        if (!IsSelectionValid)
+        {
+               
+            await _js.ToastrWarning("Please select First either Manufacturing or Labour.");
+            return;
+        }
         if (!await ValidateLastRowAsync()) return;
 
         EnquirySalesVM.EnquirySalesSubVM.Add(new EnquirySalesSubVM
@@ -1598,6 +1627,14 @@ else
         isProcessing = true;
         try
         {
+
+            if (!IsSelectionValid)
+            {
+               
+                await _js.ToastrWarning("Please select First either Manufacturing or Labour.");
+                return;
+            }
+
             EnquirySalesVM.EnquirySalesSubVM.RemoveAll(x =>
                 (x.ItemId.GetValueOrDefault() == 0) &&
                 (x.Qty.GetValueOrDefault() <= 0));
@@ -1620,11 +1657,7 @@ else
 
                 if (isNewEnquiry)
                 {
-                    //     ModalTitle = "Are you sure you want to print created enquiry?";
-                    //     btnColor = "btn-success";
-                    //     btnText = "Yes! Print";
-                    //     confirmation = "Print";
-                    //     showCancelReasonBox = false;
+                   
 
                     await _js.ToastrSuccess("Enquiry saved successfully.");
                 }

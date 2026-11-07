@@ -92,6 +92,7 @@ namespace V.SMART.Shared.ViewModels.ProductionViewModel.ProuctionCompViewModel
 
         public string? Category { get; set; }
         public int CategoryCode { get; set; }
+        public int? ProcessflowchartSubId { get; set; }
 
 
     }

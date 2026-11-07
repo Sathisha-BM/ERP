@@ -88,6 +88,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
         public async Task<IEnumerable<Store>> GetAllAddStoresAsync()
             => await _commonService.GetAllAddStoresAsync();
 
+        public async Task<string> GetWONoByInspectionIdAsync(int ItemId, int CustId)
+            => await _commonService.GetWONoByInspectionIdAsync(ItemId, CustId);
+
         // 🔹 Sores
         public async Task<List<Store>> GetAllIssueStoresAsync()
             => (await _commonService.GetAllIssueStoresAsync()).ToList();
@@ -514,6 +517,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.LabourServices
                     .Include(q => q.LabourSCNSubs)
                     .Include(q => q.LabourSCNSubs).ThenInclude(s => s.Item).ThenInclude(c => c.Category)
                     .Include(q => q.LabourSCNSubs).ThenInclude(s => s.LabourGRNSub.LabourGRN)
+                    .Include(q => q.LabourSCNSubs).ThenInclude(s => s.LabourGRNSub.MfgPoSub)
                     .Include(q => q.Customer)
                     .Include(q => q.StoreAdd)
                     .Include(q => q.StoreIssue)

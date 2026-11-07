@@ -2103,8 +2103,19 @@ namespace V.SMART.Shared.Data
                           Topic = "Enable Setting Based on RajFish Working Flow",
                           Description = "When this setting is enabled, RajFishmeal & Oil Compamy Working Flow And Screens will be Work",
                           Required = false
+                      },
+                      new ScreenManagement
+                      {
+                          Id = 47,
+                          ScreenName = "Sales-Order",
+                          Display = "Manual Work Order",
+                          Topic = "Customer-Wise Work Order Number",
+                          Description = "When enabled, manually entered Work Order Numbers in the Sales Order screen will be validated customer-wise, allowing the same Work Order Number for different customers but preventing duplicate Work Order Numbers for the same customer.",
+                          Required = false
                       }
-          );
+
+
+            );
 
 
             builder.Entity<Category>().HasData(

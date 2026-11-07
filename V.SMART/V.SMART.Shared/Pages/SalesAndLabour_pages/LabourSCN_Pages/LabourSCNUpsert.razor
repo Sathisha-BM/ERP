@@ -1107,6 +1107,8 @@ else
             {
                 attachmentCounts[dcSub.ItemId.Value] =
                     await _scnService.GetCorrespondenceAttachmentsCountAsync(dcSub.ItemId.Value, "Item");
+
+                 dcSub.WONo=  await _scnService.GetWONoByInspectionIdAsync(dcSub.ItemId.Value, LabourSCNVMs.CustId.Value);
             }
 
             //Check Transaction Completed flag

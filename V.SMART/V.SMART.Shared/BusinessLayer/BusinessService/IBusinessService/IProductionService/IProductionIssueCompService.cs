@@ -7,6 +7,7 @@ using V.SMART.Shared.ViewModels;
 using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
 using V.SMART.Shared.ViewModels.MasterViewModel.InventoryViewModel;
 using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.LabourGRN_VM;
+using V.SMART.Shared.ViewModels.PlanningViewModel.RouteCardViewModel;
 using V.SMART.Shared.ViewModels.ProductionViewModel.ProuctionCompViewModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.ProdCompStatusVM;
 
@@ -94,6 +95,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IProduct
 
         Task<string> GetGRNNo(string batchNo);
         Task<(int? ProcessId, string? ProcessName)> GetPreviousProcessAsync(int rcSubId);
+
+
+        Task<RouteCardVM> GetRouteCardbyRCIdAsync(int? rcSubId);
+        Task<int> GetProcessflowchatSubidAsync(int? compid, int? processid, int? rawid);
 
     }
 }

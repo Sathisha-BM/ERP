@@ -22,6 +22,7 @@ using System.Text;
 using System.Threading.Tasks;
 using V.SMART.Shared.ViewModels.MasterViewModel.HumanResourceViewModel;
 using V.SMART.Shared.ViewModels.InspectionViewModel.IncomingInspectionVM;
+using V.SMART.Shared.ViewModels.PlanningViewModel.RouteCardViewModel;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService
 {
@@ -286,6 +287,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService
         Task<string> GetWONoByInspectionIdAsync(int ItemId, int CustId);
 
 
-
+        Task<RouteCardVM> GetRouteCardbyRCIdAsync(int? rcSubId);
+        Task<int> GetProcessflowchatSubidAsync(int? compid, int? processid, int? rawid);
     }
 }

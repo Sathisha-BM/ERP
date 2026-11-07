@@ -13,6 +13,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using V.SMART.Shared.ViewModels.ReportViewModel.OutSourcingRptVM;
+using V.SMART.Shared.ViewModels.PlanningViewModel.RouteCardViewModel;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.ISubContractDcOutservice
 {
@@ -109,5 +110,8 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
         Task<List<Process>> GetAllProcessAsync();
 
         Task<bool> GetExcelUploadSettingAsync();
+
+        Task<RouteCardVM> GetRouteCardbyRCIdAsync(int? rcSubId);
+        Task<int> GetProcessflowchatSubidAsync(int? compid, int? processid, int? rawid);
     }
 }

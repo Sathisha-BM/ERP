@@ -15,8 +15,8 @@ namespace V.SMART.Shared.ViewModels.MfgAndlabourViewModel.ManufacturingPoVM
         [Key]
         public int PoId { get; set; }
 
-        [Required(ErrorMessage = "Please select Manufacturing or Labour.")]
-        public bool MfgORLab { get; set; } = true;
+       // [Required(ErrorMessage = "Please select Manufacturing or Labour.")]
+        public bool MfgORLab { get; set; } = false;
 
         public bool? IsServiceBill { get; set; } = false;
 

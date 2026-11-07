@@ -102,10 +102,12 @@
     {
         <ItemUpsert isModelVisible=true OnClose="CloseModal" />
     }
-    else if (ActiveModal == "Attachments")
+    else if (ActiveModal == "Attachments" || ActiveModal == "ProcessAttachments")
     {
-        <CorrespondenceListByReference refType="Item" refId="@AttachItemSelected.ItemId"
-                                       refName="@AttachItemSelected.ItemCode" docType="Drawing" isModelVisible="true" />
+       @*  <CorrespondenceListByReference refType="Item" refId="@AttachItemSelected.ItemId"
+                                       refName="@AttachItemSelected.ItemCode" docType="Drawing" isModelVisible="true" /> *@
+        <CorrespondenceListByReference refType="@AttachRefType" refId="@AttachRefId" refName="@AttachRefName" docType="@AttachDocType" isModelVisible="true" />
+
     }else if(ActiveModal == "Customer")
     {
         <CustomerUpsert isCustModelVisible=true OnClose="CloseModal" />
@@ -712,6 +714,15 @@ else
 
                                                                 <td>
                                                                     @subitem.ProcessName
+                                                                    @if (subitem.ProcessflowchartSubId > 0 && processAttachmentCounts.TryGetValue(subitem.ProcessflowchartSubId.Value, out var count1) && count1 > 0)
+                                                                    {
+                                                                        <MudIconButton Icon="@Icons.Material.Filled.AttachFile"
+                                                                                       Size="Size.Small"
+                                                                                       Color="Color.Primary"
+                                                                                       OnClick="@(async () => await OpenProcessAttachmentButton(subitem.ProcessflowchartSubId.Value, count1, subitem.ProcessName))"
+                                                                                       Edge="Edge.End"
+                                                                                       Title=@($"This Process has {count1} attachment(s). Click to view.") />
+                                                                    }
                                                                 </td>
 
                                                                 <td>
@@ -1039,6 +1050,13 @@ else
         }
     }
 
+    private Dictionary<int, int> processAttachmentCounts = new();
+
+    private string AttachRefType = "";
+    private int AttachRefId;
+    private string AttachRefName = "";
+    private string AttachDocType = "Correspondence";
+
     #region PO-Model
 
     private List<string> PoColumns = new()
@@ -1200,6 +1218,27 @@ else
             {
                 attachmentCounts[prodSub.ItemId.Value] =
                     await productionIssueCompService.GetCorrespondenceAttachmentsCountAsync(prodSub.ItemId.Value, "Item");
+
+                if (!prodSub.RcSubId.HasValue || prodSub.RcSubId.Value <= 0)
+                    continue;
+
+                var routeCard = await productionIssueCompService.GetRouteCardbyRCIdAsync(prodSub.RcSubId.Value);
+
+                if (routeCard == null || !routeCard.CompItemId.HasValue || !routeCard.RMId.HasValue || !prodSub.ProcessId.HasValue)
+                    continue;
+
+
+                prodSub.ProcessflowchartSubId = await productionIssueCompService.GetProcessflowchatSubidAsync(routeCard.CompItemId.Value, prodSub.ProcessId.Value, routeCard.RMId.Value);
+
+
+                if (!prodSub.ProcessflowchartSubId.HasValue || prodSub.ProcessflowchartSubId.Value <= 0)
+                    continue;
+
+                int processSubId = prodSub.ProcessflowchartSubId.Value;
+
+                // Process Attachments
+                processAttachmentCounts[processSubId] = await productionIssueCompService.GetCorrespondenceAttachmentsCountAsync(processSubId, "ProcessFlowChart");
+
 
             }
 
@@ -2209,6 +2248,7 @@ else
                 "Customer" => "Add New Customer",
                 "Item" => "Add New Item",
                 "Attachments" => "Attached Drawings",
+                "ProcessAttachments" => "Process Attachments",
                 _ => "Modal"
             };
             isModalVisible = true;
@@ -2263,6 +2303,9 @@ else
                         await OpenModal("Attachments");
                     break;
 
+                case "OpenProcessFiles":
+                    await OpenModal("ProcessAttachments");
+                    break;
                 case "Cancel":
                 case "Revert":
                     await CancelDc();
@@ -2363,7 +2406,10 @@ else
             }
 
             AttachItemSelected = await productionIssueCompService.GetItemByItemIdAsync(ItemId);
-
+            AttachRefType = "Item";
+            AttachRefId = AttachItemSelected.ItemId;
+            AttachRefName = AttachItemSelected.ItemCode;
+            AttachDocType = "Drawing";
             ModalTitle = "Are you sure you want to open these attachments?";
             btnColor = "btn-success";
             btnText = "Yes! Open";
@@ -4019,6 +4065,45 @@ else
         }
 
         return Task.FromResult(result);
+    }
+
+    private async Task OpenProcessAttachmentButton(int subid, int count, string processName)
+    {
+        try
+        {
+            if (subid == 0)
+            {
+                await _JS.ToastrWarning("Please select an ItemCode/Part No.!");
+                return;
+            }
+
+            if (count == 0)
+            {
+                await _JS.ToastrWarning("There are no attachments for this ItemCode/Part No.!");
+                return;
+            }
+
+            AttachRefType = "ProcessFlowChart";
+            AttachRefId = subid;
+            AttachRefName = processName;
+            AttachDocType = "Correspondence";
+
+            ModalTitle = "Are you sure you want to Open this Attachments";
+            btnColor = "btn-success";
+            btnText = "Yes! Open";
+            confirmation = "OpenProcessFiles";
+
+            await _JS.InvokeVoidAsync("ShowConfirmationModal");
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "OpenAttachmentButton");
+            await _JS.ToastrError("Error while opening attachments.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
     }
 
 }

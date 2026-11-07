@@ -9,6 +9,7 @@ using V.SMART.Shared.Data.OutSourcing.SubContractSCN;
 using V.SMART.Shared.ViewModels;
 using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
 using V.SMART.Shared.ViewModels.OutSourcingViewModel.SubContractViewModel;
+using V.SMART.Shared.ViewModels.PlanningViewModel.RouteCardViewModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.OutSourcingRptVM;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSourcingService.ISubContractSCNService
@@ -82,5 +83,10 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IOutSour
                    decimal oldAccQty, decimal oldRejQty, decimal oldRewQty,
                    decimal newAccQty, decimal newRejQty, decimal newRewQty,
                    string context);
+
+
+
+        Task<RouteCardVM> GetRouteCardbyRCIdAsync(int? rcSubId);
+        Task<int> GetProcessflowchatSubidAsync(int? compid, int? processid, int? rawid);
     }
 }

@@ -43,10 +43,9 @@
 
 <!-- Shared Modal -->
 <MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="800px" OnClose="CloseModal">
-    @if (ActiveModal == "Attachments")
+    @if (ActiveModal == "Attachments" || ActiveModal == "ProcessAttachments")
     {
-        <CorrespondenceListByReference refType="Item" refId="@AttachItemSelected.ItemId"
-                                       refName="@AttachItemSelected.ItemCode" docType="Drawing" isModelVisible="true" />
+        <CorrespondenceListByReference refType="@AttachRefType" refId="@AttachRefId" refName="@AttachRefName" docType="@AttachDocType" isModelVisible="true" />
     }
 </MasterModal>
 
@@ -571,7 +570,18 @@ else
 
                                                         <td>@subitem.RefRcNo</td>
                                                         <td>@subitem.RefRcDate?.ToString("dd/MM/yyyy")</td>
-                                                          <td>@subitem.Process</td>
+                                                          <td>
+                                                              @subitem.Process
+                                                                @if (subitem.ProcessflowchartSubId > 0 && processAttachmentCounts.TryGetValue(subitem.ProcessflowchartSubId.Value, out var count1) && count1 > 0)
+                                                                {
+                                                                    <MudIconButton Icon="@Icons.Material.Filled.AttachFile"
+                                                                                    Size="Size.Small"
+                                                                                    Color="Color.Primary"
+                                                                                    OnClick="@(async () => await OpenProcessAttachmentButton(subitem.ProcessflowchartSubId.Value, count1, subitem.Process))"
+                                                                                    Edge="Edge.End"
+                                                                                    Title=@($"This Process has {count1} attachment(s). Click to view.") />
+                                                                }
+                                                          </td>
                                                         <td>@subitem.ProjectNo</td>
 
                                                         <!-- Remarks -->
@@ -745,11 +755,17 @@ else
 
     #endregion
 
+    private Dictionary<int, int> processAttachmentCounts = new();
+
+    private string AttachRefType = "";
+    private int AttachRefId;
+    private string AttachRefName = "";
+    private string AttachDocType = "Correspondence";
 
     #region Initialization
 
     protected override async Task OnInitializedAsync()
-     {
+    {
         try
         {
             isProcessing = true;
@@ -761,7 +777,7 @@ else
             }
 
             screenCode = await subConSCNService.GetScreenCodeByScreenNameAsync(ScreenName);
-           // IssueStores = await subConSCNService.GetAllIssueStoresAsync();
+            // IssueStores = await subConSCNService.GetAllIssueStoresAsync();
             AddStores = await subConSCNService.GetAllAddStoresAsync();
             prodReturnPendingCount= await subConSCNService.GetReturnPendingCountAsync();
 
@@ -776,14 +792,14 @@ else
             {
                 await InitializeNewProdScn();
             }
-              var savedQuote = AppState.Get<SubConSCNVM>("SubConSCN");
+            var savedQuote = AppState.Get<SubConSCNVM>("SubConSCN");
 
-             if (savedQuote != null)
-             {
-                 SubConSCNVMs = savedQuote;
+            if (savedQuote != null)
+            {
+                SubConSCNVMs = savedQuote;
 
-                 AppState.Clear("SubConSCN");
-             }
+                AppState.Clear("SubConSCN");
+            }
         }
         catch (Exception ex)
         {
@@ -809,8 +825,27 @@ else
 
             foreach (var sub in SubConSCNVMs.SubConSCNSubVMs.Where(q => q.ItemId > 0))
             {
-                attachmentCounts[sub.ItemId.Value] =
-                    await subConSCNService.GetCorrespondenceAttachmentsCountAsync(sub.ItemId.Value, "Item");
+                attachmentCounts[sub.ItemId.Value] =await subConSCNService.GetCorrespondenceAttachmentsCountAsync(sub.ItemId.Value, "Item");
+
+                if (!sub.RcSubId.HasValue || sub.RcSubId.Value <= 0)
+                    continue;
+
+                var routeCard = await subConSCNService.GetRouteCardbyRCIdAsync(sub.RcSubId.Value);
+               var processId = routeCard.RouteCardSubVMs.Where(x => x.ProcessId.HasValue).Select(x => x.ProcessId).FirstOrDefault();
+                if (routeCard == null || !routeCard.CompItemId.HasValue || !routeCard.RMId.HasValue || !processId.HasValue)
+                    continue;
+
+                
+                sub.ProcessflowchartSubId =await subConSCNService.GetProcessflowchatSubidAsync(routeCard.CompItemId.Value,processId.Value,routeCard.RMId.Value);
+
+                
+                if (!sub.ProcessflowchartSubId.HasValue ||  sub.ProcessflowchartSubId.Value <= 0)
+                    continue;
+
+                int processSubId = sub.ProcessflowchartSubId.Value;
+
+                // Process Attachments
+                processAttachmentCounts[processSubId] = await subConSCNService.GetCorrespondenceAttachmentsCountAsync(processSubId, "ProcessFlowChart");
             }
 
             SelectedVendor = await subConSCNService.GetVendorByVenerCodeAsync(SubConSCNVMs.VendorCode.Value);
@@ -830,11 +865,7 @@ else
             //                         .Select(s => s.SCNSubId)
             //                         .ToList());
 
-         IsSomeItemsTransMade =  await subConSCNService.IsSCNTransactionsMatchedAsync(
-                                         scnId,
-                                        SubConSCNVMs,
-                                          SubConSCNVMs.AddStoreId ?? 0,
-                                          screenCode);
+            IsSomeItemsTransMade =  await subConSCNService.IsSCNTransactionsMatchedAsync(scnId,SubConSCNVMs,SubConSCNVMs.AddStoreId ?? 0, screenCode);
        
         }
         catch (Exception ex)
@@ -1292,6 +1323,7 @@ else
             MasterModalTitle = type switch
             {
                 "Attachments" => "Attached Drawings",
+                "ProcessAttachments" => "Process Attachments", 
                 _ => "Modal"
             };
             isModalVisible = true;
@@ -1343,6 +1375,9 @@ else
                     if (AttachItemSelected != null)
                         await OpenModal("Attachments");
                     break;
+                case "OpenProcessFiles":
+                     await OpenModal("ProcessAttachments");
+                   break;
 
                 case "Cancel":
                 case "Revert":
@@ -2419,6 +2454,46 @@ else
         {
             await LoggingService.LogDeveloperError(ex, "Error in GenerateAndOpenPdf LabourSCN");
             await _js.ToastrError("An unexpected error occurred while generating the PDF in LabourSCN.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+
+    private async Task OpenProcessAttachmentButton(int subid, int count,string processName  )
+    {
+        try
+        {
+            if (subid == 0)
+            {
+                await _js.ToastrWarning("Please select an ItemCode/Part No.!");
+                return;
+            }
+
+            if (count == 0)
+            {
+                await _js.ToastrWarning("There are no attachments for this ItemCode/Part No.!");
+                return;
+            }
+
+            AttachRefType = "ProcessFlowChart";
+            AttachRefId = subid;
+            AttachRefName = processName;
+            AttachDocType = "Correspondence";
+
+            ModalTitle = "Are you sure you want to Open this Attachments";
+            btnColor = "btn-success";
+            btnText = "Yes! Open";
+            confirmation = "OpenProcessFiles";
+
+            await _js.InvokeVoidAsync("ShowConfirmationModal");
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "OpenAttachmentButton");
+            await _js.ToastrError("Error while opening attachments.");
         }
         finally
         {

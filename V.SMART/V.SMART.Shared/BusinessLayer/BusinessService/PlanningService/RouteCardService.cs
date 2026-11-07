@@ -2065,6 +2065,24 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
             }
         }
 
+        public async Task<int> GetProcessflowchatSubidAsync(int compid, int processid, int rawid)
+        {
+            try
+            {
+                var subId = await _unitOfWork.ProcessFlowCharts.GetQueryable()
+                    .Where(p => p.CompItemId == compid && p.ProcId == processid && p.RMId == rawid)
+                    .Select(p => p.SubId)
+                    .FirstOrDefaultAsync();
+
+                return subId;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error in GetProcessflowchatSubidAsync for CompId: {compid}, ProcessId: {processid}, RawId: {rawid}");
+                return 0;
+            }
+        }
+
     }
 
 }

@@ -113,5 +113,7 @@ namespace V.SMART.Shared.ViewModels.MfgAndlabourViewModel.MfgInvVM
 
         public string? EWayNo { get; set; }
         public string? Information { get; set; }
+
+
     }
 }

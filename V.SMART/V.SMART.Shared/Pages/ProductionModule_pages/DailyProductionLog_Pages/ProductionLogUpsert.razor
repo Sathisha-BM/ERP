@@ -32,14 +32,22 @@
 </BsModal>
 
 <!-- Shared Modal -->
-<MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="800px" OnClose="CloseModal">
-
+<MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="1000px" OnClose="CloseModal">
+    @* 
     @if (ActiveModal == "Attachments")
     {
         <CorrespondenceListByReference refType="Item" refId="@AttachItemSelected.ItemId"
                                        refName="@AttachItemSelected.ItemCode" docType="Drawing" isModelVisible="true" />
     }
-
+ *@
+    @if (ActiveModal == "Attachments" || ActiveModal == "ProcessAttachments")
+    {
+        <CorrespondenceListByReference refType="@AttachRefType"
+                                       refId="@AttachRefId"
+                                       refName="@AttachRefName"
+                                       docType="@AttachDocType"
+                                       isModelVisible="true" />
+    }
     @if (ActiveModal == "ProductionStopage")
     {
         <div class="table-responsive" style="overflow-x:auto;">
@@ -183,37 +191,7 @@ else
 
                                 <div class="card-body">
 
-                                    <!-- RC No -->
-                                   @*  <div class="mb-2 row">
-                                        <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
-                                            <small>Route Card No.</small>
-                                        </label>
-                                        <div class="col-12 col-sm-9">
 
-                                            @if (!LogId.HasValue || LogId == 0)
-                                            {
-                                                <!-- New -->
-                                                <select class="form-select form-select-sm rounded-3 w-100"
-                                                        value="@ProductionLogVMs.RCId"
-                                                        @onchange="OnRcChanged">
-                                                    <option value="">-- Select Route Card --</option>
-                                                    @foreach (var rc in routeCardVMs)
-                                                    {
-                                                        <option value="@rc.RCId">@rc.RCNo</option>
-                                                    }
-                                                </select>
-                                            }
-                                            else
-                                            {
-                                                <!-- Edit/View -->
-                                                <input type="text"
-                                                       class="form-control form-control-sm rounded-3"
-                                                       value="@ProductionLogVMs.RCNo"
-                                                       readonly />
-                                            }
-
-                                        </div>
-                                    </div> *@
 
                                     <div class="mb-2 row">
                                         <label class="col-12 col-sm-3 col-form-label pt-1 text-dark">
@@ -256,27 +234,37 @@ else
                                             <small>Process</small>
                                         </label>
                                         <div class="col-12 col-sm-9">
+                                            <div class="d-flex align-items-center gap-2">
+                                                @if (!LogId.HasValue || LogId == 0)
+                                                {
+                                                    <select class="form-select form-select-sm rounded-3 w-100"
+                                                            value="@ProductionLogVMs.ProcessId"
+                                                            @onchange=OnProcessChanged>
+                                                        <option value="">-- Select Process --</option>
+                                                        @foreach (var p in processes)
+                                                        {
+                                                            <option value="@p.ProcessId">@p.ProcessName</option>
+                                                        }
+                                                    </select>
+                                                }
+                                                else
+                                                {
+                                                    <input type="text"
+                                                           class="form-control form-control-sm rounded-3"
+                                                           value="@ProductionLogVMs.ProcessName"
+                                                           readonly />
+                                                }
+                                                @if (ProductionLogVMs.ProcessflowchartSubId > 0 && processAttachmentCounts.TryGetValue(ProductionLogVMs.ProcessflowchartSubId.Value, out var count) && count > 0)
+                                                {
+                                                    <MudIconButton Icon="@Icons.Material.Filled.AttachFile"
+                                                                   Size="Size.Small"
+                                                                   Color="Color.Primary"
+                                                                   OnClick="@(async () => await OpenProcessAttachmentButton(ProductionLogVMs.ProcessflowchartSubId.Value, count))"
+                                                                   Edge="Edge.End"
+                                                                   Title=@($"This Process has {count} attachment(s). Click to view.") />
+                                                }
 
-                                            @if (!LogId.HasValue || LogId == 0)
-                                            {
-                                                <select class="form-select form-select-sm rounded-3 w-100"
-                                                        value="@ProductionLogVMs.ProcessId"
-                                                        @onchange=OnProcessChanged>
-                                                    <option value="">-- Select Process --</option>
-                                                    @foreach (var p in processes)
-                                                    {
-                                                        <option value="@p.ProcessId">@p.ProcessName</option>
-                                                    }
-                                                </select>
-                                            }
-                                            else
-                                            {
-                                                <input type="text"
-                                                       class="form-control form-control-sm rounded-3"
-                                                       value="@ProductionLogVMs.ProcessName"
-                                                       readonly />
-                                            }
-
+                                            </div>
                                         </div>
                                     </div>
 
@@ -471,8 +459,11 @@ else
                                         <div class="col-12 text-center">
                                             <label class="fw-bold text-dark fs-6">
                                                 Total Time :
+                                                @*  <span class="text-primary ms-1">
+                                                    @ProductionLogVMs.TotalTime.ToString(@"hh\:mm:ss")
+                                                </span> *@
                                                 <span class="text-primary ms-1">
-                                                    @ProductionLogVMs.TotalTime.ToString(@"hh\:mm")
+                                                    @($"{(int)ProductionLogVMs.TotalTime.TotalHours:D2}:{ProductionLogVMs.TotalTime.Minutes:D2}:{ProductionLogVMs.TotalTime.Seconds:D2}")
                                                 </span>
                                             </label>
                                         </div>
@@ -514,10 +505,29 @@ else
                                         </div>
 
                                         <!-- Item Issued -->
+
                                         <div class="col-sm-3">
-                                            <label class="form-label small fw-semibold">Item Code - Iss.</label>
-                                            <input class="form-control form-control-sm" value="@ProductionLogVMs.ItemOutCode" disabled />
+                                            <label class="form-label small fw-semibold">Item Code - Iss</label>
+
+                                            <div class="input-group input-group-sm">
+                                                <input class="form-control"
+                                                       value="@ProductionLogVMs.ItemOutCode"
+                                                       disabled />
+
+                                                @if (ProductionLogVMs.ItemIdOut > 0 && attachmentCounts.TryGetValue(ProductionLogVMs.ItemIdOut.Value, out var attachmentCount) && attachmentCount > 0)
+                                                {
+                                                    <button class="btn btn-outline-primary"
+                                                            type="button"
+                                                            @onclick="@(() => OpenAttachmentButton(
+                                                            ProductionLogVMs.ItemIdOut.Value, attachmentCount))"
+                                                    title="@($"This Item has {attachmentCount} attachment(s). Click to view.")">
+                                                <MudIcon Icon="@Icons.Material.Filled.AttachFile"
+                                                         Size="Size.Small" />
+                                            </button>
+                                                                                        }
+                                            </div>
                                         </div>
+
 
                                         <div class="col-sm-3">
                                             <label class="form-label small fw-semibold">Qty Iss.</label>
@@ -559,7 +569,24 @@ else
                                         <!-- Item Produced -->
                                         <div class="col-sm-3">
                                             <label class="form-label small fw-semibold">Item Code - In</label>
-                                            <input class="form-control form-control-sm" value="@ProductionLogVMs.ItemInCode" disabled />
+
+                                            <div class="input-group input-group-sm">
+                                                <input class="form-control"
+                                                       value="@ProductionLogVMs.ItemInCode"
+                                                       disabled />
+
+                                                @if (ProductionLogVMs.ItemIdIn > 0 && attachmentCounts.TryGetValue(ProductionLogVMs.ItemIdIn.Value, out var attachmentCountIn) && attachmentCountIn > 0)
+                                                {
+                                                    <button class="btn btn-outline-primary"
+                                                            type="button"
+                                                            @onclick="@(() => OpenAttachmentButton(
+                                                            ProductionLogVMs.ItemIdIn.Value, attachmentCountIn))"
+                                                    title="@($"This Item has {attachmentCountIn} attachment(s). Click to view.")">
+                                                <MudIcon Icon="@Icons.Material.Filled.AttachFile"
+                                                         Size="Size.Small" />
+                                            </button>
+                                                                                        }
+                                            </div>
                                         </div>
 
                                         <div class="col-sm-3">
@@ -941,6 +968,14 @@ else
     private string GetBonusClass(bool isBonus) =>
         isBonus ? "form-control form-control-sm fw-bold bg-success-subtle" : "form-control form-control-sm fw-bold bg-light";
 
+    private ProcessFlowChartVM? ProcessAttachItemSelected = null;
+    private Dictionary<int, int> processAttachmentCounts = new();
+
+    private string AttachRefType = "";
+    private int AttachRefId;
+    private string AttachRefName = "";
+    private string AttachDocType = "Correspondence";
+
     #endregion
 
     #region Initialization
@@ -1007,6 +1042,45 @@ else
             {
                 await _js.ToastrWarning("Production SCN not found.");
                 return;
+            }
+
+            if (ProductionLogVMs != null)
+            {
+                RouteCardVM RouteCardVMs = await productionLogService.GetRouteCardbyRCIdAsync(ProductionLogVMs.RCId.Value);
+
+                ProductionLogVMs.ProcessflowchartSubId =
+                        await productionLogService.GetProcessflowchatSubidAsync(
+                            RouteCardVMs.CompItemId.Value,
+                            ProductionLogVMs.ProcessId.Value,
+                            RouteCardVMs.RMId.Value);
+
+                if (ProductionLogVMs.ProcessId > 0)
+                {
+                    processAttachmentCounts[ProductionLogVMs.ProcessflowchartSubId.Value] =
+                        await productionLogService.GetCorrespondenceAttachmentsCountAsync(
+                            ProductionLogVMs.ProcessflowchartSubId.Value, "ProcessFlowChart");
+                }
+
+                if (ProductionLogVMs.ItemIdIn > 0)
+                {
+                    var itemId = ProductionLogVMs.ItemIdIn;
+
+                    var count = await productionLogService.GetCorrespondenceAttachmentsCountAsync(itemId.GetValueOrDefault(), "Item");
+
+                    attachmentCounts[itemId.GetValueOrDefault()] = count;
+
+                }
+
+                if (ProductionLogVMs.ItemIdOut > 0)
+                {
+                    var itemId = ProductionLogVMs.ItemIdOut;
+
+                    var count = await productionLogService.GetCorrespondenceAttachmentsCountAsync(itemId.GetValueOrDefault(), "Item");
+
+                    attachmentCounts[itemId.GetValueOrDefault()] = count;
+
+                }
+
             }
 
             // IsSomeItemsTransMade = await productionLogService.CheckIfTransactionsMadeAsync(ProductionLogVMs
@@ -1134,6 +1208,7 @@ else
             MasterModalTitle = type switch
             {
                 "Attachments" => "Attached Drawings",
+                "ProcessAttachments" => "Process Attachments",
                 "ProductionStopage" => "Production Stopage",
                 _ => "Modal"
             };
@@ -1207,6 +1282,11 @@ else
                         await OpenModal("Attachments");
                     break;
 
+                case "OpenProcessFiles":
+                    await OpenModal("ProcessAttachments");
+                    break;
+
+
                 default:
                     await _js.ToastrWarning("Unknown confirmation action.");
                     break;
@@ -1236,6 +1316,11 @@ else
             }
 
             AttachItemSelected = await productionLogService.GetItemByItemIdAsync(ItemId);
+
+            AttachRefType = "Item";
+            AttachRefId = ItemId;
+            AttachRefName = AttachItemSelected.ItemCode;
+            AttachDocType = "Drawing";
 
             ModalTitle = "Are you sure you want to open these attachments?";
             btnColor = "btn-success";
@@ -1862,10 +1947,30 @@ else
         }
 
 
+
         // =============================
         // FINAL CALCULATION
         // =============================
         await CalculateProductionPerformance();
+
+        if (ProductionLogVMs != null)
+        {
+            RouteCardVM RouteCardVMs = await productionLogService.GetRouteCardbyRCIdAsync(ProductionLogVMs.RCId.Value);
+
+            ProductionLogVMs.ProcessflowchartSubId =
+                    await productionLogService.GetProcessflowchatSubidAsync(
+                        RouteCardVMs.CompItemId.Value,
+                        ProductionLogVMs.ProcessId.Value,
+                        RouteCardVMs.RMId.Value);
+
+            if (ProductionLogVMs.ProcessId > 0)
+            {
+                processAttachmentCounts[ProductionLogVMs.ProcessflowchartSubId.Value] =
+                    await productionLogService.GetCorrespondenceAttachmentsCountAsync(
+                        ProductionLogVMs.ProcessflowchartSubId.Value, "ProcessFlowChart");
+            }
+
+        }
     }
 
     public static decimal CalculatePossibleQty(TimeOnly? shiftStart, TimeOnly? shiftEnd, TimeSpan? cycleTime, TimeSpan? settingTime)
@@ -2493,7 +2598,7 @@ else
         }
         catch (Exception ex)
         {
-            
+
             throw;
         }
     }
@@ -2527,8 +2632,51 @@ else
         }
         catch (Exception ex)
         {
-            
+
             throw;
+        }
+    }
+
+
+    private async Task OpenProcessAttachmentButton(int subid, int count)
+    {
+        try
+        {
+            if (subid == 0)
+            {
+                await _js.ToastrWarning("Please select an ItemCode/Part No.!");
+                return;
+            }
+
+            if (count == 0)
+            {
+                await _js.ToastrWarning("There are no attachments for this ItemCode/Part No.!");
+                return;
+            }
+
+
+
+            AttachRefType = "ProcessFlowChart";
+            AttachRefId = subid;
+            AttachRefName = ProductionLogVMs.ProcessName;
+            AttachDocType = "Correspondence";
+
+
+            ModalTitle = "Are you sure you want to Open this Attachments";
+            btnColor = "btn-success";
+            btnText = "Yes! Open";
+            confirmation = "OpenProcessFiles";
+
+            await _js.InvokeVoidAsync("ShowConfirmationModal");
+        }
+        catch (Exception ex)
+        {
+            await logs.LogDeveloperError(ex, "OpenAttachmentButton");
+            await _js.ToastrError("Error while opening attachments.");
+        }
+        finally
+        {
+            isProcessing = false;
         }
     }
 }

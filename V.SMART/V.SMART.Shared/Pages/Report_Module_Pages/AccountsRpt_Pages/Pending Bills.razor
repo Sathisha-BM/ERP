@@ -406,25 +406,27 @@ else
 
                         </select>
                     </div>
-
                     <div class="filter-item">
 
-                        <label>Pending Customer</label>
+                            @* <label>Pending Customer</label> *@
+                            <label>@CustomerLabel</label>
 
-                        <select @onchange="OnCustomerChanged">
+                            <select @onchange="OnCustomerChanged">
 
-                            <option value="">Select Customer</option>
+                                @* <option value="">Select Customer</option> *@
+                                <option value="">@CustomerPlaceholder</option>
 
-                            @foreach (var customer in PendingCustomers)
-                            {
-                                <option value="@customer.CustId">
-                                    @customer.CustomerName
-                                </option>
-                            }
+                                @foreach (var customer in PendingCustomers)
+                                {
+                                    <option value="@customer.CustId">
+                                        @customer.CustomerName
+                                    </option>
+                                }
 
                         </select>
 
                     </div>
+                   
 
                 </div>
 
@@ -455,21 +457,56 @@ else
 
                     <table>
 
-                        <thead>
+                        @* <thead>
 
                             <tr>
                                 <th>Customer Name</th>
                                 <th>Invoice No</th>
                                 <th>Invoice Date</th>
                                 <th>Invoice Value</th>
-                                <th>Credit Note</th>
+                                <th>Credit Amount</th>
                                 <th>TDS</th>
                                 <th>Amount Received</th>
                                 <th>Balance</th>
                                 <th>OverDue Days</th>
                             </tr>
 
-                        </thead>
+                        </thead> *@
+
+                        <thead>
+                            <tr>
+                                <th>
+                                    @(SelectedBillType switch
+                                    {
+                                        "Purchase" => "Vendor Name",
+                                        "Subcontract" => "Supplier Name",
+                                        "Service Bill In" => "Vendor/Supplier Name",
+                                        _ => "Customer Name"
+                                    })
+                                </th>
+
+                                <th>Invoice No</th>
+                                <th>Invoice Date</th>
+                                <th>Invoice Value</th>
+
+                                <th>
+                                    @(SelectedBillType is "Purchase" or "Subcontract" or "Service Bill In"
+                                                                        ? "Debit Amount"
+                                                                        : "Credit Amount")
+                                                                                      </th>
+
+                                <th>TDS</th>
+
+                                <th>
+                                    @(SelectedBillType is "Purchase" or "Subcontract" or "Service Bill In"
+                                                                        ? "Amount Paid"
+                                                                        : "Amount Received")
+                                </th>
+
+                                    <th>Balance</th>
+                                    <th>OverDue Days</th>
+                                </tr>
+                            </thead>
 
                         <tbody>
 
@@ -790,7 +827,7 @@ else
                 "Invoice No",
                 "Invoice Date",
                 "Invoice Value",
-                "Credit Note",
+                "Credit Amount",
                 "TDS",
                 "Amount Received",
                 "Balance",
@@ -942,4 +979,21 @@ else
             isProcessing = false;
         }
     }
+
+    private string CustomerLabel => SelectedBillType switch
+    {
+        "Sales" => "Select Customer",
+        "Labour" => "Select Customer",
+        "Service Bill Out" => "Select Customer",
+
+        "Purchase" => "Select Vendor",
+
+        "Subcontract" => "Select Supplier",
+
+        "Service Bill In" => "Select Vendor/Supplier",
+
+        _ => "Select Customer"
+    };
+
+    private string CustomerPlaceholder => CustomerLabel;
 }

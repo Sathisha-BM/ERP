@@ -102,5 +102,9 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.ISalesSe
         Task<MfgPoVM> UpdateDCPONoAsync(MfgPoVM mfgPoVM);
 
         Task<(bool CanchangePoNo, string Message)> CanChangeSalesOrderAsync(int poId);
+
+        Task<bool> WoNoOption();
+
+        Task<string> GenerateNextWoNoAsync(IEnumerable<MfgPoSubVM> existingSubItems, int custId);
     }
 }

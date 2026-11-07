@@ -19,6 +19,7 @@ using V.SMART.Shared.Services;
 using V.SMART.Shared.ViewModels;
 using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
 using V.SMART.Shared.ViewModels.OutSourcingViewModel.SubContractViewModel;
+using V.SMART.Shared.ViewModels.PlanningViewModel.RouteCardViewModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.OutSourcingRptVM;
 using static V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubContractSCNService.SubConSCNService;
 
@@ -102,6 +103,11 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.OutSourcingService.SubCon
         //Screen
         public async Task<int> GetScreenCodeByScreenNameAsync(string screenName)
             => await _commonService.GetScreenCodeByScreenNameAsync(screenName);
+
+        public async Task<RouteCardVM?> GetRouteCardbyRCIdAsync(int? RcSubId)
+            => await _commonService.GetRouteCardbyRCIdAsync(RcSubId.Value);
+        public async Task<int> GetProcessflowchatSubidAsync(int? compid, int? processid, int? rawid)
+            => await _commonService.GetProcessflowchatSubidAsync(compid.Value, processid.Value, rawid.Value );
 
 
         public async Task<IEnumerable<VendorVM>> SearchVendors(string value, CancellationToken token)

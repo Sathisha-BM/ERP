@@ -1,5 +1,5 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<Report ScriptLanguage="CSharp" DoublePass="true" ReportInfo.Created="01/12/2026 17:47:30" ReportInfo.Modified="11/23/2026 15:15:44" ReportInfo.CreatorVersion="2026.1.0.0">
+<Report ScriptLanguage="CSharp" DoublePass="true" ReportInfo.Created="01/12/2026 17:47:30" ReportInfo.Modified="10/30/2026 14:17:23" ReportInfo.CreatorVersion="2026.1.0.0">
   <ScriptText>using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -72,7 +72,7 @@ namespace FastReport
 }
 </ScriptText>
   <Dictionary>
-    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlqM7gJFg/iaLrqMhRfGy5lGpOa/+btLFV0xSLlkoVM4TvWo/fQ93r8jTbiKBdu/v7tNmm+j+B91GTBxeUyoUqC+Lbu5kNUAd32EBKGGgPPjug0FKArkEN/k3Qy2slv4ixGMbA1dqKg9Zi6wsjaOv9uzKMT6wHSyehMtF445TxJfNTAQA+Ys6ZHRXnNH2i2LAAQyDjKcFHVa2OUU3//j83usGV+reG6lYoW9AOPUq5LkYU=">
+    <MsSqlDataConnection Name="Connection" ConnectionString="rijcmlqM7gJFg/iaLrqMhRfGy5lGpOa/+btLFV0xSLlkoVM4TvWo/fQ93r8jTbiKBdu/v7tNmm+j+B91GTBxeUyoUqC+Lbu5kNUAd32EBKGGgPPjug0FKArkEN/k3Qy2slv4ixGMbA1dqKg9Zi6wsjaOv9uzKMT6wHSyehMtF445TxJfNTAQA+Ys6ZHRXnNH2i2LAAQyDjKcFHVa2OUU3//j83usJEOyL2TxFnET0Oa5mB2B00=">
       <ProcedureDataSource Name="Sp_Print_CompanyDetails" DataType="System.Int32" Enabled="true" TableName="Sp_Print_CompanyDetails" SelectCommand="Sp_Print_CompanyDetails">
         <Column Name="CompanyName" DataType="System.String"/>
         <Column Name="RegisteredAddress" DataType="System.String"/>
@@ -218,11 +218,9 @@ namespace FastReport
   </Dictionary>
   <ReportPage Name="Page1" RawPaperSize="9" Border.Lines="All" Watermark.Enabled="true" Watermark.ImageTransparency="1" Watermark.Font="Arial, 60pt" Watermark.ShowImageOnTop="true">
     <ReportTitleBand Name="ReportTitle1" Width="718.2" Height="100.38">
-      <TextObject Name="txtCompName" Left="299.95" Top="4" Width="415.6" Height="35.8" Text="[Sp_Print_CompanyDetails.CompanyName]" Font="Arial, 12pt, style=Bold" TextFill.Color="Firebrick"/>
-      <TextObject Name="txtAdd" Left="300.4" Top="41.8" Width="415.4" Height="38.47" Text="[Sp_Print_CompanyDetails.RegisteredAddress]" Font="Arial, 10pt"/>
+      <TextObject Name="txtCompName" Left="299.95" Top="4" Width="415.6" Height="35.8" Text="[Sp_Print_CompanyDetails.CompanyName]" Font="Arial, 12pt, style=Bold"/>
+      <TextObject Name="txtAdd" Left="300.4" Top="41.8" Width="415.4" Height="55.47" Text="[Sp_Print_CompanyDetails.RegisteredAddress]" Font="Arial, 10pt"/>
       <PictureObject Name="Logo" Left="2.45" Top="4.45" Width="295.9" Height="94.05" DataColumn="Sp_Print_CompanyDetails.LogoPath" SizeMode="StretchImage"/>
-      <TextObject Name="Text214" Left="299.98" Top="81.16" Width="30.94" Height="18.9" Text="Ph:" Padding="0, 0, 0, 0" Font="Arial, 10pt"/>
-      <TextObject Name="Text215" Left="333.19" Top="80.78" Width="383.5" Height="18.9" Text="[Sp_Print_CompanyDetails.PhoneNumber]" Font="Arial, 10pt"/>
     </ReportTitleBand>
     <PageHeaderBand Name="PageHeader1" Top="104.38" Width="718.2" Height="24.13" Border.Lines="All" Fill.Color="White">
       <TextObject Name="Text2" Left="256.08" Top="-0.55" Width="230.58" Height="24.68" Text="TAX INVOICE(Labour)" HorzAlign="Center" VertAlign="Center" Font="Calibri, 14pt, style=Bold"/>

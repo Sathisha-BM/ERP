@@ -241,19 +241,6 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                 if (usedStock)
                     return (false, "Cannot delete Production Log. Some sub-items have already been transacted/issued.");
 
-                bool hasInspection = await _unitOfWork.IncomingInspections
-                   .GetQueryable()
-                   .AnyAsync(i =>
-                       i.ProductionLogId.HasValue &&
-                       ProdIds.Contains(i.ProductionLogId.Value));
-
-                if (hasInspection)
-                {
-                    return (false, "Cannot delete Production because inspection has already been done.");
-
-                }
-
-
                 var nextProcess = await _unitOfWork.RouteCardSubs
                     .GetQueryable()
                     .Where(x => x.RCId == currentProcess.RCId &&
@@ -2463,5 +2450,40 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
 
 
         #endregion
+
+        public async Task<RouteCardVM> GetRouteCardbyRCIdAsync(int rcId)
+        {
+            var routeCard = await _unitOfWork.RouteCards
+                .GetQueryable()
+                .Where(rc => rc.RCId == rcId)
+                .Select(rc => new RouteCardVM
+                {
+                    RCId = rc.RCId,
+                    RCNo = rc.RCNo,
+                    CompItemId = rc.CompItemId,
+                    RMId = rc.RMId
+                })
+                .FirstOrDefaultAsync();
+
+            return routeCard;
+        }
+        public async Task<int> GetProcessflowchatSubidAsync(int compid, int processid, int rawid)
+        {
+            try
+            {
+                var subId = await _unitOfWork.ProcessFlowCharts.GetQueryable()
+                    .Where(p => p.CompItemId == compid && p.ProcId == processid && p.RMId == rawid)
+                    .Select(p => p.SubId)
+                    .FirstOrDefaultAsync();
+
+                return subId;
+            }
+            catch (Exception ex)
+            {
+                await _logs.LogDeveloperError(ex, $"Error in GetProcessflowchatSubidAsync for CompId: {compid}, ProcessId: {processid}, RawId: {rawid}");
+                return 0;
+            }
+        }
+
     }
 }

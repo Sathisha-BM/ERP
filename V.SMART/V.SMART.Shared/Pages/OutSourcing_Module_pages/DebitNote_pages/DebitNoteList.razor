@@ -153,7 +153,7 @@ else if (!CanView)
                                                 break;
 
                                             case "DebitNo":
-                                                <PropertyColumn Title="DebitNote No." Property="@(c => c.DebitNo)" />
+                                                <TemplateColumn Title="DebitNote No." Context="c">@($"{c.DebitNo}{c.Suffix}") </TemplateColumn>
                                                 break;
 
                                             case "Suffix":

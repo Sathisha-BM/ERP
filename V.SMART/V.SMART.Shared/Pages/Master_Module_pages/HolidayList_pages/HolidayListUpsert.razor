@@ -111,15 +111,15 @@ else
                                                 <td class="align-middle">
                                                     @if (list.IsEditable)
                                                     {
-                                                        <InputDate TValue="DateTime"
-                                                                   class="form-control form-control-sm"
-                                                                   Value="list.HolidayDate"
-                                                                   ValueChanged="@(value => OnDateChanged((DateTime)value, list))"
-                                                                   ValueExpression="@(() => list.HolidayDate)" />
+                                                        <input type="text"
+                                                               class="form-control form-control-sm"
+                                                               value="@list.HolidayDate.ToString("dd/MM/yyyy")"
+                                                               placeholder="dd/MM/yyyy"
+                                                               @onchange="@(e => OnDateChanged(e.Value?.ToString(), list))" />
                                                     }
                                                     else
                                                     {
-                                                        <span>@list.HolidayDate.ToShortDateString()</span>
+                                                        <span>@list.HolidayDate.ToString("dd/MM/yyyy")</span>
                                                     }
                                                 </td>
                                                 <td class="align-middle">
@@ -241,7 +241,11 @@ else
                     (!string.IsNullOrEmpty(l.ModifiedBy) && l.ModifiedBy.ToLower().Contains(keyword)) ||
                     (!string.IsNullOrEmpty(l.HolidayDay) && l.HolidayDay.ToLower().Contains(keyword))
                 ).ToList();
+
+
             }
+
+           
         }
         catch (Exception ex)
         {
@@ -250,10 +254,25 @@ else
         }
     }
 
-    private Task OnDateChanged(DateTime value, HolidayList list)
+    // private Task OnDateChanged(DateTime value, HolidayList list)
+    // {
+    //     list.HolidayDate = value;
+    //     list.HolidayDay = value.DayOfWeek.ToString();
+    //     return Task.CompletedTask;
+    // }
+    private Task OnDateChanged(string? value, HolidayList list)
     {
-        list.HolidayDate = value;
-        list.HolidayDay = value.DayOfWeek.ToString();
+        if (DateTime.TryParseExact(
+            value,
+            "dd/MM/yyyy",
+            System.Globalization.CultureInfo.InvariantCulture,
+            System.Globalization.DateTimeStyles.None,
+            out DateTime date))
+        {
+            list.HolidayDate = date;
+            list.HolidayDay = date.DayOfWeek.ToString();
+        }
+
         return Task.CompletedTask;
     }
 

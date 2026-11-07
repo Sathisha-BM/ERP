@@ -41,6 +41,7 @@ using V.SMART.Shared.ViewModels.InspectionViewModel.MasterInspectionVM;
 using V.SMART.Shared.ViewModels.MasterViewModel.AccountsViewModel;
 using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
 using V.SMART.Shared.ViewModels.MasterViewModel.HumanResourceViewModel;
+using V.SMART.Shared.ViewModels.PlanningViewModel.RouteCardViewModel;
 using static MudBlazor.Icons;
 
 namespace V.SMART.Shared.BusinessLayer.BusinessService
@@ -1240,19 +1241,42 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService
         {
             try
             {
+                // 1. Check direct ItemId in MfgPoSub
                 var woNo = await (
-                       from sub in _unitOfWork.MfgPoSubs.GetQueryable().AsNoTracking()
-                       join po in _unitOfWork.MfgPos.GetQueryable().AsNoTracking()
-                           on sub.PoId equals po.PoId
-                       where sub.ItemId == ItemId
-                             && po.CustId == CustId
-                       select sub.WoNO
-                   ).FirstOrDefaultAsync();
+                    from sub in _unitOfWork.MfgPoSubs.GetQueryable().AsNoTracking()
+                    join po in _unitOfWork.MfgPos.GetQueryable().AsNoTracking()
+                        on sub.PoId equals po.PoId
+                    where sub.ItemId == ItemId
+                          && po.CustId == CustId
+                          && sub.WoNO != null
+                          && sub.WoNO != ""
+                    select sub.WoNO
+                ).FirstOrDefaultAsync();
+
+                if (!string.IsNullOrWhiteSpace(woNo))
+                    return woNo;
+
+                // 2. Find Component ItemId using Raw Material ItemId
+                var componentIds = _unitOfWork.CompMasters
+                    .GetQueryable()
+                    .AsNoTracking()
+                    .Where(x => x.RMId == ItemId)
+                    .Select(x => x.CompItemId);
+
+                // 3. Get WO No using Component ItemId
+                woNo = await (
+                    from sub in _unitOfWork.MfgPoSubs.GetQueryable().AsNoTracking()
+                    join po in _unitOfWork.MfgPos.GetQueryable().AsNoTracking()
+                        on sub.PoId equals po.PoId
+                    where componentIds.Contains(sub.ItemId)
+                          && po.CustId == CustId
+                          && sub.WoNO != null
+                          && sub.WoNO != ""
+                    select sub.WoNO
+                ).FirstOrDefaultAsync();
 
                 return woNo ?? string.Empty;
 
-               
-                
             }
             catch (Exception ex)
             {
@@ -2843,6 +2867,40 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService
             }
         }
 
-        
+        public async Task<RouteCardVM> GetRouteCardbyRCIdAsync(int? rcSubId)
+        {
+            var routeCard = await _unitOfWork.RouteCards.GetQueryable()
+                 .Where(x => x.RouteCardSubs.Any(sub => sub.RCSubId == rcSubId.Value))
+                 .Select(rc => new RouteCardVM
+                 {
+                     RCId = rc.RCId,
+                     RCNo = rc.RCNo,
+                     CompItemId = rc.CompItemId,
+                     RMId = rc.RMId
+                 })
+                 .FirstOrDefaultAsync();
+
+
+            return routeCard;
+        }
+        public async Task<int> GetProcessflowchatSubidAsync(int? compid, int? processid, int? rawid)
+        {
+            try
+            {
+                var subId = await _unitOfWork.ProcessFlowCharts.GetQueryable()
+                    .Where(p => p.CompItemId == compid.Value && p.ProcId == processid.Value && p.RMId == rawid.Value)
+                    .Select(p => p.SubId)
+                    .FirstOrDefaultAsync();
+
+                return subId;
+            }
+            catch (Exception ex)
+            {
+                await _loggingService.LogDeveloperError(ex, $"Error in GetProcessflowchatSubidAsync for CompId: {compid}, ProcessId: {processid}, RawId: {rawid}");
+                return 0;
+            }
+        }
+
+
     }
 }

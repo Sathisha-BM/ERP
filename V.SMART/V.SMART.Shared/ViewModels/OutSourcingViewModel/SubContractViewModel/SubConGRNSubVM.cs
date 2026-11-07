@@ -70,6 +70,8 @@ namespace V.SMART.Shared.ViewModels.OutSourcingViewModel.SubContractViewModel
         [StringLength(250)]
         public string? ItemCancelReason { get; set; }
 
+        public int? ProcessflowchartSubId { get; set; }
+
         public bool IsEditable { get; set; } = false;
     }
 }

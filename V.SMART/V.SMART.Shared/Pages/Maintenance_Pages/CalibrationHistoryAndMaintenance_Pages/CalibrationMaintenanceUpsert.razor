@@ -22,6 +22,16 @@
          OnReasonChanged="(value) => cancelReason = value">
 </BsModal>
 
+<MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="1200px" OnClose="CloseModal">
+    
+    @if (ActiveModal == "Attachments")
+    {
+        <CorrespondenceListByReference refType="Item" refId="@AttachItemSelected.ItemId"
+                                       refName="@AttachItemSelected.ItemCode" docType="Drawing" isModelVisible="true" />
+    }
+    
+</MasterModal>
+
 @if (isProcessing)
 {
     <ProcessingOverlay Visible="@isProcessing" Message="Please wait..." />
@@ -59,6 +69,15 @@ else
                             <div class="shadow rounded-4 border-0">
 
                                 <!-- Header -->
+
+                                <div class="col-12 col-lg-2 d-flex justify-content-end align-items-center">
+                                    @if (calibrationHistory.CalibrateId.GetValueOrDefault() > 0 && !string.IsNullOrWhiteSpace(calibrationHistory.CalibrateNo))
+                                    {
+                                        <CorrespondenceStatus ReferenceType="@ScreenName"
+                                                              ReferenceId="@calibrationHistory.CalibrateId.GetValueOrDefault()"
+                                                              ReferenceTypeName="@calibrationHistory.CalibrateNo" />
+                                    }
+                                </div>
 
                                 <div class="card-header d-flex justify-content-between align-items-center bg-primary-subtle text-dark">
                                     <span class="fw-bold fs-6"> Details of Instrument / Gauges</span>
@@ -325,6 +344,17 @@ else
     private string btnColor = string.Empty;
     private bool showCancelReasonBox = false;
     public string? cancelReason { get; set; }
+
+
+
+    private bool isModalVisible = false;
+    private string ActiveModal = "";
+    private string MasterModalTitle = "";
+
+    private bool IsPOModalVisible { get; set; } = false;
+
+    private ItemVM? AttachItemSelected = null;
+    private Dictionary<int, int> attachmentCounts = new();
 
 
     private CalibrationHistoryVM calibrationHistory = new();
@@ -770,26 +800,30 @@ else
             var machine = _userService.MachineName;
             var ip = _userService.IpAddress;
 
-            if (!(calibrationHistory.CalibrateCancl))
+            if (confirmation == "Cancel")
             {
-                calibrationHistory.CalibrateCancl = true;
-                calibrationHistory.CancelDate = DateTime.Now;
-                calibrationHistory.CancelReason = cancelReason;
-                calibrationHistory.CalibrateStatus = "cancel";
-                await calibrationservice.UpdatedCancelStatus(calibrationHistory);
+                if (!(calibrationHistory.CalibrateCancl))
+                {
+                    calibrationHistory.CalibrateCancl = true;
+                    calibrationHistory.CancelDate = DateTime.Now;
+                    calibrationHistory.CancelReason = cancelReason;
+                    calibrationHistory.CalibrateStatus = "cancel";
+                    await calibrationservice.UpdatedCancelStatus(calibrationHistory);
 
-                await LoggingService.LogUserAction(
-                    UserName: username,
-                    Machine: machine,
-                    IP_Address: ip,
-                    screen: "CalibrationHistoryAndMaintenance",
-                    action: $"Cancelled Report No: {calibrationHistory.CalibrateNo}",
-                    additionalInfo: $"Instrument Id: {calibrationHistory.InstrumentId}"
-                );
+                    await LoggingService.LogUserAction(
+                        UserName: username,
+                        Machine: machine,
+                        IP_Address: ip,
+                        screen: "CalibrationHistoryAndMaintenance",
+                        action: $"Cancelled Report No: {calibrationHistory.CalibrateNo}",
+                        additionalInfo: $"Instrument Id: {calibrationHistory.InstrumentId}"
+                    );
 
-                await _js.ToastrSuccess("Calibration cancelled successfully.");
-            }
-            else
+                    await _js.ToastrSuccess("Calibration cancelled successfully.");
+                }
+
+
+            }else if (confirmation == "Revert")
             {
                 calibrationHistory.CalibrateCancl = false;
                 calibrationHistory.CancelDate = null;
@@ -806,8 +840,13 @@ else
                 );
 
                 await _js.ToastrSuccess("Calibration History has been reverted successfully.");
-            }
 
+            }else if(confirmation == "OpenFiles")
+            {
+                if (AttachItemSelected != null)
+                    await OpenModal("Attachments");
+            }
+            
             StateHasChanged();
         }
         catch (InvalidOperationException ex)
@@ -843,6 +882,50 @@ else
         catch (Exception ex)
         {
             await LoggingService.LogDeveloperError(ex, "Error in CheckNextCalibrationDateLock()");
+        }
+    }
+
+
+    private async Task CloseModal()
+    {
+        try
+        {
+
+            if (ActiveModal == "Attachments")
+            {
+                AttachItemSelected = null;
+            }
+           
+
+            isModalVisible = false;
+            ActiveModal = "";
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"CloseModal failed for type: {ActiveModal}");
+            await _js.ToastrError("Failed to close modal. Please try again.");
+        }
+    }
+    private async Task OpenModal(string type)
+    {
+        try
+        {
+           
+            ActiveModal = type;
+            MasterModalTitle = type switch
+            {
+                
+                "Attachments" => "Attached Drawings",
+                _ => "Modal"
+            };
+            isModalVisible = true;
+
+            await Task.CompletedTask;
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, $"OpenModal failed for type: {type}");
+            await _js.ToastrError("Failed to open modal. Please try again.");
         }
     }
 }

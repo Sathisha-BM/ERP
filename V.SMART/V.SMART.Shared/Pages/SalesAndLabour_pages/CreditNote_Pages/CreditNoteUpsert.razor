@@ -785,12 +785,23 @@ else
                                                                 @subitem.Remarks
                                                             }
                                                         </td>
-
-                                                         <td>@subitem.RefInvNo</td>
-                                                        <td>@subitem.RefInvDate?.ToString("dd/MM/yyyy")</td>
-                                                       
-                                                       
-                                                        
+                                                         
+                                                            @if (!string.IsNullOrEmpty(subitem.RefInvNo))
+                                                            {
+                                                                 <td>@subitem.RefInvNo</td>
+                                                                 <td>@subitem.RefInvDate?.ToString("dd/MM/yyyy")</td>
+                                                                
+                                                            }else if(!string.IsNullOrEmpty(subitem.RefLabInvNo))
+                                                            {
+                                                                 <td>@subitem.RefLabInvNo</td>
+                                                                 <td>@subitem.RefLabInvDate?.ToString("dd/MM/yyyy")</td>
+                                                                
+                                                            }else if(!string.IsNullOrEmpty(subitem.RefExpInvNo))
+                                                            {
+                                                                 <td>@subitem.RefExpInvNo</td>
+                                                                 <td>@subitem.RefExpInvDate?.ToString("dd/MM/yyyy")</td>
+                                                            }
+                                                           
                                                         <!-- Cost Center -->
                                                         <td>
                                                             @if (subitem.IsEditable && subitem.Qty == subitem.CrBalQty)

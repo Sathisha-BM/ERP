@@ -148,95 +148,64 @@ else
 
                     <div class="row g-3 mb-2 align-items-center">
 
-                            <!-- Manufacturing / Labour -->
-                            <div class="col-12 col-lg-6">
-                                <div class="card shadow-sm border-0 h-100">
-                                    <div class="card-body">
+                        <!-- Manufacturing / Labour -->
+                        <div class="col-12 col-lg-6">
+                            <div class="card shadow-sm border-0 h-100">
+                                <div class="card-body">
 
-                                        <div class="d-flex flex-column flex-md-row justify-content-around align-items-md-center gap-3">
+                                    <div class="d-flex flex-column flex-md-row justify-content-around align-items-md-center gap-3">
 
-                                            <!-- Manufacturing -->
-                                            <div class="form-check form-switch d-flex align-items-center gap-2">
+                                        <!-- Manufacturing -->
+                                        <div class="form-check form-switch d-flex align-items-center gap-2">
 
-                                                <input class="form-check-input"
-                                                       type="checkbox"
-                                                       id="ManufacturingSwitch"
-                                                       checked="@MfgPoVMs.MfgORLab"
-                                                       @onchange="OnManufacturingToggle"
-                                                       disabled="@IsSomeItemsTransMade" />
+                                            <input class="form-check-input"
+                                                   type="checkbox"
+                                                   id="ManufacturingSwitch"
+                                                   checked="@MfgPoVMs.MfgORLab"
+                                                   @onchange="OnManufacturingToggle"
+                                                   disabled="@IsSomeItemsTransMade" />
 
-                                                <label class="form-check-label fw-semibold @(MfgPoVMs.MfgORLab ? "text-success" : "text-secondary")"
-                                                       for="ManufacturingSwitch">
+                                            <label class="form-check-label fw-semibold @(MfgPoVMs.MfgORLab ? "text-success" : "text-secondary")"
+                                                   for="ManufacturingSwitch">
 
-                                                    <i class="bi bi-gear-fill me-1"></i>
-                                                    Manufacturing
+                                                <i class="bi bi-gear-fill me-1"></i>
+                                                Manufacturing
 
-                                                </label>
-
-                                            </div>
-
-                                            <!-- Labour -->
-                                            <div class="form-check form-switch d-flex align-items-center gap-2">
-
-                                                <input class="form-check-input"
-                                                       type="checkbox"
-                                                       id="LabourSwitch"
-                                                       checked="@(!MfgPoVMs.MfgORLab)"
-                                                       @onchange="OnLabourToggle"
-                                                       disabled="@IsSomeItemsTransMade" />
-
-                                                <label class="form-check-label fw-semibold @(!MfgPoVMs.MfgORLab ? "text-danger" : "text-secondary")"
-                                                       for="LabourSwitch">
-
-                                                    <i class="bi bi-people-fill me-1"></i>
-                                                    Labour
-
-                                                </label>
-
-                                            </div>
+                                            </label>
 
                                         </div>
 
-                                        <ValidationMessage For="@(() => MfgPoVMs.MfgORLab)" />
+                                        <!-- Labour -->
+                                        <div class="form-check form-switch d-flex align-items-center gap-2">
+
+                                            <input class="form-check-input"
+                                                   type="checkbox"
+                                                   id="LabourSwitch"
+                                                   checked="@IsLabourSelected"
+                                                   @onchange="OnLabourToggle"
+                                                   disabled="@IsSomeItemsTransMade" />
+
+                                            <label class="form-check-label fw-semibold @(!MfgPoVMs.MfgORLab ? "text-danger" : "text-secondary")"
+                                                   for="LabourSwitch">
+
+                                                <i class="bi bi-people-fill me-1"></i>
+                                                Labour
+
+                                            </label>
+
+                                        </div>
 
                                     </div>
+
+                                    <ValidationMessage For="@(() => MfgPoVMs.MfgORLab)" />
+
                                 </div>
                             </div>
+                        </div>
 
-                            <!-- Open PO -->
-                            @if (!MfgPoVMs.MfgPOSubVMs.Any(x => x.RefQuoteSubId > 0))
-                            {
-                                <div class="col-12 col-md-3 col-lg-2">
-
-                                    <div class="card shadow-sm border-0 h-100">
-                                        <div class="card-body d-flex align-items-center justify-content-center">
-
-                                            <div class="form-check form-switch d-flex align-items-center gap-2">
-
-                                                <input class="form-check-input"
-                                                       type="checkbox"
-                                                       id="OpenPOSwitch"
-                                                       checked="@MfgPoVMs.IsOpenPO"
-                                                       disabled="@MfgPoVMs.MfgPOSubVMs.Any(x => !string.IsNullOrEmpty(x.ItemCode))"
-                                                       @onchange="OnOpenPOToggle" />
-
-                                                <label class="form-check-label fw-semibold @(MfgPoVMs.IsOpenPO ? "text-primary" : "text-secondary")"
-                                                       for="OpenPOSwitch">
-
-                                                    <i class="bi bi-folder2-open me-1"></i>
-                                                    Open PO
-
-                                                </label>
-
-                                            </div>
-
-                                        </div>
-                                    </div>
-
-                                </div>
-                            }
-
-                            <!-- Service Bill -->
+                        <!-- Open PO -->
+                        @if (!MfgPoVMs.MfgPOSubVMs.Any(x => x.RefQuoteSubId > 0))
+                        {
                             <div class="col-12 col-md-3 col-lg-2">
 
                                 <div class="card shadow-sm border-0 h-100">
@@ -246,16 +215,16 @@ else
 
                                             <input class="form-check-input"
                                                    type="checkbox"
-                                                   id="ServiceBillSwitch"
-                                                   checked="@(MfgPoVMs.IsServiceBill ?? false)"
+                                                   id="OpenPOSwitch"
+                                                   checked="@MfgPoVMs.IsOpenPO"
                                                    disabled="@MfgPoVMs.MfgPOSubVMs.Any(x => !string.IsNullOrEmpty(x.ItemCode))"
-                                                   @onchange="OnServiceBillToggle" />
+                                                   @onchange="OnOpenPOToggle" />
 
-                                            <label class="form-check-label fw-semibold @((MfgPoVMs.IsServiceBill ?? false) ? "text-primary" : "text-secondary")"
-                                                   for="ServiceBillSwitch">
+                                            <label class="form-check-label fw-semibold @(MfgPoVMs.IsOpenPO ? "text-primary" : "text-secondary")"
+                                                   for="OpenPOSwitch">
 
-                                                <i class="bi bi-receipt me-1"></i>
-                                                Service Bill
+                                                <i class="bi bi-folder2-open me-1"></i>
+                                                Open PO
 
                                             </label>
 
@@ -265,9 +234,40 @@ else
                                 </div>
 
                             </div>
+                        }
+
+                        <!-- Service Bill -->
+                        <div class="col-12 col-md-3 col-lg-2">
+
+                            <div class="card shadow-sm border-0 h-100">
+                                <div class="card-body d-flex align-items-center justify-content-center">
+
+                                    <div class="form-check form-switch d-flex align-items-center gap-2">
+
+                                        <input class="form-check-input"
+                                               type="checkbox"
+                                               id="ServiceBillSwitch"
+                                               checked="@(MfgPoVMs.IsServiceBill ?? false)"
+                                               disabled="@MfgPoVMs.MfgPOSubVMs.Any(x => !string.IsNullOrEmpty(x.ItemCode))"
+                                               @onchange="OnServiceBillToggle" />
+
+                                        <label class="form-check-label fw-semibold @((MfgPoVMs.IsServiceBill ?? false) ? "text-primary" : "text-secondary")"
+                                               for="ServiceBillSwitch">
+
+                                            <i class="bi bi-receipt me-1"></i>
+                                            Service Bill
+
+                                        </label>
+
+                                    </div>
+
+                                </div>
+                            </div>
+
+                        </div>
 
 
-                      
+
 
                         <!-- Correspondence Status -->
                         <div class="col-12 col-lg-2 d-flex justify-content-end align-items-center">
@@ -466,7 +466,7 @@ else
                                                 <!-- Cancel / Revert -->
                                                 <button type="button"
                                                         class="btn btn-sm px-3 rounded-3 d-flex align-items-center
-                                                                                           @(MfgPoVMs.PoCancl ? "btn-success" : "btn-danger")"
+                                                                                                                                                                                                                               @(MfgPoVMs.PoCancl ? "btn-success" : "btn-danger")"
                                                         @onclick="Cancel"
                                                         disabled="@MfgPoVMs.ShortClose">
 
@@ -486,7 +486,7 @@ else
                                             <!-- Short Closed / Re-Open -->
                                             <button type="button"
                                                     class="btn btn-sm px-3 rounded-3 d-flex align-items-center
-                                                                           @(MfgPoVMs.ShortClose ? "btn-success" : "btn-warning")"
+                                                                                                                                                                   @(MfgPoVMs.ShortClose ? "btn-success" : "btn-warning")"
                                                     @onclick="() => AskToShortCloseAsync(MfgPoVMs)"
                                                     disabled="@MfgPoVMs.PoCancl">
 
@@ -902,14 +902,14 @@ else
                                                     {
                                                         <th style="width:130px;">Basic Amount</th>
                                                     }
-                                                    @if (SelectedCustomer?.IsWoNoReq==true)
+                                                    @if (SelectedCustomer?.IsWoNoReq == true)
                                                     {
                                                         @if (ShowColumn(nameof(MfgPoSubVM.WoNO)))
                                                         {
                                                             <th style="width:140px;">WO No.</th>
                                                         }
                                                     }
-                                                    @if (SelectedCustomer?.LineId==true)
+                                                    @if (SelectedCustomer?.LineId == true)
                                                     {
                                                         @if (ShowColumn(nameof(MfgPoSubVM.PoDate)))
                                                         {
@@ -943,7 +943,43 @@ else
                                                     {
                                                         <th style="width:150px;">Cost-Center</th>
                                                     }
-                                                   
+
+                                                    @if (ShowColumn(nameof(MfgPoSubVM.MaterialCode)))
+                                                    {
+                                                        <th style="width:100px;">Material Spec</th>
+                                                    }
+                                                    @if (ShowColumn(nameof(MfgPoSubVM.Weight)))
+                                                    {
+                                                        <th style="width:100px;">Weight</th>
+                                                    }
+                                                    @if (ShowColumn(nameof(MfgPoSubVM.ProofSize)))
+                                                    {
+                                                        <th style="width:100px;">Proof Size</th>
+                                                    }
+                                                    @if (ShowColumn(nameof(MfgPoSubVM.ForgingSize)))
+                                                    {
+                                                        <th style="width:100px;">Forging Size</th>
+                                                    }
+                                                    @if (ShowColumn(nameof(MfgPoSubVM.CutSize)))
+                                                    {
+                                                        <th style="width:100px;">Cut Size</th>
+                                                    }
+                                                    @if (ShowColumn(nameof(MfgPoSubVM.FinishSize)))
+                                                    {
+                                                        <th style="width:100px;">Finish Size</th>
+                                                    }
+                                                    @if (ShowColumn(nameof(MfgPoSubVM.RMSize)))
+                                                    {
+                                                        <th style="width:100px;">RM Size</th>
+                                                    }
+                                                    @if (ShowColumn(nameof(MfgPoSubVM.RateKg)))
+                                                    {
+                                                        <th style="width:100px;">RateKg</th>
+                                                    }
+                                                    @if (ShowColumn(nameof(MfgPoSubVM.DSP)))
+                                                    {
+                                                        <th style="width:100px;">DSP Details</th>
+                                                    }
 
 
                                                     @if (!MfgPoVMs.PoCancl && (PoId.HasValue || PoId > 0))
@@ -959,31 +995,25 @@ else
                                                     }
                                                     @if (!MfgPoVMs.PoCancl && !MfgPoVMs.ShortClose)
                                                     {
-                                                        <th style="width:140px;"
-                                                            class="freeze-last-col">
+                                                        <th style="width:140px;"  class="freeze-last-col">
 
                                                             <div class="d-flex align-items-center justify-content-end gap-2">
 
                                                                 <button type="button"
-                                                                        class="btn btn-sm @(IsAllEditable
-                                                                                                                                                                                                 ? "btn-success"
-                                                                                                                                                                                                 : "btn-danger")"
-                                                                title="Lock / Unlock All Rows"
-                                                                @onclick="ToggleAllEditable">
+                                                                        class="btn btn-sm @(IsAllEditable ? "btn-danger" : "btn-success")"
+                                                                        title="Lock / Unlock All Rows"
+                                                                        @onclick="ToggleAllEditable">
 
-                                                                    <i class="bi @(IsAllEditable
-                                                                                                                                                                   ? "bi-unlock-fill"
-                                                                                                                                                                   : "bi-lock-fill")"></i>
+                                                                    <i class="bi @(IsAllEditable ? "bi-unlock-fill" : "bi-lock-fill")"></i>
 
-                                                        </button>
+                                                                </button>
 
-                                                                <span>Action</span>
+                                                                    <span>Action</span>
 
                                                             </div>
 
                                                         </th>
-
-                                                                                                }
+                                                      }
                                                 </tr>
                                             </thead>
 
@@ -999,7 +1029,7 @@ else
                                                         }
 
                                                         <!-- Line No -->
-                                                        @if (SelectedCustomer?.LineId==true)
+                                                        @if (SelectedCustomer?.LineId == true)
                                                         {
                                                             @if (ShowColumn(nameof(MfgPoSubVM.LineNo)))
                                                             {
@@ -1284,7 +1314,7 @@ else
                                                             <td>@FormatDecimal(subitem.LineBasicAmount)</td>
                                                         }
 
-                                                        @if (SelectedCustomer?.IsWoNoReq==true)
+                                                        @if (SelectedCustomer?.IsWoNoReq == true)
                                                         {
                                                             @if (ShowColumn(nameof(MfgPoSubVM.WoNO)))
                                                             {
@@ -1306,7 +1336,7 @@ else
                                                                 </td>
                                                             }
                                                         }
-                                                        @if (SelectedCustomer?.LineId==true)
+                                                        @if (SelectedCustomer?.LineId == true)
                                                         {
                                                             @if (ShowColumn(nameof(MfgPoSubVM.PoDate)))
                                                             {
@@ -1401,7 +1431,13 @@ else
                                                                 }
                                                             </td>
 
-                                                            @* MaterialCode *@
+
+
+                                                        }
+
+                                                        @* MaterialCode *@
+                                                        @if (ShowColumn(nameof(MfgPoSubVM.MaterialCode)))
+                                                        {
                                                             <td>
                                                                 @if (subitem.IsEditable)
                                                                 {
@@ -1416,7 +1452,10 @@ else
                                                                     @subitem.MaterialCode
                                                                 }
                                                             </td>
-                                                            @* Weight *@
+                                                        }
+                                                        @* Weight *@
+                                                        @if (ShowColumn(nameof(MfgPoSubVM.Weight)))
+                                                        {
                                                             <td>
                                                                 @if (subitem.IsEditable)
                                                                 {
@@ -1436,7 +1475,11 @@ else
                                                                     @subitem.Weight
                                                                 }
                                                             </td>
-                                                            @* ProofSize *@
+                                                        }
+
+                                                        @* ProofSize *@
+                                                        @if (ShowColumn(nameof(MfgPoSubVM.ProofSize)))
+                                                        {
                                                             <td>
                                                                 @if (subitem.IsEditable)
                                                                 {
@@ -1451,7 +1494,12 @@ else
                                                                     @subitem.ProofSize
                                                                 }
                                                             </td>
-                                                            @* ForgingSize *@
+                                                        }
+
+                                                        @* ForgingSize *@
+
+                                                        @if (ShowColumn(nameof(MfgPoSubVM.ForgingSize)))
+                                                        {
                                                             <td>
                                                                 @if (subitem.IsEditable)
                                                                 {
@@ -1466,7 +1514,11 @@ else
                                                                     @subitem.ForgingSize
                                                                 }
                                                             </td>
-                                                            @* CutSize *@
+                                                        }
+
+                                                        @* CutSize *@
+                                                        @if (ShowColumn(nameof(MfgPoSubVM.CutSize)))
+                                                        {
                                                             <td>
                                                                 @if (subitem.IsEditable)
                                                                 {
@@ -1481,7 +1533,10 @@ else
                                                                     @subitem.CutSize
                                                                 }
                                                             </td>
-                                                            @* FinishSize *@
+                                                        }
+                                                        @* FinishSize *@
+                                                        @if (ShowColumn(nameof(MfgPoSubVM.FinishSize)))
+                                                        {
                                                             <td>
                                                                 @if (subitem.IsEditable)
                                                                 {
@@ -1496,7 +1551,11 @@ else
                                                                     @subitem.FinishSize
                                                                 }
                                                             </td>
-                                                            @* RMSize *@
+                                                        }
+
+                                                        @* RMSize *@
+                                                        @if (ShowColumn(nameof(MfgPoSubVM.RMSize)))
+                                                        {
                                                             <td>
                                                                 @if (subitem.IsEditable)
                                                                 {
@@ -1511,7 +1570,11 @@ else
                                                                     @subitem.RMSize
                                                                 }
                                                             </td>
-                                                            @* RateKg *@
+                                                        }
+
+                                                        @* RateKg *@
+                                                        @if (ShowColumn(nameof(MfgPoSubVM.RateKg)))
+                                                        {
                                                             <td>
                                                                 @if (subitem.IsEditable)
                                                                 {
@@ -1526,7 +1589,12 @@ else
                                                                     @subitem.RateKg
                                                                 }
                                                             </td>
-                                                            @* DSP *@
+                                                        }
+
+                                                        @* DSP *@
+
+                                                        @if (ShowColumn(nameof(MfgPoSubVM.DSP)))
+                                                        {
                                                             <td>
                                                                 @if (subitem.IsEditable)
                                                                 {
@@ -1541,10 +1609,10 @@ else
                                                                     @subitem.DSP
                                                                 }
                                                             </td>
-
                                                         }
 
-                                                       
+
+
 
                                                         @if (!MfgPoVMs.PoCancl && (PoId.HasValue || PoId > 0))
                                                         {
@@ -1623,7 +1691,7 @@ else
                                             @if (MfgPoVMs.MfgPOSubVMs?.Any() == true)
                                             {
                                                 <tfoot class="table-warning text-dark">
-                                                  
+
                                                     <tr>
 
                                                         <td colspan="@GetVisibleColumnsBeforeQty()"
@@ -2112,7 +2180,7 @@ else
                                     }
                                 }
                             }
-                        
+
                             <div>
                                 <button type="button"
                                         class="btn btn-primary w-100 rounded-3 d-flex align-items-center justify-content-center"
@@ -2143,7 +2211,7 @@ else
                             </div>
 
                         </div>
-                  
+
                     </div>
 
                 </EditForm>
@@ -2161,7 +2229,7 @@ else
 
     private string? pdfBase64;
     public EmailSettings emailSettings { get; set; } = new();
-   
+
 
 
     //Sathish
@@ -2205,7 +2273,7 @@ else
     private ItemVM? AttachItemSelected = null;
     private Dictionary<int, int> attachmentCounts = new();
 
-    private List<string> QuoteColumns = new() { "QuoteSub Id", "Quote No", "Quote Date", "Item Id", "Item Code", "Item Name", "UOM", "HSNCode", "Qty", "Bal Qty.", "UnitPrice", "Cost-Center Id", "Project No","Customer" };
+    private List<string> QuoteColumns = new() { "QuoteSub Id", "Quote No", "Quote Date", "Item Id", "Item Code", "Item Name", "UOM", "HSNCode", "Qty", "Bal Qty.", "UnitPrice", "Cost-Center Id", "Project No", "Customer" };
     private List<string> QuoteFields = new() { "QuoteSubId", "QuoteNo", "QuoteDate", "ItemId", "ItemCode", "ItemName", "UOM", "HSNCode", "Qty", "BalQty", "UnitPrice", "CostCenterId", "ProjectNo", "Customer" };
     private List<string> QuoteHiddenColumns = new() { "QuoteSub Id", "Item Id", "Cost-Center Id" };
 
@@ -2230,11 +2298,46 @@ else
     //SNS
     private bool IsLabourCost { get; set; } = false;
     private bool IsAllEditable;
-  
+
     //Acucom
     private bool IsAcucom { get; set; } = false;
 
+    private bool isSalesPoWoNo { get; set; } = false;
+
     #endregion
+
+
+
+    #region Toggles
+    private bool IsLabourSelected { get; set; } = false;
+
+    private bool IsSelectionValid => MfgPoVMs.MfgORLab || IsLabourSelected;
+
+   
+
+    private void OnManufacturingToggle(ChangeEventArgs e)
+    {
+        bool isChecked = Convert.ToBoolean(e.Value);
+
+        MfgPoVMs.MfgORLab = isChecked;
+
+        if (isChecked)
+            IsLabourSelected = false;
+    }
+
+    private void OnLabourToggle(ChangeEventArgs e)
+    {
+        bool isChecked = Convert.ToBoolean(e.Value);
+
+        IsLabourSelected = isChecked;
+
+        if (isChecked)
+            MfgPoVMs.MfgORLab = false;
+    }
+
+   
+    #endregion
+
 
     #region Initialization
 
@@ -2259,12 +2362,13 @@ else
             IsLabourCost = await _CostingService.IsLabourChargesDisplayEnabledAsync();
 
             emailSettings = await EmailService.GetCurrentUserEmailSettingsAsync();
+            isSalesPoWoNo = await mfgPoService.WoNoOption();
 
             IsAcucom = await mfgPoService.IsSalesPo();
 
-            if(await mfgPoService.IsLabourPoByDefault())
+            if (await mfgPoService.IsLabourPoByDefault())
             {
-                MfgPoVMs.MfgORLab=false;        
+                MfgPoVMs.MfgORLab = false;
             }
 
             if (PoId.HasValue)
@@ -2306,6 +2410,7 @@ else
                 await _js.ToastrWarning("Po not found.");
                 return;
             }
+            IsLabourSelected = !MfgPoVMs.MfgORLab;
 
             SelectedCustomer = await mfgPoService.GetCustomerByIdAsync(MfgPoVMs.CustId);
             if (SelectedCustomer != null)
@@ -2436,7 +2541,7 @@ else
             MfgPoVMs.CustAddress = customer?.CustAddr;
             MfgPoVMs.CustGst = customer?.GSTNo;
             MfgPoVMs.CustContactNo = customer?.ContactNo;
-           
+
 
             if (customer == null)
             {
@@ -2705,9 +2810,17 @@ else
                     var count = await mfgPoService.GetCorrespondenceAttachmentsCountAsync(subitem.ItemId.Value, "Item");
                     attachmentCounts[subitem.ItemId.Value] = count;
                 }
-                subitem.WoNO = await mfgPoService.GenerateNextWoNoAsync(MfgPoVMs?.MfgPOSubVMs.TakeWhile(x => x != subitem));
 
-               
+                if (SelectedCustomer?.IsWoNoReq == true && !isSalesPoWoNo && string.IsNullOrWhiteSpace(subitem.WoNO))
+                {
+                    subitem.WoNO = await mfgPoService.GenerateNextWoNoAsync(MfgPoVMs?.MfgPOSubVMs.TakeWhile(x => x != subitem)
+                            ?? Enumerable.Empty<MfgPoSubVM>(),
+                        SelectedCustomer.CustId
+                    );
+                }
+                //subitem.WoNO = await mfgPoService.GenerateNextWoNoAsync(MfgPoVMs?.MfgPOSubVMs.TakeWhile(x => x != subitem));
+
+
             }
             else
             {
@@ -2889,6 +3002,12 @@ else
     {
         try
         {
+            if (!IsSelectionValid)
+            {
+                await _js.ToastrWarning("Please select First either Manufacturing or Labour.");
+                return;
+            }
+
             if (!await ValidateLastRowAsync()) return;
 
             MfgPoVMs.MfgPOSubVMs.Add(new MfgPoSubVM
@@ -3450,7 +3569,7 @@ else
                 case "ShortClose":
                     await ShortClosePo();
                     break;
-               
+
 
                 default:
                     await _js.ToastrWarning("Unknown confirmation action.");
@@ -3749,19 +3868,7 @@ else
 
     #endregion
 
-    #region Toggles
-    private void OnManufacturingToggle(ChangeEventArgs e)
-    {
-        bool isChecked = (bool)e.Value;
-        MfgPoVMs.MfgORLab = isChecked;
-    }
-
-    private void OnLabourToggle(ChangeEventArgs e)
-    {
-        bool isChecked = (bool)e.Value;
-        MfgPoVMs.MfgORLab = !isChecked;
-    }
-    #endregion
+   
 
 
     #region Discount, P&F, Insurance, TCS
@@ -3905,6 +4012,12 @@ else
                 (!x.Qty.HasValue || x.Qty == 0) &&
                 (!x.UnitPrice.HasValue || x.UnitPrice == 0));
 
+            if(!IsSelectionValid)
+            {
+                await _js.ToastrWarning("Please select First either Manufacturing or Labour.");
+                return;
+            }
+
             if (!MfgPoVMs.MfgPOSubVMs.Any())
             {
                 await _js.ToastrError("Cannot save a SalesOrder without valid items.");
@@ -3937,7 +4050,7 @@ else
 
             try
             {
-                await mfgPoService.UpsertPoAsync(MfgPoVMs,ScreenName);
+                await mfgPoService.UpsertPoAsync(MfgPoVMs, ScreenName);
             }
             catch (Exception ex)
             {
@@ -3995,7 +4108,7 @@ else
                 return false;
             }
 
-            if (SelectedCustomer?.IsWoNoReq == true)
+            if (SelectedCustomer?.IsWoNoReq == true && MfgPoVMs.PoId <= 0)
             {
                 var isDuplicate = await mfgPoService.IsWoNoDuplicateAsync(line.WoNO, SelectedCustomer.CustId);
                 if (isDuplicate)
@@ -4062,7 +4175,7 @@ else
         {
             isProcessing = true;
 
-            await mfgPoService.UpsertPoAsync(MfgPoVMs,ScreenName);
+            await mfgPoService.UpsertPoAsync(MfgPoVMs, ScreenName);
 
             if (OAbuttonText == "Save")
             {
@@ -4173,6 +4286,12 @@ else
         {
             try
             {
+                if (!IsSelectionValid)
+                {
+                    await _js.ToastrWarning("Please select First either Manufacturing or Labour.");
+                    return;
+                }
+
                 isProcessing = true;
                 QuoteData = await mfgPoService.GetQuoteDetailsByCustId(MfgPoVMs.CustId, MfgPoVMs.MfgORLab);
                 IsQuoteModalVisible = true;
@@ -4228,7 +4347,7 @@ else
                     RefQuoteSubId = quoteSubId,
                     RefQuoteNo = item.ContainsKey("QuoteNo") ? item["QuoteNo"]?.ToString() : "",
 
-                    RefQuoteDate = item.ContainsKey("QuoteDate") ? ParseDate(item["QuoteDate"]): (DateTime?)null,
+                    RefQuoteDate = item.ContainsKey("QuoteDate") ? ParseDate(item["QuoteDate"]) : (DateTime?)null,
 
                     ItemId = itemId,
                     ItemCode = item.ContainsKey("ItemCode") ? item["ItemCode"]?.ToString() : "",
@@ -4411,7 +4530,7 @@ else
             await _js.ToastrError("Error processing ReceiveItems() items.");
         }
     }
-   
+
     #endregion
 
     #region Template Download And Excel Upload
@@ -4456,7 +4575,7 @@ else
             await LoggingService.LogDeveloperError(ex, "ToggleAllEditable() failed.");
             await _js.ToastrError("Error processing ToggleAllEditable() items.");
         }
-      
+
 
     }
     #endregion
@@ -4470,7 +4589,7 @@ else
         StateHasChanged();
     }
 
-   
+
     private async Task OnColumnChanged(ColumnPreferenceVM column, ChangeEventArgs e)
     {
         column.IsVisible = Convert.ToBoolean(e.Value);
@@ -4485,7 +4604,7 @@ else
 
         if (ShowColumn(nameof(MfgPoSubVM.SlNo))) count++;
 
-        @if (SelectedCustomer?.LineId==true)
+        @if (SelectedCustomer?.LineId == true)
         {
             if (ShowColumn(nameof(MfgPoSubVM.LineNo))) count++;
         }
@@ -4732,7 +4851,7 @@ else
                         StringComparison.OrdinalIgnoreCase))
                 ?? false;
 
-            var isDuplicate = await mfgPoService.IsWoNoDuplicateAsync(subitem.WoNO,SelectedCustomer.CustId);
+            var isDuplicate = await mfgPoService.IsWoNoDuplicateAsync(subitem.WoNO, SelectedCustomer.CustId);
 
             if (isDuplicate || isDuplicateRow)
             {
@@ -4743,13 +4862,14 @@ else
 
             }
 
-        }catch (Exception ex)
+        }
+        catch (Exception ex)
         {
             await LoggingService.LogDeveloperError(ex, "Error in ValidateDuplicateWoNo");
 
             await _js.ToastrError("An unexpected error occurred while ValidateDuplicateWoNo");
-        } 
-       
+        }
+
     }
 
     private async Task TogglePoEdit()

@@ -29,6 +29,11 @@
                        OnClose="CloseModal"
                        OnSearch="ApplySearchFilters" />
     }
+    else if (ActiveModal == "Attachments")
+    {
+        <CorrespondenceListByReference refType="Item" refId="@AttachItemSelected.ItemId"
+                                       refName="@AttachItemSelected.ItemCode" docType="Drawing" isModelVisible="true" />
+    }
 </MasterModal>
 
 <BsModal OnModalConfirmation="HandleModalConfirmation"
@@ -217,8 +222,26 @@ else
                                             break;
 
                                         case "ItemOutName":
-                                            <PropertyColumn Title="Output Item"
-                                                            Property="@(c => c.ItemOutCode)" />
+                                            @* <PropertyColumn Title="Output Item"
+                                                            Property="@(c => c.ItemOutCode)" /> *@
+                                            <TemplateColumn Title="Output Item" Context="c">
+                                                <div class="d-flex align-items-center justify-content-between">
+
+                                                    <!-- Item Code -->
+                                                    <span>@c.ItemOutCode</span>
+
+                                                    <!-- Attachment Icon -->
+                                                    @if (c.ItemIdOut > 0 && attachmentCountsOut.TryGetValue(c.ItemIdOut.GetValueOrDefault(), out var count) && count > 0)
+                                                    {
+                                                        <button class="btn btn-link p-0"
+                                                                title="@($"This Item has {count} attachment(s). Click to view.")"
+                                                                @onclick="() => OpenAttachmentButton(c.ItemIdOut.GetValueOrDefault(), count)">
+                                                            <i class="bi bi-paperclip fs-4"></i>
+                                                        </button>
+                                                    }
+
+                                                </div>
+                                            </TemplateColumn>
                                             break;
 
                                         case "QtyOut":
@@ -227,8 +250,26 @@ else
                                             break;
 
                                         case "ItemInName":
-                                            <PropertyColumn Title="Input Item"
-                                                            Property="@(c => c.ItemInCode)" />
+                                            @* <PropertyColumn Title="Input Item"
+                                                            Property="@(c => c.ItemInCode)" /> *@
+                                            <TemplateColumn Title="Input Item" Context="c">
+                                                <div class="d-flex align-items-center justify-content-between">
+
+                                                    <!-- Item Code -->
+                                                    <span>@c.ItemInCode</span>
+
+                                                    <!-- Attachment Icon -->
+                                                    @if (c.ItemIdIn > 0 && attachmentCounts.TryGetValue(c.ItemIdIn.GetValueOrDefault(), out var count) && count > 0)
+                                                    {
+                                                        <button class="btn btn-link p-0"
+                                                                title="@($"This Item has {count} attachment(s). Click to view.")"
+                                                                @onclick="() => OpenAttachmentButton(c.ItemIdIn.GetValueOrDefault(), count)">
+                                                            <i class="bi bi-paperclip fs-4"></i>
+                                                        </button>
+                                                    }
+
+                                                </div>
+                                            </TemplateColumn>
                                             break;
 
                                         case "InputQty":
@@ -445,7 +486,9 @@ else
     private Dictionary<string, object>? SearchFilters { get; set; } = new();
 
     #endregion
-
+    private Dictionary<int, int> attachmentCounts = new();
+    private Dictionary<int, int> attachmentCountsOut = new();
+    private ItemVM? AttachItemSelected = null;
 
     #region === Modal State ===
 
@@ -653,6 +696,17 @@ else
             );
 
             ProductionLogVMs = result.logVMs;
+
+            if (ProductionLogVMs != null && ProductionLogVMs.Any())
+            {
+                foreach (var item in ProductionLogVMs)
+                {
+                    attachmentCounts[item.ItemIdIn.GetValueOrDefault()] = await productionLogService.GetCorrespondenceAttachmentsCountAsync(item.ItemIdIn.GetValueOrDefault(), "Item");
+
+                    attachmentCountsOut[item.ItemIdOut.GetValueOrDefault()] = await productionLogService.GetCorrespondenceAttachmentsCountAsync(item.ItemIdOut.GetValueOrDefault(), "Item");
+                }
+            }
+
             totalItems = result.TotalCount;
         }
         catch (Exception ex)
@@ -911,6 +965,10 @@ else
 
             if (confirmation == "Delete")
                 await ConfirmDelete_Click(isConfirmed);
+            else if (confirmation == "OpenFiles" && AttachItemSelected != null)
+            {
+                await OpenModal("Attachments");
+            }
             else
                 await _JS.ToastrWarning("Unknown confirmation action.");
         }
@@ -929,6 +987,7 @@ else
             MasterModalTitle = type switch
             {
                 "InstantSearch" => "Instant Search",
+                "Attachments" => "Attached Drawing's",
                 _ => "Modal"
             };
             isModalVisible = true;
@@ -983,4 +1042,40 @@ else
     }
 
     #endregion
+
+    private async Task OpenAttachmentButton(int ItemId, int count)
+    {
+        try
+        {
+            if (ItemId == 0)
+            {
+                await _JS.ToastrWarning("Please select an ItemCode/Part No.!");
+                return;
+            }
+
+            if (count == 0)
+            {
+                await _JS.ToastrWarning("There are no attachments for this ItemCode/Part No.!");
+                return;
+            }
+
+            AttachItemSelected = await productionLogService.GetItemByItemIdAsync(ItemId);
+
+            ModalTitle = "Are you sure you want to Open this Attachments";
+            btnColor = "btn-success";
+            btnText = "Yes! Open";
+            confirmation = "OpenFiles";
+
+            await _JS.InvokeVoidAsync("ShowConfirmationModal");
+        }
+        catch (Exception ex)
+        {
+            await LoggingService.LogDeveloperError(ex, "OpenAttachmentButton");
+            await _JS.ToastrError("Error while opening attachments.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
 }

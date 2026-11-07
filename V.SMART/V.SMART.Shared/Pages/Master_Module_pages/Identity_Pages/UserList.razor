@@ -224,7 +224,7 @@ else
                                         </a>
                                     }
 
-                                    @if (CanDelete)
+                                    @if (CanDelete && c.UserId >1)
                                     {
                                         <button class="btn btn-sm btn-outline-danger"
                                                 title="Delete User"

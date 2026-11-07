@@ -64,25 +64,52 @@ else
                 <ValidationSummary />
 
                 <!-- 🔀 Inspection Type Toggle -->
-                <div class="d-flex justify-content-center my-3">
-                    <div class="btn-group shadow-sm rounded-pill">
-                        <button type="button"
-                                class="btn px-4 py-2 rounded-start-pill
-                                                    @(Mode == InspectionMode.Random ? "btn-primary" : "btn-outline-primary")"
-                                @onclick="RandomInspectionClick">
-                            <i class="bi bi-shuffle me-1"></i>
-                            Random Inspection
-                        </button>
+                <div class="row align-items-center my-3 g-2">
 
-                        <button type="button"
-                                class="btn px-4 py-2 rounded-end-pill
-                                                    @(Mode == InspectionMode.Individual ? "btn-primary" : "btn-outline-primary")"
-                                @onclick="IndividualInspectionClick">
-                            <i class="bi bi-person-check me-1"></i>
-                            Individual Inspection
-                        </button>
+                    @* Left spacer - Desktop only *@
+                    <div class="col-md-4 d-none d-md-block"></div>
+
+                    @* Center - Inspection Buttons *@
+                    <div class="col-12 col-md-4 d-flex justify-content-center">
+
+                        <div class="btn-group shadow-sm rounded-pill">
+
+                            <button type="button"
+                                    class="btn px-4 py-2 rounded-start-pill
+                        @(Mode == InspectionMode.Random ? "btn-primary" : "btn-outline-primary")"
+                                    @onclick="RandomInspectionClick">
+                                <i class="bi bi-shuffle me-1"></i>
+                                Random Inspection
+                            </button>
+
+                            <button type="button"
+                                    class="btn px-4 py-2 rounded-end-pill
+                        @(Mode == InspectionMode.Individual ? "btn-primary" : "btn-outline-primary")"
+                                    @onclick="IndividualInspectionClick">
+                                <i class="bi bi-person-check me-1"></i>
+                                Individual Inspection
+                            </button>
+
+                        </div>
+
                     </div>
+
+                    @* Right - Correspondence Status *@
+                    <div class="col-12 col-md-4 d-flex justify-content-end align-items-center">
+
+                        @if (FinalInspectionVM.Id > 0 &&
+                                            !string.IsNullOrWhiteSpace(FinalInspectionVM.InspectNo))
+                        {
+                            <CorrespondenceStatus ReferenceType="@ScreenName"
+                                                  ReferenceId="@FinalInspectionVM.Id"
+                                                  ReferenceTypeName="@FinalInspectionVM.InspectNo" />
+                        }
+
+                    </div>
+
                 </div>
+
+
                 <div class="row g-3 px-3">
 
                     <div class="col-12 col-lg-6 mb-2">

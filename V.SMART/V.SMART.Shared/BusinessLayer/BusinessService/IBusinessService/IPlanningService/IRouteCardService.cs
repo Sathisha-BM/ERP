@@ -100,6 +100,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.IBusinessService.IPlannin
         Task<decimal> GetRMStockQty(int rmId, int rcId);
         Task<List<ItemVM>> GetRawMaterirasfromItem();
 
+        Task<int> GetProcessflowchatSubidAsync(int compid, int processid, int rawid);
     }
 
 

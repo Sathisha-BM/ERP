@@ -15,9 +15,10 @@ namespace V.SMART.Shared.ViewModels.MfgAndlabourViewModel.QuotationVM
     {
         public int QuoteId { get; set; }
 
-        [Required(ErrorMessage = "Please select whether it is Manufacturing or Labour.")]
-        public bool MfgOrLab { get; set; } = true;
+        // [Required(ErrorMessage = "Please select whether it is Manufacturing or Labour.")]
+        public bool MfgOrLab { get; set; } = false;
 
+      
         public string? Prefix { get; set; }
 
         [Required(ErrorMessage = "Quote number is required.")]

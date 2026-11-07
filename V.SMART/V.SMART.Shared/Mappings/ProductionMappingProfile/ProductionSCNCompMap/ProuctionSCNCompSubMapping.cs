@@ -57,6 +57,14 @@ namespace V.SMART.Shared.Mappings.ProductionMappingProfile.ProductionSCNCompMap
                             ? src.RouteCardSub.RouteCard.RCDate
                             : (DateTime?)null))
 
+               .ForMember(dest => dest.Process,
+                    opt => opt.MapFrom(src =>
+                        src.RouteCardSub != null
+                            ? src.RouteCardSub.Process.ProcessName
+                            : string.Empty))
+
+
+
                 .ForMember(dest => dest.ItemCode, opt => opt.MapFrom(src => src.Item != null ? src.Item.ItemCode : string.Empty))
                 .ForMember(dest => dest.ItemName, opt => opt.MapFrom(src => src.Item != null ? src.Item.ItemName : string.Empty))
                 .ForMember(dest => dest.MeasureUnit, opt => opt.MapFrom(src => src.Item != null ? src.Item.MeasureUnit : string.Empty))

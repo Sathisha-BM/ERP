@@ -419,6 +419,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
 
                     if (usedStock)
                         return (false, "Cannot delete this Production Return. Some items have already been transacted in another screen.");
+
                 }
                 else
                 {
@@ -523,7 +524,7 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                     .Include(j => j.AssyItem)
                     .Include(j => j.JobOrderSubs).ThenInclude(s => s.CostCenter)
                     .Include(j => j.Staff)
-                    .Where(j => !j.Cancel && j.JobBalQty > 0)
+                    .Where(j => !j.Cancel && j.JobBalQty > 0 && !j.JobTally)
                     .ToListAsync();
 
                 var jobIds = jobs.Select(j => j.JobId).ToList();
@@ -2313,6 +2314,34 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                 return result.ToList();
 
 
+            }
+            catch (Exception ex)
+            {
+
+                throw;
+            }
+        }
+        public async Task<bool> IsAssemblyTransactionsMatchedRowRemoveAsync(int? ReturnSubId, ProductionReturnAssyVM ProductionReturnassy)
+        {
+            try
+            {
+                bool hasTransactions = false;
+                if (ReturnSubId.HasValue && ReturnSubId.Value > 0)
+                {
+                    bool hasReturn = await _unitOfWork.ProductionReturnAssySubs
+                    .GetQueryable()
+                    .AnyAsync(x => x.ReturnSubId == ReturnSubId.Value);
+                    if (hasReturn)
+                    {
+                        hasTransactions =
+                           await _unitOfWork.IncomingInspections.GetQueryable()
+                               .AnyAsync(x => x.RefProductionAssyGRNSubId == ReturnSubId.Value)
+                       || await _unitOfWork.ProductionSCNAssySubs.GetQueryable()
+                               .AnyAsync(x => x.RefReturnSubId == ReturnSubId.Value);
+                    }
+
+                }
+                return hasTransactions;
             }
             catch (Exception ex)
             {

@@ -54,8 +54,8 @@ namespace V.SMART.Shared.ViewModels.MfgAndlabourViewModel.SalesEnquiryVM
 
         public bool EnquiryTally { get; set; }
 
-        [Required(ErrorMessage = "please select either Manufacturing or Labour")]
-        public bool MfgORLab { get; set; } = true;
+      //  [Required(ErrorMessage = "please select either Manufacturing or Labour")]
+        public bool MfgORLab { get; set; } = false;
 
         public bool Cancel { get; set; }
         public string? CancelReason { get; set; }

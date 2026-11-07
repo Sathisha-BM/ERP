@@ -33,6 +33,14 @@
          Reason="@cancelReason"
          OnReasonChanged="(value) => cancelReason = value">
 </BsModal>
+<MasterModal IsVisible="isModalVisible" Title="@MasterModalTitle" MaxWidth="1200px" OnClose="CloseModal">
+
+    @if (ActiveModal == "Attachments")
+    {
+        <CorrespondenceListByReference refType="ProcessFlowChart" refId="@AttachItemSelected.SubId"
+                                       refName="@AttachItemSelected.ProcessName" docType="Correspondence" isModelVisible="true" />
+    }
+</MasterModal>
 
 
 <style>
@@ -81,7 +89,7 @@ else
 
                 @if (!isModelVisible)
                 {
-                   @*  <PageHeader TitleText="@itemTitle"
+                    @*  <PageHeader TitleText="@itemTitle"
                                 TitleIcon="@itemIcon"
                                 Breadcrumbs="@itemBreadcrumbs" /> *@
 
@@ -106,19 +114,19 @@ else
                                     <div class="col-6 col-md-2 p-0">
                                         <button type="button"
                                                 style="width:100%;
-                                                                                padding:8px 12px;
-                                                                                border:1px solid #ccc;
-                                                                                background:#f7f7f7;
-                                                                                border-radius:6px;
-                                                                                box-shadow:0 2px 4px rgba(0,0,0,0.1);
-                                                                                cursor:pointer;
-                                                                                transition:0.2s;"
+                                                                                                padding:8px 12px;
+                                                                                                border:1px solid #ccc;
+                                                                                                background:#f7f7f7;
+                                                                                                border-radius:6px;
+                                                                                                box-shadow:0 2px 4px rgba(0,0,0,0.1);
+                                                                                                cursor:pointer;
+                                                                                                transition:0.2s;"
                                                 @onclick='() => SetTab("itemDetails")'>
 
                                             <i class="bi bi-person-circle me-1"></i>
 
                                             <span style="font-weight:@(activeTab == "itemDetails" ? "700" : "500");
-                                                                                color:@(activeTab == "itemDetails" ? "#0d6efd" : "#333");">
+                                                                                                color:@(activeTab == "itemDetails" ? "#0d6efd" : "#333");">
                                                 Item Details
                                             </span>
 
@@ -133,19 +141,19 @@ else
                                             <div class="col-6 col-md-2 p-0">
                                                 <button type="button"
                                                         style="width:100%;
-                                                                                                                       padding:8px 12px;
-                                                                                                                       border:1px solid #ccc;
-                                                                                                                       background:#f7f7f7;
-                                                                                                                       border-radius:6px;
-                                                                                                                       box-shadow:0 2px 4px rgba(0,0,0,0.1);
-                                                                                                                       cursor:pointer;
-                                                                                                                       transition:0.2s;"
+                                                                                                                                                       padding:8px 12px;
+                                                                                                                                                       border:1px solid #ccc;
+                                                                                                                                                       background:#f7f7f7;
+                                                                                                                                                       border-radius:6px;
+                                                                                                                                                       box-shadow:0 2px 4px rgba(0,0,0,0.1);
+                                                                                                                                                       cursor:pointer;
+                                                                                                                                                       transition:0.2s;"
                                                         @onclick='() => SetTab("moreDetails")'>
 
                                                     <i class="bi bi-menu-down me-1"></i>
 
                                                     <span style="font-weight:@(activeTab == "moreDetails" ? "700" : "500");
-                                                                                                                        color:@(activeTab == "moreDetails" ? "#0d6efd" : "#333");">
+                                                                                                                                                        color:@(activeTab == "moreDetails" ? "#0d6efd" : "#333");">
                                                         More Details
                                                     </span>
 
@@ -157,13 +165,13 @@ else
                                         <div class="col-6 col-md-2 p-0">
                                             <button type="button"
                                                     style="width:100%; padding:8px 12px; border:1px solid #ccc;
-                                                                                                            background:#f7f7f7; border-radius:6px;
-                                                                                                            box-shadow:0 2px 4px rgba(0,0,0,0.1);
-                                                                                                            cursor:pointer; transition:0.2s;"
+                                                                                                                                    background:#f7f7f7; border-radius:6px;
+                                                                                                                                    box-shadow:0 2px 4px rgba(0,0,0,0.1);
+                                                                                                                                    cursor:pointer; transition:0.2s;"
                                                     @onclick="@(() => SetTab("itemSubstitution"))">
                                                 <i class="bi bi-link me-1"></i>
                                                 <span style="font-weight:@(activeTab == "itemSubstitution" ? "700" : "500");
-                                                                                                                color:@(activeTab == "itemSubstitution" ? "#0d6efd" : "#333");">
+                                                                                                                                        color:@(activeTab == "itemSubstitution" ? "#0d6efd" : "#333");">
                                                     Item Substitution
                                                 </span>
                                             </button>
@@ -173,13 +181,13 @@ else
                                         <div class="col-6 col-md-2 p-0">
                                             <button type="button"
                                                     style="width:100%; padding:8px 12px; border:1px solid #ccc;
-                                                                                                            background:#f7f7f7; border-radius:6px;
-                                                                                                            box-shadow:0 2px 4px rgba(0,0,0,0.1);
-                                                                                                            cursor:pointer; transition:0.2s;"
+                                                                                                                                    background:#f7f7f7; border-radius:6px;
+                                                                                                                                    box-shadow:0 2px 4px rgba(0,0,0,0.1);
+                                                                                                                                    cursor:pointer; transition:0.2s;"
                                                     @onclick="@(() => SetTab("assignTo"))">
                                                 <i class="bi bi-cash-coin me-1"></i>
                                                 <span style="font-weight:@(activeTab == "assignTo" ? "700" : "500");
-                                                                                                                color:@(activeTab == "assignTo" ? "#0d6efd" : "#333");">
+                                                                                                                                        color:@(activeTab == "assignTo" ? "#0d6efd" : "#333");">
                                                     Assign To
                                                 </span>
                                             </button>
@@ -267,7 +275,7 @@ else
                                             </div>
                                         </div>
                                     }
-                                    
+
 
                                     <!-- Hide -->
                                     <div class="col-6 col-md-6 col-lg-4 col-xl-2">
@@ -282,18 +290,18 @@ else
                                             </div>
                                         </div>
                                     </div>
-                                     <div class="col-6 col-md-6 col-lg-4 col-xl-2">
-                                         <div class="switch-card p-3 shadow-sm h-100">
-                                             <div class="form-check">
-                                                 <InputCheckbox @bind-Value="Items.IsInspection"
-                                                                class="form-check-input border-dark"
-                                                                id="IsInspection" />
-                                                 <label class="form-check-label fw-semibold ms-2 text-dark" for="IsInspection">
-                                                     IsInspection
-                                                 </label>
-                                             </div>
-                                         </div>
-                                     </div>
+                                    <div class="col-6 col-md-6 col-lg-4 col-xl-2">
+                                        <div class="switch-card p-3 shadow-sm h-100">
+                                            <div class="form-check">
+                                                <InputCheckbox @bind-Value="Items.IsInspection"
+                                                               class="form-check-input border-dark"
+                                                               id="IsInspection" />
+                                                <label class="form-check-label fw-semibold ms-2 text-dark" for="IsInspection">
+                                                    IsInspection
+                                                </label>
+                                            </div>
+                                        </div>
+                                    </div>
 
 
 
@@ -321,7 +329,7 @@ else
                                                             <label for="ItemCode">Item Code / Part No.</label>
                                                             <ValidationMessage For="@(() => Items.ItemCode)" />
                                                         </div> *@
-                                                        <div class="form-floating position-relative"  @onfocusout="OnItemCodeFocusOut">
+                                                        <div class="form-floating position-relative" @onfocusout="OnItemCodeFocusOut">
 
                                                             <input type="text"
                                                                    class="form-control rounded-3"
@@ -990,10 +998,10 @@ else
                                                                             <div class="card-body d-flex align-items-center py-3 px-3">
 
                                                                                 <div style="font-family:Cambria,'Times New Roman',serif;
-                                                                                                                                                                            font-size:1.05rem;
-                                                                                                                                                                            line-height:1.5;
-                                                                                                                                                                            overflow-wrap:anywhere;
-                                                                                                                                                                            width:100%;">
+                                                                                                                                                                                                                    font-size:1.05rem;
+                                                                                                                                                                                                                    line-height:1.5;
+                                                                                                                                                                                                                    overflow-wrap:anywhere;
+                                                                                                                                                                                                                    width:100%;">
                                                                                     @((MarkupString)WeightFormula)
                                                                                 </div>
 
@@ -1342,11 +1350,11 @@ else
                                         {
                                             <div class="col-12 col-md-6 col-lg-3">
                                                 <SmartBackButton Url="@CustomNavigationHelper.BuildUrl(
-                                                                                 $"/itemList?currentPage={currentPage}",
-                                                                                 CustomId,
-                                                                                 CustomPath)" />
-                                            </div>
-                                        }
+                                                                                                                                                                                                                   $"/itemList?currentPage={currentPage}",
+                                                                                                                                                                                                                   CustomId,
+                                                                                                                                                                                                                   CustomPath)" />
+                        </div>
+                                                }
                                     }
 
                                     @if (ItemId > 0)
@@ -1462,6 +1470,7 @@ else
                                                     <label class="form-label fw-semibold text-muted mb-1">
                                                         Selected Item Code
                                                     </label>
+
 
                                                     <!-- Highlighted Value -->
                                                     <div class="form-control fw-bold border-primary text-primary bg-light">
@@ -1639,48 +1648,48 @@ else
                                                                 class="btn btn-outline-primary btn-sm history-icon-btn"
                                                                 @onclick="LoadFirstHistory"
                                                                 disabled="@(IsProcessHistoryLoading ||
-                                                                (ProcessHistoryRecords.Count > 0 &&
-                                                                    ProcessHistoryIndex == 0))"
-                                                                title="First"
-                                                                aria-label="First">
-                                                            <i class="bi bi-skip-start-fill"></i>
-                                                        </button>
+                                                                                                                                                                                                (ProcessHistoryRecords.Count > 0 &&
+                                                                                                                                                                                                    ProcessHistoryIndex == 0))"
+                                            title="First"
+                                            aria-label="First">
+                                        <i class="bi bi-skip-start-fill"></i>
+                                    </button>
 
                                                         @* Previous *@
                                                         <button type="button"
                                                                 class="btn btn-outline-primary btn-sm history-icon-btn"
                                                                 @onclick="LoadPreviousHistory"
                                                                 disabled="@(IsProcessHistoryLoading ||
-                                                                (ProcessHistoryRecords.Count > 0 &&
-                                                                    ProcessHistoryIndex <= 0))"
-                                                                title="Previous"
-                                                                aria-label="Previous">
-                                                            <i class="bi bi-chevron-left"></i>
-                                                        </button>
+                                                                                                                                                        (ProcessHistoryRecords.Count > 0 &&
+                                                                                                                                                            ProcessHistoryIndex <= 0))"
+                                            title="Previous"
+                                            aria-label="Previous">
+                                        <i class="bi bi-chevron-left"></i>
+                                    </button>
 
                                                         @* Next *@
                                                         <button type="button"
                                                                 class="btn btn-outline-primary btn-sm history-icon-btn"
                                                                 @onclick="LoadNextHistory"
                                                                 disabled="@(IsProcessHistoryLoading ||
-                                                                (ProcessHistoryRecords.Count > 0 &&
-                                                                    ProcessHistoryIndex >= ProcessHistoryRecords.Count - 1))"
-                                                                title="Next"
-                                                                aria-label="Next">
-                                                            <i class="bi bi-chevron-right"></i>
-                                                        </button>
+                                                                                                                                                        (ProcessHistoryRecords.Count > 0 &&
+                                                                                                                                                            ProcessHistoryIndex >= ProcessHistoryRecords.Count - 1))"
+                                            title="Next"
+                                            aria-label="Next">
+                                        <i class="bi bi-chevron-right"></i>
+                                    </button>
 
                                                         @* Last *@
                                                         <button type="button"
                                                                 class="btn btn-outline-secondary btn-sm history-icon-btn"
                                                                 @onclick="LoadLastHistory"
                                                                 disabled="@(IsProcessHistoryLoading ||
-                                                                (ProcessHistoryRecords.Count > 0 &&
-                                                                    ProcessHistoryIndex == ProcessHistoryRecords.Count - 1))"
-                                                                title="Last"
-                                                                aria-label="Last">
-                                                            <i class="bi bi-skip-end-fill"></i>
-                                                        </button>
+                                                                                                                                                        (ProcessHistoryRecords.Count > 0 &&
+                                                                                                                                                            ProcessHistoryIndex == ProcessHistoryRecords.Count - 1))"
+                                            title="Last"
+                                            aria-label="Last">
+                                        <i class="bi bi-skip-end-fill"></i>
+                                    </button>
 
                                                         @* Download / Load This Process *@
                                                         <button type="button"
@@ -1696,7 +1705,7 @@ else
 
                                                     </div>
 
-                                                    @if (SelectedHistoryRecord != null)
+                                @if (SelectedHistoryRecord != null)
                                                     {
                                                         <div class="small text-muted mb-2">
                                                             Historical Record ID: @SelectedHistoryRecord.Id
@@ -1784,6 +1793,7 @@ else
                                                                     <th style="width: 100px;">Sub-Process</th>
                                                                 }
                                                                 <th style="width: 120px;">MultiMachineEnable</th>
+                                                                <th style="width: 200px;">Attach</th>
                                                                 <th style="width: 80px;">Actions</th>
                                                             </tr>
                                                         </thead>
@@ -1799,26 +1809,44 @@ else
 
                                                                     @* Process *@
                                                                     <td>
-                                                                        @if (processFlow.IsEditable)
-                                                                        {
+                                                                        <div class="row g-1 align-items-center">
+                                                                            <div class="col-10">
+                                                                                @if (processFlow.IsEditable)
+                                                                                {
 
-                                                                            <MudAutocomplete T="int"
-                                                                                             Label="Select Process"
-                                                                                             SearchFunc="SearchProcesses"
-                                                                                             ToStringFunc="@(id => _process.FirstOrDefault(x => x.ProcessId == id)?.ProcessName ?? string.Empty)"
-                                                                                             Value="@(processFlow.ProcId ?? 0)"
-                                                                                             ValueChanged="@(async id => await OnProChanged(id, processFlow))"
-                                                                                             MinCharacters="0"
-                                                                                             MaxItems="100"
-                                                                                             Dense="true"
-                                                                                             Variant="Variant.Outlined" />
+                                                                                    <MudAutocomplete T="int"
+                                                                                                     Label="Select Process"
+                                                                                                     SearchFunc="SearchProcesses"
+                                                                                                     ToStringFunc="@(id => _process.FirstOrDefault(x => x.ProcessId == id)?.ProcessName ?? string.Empty)"
+                                                                                                     Value="@(processFlow.ProcId ?? 0)"
+                                                                                                     ValueChanged="@(async id => await OnProChanged(id, processFlow))"
+                                                                                                     MinCharacters="0"
+                                                                                                     MaxItems="100"
+                                                                                                     Dense="true"
+                                                                                                     Variant="Variant.Outlined" />
 
-                                                                        }
-                                                                        else
-                                                                        {
-                                                                            <span>@_process.FirstOrDefault(p => p.ProcessId == processFlow.ProcId)?.ProcessName</span>
-                                                                        }
-                                                                        <ValidationMessage For="@(() => processFlow.ProcId)" />
+                                                                                }
+                                                                                else
+                                                                                {
+                                                                                    <span>@_process.FirstOrDefault(p => p.ProcessId == processFlow.ProcId)?.ProcessName</span>
+                                                                                }
+
+
+                                                                                <ValidationMessage For="@(() => processFlow.ProcId)" />
+                                                                            </div>
+                                                                            <div class="col-2 text-center">
+
+                                                                                @if (processFlow.SubId > 0 && attachmentCounts.TryGetValue(processFlow.SubId, out var count) && count > 0)
+                                                                                {
+                                                                                    <MudIconButton Icon="@Icons.Material.Filled.AttachFile"
+                                                                                                   Size="Size.Small"
+                                                                                                   Color="Color.Primary"
+                                                                                                   OnClick="@(async () => await OpenAttachmentButton(processFlow.SubId, count))"
+                                                                                                   Edge="Edge.End"
+                                                                                                   Title=@($"This Process has {count} attachment(s). Click to view.") />
+                                                                                }
+                                                                            </div>
+                                                                        </div>
 
                                                                     </td>
 
@@ -1843,7 +1871,7 @@ else
                                                                     <td>
                                                                         @if (processFlow.IsEditable)
                                                                         {
-                                                                           
+
                                                                             <InputNumber TValue="decimal?"
                                                                                          class="form-control form-control-sm"
                                                                                          Value="processFlow.CompWt"
@@ -1970,7 +1998,7 @@ else
 
                                                                     </td>
 
-                                                            
+
                                                                     @* Cycle Time *@
                                                                     <td>
                                                                         @if (processFlow.IsEditable)
@@ -2067,7 +2095,7 @@ else
                                                                             {
                                                                                 <div class="form-check form-switch d-flex justify-content-center">
                                                                                     <InputCheckbox class="form-check-input border border-2 shadow-lg
-                                                                                                                                                                                                            focus-ring focus-ring-primary p-2 fs-4 rounded-pill"
+                                                                                                                                                                                                                                                                    focus-ring focus-ring-primary p-2 fs-4 rounded-pill"
                                                                                                    @bind-Value="processFlow.UseSameSubProcess"
                                                                                                    @bind-Value:event="onchange"
                                                                                                    ValueChanged="@(value => OnUseSameSubProcessChanged(processFlow, value))" disabled="@(processFlow.SlNo == 1 || processFlow.SlNo == 2)" />
@@ -2093,6 +2121,18 @@ else
                                                                         {
                                                                             <ValidationMessage For="@(() => processFlow.MultiMachineEnable)" />
                                                                         }
+                                                                    </td>
+                                                                    <td class="text-center align-middle">
+                                                                        @if (processFlow.IsEditable)
+                                                                        {
+                                                                            @if (processFlow.Id > 0 && !string.IsNullOrWhiteSpace(processFlow.ProcessName))
+                                                                            {
+                                                                                <CorrespondenceStatus ReferenceType="ProcessFlowChart"
+                                                                                                      ReferenceId="@processFlow.SubId"
+                                                                                                      ReferenceTypeName="@processFlow.ProcessName" />
+                                                                            }
+                                                                        }
+
                                                                     </td>
 
                                                                     @* Actions *@
@@ -2363,7 +2403,7 @@ else
                                                                                                 @onclick="async () =>
                                                                                                 await SaveMultiMachineRow(row)" disabled="@row.IsProdDaily">
 
-                                                                                             <i class="bi bi-check-lg"></i>
+                                                            <i class="bi bi-check-lg"></i>
 
                                                                                         </button>
 
@@ -2372,11 +2412,11 @@ else
                                                                                                 class="btn btn-secondary btn-icon btn-sm"
                                                                                                 title="Cancel"
                                                                                                 @onclick="async () =>
-                                                                                                                                                                await CancelMultiMachineEdit(row)" disabled="@row.IsProdDaily">
-                                                                                             <i class="bi bi-x-lg"></i>
+                                                                                                                                                                                                                                                                                                await CancelMultiMachineEdit(row)" disabled="@row.IsProdDaily">
+                                                            <i class="bi bi-x-lg"></i>
 
                                                                                         </button>
-                                                                                    }
+                                                                                                                }
                                                                                     else
                                                                                     {
                                                                                         <!-- EDIT -->
@@ -2386,7 +2426,7 @@ else
                                                                                                 @onclick="() =>
                                                                                                 EditMultiMachineRow(row)" disabled="@row.IsProdDaily">
 
-                                                                                               <i class="bi bi-pencil"></i>
+                                                            <i class="bi bi-pencil"></i>
 
                                                                                         </button>
 
@@ -2395,11 +2435,11 @@ else
                                                                                                 class="btn btn-danger btn-icon btn-sm"
                                                                                                 title="Delete"
                                                                                                 @onclick="() =>
-                                                                                                OpenDelete(row)" disabled="@row.IsProdDaily">
-                                                                                                <i class="bi bi-trash"></i>
+                                                                                                                                                                                                                                OpenDelete(row)" disabled="@row.IsProdDaily">
+                                                            <i class="bi bi-trash"></i>
 
                                                                                         </button>
-                                                                                    }
+                                                                                                                }
 
                                                                                 </td>
 
@@ -2852,6 +2892,7 @@ else
     private VendorVM? SelectedVendorVM { get; set; }
 
     private bool IsBroughtOut => Items.BtOtorMfg == "BtOt";
+
     private bool IsManufacturing => Items.BtOtorMfg == "Mfg";
 
     private string UnitConvertPlaceholder =>
@@ -2893,6 +2934,14 @@ else
     private decimal ProcessCost => compMaster.ProcessFlowCharts.Sum(p => p.UnitPrice.GetValueOrDefault());
 
     private bool IsLabourCost { get; set; } = false;
+
+    private ProcessFlowChartVM? AttachItemSelected { get; set; }
+
+    private Dictionary<int, int> attachmentCounts = new();
+    private bool isModalVisible = false;
+    private string ActiveModal = "";
+    private string MasterModalTitle = "";
+
 
     //-------------------------------------------------------------
     [SupplyParameterFromQuery(Name = "customId")]
@@ -3088,10 +3137,13 @@ else
                     Items.PurchaseUnit = "NOS";
                 }
 
+
                 if (_categories.Any(c => c.CategoryCode == 2))
                 {
                     Items.CategoryCode = 2;
+                    Items.BtOtorMfg = "Mfg";
                 }
+
             }
 
             isProcessing = false;
@@ -3506,7 +3558,7 @@ else
             if (!isModelVisible)
             {
                 // _navigationManager.NavigateTo("/itemList");
-                _navigationManager.NavigateTo(CustomNavigationHelper.BuildUrl("/itemList",CustomId,CustomPath));
+                _navigationManager.NavigateTo(CustomNavigationHelper.BuildUrl("/itemList", CustomId, CustomPath));
             }
             else
             {
@@ -3847,6 +3899,17 @@ else
                     }
 
                     multiMachineRows.Add(row);
+                }
+            }
+            if (compMaster != null)
+            {
+                foreach (var process in compMaster.ProcessFlowCharts)
+                {
+                    if (process.SubId > 0)
+                    {
+                        attachmentCounts[process.SubId] = await itemService.GetCorrespondenceAttachmentsCountAsync(process.SubId, "ProcessFlowChart");
+
+                    }
                 }
             }
 
@@ -5567,7 +5630,7 @@ else
             {
                 Items.BtOtorMfg = "BtOt";
             }
-            else if(category != null && category.CategoryName.Equals("COMPONENT", StringComparison.OrdinalIgnoreCase))
+            else if (category != null && category.CategoryName.Equals("COMPONENT", StringComparison.OrdinalIgnoreCase))
             {
                 Items.BtOtorMfg = "Mfg";
             }
@@ -6312,7 +6375,7 @@ else
                 ShowItemSuggestions = false;
                 Items = new ItemVM();
             }
-            
+
 
         }
         catch (Exception ex)
@@ -6376,7 +6439,7 @@ else
             await _js.ToastrError("An error occurred while selecting the item code.");
         }
     }
-   
+
     private async Task LoadPrevCompMaster()
     {
         try
@@ -6436,7 +6499,7 @@ else
 
 
 
-        private List<CompMasterVM> ProcessHistoryRecords = new();
+    private List<CompMasterVM> ProcessHistoryRecords = new();
     private int ProcessHistoryIndex = -1;
     private bool IsProcessHistoryLoading = false;
 
@@ -6716,6 +6779,82 @@ else
             StateHasChanged();
         }
     }
+    private async Task OpenAttachmentButton(int subid, int count)
+    {
+        try
+        {
+            if (subid == 0)
+            {
+                await _js.ToastrWarning("Please select an ItemCode/Part No.!");
+                return;
+            }
+
+            if (count == 0)
+            {
+                await _js.ToastrWarning("There are no attachments for this ItemCode/Part No.!");
+                return;
+            }
+
+            AttachItemSelected ??= new ProcessFlowChartVM();
+            AttachItemSelected.SubId = subid;
+            AttachItemSelected.ProcessName =
+            compMaster?.ProcessFlowCharts?
+                .FirstOrDefault(x => x.SubId == subid)?.ProcessName
+            ?? string.Empty;
+            ModalTitle = "Are you sure you want to Open this Attachments";
+            btnColor = "btn-success";
+            btnText = "Yes! Open";
+            confirmation = "Open Files";
+
+            await _js.InvokeVoidAsync("ShowConfirmationModal");
+        }
+        catch (Exception ex)
+        {
+            await _logger.LogDeveloperError(ex, "OpenAttachmentButton");
+            await _js.ToastrError("Error while opening attachments.");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+    #region MODAL HANDLERS
+
+    private async Task OpenModal(string type)
+    {
+        try
+        {
+            ActiveModal = type;
+            MasterModalTitle = type switch
+            {
+                "Attachments" => "Attachments",
+                _ => "Modal"
+            };
+            isModalVisible = true;
+
+            await Task.CompletedTask;
+        }
+        catch (Exception ex)
+        {
+            await _logger.LogDeveloperError(ex, $"OpenModal failed for type: {type}");
+            await _js.ToastrError("Failed to open modal. Please try again.");
+        }
+    }
+
+    private async Task CloseModal()
+    {
+        try
+        {
+            isModalVisible = false;
+            ActiveModal = "";
+        }
+        catch (Exception ex)
+        {
+            await _logger.LogDeveloperError(ex, $"CloseModal failed for type: {ActiveModal}");
+            await _js.ToastrError("Failed to close modal. Please try again.");
+        }
+    }
+    #endregion
 }
 
 

@@ -104,27 +104,34 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.MaintenanceService
         #endregion
 
         #region UpdateBreakdownMaintenance
-        public async Task<BreakdownMaintenanceVM?> UpdateBreakdownMaintenanceAsync(
-                    BreakdownMaintenanceVM breakdownMaintenance)
+        public async Task<BreakdownMaintenanceVM?> UpdateBreakdownMaintenanceAsync(BreakdownMaintenanceVM breakdownMaintenance)
         {
             try
             {
                 if (breakdownMaintenance == null)
                     throw new ArgumentNullException(nameof(breakdownMaintenance));
 
-                var entity = _mapper.Map<BreakdownMaintenance>(breakdownMaintenance);
+                // Get the existing tracked entity
+                var entity = await _unitOfWork.BreakdownMaintenances
+                    .GetQueryable()
+                    .FirstOrDefaultAsync(x =>
+                        x.BreakdownId == breakdownMaintenance.BreakdownId);
 
-                var updatedEntity = await _unitOfWork
-                    .BreakdownMaintenances
-                    .UpdateAsync(entity);
+                if (entity == null)
+                    return null;
+
+                // Update existing entity instead of creating a new instance
+                _mapper.Map(breakdownMaintenance, entity);
 
                 await _unitOfWork.SaveAsync();
 
-                return _mapper.Map<BreakdownMaintenanceVM>(updatedEntity);
+                return _mapper.Map<BreakdownMaintenanceVM>(entity);
             }
             catch (Exception ex)
             {
-                await _logs.LogDeveloperError(ex, "Error in Updating Breakdown Maintenance");
+                await _logs.LogDeveloperError(
+                    ex, "Error in Updating Breakdown Maintenance");
+
                 return null;
             }
         }

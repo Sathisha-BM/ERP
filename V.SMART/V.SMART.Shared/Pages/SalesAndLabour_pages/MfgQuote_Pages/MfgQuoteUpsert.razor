@@ -126,28 +126,40 @@ else
                                 <div class="card-body d-flex justify-content-around align-items-center">
 
                                     <div class="form-check form-switch">
-                                        <input class="form-check-input" type="checkbox" id="ManufacturingSwitch"
-                                               checked="@MfgQuoteVM.MfgOrLab"
-                                               @onchange="(e) => OnManufacturingToggle(e)"
-                                               disabled="@IsSomeItemsTransMade" title="Select Manufacturing when the quote involves labour work." />
+                                        <input class="form-check-input"
+                                                type="checkbox"
+                                                id="ManufacturingSwitch"
+                                                checked="@MfgQuoteVM.MfgOrLab"
+                                                @onchange="OnManufacturingToggle"
+                                                disabled="@IsSomeItemsTransMade"
+                                                title="Select Manufacturing when the quotation involves manufacturing work." />
+
                                         <label class="form-check-label fw-semibold @(MfgQuoteVM.MfgOrLab ? "text-success" : "")"
-                                               for="ManufacturingSwitch">
+                                                for="ManufacturingSwitch">
                                             <i class="bi bi-gear-fill me-1"></i> Manufacturing
                                         </label>
                                     </div>
 
                                     <div class="form-check form-switch">
-                                        <input class="form-check-input" type="checkbox" id="LabourSwitch"
-                                               checked="@(!MfgQuoteVM.MfgOrLab)"
-                                               @onchange="(e) => OnLabourToggle(e)"
-                                               disabled="@IsSomeItemsTransMade" title="Select Labour when the quote involves labour work." />
-                                        <label class="form-check-label fw-semibold @(!MfgQuoteVM.MfgOrLab ? "text-danger" : "")"
-                                               for="LabourSwitch">
+                                        <input class="form-check-input"
+                                                type="checkbox"
+                                                id="LabourSwitch"
+                                                checked="@IsLabourSelected"
+                                                @onchange="OnLabourToggle"
+                                                disabled="@IsSomeItemsTransMade"
+                                                title="Select Labour when the quotation involves labour work." />
+
+                                        <label class="form-check-label fw-semibold @(IsLabourSelected ? "text-danger" : "")"
+                                                for="LabourSwitch">
                                             <i class="bi bi-people-fill me-1"></i> Labour
                                         </label>
                                     </div>
+
                                 </div>
-                                <ValidationMessage For="@(() => MfgQuoteVM.MfgOrLab)" />
+
+                                <div class="card-footer bg-white border-0 pt-0">
+                                    <ValidationMessage For="@(() => MfgQuoteVM.MfgOrLab)" />
+                                </div>
                             </div>
                         </div>
 
@@ -1722,7 +1734,33 @@ else
         !MfgQuoteVM.MfgQuoteSubVM.Any(x => x.ItemCancel);
 
     #endregion
+    #region Toggles
 
+    private bool IsLabourSelected { get; set; } = false;
+
+    private bool IsSelectionValid => MfgQuoteVM.MfgOrLab || IsLabourSelected;
+
+    private void OnManufacturingToggle(ChangeEventArgs e)
+    {
+        bool isChecked = Convert.ToBoolean(e.Value);
+
+        MfgQuoteVM.MfgOrLab = isChecked;
+
+        if (isChecked)
+            IsLabourSelected = false;
+    }
+
+    private void OnLabourToggle(ChangeEventArgs e)
+    {
+        bool isChecked = Convert.ToBoolean(e.Value);
+
+        IsLabourSelected = isChecked;
+
+        if (isChecked)
+            MfgQuoteVM.MfgOrLab = false;
+    }
+
+    #endregion
 
     #region Initialization
 
@@ -1752,6 +1790,8 @@ else
             else if (CustId > 0)
             {
                 await InitializeNewQuote(CustId);
+                MfgQuoteVM.MfgOrLab = false;
+                IsLabourSelected = false;
             }
             var savedQuote = AppState.Get<MfgQuoteVM>("MfgQuote");
 
@@ -1784,6 +1824,8 @@ else
                 await _js.ToastrWarning("Quotation not found.");
                 return;
             }
+
+            IsLabourSelected = !MfgQuoteVM.MfgOrLab;
 
             SelectedCustomer = await mfgQuotationService.GetCustomerByIdAsync(MfgQuoteVM.CustId);
             if (SelectedCustomer != null)
@@ -2336,6 +2378,12 @@ else
     {
         try
         {
+            if (!IsSelectionValid)
+            {
+                await _js.ToastrWarning("Please select first whether it is Manufacturing or Labour.");
+                return;
+            }
+
             if (!await ValidateLastRowAsync()) return;
 
             MfgQuoteVM.MfgQuoteSubVM.Add(new MfgQuoteSubVM
@@ -2898,19 +2946,7 @@ else
 
     #endregion
 
-    #region Toggles
-    private void OnManufacturingToggle(ChangeEventArgs e)
-    {
-        bool isChecked = (bool)e.Value;
-        MfgQuoteVM.MfgOrLab = isChecked;
-    }
-
-    private void OnLabourToggle(ChangeEventArgs e)
-    {
-        bool isChecked = (bool)e.Value;
-        MfgQuoteVM.MfgOrLab = !isChecked;
-    }
-    #endregion
+   
 
 
     #region Discount, P&F, Insurance, TCS
@@ -3074,6 +3110,11 @@ else
     {
         try
         {
+            if (!IsSelectionValid)
+            {
+                await _js.ToastrWarning("Please select first whether it is Manufacturing or Labour.");
+                return;
+            }
             isProcessing = true;
 
             // Remove empty/invalid rows
@@ -3208,6 +3249,11 @@ else
         {
             try
             {
+                if (!IsSelectionValid)
+                {
+                    await _js.ToastrWarning("Please select first whether it is Manufacturing or Labour.");
+                    return;
+                }
                 isProcessing = true;
                 EnquiryData = await mfgQuotationService.GetEnquiryDetailsByCustId(MfgQuoteVM.CustId, MfgQuoteVM.MfgOrLab);
                 IsEnquiryModalVisible = true;

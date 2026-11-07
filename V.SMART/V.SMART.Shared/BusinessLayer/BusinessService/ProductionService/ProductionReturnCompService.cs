@@ -33,6 +33,7 @@ using V.SMART.Shared.ViewModels.MasterViewModel.GeneralViewModel;
 using V.SMART.Shared.ViewModels.MasterViewModel.InventoryViewModel;
 using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.ManufacturingPoVM;
 using V.SMART.Shared.ViewModels.MfgAndlabourViewModel.QuotationVM;
+using V.SMART.Shared.ViewModels.PlanningViewModel.RouteCardViewModel;
 using V.SMART.Shared.ViewModels.ProductionViewModel.ProductionReturnAssyViewModel;
 using V.SMART.Shared.ViewModels.ProductionViewModel.ProuctionCompViewModel;
 using V.SMART.Shared.ViewModels.ReportViewModel.ProdCompStatusVM;
@@ -131,6 +132,13 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
 
         public async Task<Companydetails?> GetCompanyDetailsAsync()
             => await _commonService.GetCompanyDetailsAsync();
+
+        public async Task<RouteCardVM?> GetRouteCardbyRCIdAsync(int? RcSubId)
+           => await _commonService.GetRouteCardbyRCIdAsync(RcSubId.Value);
+        public async Task<int> GetProcessflowchatSubidAsync(int? compid, int? processid, int? rawid)
+           => await _commonService.GetProcessflowchatSubidAsync(compid.Value, processid.Value, rawid.Value);
+
+
 
         //Stores
         public async Task<List<Store>> GetAllActiveStoresAsync()
@@ -5573,6 +5581,34 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.ProductionService
                 await _logs.LogDeveloperError(ex, $"Error Occured in GetIssueNo for Batchno: {batchNo}");
                 throw new InvalidOperationException("Failed to retrieve issue number. Please try again.");
 
+            }
+        }
+        public async Task<bool> IsCompTransactionsMatchedRowRemoveAsync(int? ReturnSubId, ProductionReturnCompVM ProductionReturnComp)
+        {
+            try
+            {
+                bool hasTransactions = false;
+                if (ReturnSubId.HasValue && ReturnSubId.Value > 0)
+                {
+                    bool hasReturn = await _unitOfWork.ProductionReturnCompSubs
+                    .GetQueryable()
+                    .AnyAsync(x => x.ReturnSubId == ReturnSubId.Value);
+                    if (hasReturn)
+                    {
+                        hasTransactions =
+                           await _unitOfWork.IncomingInspections.GetQueryable()
+                               .AnyAsync(x => x.RefProductionCompGRNSubId == ReturnSubId.Value)
+                       || await _unitOfWork.ProductionSCNCompSubs.GetQueryable()
+                               .AnyAsync(x => x.RefReturnSubId == ReturnSubId.Value);
+                    }
+
+                }
+                return hasTransactions;
+            }
+            catch (Exception ex)
+            {
+
+                throw;
             }
         }
 

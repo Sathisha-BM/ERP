@@ -26,6 +26,8 @@ namespace V.SMART.Shared.ViewModels.ProductionViewModel.ProuctionCompViewModel
         public DateTime? RcDate { get; set; }
         public string? Process { get; set; }
 
+        public int? ProcessflowchartSubId { get; set; }
+
         public int? PoSubId { get; set; }
         public string? PoNo { get; set; }
         public DateTime? PoDate { get; set; }

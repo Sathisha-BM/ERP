@@ -350,120 +350,194 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
             }
         }
 
-      
+
 
         #endregion
 
 
         #region Approve
-        public async Task<bool> ApproveAsync(ApprovalVM record, string type, string level, string userName, UserAuthority authority)
+        public async Task<bool> ApproveAsync(ApprovalVM record,string type,string level,string userName, UserAuthority authority)
         {
-            using var transaction = await _unitOfWork.BeginTransactionAsync();
+            await using var transaction =
+                await _unitOfWork.BeginTransactionAsync();
+
             try
             {
                 if (!int.TryParse(level.Replace("Level", ""), out int currentLevel))
                     return false;
 
                 int maxAllowedLevel = await GetMaxApprovalLevelAsync(type);
-                if (currentLevel > maxAllowedLevel) return false;
+
+                if (currentLevel < 1 ||
+                    currentLevel > maxAllowedLevel ||
+                    currentLevel > 3)
+                    return false;
 
                 bool success = type.ToLower() switch
                 {
-                    "leave" => await ApproveLeaveAsync(record.ID, currentLevel, maxAllowedLevel, userName),
-                    "purchase requisition" => await ApproveIndentAsync(record.ID, currentLevel, maxAllowedLevel, userName),
-                    "po" => await ApprovePOAsync(record.ID, currentLevel, maxAllowedLevel, userName),
-                    "purchasescn" => await ApprovePurchaseSCNAsync(record.ID, currentLevel, maxAllowedLevel, userName),
-                    "sales po" => await ApproveSalesPoAsync(record.ID, currentLevel, maxAllowedLevel, userName),
-                    "sales quotation" => await ApproveSalesQuoteAsync(record.ID, currentLevel, maxAllowedLevel, userName),
-                    "stock issue request" => await ApproveStockRequestAsync(record.ID, currentLevel, maxAllowedLevel, userName),
-                    "labour scn" => await ApproveLabourSCNAsync(record.ID, currentLevel, maxAllowedLevel, userName),
+                    "leave" => await ApproveLeaveAsync(
+                        record.ID, currentLevel, maxAllowedLevel, userName),
+
+                    "purchase requisition" => await ApproveIndentAsync(
+                        record.ID, currentLevel, maxAllowedLevel, userName),
+
+                    "po" => await ApprovePOAsync(
+                        record.ID, currentLevel, maxAllowedLevel, userName),
+
+                    "purchasescn" => await ApprovePurchaseSCNAsync(
+                        record.ID, currentLevel, maxAllowedLevel, userName),
+
+                    "sales po" => await ApproveSalesPoAsync(
+                        record.ID, currentLevel, maxAllowedLevel, userName),
+
+                    "sales quotation" => await ApproveSalesQuoteAsync(
+                        record.ID, currentLevel, maxAllowedLevel, userName),
+
+                    "stock issue request" => await ApproveStockRequestAsync(
+                        record.ID, currentLevel, maxAllowedLevel, userName),
+
+                    "labour scn" => await ApproveLabourSCNAsync(
+                        record.ID, currentLevel, maxAllowedLevel, userName),
 
                     _ => false
                 };
 
-                if (success)
-                {
-                    await AddHistoryAsync(record.ID, type, currentLevel, "Approved", userName);
+                if (!success)
+                    return false;
 
-                    await transaction.CommitAsync();
-                    return true;
-                }
+                await AddHistoryAsync(record.ID, type, currentLevel, "Approved", userName);
 
-                await transaction.RollbackAsync();
-                return false;
+                await _unitOfWork.SaveAsync();
+
+                await transaction.CommitAsync();
+
+                return true;
             }
             catch (Exception ex)
             {
                 await transaction.RollbackAsync();
-                await _loggingService.LogDeveloperError(ex, "Error in ApproveAsync");
+
+                await _loggingService.LogDeveloperError(
+                    ex, $"Error in ApproveAsync. Type: {type}, ID: {record.ID}");
+
                 return false;
             }
         }
+
         private async Task<bool> ApproveStockRequestAsync(int id, int currentLevel, int maxLevel, string userName)
         {
             try
             {
-                var salesquote = await _unitOfWork.StockRequestIssues.GetQueryable().Where(i => i.RequestId == id).FirstOrDefaultAsync();
-                if (salesquote == null) return false;
+                if (currentLevel < 1 || currentLevel > maxLevel || currentLevel > 3)
+                    return false;
 
-                switch (currentLevel)
-                {
-                    case 1: salesquote.IsLevel1 = true; salesquote.Level1Sign = userName; break;
-                    case 2: salesquote.IsLevel2 = true; salesquote.Level2Sign = userName; break;
-                    case 3: salesquote.IsLevel3 = true; salesquote.Level3Sign = userName; break;
-                }
+                var approvedDate = DateTime.Now;
 
-                if (currentLevel == maxLevel)
-                {
-                    salesquote.IsAuthorized = true;
-                    salesquote.LastApproved = userName;
-                    salesquote.ApprovedDate = DateTime.Now;
+                var query = _unitOfWork.StockRequestIssues
+                    .GetQueryable()
+                    .Where(x => x.RequestId == id);
 
-                    salesquote.IsRejected = false;
-                    salesquote.RejectReason = string.Empty;
-                }
+                int affectedRows = await query.ExecuteUpdateAsync(setters => setters
+                    // Level 1
+                    .SetProperty(x => x.IsLevel1,
+                        x => currentLevel == 1 ? true : x.IsLevel1)
+                    .SetProperty(x => x.Level1Sign,
+                        x => currentLevel == 1 ? userName : x.Level1Sign)
 
-                await _unitOfWork.StockRequestIssues.UpdateAsync(salesquote);
-                await _unitOfWork.SaveAsync();
-                return true;
+                    // Level 2
+                    .SetProperty(x => x.IsLevel2,
+                        x => currentLevel == 2 ? true : x.IsLevel2)
+                    .SetProperty(x => x.Level2Sign,
+                        x => currentLevel == 2 ? userName : x.Level2Sign)
+
+                    // Level 3
+                    .SetProperty(x => x.IsLevel3,
+                        x => currentLevel == 3 ? true : x.IsLevel3)
+                    .SetProperty(x => x.Level3Sign,
+                        x => currentLevel == 3 ? userName : x.Level3Sign)
+
+                    // Final approval
+                    .SetProperty(x => x.IsAuthorized,
+                        x => currentLevel == maxLevel ? true : x.IsAuthorized)
+                    .SetProperty(x => x.LastApproved,
+                        x => currentLevel == maxLevel ? userName : x.LastApproved)
+                    .SetProperty(x => x.ApprovedDate,
+                        x => currentLevel == maxLevel ? approvedDate : x.ApprovedDate)
+                    .SetProperty(x => x.IsRejected,
+                        x => currentLevel == maxLevel ? false : x.IsRejected)
+                    .SetProperty(x => x.RejectReason,
+                        x => currentLevel == maxLevel ? string.Empty : x.RejectReason)
+                );
+
+                return affectedRows > 0;
             }
             catch (Exception ex)
             {
-                await _loggingService.LogDeveloperError(ex, "Error in ApproveIndentAsync");
+                await _loggingService.LogDeveloperError(
+                    ex, $"Error in ApproveStockRequestAsync. Request ID: {id}");
+
                 return false;
             }
         }
-        private async Task<bool> ApprovePurchaseSCNAsync(int id, int currentLevel, int maxLevel, string userName)
+
+        private async Task<bool> ApprovePurchaseSCNAsync(int id, int currentLevel,int maxLevel, string userName)
         {
             try
             {
-                var scn = await _unitOfWork.PurchaseSCNs.GetQueryable().Where(i => i.SCNId == id).FirstOrDefaultAsync();
-                if (scn == null) return false;
+                if (currentLevel < 1 || currentLevel > maxLevel || currentLevel > 3)
+                    return false;
 
-                switch (currentLevel)
-                {
-                    case 1: scn.IsLevel1 = true; scn.Level1Sign = userName; break;
-                    case 2: scn.IsLevel2 = true; scn.Level2Sign = userName; break;
-                    case 3: scn.IsLevel3 = true; scn.Level3Sign = userName; break;
-                }
+                var query = _unitOfWork.PurchaseSCNs
+                    .GetQueryable()
+                    .Where(x => x.SCNId == id);
 
-                if (currentLevel == maxLevel)
-                {
-                    scn.Authorized = true;
-                    scn.ApprovedBy = userName;
-                    scn.ApprovalDate = DateTime.Now;
+                int affectedRows = await query.ExecuteUpdateAsync(setters => setters
 
-                    scn.IsRejected = false;
-                    scn.RejectReason = string.Empty;
-                }
+                    // Level 1
+                    .SetProperty(x => x.IsLevel1,
+                        x => currentLevel == 1 ? true : x.IsLevel1)
 
-                await _unitOfWork.PurchaseSCNs.UpdateAsync(scn);
-                await _unitOfWork.SaveAsync();
-                return true;
+                    .SetProperty(x => x.Level1Sign,
+                        x => currentLevel == 1 ? userName : x.Level1Sign)
+
+                    // Level 2
+                    .SetProperty(x => x.IsLevel2,
+                        x => currentLevel == 2 ? true : x.IsLevel2)
+
+                    .SetProperty(x => x.Level2Sign,
+                        x => currentLevel == 2 ? userName : x.Level2Sign)
+
+                    // Level 3
+                    .SetProperty(x => x.IsLevel3,
+                        x => currentLevel == 3 ? true : x.IsLevel3)
+
+                    .SetProperty(x => x.Level3Sign,
+                        x => currentLevel == 3 ? userName : x.Level3Sign)
+
+                    // Final approval
+                    .SetProperty(x => x.Authorized,
+                        x => currentLevel == maxLevel ? true : x.Authorized)
+
+                    .SetProperty(x => x.ApprovedBy,
+                        x => currentLevel == maxLevel ? userName : x.ApprovedBy)
+
+                    .SetProperty(x => x.ApprovalDate,
+                        x => currentLevel == maxLevel ? DateTime.Now : x.ApprovalDate)
+
+                    .SetProperty(x => x.IsRejected,
+                        x => currentLevel == maxLevel ? false : x.IsRejected)
+
+                    .SetProperty(x => x.RejectReason,
+                        x => currentLevel == maxLevel ? string.Empty : x.RejectReason)
+                );
+
+                return affectedRows > 0;
             }
             catch (Exception ex)
             {
-                await _loggingService.LogDeveloperError(ex, "Error in ApprovePurchaseSCNAsync");
+                await _loggingService.LogDeveloperError(
+                    ex, $"Error in ApprovePurchaseSCNAsync. SCN ID: {id}");
+
                 return false;
             }
         }
@@ -499,37 +573,99 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
             }
         }
 
-        private async Task<bool> ApproveSalesPoAsync(int id, int currentLevel, int maxLevel, string userName)
+        //private async Task<bool> ApproveSalesPoAsync(int id, int currentLevel, int maxLevel, string userName)
+        //{
+        //    try
+        //    {
+        //        var salespo = await _unitOfWork.MfgPos.GetQueryable().Where(i => i.PoId == id).FirstOrDefaultAsync();
+        //        if (salespo == null) return false;
+
+        //        switch (currentLevel)
+        //        {
+        //            case 1: salespo.IsLevel1 = true; salespo.Level1Sign = userName; break;
+        //            case 2: salespo.IsLevel2 = true; salespo.Level2Sign = userName; break;
+        //            case 3: salespo.IsLevel3 = true; salespo.Level3Sign = userName; break;
+        //        }
+
+        //        if (currentLevel == maxLevel)
+        //        {
+        //            salespo.IsAuthorized = true;
+        //            salespo.LastApproved = userName;
+        //            salespo.ApprovedDate = DateTime.Now;
+
+        //            salespo.IsRejected = false;
+        //            salespo.RejectReason = string.Empty;
+        //        }
+
+        //        await _unitOfWork.MfgPos.UpdateAsync(salespo);
+        //        await _unitOfWork.SaveAsync();
+        //        return true;
+        //    }
+        //    catch (Exception ex)
+        //    {
+        //        await _loggingService.LogDeveloperError(ex, "Error in ApproveIndentAsync");
+        //        return false;
+        //    }
+        //}
+
+        private async Task<bool> ApproveSalesPoAsync(int id,int currentLevel,int maxLevel,string userName)
         {
             try
             {
-                var salespo = await _unitOfWork.MfgPos.GetQueryable().Where(i => i.PoId == id).FirstOrDefaultAsync();
-                if (salespo == null) return false;
+                if (currentLevel < 1 || currentLevel > maxLevel || currentLevel > 3)
+                    return false;
 
-                switch (currentLevel)
-                {
-                    case 1: salespo.IsLevel1 = true; salespo.Level1Sign = userName; break;
-                    case 2: salespo.IsLevel2 = true; salespo.Level2Sign = userName; break;
-                    case 3: salespo.IsLevel3 = true; salespo.Level3Sign = userName; break;
-                }
+                var query = _unitOfWork.MfgPos
+                    .GetQueryable()
+                    .Where(x => x.PoId == id);
 
-                if (currentLevel == maxLevel)
-                {
-                    salespo.IsAuthorized = true;
-                    salespo.LastApproved = userName;
-                    salespo.ApprovedDate = DateTime.Now;
+                int affectedRows = await query.ExecuteUpdateAsync(setters => setters
 
-                    salespo.IsRejected = false;
-                    salespo.RejectReason = string.Empty;
-                }
+                    // Level 1
+                    .SetProperty(x => x.IsLevel1,
+                        x => currentLevel == 1 ? true : x.IsLevel1)
 
-                await _unitOfWork.MfgPos.UpdateAsync(salespo);
-                await _unitOfWork.SaveAsync();
-                return true;
+                    .SetProperty(x => x.Level1Sign,
+                        x => currentLevel == 1 ? userName : x.Level1Sign)
+
+                    // Level 2
+                    .SetProperty(x => x.IsLevel2,
+                        x => currentLevel == 2 ? true : x.IsLevel2)
+
+                    .SetProperty(x => x.Level2Sign,
+                        x => currentLevel == 2 ? userName : x.Level2Sign)
+
+                    // Level 3
+                    .SetProperty(x => x.IsLevel3,
+                        x => currentLevel == 3 ? true : x.IsLevel3)
+
+                    .SetProperty(x => x.Level3Sign,
+                        x => currentLevel == 3 ? userName : x.Level3Sign)
+
+                    // Final approval
+                    .SetProperty(x => x.IsAuthorized,
+                        x => currentLevel == maxLevel ? true : x.IsAuthorized)
+
+                    .SetProperty(x => x.LastApproved,
+                        x => currentLevel == maxLevel ? userName : x.LastApproved)
+
+                    .SetProperty(x => x.ApprovedDate,
+                        x => currentLevel == maxLevel ? DateTime.Now : x.ApprovedDate)
+
+                    .SetProperty(x => x.IsRejected,
+                        x => currentLevel == maxLevel ? false : x.IsRejected)
+
+                    .SetProperty(x => x.RejectReason,
+                        x => currentLevel == maxLevel ? string.Empty : x.RejectReason)
+                );
+
+                return affectedRows > 0;
             }
             catch (Exception ex)
             {
-                await _loggingService.LogDeveloperError(ex, "Error in ApproveIndentAsync");
+                await _loggingService.LogDeveloperError(
+                    ex, $"Error in ApproveSalesPoAsync. PO ID: {id}");
+
                 return false;
             }
         }
@@ -538,102 +674,178 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
         {
             try
             {
-                var salesquote = await _unitOfWork.MfgQuotes.GetQueryable().Where(i => i.QuoteId == id).FirstOrDefaultAsync();
-                if (salesquote == null) return false;
+                if (currentLevel < 1 || currentLevel > maxLevel || currentLevel > 3)
+                    return false;
 
-                switch (currentLevel)
-                {
-                    case 1: salesquote.IsLevel1 = true; salesquote.Level1Sign = userName; break;
-                    case 2: salesquote.IsLevel2 = true; salesquote.Level2Sign = userName; break;
-                    case 3: salesquote.IsLevel3 = true; salesquote.Level3Sign = userName; break;
-                }
+                var approvedDate = DateTime.Now;
 
-                if (currentLevel == maxLevel)
-                {
-                    salesquote.IsAuthorized = true;
-                    salesquote.LastApproved = userName;
-                    salesquote.ApprovedDate = DateTime.Now;
+                var query = _unitOfWork.MfgQuotes
+                    .GetQueryable()
+                    .Where(x => x.QuoteId == id);
 
-                    salesquote.IsRejected = false;
-                    salesquote.RejectReason = string.Empty;
-                }
+                int affectedRows = await query.ExecuteUpdateAsync(setters => setters
+                    // Level 1
+                    .SetProperty(x => x.IsLevel1,
+                        x => currentLevel == 1 ? true : x.IsLevel1)
+                    .SetProperty(x => x.Level1Sign,
+                        x => currentLevel == 1 ? userName : x.Level1Sign)
 
-                await _unitOfWork.MfgQuotes.UpdateAsync(salesquote);
-                await _unitOfWork.SaveAsync();
-                return true;
+                    // Level 2
+                    .SetProperty(x => x.IsLevel2,
+                        x => currentLevel == 2 ? true : x.IsLevel2)
+                    .SetProperty(x => x.Level2Sign,
+                        x => currentLevel == 2 ? userName : x.Level2Sign)
+
+                    // Level 3
+                    .SetProperty(x => x.IsLevel3,
+                        x => currentLevel == 3 ? true : x.IsLevel3)
+                    .SetProperty(x => x.Level3Sign,
+                        x => currentLevel == 3 ? userName : x.Level3Sign)
+
+                    // Final approval
+                    .SetProperty(x => x.IsAuthorized,
+                        x => currentLevel == maxLevel ? true : x.IsAuthorized)
+                    .SetProperty(x => x.LastApproved,
+                        x => currentLevel == maxLevel ? userName : x.LastApproved)
+                    .SetProperty(x => x.ApprovedDate,
+                        x => currentLevel == maxLevel ? approvedDate : x.ApprovedDate)
+                    .SetProperty(x => x.IsRejected,
+                        x => currentLevel == maxLevel ? false : x.IsRejected)
+                    .SetProperty(x => x.RejectReason,
+                        x => currentLevel == maxLevel ? string.Empty : x.RejectReason)
+                );
+
+                return affectedRows > 0;
             }
             catch (Exception ex)
             {
-                await _loggingService.LogDeveloperError(ex, "Error in ApproveIndentAsync");
+                await _loggingService.LogDeveloperError(
+                    ex, $"Error in ApproveSalesQuoteAsync. Quote ID: {id}");
+
                 return false;
             }
         }
 
-        private async Task<bool> ApproveIndentAsync(int id, int currentLevel, int maxLevel, string userName)
+        private async Task<bool> ApproveIndentAsync(int id,int currentLevel,int maxLevel,string userName)
         {
             try
             {
-                var indent = await _unitOfWork.MaterialReqs.GetQueryable().Where(i => i.MreqId == id).FirstOrDefaultAsync();
-                if (indent == null) return false;
+                if (currentLevel < 1 || currentLevel > maxLevel || currentLevel > 3)
+                    return false;
 
-                switch (currentLevel)
-                {
-                    case 1: indent.IsLevel1 = true; indent.Level1Sign = userName; break;
-                    case 2: indent.IsLevel2 = true; indent.Level2Sign = userName; break;
-                    case 3: indent.IsLevel3 = true; indent.Level3Sign = userName; break;
-                }
+                var query = _unitOfWork.MaterialReqs
+                    .GetQueryable()
+                    .Where(x => x.MreqId == id);
 
-                if (currentLevel == maxLevel)
-                {
-                    indent.IsAuthorized = true;
-                    indent.LastApproved = userName;
-                    indent.ApprovedDate = DateTime.Now;
+                int affectedRows = await query.ExecuteUpdateAsync(setters => setters
 
-                    indent.IsRejected = false;
-                    indent.RejectReason = string.Empty;
-                }
+                    // Level 1
+                    .SetProperty(x => x.IsLevel1,
+                        x => currentLevel == 1 ? true : x.IsLevel1)
 
-                await _unitOfWork.MaterialReqs.UpdateAsync(indent);
-                await _unitOfWork.SaveAsync();
-                return true;
+                    .SetProperty(x => x.Level1Sign,
+                        x => currentLevel == 1 ? userName : x.Level1Sign)
+
+                    // Level 2
+                    .SetProperty(x => x.IsLevel2,
+                        x => currentLevel == 2 ? true : x.IsLevel2)
+
+                    .SetProperty(x => x.Level2Sign,
+                        x => currentLevel == 2 ? userName : x.Level2Sign)
+
+                    // Level 3
+                    .SetProperty(x => x.IsLevel3,
+                        x => currentLevel == 3 ? true : x.IsLevel3)
+
+                    .SetProperty(x => x.Level3Sign,
+                        x => currentLevel == 3 ? userName : x.Level3Sign)
+
+                    // Final approval
+                    .SetProperty(x => x.IsAuthorized,
+                        x => currentLevel == maxLevel ? true : x.IsAuthorized)
+
+                    .SetProperty(x => x.LastApproved,
+                        x => currentLevel == maxLevel ? userName : x.LastApproved)
+
+                    .SetProperty(x => x.ApprovedDate,
+                        x => currentLevel == maxLevel ? DateTime.Now : x.ApprovedDate)
+
+                    .SetProperty(x => x.IsRejected,
+                        x => currentLevel == maxLevel ? false : x.IsRejected)
+
+                    .SetProperty(x => x.RejectReason,
+                        x => currentLevel == maxLevel ? string.Empty : x.RejectReason)
+                );
+
+                return affectedRows > 0;
             }
             catch (Exception ex)
             {
-                await _loggingService.LogDeveloperError(ex, "Error in ApproveIndentAsync");
+                await _loggingService.LogDeveloperError(
+                    ex, $"Error in ApproveIndentAsync. MreqId: {id}");
+
                 return false;
             }
         }
-        private async Task<bool> ApprovePOAsync(int id, int currentLevel, int maxLevel, string userName)
+
+        private async Task<bool> ApprovePOAsync(int id, int currentLevel,int maxLevel, string userName)
         {
             try
             {
-                var indent = await _unitOfWork.PurchPos.GetQueryable().Where(i => i.PoId == id).FirstOrDefaultAsync();
-                if (indent == null) return false;
+                if (currentLevel < 1 || currentLevel > maxLevel || currentLevel > 3)
+                    return false;
 
-                switch (currentLevel)
-                {
-                    case 1: indent.IsLevel1 = true; indent.Level1Sign = userName; break;
-                    case 2: indent.IsLevel2 = true; indent.Level2Sign = userName; break;
-                    case 3: indent.IsLevel3 = true; indent.Level3Sign = userName; break;
-                }
+                var query = _unitOfWork.PurchPos
+                    .GetQueryable()
+                    .Where(x => x.PoId == id);
 
-                if (currentLevel == maxLevel)
-                {
-                    indent.Authorized = true;
-                    indent.ApprovedBy = userName;
-                    indent.ApprovalDate = DateTime.Now;
+                int affectedRows = await query.ExecuteUpdateAsync(setters => setters
 
-                    indent.IsRejected = false;
-                    indent.RejectReason = string.Empty;
-                }
+                    // Level 1
+                    .SetProperty(x => x.IsLevel1,
+                        x => currentLevel == 1 ? true : x.IsLevel1)
 
-                await _unitOfWork.PurchPos.UpdateAsync(indent);
-                await _unitOfWork.SaveAsync();
-                return true;
+                    .SetProperty(x => x.Level1Sign,
+                        x => currentLevel == 1 ? userName : x.Level1Sign)
+
+                    // Level 2
+                    .SetProperty(x => x.IsLevel2,
+                        x => currentLevel == 2 ? true : x.IsLevel2)
+
+                    .SetProperty(x => x.Level2Sign,
+                        x => currentLevel == 2 ? userName : x.Level2Sign)
+
+                    // Level 3
+                    .SetProperty(x => x.IsLevel3,
+                        x => currentLevel == 3 ? true : x.IsLevel3)
+
+                    .SetProperty(x => x.Level3Sign,
+                        x => currentLevel == 3 ? userName : x.Level3Sign)
+
+                    // Final approval
+                    .SetProperty(x => x.Authorized,
+                        x => currentLevel == maxLevel ? true : x.Authorized)
+
+                    .SetProperty(x => x.ApprovedBy,
+                        x => currentLevel == maxLevel ? userName : x.ApprovedBy)
+
+                    .SetProperty(x => x.ApprovalDate,
+                        x => currentLevel == maxLevel ? DateTime.Now : x.ApprovalDate)
+
+                    .SetProperty(x => x.IsRejected,
+                        x => currentLevel == maxLevel ? false : x.IsRejected)
+
+                    .SetProperty(x => x.RejectReason,
+                        x => currentLevel == maxLevel ? string.Empty : x.RejectReason)
+                );
+
+                return affectedRows > 0;
             }
             catch (Exception ex)
             {
-                await _loggingService.LogDeveloperError(ex, "Error in ApproveIndentAsync");
+                await _loggingService.LogDeveloperError(
+                    ex, $"Error in ApprovePOAsync. PO ID: {id}");
+
                 return false;
             }
         }
@@ -1074,34 +1286,23 @@ namespace V.SMART.Shared.BusinessLayer.BusinessService.PlanningService
             }
         }
 
-        private async Task AddHistoryAsync(
-            int recordId,
-            string type,
-            int level,
-            string status,
-            string actionBy,
-            string reason = null)
+        private async Task AddHistoryAsync(int recordId,string type,int level,string status,string actionBy,string reason = null)
         {
-            try
+            var history = new ApprovalHistory
             {
-                var history = new ApprovalHistory
-                {
-                    RecordId = recordId,
-                    ApprovalType = type,
-                    Level = level,
-                    Status = status,
-                    ActionBy = actionBy,
-                    ActionDate = DateTime.Now,
-                    Reason = reason
-                };
+                RecordId = recordId,
+                ApprovalType = type,
+                Level = level,
+                Status = status,
+                ActionBy = actionBy,
+                ActionDate = DateTime.Now,
+                Reason = reason
+            };
 
-                await _unitOfWork.ApprovalHistories.CreateAsync(history);
-                await _unitOfWork.SaveAsync();
-            }
-            catch (Exception ex)
-            {
-                await _loggingService.LogDeveloperError(ex, "Error on AddHistoryAsync");
-            }
+            await _unitOfWork.ApprovalHistories.CreateAsync(history);
+
+            // Do not call SaveAsync here.
+            // ApproveAsync saves history and commits the transaction.
         }
 
         #endregion

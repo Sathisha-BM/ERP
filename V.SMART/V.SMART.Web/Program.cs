@@ -788,27 +788,45 @@ app.MapMethods(
 
 
 //==============================================================
-//app.MapGet("/purchase-order-pdf/{poId:int}",
-//    async (int poId,string vendorName,string poNo,bool cancel,string screenName,ReportService reportService,HttpContext context) =>
-//    {
-//        var pdfBytes = await reportService.Generate_Report(poId,"PurchaseOrder.frx","PoId",cancel,screenName,"Sp_Print_PurchasePo");
+app.MapGet(
+    "/purchase-order-pdf/{poId:int}",
+    async (
+        int poId,
+        string vendorName,
+        string poNo,
+        string suffix,
+        bool cancel,
+        string screenName,
+        ReportService reportService,
+        HttpContext context) =>
+    {
+        var pdfBytes = await reportService.Generate_Report(
+            poId,
+            "PurchaseOrder.frx",
+            "PoId",
+            cancel,
+            screenName,
+            "Sp_Print_PurchasePo");
 
-//        if (pdfBytes == null || pdfBytes.Length == 0)
-//        {
-//            return Results.NotFound("PDF generation failed.");
-//        }
+        if (pdfBytes == null || pdfBytes.Length == 0)
+        {
+            return Results.NotFound("PDF generation failed.");
+        }
 
-//        var fileName = $"{vendorName}_{poNo}.pdf";
+        var fileName = $"{vendorName}_{poNo}_{suffix}.pdf";
 
-//        foreach (var character in Path.GetInvalidFileNameChars())
-//        {
-//            fileName = fileName.Replace(character, '_');
-//        }
+        foreach (var character in Path.GetInvalidFileNameChars())
+        {
+            fileName = fileName.Replace(character, '_');
+        }
 
-//        context.Response.Headers.ContentDisposition =$"inline; filename=\"{fileName}\"";
+        context.Response.Headers.ContentDisposition =
+            $"inline; filename=\"{fileName}\"";
 
-//        return Results.File(pdfBytes,"application/pdf");
-//    });
+        return Results.File(
+            pdfBytes,
+            "application/pdf");
+    });
 //==============================================================
 
 

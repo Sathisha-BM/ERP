@@ -278,6 +278,8 @@ namespace V.SMART.Shared.ViewModels.ProductionViewModel.ProductionLogViewModel
 
         public string? WONo { get; set; }
 
+        public int? ProcessflowchartSubId { get; set; }
+
         // =========================
         // OBJECT LEVEL VALIDATIONS
         // =========================
@@ -325,5 +327,6 @@ namespace V.SMART.Shared.ViewModels.ProductionViewModel.ProductionLogViewModel
                     new[] { nameof(ReturnReason) });
         }
     }
+
 
 }
